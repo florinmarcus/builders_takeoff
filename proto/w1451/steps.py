@@ -271,7 +271,8 @@ class Scripts:
         """The checks of `house.py` on these floors, its list and what it printed saved beside each other. Returns those that did not pass."""
         to.mkdir(parents=True, exist_ok=True)
         _save(to / "house.json", {"job": self.folder.name, "notes": [ONCE], "storeys": [self._storey(*x) for x in floors]})
-        _save(to / "answers.json", {"answers": [{"question": a.question, "spots": dict(a.spots)} for a in answers]})
+        _save(to / "answers.json", {"answers": [
+            {"question": a.question, "spots": dict(a.spots), **({"m2": dict(a.m2)} if a.m2 else {})} for a in answers]})
         said = io.StringIO()
         try:
             with contextlib.redirect_stdout(said):

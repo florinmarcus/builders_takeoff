@@ -197,8 +197,8 @@ def _when(got: Mapping, at: str, beside: str = "with the m2") -> str:
 
 
 def doubt(got: Mapping, places: Sequence[str], choices: Collection[str]) -> dict[str, str]:
-    """Gate 3: a choice for each place."""
-    _known(got, ("choice", "places"), "gate 3")
+    """Gate 3: a choice for each place. Its `m2` are for `how_many.taken` to read."""
+    _known(got, ("choice", "places", "m2"), "gate 3")
     if ("choice" in got) == ("places" in got):
         raise Refused("gate 3: give one choice for all its places, or a choice for each of its places")
     said = dict.fromkeys(places, got["choice"]) if "choice" in got else got["places"]

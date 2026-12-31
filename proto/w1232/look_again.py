@@ -20,6 +20,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from trace_walls import LABELS
 
 from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.lines import stem
 from bim.reader.floor.pictures import around, tiles
 
 PROMPT = PROMPTS / "look_again.v1.md"
@@ -35,11 +36,6 @@ SAYS = {"leak": "a name is printed here and its space runs out between the walls
 WHAT = {"wall missed", "wall held in part", "wall in the wrong place", "no wall", "open by design", "nothing there",
         "cannot tell"}
 CLOSED = {"already closed"}
-
-
-def stem(i: str) -> str:
-    """The strip or trace a held wall came from: T3.2/1 is of T3."""
-    return re.split(r"[./]", i)[0]
 
 
 def still_open(answers: dict, regions: list[dict], words: dict) -> list[dict]:

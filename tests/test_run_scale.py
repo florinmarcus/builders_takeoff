@@ -55,6 +55,8 @@ def test_a_sheet_a_little_off_goes_to_the_draft_unasked_with_one_line_on_its_fir
         asked = json.loads((job.open(2)[G] / "question.json").read_text())
         assert asked["scale"] == 100 and "98" not in asked["scale_how"], asked["scale_how"]
         assert "none of them" not in asked["scale_check"] and asked["text"].startswith("Is the scale right"), asked["scale_check"]
+        says = "The printed sizes are a little off this scale; how much stands in the question." if true < 100 else "The scale fits"
+        assert asked["scale_check"].startswith(says) and (asked["printed_m"] is None) is (true < 100)              # the picture says what the words say (W1.510)
         job.yes()
         job.doubts()
         drafts.append(job.draft())

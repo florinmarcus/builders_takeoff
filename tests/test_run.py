@@ -137,7 +137,8 @@ def test_a_floor_whose_stairs_step_failed_is_listed_in_doubt_till_the_command_it
     got = job.draft()
     rows, totals = upstairs(got), [x for x in got["lines"] if "the stairs could not be read, no stair is taken off this floor" in str(x)]
     assert rows["Floor, area to finish: Bedroom"][3] == pytest.approx(30.0, abs=0.01)
-    assert sorted((x[1], x[2].split(",")[0]) for x in totals) == [("First floor", "Ceiling"), ("First floor", "Floor")] and all("otal" in x[2] and "In doubt" in x for x in totals)
+    assert {x[1] for x in totals} == {"First floor"} and all("In doubt" in x and x[2].startswith(("Floor", "Ceiling")) for x in totals)
+    assert {x[2] for x in totals} == {k for k in rows if k.startswith(("Floor, area", "Ceiling"))} and len(totals) > 2            # each room, and the two totals
     (gone,) = (r for r in got["missing"] if r[1] == listing.NO_STAIRS)
     assert gone[2] == "First floor" and "step 21 stairs: " in gone[3] and "start the same run again with --read-again 'First floor'" in gone[3] and "P-102" in gone[4]
     assert "Its stairs could not be read" in got["first"] and "NOT MEASURED" not in got["first"]
@@ -313,6 +314,21 @@ def test_a_notes_number_by_a_line_is_never_set_beside_what_we_measure(tmp_path, 
         assert (seen["printed_m"], seen["measured_m"]) == (8.6, pytest.approx(8.6, abs=0.01)) and seen["scale_check"] == "The scale fits 3 printed dimensions; the longest we could read is marked."
     else:
         assert seen == {"printed_m": None, "measured_m": None, "line_mm": None, "scale_check": "No printed size checks this scale."}
+
+
+@pytest.mark.parametrize(("by", "says"), [
+    ("its written sizes are", "The printed sizes are a little off this scale; how much stands in the question."),
+    ("the sizes written on the sheet are", "The printed sizes are a little off this scale; how much stands in the question."),
+    ("its scale bar is", "A scale bar is a little off this scale; how much stands in the question."),
+    ("a scale bar on the sheet, read by its numbers alone, is", "A scale bar is a little off this scale; how much stands in the question.")])
+@pytest.mark.parametrize("known", ["as printed; the sheet says 1:100", "as printed; the sheet says 1:100, nothing in this drawing checks it", "given by the settings; no scale is printed on this sheet"])
+def test_the_picture_says_what_is_a_little_off_as_the_words_of_the_scale_do(by, says, known):
+    """W1.510, seen on a real house: in red "No printed size checks this scale", though its sizes were read and are 1.3% off."""
+    from pathlib import Path
+
+    from proto.w1451 import pictures
+    how = f"{known}, and by what we could measure {by} about 1.3% off that, so areas may be up to about 3% off"
+    assert pictures.longest(Path("not opened.pdf"), h.BOX, 100, how) == {"printed_m": None, "measured_m": None, "line_mm": None, "scale_check": says}
 
 
 def test_gate_2_says_in_its_question_and_on_its_picture_that_nothing_checks_the_scale(tmp_path, monkeypatch):
