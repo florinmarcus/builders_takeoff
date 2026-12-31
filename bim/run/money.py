@@ -27,6 +27,8 @@ TEXT = {"ceiling": "Is the ceiling flat here? This is a floor plan and does not 
 EACH_FLOOR = " It is asked of all floors at once: give one answer for all, or, where one room or floor is not like the others, an answer for each numbered place."
 SAID = {"a wall that is none, or in the wrong place?": "we may have drawn a wall that is not there, or put one in the wrong place."}           # the reader's words, as a person is told them
 ALWAYS, ALL_NEW = "status", "new"         # the one question asked though no line moves by it, first of all: nothing here reads "existing" off a sheet, so a wall that stays would pass for new, and nobody told (W1.471)
+SAID_NEW = "By your answer nothing here is existing or to be demolished: the numbers take all of it as new."
+SAID_MIXED = "You said that some of it is there already. That is written down. Which part it is we do not know, so no number has changed for it."
 MAY_STAY = "Some of this may be existing or to be demolished: the numbers take all of it as new work."
 TAKEN = {                                 # what stands in the draft where a question that moves no number is not asked, in plain words
     "finish": "no floor, wall or ceiling finish is named: none was read against a room",
@@ -120,9 +122,10 @@ def to_confirm(works: Sequence[Work], items: Collection[str]) -> list[str]:
 
 
 def not_all_new(works: Sequence[Work], said: Mapping[str, str]) -> list[str]:
-    """While nobody said that all of it is new, the draft says what its numbers take for granted."""
+    """What the draft says of its being new work: what a person said, and while nobody said that all of it is new, what its numbers take for granted."""
     asked = [s for w in works for q in w.questions if q.id == ALWAYS for s in q.spots]
-    return [MAY_STAY] if any(said.get(s.place) != ALL_NEW for s in asked) else []
+    keys = {said.get(s.place) for s in asked}
+    return ([MAY_STAY] if keys - {ALL_NEW} else [SAID_NEW] if keys else []) + ([SAID_MIXED] if keys - {ALL_NEW, None, qs.UNKNOWN} else [])
 
 
 def said_too(works: Sequence[Work], said: Mapping[str, str]) -> list[str]:

@@ -178,8 +178,8 @@ def test_one_answer_for_all_the_places_left_of_a_question(job, tmp_path: Path):
     places, pick = [p["place"] for p in q["places"]], firsts(data)
     assert len(places) > 2
     got = pressed(text, pick, f"""const box = () => find(all.main, e => e.type === "checkbox")[0];
-        press("Start"); while (place() !== {json.dumps(places[1])}) answer(); box().checked = true; choose("slopes"); out.next = asking() ? place() : ""; on();""")
-    assert in_file(got) == pick | dict.fromkeys(places[1:], "slopes") and not set(places[1:]) & set(got["asked"]) and got["next"] not in places
+        press("Start"); while (place() !== {json.dumps(places[1])}) answer(); box().checked = true; choose("flat"); out.next = asking() ? place() : ""; on();""")
+    assert in_file(got) == pick | dict.fromkeys(places[1:], "flat") and not set(places[1:]) & set(got["asked"]) and got["next"] not in places
     got = pressed(text, pick, f'press("Start"); while (place() !== {json.dumps(places[-1])}) answer(); out.box = find(all.main, e => e.type === "checkbox").length; on();')
     assert got["box"] == 0                                    # the last place has none after it
 

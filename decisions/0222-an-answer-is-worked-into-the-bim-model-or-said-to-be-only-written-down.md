@@ -1,0 +1,35 @@
+# 0222. An answer is worked into the BIM model, or the draft says that it is only written down
+
+Date: 2026-12-31. Status: **proposed**, by the manager's brief.
+Brief: [W1.474](../requirements/briefs/W1.474.md). Design: [what each answer does](../architecture/design/questions.md#what-each-answer-does). It changes points of [ADR 0142](0142-a-wall-said-to-be-none-is-left-out-and-the-storey-built-again.md) and [ADR 0178](0178-a-printed-height-stands-against-a-drop-seen.md).
+
+```mermaid
+flowchart LR
+    a["an answer"] --> m["changes the reading,<br/>the BIM model is built again"] --> d["the draft"]
+    a --> s["settles its own<br/>question, no other"] --> d
+    a --> w["written down:<br/>said on its line"] --> d
+```
+
+## Context
+
+In Florin's trial three answers were taken and lost ("they are one space", "all new", "it slopes"), and a yes on a room's size also turned the walls beside it into "By your answer". The draft claimed a person's word it did not have, and lost words it had.
+
+## Decision
+
+1. **An answer settles what its question named.** A yes about a room leaves the walls the question reached in doubt, in words of their own. In the single run that is a mark on their line, not one of the ten questions.
+2. **"They are one space"** takes our line between the two out of the saved reading, and the BIM model is built again, as for a wall that is none.
+3. **"It slopes"** gives no ceiling area while nobody has read how steep it is. A flat area in doubt was a guess on the low side that a person had just said is wrong. So also for "no, the ceiling slopes" where a height is printed (was: written down, ADR 0178), and for "sloping" in a question written by hand.
+4. **An answer the code cannot work in is written down**, its line says so, the number stays in doubt, and the question is no longer open. The draft lists every answer with what became of it.
+5. **What was answered of every part of a space holds for the whole** once they are one (ADR 0142 had it asked again). Of one part only, it is still asked.
+
+## Not taken
+
+- **Two doubts, one on the rooms and one on the walls, from the start** (the architect's proposal): tried on 15 drawn drafts with no answer. One of them got two questions more, and old answers would lose their place. The doubt is split when the yes comes.
+- **The flat area for a slope, marked as "at least"**: that is a rule of measuring, and Florin decides those.
+- **A window or an outside door taken off or added by an answer**: written down, as before.
+
+## Consequences
+
+- With no answer nothing in a draft changes, cell by cell.
+- A total of ceilings can go down after an answer. It says which rooms it is without.
+- An answer about a room or a ceiling costs one more run of the list.

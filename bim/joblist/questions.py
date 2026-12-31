@@ -5,22 +5,24 @@ One kind of doubt is one question, however many places it is in. Every choice sa
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from bim.joblist.doubts import KINDS, US, Doubt
 
 UNKNOWN = "unknown"
-SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall"
+SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL, ONE_SPACE, SLOPES = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall", "one space", "slopes"
 THEN = {                                  # what the code does with an answer, as the person reads it
     SETTLES: "The number stands, on your word.",
-    KEPT: "We write it down. We cannot work it into the numbers yet, so what was open stays open.",
+    KEPT: "We write it down. We cannot work it into the numbers yet, so a number it is about stays in doubt. You are not asked again.",
     DROPS: "The door comes off the count, and the skirting beside it is worked out again.",
     NAMES: "The room gets that name in the list. No number changes.",
     SHORTER: "That length comes off the skirting.",
     OTHER: "The list takes the second number.",
     LESS: "The other one comes off the length.",
     NO_WALL: "The wall comes out of every number, and the rooms beside it are found again without it.",
+    ONE_SPACE: "They become one line, with the m2 of both once.",
+    SLOPES: "The ceiling is not counted flat any more. How steep it is nobody has read, so it gets no area, and the draft says so.",
 }
 
 
@@ -35,6 +37,12 @@ class Choice:
     name: str = ""                        # NAMES: what the room is called
     less: tuple[str, ...] = ()            # LESS: the walls that come off
     settles: tuple[str, ...] = ()         # other kinds of question that this answers too, for the same rooms
+    did: str = ""                         # what the draft says we did with it, where that is not `THEN`'s words
+
+    @property
+    def then(self) -> str:
+        """What the draft says we did with the answer. Of "I don't know": nothing."""
+        return "" if self.key == UNKNOWN else self.did or THEN[self.does]
 
 
 C = Choice
@@ -43,7 +51,7 @@ DOOR = (C("yes", "Yes, that door", SETTLES), C("size", "A door, but of another s
 LOST_DOOR = (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))
 LOST = (C("nothing", "Nothing is there", SETTLES), C("there", "Yes, it is there"))
 ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
-    "status": ("Is all of this new work?", (C("new", "Yes, all new"), C("mixed", "No, some of it is there already"))),
+    "status": ("Is all of this new work?", (C("new", "Yes, all new", SETTLES, did="Closed. The numbers take all of it as new, and nothing as existing or to be demolished."), C("mixed", "No, some of it is there already"))),
     "finish": ("Which finishes go in the rooms: floor, walls, ceiling?", (C("one", "The same in every room"), C("rooms", "It changes from room to room"), C("out", "Finishes are not in our price"))),
     "type": ("Is each thickness of inside wall one type of wall?", (C("one", "Yes, one type for each thickness"), C("more", "No, it is more mixed than that"))),
     "open_plan": ("This open space has more than one name. Is it one floor finish throughout?", (C("one", "Yes, one finish"), C("more", "No, it changes"))),
@@ -53,7 +61,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "scrap": ("What is this small space?", (C("boxing", "A boxing, or nothing: leave it out", SETTLES), C("room", "A cupboard, or part of a room"))),
     "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
     "joined": ("No wall is drawn between these spaces. Did we part them in the right place?", (
-        C("yes", "Yes, about there", SETTLES), C("one", "They are one space: add them together", SETTLES, settles=("no_name",)), C("no", "No, the line is somewhere else"))),
+        C("yes", "Yes, about there", SETTLES), C("one", "They are one space: add them together", ONE_SPACE, settles=("no_name",)), C("no", "No, the line is somewhere else"))),
     "stair_beside": ("Does the stair take up some of the marked floor?", (C("none", "No, the stair is outside it", SETTLES), C("some", "Yes, some of it is stair"))),
     "stair_in": ("Is there a stair in this space?", (C("none", "No stair here", SETTLES), C("some", "Yes, the stair is in here"))),
     "stair_off": ("We took what is stair off this floor. Is that every stair here, all of it and no more?", (C("yes", "Yes, about as marked", SETTLES), C("no", "No, or not all of it"))),
@@ -69,8 +77,8 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "open_above": ("Is the ceiling here open to the floor above?", (C("no", "No, all of it is ceiling", SETTLES), C("yes", "Yes, some of it is open"))),
     "all_hole": ("Is the floor of this space all open, with nothing to walk on?", (C("yes", "Yes, no floor here", SETTLES), C("no", "No, there is some floor"))),
     "all_open": ("Is there any ceiling to do here, such as under a stair?", (C("no", "No ceiling here", SETTLES), C("yes", "Yes, there is some"))),
-    "ceiling": ("Is the ceiling flat here?", (C("flat", "Yes, flat", SETTLES), C("slopes", "No, it slopes or steps"))),
-    "drop": ("A ceiling height is printed for this room, and a drop or a slope is seen in its ceiling. Is it only a bulkhead or a pocket?", (C("yes", "Yes, the rest is flat", SETTLES), C("no", "No, the ceiling slopes or steps"))),
+    "ceiling": ("Is the ceiling flat here?", (C("flat", "Yes, flat", SETTLES), C("slopes", "No, it slopes or steps", SLOPES))),
+    "drop": ("A ceiling height is printed for this room, and a drop or a slope is seen in its ceiling. Is it only a bulkhead or a pocket?", (C("yes", "Yes, the rest is flat", SETTLES), C("no", "No, the ceiling slopes or steps", SLOPES))),
     "two_parts": ("The printed area and our two parts do not agree. Which is right?", (C("ours", "Our two parts", SETTLES), C("printed", "The printed area"))),
     "at_hole": ("Is there skirting beside the hole in the floor?", (C("yes", "Yes, all along it", SETTLES), C("no", "No: a stair string, or nothing", SHORTER))),
     "at_screen": ("Does skirting run along this glass screen?", (C("no", "No", SETTLES), C("yes", "Yes, along it"))),
@@ -80,7 +88,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap", SETTLES), C("meet", "Yes, they meet all round"))),
     "roof_behind": ("Do some of the side walls of this storey have the roof space behind them, not open air?", (C("no", "No, all of them are outside walls", SETTLES), C("yes", "Yes, some of them do"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
-    "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
+    "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, it is a wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
     "wall_side": ("We read a ceiling height on one side of these inside walls only. Do they stop at that ceiling?", (C("yes", "Yes, at that ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
@@ -175,6 +183,26 @@ def fits_two(old: str, offered: Sequence[str]) -> bool:
     return any(re.fullmatch(was(p), old) for p in offered if any(AT.search(x) for x in re.split(r"[|,]", p)))
 
 
+SAME_FACT = {"wall_head": "wall_wait", "wall_wait": "wall_head"}                      # one question in other words, as a wall of the storey waits for a height or none does
+OF_EACH_PART = ("ceiling", "open_plan")              # what is said of one part of a space says nothing of the whole: every part must have its answer
+
+
+def asked_before(new: str, known: Iterable[str]) -> list[str]:
+    """The places asked about before that are this one: they name a part of each thing it names, one of them a space that is one now, and nothing else; or they are the same fact in
+    other words. None: it is a new question."""
+    def cut(place_: str) -> tuple[str, str, list[set[str]], list[str]]:
+        kind, st, on, *words = (*place_.split("|"), "", "", "")
+        return kind, st, [set(n.split("+")) for n in on.split(",")], [w for w in words if w]
+    kind, st, things, words = cut(new)
+    parts, whole, out = set().union(*things), set().union(*(x for x in things if len(x) > 1)), {}
+    for x in known:
+        k, s, on, w = cut(x)
+        of = set().union(*on)
+        if x != new and (s, w) == (st, words) and (k == kind and whole and of <= parts and all(of & t for t in things) or k == SAME_FACT.get(kind) and of == parts):
+            out[x] = of
+    return [] if kind in OF_EACH_PART and not whole <= set().union(*out.values()) else list(out)
+
+
 def pick(options: Sequence[Choice], key: str) -> Choice:
     """The choice an answer names. An answer that is no choice is an error."""
     for c in (*options, DONT_KNOW):
@@ -183,4 +211,4 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
     raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
 
 
-__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "TOUCHES", "UNKNOWN", "Choice", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]
+__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "ONE_SPACE", "OTHER", "SETTLES", "SHORTER", "SLOPES", "THEN", "TOUCHES", "UNKNOWN", "Choice", "asked_before", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]

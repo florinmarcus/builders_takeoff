@@ -33,7 +33,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "opening_lost": "there may be a window or an outside door we do not count", "openings_asked": "a question about the windows and outside doors", "windows_asked": "a question about the windows",
     "no_width": "the width of a door was not read",
     "inside_door_lost": "there may be an inside door we do not count", "outside_door_lost": "there may be an outside door we do not count", "door_lost": "there may be a door we do not count",
-    "door_out": "a door left out by your answer", "wall_out": "a wall left out by your answer", "lift_door": "a lift's door is not counted",
+    "one_space": "spaces that are one by your answer", "slope_said": "the ceiling slopes, by your answer", "door_out": "a door left out by your answer", "wall_out": "a wall left out by your answer", "lift_door": "a lift's door is not counted",
     "lone_door": "a door is drawn and no wall is held there", "lone_door_out": "a door left out by your answer", "screen_door": "a screen's or a shower's door is not counted",
     "door_in_front": "a door is drawn in front of another: the same, or a second one", "door_before_way": "a door is drawn in front of an opening held with no door",
     "ask skirting": "which rooms have skirting", "ask apart": "whether this room counts", "ask split": "one room or two", "ask parted": "where one room ends and the next starts", "ask ceiling": "whether the ceiling is flat",
@@ -58,10 +58,17 @@ class Cause:
     amount: Mapping[str, float]           # of those lines, by unit; what a total holds is not counted again
     named: tuple[str, ...]                # the lines that only name it, and the entries of "not measured"
     cases: Mapping[Doubt, int]            # `LISTED`, with more than one: the number of each doubt's case at the question
+    answer: str = ""                      # what a person said, where we only wrote it down: no question any more, and what it can change stays in doubt
+    did: str = ""                         # and what we did with it
 
     @property
     def name(self) -> str:
-        return f"Q{self.number}"
+        return f"{'A' if self.answer else 'Q'}{self.number}"
+
+    @property
+    def order(self) -> tuple[bool, int]:
+        """The questions, then the answers."""
+        return bool(self.answer), self.number
 
 
 def parts(d: Doubt) -> tuple[str, bool, int]:
@@ -83,8 +90,21 @@ def _case(d: Doubt) -> tuple[str, ...] | None:
 
 
 def key(d: Doubt) -> str:
-    """What makes two doubts one question."""
+    """What makes two doubts one question. One that was answered, with an answer we only wrote down, is no question: it goes with those that have the same answer."""
+    return _asks(d) + (f"|{d.answer}" if d.is_kept else "")
+
+
+def _asks(d: Doubt) -> str:
     return f"kind {d.asks}" if d.waits is None and (d.asks in LISTED or _case(d) is not None) else parts(d)[0]
+
+
+def asked_as(d: Doubt) -> str:
+    """What an answered doubt was about: the question it was put as and its case; or, of what an answer took out, that."""
+    said = ASKED[d.asks][0] if d.asks in ASKED else ""
+    if d.kind in ("one_space", "slope_said") or not said:
+        return said or parts(d)[0]
+    case = _fits(d)
+    return said if case == () else f"{said} {_own(d)}"
 
 
 def short(d: Doubt) -> str:
@@ -135,14 +155,18 @@ def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Se
     share = {k: sum(much / whole[item] for item, (_, much) in by.items() if whole.get(item)) for k, by in held.items()}
     order = sorted(of, key=lambda k: (-round(share[k], 6), -len(on.get(k, ())), -len(named.get(k, ()))))         # a stable sort: else as the list has them
     out = {}
-    for n, k in enumerate(order, 1):
+    many = {True: 0, False: 0}
+    for k in order:
+        first = next(iter(of[k]))
+        many[first.is_kept] = n = many[first.is_kept] + 1
+        name = f"{'A' if first.is_kept else 'Q'}{n}"
         amount: dict[str, float] = {}
         for unit, much in held[k].values():
             amount[unit] = amount.get(unit, 0.0) + much
-        cases = _cases(of[k]) if next(iter(of[k])).asks in LISTED else {}
-        out[k] = Cause(n, _words(n, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(next(iter(of[k]))),
+        cases = _cases(of[k]) if first.asks in LISTED else {}
+        out[k] = Cause(n, _words(name, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(first),
                        tuple(dict.fromkeys(KINDS[d.asks].who for d in of[k])), tuple(dict.fromkeys(d.storey for d in of[k])), tuple(ref for ref, *_ in on.get(k, ())),
-                       sum(only for *_, only in on.get(k, ())), amount, tuple(named.get(k, ())), cases)
+                       sum(only for *_, only in on.get(k, ())), amount, tuple(named.get(k, ())), cases, first.answer if first.is_kept else "", first.did if first.is_kept else "")
     return out
 
 
@@ -158,13 +182,13 @@ def _cases(of: Iterable[Doubt]) -> dict[Doubt, int]:
     return out if len(at) > 1 else {}
 
 
-def _words(n: int, of: Sequence[Doubt], cases: Mapping[Doubt, int], nowhere: Sequence[Doubt]) -> str:
+def _words(name: str, of: Sequence[Doubt], cases: Mapping[Doubt, int], nowhere: Sequence[Doubt]) -> str:
     """The question in full, with its cases, or with those of them that no line says."""
     if cases:
         by: dict[int, list[Doubt]] = {}
         for d, case in cases.items():
             by.setdefault(case, []).append(d)
-        return "\n".join((HEAD.get(of[0].asks) or ASKED[of[0].asks][0], *(f"Q{n}.{case} {same[0].storey}{', our second reading only' if parts(same[0])[1] else ''}: {_like(same, _own(same[0]))}" for case, same in by.items())))
+        return "\n".join((HEAD.get(of[0].asks) or ASKED[of[0].asks][0], *(f"{name}.{case} {same[0].storey}{', our second reading only' if parts(same[0])[1] else ''}: {_like(same, _own(same[0]))}" for case, same in by.items())))
     if _case(of[0]) is not None and of[0].asks in EACH:
         return " ".join((ASKED[of[0].asks][0], "Each line says its own case.", *(f"On no line: {d.storey}, {short(d)}." for d in nowhere)))
     return (SECOND if all(parts(d)[1] for d in of) else "") + _like(of, parts(of[0])[0])
@@ -193,4 +217,4 @@ def _amounts(k: str, lines: Sequence[li.Line]) -> dict[str, tuple[str, float]]:
     return out
 
 
-__all__ = ["EACH", "LISTED", "SHORT", "Cause", "causes", "key", "moving", "naming", "parts", "short", "together"]
+__all__ = ["EACH", "LISTED", "SHORT", "Cause", "asked_as", "causes", "key", "moving", "naming", "parts", "short", "together"]

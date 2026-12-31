@@ -6,13 +6,21 @@ import json
 import pytest
 
 from bim.bimmodel import Basis
+from bim.draft import takeoff as dr
+from bim.joblist import answers as an
+from bim.joblist import asks as ak
+from bim.joblist import by_eye as eye
+from bim.joblist import held as h
 from bim.joblist import lines as li
+from bim.joblist import needs
+from bim.joblist import questions as qs
 from bim.run import money
 from bim.run.run import Stop
 from tests import joblist_house as d
 from tests.test_joblist_answers import read, run
-from tests.test_joblist_doubts import G, asked, get
-from tests.test_run_parts import F, Fake, Job, tagged
+from tests.test_joblist_doubts import SEEN, G, asked, get
+from tests.test_joblist_no_wall import in_the_landing
+from tests.test_run_parts import F, Fake, Job, tagged, wrong_size
 
 SIZE = "R1 is 30.00 m2 between its walls and 25.00 m2 printed: a wall that is none, or in the wrong place?"
 WALLS = (li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND)
@@ -62,6 +70,17 @@ def test_the_walls_have_a_question_of_their_own_once_for_two_wordings_of_the_roo
     assert all(x.basis is Basis.SAID for x in after.lines if x.item in WALLS) and "size_walls" not in {q.id for q in after.open}
 
 
+@pytest.mark.parametrize("house", [{F: (landing(), tagged(1, 1.5))}, {G: (d.ground(), tagged(1, 1.5)), F: (wrong_size(), tagged(11, 1.5))}])
+def test_the_run_asks_the_same_questions_in_the_same_order_whatever_is_said_of_the_room(tmp_path, house):
+    """The walls' half of the doubt is none of the ten: a yes brings no question more, and moves none."""
+    put = {}
+    for key in ("yes", "no", "unknown"):
+        (home := tmp_path / key).mkdir()
+        got, _ = through(home, house, lambda q, key=key: {"choice": key if q["question"] == "reader" else "unknown"})
+        put[key] = [(q["question"], q["places"]) for q in got]
+    assert put["yes"] == put["no"] == put["unknown"] and [k for k, _ in put["yes"]].count("reader") == 1 and put["yes"][0][0] == "status"
+
+
 def test_in_the_run_the_wall_is_a_mark_and_no_question_of_the_ten(tmp_path):
     """Mark (a): the landing is asked about, one wall of it may be wrong. From gate 3 to the draft."""
     job = Job(tmp_path, Fake({F: (landing(), tagged(1, 1.5))}))
@@ -76,3 +95,251 @@ def test_in_the_run_the_wall_is_a_mark_and_no_question_of_the_ten(tmp_path):
     wall, = (x for x in got.draft.lines if x.line.item == li.INSIDE_WALL)
     assert any("not about the wall" in w for w in wall.words)
     assert money.SIZE["size_walls"] == money.SMALL
+
+
+# ---- each choice of the questions this was built on (W1.478) --------------------------------------------------------------------------
+
+def parted(first="Bedroom", second="Study"):
+    """The landing's 5.0 x 6.0 m as two spaces with no wall between them, a line of ours at x = 2.0: 12.00 and 18.00 m2, 30.00 together."""
+    a = d.upper()
+    a["rooms"]["R1"] = d.room("RG1", [first] if first else [], d.loop(((0, 0), "wall", "S", "b"), ((2, 0), "open", "G1", None), ((2, 6), "wall", "N", "b"), ((0, 6), "wall", "W", "b")), 12.0)
+    a["rooms"]["R4"] = d.room("RG4", [second] if second else [], d.loop(((2, 0), "wall", "S", "b"), ((5, 0), "wall", "P", "a"), ((5, 6), "wall", "N", "b"), ((2, 6), "open", "G1", None)), 18.0)
+    for i in ("R1", "R4"):
+        a["rooms"][i]["outline_basis"] = "assumed"
+    a["names_read"] = [*([{"name": first, "at": d.at(1.0, 3.0)}] if first else []), *([{"name": second, "at": d.at(4.0, 3.0)}] if second else []), a["names_read"][1]]
+    a["questions"] = asked("G1, an open line: where does it stand? Nothing printed checks RG1 or RG4.", "RG1", "RG4")
+    return a
+
+
+def rooms_of(a, i, **more):
+    a["rooms"][i] |= more
+    return a
+
+
+def one_floor(a=None, doors=None, seen=(), **more):
+    return [h.Reading(G, a or d.ground(), doors or d.doors(), 50, "P-1", seen=tuple(seen), **more)]
+
+
+DOOR = d.doors(d.door(1, "P", (5.05, 3.0)))
+
+
+def high(m, *rooms, **more):
+    return eye.Height(m, SEEN, rooms, **more)
+
+
+# One drawn case for each kind of question this was built on
+CASES = {
+    "status": lambda: one_floor(), "ceiling": lambda: one_floor(), "joined": lambda: one_floor(parted()), "not_new": lambda: one_floor(in_the_landing(0)),
+    "drop": lambda: one_floor(rooms_of(d.ground(), "R3", ceiling="sloping or stepped"), DOOR, [high(2.4, "Garage", printed=("Garage",)), high(2.4, "Kitchen", "Utility")]),
+    "reader": lambda: one_floor(landing()), "size_walls": lambda: one_floor(landing()),
+}
+
+
+def case(kind):
+    """The two readings, the answers given before, the list so far, and every place of the kind it asks about, of its drawn case."""
+    got, said = CASES[kind](), {}
+    if kind == "size_walls":
+        said = {s.place: "yes" for q in an.work((got, got)).open if q.id == "reader" for s in q.spots}
+    w = an.work((got, got), (), (), said)
+    return (got, got), said, w, [s for q in w.open if q.id == kind for s in q.spots]
+
+
+def draft_of(w):
+    return dr.draft(w.lines, needs.not_measured(w.lines, w.both[0].model.storeys) + needs.left_out(w.both[0]), w.both[0].doubts)
+
+
+NEW_AFTER = {                             # what an answer brings up that was not asked before: another fact, that hung on the first; or, of two spaces that are one, one question for their two
+    ("not_new", "no"): {"open_end"}, ("joined", "one"): {"open_plan", "ceiling"}, ("reader", "yes"): {"size_walls"}, ("ceiling", "slopes"): {"roof_behind"}, ("drop", "no"): {"roof_behind", "wall_two", "wall_wait"}}
+
+
+@pytest.mark.parametrize(("kind", "key"), [(k, c.key) for k in CASES for c in (qs.ASKED[k][1])])
+def test_each_choice_of_each_question_ends_in_the_draft_and_is_never_asked_again(kind, key):
+    """Mark (b). The one answer is given at every place of the question."""
+    pair, said, was, spots = case(kind)
+    places, choice = {s.place for s in spots}, qs.pick(spots[0].choices, key)
+    now = an.work(pair, (), (), said | dict.fromkeys(places, key))
+    before, after = ({(q.id, s.place) for q in w.open for s in q.spots} for w in (was, now))
+    assert places and not places & {p for _, p in after} and {k for k, _ in after - before} <= NEW_AFTER.get((kind, key), set())
+    d_now = draft_of(now)
+    reply, = (r for r in d_now.replies if r.said == choice.words)
+    assert reply.did == choice.then and (choice.does == qs.KEPT) == (reply.did == qs.THEN[qs.KEPT])
+    asked_open = "\n".join(c.text for c in d_now.causes)       # its words are on the sheet of open questions no more
+    assert not [s.text for s in spots if s.text in asked_open] and qs.ASKED[kind][0] not in asked_open
+    moved = {x.key for x in was.lines if any(y.asks == kind and y.place in places and y.moves(x.item) for y in (x.own if x.what == li.TOTAL else x.doubts))}
+    lines, numbers = {x.key: x for x in now.lines}, [{x.key: x.quantity for x in w.lines} for w in (was, now)]
+    if choice.does == qs.KEPT:                                # the number stays in doubt, and its line says what became of the answer
+        assert numbers[0] == numbers[1]
+        assert all(lines[k].basis is Basis.ASSUMED and f"you said: {choice.words[0].lower()}{choice.words[1:]} (written down" in lines[k].how for k in moved)
+        assert all(any(reply.name in w and choice.words in w for w in x.words) for x in d_now.lines if x.line.key in moved)
+    else:
+        assert not [y for x in now.lines for y in (*x.doubts, *x.own) if y.place in places and not y.settled]
+        assert (numbers[0] == numbers[1]) == (choice.does == qs.SETTLES)              # else a number or a line moved, as the choice says
+
+
+# ---- they are one space (W1.478) ----------------------------------------------------------------------------------------
+
+JOINED = f"joined|{G}|R1,R4"
+
+
+def floors(w):
+    return {x.what: round(x.quantity, 2) for x in w.lines if x.item == li.FLOOR}
+
+
+def ceilings(w):
+    return {s.place for q in w.open if q.id == "ceiling" for s in q.spots}
+
+
+@pytest.mark.parametrize("names", [("Bedroom", "Study"), ("Bedroom", ""), ("", "")])
+def test_two_spaces_said_to_be_one_are_one_line_with_the_m2_once(names):
+    """12.00 + 18.00 = 30.00 m2; round it 5 + 6 + 5 + 6 = 22.00 m; with the bathroom's 17.40 the floor is 47.40 before and after."""
+    r = read(parted(*names))
+    was, now = run(r), run(r, said={JOINED: "one"})
+    called = "Bedroom + Study (one open space)" if all(names) else "Bedroom" if names[0] else "Room with no name read"
+    assert sorted(round(x.quantity, 2) for x in was.lines if x.item == li.FLOOR) == [12.0, 17.4, 18.0, 47.4] and floors(now) == {called: 30.0, "Bathroom": 17.4, li.TOTAL: 47.4}
+    assert get(now.lines, G, li.PERIMETER, called).quantity == pytest.approx(22.0)
+    x = get(now.lines, G, li.FLOOR, called)
+    assert x.basis is Basis.SAID and "they are one space" in x.how and "joined" not in {q.id for q in now.open} and not now.both[0].refused
+    assert ("no_name" in {q.id for q in now.open}) == (not any(names))
+
+
+def test_what_was_answered_of_both_parts_holds_for_the_whole_and_is_not_asked_again():
+    one, two, whole = f"ceiling|{G}|R1", f"ceiling|{G}|R4", f"ceiling|{G}|R1+R4"
+    r = read(parted())
+    both = run(r, said={one: "flat", two: "flat", JOINED: "one"})
+    assert whole not in ceilings(both) and get(both.lines, G, li.CEILING, "Bedroom + Study (one open space)").basis is Basis.SAID
+    assert whole in ceilings(run(r, said={one: "flat", JOINED: "one"}))             # nobody spoke of the other part
+    for keys in (("flat", "slopes"), ("slopes", "slopes")):
+        w = run(r, said={one: keys[0], two: keys[1], JOINED: "one"})
+        assert ceilings(w) == {f"ceiling|{G}|R2"} and {x.what for x in w.lines if x.item == li.CEILING} == {"Bathroom", li.TOTAL}             # a part of it slopes: no flat area for the whole
+    unsure = run(r, said={one: "flat", two: "unknown", JOINED: "one"})
+    assert whole not in ceilings(unsure) and get(unsure.lines, G, li.CEILING, "Bedroom + Study (one open space)").basis is Basis.ASSUMED
+
+
+def test_a_question_of_the_reading_on_a_part_keeps_its_answer_and_whether_they_are_two_is_asked_no_more():
+    a = parted()
+    a["questions"] += [{"id": "Q2", "cause": "A flight of stairs is drawn across RG4: is it one room?", "elements": ["RG4"]},
+                       {"id": "Q3", "cause": "RG1 and RG4: no wall is held between them, but a door is drawn there. Is it open there, or do they stay two?", "elements": ["RG1", "RG4"]}]
+    r = read(a)
+    stairs, = (s.place for q in run(r).open if q.id == "reader" for s in q.spots if "flight" in s.text)
+    now = run(r, said={stairs: "no", JOINED: "one"})
+    assert "reader" not in {q.id for q in now.open} and not any("stay two" in s.text for q in now.questions for s in q.spots)
+    x = get(now.lines, G, li.FLOOR, "Bedroom + Study (one open space)")
+    assert x.quantity == 30.0 and x.basis is Basis.ASSUMED and "something is wrong (written down" in x.how
+    assert [s.text for q in run(r, said={JOINED: "one"}).open if q.id == "reader" for s in q.spots] == ["A flight of stairs is drawn across Study: is it one room?"]
+
+
+@pytest.mark.parametrize(("print_", "asked_"), [(12.0, False), (30.0, False), (20.0, True)])
+def test_an_area_printed_for_one_part_says_nothing_of_the_whole(print_, asked_):
+    """12.00 fits the part it stands in; 30.00 the whole; 20.00 neither, and that is still asked."""
+    a = parted("Bedroom", "")
+    a["rooms"]["R1"]["printed_m2"] = print_
+    now = run(read(a), said={JOINED: "one"})
+    assert floors(now)["Bedroom"] == 30.0 and ("reader" in {q.id for q in now.open}) == asked_
+
+
+def three():
+    """The landing in three: 0 to 2, 2 to 3.5, 3.5 to 5 m; a line of ours at each step."""
+    a = parted()
+    a["rooms"]["R4"] = d.room("RG4", ["Study"], d.loop(((2, 0), "wall", "S", "b"), ((3.5, 0), "open", "G2", None), ((3.5, 6), "wall", "N", "b"), ((2, 6), "open", "G1", None)), 9.0)
+    a["rooms"]["R5"] = d.room("RG5", ["Hall"], d.loop(((3.5, 0), "wall", "S", "b"), ((5, 0), "wall", "P", "a"), ((5, 6), "wall", "N", "b"), ((3.5, 6), "open", "G2", None)), 9.0)
+    a["names_read"] = [{"name": "Bedroom", "at": d.at(1, 3)}, {"name": "Study", "at": d.at(2.7, 3)}, {"name": "Hall", "at": d.at(4.2, 3)}, a["names_read"][-1]]
+    a["questions"].append({"id": "Q2", "cause": "G2, an open line: where does it stand?", "elements": ["RG4", "RG5"]})
+    return read(a)
+
+
+def test_of_three_spaces_in_a_row_each_answer_joins_the_two_it_named():
+    first, second = JOINED, f"joined|{G}|R4,R5"
+    assert floors(run(three(), said={first: "one"})) == {"Bedroom + Study (one open space)": 21.0, "Hall": 9.0, "Bathroom": 17.4, li.TOTAL: 47.4}
+    assert floors(run(three(), said={first: "one", second: "one"})) == {"Bedroom + Study + Hall (one open space)": 30.0, "Bathroom": 17.4, li.TOTAL: 47.4}
+    w = run(three(), said={first: "one", second: "yes"})      # the same line, now beside a space of two parts: not asked in other words
+    assert "joined" not in {q.id for q in w.open} and get(w.lines, G, li.FLOOR, "Hall").basis is Basis.SAID
+    after = run(three(), said={first: "one"})                 # or asked, and then answered by the name it has now
+    place, = (s.place for q in after.open if q.id == "joined" for s in q.spots)
+    assert floors(run(three(), said={first: "one", place: "one"})) == {"Bedroom + Study + Hall (one open space)": 30.0, "Bathroom": 17.4, li.TOTAL: 47.4}
+
+
+def test_where_no_line_of_ours_parts_them_nothing_is_joined_and_the_line_says_so():
+    a = d.ground()                                            # the utility stands in walls of its own
+    a["questions"] = asked("G1, an open line: where does it stand?", "RG1", "RG2")
+    r = read(a)
+    was, now = run(r), run(r, said={f"joined|{G}|R1,R2": "one"})
+    assert floors(was) == floors(now) and "joined" not in {q.id for q in now.open} and get(now.lines, G, li.FLOOR, "Utility").basis is Basis.ASSUMED
+    assert "(written down" in get(now.lines, G, li.FLOOR, "Utility").how and [x.did for x in draft_of(now).replies] == [an.NO_LINE]
+
+
+def test_two_readings_of_which_one_alone_parts_the_space_agree_once_it_is_one():
+    pair = read(parted("Landing", "")), read(d.upper())
+    now = an.work(pair, said={JOINED: "one"})
+    assert floors(now) == {"Landing": 30.0, "Bathroom": 17.4, li.TOTAL: 47.4} and not {"differ", "only_second"} & {q.id for q in now.questions}
+
+
+def test_a_total_says_which_room_it_is_without_the_house_too():
+    """The garage's 17.40 m2 is in no ceiling total: 25.59 + 4.00 on the ground floor, and 47.40 upstairs."""
+    w = run([h.Reading(G, d.ground(), d.doors(), 50, "P-1"), h.Reading(F, d.upper(), d.doors(), 50, "P-2")], said={f"ceiling|{G}|R3": "slopes"})
+    totals = {x.storey: x for x in w.lines if (x.item, x.what) == (li.CEILING, li.TOTAL)}
+    assert {k: round(x.quantity, 2) for k, x in totals.items()} == {G: 29.59, F: 47.4, li.HOUSE: 76.99}
+    assert ["without Garage, whose ceiling slopes or steps" in totals[k].how for k in (G, F, li.HOUSE)] == [True, False, True] and totals[li.HOUSE].basis is Basis.ASSUMED
+
+
+def test_an_answer_that_another_one_made_needless_is_said_and_not_lost():
+    now = run(read(parted("Bedroom", "")), said={f"no_name|{G}|R4": "cupboard", JOINED: "one"})
+    assert floors(now) == {"Bedroom": 30.0, "Bathroom": 17.4, li.TOTAL: 47.4} and "no_name" not in {q.id for q in now.open}
+    assert ("A cupboard", an.NEEDLESS) in {(x.said, x.did) for x in draft_of(now).replies}
+
+
+def test_an_answer_taken_back_gives_the_first_list_again():
+    r = read(parted())
+    assert run(r).lines == an.play((r, r), (), (), [an.Answer("joined", {JOINED: "one"})])[0].lines
+
+
+# ---- the three answers of the trial, through the run (W1.478) ---------------------------------------------------------------
+
+def through(tmp_path, floors_, choose):
+    """The run from gate 2 to the draft, with what is chosen at each doubt; every question it put."""
+    job = Job(tmp_path, Fake(floors_))
+    job.look()
+    put = []
+    while isinstance(got := job.go(), Stop):
+        put.append(json.loads((got.folders[0] / "question.json").read_text()))
+        job.say(got.folders[0], **choose(put[-1]))
+    return put, got
+
+
+def test_the_three_answers_of_the_trial_end_in_the_draft(tmp_path):
+    """Mark (c), with the walls held: 30.00 m2 in one line, all of it new, and the bedroom of 17.40 m2 upstairs with no ceiling area."""
+    def choose(q):
+        if q["question"] == "ceiling":
+            return {"places": {p: "slopes" if p.startswith(f"ceiling|{F}") else "flat" for p in q["places"]}}
+        return {"choice": {"status": "new", "joined": "one"}.get(q["question"], "unknown")}
+    put, got = through(tmp_path, {G: (parted(), tagged(1, 1.5)), F: (d.upper(), tagged(11, 1.5))}, choose)
+    assert [q["question"] for q in put].count("ceiling") == [q["question"] for q in put].count("joined") == [q["question"] for q in put].count("status") == 1
+    lines = {(x.line.storey, x.line.item, x.line.what): x for x in got.draft.lines}
+    one = lines[G, li.FLOOR, "Bedroom + Study (one open space)"]
+    assert (one.line.quantity, one.state, lines[G, li.FLOOR, li.TOTAL].line.quantity) == (30.0, "By your answer", pytest.approx(47.4))
+    assert not [k for k in lines if k[:2] == (F, li.CEILING)] and lines[li.HOUSE, li.CEILING, li.TOTAL].line.quantity == pytest.approx(47.4) and lines[li.HOUSE, li.CEILING, li.TOTAL].state == "In doubt"
+    assert all(f"without {x}, whose ceiling slopes or steps: its area is not known" in lines[li.HOUSE, li.CEILING, li.TOTAL].how for x in ("Landing", "Bathroom"))
+    assert {x.name for x in got.draft.not_measured if x.storey == F and "How steep it is nobody has read" in x.why} == {"Ceiling: Landing", "Ceiling: Bathroom"}
+    assert money.SAID_NEW in got.notes and money.MAY_STAY not in got.notes
+    asked_open = " ".join(c.text for c in got.draft.causes)
+    assert "Is all of this new work" not in asked_open and "No wall is drawn between" not in asked_open and "Is this ceiling flat" not in asked_open
+    assert {(x.about, x.said) for x in got.draft.replies} >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here?", "No, it slopes or steps"), ("Is the ceiling flat here?", "Yes, flat"),
+                                                              ("No wall is drawn between these spaces. Did we part them in the right place?", "They are one space: add them together")}
+
+
+def test_some_is_there_already_is_written_down_and_the_first_sheet_says_both(tmp_path):
+    _, got = through(tmp_path, {F: (d.upper(), tagged(1, 1.5))}, lambda q: {"choice": "mixed" if q["question"] == "status" else "unknown"})
+    assert {money.MAY_STAY, money.SAID_MIXED} <= set(got.notes) and "Is all of this new work" not in " ".join(c.text for c in got.draft.causes)
+
+
+def test_the_workbook_has_a_sheet_of_answers_only_where_there_are_some(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    from bim.draft import workbook
+    r = read(parted())
+    for said, names in (({}, ["Read me first", "Draft take-off", "Questions", "Not measured"]), ({JOINED: "no"}, ["Read me first", "Draft take-off", "Questions", "Your answers", "Not measured"])):
+        x = draft_of(run(r, said=said))
+        book = openpyxl.load_workbook(workbook.write(x, "Drawn", tmp_path / "x.xlsx"))
+        assert book.sheetnames == names
+        words = " ".join(str(c.value) for ws in book for row in ws.iter_rows() for c in row)
+        assert ("A1: no wall is drawn between two spaces. You said:" in words) == ("written down" in words) == bool(said)
+    row = [c.value for c in book["Your answers"][4]]
+    assert row[0] == "A1" and row[2] == "No, the line is somewhere else" and "28.1" in row[5]

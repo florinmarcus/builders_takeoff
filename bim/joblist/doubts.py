@@ -108,6 +108,8 @@ KINDS = {
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
     "wall_out": K("You said that this is no wall, so {} is in no length and no area, and the rooms beside it were found again without it.", ROOM, who=US),
     "lone_door": K("A door is drawn here and we hold no wall. Is there a wall? The door is counted, and nothing comes off a wall or a skirting for it.", (INSIDE_DOOR,)),
+    "one_space": K("You said that these are one space. They are one line, with the m2 of both once.", ROOM, who=US),
+    "slope_said": K("You said that this ceiling slopes or steps. It is not counted flat, and has no area: how steep it is nobody has read.", named_on=(CEILING,), who=US),
     "lone_door_out": K("You said that there is no door here, so {} is not counted.", named_on=(INSIDE_DOOR, FLOOR), who=US),
     "screen_door": K("A screen's or a shower's door is drawn here. It is not counted with the inside doors.", named_on=(INSIDE_DOOR, FLOOR), who=US),
     "door_in_front": K("{} is drawn {} m in front of this door. Is it the same door, or a second one? It is counted once.", adds=(INSIDE_DOOR,)),
@@ -156,6 +158,7 @@ class Doubt:
     answer: str = ""                      # what was said of it, in words
     at: tuple[float, float] | None = None            # where it is, when it is about no element held
     settled: bool = False                 # the answer leaves nothing to doubt
+    did: str = ""                         # what we did with the answer, in words; "" while nothing is said, or "I don't know"
     who: str = ""                         # something not held, or its printed tags: who it is, where its words alone could be another's
 
     @property
@@ -167,14 +170,22 @@ class Doubt:
         k = KINDS[self.kind]
         return item in k.changes or item in k.adds
 
+    @property
+    def is_kept(self) -> bool:
+        """Whether it was answered, and the answer is only written down: no question any more, and the number stays in doubt."""
+        return bool(self.did) and not self.settled
+
     def moves(self, item: str) -> bool:
         """Whether it can change a line of the item: what makes the line no longer clear."""
         return not self.settled and self.about_item(item)
 
 
-def told(d: Doubt, words: str, settled: bool) -> Doubt:
-    """The doubt with an answer on it: the line says it, settled or not."""
-    return replace(d, answer=words, settled=settled, found="; ".join(x for x in (d.found, f"you said: {words[0].lower() + words[1:]}") if x))
+NOT_IN = " (written down, and not worked into a number yet)"
+
+
+def told(d: Doubt, words: str, settled: bool, did: str = "") -> Doubt:
+    """The doubt with an answer on it: the line says it, settled or not, and where it is only written down it says that too. `did`: what we did with it."""
+    return replace(d, answer=words, settled=settled, did=did, found="; ".join(x for x in (d.found, f"you said: {words[0].lower() + words[1:]}{NOT_IN if did and not settled else ''}") if x))
 
 
 def sizes(said: str) -> tuple[tuple[float, float], ...]:
@@ -182,9 +193,10 @@ def sizes(said: str) -> tuple[tuple[float, float], ...]:
     return next((tuple((round(float(m["space"]), 2), round(float(m["print"]), 2)) for m in got) for x in SIZES if (got := list(x.finditer(said)))), ())
 
 
-def of_rooms_alone(d: Doubt, walls: Collection[str]) -> bool:
-    """Whether a question of the reading names a room or its size, and no wall: a yes to it is then no word on a wall (W1.474). `walls`: those held."""
-    return d.kind == "reader" and (bool(sizes(d.text)) or not set(d.about) & set(walls) and (bool(d.about) or " m2" in d.text))
+def of_rooms_alone(d: Doubt, rooms: Collection[str], walls: Collection[str]) -> bool:
+    """Whether a question of the reading names a room or its size, and no wall: a yes to it is then no word on a wall (W1.474). `rooms`, `walls`: those held."""
+    about = set(d.about)
+    return d.kind == "reader" and (bool(sizes(d.text)) or not about & set(walls) and (bool(about & set(rooms)) or not about and " m2" in d.text))
 
 
 def text(kind: str, *words: object) -> str:
@@ -197,4 +209,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "of_rooms_alone", "sizes", "text", "told"]
+__all__ = ["NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "of_rooms_alone", "sizes", "text", "told"]

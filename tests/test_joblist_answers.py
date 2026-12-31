@@ -449,7 +449,7 @@ def test_a_doubt_settled_in_both_readings_raises_no_new_one():
 def test_a_ceiling_said_to_slope_is_not_asked_about_again():
     said = {f"ceiling|{G}|{r}": "slopes" for r in ("R1", "R2", "R3")}
     w = run(said=said, asks=[ask(5, ak.CEILING, "flat", rooms=((G, "Utility"),))])
-    assert "slopes" not in {q.id for q in w.open} and not get(w.lines, G, li.CEILING, "Garage").clear
+    assert not {"slopes", "ceiling"} & {q.id for q in w.open} and not any(x.item == li.CEILING for x in w.lines)
     w = run(said={"ask 5": "sloping"}, asks=[ask(5, ak.CEILING, "flat", rooms=((G, "Utility"),))])
     assert "slopes" not in {q.id for q in w.open} and any(x.name == "Ceiling and wall areas where the ceiling slopes" for x in needs.left_out(w.both[0]))
 

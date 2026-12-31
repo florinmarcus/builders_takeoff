@@ -527,9 +527,10 @@ def test_what_a_person_says_of_the_drop():
     first = run(read(dropped("Garage"), doors=DOOR, seen=seen))
     asked, = (q for q in first.open if q.id == "drop")
     assert len(asked.spots) == 1
-    for said, basis in (("yes", Basis.SAID), ("no", Basis.ASSUMED)):
-        x = get(run(read(dropped("Garage"), doors=DOOR, seen=seen), said={asked.spots[0].place: said}).lines, G, li.ROOM_WALLS, "Garage")
-        assert (x.quantity, x.basis) == (pytest.approx(40.83, rel=0.01), basis)
+    yes, no = (run(read(dropped("Garage"), doors=DOOR, seen=seen), said={asked.spots[0].place: x}) for x in ("yes", "no"))
+    x = get(yes.lines, G, li.ROOM_WALLS, "Garage")
+    assert (x.quantity, x.basis) == (pytest.approx(40.83, rel=0.01), Basis.SAID)
+    assert not any(x.what == "Garage" and x.item in (li.ROOM_WALLS, li.CEILING) for x in no.lines) and "drop" not in {q.id for q in no.open}         # W1.478: it slopes, and nobody knows how steep
 
 
 def test_two_rooms_with_a_drop_are_one_question_with_two_places():
