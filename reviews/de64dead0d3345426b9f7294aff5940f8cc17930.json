@@ -1,0 +1,67 @@
+{
+  "tree": "de64dead0d3345426b9f7294aff5940f8cc17930",
+  "head": "c1d52c4910533abc7640e704436b3d57e54e8464",
+  "base": "da9e52757374502069894ab704a07e1512aada0b",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:59:10Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.486.md",
+      "kind": "leak",
+      "problem": "Mark (g) lists \"places\" among the things allowed in git or in a message, and the brief never says where the baseline file is kept. In scope 1 and 2 put each room's place on its plan, its m2 and its floor into that one file. A developer or runner following this could commit, or post on the public issue, the baseline made from the saved answers of the known houses. That publishes the room layout of real drawings. AGENTS.md rule 1 allows only ids, NRM codes, units, quantities, counts and hashes, not positions or outlines.",
+      "fix": "Say that the baseline file and any per-room rows with places from real houses stay in private S3, outside git, issues and PRs. Git may hold only the baseline's commit and hashes, plus house ids, counts and m2. Remove \"places\" from the list in mark (g), and add a test that no place or coordinate appears in output meant for git or a message. Rows from drawn houses with invented values may stay in git."
+    },
+    {
+      "file": "requirements/briefs/W1.486.md",
+      "kind": "remark",
+      "problem": "\"Design first\" says ADR 0228 records that every room that moves is named \"with the PR that moved it\". Nothing under In scope or Marks asks for finding that PR, and a run after each merge is out of scope. A developer must guess whether the tool attributes each move to a PR or a person does.",
+      "fix": "Say which it is. Either the comparison only names the baseline commit and the new commit, and a person finds the PR, or add attribution per PR to In scope with a drawn case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.486.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.486.md",
+          "kind": "leak",
+          "problem": "Mark (g) lists \"places\" among the things allowed in git or in a message, and the brief never says where the baseline file is kept. In scope 1 and 2 put each room's place on its plan, its m2 and its floor into that one file. A developer or runner following this could commit, or post on the public issue, the baseline made from the saved answers of the known houses. That publishes the room layout of real drawings. AGENTS.md rule 1 allows only ids, NRM codes, units, quantities, counts and hashes, not positions or outlines.",
+          "fix": "Say that the baseline file and any per-room rows with places from real houses stay in private S3, outside git, issues and PRs. Git may hold only the baseline's commit and hashes, plus house ids, counts and m2. Remove \"places\" from the list in mark (g), and add a test that no place or coordinate appears in output meant for git or a message. Rows from drawn houses with invented values may stay in git."
+        },
+        {
+          "file": "requirements/briefs/W1.486.md",
+          "kind": "remark",
+          "problem": "\"Design first\" says ADR 0228 records that every room that moves is named \"with the PR that moved it\". Nothing under In scope or Marks asks for finding that PR, and a run after each merge is out of scope. A developer must guess whether the tool attributes each move to a PR or a person does.",
+          "fix": "Say which it is. Either the comparison only names the baseline commit and the new commit, and a person finds the PR, or add attribution per PR to In scope with a drawn case."
+        }
+      ],
+      "seconds": 20.5,
+      "tokens": {
+        "input": 74998,
+        "output": 2765
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 20.5,
+  "tokens": {
+    "input": 74998,
+    "output": 2765
+  }
+}
