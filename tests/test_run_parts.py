@@ -431,6 +431,21 @@ def test_the_flat_ceiling_is_asked_once_for_the_job_and_a_stair_on_each_floor():
     assert {x.storeys[0] for x in money.doubts(after, work.kept(())) if x.question == one.question} == {x.storeys[0] for x in stairs if x.question == one.question} - {G}
 
 
+def test_one_answer_may_say_flat_below_and_sloping_in_the_loft(tmp_path):
+    job = Job(tmp_path, Fake(house()))
+    job.look()
+    while isinstance(got := job.go(), Stop):
+        q = json.loads((got.folders[0] / "question.json").read_text())
+        if q["question"] == "ceiling":
+            assert "an answer for each numbered place" in q["text"] and list(q["stands_on"]) == [G, F, S]
+            job.say(got.folders[0], places={p: "slopes" if S in p else "flat" for p in q["places"]})
+        else:
+            job.say(got.folders[0], choice="unknown")
+    told = {st: {(d.answer, d.settled) for x in get(got.draft, st, li.CEILING) if x.what != li.TOTAL for d in x.doubts if d.kind == "ceiling"} for st in (G, F, S)}
+    assert told == {G: {("Yes, flat", True)}, F: {("Yes, flat", True)}, S: {("No, it slopes or steps", False)}}
+    assert all(x.state == "In doubt" for x in got.draft.lines if (x.line.storey, x.line.item) == (S, li.CEILING))
+
+
 def test_what_an_answer_may_take_off_is_never_one_fact_of_the_job():
     assert [k for k, x in KINDS.items() if x.one_fact] == ["ceiling"] and not any(qs.touches(k) for k, x in KINDS.items() if x.one_fact)
 

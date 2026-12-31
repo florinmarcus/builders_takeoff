@@ -1,4 +1,4 @@
-# 0218. The ten questions of the third stop each change something, and each is asked once
+# 0219. The ten questions of the third stop each change something, and each is asked once
 
 Date: 2026-12-31. Status: **proposed** (the manager said yes to the first point on 31 Dec).
 Brief: [W1.471](../requirements/briefs/W1.471.md). Design: [which doubts](../architecture/design/run.md#which-doubts), [one fact](../architecture/design/questions.md#one-fact). It narrows [ADR 0212](0212-one-run-with-human-gates-before-more-reading-rules.md): ten a job stays the most.
@@ -12,7 +12,7 @@ On two known houses the first three of the ten questions changed no number whate
 - A question is asked only where its doubt makes a number of this draft a guess, read off the list's own lines. It counts also where our code cannot work the true answer in yet.
 - What moves no number is told on the draft's first sheet, "To confirm", once a job. Its question stays in the draft.
 - Two questions that set the same two sizes of one room side by side are one, and one answer goes on both.
-- The flat ceiling is one question for the whole job. No kind with an answer that takes something off ever is, and a stair is asked on each floor.
+- The flat ceiling is one question for the whole job, answered for all or room by room: flat below and sloping in the loft is one answer. The question says so. No kind with an answer that takes something off ever is, and a stair is asked on each floor.
 - Of the same size, a question with an answer the code can use comes first.
 
 Not taken:

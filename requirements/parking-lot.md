@@ -478,4 +478,4 @@ Stale, superseded or no longer wanted. The ID stays taken.
 | P513 | later | bim | W1.336: a curved wall is held as 5 to 15 short straight walls, and the BIM model cannot say that they are one. The list gives metres, so it is right there; a count of walls would see each piece. | When a line of the list, or a page, first counts walls: a mark on the pieces that they are one wall, a drawn case first. | none today: nothing counts walls |
 | P591 | the ends meet since W1.367, a short face keeps its own direction since W1.373; the cause left is P690 | 2026-12-29 |
 | P590 | built: a line that runs on past both ends of a wall is no plaster (W1.379) | 2026-12-29 |
-| P1137 | built (W1.471, ADR 0218): a question that moves no number takes none of the ten, one fact is asked once | 2026-12-31 |
+| P1137 | built (W1.471, ADR 0219): a question that moves no number takes none of the ten, one fact is asked once | 2026-12-31 |

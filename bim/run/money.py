@@ -24,6 +24,7 @@ SIZES = {
 SIZE = {kind: size for size, kinds in SIZES.items() for kind in kinds}
 RANK = {kind: n for n, kind in enumerate(SIZE)}
 TEXT = {"ceiling": "Is the ceiling flat here? This is a floor plan and does not show it: look at the section."}         # the question in other words, where the picture shows less than it asks
+EACH_FLOOR = " It is asked of all floors at once: give one answer for all, or, where one room or floor is not like the others, an answer for each numbered place."
 SAID = {"a wall that is none, or in the wrong place?": "we may have drawn a wall that is not there, or put one in the wrong place."}           # the reader's words, as a person is told them
 TAKEN = {                                 # what stands in the draft where a question that moves no number is not asked, in plain words
     "status": "all of this is taken as new work: the plan does not say it of each wall and door",
@@ -96,7 +97,8 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
         size = SIZE[key[0]]
         if size == MEDIUM and all(_cupboard(w, s) for w, s in of):
             size = SMALL
-        out.append(Asked(key[0], texts[key], tuple(dict.fromkeys(_plain(s.text) for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
+        words = texts[key] + (EACH_FLOOR if len({s.storey for _, s in of}) > 1 else "")
+        out.append(Asked(key[0], words, tuple(dict.fromkeys(_plain(s.text) for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
     return sorted(out, key=lambda x: x.order)
 
 
