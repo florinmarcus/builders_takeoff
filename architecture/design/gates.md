@@ -213,7 +213,8 @@ flowchart LR
 ```
 
 - **Two halves** (jobs `tests`, then `test`): each test is in one half, by its name (`half_of`). `test`, the check the merge gate wants, starts only when both
-  halves are green; a red half leaves it skipped, and the merge gate refuses that. In one job GitHub took 8 min 40 s to 12 min 59 s, against 6 min 25 s to 9 min 34 s before.
+  halves are green; a red half leaves it skipped, and the merge gate refuses that. In one job GitHub took 8 min 40 s to 12 min 59 s, against 6 min 25 s to 9 min 34 s before;
+  in two halves 6 min 43 s and 8 min 28 s (two runs, 31 Dec 2026), and then under half a minute for `test`.
 
 ```mermaid
 flowchart LR
