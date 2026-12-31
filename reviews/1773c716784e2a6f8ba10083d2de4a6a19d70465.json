@@ -1,0 +1,74 @@
+{
+  "tree": "1773c716784e2a6f8ba10083d2de4a6a19d70465",
+  "head": "df5fd39c6908ee50ce84526239c3aafd4e5c5b89",
+  "base": "0e9e046ed58f71dc0b0150050d8b8125680a32d7",
+  "branch": "claude/bim-w1.502",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T21:41:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.502.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "`_a_little_off` now drops the round-furniture doubt for any own, exact witness that is up to 10% off (`SHRUNK`), not only up to 2%. Take a drawing whose own lengths are 3% off 1:100, with six round corners that pass for door leaves at 1:200. The \"better copy\" question no longer says \"nothing in the drawing proves it\", and neither does the line after the person answers \"scale\": 100. ADR 0238 says round furniture is silent where the drawing's own lengths or bar lie within 2%, and point 4 of brief W1.502 says it speaks as before. No test checks this: the 3% case in `test_round_furniture_real_leaves_and_three_in_a_hundred_still_ask` passes either way.",
+      "fix": "Use `handed.doubts(at)` only when `off <= TAKEN` as well (`own and proof.exact and off <= TAKEN`), and assert in the 3% test case that the question still names the doubt. If silence up to 10% is intended, say so in ADR 0238 and on the design page instead."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_printed_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "`_a_little_off` now drops the round-furniture doubt for any own, exact witness that is up to 10% off (`SHRUNK`), not only up to 2%. Take a drawing whose own lengths are 3% off 1:100, with six round corners that pass for door leaves at 1:200. The \"better copy\" question no longer says \"nothing in the drawing proves it\", and neither does the line after the person answers \"scale\": 100. ADR 0238 says round furniture is silent where the drawing's own lengths or bar lie within 2%, and point 4 of brief W1.502 says it speaks as before. No test checks this: the 3% case in `test_round_furniture_real_leaves_and_three_in_a_hundred_still_ask` passes either way.",
+          "fix": "Use `handed.doubts(at)` only when `off <= TAKEN` as well (`own and proof.exact and off <= TAKEN`), and assert in the 3% test case that the question still names the doubt. If silence up to 10% is intended, say so in ADR 0238 and on the design page instead."
+        }
+      ],
+      "seconds": 24.9,
+      "tokens": {
+        "input": 95970,
+        "output": 3184
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.7,
+      "tokens": {
+        "input": 201590,
+        "output": 4859
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 59.7,
+  "tokens": {
+    "input": 297560,
+    "output": 8043
+  }
+}
