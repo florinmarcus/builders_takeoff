@@ -81,7 +81,8 @@ The first real run showed a note's number as if it were a printed size, on two f
 ```mermaid
 flowchart TD
     n["a number by a line"] --> p{"did printed dimensions<br/>prove this scale to<br/>the scale finder?"}
-    p -- no --> none["no pair of numbers:<br/>'No printed size checks this scale.'"]
+    p -- "no, and nothing is<br/>said to be a little off" --> none["no pair of numbers:<br/>'No printed size checks this scale.'"]
+    p -- "no: they, or a scale bar,<br/>are a little off it" --> off["no pair of numbers: 'The printed<br/>sizes are a little off this scale'"]
     p -- yes --> f{"does this one fit<br/>the scale, by the<br/>finder's own rule?"}
     f -- "no: a note, a level, a step" --> skip["left out"]
     f -- yes --> show["the longest of them:<br/>'printed ..., we measure ...'"]
