@@ -1,0 +1,68 @@
+{
+  "tree": "21b80dd79ef5c8aefdbb6cf7b8f2db55a191a619",
+  "head": "dbeca77fe38eb7af77d3d7f187672d9e322f439e",
+  "base": "4b87ff52101cc502e7fb94c5d8a039eb43d3ea66",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:54:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.505.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.505.md",
+      "kind": "remark",
+      "problem": "The new Report heading asks the developer for the list of one of the 8 floors before and after. All 8 floors are on known houses, which the S3 session runs, so the developer cannot make that list. The brief does not say who makes it, or that its text stays out of the PR and the issue.",
+      "fix": "Add to Report: 'The S3 session makes the two lists and keeps them outside the repo. The PR and the issue carry only house ids, floors, counts and quantities.'"
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The change to the first question of 'Is it worth it?' is not in the scope of W1.505, the only brief given for this change. That brief covers the outside-wall ring.",
+      "fix": "Move the loop.md edit to its own commit and item ID with a brief, or name it in W1.505's In scope."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "requirements/briefs/W1.505.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.505.md",
+          "kind": "remark",
+          "problem": "The new Report heading asks the developer for the list of one of the 8 floors before and after. All 8 floors are on known houses, which the S3 session runs, so the developer cannot make that list. The brief does not say who makes it, or that its text stays out of the PR and the issue.",
+          "fix": "Add to Report: 'The S3 session makes the two lists and keeps them outside the repo. The PR and the issue carry only house ids, floors, counts and quantities.'"
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The change to the first question of 'Is it worth it?' is not in the scope of W1.505, the only brief given for this change. That brief covers the outside-wall ring.",
+          "fix": "Move the loop.md edit to its own commit and item ID with a brief, or name it in W1.505's In scope."
+        }
+      ],
+      "seconds": 18.7,
+      "tokens": {
+        "input": 68154,
+        "output": 2510
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 18.8,
+  "tokens": {
+    "input": 68154,
+    "output": 2510
+  }
+}

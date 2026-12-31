@@ -80,7 +80,8 @@ def _offer(h: Held, r: Reading, o: dict, wall: str, start: float, wide: Value, h
 def _asked(h: Held, r: Reading) -> None:
     """The tags at no opening, but for those the doors' step has; the questions of the storey and of the job; the roof lights."""
     st, x = r.storey, r.openings
-    doors = {key(d.get("mark")) for d in (*r.doors["doors"], *r.doors["outside"], *r.doors.get("loose_tags", ()), *r.doors.get("not_held", ()), *(d for d in r.doors.get("alone", ()) if (st, d["id"]) in h.ids))} | {key(x.tag) for x in h.taken if x.storey == st}
+    doors = {key(d.get("mark")) for d in (*r.doors["doors"], *r.doors["outside"], *r.doors.get("loose_tags", ()), *r.doors.get("not_held", ()))}
+    doors |= {key(x.mark) for x in h.model.lone_doors.values() if x.storey == st} | {key(x.tag) for x in h.taken if x.storey == st}
     for t in (t for t in x["loose_tags"] if key(t["mark"]) not in doors):
         n = len(t["prints"])
         size = " x ".join(f"{v * 1000:.0f}" for v in (t["width"][0], t["height"][0]) if v is not None)

@@ -46,6 +46,13 @@ KINDS = {
     "said_ceiling": K("A person gave floor in a space that we had left out, and did not say whether it has a ceiling. None is counted there.", adds=(CEILING,), who=US),
     "said_part": K("A person gave a part of the space above as floor, and not which part. All of that space is still off this ceiling, so there may be more ceiling here.", adds=(CEILING,), who=US),
     "said_open": K("A person gave a part of a space as floor with a ceiling, and not which part. Some of that space is open to the floor above, so its ceiling may be smaller.", changes=(CEILING,), who=US),
+    # a room that a person said has no floor in a part of it (W1.498, `no_floor.py`)
+    # the floor's half of the question: asked as `of` says, never by itself
+    "no_floor": K("You said how much of this room has no floor.", changes=(FLOOR,), who=US),
+    "round_it": K("You said how much of this room has no floor, and not where it lies. So its skirting, its walls and its ceiling may be other than this.",
+                  changes=(CEILING, PERIMETER, ROOM_WALLS), who=US),
+    "under_it": K("You said that some of the floor above has no floor, and not where it lies. So a part of this ceiling may be open to it.",
+                  changes=(CEILING,), who=US),
     "open_plan": K("One open space has more than one name. Is it one floor finish throughout, or where does it change?", named_on=ROOM, who=ESTIMATOR),
     "no_name": K("What is this room? No name was read for it.{}", named_on=ROOM),
     "words": K("The sheet also prints {} here, and we did not use it. Is it a room's name?", named_on=(FLOOR,)),
@@ -117,6 +124,10 @@ KINDS = {
     "lone_door_out": K("You said that there is no door here, so {} is not counted.", named_on=(INSIDE_DOOR, FLOOR), who=US),
     "screen_door": K("A screen's or a shower's door is drawn here. It is not counted with the inside doors.", named_on=(INSIDE_DOOR, FLOOR), who=US),
     "door_in_front": K("{} is drawn {} m in front of this door. Is it the same door, or a second one? It is counted once.", adds=(INSIDE_DOOR,)),
+    # such a door that a person said is there (W1.507, `door_said.py`): asked as `of` says, never by itself
+    "door_said": K("You said that this is a door of its own. It is counted, once.", (INSIDE_DOOR,), who=US),
+    "lone_wide": K("You said that a door stands here. How wide it is was read off the drawing alone, and we hold no wall there, so it comes off no wall "
+                   "and no skirting.", named_on=(INSIDE_DOOR,), who=US),
     "door_before_way": K("{} is drawn {} m in front of this opening, which we hold with no door in it. Is it a door of the house? It is not counted.", adds=(INSIDE_DOOR,)),
     "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
     # the windows, and what the openings' step could not name in the outside walls
