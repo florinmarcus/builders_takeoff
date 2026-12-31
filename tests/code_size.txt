@@ -32,7 +32,7 @@ bim/joblist/needs.py: 17 wide lines, left_out 45 branches
 bim/joblist/no_wall.py: 17 wide lines, _follow 34 branches, _room 39 branches, without 53 branches
 bim/joblist/not_counted.py: 13 wide lines, _in_no_room 26 branches
 bim/joblist/nrm.py: 2 wide lines
-bim/joblist/openings.py: 13 wide lines, hold 26 branches
+bim/joblist/openings.py: 12 wide lines, hold 26 branches
 bim/joblist/places.py: 1 wide lines
 bim/joblist/questions.py: 39 wide lines
 bim/joblist/stairs.py: 7 wide lines
