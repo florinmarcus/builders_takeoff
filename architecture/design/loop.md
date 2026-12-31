@@ -124,7 +124,7 @@ the way along; the picture shows the last one.
   is reported as known, never as blind. The holdout is not touched ([evals](evals.md)).
 
 **Is it worth it?** Before a mend that takes over half an hour, the developer answers four questions and tells the manager (Florin, 31 Dec 2026: good enough, with the known faults written down):
-1. Was it seen on a real job? Never seen: a parking row, no more.
+1. Was it seen on a real job? Never seen: a parking row, no more, unless a usual drawing would give a silent wrong number.
 2. What does it cost on the whole house: how likely it is, times the money? One door is small; an outside wall is not.
 3. Is it silent? A wrong number that says nothing goes first.
 4. Can the tool say "I did not read this" instead? Often that is the mend.
