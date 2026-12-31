@@ -18,7 +18,7 @@ from tests.test_joblist_answers import read, run
 from tests.test_joblist_doubts import G, get
 
 ROOM, WALL, OTHER = "a room, or at least no wall's place", "a wall", "asked in words of our own, or not at all"
-WRITERS = {"bim/bimmodel/floor_check.py": {"Ask": 1}, "proto/w1232/build.py": {"ask": 0, "ask_of": 0}, "bim/reader/job/second_space.py": {"question": 0}}
+WRITERS = {"bim/bimmodel/floor_check.py": {"Ask": 1}, "proto/w1232/build.py": {"ask": 0, "ask_of": 0}, "bim/reader/floor/walls.py": {"ask": 0}, "bim/reader/job/second_space.py": {"question": 0}}
 # Decided by hand: the beginning, or a part no other has, of each question, and what it is about
 DECIDED = {
     "a name is printed at": ROOM, "is no room: a room or a shaft not held": OTHER, "m2 between its walls and": ROOM, "lies outside the outside walls": ROOM, "is held as no room": OTHER,
