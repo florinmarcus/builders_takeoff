@@ -42,12 +42,19 @@ def _uv_version(steps):
 
 def test_ci_uses_pinned_uv():
     pin = _pin()
-    steps = _wf("ci.yml")["jobs"]["test"]["steps"]
+    jobs = _wf("ci.yml")["jobs"]
+    halves, test = jobs["tests"], jobs["test"]
+    assert halves["strategy"]["matrix"]["half"] == [1, 2]
+    assert test["needs"] == "tests" and "if" not in test                # a red half: `test` is skipped, and the merge gate wants it green
+    steps = test["steps"]
+    tested = [st.get("run", "") for st in halves["steps"]]
+    assert "uv run --locked --group bim pytest -q -n auto --no-missing-tools --half ${{ matrix.half }}" in tested
+    assert _uv_version(halves["steps"]) == [pin] and "uv lock --check" in tested
     runs = [st.get("run", "") for st in steps]
     assert _uv_version(steps) == [pin]
-    assert "uv lock --check" in runs and "uv run --locked pytest -q" in runs
+    assert "uv lock --check" in runs
     assert any("uv run --locked python tools/gates.py ci" in r for r in runs)
-    assert not any("pip install" in r for r in runs)
+    assert not any("pip install" in r for r in runs + tested)
 
 
 
@@ -69,9 +76,24 @@ def test_push_gate_runs_tests_with_uv(monkeypatch, tmp_path):
     assert gates.run_pytest(tmp_path, 10) is None
     assert seen["cmd"][:3] == ["uv", "run", "--locked"] and "pytest" in seen["cmd"]
     c = " ".join(gates.PYTEST_CMD)
+    assert "--group" not in c and " -rsfE" in c  # the tools are CI's: a push does not wait for them, and says what it left out (W1.473)
     assert " -x" in c and " -n auto" in c       # stop at the first failure; parallel, or the gate runs out of time (P117)
     monkeypatch.setattr(gates.shutil, "which", lambda name: None)
     assert "uv is not installed" in gates.run_pytest(tmp_path, 10)
+
+
+def test_the_push_gate_says_how_many_tests_it_left_out_for_a_missing_tool(monkeypatch, tmp_path, capsys):
+    out = ("SKIPPED [122] tests/test_a.py:58: could not import 'pymupdf': No module named 'pymupdf'\n"
+           "SKIPPED [1] tests/test_b.py:9: missing tool: node\nSKIPPED [4] tests/test_c.py:1: Windows only\n9 passed, 127 skipped")
+    logged = []
+    monkeypatch.setattr(gates, "_log", logged.append)
+    monkeypatch.setattr(gates.shutil, "which", lambda name: "/usr/bin/uv")
+    monkeypatch.setattr(gates, "run_bounded", lambda cmd, cwd, timeout: subprocess.CompletedProcess(cmd, 0, out, ""))
+    assert gates.run_pytest(tmp_path, 10) is None
+    err = capsys.readouterr().err
+    assert "left out 123 tests" in err and err.count("\n") == 1 and "GitHub" in err and len(logged) == 1
+    monkeypatch.setattr(gates, "run_bounded", lambda cmd, cwd, timeout: subprocess.CompletedProcess(cmd, 0, "9 passed", ""))
+    assert gates.run_pytest(tmp_path, 10) is None and capsys.readouterr().err == ""
 
 
 def test_every_gate_suite_test_file_is_in_the_push_gates_list():

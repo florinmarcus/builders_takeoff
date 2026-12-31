@@ -1,0 +1,65 @@
+{
+  "tree": "72a6b097adae7e05fa1d0cb5338dedd3576d21a5",
+  "head": "15a3ae4364982b2256821aa3b5f64966440221da",
+  "base": "06a44c8ef3a150d16c39f56b164327d93b9b5460",
+  "branch": "claude/gates-w1.473",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T07:35:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.473.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/conftest.py",
+        "tests/test_joblist_page.py",
+        "tests/test_missing_tools.py",
+        "tests/test_packaging.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.0,
+      "tokens": {
+        "input": 179912,
+        "output": 4336
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        "architecture/design/gates.md",
+        "architecture/design/loop.md",
+        "decisions/0220-a-test-left-out-for-a-missing-tool-is-a-failure.md",
+        "requirements/briefs/W1.473.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.0,
+      "tokens": {
+        "input": 86055,
+        "output": 3365
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 54.0,
+  "tokens": {
+    "input": 265967,
+    "output": 7701
+  }
+}

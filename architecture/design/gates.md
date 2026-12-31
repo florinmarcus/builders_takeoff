@@ -119,7 +119,7 @@ flowchart LR
 ```
 
   No cap on tries any more: a second "fix first" does not close the branch name. `main` takes no pushes at all.
-- **CI** (`.github/workflows/ci.yml`): pytest, then `python tools/gates.py ci <base>..<head>`: the commit checks on
+- **CI** (`.github/workflows/ci.yml`): pytest in two halves side by side, [no test left out for a missing tool](#no-test-is-left-out-for-a-missing-tool-w1473), then, when both are green, `python tools/gates.py ci <base>..<head>`: the commit checks on
   every commit, a passing record for the pushed tree (not on `main`), and gate-file changes only from
   `claude/gates-*` commits. A gate commit on any other branch is refused, so its PR's `test` check is red and the
   merge gate never takes it.
@@ -188,15 +188,46 @@ core and its release workflow went with ADR 0095.
 flowchart LR
     py["pyproject.toml<br/>only dependency list;<br/>uv pinned"] --> lock[("uv.lock<br/>committed")]
     lock --> pg["push gate:<br/>uv run --locked pytest"]
-    lock --> ci["CI: uv lock --check,<br/>uv run --locked pytest"]
+    lock --> ci["CI: uv lock --check,<br/>uv run --locked --group bim pytest"]
 ```
 
 - **uv**: `pyproject.toml` is the only dependency list. The `dev` group holds pytest, PyYAML and jsonschema
   (`uv sync`); the `bim` group holds IfcOpenShell and PyMuPDF (`uv sync --group bim`). `uv.lock` is committed;
   `[tool.uv] required-version` and CI pin the same uv; `.python-version` says 3.12. The push gate runs
   `uv run --locked pytest` in its worktree: a lock out of step with `pyproject.toml`, or no uv, blocks.
-- **CI** (`ci.yml`): `uv lock --check`, `uv run --locked pytest -q`, then `gates.py ci` under uv. Tests:
+- **CI** (`ci.yml`): `uv lock --check`, `uv run --locked --group bim pytest -q -n auto --no-missing-tools --half 1` and `--half 2` side by side, then `gates.py ci` under uv. Tests:
   `tests/test_packaging.py`.
+
+## No test is left out for a missing tool (W1.473)
+
+Until 31 Dec 2026 CI and the push gate installed no `bim` group. About 200 tests skipped themselves, the whole run from PDF to draft among them, and the check was
+green. GitHub's job is the wall now, and why: [ADR 0220](../../decisions/0220-a-test-left-out-for-a-missing-tool-is-a-failure.md).
+
+```mermaid
+flowchart LR
+    t["a test or a whole file<br/>skips itself"] --> o{"--no-missing-tools?<br/>(CI)"}
+    o -- "no: the push gate,<br/>a person's machine" --> s["skipped; the push gate<br/>says how many"]
+    o -- yes --> r{"the reason: could not import ...,<br/>or missing tool: ..."}
+    r -- yes --> f["fails, and names the tool"]
+    r -- "no: Windows only,<br/>an old git" --> s
+```
+
+- **Two halves** (jobs `tests`, then `test`): each test is in one half, by its name (`half_of`). `test`, the check the merge gate wants, starts only when both
+  halves are green; a red half leaves it skipped, and the merge gate refuses that. In one job GitHub took 8 min 40 s to 12 min 59 s, against 6 min 25 s to 9 min 34 s before;
+  in two halves 6 min 43 s and 8 min 28 s (two runs, 31 Dec 2026), and then under half a minute for `test`.
+
+```mermaid
+flowchart LR
+    p["a push"] --> a["tests: half 1"] & b["tests: half 2"] --> t["test: the gate's<br/>own checks"] --> m{"merge gate:<br/>test green?"}
+```
+
+- **Where**: `tests/conftest.py`. A test that needs a Python package uses `pytest.importorskip`; one that needs a program skips with `missing tool: <name>`.
+- **The push gate** installs no `bim` group, so a push waits no longer than before. After a green run it says in one line, also in `.git/bt-loop.log`, how many tests or
+  whole files it left out for a missing tool (`LEFT_OUT`, `run_pytest`). So a push can pass and GitHub still be red: the merge gate wants GitHub green.
+- **Still by hand**: the tests marked `bim`, `uv run pytest -q -m bim`. They are deselected, not skipped, so this rule does not see them. They take 7 min 41 s alone on 4 cores, so a job
+  of their own would make a push wait for them (P314).
+- **Time**, the same 4-core machine, 31 Dec 2026: all other tests 7 min 58 s with the `bim` group, 3 min 56 s when about 200 were left out.
+- Tests: `tests/test_missing_tools.py`.
 
 ## Where first: where.py, logged and enforced (W1.34)
 

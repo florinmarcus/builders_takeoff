@@ -1196,7 +1196,7 @@ def test_no_integration_branch_left():
     assert gates.main(["merged-branches"]) == 1
     yaml = pytest.importorskip("yaml")
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
-    assert set(wf["jobs"]) == {"actionlint", "test"}
+    assert set(wf["jobs"]) == {"actionlint", "tests", "test"}             # `tests`: the two halves (W1.473)
 
 
 # ---------- boot: a broken gates.py must not lock a gates session out ----------
