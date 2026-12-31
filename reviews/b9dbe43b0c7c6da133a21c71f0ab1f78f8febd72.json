@@ -1,0 +1,78 @@
+{
+  "tree": "b9dbe43b0c7c6da133a21c71f0ab1f78f8febd72",
+  "head": "b90aa355dae9c9634e40ca06d923628d4b85165c",
+  "base": "d3fb7422d4dd0d3e3d647a294de732bc7909b8e6",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:57:13Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "Gate 2 does not match the single-run design. run.md says each floor's picture has the outline over the plan and one printed size beside our measure of it, and the answers are yes, another scale, or 'outline wrong' with the place. Guide step 2 shows only the outline and offers 'yes' or 'point at the place', so the session may not put the size in front of Florin, and an outline overlay alone does not show a wrong scale. It also does not say that in the first version a floor marked 'outline wrong' is not measured.",
+      "fix": "In step 2, say the picture shows one printed size beside what we measure, and that Florin answers yes, another scale, or outline wrong and where. Add that a floor marked wrong is left out of the draft, and the draft says why."
+    },
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "A fresh session cannot run the trial without guessing. It names no house (only 'one known public house'), no command or branch for the run, no private folder for the drawings and answers, and no list of the 'faults we know of' that it must report afterwards. Nothing rules out a holdout house (F-003, F-006, F-010, B-001, B-003), although the annoyances are to be turned into tickets.",
+      "fix": "Name the house by its ID, not a holdout one. Give the command and branch, where the answers are stored, and where the known-faults list is."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "E5.1 plans the trial for the morning of 31 Dec. W1.460 and E4.5 are both 'must, before the trial', and E4.5 also waits for W1.452, which is only 'started'. A session cannot tell whether the trial waits for them or goes ahead without them.",
+      "fix": "Say which wins: move the trial until W1.460 and E4.5 are merged, or mark them 'must, before the next trial' and list their faults among the known ones for 31 Dec."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md",
+        "requirements/trial-guide.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "Gate 2 does not match the single-run design. run.md says each floor's picture has the outline over the plan and one printed size beside our measure of it, and the answers are yes, another scale, or 'outline wrong' with the place. Guide step 2 shows only the outline and offers 'yes' or 'point at the place', so the session may not put the size in front of Florin, and an outline overlay alone does not show a wrong scale. It also does not say that in the first version a floor marked 'outline wrong' is not measured.",
+          "fix": "In step 2, say the picture shows one printed size beside what we measure, and that Florin answers yes, another scale, or outline wrong and where. Add that a floor marked wrong is left out of the draft, and the draft says why."
+        },
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "A fresh session cannot run the trial without guessing. It names no house (only 'one known public house'), no command or branch for the run, no private folder for the drawings and answers, and no list of the 'faults we know of' that it must report afterwards. Nothing rules out a holdout house (F-003, F-006, F-010, B-001, B-003), although the annoyances are to be turned into tickets.",
+          "fix": "Name the house by its ID, not a holdout one. Give the command and branch, where the answers are stored, and where the known-faults list is."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "E5.1 plans the trial for the morning of 31 Dec. W1.460 and E4.5 are both 'must, before the trial', and E4.5 also waits for W1.452, which is only 'started'. A session cannot tell whether the trial waits for them or goes ahead without them.",
+          "fix": "Say which wins: move the trial until W1.460 and E4.5 are merged, or mark them 'must, before the next trial' and list their faults among the known ones for 31 Dec."
+        }
+      ],
+      "seconds": 30.7,
+      "tokens": {
+        "input": 135126,
+        "output": 4379
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 30.8,
+  "tokens": {
+    "input": 135126,
+    "output": 4379
+  }
+}

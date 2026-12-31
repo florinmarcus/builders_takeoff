@@ -1,0 +1,124 @@
+{
+  "tree": "abbda923251cbc9beb54a66247fc69e8a0135aed",
+  "head": "b3d18e7a08b9c5b5903223a2c981300f032eb32d",
+  "base": "fd4dbb9296bbf1e725b051a4fccd08ff6b5101a2",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T22:48:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.17.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The page says every open ticket is here and nowhere else, and the brief's done mark 2 says no open ticket stands in the work plan alone. Some rows still open in the work plan are not here. W1.365 (why outside walls close less often on fresh readings, 'a look first') is one. W4.4 and W4.5 (waiting for Florin's yes on a gates change) are two more. E8.4's list of leftover rows names none of them. The work plan is now history, so nobody will order them.",
+      "fix": "Add W1.365, W4.4 and W4.5 as tickets or to E8.4. Then sweep the work plan once for any other state that is not done or stopped, such as 'a look first', 'waits' or 'started'."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "E8.3 says W1.351, W1.354 to W1.356, W1.360, W1.362, W1.364 and W1.366 say 'started' though merged. In the work plan, W1.360 says 'a look first', W1.362 'not started' and W1.366 'a look first'. Other rows still say 'started' and are not named: W1.332, W1.336, W1.349, W1.358 and W1.363.",
+      "fix": "Reword E8.3 to 'rows whose state is stale' and list every such row after checking each against main."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The order contradicts itself. The 'order now' table, kept by the product owner, puts W1.467 sixth and last, but W1.467's own row says 'first after tonight's musts, next to W1.461'. E1 also still says 'In the manager's order', although the product owner now sets the order.",
+      "fix": "Change W1.467's state to point to its place in 'The order now', and drop 'In the manager's order' or say the product owner's order."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "ADR 0216 makes this the one list of open tickets and leaves the work plan as roadmap, grid and history. requirements/workplan.md was not changed to say so: it still shows a 'Now' table in a different order with live states, and 'The manager brings the table below in line'. requirements/handover.md still says 'The order is in the work plan'. A new manager session could follow the old order.",
+      "fix": "In workplan.md, remove the 'Now' table or head it as history, with a link to epics.md#the-order-now. Point handover.md's order sentence to epics.md."
+    },
+    {
+      "file": "AGENTS.md",
+      "kind": "remark",
+      "problem": "The product owner is added as a role, but the role table has no product owner column. A session made product owner has no stated 'Talks to', 'Reads first' or 'When stuck'. Its 'Never' is only partly given in loop.md. This change's own brief has the product owner changing tools/next_id.py on a branch, which leaves unclear what it may build.",
+      "fix": "Add a product owner column: talks to Florin and the manager; reads epics.md, handover and the user journey; never writes product code or merges; say whether it may change docs and tools and open a PR."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_next_id.py",
+        "tools/next_id.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.8,
+      "tokens": {
+        "input": 50681,
+        "output": 939
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md",
+        "requirements/briefs/W4.17.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The page says every open ticket is here and nowhere else, and the brief's done mark 2 says no open ticket stands in the work plan alone. Some rows still open in the work plan are not here. W1.365 (why outside walls close less often on fresh readings, 'a look first') is one. W4.4 and W4.5 (waiting for Florin's yes on a gates change) are two more. E8.4's list of leftover rows names none of them. The work plan is now history, so nobody will order them.",
+          "fix": "Add W1.365, W4.4 and W4.5 as tickets or to E8.4. Then sweep the work plan once for any other state that is not done or stopped, such as 'a look first', 'waits' or 'started'."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "E8.3 says W1.351, W1.354 to W1.356, W1.360, W1.362, W1.364 and W1.366 say 'started' though merged. In the work plan, W1.360 says 'a look first', W1.362 'not started' and W1.366 'a look first'. Other rows still say 'started' and are not named: W1.332, W1.336, W1.349, W1.358 and W1.363.",
+          "fix": "Reword E8.3 to 'rows whose state is stale' and list every such row after checking each against main."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The order contradicts itself. The 'order now' table, kept by the product owner, puts W1.467 sixth and last, but W1.467's own row says 'first after tonight's musts, next to W1.461'. E1 also still says 'In the manager's order', although the product owner now sets the order.",
+          "fix": "Change W1.467's state to point to its place in 'The order now', and drop 'In the manager's order' or say the product owner's order."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "ADR 0216 makes this the one list of open tickets and leaves the work plan as roadmap, grid and history. requirements/workplan.md was not changed to say so: it still shows a 'Now' table in a different order with live states, and 'The manager brings the table below in line'. requirements/handover.md still says 'The order is in the work plan'. A new manager session could follow the old order.",
+          "fix": "In workplan.md, remove the 'Now' table or head it as history, with a link to epics.md#the-order-now. Point handover.md's order sentence to epics.md."
+        },
+        {
+          "file": "AGENTS.md",
+          "kind": "remark",
+          "problem": "The product owner is added as a role, but the role table has no product owner column. A session made product owner has no stated 'Talks to', 'Reads first' or 'When stuck'. Its 'Never' is only partly given in loop.md. This change's own brief has the product owner changing tools/next_id.py on a branch, which leaves unclear what it may build.",
+          "fix": "Add a product owner column: talks to Florin and the manager; reads epics.md, handover and the user journey; never writes product code or merges; say whether it may change docs and tools and open a PR."
+        }
+      ],
+      "seconds": 35.0,
+      "tokens": {
+        "input": 147775,
+        "output": 5261
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 42.8,
+  "tokens": {
+    "input": 198456,
+    "output": 6200
+  }
+}

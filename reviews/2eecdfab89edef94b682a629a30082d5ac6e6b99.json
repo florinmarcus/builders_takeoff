@@ -1,0 +1,71 @@
+{
+  "tree": "2eecdfab89edef94b682a629a30082d5ac6e6b99",
+  "head": "1a73ac12aab4cb2b413c7c0c6e340397b120e9f0",
+  "base": "64552ceea48ccb924d34d4117882712cb00d6e7a",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:43:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.17.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The proof of each closed ticket now goes into a public GitHub issue, but the warning there names only \"firm's name, drawing or price\". It leaves out personal names, NRM text, a firm's take-off quantities and full-set scores, which the AGENTS.md rules also keep out. No gate reads issue text, so a product owner session following this page alone has an incomplete list.",
+      "fix": "Replace the last sentence of that paragraph with: \"The repo and its issues are public: AGENTS.md rules 1, 2 and 6 and the scoring rules apply to every issue and comment (no firm data, personal name, NRM text or full-set number).\""
+    },
+    {
+      "file": "AGENTS.md",
+      "kind": "remark",
+      "problem": "The product owner is now a role, but the \"Your role\" table has columns only for manager, developer and reviewer. loop.md sends readers to that table for who each role talks to and what it never does. A fresh product owner session has no stated \"Reads first\" or \"When stuck\".",
+      "fix": "Add a Product owner column, or a line under the table: talks to Florin and the manager; reads requirements/epics.md, the work plan and the ticket's brief first; writes no product code and does not merge; when stuck, asks Florin."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md",
+        "requirements/briefs/W4.17.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The proof of each closed ticket now goes into a public GitHub issue, but the warning there names only \"firm's name, drawing or price\". It leaves out personal names, NRM text, a firm's take-off quantities and full-set scores, which the AGENTS.md rules also keep out. No gate reads issue text, so a product owner session following this page alone has an incomplete list.",
+          "fix": "Replace the last sentence of that paragraph with: \"The repo and its issues are public: AGENTS.md rules 1, 2 and 6 and the scoring rules apply to every issue and comment (no firm data, personal name, NRM text or full-set number).\""
+        },
+        {
+          "file": "AGENTS.md",
+          "kind": "remark",
+          "problem": "The product owner is now a role, but the \"Your role\" table has columns only for manager, developer and reviewer. loop.md sends readers to that table for who each role talks to and what it never does. A fresh product owner session has no stated \"Reads first\" or \"When stuck\".",
+          "fix": "Add a Product owner column, or a line under the table: talks to Florin and the manager; reads requirements/epics.md, the work plan and the ticket's brief first; writes no product code and does not merge; when stuck, asks Florin."
+        }
+      ],
+      "seconds": 26.1,
+      "tokens": {
+        "input": 86851,
+        "output": 3737
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 26.1,
+  "tokens": {
+    "input": 86851,
+    "output": 3737
+  }
+}

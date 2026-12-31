@@ -1,0 +1,53 @@
+{
+  "tree": "1a7f05bea20740e3c32e1dda5e3cf36c8ef606d1",
+  "head": "00080cff170ec67856eb958b51506fc48d18dfbc",
+  "base": "8f671a500f0526bb34f2b290215bcdf37097daa1",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T20:47:18Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The W1.467 row states scores (about half of listed floor doubted, 98% of wrong floor caught, three in four doubts for nothing) that come only from a message and are on no results page. The row says they are not verified, but no one can trace or re-count them. It also does not say what 'about half' and 'three in four' are counted by (area or number of doubts).",
+      "fix": "Keep the numbers out of epics.md until the baseline is measured and written on a results page, then link to it. If they stay, say what each share is counted by and on which version of the code."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The W1.467 row states scores (about half of listed floor doubted, 98% of wrong floor caught, three in four doubts for nothing) that come only from a message and are on no results page. The row says they are not verified, but no one can trace or re-count them. It also does not say what 'about half' and 'three in four' are counted by (area or number of doubts).",
+          "fix": "Keep the numbers out of epics.md until the baseline is measured and written on a results page, then link to it. If they stay, say what each share is counted by and on which version of the code."
+        }
+      ],
+      "seconds": 19.6,
+      "tokens": {
+        "input": 112553,
+        "output": 2669
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 19.6,
+  "tokens": {
+    "input": 112553,
+    "output": 2669
+  }
+}
