@@ -144,4 +144,5 @@ A floor that stopped is never silent, by the rule: the draft says that it was no
 
 - P-019 to P-026 are known houses now ([which jobs may we tune on](../design/evals.md#which-jobs-may-we-tune-on)).
 - P-027 to P-029 stay shut. Three are too few for a third test: it needs at least six that fit.
-- By the rule of three houses, two causes may become tickets: the stair counted as floor (10 of 16 houses), and boxing or a dead space counted as floor (3 new houses). The manager decides, and on the scale too.
+- By the rule of three houses, new and known counted together, three causes may become tickets: the stair counted as floor (10 houses, 44.1 m2); boxing or a dead space counted as floor (3 new houses, 3.8 m2; not counted on the known ones);
+  and a room missed (3 houses, 16.0 m2, of which 15.2 m2 is a landing taken out whole with a void, on two of them). The manager decides, and on the scale too.
