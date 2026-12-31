@@ -18,7 +18,7 @@ By ADR 0195 the word "quotation" in a heading on any page shut the whole file. O
 
 1. A page that prints a price written as money is left out, by itself. So is one that calls itself a quotation and prints an amount: with two decimals or a comma for its thousands, whatever word stands by it; another whole number, by a word of money we know, or alone in a column of a table that has a heading of a size.
 2. A whole file is left out only where its first page has "quotation" for its title. A label "quote", or a note that names one, does nothing on a page with no amount.
-3. A quotation of several pages in a joined set goes out from its title to its first amount, and so does each page right after a quotation that prints an amount, and a page whose table goes on from one left out.
+3. A quotation of several pages in a joined set goes out from its title to its first amount, and so does each page right after a quotation that prints an amount, and a page whose table goes on from one left out. So does a page with an amount, written as one, in a column that the page before heads with a word of money, whether that page was left out or not.
 4. A page left out is not read at all. It is named with why, with our tags that have a letter; its sizes stay a question.
 5. Nothing lets a page back in; in doubt it is left out and told.
 

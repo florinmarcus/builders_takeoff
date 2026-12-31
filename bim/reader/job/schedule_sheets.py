@@ -243,19 +243,18 @@ def _bare_amount(page: Page, own: bool) -> bool:
 
 
 def _under_heads(rows: Sequence[tuple[float, float, list[str]]]) -> Iterator[tuple[float, float, list[str], list[ds._Column]]]:
-    """Each row of a table that stands under headings with one of a size, and those headings: the last printed above it, two rows of them one under the other taken as one.
-    A line alone in one cell that only names a leaf or a frame ("Door frame") may be a title, and heads nothing; nor does a row with a number that may be an amount."""
+    """Every row of a table with headings above it, one of them of a size, and those headings: the last printed above it, two rows of them one under the other taken as one. A row
+    that looks like headings is given too, held against those above it: "Door frame, 45" may be a line with an amount. One word alone in its row that only names a leaf or a frame heads nothing."""
     columns: list[ds._Column] = []
     before = False                        # the row above is one of headings
     for ya, yb, cells in rows:
-        now = [ds._column(c) for c in cells]
-        number = any(re.search(r"\d{3}", c) or any(x.fullmatch(w.strip("():*")) for w in c.split() for x in (PENCE, POUNDS)) for c in cells)
-        if not number and (any(c.side for c in now) or any(c.kind in ds.SIZED for c in now) and sum(map(bool, cells)) > 1):
-            columns = [n if n.heading or not before else o for n, o in zip(now, columns or now, strict=True)]
-            before = True
-        elif columns:
-            before = False
+        if columns:
             yield ya, yb, cells, columns
+        now = [ds._column(c) for c in cells]
+        head = not any(re.search(r"\d{3}", c) for c in cells) and (any(c.side for c in now) or any(c.kind in ds.SIZED for c in now) and sum(map(bool, cells)) > 1)
+        if head:
+            columns = [n if n.heading or not before else o for n, o in zip(now, columns or now, strict=True)]
+        before = head
 
 
 def _all_of(heading: str, words: re.Pattern) -> bool:

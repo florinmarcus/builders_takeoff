@@ -307,6 +307,14 @@ def test_a_whole_number_under_a_heading_with_leaf_or_frame_in_it_is_let_be_only_
     assert (3 in [x.page for x in got.left_out]) == is_out
 
 
+@pytest.mark.parametrize("amount", ["450", "450.00", "45"])
+def test_a_heading_with_a_number_in_it_is_still_a_heading(amount):
+    rows = [["Ref", "Size", "Fire FD 30", "Supply"], ["Q-01", "1110 x 2130", "", amount]]
+    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
+    assert [x.page for x in got.left_out] == [2, 3]
+    assert find([page(says="Elevations"), replace(under(rows, "Quotation 77"), number=2)], {"Q01"}).left_out
+
+
 def test_an_amount_between_two_rows_of_headings_after_a_quotation_shuts_the_page():
     rows = [["Ref", "Leaf", "Supply"], ["Q-01", "1110 x 2130", "450"], ["Ref", "Size", "Notes"], ["Q-02", "910 x 2130", "Oak"]]
     got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01", "Q02"})
