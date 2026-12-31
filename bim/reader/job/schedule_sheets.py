@@ -235,8 +235,13 @@ def _amounts(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> I
         x, y = ds._mid(w)
         return next(((n, bisect_right(xs, x), bisect_right(ys, y)) for n, (xs, ys) in enumerate(tables) if xs[0] <= x <= xs[-1] and ys[0] <= y <= ys[-1]), None)
     cells = [cell(w) for w in page.words]
+    texts: dict[tuple[int, int, int], str] = defaultdict(str)
+    for (t, _, _), c in zip(plain, cells, strict=True):
+        if c:
+            texts[c] += f" {t}"
+    sizes = {c for c, t in texts.items() if ds._column(t).side and not COST.search(t) and not PRICE.search(t)}          # "Net width", "Width of each leaf"
     alone = {c for c in set(cells) - {None} if offer and all(SUM.fullmatch(t) or t in TOTALS for (t, _, _), d in zip(plain, cells, strict=True) if d == c)}
-    said = [(b, y, c, bool(over.fullmatch(t)) or c in alone) for (t, b, y), c in zip(plain, cells, strict=True) if beside.fullmatch(t) or over.fullmatch(t)]
+    said = [(b, y, c, bool(over.fullmatch(t)) or c in alone) for (t, b, y), c in zip(plain, cells, strict=True) if c not in sizes and (beside.fullmatch(t) or over.fullmatch(t))]
     for w, (t, b, y), at in zip(page.words, plain, cells, strict=True):
         written, high = AMOUNT.fullmatch(t), b[3] - b[1]
         if not (written or (offer and WHOLE.fullmatch(t))) or _has_unit(b, y, plain):

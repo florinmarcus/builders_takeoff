@@ -241,6 +241,13 @@ def test_a_column_of_money_in_a_quotation_is_told_by_its_heading_whatever_side_i
         assert not any("450" in w[0] for w in without_amounts(p).words) and any(w[0] == "1110" for w in without_amounts(p).words)
 
 
+def test_a_width_is_no_amount_whatever_else_its_heading_says():
+    from bim.reader.job.schedule_sheets import without_amounts
+    p = page([["Ref", "Width of each leaf", "Net height", "Gross size", "Price"], ["D1", "826", "2040", "926 x 2140", "450"]], says="Our quote")
+    assert [w[0] for w in without_amounts(p).words if w[0][0].isdigit()] == ["826", "2040", "926", "2140"] and "450" not in repr(without_amounts(p))
+    assert not find([page(says="Elevations"), page([["Ref", "Width of each leaf", "Net height"], ["D1", "826", "2040"]], number=2, says="Acme quote")], {"D1"}).left_out
+
+
 def test_the_amounts_under_a_pound_sign_go_from_an_opened_page():
     from bim.reader.job.schedule_sheets import without_amounts
     p = page([["Ref", "Width", "Height", "£"], ["Q-01", "1110", "2130", "450"], ["", "Delivery", "", "150.00"]])
