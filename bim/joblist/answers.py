@@ -42,7 +42,7 @@ WALL_M = 0.3                              # two walls this near each other, end 
 SAME = 0.005
 OUTLINED = dict.fromkeys(("stair_in", "lift_in", "void_in"), qty.holes_in_floor) | {"open_above": qty.holes_in_ceiling}      # what a hole with a known outline settles
 BANDS = (10, 25, 50)                      # percent
-NEEDLESS = "Not needed any more: another answer of yours changed what it was about."
+NEEDLESS = "Not used any more: another answer of yours changed what it was about. What is still open there is asked by itself."
 NO_LINE = "We write it down. We found no line of ours between them that could go, so they stay lines of their own."
 
 
@@ -218,9 +218,10 @@ def _chosen(both: Sequence[Held], said: Mapping[str, str]) -> dict[str, qs.Choic
 
 
 def _needless(both: Sequence[Held], said: Mapping[str, str], asked: Mapping[str, Doubt]) -> list[Doubt]:
-    """The answers whose question another answer took away, as the name of a room that is part of another now: said, never lost in silence. `asked`: every doubt there was, by its place."""
+    """The answers whose question another answer took away, as the name of a room that is part of another now, and that no question of today took over: said, never lost in silence.
+    `said`: with those carried; `asked`: every doubt there was, by its place."""
     now = {d.place for h in both for d in h.doubts}
-    used = {x for p in now for x in qs.asked_before(p, said)}
+    used = {x for p in now if p in said for x in qs.asked_before(p, said)}
     out = []
     for place, d in asked.items():
         if place in said and place not in now | used and d.asks in qs.ASKED and qs.is_asked(d) and (c := qs.pick(qs.choices(d), said[place])).then and c.does not in (qs.DROPS, qs.NO_WALL):

@@ -8,7 +8,6 @@ import pytest
 from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
-from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
 from bim.joblist import lines as li
@@ -18,7 +17,7 @@ from bim.run import money
 from bim.run.run import Stop
 from tests import joblist_house as d
 from tests.test_joblist_answers import read, run
-from tests.test_joblist_doubts import SEEN, G, asked, get
+from tests.test_joblist_doubts import SEEN, G, asked, get, printed
 from tests.test_joblist_no_wall import in_the_landing
 from tests.test_run_parts import F, Fake, Job, tagged, wrong_size
 
@@ -298,6 +297,18 @@ def test_an_answer_that_another_one_made_needless_is_said_and_not_lost():
     now = run(read(parted("Bedroom", "")), said={f"no_name|{G}|R4": "cupboard", JOINED: "one"})
     assert floors(now) == {"Bedroom": 30.0, "Bathroom": 17.4, li.TOTAL: 47.4} and "no_name" not in {q.id for q in now.open}
     assert ("A cupboard", an.NEEDLESS) in {(x.said, x.did) for x in draft_of(now).replies}
+
+
+@pytest.mark.parametrize("kind", ["ceiling", "lift_in"])
+def test_an_answer_about_one_part_alone_is_said_and_the_whole_is_asked(kind):
+    """A lift printed in each part, or a ceiling over each: one is answered, then the two are one space."""
+    a = printed(parted(), ("Lift", 1.0, 1.0), ("Lift", 4.0, 1.0))
+    key = {"ceiling": "flat", "lift_in": "on"}[kind]
+    now = run(read(a), said={f"{kind}|{G}|R1": key, JOINED: "one"})
+    assert f"{kind}|{G}|R1+R4" in {s.place for q in now.open for s in q.spots}
+    assert (qs.pick(qs.ASKED[kind][1], key).words, an.NEEDLESS) in {(x.said, x.did) for x in draft_of(now).replies}
+    both = run(read(a), said={f"{kind}|{G}|R1": key, f"{kind}|{G}|R4": key, JOINED: "one"})
+    assert kind not in {q.id for q in both.open if any("R1" in s.place for s in q.spots)} and an.NEEDLESS not in {x.did for x in draft_of(both).replies}
 
 
 def test_an_answer_taken_back_gives_the_first_list_again():
