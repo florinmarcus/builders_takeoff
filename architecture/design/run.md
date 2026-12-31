@@ -57,7 +57,7 @@ flowchart LR
     c -- "not said" --> cq["no ceiling line, and the<br/>ceiling total in doubt"]
 ```
 
-- **One answer file a floor, as before**: "yes" may hold `spaces`. The question's `spaces` lists each with its letter, its name, `most_m2`, and `space`: its size and where it lies. The answer names it by `space`, never by the letter, so it cannot move to another space.
+- **One answer file a floor, as before**: "yes" may hold `spaces`. The question's `spaces` lists each with its letter, its name, `most_m2`, and `space`: its size and where it lies. The answer names it by `space`, never by the letter, so it cannot move to another space. Any other words there are refused.
 - **The most** is the space less what another room or hole held there covers. More is refused in a plain sentence; so is 0 (that is "none"), and a ceiling with no floor.
 - **A help, no more**: where [the stairs step](#the-stairs-step-w1463) measured a stair drawn in the space, its m2 stand beside it (`stair_m2`). No split is worked out from it, and nothing is filled in.
 - **It counts for the reading it was given on.** A floor read again has a question of its own. Where the space is not there any more, as when a later rule holds it as a room, the old answer is not used and the draft's first sheet says so.

@@ -2,6 +2,7 @@
 Nothing about who answered is kept."""
 from __future__ import annotations
 
+import re
 from collections.abc import Collection
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -25,6 +26,9 @@ class FloorAnswer:
     m2: float | None
     ceiling: bool | None
     when: str
+
+
+PLACE = re.compile(r"\d+\.\d\d m2 at -?\d+\.\d\d;-?\d+\.\d\d")      # as `place_of` writes it
 
 
 def place_of(r: Room) -> str:
@@ -104,4 +108,4 @@ def given(h: Held, st: str) -> Collection[Room]:
     return [h.model.rooms[i] for i, x in h.model.floor_said.items() if x.floor.number and h.model.rooms[i].storey == st]
 
 
-__all__ = ["FloorAnswer", "called", "given", "has_ceiling", "hold", "place_of", "under_open_floor", "whole"]
+__all__ = ["PLACE", "FloorAnswer", "called", "given", "has_ceiling", "hold", "place_of", "under_open_floor", "whole"]

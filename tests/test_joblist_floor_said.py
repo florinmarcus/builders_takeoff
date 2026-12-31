@@ -177,6 +177,11 @@ def test_the_stair_measured_in_a_space_stands_beside_it_and_changes_nothing_else
     assert one == {**plain, "stair_m2": 2.7} and "stair_m2" not in plain          # drawn twice: once; the one beside it, and what is no stair: not
 
 
+def test_a_very_small_floor_with_a_ceiling_has_both_lines():
+    got = drafted(said(0.2, True))
+    assert [line(got, i).line.quantity for i in (li.FLOOR, li.CEILING)] == [0.2, 0.2] and not [x for x in got.not_measured if x.name.startswith("Ceiling: Stairs")]
+
+
 def test_two_spaces_each_take_their_own_answer_by_where_they_lie():
     low, high = read(as_stair(up(), "R2", ["Void"]))
     of = nc.asked(h.hold([low, high]))

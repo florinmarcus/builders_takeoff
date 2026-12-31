@@ -604,6 +604,12 @@ def test_an_answer_on_a_space_that_is_not_there_is_not_used_and_the_draft_says_s
     assert found(done.draft) is None and any("What was said there of the space of 24.00 m2 at 1.00;1.00 is not used" in n for n in done.notes)
 
 
+@pytest.mark.parametrize("name", ["A", "Stairs", "someone said 30.00 m2 at 2.50;3.00"])
+def test_a_space_named_by_its_letter_or_other_words_is_refused_and_told_how(tmp_path, name):
+    with pytest.raises(Refused, match="not by its letter or other words"):
+        with_spaces(tmp_path, at=name, floor="all").go()
+
+
 def test_a_floor_read_again_does_not_use_what_was_said_of_its_spaces(tmp_path):
     job = with_spaces(tmp_path, floor="all")
     job.doubts()

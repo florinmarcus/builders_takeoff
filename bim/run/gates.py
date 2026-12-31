@@ -8,7 +8,7 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from bim.joblist.floor_said import FloorAnswer
+from bim.joblist.floor_said import PLACE, FloorAnswer
 from bim.run.clock import TIMES
 
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
@@ -140,7 +140,9 @@ def _spaces(got: Mapping, at: str, asked: Mapping[str, Mapping]) -> Look:
         raise Refused(f"{at}: spaces must name each space it speaks of, as the question does")
     out, lost = [], []
     for name, x in got["spaces"].items():
-        if name not in asked:
+        if name not in asked:                                 # it goes in the draft's notes: only a place may, never a letter or other words
+            if not PLACE.fullmatch(name):
+                raise Refused(f"{at}, spaces: a space goes by its \"space\" in the question, as {next(iter(asked), '30.00 m2 at 2.50;3.00')!r}, not by its letter or other words")
             lost.append(name)
             continue
         where, most = f"{at}, the space {asked[name]['letter']} ({asked[name]['called']})", asked[name]["most_m2"]
