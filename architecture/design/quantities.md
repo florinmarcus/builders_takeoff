@@ -153,7 +153,7 @@ flowchart LR
 
 ### A room read as a stair or a void (W1.462)
 
-The AI gives a space one label. A landing or a hall with a stair or a void in it was so labelled a stair, and all its floor and ceiling left the list. A person who walks into a space stands on a floor, so code looks for the two signs of that. The label is kept. Why: [ADR 0216](../../decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md), proposed.
+The AI gives a space one label. A landing or a hall with a stair or a void in it was so labelled a stair, and all its floor and ceiling left the list. A person who walks into a space stands on a floor, so code looks for the two signs of that. The label is kept. Why: [ADR 0218](../../decisions/0218-a-space-a-person-walks-into-is-a-room-whatever-its-label.md), proposed.
 
 ```mermaid
 flowchart TD

@@ -1,4 +1,4 @@
-# 0216. A space a person walks into is a room, whatever its label
+# 0218. A space a person walks into is a room, whatever its label
 
 Date: 2026-12-30. Status: **proposed**; the manager accepts it after the tester's score. The rule is the manager's of W1.404, brought to `main` by W1.462.
 Design: [a room read as a stair or a void](../architecture/design/quantities.md#walked-into).
