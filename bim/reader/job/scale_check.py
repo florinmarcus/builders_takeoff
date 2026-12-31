@@ -13,6 +13,7 @@ from functools import cache
 from itertools import pairwise
 from pathlib import Path
 from statistics import median
+from typing import TYPE_CHECKING
 
 from bim.reader.job.extent import extent
 from bim.reader.job.level_finders.dimensions import (
@@ -34,6 +35,9 @@ from bim.reader.scale import (
 )
 from bim.reader.sheet_vectors import SheetVectors
 
+if TYPE_CHECKING:
+    from bim.reader.job.doors import Line, Pt, Swing
+
 SAME = 0.01                             # two scales this near are one: a sheet 1.3% off its printed scale is 2.6% wrong in m2
 APART = 0.045                           # and dimensions that say one this far off speak for another; the usual ones lie 20% apart or more
 NEAR = 0.015                            # lengths this near a usual scale are tried at it too
@@ -53,6 +57,9 @@ BAR_ONE_MM = 0.4                        # the two sides of a thin mark are one m
 BAR_ON_MM = 0.5                         # a number whose middle is this near its mark stands on it
 PASTED = 0.5                            # pictures over this share of a drawing, holding more of its marks than its lines do: a pasted picture
 LEAF_M = (0.6, 1.0)                     # a door leaf, a person's width
+GOES_ON = (0.06, 0.1, 0.15)             # a round corner's sides run on from both ends of its curve, looked at these parts of its radius away,
+NEAR_IT = 0.03                          # with ink this near; a door's leaf is not so thick
+LEAF_OFF = 0.15                         # a leaf runs from the hinge to an end of the curve, each end this part of the radius off
 LEAVES, LEAF_TIMES = 3, 3               # so many leaves at half or twice the scale, and so many times those at it, rule it out
 HOUSE_M = (3.0, 60.0)                   # the longest side of a floor, a roof, a section or an elevation
 HIGH_M = 20.0                           # a section or an elevation, its ground and its dimensions with it, is no higher
@@ -631,8 +638,34 @@ def _leaves(pdf: Path | str, page: int, box: Box | None) -> Callable[[float], in
             x0, y0, x1, y1 = box or (0, 0, float("inf"), float("inf"))
             whole = read_door_sheet(Path(pdf), page)
             sheet.append(replace(whole, drawn=tuple(s for s in whole.drawn if all(x0 <= p[0] <= x1 and y0 <= p[1] <= y1 for p in s))))
-        return sum(LEAF_M[0] <= s.radius <= LEAF_M[1] for s in swings(sheet[0].lines(scale)))
+        lines = sheet[0].lines(scale)
+        found = [s for s in swings(lines) if LEAF_M[0] <= s.radius <= LEAF_M[1]]
+        return len(found) and sum(not c for c in _round_corners(found, lines))
     return leaves
+
+
+def _round_corners(found: Sequence[Swing], lines: Sequence[Line]) -> list[bool]:
+    """Which of the curves are round corners, as of a sofa: the sides run on from both ends of the curve, and no leaf runs from its middle to an end
+    of it. A door's curve ends at the tip of its leaf."""
+    import numpy as np
+    a, b = (np.array([s[i] for s in lines]) for i in (0, 1))
+    d = b - a
+    long = np.hypot(*d.T)
+
+    def ink(p: Pt, near: float) -> bool:
+        t = np.clip(((p - a) * d).sum(1) / np.maximum(long, 1e-9) ** 2, 0, 1)
+        return bool((np.hypot(*(a + d * t[:, None] - p).T) <= near).any())
+
+    def runs_on(s: Swing, end: Pt, before: Pt) -> bool:
+        out = np.subtract(end, s.hinge) / s.radius
+        way = np.array([-out[1], out[0]])                     # along the circle at its end, away from the curve
+        way = way if way @ np.subtract(end, before) > 0 else -way
+        return all(ink(np.array(end) + way * s.radius * part, NEAR_IT * s.radius) for part in GOES_ON)
+
+    def leaf(s: Swing) -> bool:
+        off = LEAF_OFF * s.radius
+        return any(bool(((np.hypot(*(p - s.hinge).T) <= off) & (np.hypot(*(q - e).T) <= off)).any()) for p, q in ((a, b), (b, a)) for e in s.ends)
+    return [runs_on(s, s.curve[0], s.curve[1]) and runs_on(s, s.curve[-1], s.curve[-2]) and not leaf(s) for s in found]
 
 
 __all__ = ["DrawingScale", "Proof", "by_dimensions", "decide", "drawing_scale", "proof_of", "proved", "scale_bars"]

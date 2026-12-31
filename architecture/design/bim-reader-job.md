@@ -296,7 +296,8 @@ flowchart LR
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
   say nothing of its size. On a page read whole, as the pixel
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
-- **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
+- **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. A round corner of a sofa or a chair is no leaf (W1.480): straight sides run on from both ends of its curve, and no
+  line runs from the curve's middle to one of its ends. They speak against a scale bar too.
 - **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one, and so is "1:100FALLS" with no space, a gradient, a slope, a crossfall or a ramp: never offered, never counted
   as one of several scales (W1.350). "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,

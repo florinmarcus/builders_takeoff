@@ -876,6 +876,76 @@ def test_two_bars_of_two_scales_prove_nothing_though_one_has_no_marks(tmp_path, 
     assert (got.scale, got.known) == (100, "stated"), got.how
 
 
+# round furniture
+
+def corner(sheet, cx, cy, r, turn, sides):
+    """A quarter circle round (cx, cy) with a straight side running on from each end of it."""
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+
+    def at(p):
+        return cx + p[0] * c - p[1] * s, cy + p[0] * s + p[1] * c
+    arc = [(r * math.sin(math.radians(t)), -r * math.cos(math.radians(t))) for t in range(0, 91, 9)]
+    sheet.line(*map(at, [(-sides, -r), *arc, (r, sides)]))
+    return sheet
+
+
+def sofa(sheet, x, y, scale, wide=2.0, deep=0.9, r=0.35, arms=True):
+    """A sofa with round corners at its back, and arms as thick as the corners are round: their inner lines pass through the corners' middles."""
+    k = 1000 / scale
+    x1, y1, r = x + wide * k, y + deep * k, r * k
+    left = [(x + r - r * math.sin(math.radians(t)), y + r - r * math.cos(math.radians(t))) for t in range(0, 91, 9)]
+    sheet.line((x1, y1), (x, y1), *left[::-1], *[(x1 + x - a, b) for a, b in left], (x1, y1))
+    if arms:
+        sheet.line((x + r, y), (x + r, y1))
+        sheet.line((x1 - r, y), (x1 - r, y1))
+    return sheet
+
+
+def chair(sheet, x, y, scale, size=0.8, r=0.38):
+    """A desk chair: a square with four round corners, hardly a side between them."""
+    k = 1000 / scale
+    a, r = size * k, r * k
+    pts = []
+    for n, (cx, cy) in enumerate(((x + a - r, y + r), (x + a - r, y + a - r), (x + r, y + a - r), (x + r, y + r))):
+        pts += [(cx + r * math.sin(math.radians(t + 90 * n)), cy - r * math.cos(math.radians(t + 90 * n))) for t in range(0, 91, 9)]
+    sheet.line(*pts, pts[0])
+    return sheet
+
+
+@pytest.mark.parametrize("arms", [False, True])
+def test_round_furniture_raises_no_doubt_on_a_good_scale(tmp_path, arms):
+    sheet = Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3")
+    chair(sofa(sofa(sheet, 70, 80, 100, arms=arms), 100, 100, 100, r=0.4, arms=arms), 150, 120, 100)
+    corner(corner(sheet, 90, 140, 3.5, 0, 6), 120, 140, 3.2, 180, 6)
+    got = scale_on(sheet, tmp_path)
+    assert (got.scale, got.known) == (100, "stated"), got.how
+
+
+def framed_door(sheet, x, y, scale, leaf=0.8, thick=0.0):
+    """A door in a wall 0.1 m thick: its curve ends on the jamb, whose line runs on through the wall; its leaf a line, or a thin box."""
+    k = 1000 / scale
+    r, t = leaf * k, 0.1 * k
+    sheet.line((x, y + t), (x, y), (x - 3, y))
+    sheet.line((x + r + 3, y), (x + r, y), (x + r, y + t))
+    sheet.line(*[(x + r * math.sin(math.radians(a)), y - r * math.cos(math.radians(a))) for a in range(0, 91, 9)])
+    if thick:
+        sheet.line((x, y), (x, y - r), (x - thick * k, y - r), (x - thick * k, y), (x, y))
+    else:
+        sheet.line((x, y), (x, y - r))
+    return sheet
+
+
+@pytest.mark.parametrize("said, true", [(100, 50), (50, 100)])
+@pytest.mark.parametrize("thick", [0.0, 0.044])
+def test_real_doors_at_a_wrong_scale_still_stop_with_furniture_beside_them(tmp_path, said, true, thick):
+    sheet = Sheet().house(60, 70, true).words(360, 280, f"1:{said} @ A3")
+    for i in range(4):
+        framed_door(sheet, 70 + i * 25, 120, true, thick=thick)
+    sofa(sheet, 70, 140, true)
+    got = scale_on(sheet, tmp_path)
+    assert got.scale is None and "4 doors would be" in got.how, got.how
+
+
 # a sheet a little off its printed scale
 
 OFF = 98.69
