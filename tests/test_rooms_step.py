@@ -79,7 +79,7 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves
     if isinstance(gaps, dict):
         put(run / "words.json", {"G": gaps, "RG": {}})
     if said is not None:
-        ids = "import json, sys; from find import page_texts; from bim.reader.job.room_names import asked; print(json.dumps([(i, t.text, t.box) for i, t in asked(page_texts(sys.argv[1]), (50, 50, 300, 260))]))"
+        ids = "import json, sys; from bim.reader.floor.texts import page_texts; from bim.reader.job.room_names import asked; print(json.dumps([(i, t.text, t.box) for i, t in asked(page_texts(sys.argv[1]), (50, 50, 300, 260))]))"
         got = subprocess.run([sys.executable, "-c", ids, str(tmp_path / "plan.pdf")], capture_output=True, text=True, check=True, cwd=BUILD.parent, env={**os.environ, "PYTHONPATH": str(BUILD.parents[2])})
         put(run / "names.json", [{"id": i, "text": text, "box": box, "said": said[text]} for i, text, box in json.loads(got.stdout)])
     for _ in range(2 if traces or space else 1):
