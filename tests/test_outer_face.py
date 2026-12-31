@@ -175,3 +175,69 @@ def test_a_wall_whose_thickness_nobody_read_leaves_itself_and_the_walls_beside_i
     assert set(left) == {ids[0], ids[1], ids[3]}
     assert left[ids[1]].why == left[ids[3]].why == "its thickness, or that of a wall beside it, is not read" and left[ids[1]].question == q
     assert "m of wall" not in left[ids[0]].why
+
+
+# ---- two walls nearly in line, unlike in thickness (W1.506) -----------------------------------------------------------------------------------
+
+def side_of(p, q, t, short=(0.0, 0.0)):
+    """A wall whose outer face runs from p to q, the inside on its left; its inner face is shorter at each end by so much."""
+    d = math.dist(p, q)
+    ux, uy = (q[0] - p[0]) / d, (q[1] - p[1]) / d
+    b = ((p[0] - uy * t + ux * short[0], p[1] + ux * t + uy * short[0]), (q[0] - uy * t - ux * short[1], q[1] + ux * t - uy * short[1]))
+    return WallIn(storey="00", face_a=(p, q), face_b=b, external=True, source=SRC, basis=Basis.SCALED)
+
+
+def front_of_two(last, off, back):
+    """10 x 8 m outside, so 36 m round. The front's outer face is one line; its last `last` m are 0.362 thick, the rest 0.376, and end `off` m out of line, as a
+    rough drawing has them. `back`: the ring is given the other way round."""
+    x = 10 - last
+    walls = [side_of((0, 0), (x, 0), 0.376, (0.3, 0)), side_of((x, 0), (10, off), 0.362, (0, 0.3)), side_of((10, 0), (10, 8), 0.3, (0.362, 0.3)),
+             side_of((10, 8), (0, 8), 0.3, (0.3, 0.3)), side_of((0, 8), (0, 0), 0.3, (0.3, 0.376))]
+    return [replace(w, face_a=w.face_a[::-1], face_b=w.face_b[::-1]) for w in walls[::-1]] if back else walls
+
+
+@pytest.mark.parametrize("back", [False, True])
+@pytest.mark.parametrize("last", [0.45, 0.6, 0.9, 2.0, 5.0])
+@pytest.mark.parametrize("off", [0.0, 0.002, 0.004, 0.006])
+def test_a_front_of_two_walls_nearly_in_line_is_as_long_as_it_is_drawn(last, off, back):
+    """Before, 0.6 m and 4 mm gave 36.37 m: the two outer lines crossed 0.19 m past the house's corner, and the way round went there and back."""
+    got = qty.outer_wall_areas(model_of(*front_of_two(last, off, back)), "00")
+    assert got.length.number == pytest.approx(36, abs=0.02)
+    of = {w.id: w.length.number for w in got.walls}
+    front = [of[i] for i in (("W5", "W4") if back else ("W1", "W2"))]
+    assert front == [pytest.approx(10 - last, abs=0.04), pytest.approx(last, abs=0.04)]                  # each wall its own length, too
+    assert sum(of.values()) == pytest.approx(got.length.number)
+
+
+def corner_at(turn, t1, t2):
+    """The outer corner, 5 m on, of a wall along x and one that turns by so many degrees, left as +, the outside on the right."""
+    a = math.radians(turn)
+    c = (5 + 5 * math.cos(a), 5 * math.sin(a))
+    loop = [((0, 0), "A"), ((5, 0), "B"), (c, "C"), ((c[0], c[1] + 40), "D"), ((0, c[1] + 40), "E")]
+    return qty._outer(loop, {"A": t1, "B": t2} | dict.fromkeys("CDE", 0.3))[1]
+
+
+THICK = [(0.3, 0.3), (0.376, 0.362), (0.362, 0.376), (0.3, 0.5), (0.5, 0.3)]
+
+
+@pytest.mark.parametrize(("t1", "t2"), THICK)
+def test_the_corner_does_not_jump_at_any_angle(t1, t2):
+    """In steps of 0.05 degrees, through the 0.5 where it once did: a step in line, then a corner."""
+    before = corner_at(-89.0, t1, t2)
+    for n in range(-1779, 1781):
+        now = corner_at(n / 20, t1, t2)
+        assert max(math.dist(p, q) for p, q in zip(before, now, strict=True)) < 0.005, n / 20
+        before = now
+
+
+@pytest.mark.parametrize("turn", [-135, -90, -45, -22, 22, 45, 90, 135])
+@pytest.mark.parametrize(("t1", "t2"), THICK)
+def test_a_true_corner_sharp_or_blunt_is_where_the_two_outer_lines_cross(turn, t1, t2):
+    a = math.radians(turn)
+    x = 5 + (t2 / 2 - t1 / 2 * math.cos(a)) / math.sin(a)       # on the first wall's outer line, y = -t1 / 2
+    assert [c for p in corner_at(turn, t1, t2) for c in p] == pytest.approx([x, -t1 / 2] * 2)
+
+
+@pytest.mark.parametrize(("t1", "t2"), THICK)
+def test_walls_in_line_have_their_step_at_the_joint(t1, t2):
+    assert [c for p in corner_at(0, t1, t2) for c in p] == pytest.approx([5, -t1 / 2, 5, -t2 / 2])
