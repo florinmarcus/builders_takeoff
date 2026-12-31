@@ -471,6 +471,10 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     if gone[0] or gone[1] or of_rooms:
         both[0].doubts += _needless(both, said, asked)
     _settle(both, names, chosen, said)
+    for h in both:                                            # not on `status` itself: that would put every draft nobody has answered in doubt
+        for d in [d for d in h.doubts if d.kind == "status" and d.is_kept]:
+            h.question(text("some_there"), d.storey)
+            h.doubts.append(Doubt("some_there", d.storey, text("some_there"), place=f"some_there|{d.storey}"))
 
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)

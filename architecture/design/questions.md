@@ -174,7 +174,7 @@ reads it in the same words (`THEN`):
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `one space` | two spaces with no wall between them become one line, the m2 once: [below](#one-space) |
 | `slopes` | the ceiling is not counted flat: no line for it, and "not measured" says what is missing: [below](#it-slopes) |
-| `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. One exception: "some of it is there already" marks no line yet, and the first sheet says it |
+| `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. |
 
 <a id="what-each-answer-does"></a>
 
@@ -193,15 +193,30 @@ flowchart TD
     s & n & w --> y["the draft's sheet<br/>'Your answers'"]
 ```
 
-The questions this was built on. A test gives each of their choices once, on a drawn house. Every other choice settles, changes the list or is written down as its effect above says; the table of them all is the second part of W1.478, not built.
+Each question of `questions.ASKED` by its kind; a choice not named here is **written down** only. A test holds this table against the code, and another gives each choice once, on a drawn house.
 
-| Kind | Settles | Changes the list | Written down |
-|---|---|---|---|
-| `status` | "yes, all new": closed, and the first sheet says it | | "some of it is there already": the first sheet says it |
-| `joined` | "yes, about there" | "they are one space": `one space` | "the line is somewhere else" |
-| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes` | |
-| `not_new` | "yes, it is a wall" | "no": `no wall` | |
-| `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
+| Kinds | Settles | Changes the list |
+|---|---|---|
+| `status`, `type`, `open_plan` | "yes": closed, and the sheet says what the numbers take for granted. "All new" stands on the first sheet too | |
+| `finish`, `screen`, `wall_wait`, `no_height` | none | |
+| `no_name` | none | the two names, and the one printed there: `names` |
+| `words`, `scrap`, `side`, `two_parts`, `at_screen`, `room_lost`, `no_rooms`, `space`, `no_ring`, `roof_behind`, `open_end` | the one that says our number is right, or that nothing is there | |
+| `joined` | "yes, about there" | "they are one space": `one space` |
+| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes` |
+| `stair_beside`, `stair_in`, `stair_off`, `stair_more`, `no_stair`, `lift_in`, `void_in`, `walked`, `hole_lost`, `floor_hole`, `ceiling_hole`, `open_above`, `all_hole`, `all_open` | the one that says our floor or ceiling is right | |
+| `at_hole` | "yes, all along it" | "no": `shorter` |
+| `not_new` | "yes, it is a wall" | "no": `no wall` |
+| `wall_head`, `wall_side`, `wall_two` | the one that says where we stopped the wall is right | |
+| `wall_door` | none | |
+| `inside_wall_lost`, `outside_wall_lost`, `window_lost`, `opening_lost`, `inside_door_lost`, `outside_door_lost`, `door_lost`, `lift_door`, `door_in_front`, `door_before_way`, `only_second` | "no", "nothing is there", "it is one door" | |
+| `reader`, `second`, `looked`, `size_walls`, `schedule`, `window`, `windows_asked`, `openings_asked` | "yes" | |
+| `door`, `way`, `lone_door` | "yes" | "no door there": `drops` |
+| `no_width` | none: with "yes" the width is still not known | "no door there": `drops` |
+| `differ` | "the first" | "the second": `other` |
+
+<a id="some-there"></a>
+
+**"No, some of it is there already"** (`status`) moves no number, as nobody knows which part. It makes a doubt of its own (`some_there`), once a floor: the floor and ceiling totals, and each line of inside walls and of doors, say "In doubt". A room's own line does not: its m2 is right, and what is not known is whether it is work. Nothing more is asked. With "all new", or no answer, there is no such doubt.
 
 **What was answered of the parts holds for the whole** (`questions.asked_before`, `answers._carried`). Two rooms that became one, by `one space` or `no wall`, have new names, and so every question on them would be new. An earlier answer stands for it only where it names a part of each thing the new question names, and nothing else.
 It holds where every part that was asked has an answer: a line of ours on the side of one part was asked of that part alone, and that is enough. **Of "is the ceiling flat?" and of the names in a space (`ceiling`, `open_plan`) every part must have one**, else the whole is asked; a drop seen in one part alone (`drop`) is of that part, and its answer holds. If the answers differ, the one that settles least goes first. **A slope said of any part makes the whole slope**, also where nobody spoke of the other. A wall that starts to wait for a height asks whether walls stop at the ceiling in other words (`wall_wait` for `wall_head`): it takes the answer given.
@@ -296,7 +311,7 @@ never published. No server, no outside link (the page's own rule forbids any), n
 run without a browser, gives a file that `house.py` reads. How it looks was checked by eye at phone and PC width.
 `tests/test_joblist_answers.py`: each effect on a house drawn by code; houses drawn at random, asked until nothing is open: no place twice, none
 that is settled, no answer lost, no other door moved, nothing changed by "I don't know", the replay of all answers is the full list, of none today's.
-`tests/test_answers_change_the_draft.py`: each choice of the questions it was built on, once, to the draft; a yes on a room and its walls; one space, each sum by hand; the three answers of the trial through the run. `tests/test_answers_from_drawings.py`: the same three from drawn PDFs to the workbook.
+`tests/test_answers_change_the_draft.py`: a yes on a room and its walls; one space, each sum by hand; the three answers of the trial through the run. `tests/same_drafts.py`, by hand: the same drafts in two checkouts, where nobody has answered. `tests/test_every_answer.py`: every choice of every question once, to the draft, and the table above against the code. `tests/test_answers_from_drawings.py`: the same three from drawn PDFs to the workbook.
 `tests/test_joblist_windows.py`: windows, their names in both readings and what an answer does to them.
 `tests/test_joblist_no_wall.py`: a false wall across a room, beside a stair, between two named rooms, and one whose removal opens the house, each sum by hand; houses drawn at random with a false wall
 in them, taken out, are the same as the house drawn without.

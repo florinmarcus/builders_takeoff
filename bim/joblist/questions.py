@@ -51,10 +51,10 @@ DOOR = (C("yes", "Yes, that door", SETTLES), C("size", "A door, but of another s
 LOST_DOOR = (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))
 LOST = (C("nothing", "Nothing is there", SETTLES), C("there", "Yes, it is there"))
 ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
-    "status": ("Is all of this new work?", (C("new", "Yes, all new", SETTLES, did="Closed. The numbers take all of it as new, and nothing as existing or to be demolished."), C("mixed", "No, some of it is there already", did="We write it down. Which part is there already we do not know, so no number has changed for it, and no line is marked. You are not asked again."))),
+    "status": ("Is all of this new work?", (C("new", "Yes, all new", SETTLES, did="Closed. The numbers take all of it as new, and nothing as existing or to be demolished."), C("mixed", "No, some of it is there already", did="We write it down. Which part is there already we do not know, so no number has changed. The floor and ceiling totals, and each line of inside walls and doors, say 'In doubt'. You are not asked again."))),
     "finish": ("Which finishes go in the rooms: floor, walls, ceiling?", (C("one", "The same in every room"), C("rooms", "It changes from room to room"), C("out", "Finishes are not in our price"))),
-    "type": ("Is each thickness of inside wall one type of wall?", (C("one", "Yes, one type for each thickness"), C("more", "No, it is more mixed than that"))),
-    "open_plan": ("This open space has more than one name. Is it one floor finish throughout?", (C("one", "Yes, one finish"), C("more", "No, it changes"))),
+    "type": ("Is each thickness of inside wall one type of wall?", (C("one", "Yes, one type for each thickness", SETTLES, did="Closed. Each thickness of inside wall is taken as one type of wall."), C("more", "No, it is more mixed than that"))),
+    "open_plan": ("This open space has more than one name. Is it one floor finish throughout?", (C("one", "Yes, one finish", SETTLES, did="Closed. The space is taken as one floor finish. Which one it is was not read."), C("more", "No, it changes"))),
     "no_name": ("What is this room?", (C("cupboard", "A cupboard", NAMES, "Cupboard"), C("hall", "A hall or landing", NAMES, "Hall"), C("part", "Part of the space beside it"), C("other", "Something else"))),
     "words": ("We did not use these words on the plan. Is one of them a room's name?", (C("no", "No, none of them", SETTLES), C("yes", "Yes, one is"))),
     "screen": ("What is this glass screen made of?", (C("frame", "Glass in a frame"), C("plain", "Glass with no frame"), C("out", "It is not in our price"))),
@@ -97,7 +97,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
     "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
     "reader": ("Our reading was not sure of this place. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
-    "size_walls": ("Are the walls beside this room each in their place, and none missing?", (C("yes", "Yes, they look right", SETTLES), C("no", "No, something is wrong"))),
+    "size_walls": ("Are these walls each in their place, and none missing?", (C("yes", "Yes, they look right", SETTLES), C("no", "No, something is wrong"))),
     "door": ("Is this door right?", DOOR),
     "schedule": ("The door schedule leaves these sizes in doubt. Are they right as printed?", (C("yes", "Yes, as printed", SETTLES), C("no", "No, they will change"))),
     "way": ("Is this an open way with no door in it?", (C("yes", "Yes, an open way", SETTLES), C("size", "Yes, but of another width"), C("no", "No, there is nothing there", DROPS))),

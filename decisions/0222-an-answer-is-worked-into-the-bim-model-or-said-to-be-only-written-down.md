@@ -16,17 +16,17 @@ In Florin's trial three answers were taken and lost ("they are one space", "all 
 
 ## Decision
 
-1. **An answer settles what its question named.** A yes to a question that a saved reading holds as words, or to a look at the marked plans, leaves the walls it reached in doubt, in words of their own, unless the question is on a short list of those about a wall. So a wording nobody thought of fails on the safe side. In the single run that is a mark on their line, not one of the ten questions.
+1. **An answer settles what its question named.** A yes to a question that a saved reading holds as words, or to a look that marks a room and a wall together and has no choices of its own, leaves the walls it reached in doubt, in words of their own, unless the question is on a short list of those about a wall. So a wording nobody thought of fails on the safe side. In the single run that is a mark on their line, not one of the ten questions.
 2. **"They are one space"** takes our line between the two out of the saved reading, and the BIM model is built again, as for a wall that is none.
 3. **"It slopes"** gives no ceiling area while nobody has read how steep it is. A flat area in doubt was a guess on the low side that a person had just said is wrong. So also for "no, the ceiling slopes" where a height is printed: **this replaces that part of [ADR 0178](0178-a-printed-height-stands-against-a-drop-seen.md)**, by which that "no" was written down and the lines stayed as they were. The rest of ADR 0178 stands. And for "sloping" in a question written by hand.
-4. **An answer the code cannot work in is written down**, its line says so, the number stays in doubt, and the question is no longer open. The draft lists every answer with what became of it. One exception for now: "some of it is there already" marks no line, as which part it is nobody knows; the first sheet says it, and the marks are the second part of W1.478.
+4. **An answer the code cannot work in is written down**, its line says so, the number stays in doubt, and the question is no longer open. The draft lists every answer with what became of it. "Some of it is there already" puts the floor and ceiling totals and each line of inside walls and doors in doubt, as which part it is nobody knows.
 5. **Once spaces are one, an answer holds for the whole where every part that was asked has one** (ADR 0142 had it asked again). For "is the ceiling flat?" (`ceiling`) and more names in one space (`open_plan`), every part must have its answer, asked or not; else the whole is asked. A slope said of any part makes the whole slope, with no area.
 
 ## Not taken
 
 - **Two doubts, one on the rooms and one on the walls, from the start** (the architect's proposal): tried on 15 drawn drafts with no answer. One of them got two questions more, and old answers would lose their place. The doubt is split when the yes comes.
 - **The flat area for a slope, marked as "at least"**: that is a rule of measuring, and Florin decides those.
-- **A window or an outside door taken off or added by an answer**: written down, as before.
+- **A window or an outside door taken off or added by an answer**: written down, as before (P1204).
 
 ## Consequences
 

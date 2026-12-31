@@ -22,7 +22,8 @@ WRITERS = {"bim/bimmodel/floor_check.py": {"Ask": 1}, "proto/w1232/build.py": {"
 # Decided by hand: the beginning, or a part no other has, of each question, and what it is about
 DECIDED = {
     "a name is printed at": ROOM, "is no room: a room or a shaft not held": OTHER, "m2 between its walls and": ROOM, "lies outside the outside walls": ROOM, "is held as no room": OTHER,
-    "runs out between the walls": WALL, "names: open plan, or an inside wall missed": OTHER, "than printed: is": WALL,
+    "runs out between the walls": ROOM,             # the walls it lists are only those near by (the architect, 31 Dec 2026)
+    "names: open plan, or an inside wall missed": OTHER, "than printed: is": WALL,
     "is this text its space's name": ROOM, "not this space's own": ROOM, "gives more area than the space has": ROOM, "a wall straight on one side": WALL, "a wall with no line drawn on one side": WALL,
     "strips of an outside wall": WALL, "a wall's trace stops at an opening": WALL, "a wall line through an opening": WALL, "a wall's end stops": WALL, "code reads these as rooms' names": ROOM,
     "area read, no name": OTHER, "an open line: where": OTHER, "no wall is held between them": ROOM, "looks like a void": OTHER, "beside the room's name": ROOM, "which of these printed texts": OTHER,
