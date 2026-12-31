@@ -284,8 +284,17 @@ def test_what_stands_beside_the_commit_is_kept(desk, tmp_path):
     assert "+def bare(): 1" in (at / "changes.diff").read_text() and (at / "changes" / "bim" / "new.py").read_text() == "x = 1\n"
 
 
-@pytest.mark.parametrize("how", [signal.SIGINT, signal.SIGTERM])
+@pytest.mark.parametrize("how", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
 def test_one_broken_off_is_kept_as_failed(desk, how):
+    p = apart(desk)
+    p.send_signal(how)
+    assert p.wait(60) not in (0, 3)
+    (at,) = desk.kept
+    assert record(at)["state"] == "failed" and record(at)["broken_off"] is True
+
+
+def apart(desk) -> subprocess.Popen:
+    """A run kept by a process of its own, in the middle of its work."""
     desk.does("sleeps")
     text = (f"import sys; sys.path.insert(0, {str(keep.ROOT)!r})\nfrom pathlib import Path\nfrom evals import keep\n"
             f"keep.command = lambda code: Path({str(desk.home / 'script' / 'run.py')!r})\nsys.exit(keep.main(sys.argv[1:]))")
@@ -294,10 +303,42 @@ def test_one_broken_off_is_kept_as_failed(desk, how):
         if (desk.home / "asleep").exists():
             break
         time.sleep(0.1)
-    p.send_signal(how)
-    assert p.wait(60) not in (0, 3)
+    return p
+
+
+def test_a_run_that_goes_on_after_its_keeper_was_killed_is_not_sent_half_written(desk, monkeypatch):
+    p = apart(desk)
+    p.kill()
+    p.wait(60)
     (at,) = desk.kept
-    assert record(at)["state"] == "failed" and record(at)["broken_off"] is True
+    (note,) = (desk.home / "run kept" / "P-901").glob("*.running")
+    try:
+        for more in ([], ["--up-to", "5"]):
+            with pytest.raises(SystemExit, match="still running"):
+                keep.main(["again", str(desk.run), *more])
+        with pytest.raises(SystemExit, match="again"):
+            desk.go()
+        assert [x.name for x in at.iterdir()] == ["begun.json"]
+    finally:
+        os.killpg(json.loads(note.read_text())["runs"], signal.SIGKILL)
+    for _ in range(100):
+        if not keep.alive(desk.home / "run kept" / "P-901" / at.name):
+            break
+        time.sleep(0.1)
+    assert keep.main(["again", str(desk.run)]) == 0 and record(at)["state"] == "failed"
+
+
+def test_where_nobody_can_tell_whether_it_runs_it_is_not_sent_till_a_person_looked(desk, monkeypatch):
+    folder = desk.home / "x" / "P-901" / "2026"
+    folder.mkdir(parents=True)
+    assert keep.alive(folder)                                 # no note of it at all
+    keep._running(folder, None)
+    assert keep.alive(folder)                                 # this very process
+    note = folder.parent / "2026.running"
+    note.write_text(json.dumps({**json.loads(note.read_text()), "boot": "an earlier start of the machine"}))
+    assert not keep.alive(folder)
+    monkeypatch.setattr(keep, "_boot", lambda: "not told")
+    assert keep.alive(folder)
 
 
 def test_one_killed_outright_is_sent_as_failed_before_the_next(desk, monkeypatch):
@@ -312,8 +353,7 @@ def test_one_killed_outright_is_sent_as_failed_before_the_next(desk, monkeypatch
             desk.go()
     with pytest.raises(SystemExit, match="again"):
         desk.go()
-    monkeypatch.setattr(keep, "alive", lambda pid: False)
-    assert keep.main(["again", str(desk.run)]) == 0
+    assert keep.main(["again", str(desk.run), "--ended"]) == 0
     assert record(desk.kept[0])["state"] == "failed" and record(desk.kept[0])["ended_with"] is None
 
 
@@ -339,7 +379,7 @@ def test_code_that_changed_while_it_ran_is_told(desk, tmp_path, monkeypatch):
         subprocess.run(["git", *x], cwd=code, check=True)
     desk.go("--code", str(code))
     was = keep.start
-    monkeypatch.setattr(keep, "start", lambda cmd: ((code / "bim" / "a.py").write_text("x = 2\n"), was(cmd))[1])
+    monkeypatch.setattr(keep, "start", lambda *a: ((code / "bim" / "a.py").write_text("x = 2\n"), was(*a))[1])
     desk.go("--code", str(code))
     assert [record(x)["code_changed_while_it_ran"] for x in desk.kept] == [False, True]
 
@@ -399,6 +439,25 @@ def test_a_replay_of_a_reading_nobody_names_does_not_begin(desk, monkeypatch):
     with pytest.raises(SystemExit, match="--of"):
         keep.main(["replay", f"P-902={desk.home / 'elsewhere'}", "--out", str(desk.home / "out")])
     assert not desk.kept
+
+
+def test_a_copy_that_cannot_be_made_is_said_as_loudly(desk, monkeypatch, capsys):
+    def full(*_a):
+        raise OSError("no space left")
+    with monkeypatch.context() as m:
+        m.setattr(keep.shutil, "copy", full)
+        m.setattr(keep, "begin", lambda *a, was=keep.begin: _begun(m, was, full, a))
+        assert desk.go() == 3
+    assert "NOT KEPT" in capsys.readouterr().out
+    assert keep.main(["again", str(desk.run), "--ended"]) == 0
+
+
+def _begun(m, was, full, a):
+    """The folder is taken as ever; only then is the disk full."""
+    m.undo()
+    out = was(*a)
+    m.setattr(keep.shutil, "copy", full)
+    return out
 
 
 def test_the_list_knows_those_kept_by_hand(desk, capsys):

@@ -120,7 +120,8 @@ uv run python -m evals.keep list           # every run in storage
 - **Paths** stand in the run's own files as it wrote them, so a run is made on our cloud machines, where no path holds a person's name.
 - **Over 10 MB** nothing is sent: it goes to the architect, then `again --up-to MB`.
 - **A file S3 says is there already**: fetched, and the same bytes are as good as sent (an answer lost on the way). Others are a fault, and said.
-- **A run killed outright** cannot save itself. Its next start is refused until `again` has sent it, as failed. Its machine gone, the list shows it as begun and not kept.
+- **Broken off** by hand, or by a terminal that closes: the run is stopped too, and kept as failed.
+- **A run killed outright** cannot save itself. Its next start is refused until `again` has sent it, as failed. The run may go on alone after its keeper was killed: `again` sends nothing while either is at work, or where that cannot be told; then a person looks, and adds `--ended`. Its machine gone, the list shows it as begun and not kept.
 - **The list** is made from the names in storage: date, house, version, reading or replay, finished, waiting or failed. Kept by hand, before this: said so.
 - **Not here:** a firm's own use of the product, which stays with the firm. Comparing two kept runs: [Replay](evals.md) (#438).
 

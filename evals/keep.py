@@ -21,7 +21,7 @@ import signal
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,6 +33,7 @@ from evals.run import HOLDOUT
 ROOT = Path(__file__).resolve().parents[1]
 MOST_MB = 10                              # a run; more goes to the architect (ADR 0241)
 NOT_KEPT = 3
+GRACE_S = 20                              # how long what was broken off may take to end
 AT_ONCE = 8                               # files on their way at the same time
 # what a run writes in RUN, and nothing else goes along
 PARTS = {"job", "gate1", "gate2", "gate3", "floors", "list", "draft", "earlier", "clock.json", "status.jsonl"}
@@ -44,7 +45,7 @@ HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d
 SHUT = HOLDOUT | {"P-027", "P-028", "P-029"}
 REPLAY = ["-m", "evals.replay"]
 NOT_TOLD = "not told"
-BEGUN, FILES, SENT, WHO = "begun.json", "files.json", "sent", "who.json"
+BEGUN, FILES, SENT, WHO, RUNNING = "begun.json", "files.json", "sent", "who.json", "running"
 
 
 def now() -> datetime:
@@ -56,7 +57,9 @@ def command(code: Path) -> Path:
 
 
 def _save(to: Path, what: object) -> None:
-    to.write_text(json.dumps(what, indent=1), encoding="utf-8")
+    """Whole or not at all."""
+    (new := to.parent.with_name(f"{to.parent.name} {to.name}.new")).write_text(json.dumps(what, indent=1), encoding="utf-8")
+    new.replace(to)
 
 
 def _read(path: Path) -> dict:
@@ -118,7 +121,7 @@ def begin(at: Path, house: str, what: str, code: Path, more: Mapping) -> Path:
         if not folder.exists():
             with tempfile.TemporaryDirectory() as tmp:
                 _save(first := Path(tmp) / BEGUN, {
-                    "house": house, "what": what, "began": t.isoformat(timespec="seconds"), "id": os.urandom(16).hex(), "process": os.getpid(),
+                    "house": house, "what": what, "began": t.isoformat(timespec="seconds"), "id": os.urandom(16).hex(),
                     "code": {"commit": commit, "committed": not diff and not new, "folder": str(code)}, **more})
                 try:
                     send(key(folder) + BEGUN, first)
@@ -129,6 +132,7 @@ def begin(at: Path, house: str, what: str, code: Path, more: Mapping) -> Path:
                                      f"Log in (aws login --remote --region {s3paths.REGION}), then start it again.") from None
                 else:
                     folder.mkdir(parents=True)
+                    _running(folder)
                     shutil.copy(first, folder / BEGUN)
                     break
         print("A run of this minute is there already: this one begins with the next.", flush=True)
@@ -154,21 +158,66 @@ def send(to: str, path: Path) -> None:
 
 # ---- the run -----------------------------------------------------------------------------------------------------------------------------------------
 
-def start(cmd: Sequence[str]) -> tuple[int, bool]:
-    """What it ended with, and whether it was broken off. A stop by hand goes on to it and to all it started, and then it is kept as any other."""
+def start(cmd: Sequence[str], folders: Sequence[Path]) -> tuple[int, bool]:
+    """What it ended with, and whether it was broken off. A stop by hand, or a terminal that closes, goes on to it and to all it started, and then it is kept
+    as any other. Were this one killed outright, the run would go on alone: so which processes they are is written down beside each folder."""
     broken = []
     p = subprocess.Popen([sys.executable, *cmd], cwd=ROOT, start_new_session=True)
+    for f in folders:
+        _running(f, p.pid)
 
     def off(how: int, _frame: object) -> None:
         broken.append(how)
         with contextlib.suppress(ProcessLookupError):
             os.killpg(p.pid, how)
-    before = {s: signal.signal(s, off) for s in (signal.SIGINT, signal.SIGTERM)}
+    before = {s: signal.signal(s, off) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
     try:
-        return p.wait(), bool(broken)
+        ended = p.wait()
+        if broken:                                            # all it started stops with it, before a file is copied
+            _gone(p.pid)
+        return ended, bool(broken)
     finally:
         for s, was in before.items():
             signal.signal(s, was)
+
+
+def _gone(group: int) -> None:
+    with contextlib.suppress(ProcessLookupError):
+        for _ in range(GRACE_S * 10):
+            os.killpg(group, 0)
+            sleep(0.1)
+        os.killpg(group, signal.SIGKILL)
+
+
+def _boot() -> str:
+    """Which start of the machine this is: a process of an earlier one is over, whatever has its number now."""
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    except OSError:
+        return NOT_TOLD
+
+
+def _running(folder: Path, run: int | None = None) -> None:
+    _save(folder.parent / f"{folder.name}.{RUNNING}", {"boot": _boot(), "keeps": os.getpid(), "runs": run})
+
+
+def alive(folder: Path) -> bool:
+    """Whether the one that keeps it is at work, or the run or anything it started. Where that cannot be told: yes."""
+    at = folder.parent / f"{folder.name}.{RUNNING}"
+    if not at.exists():
+        return True
+    x = _read(at)
+    if NOT_TOLD not in (x["boot"], here := _boot()) and x["boot"] != here:
+        return False
+
+    def there(ask: Callable[[int, int], None], number: int | None) -> bool:
+        try:
+            return number is not None and ask(number, 0) is None
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+    return there(os.kill, x["keeps"]) or there(os.killpg, x["runs"])
 
 
 def questions(home: Path) -> list[Path]:
@@ -207,12 +256,13 @@ def run(a: argparse.Namespace) -> int:
         drawings = f"not told: a file could not be opened ({type(x).__name__})"
     more = [*(["--no-answer"] if a.no_answer else []), *(["--read-again", a.read_again] if a.read_again else []), *(["--model", a.model] if a.model else [])]
     from_ = earlier[-1].name if earlier else "a start that was not kept" if (home / "status.jsonl").exists() else None
+    more_of = {"claude": _claude(), "effort": _effort()}
+    _free(at, a.run)                                          # again, as all this took its time
     folder = begin(at, a.house, f"reading-{a.reading}", code, {
-        "asked": more, "goes_on_from": from_, "drawings": drawings, "shut": of.shut(), "claude": _claude(), "effort": _effort()})
+        "asked": more, "goes_on_from": from_, "drawings": drawings, "shut": of.shut(), **more_of})
     _save(at / WHO, by)
-    ended, broken = start([str(command(code)), str(a.folder.resolve()), str(home), *more])
-    pack(folder, home, ended, broken)
-    return ended if _sent(folder, a.run) else NOT_KEPT
+    ended, broken = start([str(command(code)), str(a.folder.resolve()), str(home), *more], [folder])
+    return ended if _kept(folder, a.run, lambda: pack(folder, home, ended, broken)) else NOT_KEPT
 
 
 def _free(at: Path, home: Path) -> None:
@@ -257,11 +307,11 @@ def pack(folder: Path, home: Path, ended: int | None, broken: bool) -> None:
             print(f"Not kept, as the run command does not write it: {', '.join(other)}")
     files = {}
     for k, p in found.items():
-        kept = p.suffix in KINDS and p.name != PASSING and k.split("/")[0] not in shut and "/in/" not in k and "/run/job/" not in k
-        files[k] = {"sha256": _hash(p), "bytes": p.stat().st_size, "kept": kept}
-        if kept:
+        is_kept = p.suffix in KINDS and p.name != PASSING and k.split("/")[0] not in shut and "/in/" not in k and "/run/job/" not in k
+        if is_kept:
             (to := folder / "run" / k).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(p, to)
+            p = shutil.copy(p, to)
+        files[k] = {"sha256": _hash(p), "bytes": p.stat().st_size, "kept": is_kept}
     _save(folder / FILES, files)
     before = (folder / "changes.diff").read_text(encoding="utf-8") if (folder / "changes.diff").exists() else ""
     was = {p.relative_to(folder / "changes").as_posix(): _hash(p) for p in (folder / "changes").rglob("*") if p.is_file()}
@@ -306,10 +356,12 @@ def _version(raw: Path) -> str:
 
 # ---- sent, or said loudly ----------------------------------------------------------------------------------------------------------------------------
 
-def _sent(folder: Path, home: Path, most_mb: float | None = None) -> bool:
+def _kept(folder: Path, home: Path, copy: Callable[[], None] = lambda: None, most_mb: float | None = None) -> bool:
+    """Copied, where it is not yet, and sent. Whatever goes wrong with either is said, and never taken for done."""
     try:
+        copy()
         ship(folder, MOST_MB if most_mb is None else most_mb)
-    except s3paths.NotDone as x:
+    except (OSError, ValueError, SystemExit) as x:
         print(f"\n{'!' * 80}\nNOT KEPT: {folder.parent.name}/{folder.name}. This run does not count as done.\nWhy: {x}\n"
               f"It stands in {folder}. Delete nothing. To send it, type: python -m evals.keep again '{home}'\n{'!' * 80}", flush=True)
         return False
@@ -329,23 +381,18 @@ def ship(folder: Path, most_mb: float) -> None:
     (folder.parent / f"{folder.name}.{SENT}").write_text("")
 
 
-def alive(pid: int) -> bool:
-    """Whether that process is there still, and is one of these: a number is given out again."""
-    try:
-        return b"keep" in Path(f"/proc/{pid}/cmdline").read_bytes()
-    except OSError:
-        return False
-
-
 def again(a: argparse.Namespace) -> int:
     at, bad = beside(a.run), 0
+
+    def ended(folder: Path) -> None:
+        begun = _read(folder / BEGUN)
+        pack(folder, a.run.resolve() / begun["house"] if "versions_of" in begun else a.run.resolve(), None, True)
     for folder in unsent(at):
-        if not list(folder.glob("record-*.json")):            # killed outright, before it could say how it ended
-            begun = _read(folder / BEGUN)
-            if alive(begun["process"]):
-                raise SystemExit(f"Stopped: {folder.name} is still running.")
-            pack(folder, a.run.resolve() / begun["house"] if "versions_of" in begun else a.run.resolve(), None, True)
-        bad += not _sent(folder, a.run, a.up_to)
+        copied = list(folder.glob("record-*.json"))
+        if not copied and not a.ended and alive(folder):      # killed outright, before it could say how it ended
+            raise SystemExit(f"Stopped: {folder.name} is still running, or that cannot be told. Wait for it. "
+                             "Where you looked and nothing of it runs, add --ended.")
+        bad += not _kept(folder, a.run, (lambda: None) if copied else (lambda folder=folder: ended(folder)), a.up_to)
     return NOT_KEPT if bad else 0
 
 
@@ -368,10 +415,8 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
     with _code_of(a.new) as code:
         its = {"asked": [*more, "--new", a.new], "claude": "none: a stand-in gives the saved answers"}
         folders = {h: begin(at, h, f"replay-of-{of[h]}", code, {**its, "versions_of": of[h]}) for h in houses}
-        ended, broken = start([*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more])
-        for h, folder in folders.items():
-            pack(folder, out / h, ended, broken)
-    done = [_sent(folder, a.out) for folder in folders.values()]          # every one is tried
+        ended, broken = start([*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more], list(folders.values()))
+        done = [_kept(f, a.out, lambda h=h, f=f: pack(f, out / h, ended, broken)) for h, f in folders.items()]          # every one is tried
     return ended if all(done) else NOT_KEPT
 
 
@@ -439,6 +484,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     g = sub.add_parser("again", allow_abbrev=False)
     g.add_argument("run", type=Path)
     g.add_argument("--up-to", type=float, metavar="MB", help="more than the most, with the architect's yes")
+    g.add_argument("--ended", action="store_true", help="you looked: nothing of that run is at work any more")
     sub.add_parser("list", allow_abbrev=False)
     a, more = ap.parse_known_args(argv)
     if more and a.do != "replay":
