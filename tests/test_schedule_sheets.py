@@ -256,7 +256,13 @@ def test_a_quotation_is_left_out_whatever_word_its_amounts_stand_by(head, value,
     assert [x.page for x in inside.left_out] == [1] and not inside.sheets
 
 
-@pytest.mark.parametrize(("head", "value"), [("U-value", "1.40"), ("Qty", "2"), ("Fire rating", "30"), ("Thickness", "44"), ("Room", "Bed 1"), ("Notes", "Refer to X quote"), ("Sill height", "900"), ("Area m2", "2.36")])
+@pytest.mark.parametrize("head", ["Supply & glazing", "Per item", "Frame and glass", "Description", "Qty", "Notes"])
+def test_an_amount_with_pence_under_any_heading_but_a_measure_s_shuts_a_quotation(head):
+    got = find([page(says="Elevations"), an_offer(head, "450.00", ""), page(ONE, number=3)], {"Q01"})
+    assert [x.page for x in got.left_out] == [2] and [s.page for s in got.sheets] == [3]
+
+
+@pytest.mark.parametrize(("head", "value"), [("U-value", "1.40"), ("Qty", "2"), ("Fire rating", "30"), ("Thickness", "44"), ("Room", "Bed 1"), ("Notes", "Refer to X quote"), ("Sill height", "900"), ("Area m2", "2.36"), ("RAL colour", "7016"), ("Hinges and handles", "12"), ("Glass U-value", "1.20")])
 def test_a_schedule_right_after_a_quotation_is_still_looked_at(head, value):
     clean = page([[*HEAD, head], [*ONE[1], value]], number=3)
     got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), clean], {"Q01"})
@@ -330,6 +336,12 @@ def test_no_number_but_a_tag_s_or_a_size_s_is_ever_quoted_from_an_opened_page(le
     said = repr({k: (r.doubts, r.status, [x.words for x in (*r.sizes, *r.aside)]) for k, r in got.rows.items()}) + repr(read_doors_of(p))
     assert not [n for n in digits if n in said], said
     assert (got.rows["Q02"].sizes[0].width, got.rows["Q03"].sizes[0].width) == (0.9, 0.6)
+
+
+def test_a_room_written_like_a_tag_makes_no_column_of_tags_on_an_opened_page():
+    from bim.reader.job.schedule_sheets import without_amounts
+    p = without_amounts(page([["", "", "x", ""], ["Q-01", "900 x 1200", "77.31", "Bed 1"], ["Q-02", "900 x 1200", "Bed 1", "77.31"]]))
+    assert not any("77" in w[0] for w in p.words)
 
 
 def read_doors_of(p):
@@ -580,6 +592,11 @@ def test_another_schedule_s_title_between_the_rows_overleaf_puts_those_under_it_
     assert any("Rooflight schedule" in d for d in got["Q05"].doubts)
     rows[1][0] = "First floor"
     assert not find([page(ONE), page(rows, number=2)], {"Q01", "Q05", "Q06"}).sheets[1].rows["Q05"].doubts
+
+
+def test_a_plain_door_number_written_another_way_overleaf_is_named_too():
+    p = Page("a.pdf", 2, *map(tuple, table([["103", "726 x 2040"], ["104A", "726 x 2040"], ["105/1", "726 x 2040"], ["9", "726 x 2040"]], wide=41.0)))
+    assert find([page(PLAIN), p], {"Q01"}, {*ON_PLAN, "104A", "1051", "9"}).headless == (("a.pdf, page 2", ("103", "104A", "105/1", "9")),)
 
 
 @pytest.mark.parametrize("rows", [[["103", "726"], ["104", "726"]], [["Kitchen", "103", "726 x 2040"], ["Hall", "104", "726 x 2040"]], [["103", "TBC"], ["104", "TBC"]]])

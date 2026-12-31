@@ -45,7 +45,7 @@ OTHER, OURS = (re.compile(rf"\b(?:{'|'.join(WORDS[n])})\b", re.IGNORECASE) for n
 LIST = re.compile(r"\b(?:schedules?|lists?|tables?|sizes?)\b", re.IGNORECASE)
 TITLE = re.compile(rf"(?=.*\b(?:{'|'.join(WORDS['plain'])})\b).*\bschedules?\b", re.IGNORECASE)
 NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": "clear opening", "": ""}
-NO_MONEY = re.compile(rf"(?<!\w)(?:{'|'.join(WORDS['no_money'])})(?!\w)", re.IGNORECASE)
+MEASURE, NO_MONEY = (re.compile(rf"(?<!\w)(?:{'|'.join(w for n in names for w in WORDS[n])})(?!\w)", re.IGNORECASE) for names in (["measure"], ["measure", "no_money"]))
 PENCE, POUNDS = re.compile(r"\D?(\d[\d,]*\.\d\d)(?!\d)(\D.*)?"), re.compile(r"\d{1,3}(?:,\d{3})+|\d{2,}")          # as an amount is written: "450.00ea", "1,450"
 NOT_QUOTED = "a line with a number, not quoted"
 PLAIN_NO = re.compile(r"\d{1,4} ?[A-Za-z]?|\d{1,4}(?:[./-]\d{1,3}){1,3}[A-Za-z]?")          # a door number with no letter before it: "101", "1.01", "101A", "101/1"
@@ -251,14 +251,20 @@ def _bare_amount(page: Page, own: bool) -> bool:
             continue
         for ya, yb, cells in rows[head + 1:]:
             for xa, xb, cell, c in zip(xs, xs[1:], cells, columns, strict=False):
-                known = c.sure or bool(NO_MONEY.search(c.heading))
                 here = any(xa <= x < xb and ya <= y < yb for (x, y), _, _ in inside)
-                if c.side or c.kind in ds.SIZED:
+                if c.side:
                     if here and re.search("[a-z]", PENCE.sub("", cell.lower())):          # "Delivery 150.00" under "Size"
                         return True
-                elif not known and (here or POUNDS.fullmatch(cell)):
+                elif here and not _all_of(c.heading, MEASURE) and (own or not (c.sure or _all_of(c.heading, NO_MONEY))):
+                    return True
+                elif POUNDS.fullmatch(cell) and not (c.sure or c.kind in ds.SIZED or _all_of(c.heading, NO_MONEY)):
                     return True
     return own and bool(left)
+
+
+def _all_of(heading: str, words: re.Pattern) -> bool:
+    """One of these words, and beside it nothing but words of a schedule we know: "Glass U-value", "Hinges and handles"; not "Supply & glazing"."""
+    return bool(words.search(heading)) and set(ds._plain(NO_MONEY.sub(" ", heading)).split()) <= {"and", "of", "the", "no", "nr", "or"}
 
 
 def _names_offer(line: str) -> bool:
@@ -371,7 +377,7 @@ def _tags_and_sizes(page: Page) -> set[int]:
             tagged = [i for i in marks if i < len(cells) and (_marks(cells[i]) or _plain_no(cells[i]) and sum(map(bool, cells)) > 1 and not re.fullmatch(r"\d{3,}\.\d\d", cells[i])) and not _of_money_itself(cells[i])]
             if not tagged and not any(PAIR.search(c) or ds.NUMBER.fullmatch(c) for c in cells) and any(c.side or c.kind == HOLE for c in now):
                 columns = [now]
-                marks = {i for i, c in enumerate(now) if c.kind == "mark" and c.sure} or {i for i in range(len(cells)) if any(y >= yb - 1e-6 and MARK.fullmatch(key(r[i])) for y, _, r in rows)}
+                marks = {i for i, c in enumerate(now) if c.kind == "mark" and c.sure} or set(_first_of_tags([r for y, _, r in rows if y >= yb - 1e-6]))
             if columns:
                 in_table.update(at[id(w)] for ws in mine for w in ws)
             for i in tagged:
@@ -395,6 +401,15 @@ def _tags_and_sizes(page: Page) -> set[int]:
         else:
             sizes(line)
     return keep
+
+
+def _first_of_tags(rows: Sequence[Sequence[str]]) -> list[int]:
+    """Where no heading names it, the first column that holds tags for the most part, as the reader of openings takes it; "Bed 1" is written like one."""
+    for i, column in enumerate(zip(*rows, strict=True)):
+        has = [c for c in column if c]
+        if has and sum(bool(MARK.fullmatch(key(c))) for c in has) > len(has) / 2:
+            return [i]
+    return []
 
 
 def _of_money_itself(cell: str) -> bool:
@@ -485,10 +500,10 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
         blind += [(file, p.number) for p in here if not p.words]
         whole, out, read = open_and_shut(here)
         good = [p if p.words and (file, p.number) not in out else empty(p) for p in whole]          # one between two others ends a table, for both readers
-        shapes: set[str] = set()                                               # how the door numbers with no letter are written that a page before prints
+        plain = False                                                          # a door schedule with numbers that have no letter stands on a page before
         for p, d, whole_p, every in zip(good, _doors_on(good) if out else read, whole, read, strict=True):
-            near = {n for n in numbers if shapes & {_shape(n), _shape(n)[1:]}}          # after 99 comes 100
-            shapes |= {_shape(r.mark) for r in every.rows if _plain_no(r.mark)}
+            near = numbers if plain else ()
+            plain = plain or any(_plain_no(r.mark) for r in every.rows)
             if p.shut:
                 if (file, p.number) in out:
                     has = read_found(whole_p).rows
@@ -526,11 +541,6 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
 def _plain_no(mark: str) -> bool:
     """A door number that is no tag by itself, for it has no letter before its figures."""
     return PLAIN_NO.fullmatch(mark.strip()) is not None
-
-
-def _shape(mark: str) -> str:
-    """"101" and "204" are written alike."""
-    return re.sub(r"\d", "0", key(mark))
 
 
 def _at(file: str, number: int) -> str:
