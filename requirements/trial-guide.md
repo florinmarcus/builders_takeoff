@@ -32,7 +32,9 @@ flowchart LR
 
 - **Never shows Florin the raw question about grey spaces**: it is written for a program (W1.472). The session writes the answer file itself: `"says": "yes"`, with `spaces` ([run.md](../architecture/design/run.md#a-space-that-is-not-counted-w1470)). Nothing said of a space: it stays out.
 - **Before an answer about a room's size**, says: "Yes also means that the walls marked here are right: their place, their length, and which are thick or thin. Not sure of the walls? Say I don't know." Today a yes there settles the doubts of those walls too, though the question speaks only of rooms (W1.474, mended after the trial). "I don't know" keeps them in doubt, and the room's floor with them (tried on a copy of a run).
-- **At any question of right or not**, says: "If a part of what you see is wrong, answer that it is not right, and say what in your own words." One question may join two facts.
+- **At the questions of stop 3 (one doubt at a time)**, says: "If a part of what you see is wrong, answer that it is not right, and say what in your own words." One question may join two facts.
+- **At stop 2 (a whole floor) not so**: "outline wrong" leaves the whole floor out of the draft. Florin first says what is wrong. Then they choose: leave the floor out, or say yes and check those lines in the draft.
+- **Writes Florin's words down at once**, with the stop and the question, in a notes file beside the run's folder, outside git. Never in the answer file: it refuses them.
 - Says at the grey spaces: "All means the stair and any open part too."
 - **Reads the "To confirm" lines and the first sheet's warnings aloud before the totals.** Of inside wall metres that say "By your answer": "these rest on your yes about the rooms".
 - Knows that after "all" the draft may say that no stair was found. That reason is false; that the total is in doubt is right.
