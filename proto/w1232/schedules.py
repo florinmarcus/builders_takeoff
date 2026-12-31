@@ -36,6 +36,7 @@ from bim.reader.job.schedule_sheets import (
     read_found,
     read_sheet,
     rest_of,
+    without_amounts,
 )
 
 ROUND_MM = 30.0               # a tag of the plan is printed no further outside its box
@@ -70,7 +71,7 @@ def _good(file: str, more: Mapping, hand: bool = True) -> list[Page]:
     out = {n for _, n in shut} if hand else {p.number for p in pages} - said
     needed = {n for p in pages if p.on and p.number not in out for n in p.on.pages}
     first = {p.number: next(x for x in pages if x.number == (p.on.pages[0] if p.on else p.number)) for p in pages if p.number in needed}          # a page between has the headings of the first
-    pages = [replace(p, opened=p.number in said) for p in pages]
+    pages = [without_amounts(p) if p.number in said else p for p in pages]
     return [p if p.words and p.number not in out else replace(headings(first[p.number]), number=p.number) if p.number in needed else empty(p) for p in pages]
 
 

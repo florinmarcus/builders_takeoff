@@ -8,7 +8,7 @@
  "price": ["£", "\\bGBP", "\\dGBP\\b"],
  "quotation": ["(?:(?!to\\s)\\S+\\s+)?(?:quotation|quote)\\b(?!\\s+(?:from|by)\\b)"],
  "cost": ["prices?", "costs?"],
- "charge": ["amounts?", "vat"],
+ "charge": ["amounts?", "vat", "rates?", "each", "net", "gross"],
  "sum": ["(?:sub-?)?totals?"],
  "unit": ["m", "mm", "m2", "m²", "sqm", "kg", "w", "%"],
  "inside": ["internal", "inside", "interior"],

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from dataclasses import replace
@@ -223,7 +224,7 @@ def test_a_label_quote_on_a_drawing_shuts_nothing(says):
 @pytest.mark.parametrize("offer", [
     [("Quotation 77", 0, 10, 6), ("Total", 0, 80, 3), ("450.00", 60, 80, 3)], [("Our quote", 0, 30, 3), ("Unit price", 60, 40, 3), ("1,450.00", 60, 50, 3)],
     [("Our quote", 0, 30, 3), ("Total ex VAT", 0, 80, 3), ("1,250", 90, 80, 3)], [("Total \u00a3450", 0, 80, 3)],
-    [("Our quote", 0, 30, 3), ("Total 450", 0, 80, 3)], [("Our quote", 0, 30, 3), ("Price", 60, 40, 3), ("450", 60, 50, 3)]])
+    [("Our quote", 0, 30, 3), ("Total 450", 0, 80, 3)], [("Our quote", 0, 30, 3), ("Price", 60, 40, 3), ("450", 60, 50, 3)], [("Our quote", 0, 30, 3), ("Rate", 60, 40, 3), ("450.00", 60, 50, 3)]])
 def test_a_quotation_inside_a_joined_set_is_left_out_alone(offer):
     got = find([page(says="Elevations"), lines(*offer, number=2, rows=None), page(ONE, number=3)], {"Q01"})
     assert names(got) == ["a.pdf, page 3"] and got.priced == ("a.pdf, page 2",)
@@ -601,9 +602,10 @@ def test_the_steps_after_it_read_the_page_overleaf_too_and_a_page_left_out_only_
     opened = {**more, "open": [[book, 4]]}
     assert {(s.page, *s.rows) for s in sheets_of(opened)} == {(1, "D1"), (2, "D5"), (4, "Q01")}
     assert sheets_of({**more, "open": [[book, 2]]}) == sheets_of(more)                     # one the finder lists needs no opening
-    total = joined(tmp_path / "total.pdf", ([*ONE, ["", "Total £450.00"]], []))
+    total = joined(tmp_path / "total.pdf", ([["Ref", "Structural opening", "Price", "Notes"], ["Q-01", "1110 x 2130 £457", "458 TBC", "Price 459"], ["Q-02", "900 x 1200", "1,456", "GBP 455"], ["", "Total: 454", "", "£ 453"]], []))
     (s,) = sheets_of({"found": str(tmp_path / "none.json"), "open": [[total, 1]]}) if (tmp_path / "none.json").write_text("{}") else ()
-    assert any("(an amount)" in d for d in s.rows["Q02"].doubts) and "450" not in repr(s)
+    assert any("(an amount)" in d for d in s.rows["Q02"].doubts) and not any(str(n) in repr(s) for n in range(453, 460)) and s.rows["Q02"].sizes[0].width == 0.9
+    assert not any(re.search("45[3-9]", w[0]) for w in door_files({"found": str(tmp_path / "none.json"), "open": [[total, 1]]})[0]["total.pdf"][0][0])
     alone = joined(tmp_path / "offer.pdf", (ONE, [("Total £450", (22, 150))]), (ONE, [("Total £99", (22, 150))]))
     assert [s.name for s in sheets_of({"found": str(out), "open": [[alone, 2]]})] == ["offer.pdf, page 2", "set.pdf, page 1", "set.pdf, page 2"]          # that page, and not the other
 

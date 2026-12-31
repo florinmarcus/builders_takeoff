@@ -40,7 +40,6 @@ NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": 
 LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
-MONEY = re.compile(r"(?:£|\bGBP)\s*\d[\d,.]*|\b\d[\d,.]*\s*GBP\b|\b\d[\d,]*\.\d\d\b|(?<=total )\d[\d,]*", re.IGNORECASE)
 NEXT = 10                     # an amount beside "price" in a page's notes stands no further from it, in heights of its figures
 REACH = 3                     # a quotation inside a joined set may print its first amount this many pages after its title
 BIG = 1.2                     # a file's title is printed this much larger than its page's ordinary words, or is the page's first line,
@@ -65,7 +64,6 @@ class Page:
     words: tuple[ds.Word, ...]
     rules: tuple[Line, ...]
     on: On | None = None                  # only where its first table goes on from the page before (`overleaf`)
-    opened: bool = False                  # left out, and a person has it read all the same: no amount on it is ever quoted
     shut: bool = False                    # left out: what it still holds is the headings for the next page (`headings`)
 
 
@@ -219,24 +217,40 @@ def _placed_lines(words: Sequence[ds.Word]) -> list[tuple[tuple[float, float], f
 
 
 def _amount(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> bool:
-    """An amount of money with no pound sign: after a word of `beside` on its line, or under one of `over`; a unit behind it says that it is none. `offer`: the page calls itself
+    return next(_amounts(page, beside, over, offer), None) is not None
+
+
+def _amounts(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> Iterator[ds.Word]:
+    """Each amount of money with no pound sign: after a word of `beside` on its line, or under one of `over`; a unit behind it says that it is none. `offer`: the page calls itself
     a quotation, so a whole number may be one too, right behind the word or under it; else it must be written as money, and stand near the word or in one table with it."""
     plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
     said = [(b, y, bool(over.fullmatch(t))) for t, b, y in plain if beside.fullmatch(t) or over.fullmatch(t)]
     if not said:
-        return False
+        return
     tables = [(t.xs[0], t.ys[0], t.xs[-1], t.ys[-1]) for t in ds._tables(page.rules)]
-    for t, b, y in plain:
+    for w, (t, b, y) in zip(page.words, plain, strict=True):
         written, high = AMOUNT.fullmatch(t), b[3] - b[1]
         if not (written or (offer and WHOLE.fullmatch(t))) or any(UNIT.fullmatch(u) and abs(v - y) < high / 2 and 0 <= c[0] - b[2] < 2 * high for u, c, v in plain):
             continue
         for c, v, is_over in said:
             if abs(v - y) < high / 2 and c[2] <= b[0]:
                 if written and (offer or b[0] - c[2] <= NEXT * high) or not written and not any(abs(z - y) < high / 2 and c[2] <= d[0] < b[0] for _, d, z in plain):
-                    return True
+                    yield w
+                    break
             elif is_over and v < y and c[0] - high <= (b[0] + b[2]) / 2 <= c[2] + high and (offer or any(_in(("", b), x) and _in(("", c), x) for x in tables)):
-                return True
-    return False
+                yield w
+                break
+
+
+def without_amounts(page: Page) -> Page:
+    """A page that was left out and that a person has read all the same: every amount on it is a word that says so, so nothing we write can quote one."""
+    gone = set(_amounts(page, SUM, CHARGE, True))
+    out, pound = [], False
+    for w in page.words:
+        one = PRICE.search(w[0]) is not None
+        out.append(("(an amount)", w[1]) if one or w in gone or (pound and re.fullmatch(r"[\d,.]+", w[0])) else w)
+        pound = one and not re.search(r"\d", w[0])
+    return replace(page, words=tuple(out))
 
 
 def overleaf(pages: Iterable[Page]) -> Iterator[Page]:
@@ -359,8 +373,6 @@ def read_sheet(page: Page) -> Sheet:
     if page.shut:
         return Sheet(page.file, page.number, {})
     rows, _, _ = read_page(page.words, page.rules, page.on.going if page.on else None)
-    if page.opened:
-        rows = {k: replace(r, doubts=tuple(MONEY.sub("(an amount)", d) for d in r.doubts), status=tuple(MONEY.sub("(an amount)", d) for d in r.status)) for k, r in rows.items()}
     return Sheet(page.file, page.number, rows, _titled(page), after=page.on.pages if page.on else ())
 
 
