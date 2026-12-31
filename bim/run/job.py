@@ -42,6 +42,8 @@ KINDS = {
     REFURBISHMENT: Kind("a refurbishment of a house that stays", False, False, "the house as it stands today", is_tried=False),
     MIX: Kind("a mix: a house that stays is made larger, and altered inside", False, False, "the house as it stands today", is_tried=False),
 }
+BUT_DOWN = (" The papers say that the old house is pulled down, and something else we read does not go with that: that the plot is clear, "
+            "or that a house stays. No number here changes with it.")
 NOT_SAID = Kind("", False, False, "the old house", "", " For a new house in place of an old one, or on a clear plot, the site is taken as cleared.",
                 measured="We measure the plans of the new work. We do not measure a plan of the old house.")            # while nobody has confirmed a kind
 BUILT, CLEAR, DOWN, PART, STAYS, LARGER, ALTERED, OTHER_SCHEME = FACTS = (
@@ -233,7 +235,7 @@ def says(x: Found) -> tuple[str, ...]:
 def text(x: Found) -> str:
     """The question, as said to a person: with the papers' words where `x` has them, else with the pages alone."""
     if x.kind:
-        first = f"The job is {KINDS[x.kind].words}.{KINDS[x.kind].more}{KINDS[x.kind].not_known} The papers say so: {_quoted(x.because)}."
+        first = f"The job is {KINDS[x.kind].words}.{KINDS[x.kind].more}{_not_known(x.kind, x.down)} The papers say so: {_quoted(x.because)}."
     else:
         first = f"What is the job? {x.why}{f' {_quoted(x.because)}.' if x.because else ''} Is it {'; '.join(k.words for k in KINDS.values())}?"
     down = tuple(f for f in x.down if not (f == DOWN and x.kind == IN_PLACE))                    # said in its first sentence
@@ -290,6 +292,12 @@ def _old_lines(x: Found) -> str:
     return " ".join(out) or f"We found no drawing that says it shows {today}. If one does, say which. {_row(x.kind).measured}"
 
 
+def _not_known(kind: str, down: Collection[str]) -> str:
+    """What is not known of a new house. Where the papers say that the old one is pulled down, only what does not go
+    with that: two sentences that fight help nobody."""
+    return BUT_DOWN if kind == SOME_NEW and DOWN in down else KINDS[kind].not_known
+
+
 def _row(kind: str | None) -> Kind:
     return KINDS[kind] if kind else NOT_SAID
 
@@ -331,7 +339,7 @@ def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iter
     else:
         row = KINDS[job.kind]
         out = [(f"The job: {row.words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered})."
-                f"{f' The papers: {because}.' if because else ''}{'' if row.is_tried else ' This kind of job was tried on drawn papers only: please check.'}{row.not_known}")]
+                f"{f' The papers: {because}.' if because else ''}{'' if row.is_tried else ' This kind of job was tried on drawn papers only: please check.'}{_not_known(job.kind, found_.down)}")]
     kind, old, maybe, both_, outline = (job.kind, job.old, job.maybe_old, job.both, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.both, found_.outline)
     out += [left_out(kind, found_.down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
     used: dict[Page, dict[str, list[str]]] = {}

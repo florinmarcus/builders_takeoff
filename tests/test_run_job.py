@@ -78,8 +78,6 @@ def test_papers_that_say_nothing_or_a_part_or_two_things_are_asked_and_no_kind_i
 @pytest.mark.parametrize(("said", "drawn", "maybe"), [
     ({"A new house will go up.": [BUILT]}, {}, ()),                                                                               # nobody says what stands there now
     ({"A new house will go up.": [BUILT], "The shed comes down.": [PART]}, {}, ()),
-    ({**REPLACES, "The bungalow is kept.": [STAYS]}, {}, ()),
-    ({"A new house will go up.": [BUILT], "The land is empty.": [CLEAR], "The bungalow comes down first.": [DOWN]}, {}, ()),
     ({"A new house will go up.": [BUILT], "The land is empty.": [CLEAR]}, {"Existing plan": {"old": UNSURE}}, (OLD_PLAN,)),
     ({"A new house will go up.": [BUILT], "The land is empty.": [CLEAR]}, {"House to be pulled down": {"facts": [DOWN]}}, ()),
 ])
@@ -93,6 +91,18 @@ def test_a_new_house_is_offered_as_one_where_nothing_says_which_and_the_draft_sa
     job = jb.confirmed(got, gates.WhatJob("", None, WHEN))
     top = jb.notes(job, got, {})
     assert job.is_all_new and "Not known: whether an old house stands on the plot" in top[0] and "cleared" not in top[1]
+
+
+@pytest.mark.parametrize(("more", "other"), [({"The land is empty.": [CLEAR]}, []), ({"The land is empty.": [CLEAR]}, [CLEAR]), ({"The bungalow is kept.": [STAYS]}, [STAYS])])
+def test_a_new_house_whose_old_one_is_pulled_down_is_never_said_not_to_be_known_to_stand_there(more, other):
+    """One look alone, or both, read something that does not go with it: the question and the draft say that, and do not fight themselves."""
+    o, look = offered({**REPLACES, **more})
+    got = jb.found(o, [look, {**look, "S": {**look["S"], "S3": other}}])
+    top = jb.notes(jb.confirmed(got, gates.WhatJob("", None, WHEN)), got, {})
+    assert got.kind == "new house"
+    for words in (jb.text(got), " ".join(top)):
+        assert "whether an old house stands" not in words and "The papers say that the old house is pulled down, and something else we read does not go with that" in words
+        assert "By the papers the old house is pulled down, and that work is not in the draft." in words
 
 
 @pytest.mark.parametrize("more", [{"The house gets a larger kitchen.": [LARGER]}, {"Its rooms are done up.": [ALTERED]}])
