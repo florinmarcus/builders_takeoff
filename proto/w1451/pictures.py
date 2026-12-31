@@ -26,6 +26,8 @@ SIDE = 1400                               # points: the longest side of a plan's
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
 WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a file name: "FirstFloor_02" holds three
 PROVED = re.compile(r"\bby (\d+ printed dimensions(?: alone)?)")            # in the scale finder's words: a scale that printed dimensions prove
+# in the same words: what was read is a little off the scale that is used (W1.502)
+OFF = re.compile(r"\bby what we could measure (.+?) about [\d.]+% off\b")
 WIDE, HEAD, MARGIN = 420, 22, 24          # one page on the picture of all of them, points
 MOST_PX = 6000
 RING = 12                                 # points: the mark of a space that has no outline
@@ -216,6 +218,9 @@ def longest(plan: Path, box: Sequence[float], scale: float, how: str) -> dict:
     """The longest printed size that the scale finder took as proof of this scale, in metres, what we measure for it, and its line in paper mm. `how`: the finder's own words.
     Any other number by a line may be a note, a level or a step: it is never set beside a measurement of ours."""
     none = {"printed_m": None, "measured_m": None, "line_mm": None}
+    if off := OFF.search(how):
+        what = "The printed sizes are" if "sizes" in off[1] else "A scale bar is"
+        return {**none, "scale_check": f"{what} a little off this scale; how much stands in the question."}
     if not (by := PROVED.search(how)):
         return {**none, "scale_check": "No printed size checks this scale."}
     near = finder._cut_to(read_level_sheet(plan, 0, None, None, ""), tuple(box))

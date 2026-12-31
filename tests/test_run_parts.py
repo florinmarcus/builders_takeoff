@@ -89,6 +89,7 @@ class Fake:
         to.write_bytes(b"picture")
 
     def check(self, floors, answers, to):
+        self.given = [*getattr(self, "given", ()), list(answers)]
         self.checked = [*getattr(self, "checked", ()), [f.name for f, *_ in floors]]
         to.mkdir(parents=True)
         return []

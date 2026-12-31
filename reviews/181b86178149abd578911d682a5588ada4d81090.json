@@ -1,0 +1,71 @@
+{
+  "tree": "181b86178149abd578911d682a5588ada4d81090",
+  "head": "bf37d8fdfe7d0ce19d668735d3d93800fcd5639a",
+  "base": "26eacdf970e6514fc06480d2e2e895d08364c2da",
+  "branch": "claude/bim-w1.508",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T22:56:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.510.md",
+    "requirements/briefs/W1.508.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/no_floor.py",
+        "bim/run/gates.py",
+        "bim/run/how_many.py",
+        "bim/run/run.py",
+        "tests/code_size.txt",
+        "tests/test_run.py",
+        "tests/test_run_no_floor.py",
+        "tests/test_run_parts.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 73.3,
+      "tokens": {
+        "input": 522719,
+        "output": 9694
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.508.md",
+        "requirements/briefs/W1.510.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 53.7,
+      "tokens": {
+        "input": 450377,
+        "output": 7429
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 128.8,
+  "tokens": {
+    "input": 973096,
+    "output": 17123
+  }
+}
