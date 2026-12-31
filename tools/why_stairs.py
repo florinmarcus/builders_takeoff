@@ -2,7 +2,7 @@
 the product changes, and no rule is copied here. The list is made again from the saved readings by the product's own code, which is watched while it does so, and its own
 `why_not` is asked again with each reason it gave put aside, so that the next one shows.
 
-    uv run python -m evals.why_stairs RUN [RUN ...] [--json OUT.json]
+    PYTHONPATH=. uv run python tools/why_stairs.py RUN [RUN ...] [--json OUT.json]
 
 RUN: a folder as `proto/w1451/run.py` leaves it, with its `list/` and `floors/`. Prints ids, numbers and our own words only: no room's name, no text off a sheet.
 Rules: architecture/design/quantities.md, "A stair drawn in a room". Metres."""

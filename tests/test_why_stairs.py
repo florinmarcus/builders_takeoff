@@ -1,4 +1,4 @@
-"""The count of why a stair stays in the floor (`evals/why_stairs.py`, issue 421 step 1): one drawn house for each reason and each end. Every size is invented.
+"""The count of why a stair stays in the floor (`tools/why_stairs.py`, issue 421 step 1): one drawn house for each reason and each end. Every size is invented.
 Upstairs: Landing 5.0 x 6.0 m, Bathroom 2.9 x 6.0 m from x = 5.1. The house is `joblist_house.py`'s, as in `test_joblist_stairs.py`."""
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from bim.bimmodel import Source
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
 from bim.joblist.stairs import Seen
-from evals import why_stairs as w
+from tools import why_stairs as w
 
 
 def counted(up, low=(), upper=None, seen=(), one=False):
