@@ -32,6 +32,20 @@ def test_an_answer_goes_with_the_thing_and_not_with_its_number():
     assert ai.answer(trace, said, same, now, {})["H"] == {"H1": "not a wall", "H2": "outside wall"}
 
 
+@pytest.mark.parametrize("gap", [0.0, 0.03])
+def test_two_things_at_one_place_before_and_after_keep_each_its_own_word(gap):
+    """Two finders give one hatched wall twice, or a thin wall has two strips 3 cm apart. With as many there as before, nothing is lost."""
+    same = {"H1": strip(1), "H2": strip(1 + gap), "H3": strip(5)}
+    assert ai.carried(same, same) == {"H1": "H1", "H2": "H2", "H3": "H3"}
+    assert ai.carried({"H4": strip(1), "H7": strip(1 + gap)}, same) == {"H4": "H1", "H7": "H2"}
+
+
+@pytest.mark.parametrize("then, now", [((1, 1.02), (1,)), ((1, 1.02), (1, 1.02, 1.03))])
+def test_where_there_are_more_or_fewer_than_before_none_is_known(then, now):
+    a, b = ({f"H{n}": strip(x) for n, x in enumerate(of, 1)} for of in (then, now))
+    assert ai.carried(b, a) == {}
+
+
 @pytest.mark.parametrize("now", [{"H1": strip(1.2)}, {"H1": strip(1), "H2": strip(1.02)}])               # it moved; or two stand where one stood
 def test_a_thing_that_moved_or_is_two_now_was_never_shown(now):
     assert ai.carried(now, {"H1": strip(1)}) == {}
@@ -299,6 +313,42 @@ def saved(tmp_path_factory) -> Path:
     job.go("--no-answer")
     assert (job.run / "list" / "list.json").exists(), job.said
     return job.run
+
+
+def hatch(pdf: Path) -> None:
+    """The wall between the rooms, 0.1 m thick, drawn as an outline filled with hatching from the door to its end, and plaster 2 cm off each face."""
+    import pymupdf
+
+    from tests import run_house as h
+
+    def at(x, y):
+        return (h.AT[0] + x * 20) * h.PT, (h.AT[1] - y * 20) * h.PT
+    page = (of := pymupdf.open(pdf))[0]
+    low, high = h.HOLE[1], h.D
+    for off in (0, 0.02):
+        a, b = h.P - off, h.P + 0.1 + off
+        page.draw_polyline([at(a, low), at(b, low), at(b, high), at(a, high), at(a, low)], width=0.3, closePath=True)
+    for n in range(int((high - low - 0.1) / 0.05) + 1):
+        page.draw_line(at(h.P, low + 0.05 * n), at(h.P + 0.1, low + 0.05 * n + 0.1), width=0.1)
+    of.saveIncr()
+
+
+def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_path, capsys):
+    """The same code twice: 0 moved, 0 not comparable. Two finders see the wall, so two or three strips stand within 5 cm, before and after alike."""
+    pytest.importorskip("openpyxl")
+    from tests.run_house import Job
+    job = Job(tmp_path)
+    hatch(tmp_path / "in" / "ground.pdf")
+    job.sheets()
+    job.go()
+    job.yes()
+    job.go("--no-answer")
+    found = json.loads(next(job.run.glob("floors/*/*/run/found.json")).read_text())
+    walls = [{"points": [[x / 20, -y / 20] for f in ("face_a", "face_b") for x, y in s[f]]} for s in found["strips"]]
+    assert sum(ai.alike(a, b) for a in walls for b in walls) > len(walls)                      # the case is there: some have a twin
+    ended = rp.main([f"P-901={job.run}", "--out", str(tmp_path / "out"), *(x for k in ("new", "against", "baseline") for x in (f"--{k}", str(ROOT)))])
+    said = capsys.readouterr().out
+    assert ended == 0 and "not comparable:" not in said and "Nothing moved." in said, said
 
 
 def code(to: Path, *edits: tuple[str, str, str]) -> Path:
