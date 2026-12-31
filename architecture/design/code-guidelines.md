@@ -113,3 +113,30 @@ Florin, 16 Dec (the SQLite evidence store of ADR 0094). For a new or changed sto
 - **A diagram of state shows columns, keys and types**: every table, every column with its type, PK, FK and UK,
   and the cardinality of each link (Mermaid `erDiagram` with attribute blocks; a PNG in `architecture/img/` for
   the phone, with its `.src.sha256`).
+
+## 7. Size
+
+The code and the design pages get no harder to read (W1.499, [ADR 0236](../../decisions/0236-a-list-of-todays-sizes-that-only-goes-down.md)). `tests/test_code_size.py` counts `bim/`, the three prototype folders that the run starts, and these pages.
+
+```mermaid
+flowchart LR
+    part["a function, a file<br/>or a design page"] --> over{"over the limit?"}
+    over -- no --> ok["fine"]
+    over -- yes --> in{"in the list?"}
+    in -- "no, and others<br/>lost as many: moved?" --> less
+    in -- "no, it is new" --> red["refused: make it shorter"]
+    in -- "yes, and grown" --> red
+    in -- "yes, the same" --> ok
+    in -- "yes, and shorter" --> less["red till its line is written:<br/>the test gives the line"]
+```
+
+| What | Limit | How it is counted |
+|---|---|---|
+| A function's lines | 60 | from its `def` to its end |
+| A function's branches | 25 | 1, and 1 for each `if`, loop, inline `if`, chain of `and` or `or`, comprehension and `except`; an inner function's count in the outer one too |
+| A file's lines over 160 characters | 0 | |
+| A design page's words | 10,000 | up to the next hundred, so that a small edit does not touch the list; not the [rules register](rules-register.md), a table to look things up in, whose evidence is never cut to fit |
+
+- **`tests/code_size.txt` holds what is over today**, a sorted line for each file, and no total: two branches seldom change the same line. A number there only goes down; a line that goes up needs its reason in the commit.
+- **A part that is moved, renamed or cut in two takes its numbers along**: the test sees that other parts lost as many, and gives the line to write. It cannot tell a moved part from a new one of that size, and a part already in the list that grows is always refused.
+- **Known limit**: a hand that raises a number in the list passes the test. The review of the diff looks at each line of the list that is new or higher.
