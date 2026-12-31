@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from bim.bimmodel.seen_through import round_space
+from bim.bimmodel.seen_through import round_space, spaces_between
 from bim.joblist import held as h
 from tests import joblist_house as d
 from tests.test_joblist_not_counted import G
@@ -20,7 +20,7 @@ def without(a, *rooms):
 
 def says(a, at):
     m = h.hold([h.Reading(G, a, d.doors(), 50, "P-1")]).model
-    got = round_space(m.walls.values(), m.rooms.values(), at)
+    got = round_space(spaces_between(list(m.walls.values())), m.walls.values(), m.rooms.values(), at)
     return got and tuple(round(x, 2) for x in (got.inside, got.outside, got.nothing)), bool(got and got.is_inside)
 
 

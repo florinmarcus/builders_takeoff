@@ -122,6 +122,18 @@ def test_two_refused_rooms_that_fill_it_together_stand_for_it():
     assert nc.named(of) == ["Den, 9.00 m2 as read", "Larder, 8.00 m2 as read"]
 
 
+def test_the_spaces_between_the_walls_are_worked_out_once_a_storey(monkeypatch):
+    """However many spaces are asked about, and with a refused room to place among them: it is slow on a large storey."""
+    a, up, done = missing(not_held=[refused("Cupboard", 2.0, [7.0, 1.0])]), d.upper(), []
+    del a["rooms"]["R2"], up["rooms"]["R2"]
+    a["questions"].append({"id": "Q2", "cause": "an empty space of 4.00 m2 at (1.00, 5.00) is no room: a room or a shaft not held?", "elements": ["U", "V"]})
+    up["questions"] = [{"id": "Q3", "cause": GARAGE, "elements": ["P"]}]
+    monkeypatch.setattr(nc, "spaces_between", lambda walls, real=nc.spaces_between: done.append({w.storey for w in walls}) or real(walls))
+    held = h.hold(read(up, a))
+    done.clear()
+    assert len([s for s in nc.not_counted(held) if s.at]) == 3 and sorted(done, key=str) == [{F}, {G}]
+
+
 def test_a_size_that_cannot_be_read_out_of_the_words_loses_no_space():
     held = h.hold(read(d.upper(), missing()))
     held.doubts = [replace(x, text="Words of another day.") if x.kind == "space" else x for x in held.doubts]

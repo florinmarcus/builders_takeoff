@@ -163,7 +163,7 @@ flowchart LR
 
 <a id="is-it-inside"></a>
 
-**Is it inside?** (`bim/bimmodel/seen_through.py`). Most such spaces on real houses are the open air between two parts of a house. An outside wall has a held room behind one face, so its other face is in the open; an inside wall never stands in the open. So code walks round the space and looks through each wall, stretch by stretch:
+**Is it inside?** (`bim/bimmodel/seen_through.py`). Most such spaces on real houses are the open air between two parts of a house. An outside wall has a held room behind one face, so its other face is in the open; an inside wall stands in the open only where we held a garden or screen wall as one. So code walks round the space and looks through each wall, stretch by stretch:
 
 | The stretch is | It says |
 |---|---|
@@ -181,7 +181,9 @@ flowchart LR
 ```
 
 - **The outer face decides first**: a strip along the outer wall, its far line wrongly read as an inside wall, has more "inside" round it than "outside".
+- **It may name a yard**: one with 1 m or more of garden or screen wall held as an inside wall, where no held room is behind the house walls beside it. Its question still asks whether it is outside.
 - A space that is not found again between the walls held is a question only.
+- The empty spaces of a storey are worked out once for all its questions (`spaces_between`): that is slow on a large storey.
 - **It misses rooms, and says so**: what is not on the list keeps its question, and the total stays "In doubt". The weak place is an attached garage and the rooms along its wall. How often, and the two limits: [the rules register](rules-register.md).
 - Whether the outside walls are a closed ring is not asked: no drawn case needs it.
 

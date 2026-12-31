@@ -8,7 +8,7 @@ from itertools import pairwise
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Edge, Line, Pt, Room, Wall
-from bim.bimmodel.regions import empty_regions, open_spaces
+from bim.bimmodel.regions import Region, empty_regions, open_spaces
 
 OUTSIDE_M = 0.5          # this much of outer face round it, or more: it is outside (a guess: rules-register.md)
 INSIDE_M = 1.0           # else this much of inside wall, or more: it is inside (a guess too)
@@ -28,10 +28,15 @@ class Round:
         return self.outside < OUTSIDE_M and self.inside >= INSIDE_M
 
 
-def round_space(walls: Iterable[Wall], rooms: Iterable[Room], at: Pt) -> Round | None:
-    """What the walls say of the empty space at this point, all of one storey. None: no space is found there between these walls."""
+def spaces_between(walls: Sequence[Wall]) -> tuple[Region, ...]:
+    """Every empty space between the walls of one storey, closed all round or open by a gap. Slow on a large storey: work it out once and hand it on."""
+    return (*empty_regions(walls), *open_spaces(walls))
+
+
+def round_space(spaces: Iterable[Region], walls: Iterable[Wall], rooms: Iterable[Room], at: Pt) -> Round | None:
+    """What the walls say of the empty space at this point, all of one storey; `spaces`: those between these walls. None: none of them is there."""
     held, shapes = {w.id: w for w in walls}, [r.points for r in rooms if r.loops]
-    space = next((r for r in (*empty_regions(held.values()), *open_spaces(held.values())) if g.point_in(at, r.points)), None)
+    space = next((r for r in spaces if g.point_in(at, r.points)), None)
     if space is None:
         return None
     inside = outside = nothing = 0.0
@@ -72,4 +77,4 @@ def _crosses(line: Line, side: Line) -> float | None:
     return t if 0 < t < 1 and 0 <= u <= 1 else None
 
 
-__all__ = ["BEYOND_M", "INSIDE_M", "OUTSIDE_M", "Round", "round_space"]
+__all__ = ["BEYOND_M", "INSIDE_M", "OUTSIDE_M", "Round", "round_space", "spaces_between"]

@@ -354,6 +354,8 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1200 | later | bim | W1.462: a crossed box in a space with no name that the AI labelled a void is not saved in the reading (`proto/w1232/build.py`), so a door on it can make it a room, asked about. | Save every crossed box, and let it keep such a space out. | the reader's own output changes, so it needs its own piece and eval |
 | P1275 | later | bim | W1.491: the size of a space in no room is read back out of our own sentence (`not_counted.ROUGH`). Words it does not know give "a space of no known size", so it fails on the safe side. | When `Doubt` is next changed, it carries its m2, and the sentence is made from it. | no wrong number: a size is missing, and said |
 | P1277 | later | bim | W1.491: the floor check asks about spaces that lie outside the house (18 of 19 on 17 known houses): its own rule (`floor_check._open`) lets one through when one outside wall has no known room behind it. | `seen_through.round_space` could stop them at the source; it changes what is asked, so it is measured by itself. | needless questions, no wrong number |
+| P1208 | later | bim | W1.474: four functions on the walls beside a room (`_walls_*`) stand in `answers.py`, which is long. | A file of their own when they are next touched. | tidy code, no wrong number |
+| P1211 | later | bim | W1.491: where the same question on a space in no room is held twice, the space is named twice in the list of what we did not count. | One place, one space, in `not_counted._in_no_room`: a drawn case first. | said twice, no wrong number |
 
 ## Dropped
 
@@ -489,7 +491,6 @@ Stale, superseded or no longer wanted. The ID stays taken.
 | P132 | superseded: count once is the pair judge's headline rule (method.md) | 2026-12-14 |
 | P610 | later | bim | W1.349: a room that is assumed for a void alone is asked about twice on the list: the void, and in neutral words the room's size. Keeping it to one made five faults in W1.336's reviews, so it was taken out. | The reading says for each assumed room every reason it has, by kind; the list drops the second only where the void is the only one. After P611, which needs the same. | one question too many on each such room |
 | P513 | later | bim | W1.336: a curved wall is held as 5 to 15 short straight walls, and the BIM model cannot say that they are one. The list gives metres, so it is right there; a count of walls would see each piece. | When a line of the list, or a page, first counts walls: a mark on the pieces that they are one wall, a drawn case first. | none today: nothing counts walls |
-| P1208 | later | bim | W1.474: four functions on the walls beside a room (`_walls_*`) stand in `answers.py`, which is long. | A file of their own when they are next touched. | tidy code, no wrong number |
 | P591 | the ends meet since W1.367, a short face keeps its own direction since W1.373; the cause left is P690 | 2026-12-29 |
 | P590 | built: a line that runs on past both ends of a wall is no plaster (W1.379) | 2026-12-29 |
 | P1137 | built (W1.471, ADR 0219): a question that moves no number takes none of the ten, but "is it all new work?", one fact is asked once | 2026-12-31 |
