@@ -1,0 +1,116 @@
+{
+  "tree": "a1740a4283bde8b07de0d4396d22dc53191505f3",
+  "head": "3960b83177c5ce0d5e0ae6ea1afebd538f1faa94",
+  "base": "f8c07df14ef27ab9b248fb5d3e8f165239f735d9",
+  "branch": "claude/docs-second-blind-test",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T04:33:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.475.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "The runner's table answers gate 2 with \"yes\" and lists `--no-answer` only as the answer to stop 3, without saying when to add the flag. `--no-answer` covers gates 2 and 3 (`bim/run/run.py:71` and `:111`). A runner who puts it on the first command after gate 1 gets a finished draft in which every floor not yet answered at gate 2 is \"not measured\". Those floors are then scored as all missed.",
+      "fix": "State the order. Run without `--no-answer` after the gate 1 answer. Write \"yes\" for every gate 2 question with a known scale, running again as needed. Only then add `--no-answer`, which leaves unscaled floors not measured and skips gate 3. A draft made with the flag before that is not a counted run."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "The measurer and the runner each choose the sheet and page for every floor, and the runner gets only the house ids. Rooms are paired only by overlap on the page. If a set shows a proposed floor on two sheets or in two options or revisions, and the two choose differently, every true room is missed and every one of ours is over, although the areas may be right.",
+      "fix": "Have the measurer hand the runner, with the eight ids, the file and page of each proposed floor (no areas or outlines); the runner draws its own box. Alternatively, fix a written rule for choosing the sheet and say how the script maps one page onto another."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "The decision rule and the \"thinner drawings\" test use \"the middle one\" of the eight known P houses and of the new houses. Eight (or six) houses have no single middle one. A new house whose gross falls between the 4th and 5th P house counts as worse or not depending on which is taken, and that can change the verdict.",
+      "fix": "Define it before the start, for example \"middle = the median: the mean of the two middle houses when the count is even\"."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "The pairing rule says each room of ours goes to the one true room it overlaps most, and also that a room of ours over several true rooms is held against their sum. No overlap makes it \"over several\". If ours covers 12 m2 of true room A and 5 m2 of B, one reading leaves B missed and the other sums A and B, so gross differs.",
+      "fix": "Give the threshold before the script is frozen, for example: a true room joins the sum when ours covers at least half of it; otherwise ours goes only to the room it overlaps most."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "The first verdict row needs \"silent at most 1% of the true floor\", but silent is only \"m2 wrong with no question, counted as for the known houses\". The known houses were counted in rooms, not m2, and no tolerance is given. It is not said whether any difference is wrong or only one beyond 5% or 10%, or whether the whole room's area or just the difference is counted.",
+      "fix": "Define it, for example: the sum of |ours - true| (or the true m2 if missed or extra) over rows more than X% off that carry no question on the line. Name X and say which questions count."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The scorer must send the sha256 of a score script, but no tool prints net and gross yet (evals-standard, P531). The brief says \"no code changes\" and does not say who writes the script, where it lives or how it is tested. It also does not say which reference the 13 known houses are scored against, or whether those references have the page outlines that pairing by place needs. The first test page says the true areas are printed ones or an AI measurer's.",
+      "fix": "Say that the scorer writes the script (path, a test on a drawn case), and name the reference file for each known house. Also say what to do where a known reference has no outlines or was taken from prints."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/blind-test.md",
+        "requirements/briefs/W1.475.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "The runner's table answers gate 2 with \"yes\" and lists `--no-answer` only as the answer to stop 3, without saying when to add the flag. `--no-answer` covers gates 2 and 3 (`bim/run/run.py:71` and `:111`). A runner who puts it on the first command after gate 1 gets a finished draft in which every floor not yet answered at gate 2 is \"not measured\". Those floors are then scored as all missed.",
+          "fix": "State the order. Run without `--no-answer` after the gate 1 answer. Write \"yes\" for every gate 2 question with a known scale, running again as needed. Only then add `--no-answer`, which leaves unscaled floors not measured and skips gate 3. A draft made with the flag before that is not a counted run."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "The measurer and the runner each choose the sheet and page for every floor, and the runner gets only the house ids. Rooms are paired only by overlap on the page. If a set shows a proposed floor on two sheets or in two options or revisions, and the two choose differently, every true room is missed and every one of ours is over, although the areas may be right.",
+          "fix": "Have the measurer hand the runner, with the eight ids, the file and page of each proposed floor (no areas or outlines); the runner draws its own box. Alternatively, fix a written rule for choosing the sheet and say how the script maps one page onto another."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "The decision rule and the \"thinner drawings\" test use \"the middle one\" of the eight known P houses and of the new houses. Eight (or six) houses have no single middle one. A new house whose gross falls between the 4th and 5th P house counts as worse or not depending on which is taken, and that can change the verdict.",
+          "fix": "Define it before the start, for example \"middle = the median: the mean of the two middle houses when the count is even\"."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "The pairing rule says each room of ours goes to the one true room it overlaps most, and also that a room of ours over several true rooms is held against their sum. No overlap makes it \"over several\". If ours covers 12 m2 of true room A and 5 m2 of B, one reading leaves B missed and the other sums A and B, so gross differs.",
+          "fix": "Give the threshold before the script is frozen, for example: a true room joins the sum when ours covers at least half of it; otherwise ours goes only to the room it overlaps most."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "The first verdict row needs \"silent at most 1% of the true floor\", but silent is only \"m2 wrong with no question, counted as for the known houses\". The known houses were counted in rooms, not m2, and no tolerance is given. It is not said whether any difference is wrong or only one beyond 5% or 10%, or whether the whole room's area or just the difference is counted.",
+          "fix": "Define it, for example: the sum of |ours - true| (or the true m2 if missed or extra) over rows more than X% off that carry no question on the line. Name X and say which questions count."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The scorer must send the sha256 of a score script, but no tool prints net and gross yet (evals-standard, P531). The brief says \"no code changes\" and does not say who writes the script, where it lives or how it is tested. It also does not say which reference the 13 known houses are scored against, or whether those references have the page outlines that pairing by place needs. The first test page says the true areas are printed ones or an AI measurer's.",
+          "fix": "Say that the scorer writes the script (path, a test on a drawn case), and name the reference file for each known house. Also say what to do where a known reference has no outlines or was taken from prints."
+        }
+      ],
+      "seconds": 50.3,
+      "tokens": {
+        "input": 193356,
+        "output": 7572
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 50.3,
+  "tokens": {
+    "input": 193356,
+    "output": 7572
+  }
+}
