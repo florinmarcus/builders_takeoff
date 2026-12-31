@@ -20,7 +20,7 @@ flowchart LR
 | 1, first. [What the job is](#what-the-job-is-w1479) | the kind of job in a sentence, with the words of the papers, their file and page; which pages show the old house; what is not in the draft. The picture: those pages, a red box round the words alone, line by line | yes; or "put right", with the kind, and the old pages where they are wrong | the run waits; with `--no-answer` it goes on, and the draft's first sheet says "not confirmed" |
 | 1, then. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
 | 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
-| 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
+| 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know"; to "some of it is stair", or open, or a hole, also [how many m2 have no floor](#how-many-m2-have-no-floor-w1508) | the run waits; with `--no-answer` it stays a mark on its line |
 
 A file name too long for its page at gate 1 loses first the words that all of the job's files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
 
@@ -217,7 +217,26 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
 | 1, the sheets | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
 | 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
-| 3 | `choice`, for all its places; or `places`: a choice for each. It does not take the m2 that have no floor yet: the list can (`listing.works`, [no floor there](questions.md#no-floor-there), W1.498), the question does not ask for them |
+| 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
+
+### How many m2 have no floor (W1.508)
+
+A stair or a hole counted as floor was in 10 of the 16 houses of the blind test, 44 m2. The list takes the number ([no floor there](questions.md#no-floor-there)); here the third stop asks for it.
+
+```mermaid
+flowchart LR
+    q["the question, and<br/>'if you say yes: how many<br/>m2 have no floor?',<br/>room by room"] --> a{"the answer"}
+    a -- "yes, no number" --> d["written down,<br/>in doubt"]
+    a -- "yes, with m2" --> r{"no_floor.refused:<br/>can it be taken?"}
+    r -- "no" --> s["refused in a plain sentence;<br/>nothing is kept,<br/>the stop stays open"]
+    r -- "yes" --> l["listing.works: the floor<br/>line and its total,<br/>'By your answer'"]
+```
+
+- **What a person reads** (`how_many.words`): for each room what is off already and the most there can be. "If you say "Yes, there is more": How many m2 have no floor beside the 2.70 m2 already taken off? Do not count those again. At most 27.30 m2. Leave out what you do not know."
+- **What the answer file holds** (`how_many.asked`, `how_to_answer`): the question's `m2` lists by place the most, or its rooms with the name each goes by. One form for all: `"m2": {"<place>": 4.2}`, or `{"<place>": {"R1": 3.0, "R3": 1.2}}`.
+- **0** is an answer: nothing comes off, and the line says so in words.
+- **A question that takes no m2 is as it was**, and so is a draft with none given.
+- It goes with its answer: where the floor is read again, both are not used, and the first sheet says so. Where an earlier answer is changed by hand and less floor is left, the number may be refused then, and is to be given again.
 
 ## Which doubts
 
@@ -298,6 +317,7 @@ flowchart LR
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
+| `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/listing.py` | the floors to the list, and the list to the draft |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
