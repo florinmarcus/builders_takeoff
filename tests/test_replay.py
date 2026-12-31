@@ -82,9 +82,9 @@ def test_a_space_is_the_same_one_while_most_of_it_is():
 
 # ---- what moved -------------------------------------------------------------------------------------------------------------------------------------
 
-def room(i, x, y, wide, deep, name="a", sure=True, listed=True, questions=(), m2=None):
+def room(i, x, y, wide, deep, name="a", sure=True, listed=True, questions=(), m2=None, ceiling=None):
     m2 = wide * deep if m2 is None else m2
-    return rp.Room(i, [[[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]]], wide * deep, m2 if listed else None, listed, name, sure, list(questions))
+    return rp.Room(i, [[[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]]], wide * deep, m2 if listed else None, wide * deep if ceiling is None else ceiling or None, listed, name, sure, list(questions))
 
 
 def moved(was, now, **after):
@@ -106,7 +106,7 @@ def test_one_gone_and_one_new_of_the_same_size_are_both_named():
 
 def test_one_larger_and_one_smaller_are_both_named_and_do_not_cancel():
     got = moved([A, B], [room("R1", 0, 0, 5, 5), room("R2", 6, 0, 3, 5)])
-    assert [x.what for x in got] == ["outline 20.00 to 25.00 m2; on the list 20.00 to 25.00 m2", "outline 20.00 to 15.00 m2; on the list 20.00 to 15.00 m2"]
+    assert [x.what for x in got] == ["outline 20.00 to 25.00 m2; on the list 20.00 to 25.00 m2; its ceiling 20.00 to 25.00 m2", "outline 20.00 to 15.00 m2; on the list 20.00 to 15.00 m2; its ceiling 20.00 to 15.00 m2"]
     text = "\n".join(rp.report(21, "t", [("P-901", *(rp.Replay("P-901", "a", "", 1, {"g": rp.Floor(G)}) for _ in "ab"), got)]))
     assert "| 0 | 2 | 0 | 5.00 | 5.00 |" in text
 
@@ -118,6 +118,8 @@ def test_one_larger_and_one_smaller_are_both_named_and_do_not_cancel():
     ([room("R1", 0, 0, 4, 5, listed=False), B], "counted no more"),
     ([room("R1", 0, 0, 4, 5, sure=False), B], "in doubt now"),
     ([room("R1", 0, 0, 4, 5, m2=18.0), B], "on the list 20.00 to 18.00 m2"),
+    ([room("R1", 0, 0, 4, 5, ceiling=19.0), B], "its ceiling 20.00 to 19.00 m2"),
+    ([room("R1", 0, 0, 4, 5, ceiling=0), B], "no ceiling line now"),
     ([room("R1", 0, 0, 4, 5, questions=["ceiling"]), B], "a warning more: ceiling")])
 def test_each_move_is_called_what_it_is(now, says):
     assert [x.what for x in moved([A, B], now) if x.result != rp.SAME] == [says]
@@ -132,6 +134,7 @@ def test_a_room_beside_what_the_ai_was_never_shown_is_not_comparable_and_never_g
     got = moved([A, B], [A, B], never_shown=[[4.1, 2.0]])
     assert [(x.before, x.result) for x in got] == [("R1", rp.NOT), ("R2", rp.SAME)]
     assert {x.result for x in moved([A, B], [A, B], changed=["gap_words"])} == {rp.NOT} == {x.result for x in moved([A, B], [], asked="gap_words", stop="03 label")}
+    assert {x.result for x in moved([A, B], [A, B], nowhere=["near"])} == {rp.NOT} == {x.result for x in moved([A, B], [A, B], unsaid=1)}
 
 
 # ---- the whole way, on a drawn house ------------------------------------------------------------------------------------------------------------------
@@ -252,6 +255,38 @@ def test_what_is_printed_holds_no_place_no_name_and_no_address(saved, out, tmp_p
     assert ended == 1 and rows and all(len(r["name"]) == 12 for r in rows)
     for word in ("Kitchen", "Study", "P-101", str(saved), "4.0,", "-10.0", "[["):
         assert word not in said, (word, said)
+
+
+def test_a_thing_never_shown_that_stands_nowhere_marks_the_whole_floor(tmp_path):
+    """One door with no wall more than the AI saw: its picture says what it is, and no file says where."""
+    call = {"floor": "g", "call": "run/doors/near", "failed": "", "items": {"S1": {"points": [], "words": "a"}, "S2": {"points": [], "words": "b"}}, "never_shown": ["S2"]}
+    f = rp._floor(G, tmp_path, "g", [call], True)
+    assert f.nowhere == ["near"] and f.never_shown == []
+    assert "nobody knows where: near" in "\n".join(rp.report(21, "t", [("P-901", *(rp.Replay("P-901", v, "", 1, {"g": f}) for v in "ab"), [])]))
+
+
+def test_what_a_person_said_of_a_space_goes_with_it_or_is_told_to_be_lost(tmp_path):
+    def at(folder, name, **what):
+        (tmp_path / folder / "gate2" / "g-1").mkdir(parents=True, exist_ok=True)
+        (tmp_path / folder / "gate2" / "g-1" / name).write_text(json.dumps(what))
+    at("saved", "question.json", floor=G)
+    at("saved", "answer.json", says="yes", shown="a", answered="b", pauses=[], spaces={"3.00 m2 at 1, 2": {"floor": "all"}, "9.00 m2 at 7, 7": {"floor": "none"}})
+    at("now", "question.json", floor=G, scale=50, spaces=[{"space": "3.00 m2 at 1, 2"}, {"space": "9.50 m2 at 7, 7"}])
+    assert rp._gate2(tmp_path / "saved", tmp_path / "now") == {G: 1}
+    got = json.loads((tmp_path / "now" / "gate2" / "g-1" / "answer.json").read_text())
+    assert got == {"says": "yes", "shown": "a", "answered": "b", "pauses": [], "spaces": {"3.00 m2 at 1, 2": {"floor": "all"}}}
+
+
+def test_a_missing_sheet_is_told_without_the_name_a_person_gave_the_floor(tmp_path):
+    name = "12 Zanzibar Road"
+    (tmp_path / "gate1").mkdir()
+    (tmp_path / "gate1" / "answer.json").write_text(json.dumps({"floors": [{"name": name, "file": "a.pdf", "page": 1, "schedules": [{"file": "s.pdf", "page": 1}]}]}))
+    at = tmp_path / "floors" / rp.slug(name) / "k"
+    at.mkdir(parents=True)
+    (at / "plan.pdf").write_bytes(b"")
+    with pytest.raises(SystemExit) as e:
+        rp.job("P-901", tmp_path, {rp.slug(name): at}, tmp_path / "in")
+    assert str(e.value) == "P-901, floor 1: the saved run holds no schedules 1.pdf, and its reading used it"
 
 
 def test_a_floor_named_by_a_person_is_printed_by_its_number_unless_the_name_is_plain():

@@ -39,11 +39,12 @@ TIMES = {"shown": "2026-01-01T09:00:00+00:00", "answered": "2026-01-01T09:01:00+
 
 @dataclass(frozen=True)
 class Room:
-    """One room as the list holds it. `outline`: its loops, metres. `m2`: inside its outline; `listed_m2`: on its floor line. `name`: a hash, never the word."""
+    """One room as the list holds it. `outline`: its loops, metres. `m2`: inside its outline; `listed_m2` and `ceiling_m2`: on its floor and its ceiling line. `name`: a hash, never the word."""
     id: str
     outline: list
     m2: float
     listed_m2: float | None
+    ceiling_m2: float | None
     listed: bool
     name: str
     sure: bool
@@ -58,6 +59,8 @@ class Floor:
     asked: str = ""                       # the AI was called there, and could not be answered
     changed: list[str] = field(default_factory=list)                 # the calls whose question itself is another one now
     never_shown: list = field(default_factory=list)                  # the places of what the AI was never shown
+    nowhere: list[str] = field(default_factory=list)                 # the calls with such a thing whose place nobody knows: it may touch any room
+    unsaid: int = 0                       # what a person said of so many spaces at stop 2 fits none that is asked about now
     pictures: int = 0                     # calls whose pictures differ from those the AI saw
     scale: float | None = None
     strips: int | None = None
@@ -100,12 +103,12 @@ def answers_hash(floors: Mapping[str, Path]) -> str:
     return h.hexdigest()[:16]
 
 
-def job(run: Path, floors: Mapping[str, Path], to: Path) -> dict:
+def job(house: str, run: Path, floors: Mapping[str, Path], to: Path) -> dict:
     """The job's sheets as files of one page each, and gate 1's answer that names them. Returns that answer."""
     to.mkdir(parents=True)
     given = json.loads((run / "gate1" / "answer.json").read_text())
     out = []
-    for f in given["floors"]:
+    for n, f in enumerate(given["floors"], 1):
         at = floors.get(slug(f["name"]))
         if at is None:                                        # its reading stopped before the AI was asked, or it was never read: it stays in the list and stops again where its sheet is here
             some = sorted((run / "floors" / slug(f["name"])).glob("*/plan.pdf"))
@@ -115,9 +118,9 @@ def job(run: Path, floors: Mapping[str, Path], to: Path) -> dict:
         cfg = json.loads((at / "config.json").read_text()) if (at / "config.json").exists() else {}
         here = {k: v for k, v in f.items() if k not in ("file", "page", "ceilings", "schedules", "plans", "scale", "sure")}
 
-        def put(name: str, at: Path = at, floor: str = slug(f["name"])) -> dict:
+        def put(name: str, at: Path = at, floor: str = slug(f["name"]), called: str = shown(f["name"], n)) -> dict:
             if not (at / name).exists():
-                raise SystemExit(f"{floor}: the saved run holds no {name}, and its reading used it")
+                raise SystemExit(f"{house}, {called}: the saved run holds no {name}, and its reading used it")
             shutil.copy(at / name, to / f"{floor} {name}")
             return {"file": f"{floor} {name}", "page": 1}
         here |= {**put("plan.pdf"), **({"scale": cfg["scale"], "sure": cfg.get("scale_sure", False)} if cfg.get("scale") else {}), **({"ceilings": put("ceilings.pdf")} if f.get("ceilings") else {})}
@@ -148,7 +151,7 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
     began, floors = time.monotonic(), saved_floors(run)
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    given = job(run, floors, work / "in")
+    given = job(house, run, floors, work / "in")
     home, log = work / "run", work / "calls"
     (home / "gate1").mkdir(parents=True)
     (home / "gate1" / "answer.json").write_text(json.dumps(given))
@@ -169,39 +172,48 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
     def go(*more: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(code / "proto" / "w1451" / "run.py"), str(work / "in"), str(home), *more], cwd=code, env=env, capture_output=True, text=True, check=False)
     r = go()
+    unsaid: dict[str, int] = {}
     if r.returncode == 0:
-        _gate2(run, home)
+        unsaid = _gate2(run, home)
         r = go("--no-answer")
     (work / "said.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
     calls = [json.loads(p.read_text()) for p in sorted(log.glob("*.json"))]
     (work / "calls.json").write_text(json.dumps({f"{c['floor']}|{c['call']}": c for c in calls}))
     names = {slug(f["name"]): f["name"] for f in json.loads((run / "gate1" / "answer.json").read_text())["floors"]}
     out = {s: _floor(n, home, s, calls, s in floors) for s, n in names.items()}
+    for s, n in names.items():
+        out[s].unsaid = unsaid.get(n, 0)
     return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, "" if r.returncode == 0 else "the run itself broke off")
 
 
-def _gate2(run: Path, home: Path) -> None:
-    """What a person said of each floor when it was read: leaving it out, or that its outline is wrong. Else yes, as the reading was listed."""
-    said = {}
+def _gate2(run: Path, home: Path) -> dict[str, int]:
+    """What a person said of each floor when it was read: leaving it out, that its outline is wrong, or how much of a space is floor. Else yes, as the reading was listed.
+    A space goes by the size and place it is asked about with. Returns, by floor, how many answers on spaces fit none that is asked about now."""
+    said, lost = {}, {}
     for f in sorted((run / "gate2").glob("*/answer.json")):
         said[json.loads((f.parent / "question.json").read_text())["floor"]] = json.loads(f.read_text())
     for q in sorted((home / "gate2").glob("*/question.json")):
         asked = json.loads(q.read_text())
         if asked["scale"] is not None:                        # nobody knows its scale: nobody answers, and it stops there
             was = said.get(asked["floor"], {})
-            (q.parent / "answer.json").write_text(json.dumps({**TIMES, **({k: v for k, v in was.items() if k in ("says", "where")} if was.get("says") in ("outline wrong", "leave it out") else {"says": "yes"})}))
+            here = {x["space"] for x in asked.get("spaces", ())}
+            spaces = {k: v for k, v in (was.get("spaces") or {}).items() if k in here}
+            lost[asked["floor"]] = len(was.get("spaces") or {}) - len(spaces)
+            times = {k: was.get(k, v) for k, v in TIMES.items()}
+            (q.parent / "answer.json").write_text(json.dumps({**times, **({k: v for k, v in was.items() if k in ("says", "where")} if was.get("says") in ("outline wrong", "leave it out") else {"says": "yes", **({"spaces": spaces} if spaces else {})})}))
+    return lost
 
 
 def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: bool) -> Floor:
     out, mine = Floor(name), [c for c in calls if c["floor"] == folder]
     for f in sorted((home / "list").rglob("list.json")):
         got = json.loads(f.read_text())
-        lines = {x["elements"][0]: x for x in got["lines"] if x["item"] == "Floor area" and x["storey"] == name and len(x["elements"]) >= 1 and x["what"] != "All rooms listed"}
+        floor, ceiling = ({x["elements"][0]: round(x["quantity"], 3) for x in got["lines"] if x["item"] == item and x["storey"] == name and x["elements"] and x["what"] != "All rooms listed"}
+                          for item in ("Floor area", "Ceiling area"))
         mark = "" if f.parent.name == "list" else f"{f.parent.name}/"
         for i, r in got["rooms"].items():
             if r["storey"] == name:
-                line = lines.get(i)
-                out.rooms.append(Room(mark + i, r["loops"], round(_area(r["loops"]), 3), round(line["quantity"], 3) if line else None, r["listed"], hashlib.sha256(r["name"].encode()).hexdigest()[:12], r["clear"],
+                out.rooms.append(Room(mark + i, r["loops"], round(_area(r["loops"]), 3), floor.get(i), ceiling.get(i), r["listed"], hashlib.sha256(r["name"].encode()).hexdigest()[:12], r["clear"],
                                       sorted({q for x in got["lines"] if i in x["elements"] and x["storey"] == name and x["what"] != "All rooms listed" and x["item"] in ("Floor area", "Ceiling area") for q in x["asked"]})))
     steps = [json.loads(p.read_text()) for p in sorted((home / "floors" / folder).glob("*/steps.json"))]
     if steps:
@@ -220,6 +232,7 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
         out.asked = failed["call"].rsplit("/", 1)[-1]
     out.changed = sorted({c["call"].rsplit("/", 1)[-1] for c in mine if c.get("changed")})
     out.pictures = sum(bool(c.get("other_pictures")) for c in mine)
+    out.nowhere = sorted({c["call"].rsplit("/", 1)[-1] for c in mine if any(not _places(c["items"][i]) for i in c.get("never_shown", ()))})
     out.never_shown = [p for c in mine for i in c.get("never_shown", ()) for p in _places(c["items"][i])]
     return out
 
@@ -291,7 +304,8 @@ def _of_floor(house: str, a: Floor, b: Floor) -> list[Change]:
     n, out = len(a.rooms), []
     size = [g.shared_area(x, x) for x in shapes]
     pairs = [(i, j) for i in range(n) for j in range(n, len(shapes)) if g.shared_area(shapes[i], shapes[j]) >= HALF * min(size[i], size[j]) > 0]
-    whole = "the AI was called" if a.asked or b.asked else "the question to the AI is another one" if a.changed or b.changed else ""
+    whole = "the AI was called" if a.asked or b.asked else "the question to the AI is another one" if a.changed or b.changed else \
+        "the AI was never shown a thing whose place is not known" if a.nowhere or b.nowhere else "what a person said of a space fits none now" if a.unsaid or b.unsaid else ""
     unsure = [*a.never_shown, *b.never_shown]
     for old, new in _groups(n, len(shapes), pairs):
         was, now = [a.rooms[i] for i in old], [b.rooms[j - n] for j in new]
@@ -333,6 +347,10 @@ def _moved(was: Sequence[Room], now: Sequence[Room]) -> list[str]:
         out.append("counted now" if y.listed and y.listed_m2 is not None else "counted no more")
     elif x.listed_m2 is not None and abs(x.listed_m2 - y.listed_m2) > MOVED_M2:
         out.append(f"on the list {x.listed_m2:.2f} to {y.listed_m2:.2f} m2")
+    if (x.ceiling_m2 is None) != (y.ceiling_m2 is None):
+        out.append("no ceiling line now" if y.ceiling_m2 is None else "a ceiling line now")
+    elif x.ceiling_m2 is not None and abs(x.ceiling_m2 - y.ceiling_m2) > MOVED_M2:
+        out.append(f"its ceiling {x.ceiling_m2:.2f} to {y.ceiling_m2:.2f} m2")
     if x.name != y.name:
         out.append("another name")
     if x.sure != y.sure:
@@ -387,6 +405,8 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
             beside += [f"- {at}: the scale 1:{a.scale:g} is 1:{b.scale:g} now"] if a.scale and b.scale and a.scale != b.scale else []
             beside += [f"- {at}: {a.strips} wall strips found before, {b.strips} now"] if None not in (a.strips, b.strips) and a.strips != b.strips else []
             beside += [f"- {at}: another question to the AI: {', '.join(b.changed)}"] if b.changed else []
+            beside += [f"- {at}: a thing the AI was never shown, and nobody knows where: {', '.join(b.nowhere)}"] if b.nowhere else []
+            beside += [f"- {at}: what a person said of {b.unsaid} spaces at stop 2 fits none now"] if b.unsaid else []
             beside += [f"- {at}: the pictures of {b.pictures} calls are not those the AI saw"] if b.pictures else []
     return out + (["", "Beside the rooms:", *beside] if beside else [])
 

@@ -306,8 +306,8 @@ flowchart LR
 | A room is | When |
 |---|---|
 | same | nothing below |
-| moved | there or not; split or joined; its outline or its floor line by more than 0.05 m2; its name; counted or not; sure or in doubt; a warning less or more |
-| not comparable | it stands within 0.3 m of a thing the AI was never shown; or, for its whole floor, the question itself is another one, or the AI was called for what it was never asked |
+| moved | there or not; split or joined; its outline, its floor line or its ceiling line by more than 0.05 m2; its name; counted or not; sure or in doubt; a warning less or more |
+| not comparable | it stands within 0.3 m of a thing the AI was never shown; or, for its whole floor: the question itself is another one; the AI was called for what it was never asked; it was never shown a thing whose place no file holds, as a door with no wall; or what a person said of a space at stop 2 fits none that is asked about now |
 
 **Two comparisons.** With `main` as it is now: this one decides. With the fixed baseline, `dcd6f546`: how far we have come. The baseline is made by the same tool, and never moves; a newer one may stand beside it.
 
