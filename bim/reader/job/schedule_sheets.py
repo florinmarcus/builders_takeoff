@@ -41,9 +41,10 @@ LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
 NEXT = 10                     # an amount beside "price" in a page's notes stands no further from it, in heights of its figures
+REACH = 3                     # a quotation inside a joined set may print its first amount this many pages after its title
 BIG = 1.2                     # a file's title is printed this much larger than its page's ordinary words, or is the page's first line,
 TOP = 1 / 3                   # and stands in this part of what the page prints
-A_PRICE, AN_OFFER, OF_AN_OFFER, OVERLEAF = "a price is printed there", "it calls itself a quotation and prints an amount", "the file's first page says that it is a quotation", "its table goes on from a page left out"
+A_PRICE, AN_OFFER, MORE_OF_IT, OF_AN_OFFER, OVERLEAF = "a price is printed there", "it calls itself a quotation and prints an amount", "it is a page of a quotation of several pages", "the file's first page says that it is a quotation", "its table goes on from a page left out"
 
 
 @dataclass(frozen=True)
@@ -169,7 +170,8 @@ class _Option:
 
 def left_out(pages: Sequence[Page]) -> dict[tuple[str, int], str]:
     """The pages no size is taken from, and why: a price is printed there, with a pound sign or without; or it is of a quotation. A page is that by itself: it calls itself so
-    and prints an amount. A whole file is that only where its first page has it for a title. A label, or a note that names a quote, shuts nothing."""
+    and prints an amount, on it or, where it has it for a title, a few pages on; so are the pages between, and those right after it with an amount. A whole file is that only
+    where its first page has it for a title. A label, or a note that names a quote, shuts nothing."""
     offers = {p.file for p in pages if p.number == 1 and _is_offer(p)}
     out = {}
     for p in pages:
@@ -179,7 +181,16 @@ def left_out(pages: Sequence[Page]) -> dict[tuple[str, int], str]:
             out[p.file, p.number] = OF_AN_OFFER
         elif any(_names_offer(t) for t in read_lines(p.words)) and _amount(p, SUM, CHARGE, True):
             out[p.file, p.number] = AN_OFFER
-    return out
+    by = {(p.file, p.number): p for p in pages}
+    offer: set[tuple[str, int]] = {k for k, why in out.items() if why in (AN_OFFER, OF_AN_OFFER) or _is_offer(by[k])}
+    for (file, n), p in by.items():
+        if (file, n) not in out and _is_offer(p):
+            run = [(file, n + i) for i in range(REACH + 1)]
+            if last := next((i for i, k in enumerate(run) if k in by and _amount(by[k], SUM, CHARGE, True)), None):
+                offer |= {k for k in run[:last + 1] if k in by}
+        elif (file, n - 1) in offer and _amount(p, SUM, CHARGE, True):
+            offer.add((file, n))
+    return {k: out.get(k, MORE_OF_IT) for k in by if k in out or k in offer}
 
 
 def _names_offer(line: str) -> bool:

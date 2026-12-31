@@ -229,6 +229,14 @@ def test_a_quotation_inside_a_joined_set_is_left_out_alone(offer):
     assert names(got) == ["a.pdf, page 3"] and got.priced == ("a.pdf, page 2",)
 
 
+def test_a_quotation_over_several_pages_of_a_joined_set_is_left_out_whole_and_the_page_after_it_is_not():
+    set_ = [page(says="Elevations"), under(ONE, "Our quote", 2), page([["Item", "Name"], ["Q-02", "Window"]], number=3), page(number=4, says="Total 2,900.00"), page([[*HEAD, "Amount"], [*ONE[1], "450"]], number=5), page(ONE, number=6)]
+    got = find(set_, {"Q01"})
+    assert [s.page for s in got.sheets] == [6] and [x.page for x in got.left_out] == [2, 3, 4, 5]
+    far = find([*set_[:2], page(number=3, says="Plan"), page(number=4, says="Plan"), page(number=5, says="Plan"), page(number=6, says="Total 2,900.00")], {"Q01"})
+    assert [s.page for s in far.sheets] == [2] and not far.left_out
+
+
 def test_a_real_quotation_with_amounts_and_no_pound_is_left_out_and_the_tags_it_sizes_are_named():
     offer = [[*HEAD, "Amount"], [*ONE[1], "450.00"], ["Z-09", "900 x 900", "99.00"]]
     got = find([page(says="Elevations"), replace(under(offer, "Quotation 77"), number=2), page(ONE, "b.pdf")], {"Q01"})
@@ -296,7 +304,6 @@ def test_a_doubt_that_wraps_onto_the_next_page_goes_with_the_last_row(line, more
     assert not pick("Q01", [*got.sheets, *got.doubted], (1.1, 1.12)).row.doubts
 
 
-@pytest.mark.parametrize("head", [["Nr of it", "Structural opening"], ["", "Structural opening"], HEAD])
 @pytest.mark.parametrize(("rows", "more", "ours"), [(ONE, ["Q-05", "1210 x 2130"], "Q05"), (DOORS, ["D5", "926", "2040"], "D5")])
 def test_a_title_block_under_the_schedule_does_not_end_it(rows, more, ours):
     words, rules = table([["Job", "Drawn by", "Sheet"], ["A made up house", "Somebody", "1"]], x0=20.0, wide=25.0)
@@ -310,6 +317,7 @@ def test_a_title_block_under_the_schedule_does_not_end_it(rows, more, ours):
         assert set(read_doors({"a": [(p.words, p.rules) for p in pages]}, {})[0]["a"]) == {"D1", "D5"}
 
 
+@pytest.mark.parametrize("head", [["Nr of it", "Structural opening"], ["", "Structural opening"], HEAD])
 def test_a_page_with_headings_of_its_own_overleaf_reads_as_it_does_alone(head):
     p = page([head, ["Q-05", "1210 x 2130"]], number=2)
     both, alone = find([page(ONE), p], {"Q01", "Q05"}), find([p], {"Q05"})
