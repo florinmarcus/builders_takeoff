@@ -109,9 +109,14 @@ class Sheet:
             self.words(a + n / 2 - 3, y - 1, str(number), 6)
         return self
 
-    def bar(self, x, y, scale, upto=5):
+    def bar(self, x, y, scale, upto=5, marks=True):
+        """Its numbers over a line with a mark for each metre; or the numbers alone."""
+        if marks:
+            self.line((x, y + 2), (x + upto * 1000 / scale, y + 2))
         for m in range(upto + 1):
             self.words(x + m * 1000 / scale - 0.6, y, str(m), 5)
+            if marks:
+                self.line((x + m * 1000 / scale, y + 1), (x + m * 1000 / scale, y + 2))
         return self
 
     def save(self, path):
@@ -799,3 +804,595 @@ def test_the_groups_on_a_page_leave_its_frame_out(tmp_path):
     sheet = Sheet().house(60, 80, 100)
     sheet.line((5, 5), (415, 5), (415, 292), (5, 292), (5, 5))
     assert [tuple(round(v) for v in g) for g in groups(sheet.save(tmp_path / "s.pdf"), 0)] == [(60, 80, 184, 166)] or groups(tmp_path / "s.pdf", 0)[0][2] < 190
+
+
+# ---- a good scale is not doubted, and a bad one still stops (W1.480) ---------------------------------------------------------------------------
+
+def rule(sheet, x, y, scale, upto=5, put="above", kind="line", texts=None):
+    """A drawn bar from (x, y) with a mark for each metre. `put`: where its numbers stand: over their marks, under them, or beside them: the first to
+    the left of its mark, the others to the right. `kind`: one line with ticks, a line in pieces, blocks, thick strokes, or two rows of blocks."""
+    pymupdf = pytest.importorskip("pymupdf")
+    k, mm = 1000 / scale, sheet.mm
+    at = [x + m * k for m in range(upto + 1)]
+
+    def block(a, b, y0, y1, fill):
+        sheet.page.draw_rect(pymupdf.Rect(a * mm, y0 * mm, b * mm, y1 * mm), color=(0, 0, 0), fill=fill, width=0.2)
+    if kind == "line":
+        sheet.line((at[0], y), (at[-1], y))
+    if kind in ("line", "pieces"):
+        for v in at:
+            sheet.line((v, y - 1), (v, y + 1))
+    if kind == "pieces":
+        for a, b in pairwise(at):
+            sheet.line((a, y), ((a + b) / 2, y), (b, y))
+    for i, (a, b) in enumerate(pairwise(at)):
+        if kind == "blocks":
+            block(a, b, y - 1, y + 1, (0, 0, 0) if i % 2 else None)
+        if kind == "strokes" and i % 2 == 0:
+            sheet.page.draw_line((a * mm, y * mm), (b * mm, y * mm), width=4)
+        if kind == "two rows":
+            block(a, b, y - 1.5 * (i % 2), y + 1.5 * (1 - i % 2), (0, 0, 0))
+    for i, v in enumerate(at):
+        text = (texts or [*map(str, range(upto)), f"{upto}M"])[i]
+        wide = pymupdf.get_text_length(text, fontsize=5) / mm
+        across = {"above": v - wide / 2, "under": v - wide / 2, "beside": v - wide - 0.8 if i == 0 else v + 0.8, "right": v + 0.4}[put]
+        sheet.words(across, {"above": y - 2.5, "under": y + 4.5, "beside": y - 1.6, "right": y - 1.6}[put], text, 5)
+    return sheet
+
+
+KINDS = ("line", "pieces", "blocks", "strokes", "two rows")
+
+
+@pytest.mark.parametrize("put", ["above", "under", "beside", "right"])
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("scale", [50, 100, 98.7])
+def test_a_bar_is_measured_on_its_drawn_marks_wherever_its_numbers_stand(tmp_path, put, kind, scale):
+    from bim.reader.job.level_sheet import read_level_sheet
+    from bim.reader.job.scale_check import scale_bars
+    pdf = rule(Sheet(), 60, 240, scale, put=put, kind=kind).save(tmp_path / "s.pdf")
+    assert scale_bars(read_level_sheet(pdf, 0, None, None, "")) == [scale]
+
+
+@pytest.mark.parametrize("texts", [["0", "1", "2", "3", "4", "5M"], ["0", "1", "2", "3", "4", "5 metres"], ["0m", "1m", "2m", "3m", "4m", "5m"]])
+def test_a_plan_whose_bar_has_its_numbers_beside_its_marks_is_read_with_no_question(tmp_path, texts):         # P-020's fault: 53.8 mm between the numbers, 50.0 on the bar
+    got = scale_on(rule(Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3"), 60, 240, 100, put="beside", texts=texts), tmp_path)
+    assert (got.scale, got.known) == (100, "checked"), got.how
+
+
+def test_marks_that_fit_two_scales_are_no_marks(tmp_path):                                  # a bar of 2 m, a tick each 0.1 m: 18, 20 and 22 mm all fit
+    sheet = rule(Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3"), 60, 240, 100, upto=2, texts=["0", "1", "2"])
+    for i in range(-3, 24):
+        sheet.line((60 + i, 239.5), (60 + i, 240))
+    got = scale_on(sheet, tmp_path)
+    assert (got.scale, got.known) == (100, "stated") and "read by its numbers alone, says about 1:100, and that proves nothing" in got.how, got.how
+
+
+def hatched(sheet, x0, x1, y0, y1, step=1.0, slope=0.0):
+    x = x0
+    while x < x1:
+        sheet.line((x, y0), (x + slope, y1))
+        x += step
+    return sheet
+
+
+@pytest.mark.parametrize("step, slope", [(0.5, 0.0), (1.0, 0.0), (1.7, 0.0), (1.0, 5.0)])
+def test_a_bar_in_thick_hatching_at_a_wrong_printed_scale_still_asks(tmp_path, step, slope):
+    for true, said in ((50, 100), (125, 100), (200, 100)):
+        sheet = rule(Sheet().house(60, 70, true).words(360, 280, f"1:{said} @ A3"), 60, 245, true)
+        got = scale_on(hatched(sheet, 52, 175, 240, 248, step, slope), tmp_path)
+        assert got.scale is None, got.how
+
+
+# the middles of a bar's numbers may stop the run, never prove a scale
+
+def numbers(true, *said, **more):
+    """A bar of which only the numbers are drawn."""
+    sheet = Sheet().house(60, 70, true, **more).bar(60, 240, true, 5, marks=False)
+    for i, w in enumerate(said):
+        sheet.words(360, 260 + 10 * i, w)
+    return sheet
+
+
+def test_a_bar_with_no_marks_drawn_is_used_with_the_printed_scale_but_proves_nothing(tmp_path):
+    for true in (100, 97):                                                                     # 3% off looks the same by the middles
+        got = scale_on(numbers(true, "1:100 @ A3"), tmp_path)
+        assert (got.scale, got.known) == (100, "stated") and "; not checked" in got.how and "proves nothing" in got.how, got.how
+
+
+@pytest.mark.parametrize("marks", [True, False])
+def test_the_bar_of_the_blind_test_is_read_on_its_marks_and_asks_without_them(tmp_path, marks):          # 53.8 mm between the middles of 0 and 5M, 50 mm on the bar
+    sheet = Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3")
+    for x, text in ((57.8, "0"), (79.5, "2"), (89.5, "3"), (110.8, "5M")):
+        sheet.words(x, 240, text, 5)
+    if marks:
+        sheet.line((60, 242), (110, 242))
+        for x in (60, 80, 90, 110):
+            sheet.line((x, 241), (x, 242))
+    got = scale_on(sheet, tmp_path)
+    if marks:
+        assert (got.scale, got.known) == (100, "checked"), got.how
+    else:
+        assert got.scale is None and "read by its numbers alone, says 1:9" in got.how and "1:100" in got.how, got.how
+
+
+def test_no_scale_printed_and_only_the_middles_asks_and_names_what_they_say(tmp_path):
+    got = scale_on(numbers(100), tmp_path)
+    assert got.scale is None and "says about 1:100, which proves nothing" in got.how and got.how.count("?") == 1, got.how
+    got = scale_on(numbers(100), tmp_path, told=100)
+    assert (got.scale, got.known) == (100, "given") and "not checked" in got.how, got.how
+    got = scale_on(Sheet().house(60, 70, 100).bar(60, 240, 100), tmp_path)                      # on its marks: used
+    assert (got.scale, got.known) == (100, "checked"), got.how
+
+
+def test_the_middles_against_the_printed_scale_stop_as_they_did(tmp_path):
+    got = scale_on(numbers(50, "1:100 @ A3"), tmp_path)
+    assert got.scale is None and "1:50" in got.how and "1:100" in got.how, got.how
+    by_a_person(scale_on(numbers(50, "1:100 @ A3"), tmp_path, told=100), 100, "1:50")
+
+
+def test_the_middles_do_not_pick_among_printed_scales(tmp_path):
+    got = scale_on(numbers(100, "1:100", "1:50"), tmp_path)
+    assert got.scale is None and "scale_id" in got.how, got.how
+
+
+@pytest.mark.parametrize("put", ["above", "beside"])
+def test_a_drawn_bar_at_another_scale_than_the_printed_one_still_stops(tmp_path, put):
+    for true, said in ((50, 100), (100, 50), (200, 100), (125, 100), (100, 125)):
+        got = scale_on(rule(Sheet().house(60, 70, true).words(360, 280, f"1:{said} @ A3"), 60, 245, true, put=put), tmp_path)
+        assert got.scale is None and f"1:{true}" in got.how and f"1:{said}" in got.how, got.how
+
+
+@pytest.mark.parametrize("second", ["marks", "numbers"])
+def test_two_bars_of_two_scales_prove_nothing_though_one_has_no_marks(tmp_path, second):
+    sheet = rule(Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3"), 60, 240, 100)
+    got = scale_on(rule(sheet, 200, 240, 50) if second == "marks" else sheet.bar(200, 240, 50, marks=False), tmp_path)
+    assert (got.scale, got.known) == (100, "stated"), got.how
+
+
+# round furniture
+
+def corner(sheet, cx, cy, r, turn, sides):
+    """A quarter circle round (cx, cy) with a straight side running on from each end of it."""
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+
+    def at(p):
+        return cx + p[0] * c - p[1] * s, cy + p[0] * s + p[1] * c
+    arc = [(r * math.sin(math.radians(t)), -r * math.cos(math.radians(t))) for t in range(0, 91, 9)]
+    sheet.line(*map(at, [(-sides, -r), *arc, (r, sides)]))
+    return sheet
+
+
+def sofa(sheet, x, y, scale, wide=2.0, deep=0.9, r=0.35, arms=True):
+    """A sofa with round corners at its back, and arms as thick as the corners are round: their inner lines pass through the corners' middles."""
+    k = 1000 / scale
+    x1, y1, r = x + wide * k, y + deep * k, r * k
+    left = [(x + r - r * math.sin(math.radians(t)), y + r - r * math.cos(math.radians(t))) for t in range(0, 91, 9)]
+    sheet.line((x1, y1), (x, y1), *left[::-1], *[(x1 + x - a, b) for a, b in left], (x1, y1))
+    if arms:
+        sheet.line((x + r, y), (x + r, y1))
+        sheet.line((x1 - r, y), (x1 - r, y1))
+    return sheet
+
+
+def chair(sheet, x, y, scale, size=0.8, r=0.38):
+    """A desk chair: a square with four round corners, hardly a side between them."""
+    k = 1000 / scale
+    a, r = size * k, r * k
+    pts = []
+    for n, (cx, cy) in enumerate(((x + a - r, y + r), (x + a - r, y + a - r), (x + r, y + a - r), (x + r, y + r))):
+        pts += [(cx + r * math.sin(math.radians(t + 90 * n)), cy - r * math.cos(math.radians(t + 90 * n))) for t in range(0, 91, 9)]
+    sheet.line(*pts, pts[0])
+    return sheet
+
+
+@pytest.mark.parametrize("arms", [False, True])
+@pytest.mark.parametrize("proof", ["bar", "lengths", None])
+def test_round_furniture_raises_no_doubt_on_a_scale_that_something_proves(tmp_path, arms, proof):
+    sheet = Sheet().house(60, 70, 100, dims=100 if proof == "lengths" else None).words(360, 280, "1:100 @ A3")
+    if proof == "bar":
+        sheet.bar(60, 240, 100)
+    chair(sofa(sofa(sheet, 70, 80, 100, arms=arms), 100, 100, 100, r=0.4, arms=arms), 150, 120, 100)
+    corner(corner(sheet, 90, 140, 3.5, 0, 6), 120, 140, 3.2, 180, 6)
+    got = scale_on(sheet, tmp_path)
+    if proof:
+        assert (got.scale, got.known) == (100, "checked"), got.how
+    else:                                                                                      # it says why, and calls no sofa a door
+        assert got.scale is None and "nothing in the drawing proves it" in got.how and "door" not in got.how, got.how
+        by_a_person(scale_on(sheet, tmp_path, told=100), 100, "nothing in the drawing proves it")
+
+
+def framed_door(sheet, x, y, scale, leaf=0.8, thick=0.0):
+    """A door in a wall 0.1 m thick: its curve ends on the jamb, whose line runs on through the wall; its leaf a line, or a thin box."""
+    k = 1000 / scale
+    r, t = leaf * k, 0.1 * k
+    sheet.line((x, y + t), (x, y), (x - 3, y))
+    sheet.line((x + r + 3, y), (x + r, y), (x + r, y + t))
+    sheet.line(*[(x + r * math.sin(math.radians(a)), y - r * math.cos(math.radians(a))) for a in range(0, 91, 9)])
+    if thick:
+        sheet.line((x, y), (x, y - r), (x - thick * k, y - r), (x - thick * k, y), (x, y))
+    else:
+        sheet.line((x, y), (x, y - r))
+    return sheet
+
+
+@pytest.mark.parametrize("said, true", [(100, 50), (50, 100)])
+@pytest.mark.parametrize("thick", [0.0, 0.044])
+def test_real_doors_at_a_wrong_scale_still_stop_with_furniture_beside_them(tmp_path, said, true, thick):
+    sheet = Sheet().house(60, 70, true).words(360, 280, f"1:{said} @ A3")
+    for i in range(4):
+        framed_door(sheet, 70 + i * 25, 120, true, thick=thick)
+    sofa(sheet, 70, 140, true)
+    got = scale_on(sheet, tmp_path)
+    assert got.scale is None and "4 doors would be" in got.how, got.how
+
+
+@pytest.mark.parametrize("true, said, sofas, seat, doors", [                                  # found among 1,200 drawn by chance: only the furniture spoke against them
+    (194, 200, ((0.3, False), (0.2, True), (0.4, True)), 0.3, 0), (101.3, 125, ((0.35, True),), 0.3, 0), (121.25, 125, ((0.3, True), (0.4, False)), 0.38, 0),
+    (50, 75, ((0.4, True),), 0.3, 3), (50, 75, ((0.35, False), (0.35, False), (0.4, False)), 0.3, 0), (48.5, 50, ((0.2, False), (0.35, True), (0.3, False)), 0.38, 0),
+    (197.4, 200, ((0.2, False), (0.4, True), (0.3, False)), 0.3, 0), (76.5, 75, ((0.4, True), (0.2, False), (0.4, False)), 0.3, 0),
+    (123.375, 125, ((0.2, False), (0.35, False), (0.35, False)), 0.38, 0)])
+def test_a_wrong_scale_that_only_furniture_spoke_against_still_asks(tmp_path, true, said, sofas, seat, doors):
+    k = 1000 / true
+    sheet = Sheet().house(60, 70, true).words(360, 280, f"1:{said} @ A3")
+    for i, (r, arms) in enumerate(sofas):
+        sofa(sheet, 62 + i * 3 * k, 70 + 5 * k, true, r=r, arms=arms)
+    chair(sheet, 62, 70 + 7 * k, true, r=seat)
+    for i in range(doors):
+        framed_door(sheet, 62 + i * 2.3 * k, 70 + 4 * k, true, leaf=0.7, thick=0.044)
+    got = scale_on(sheet, tmp_path)
+    assert got.scale is None and got.how.count("?") == 1, got.how
+
+
+# a sheet a little off its printed scale
+
+OFF = 98.69
+
+
+def test_dimensions_a_little_off_the_printed_scale_stop_and_ask(tmp_path):
+    got = scale_on(Sheet().house(60, 70, OFF, dims=OFF).words(360, 280, "1:100 @ A3"), tmp_path)
+    assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how and got.how.count("?") == 1, got.how
+
+
+def many(true, misread=0, said=("1:100 @ A3",), count=19, up=True, tall=None, x=60, bar=True):
+    """A plan with a bar and `count` lengths at its true scale, some of them up it, and some that read 2% shorter than they are drawn. `tall`: the scale up the page."""
+    sheet = Sheet().house(x, 90, true)
+    for i, w in enumerate(said):
+        sheet.words(360, 262 + 9 * i, w)
+    sizes = [2100, 2650, 3150, 2400, 1900, 3300, 2050, 2950, 3600, 1750, 2250, 2800, 3400, 2150, 2550, 3050, 1850, 2700, 2000][:count]
+    upward, along = (sizes[::4], [n for i, n in enumerate(sizes) if i % 4]) if up else ([], sizes)
+    for i in range(0, len(along), 4):
+        sheet.chain(x, 55 + 7 * i / 4, [(n / true, n) for n in along[i:i + 4]])
+    y = 92
+    for n in upward:
+        upright(sheet, x - 8, y, n / (tall or true), str(n))
+        y += n / (tall or true) + 4
+    if misread:
+        sheet.chain(x, 205, [(n / 96.7, n) for n in (3100, 2450, 3700)[:misread]])
+    return sheet.bar(x, 222, true) if bar else sheet
+
+
+def asks_both(got, count, scale=98.7):
+    """However many lengths say so, a scale that the sheet does not print is a question that offers both."""
+    assert got.scale is None and got.known == "none" and got.how.count("?") == 1, got.how
+    assert f"{count} printed dimensions" in got.how and f"say 1:{scale:g}" in got.how and f"({scale:g}, or 100" in got.how, got.how
+
+
+@pytest.mark.parametrize("misread", [0, 3])
+def test_many_lengths_that_agree_and_a_bar_with_them_still_ask_and_offer_both(tmp_path, misread):
+    asks_both(scale_on(many(OFF, misread), tmp_path), 19)
+    got = scale_on(many(100, misread), tmp_path)
+    assert (got.scale, got.known) == (100, "checked"), got.how
+
+
+@pytest.mark.parametrize("sheet", [
+    lambda: many(OFF, count=5), lambda: many(94.4), lambda: many(106.2),
+    lambda: many(OFF, up=False),                                                               # all one way
+    lambda: many(OFF, tall=100.2),                                                             # the page is pulled one way
+    lambda: many(OFF, count=10, misread=3),                                                    # 10 of 13
+    lambda: many(OFF, bar=False),                                                              # no bar says the same
+    lambda: many(OFF, bar=False).bar(60, 222, OFF, marks=False),                               # only the numbers of one
+    lambda: many(OFF, bar=False).bar(60, 225, 100),                                            # a bar on its marks says 1:100
+    lambda: many(OFF).bar(200, 225, 100)])                                                     # one says the same, and another does not
+def test_every_other_mix_of_lengths_and_bars_that_is_off_asks_and_names_both(tmp_path, sheet):
+    got = scale_on(sheet(), tmp_path)
+    assert got.scale is None and "1:100" in got.how and got.how.count("?") == 1, got.how
+
+
+@pytest.mark.parametrize("scale, heads", [(100, 0.3), (100, 0.5), (50, 0.8), (200, 0.1), (200, 0.3)])
+def test_many_lengths_short_by_their_arrow_heads_never_give_a_wrong_scale(tmp_path, scale, heads):      # by their middle one 2 to 4% off, and near enough to each other
+    sheet = Sheet((594, 420)).words(500, 400, f"1:{scale} @ A2").house(80, 160, 100)
+    sizes = [2000, 2650, 3150, 2400, 2200, 3300, 2050, 2950, 3600, 2750, 2250, 2800]
+    for up in (False, True):
+        for i, n in enumerate(sizes[up::2]):
+            a, b = (80, 100)[up] + (i % 3) * (75 if scale == 50 else 40), (120, 40)[up] + 9 * (i // 3)
+            ends = [a + heads, a + n / scale - heads]
+            turn = (lambda x, y: (y, x)) if up else (lambda x, y: (x, y))
+            sheet.line(turn(ends[0], b), turn(ends[1], b))
+            for e in ends:
+                sheet.line(turn(e - 0.7, b + 0.7), turn(e + 0.7, b - 0.7))
+            x, y = turn(a + n / scale / 2, b)
+            sheet.words(x + (1 if up else -3), y - (0 if up else 1), str(n), 6)
+    got = scale_on(sheet, tmp_path, (20, 20, 480, 390))
+    assert got.scale in (None, scale), got.how
+
+
+def test_many_lengths_and_a_bar_with_no_scale_printed(tmp_path):
+    got = scale_on(many(100, said=()), tmp_path)
+    assert (got.scale, got.known) == (100, "checked") and "no scale printed" in got.how, got.how
+    got = scale_on(many(OFF, said=()), tmp_path)                              # nothing printed that it could be a little off
+    assert got.scale is None and "1:98.7, which is no usual scale" in got.how, got.how
+    assert scale_on(many(OFF, said=()), tmp_path, PLAIN).scale is None
+
+
+def test_eight_lengths_of_three_sizes_ask(tmp_path):
+    sheet = Sheet().house(60, 90, OFF).words(360, 280, "1:100 @ A3")
+    sheet.chain(60, 74, [(n / OFF, n) for n in (2100, 2650, 3150, 2100)]).chain(60, 66, [(n / OFF, n) for n in (2650, 3150, 2100)])
+    upright(upright(sheet, 52, 92, 2650 / OFF, "2650"), 52, 125, 3150 / OFF, "3150")
+    assert scale_on(sheet, tmp_path).scale is None
+
+
+def test_a_person_who_answers_goes_before_the_scale_the_lengths_say(tmp_path):
+    assert scale_on(many(OFF), tmp_path, told=100).scale is None
+    by_a_person(scale_on(many(OFF), tmp_path, told=100, sure=True), 100, "1:98.7")
+    assert scale_on(many(OFF), tmp_path, told=98.7).scale == 98.7
+
+
+PLAIN = (200, 75, 345, 195)                                                                    # a floor with no length of its own, beside the one of `many`
+
+
+def test_a_floor_with_many_lengths_asks_and_so_does_the_bare_one_beside_it(tmp_path):
+    def sheet(**more):
+        return many(OFF, x=50, **more).house(210, 90, OFF)
+    asks_both(scale_on(sheet(), tmp_path, (35, 45, 195, 252)), 19)
+    got = scale_on(sheet(bar=False), tmp_path, PLAIN)
+    assert got.scale is None and "say it is 1:98.7, not 1:100" in got.how and got.how.count("?") == 1, got.how
+    for box in ((35, 50, 190, 185), PLAIN):                                                    # too few to go by: both ask
+        got = scale_on(sheet(count=5, bar=False), tmp_path, box)
+        assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how, got.how
+
+
+# another drawing may stop a floor, never give it its scale
+
+def dims(sheet, x, y, scale, along=(), up=()):
+    """Lengths in rows of four from (x, y), and up the page left of them, true at a scale."""
+    for i in range(0, len(along), 4):
+        sheet.chain(x, y + 7 * i / 4, [(n / scale, n) for n in along[i:i + 4]])
+    for n in up:
+        upright(sheet, x - 8, y + 10, n / scale, str(n))
+        y += n / scale + 5
+    return sheet
+
+
+TWELVE = (2100, 2650, 3150, 2400, 1900, 3300, 2050, 2950), (2600, 2250, 3400, 1750)
+
+
+def a1(*others, floor=100, doors=0):
+    """A floor of 12.4 x 8.6 m at (200, 200) on an A1 page printed 1:100, at its own scale, and drawings with twelve lengths each at theirs."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, floor, doors=doors)
+    for i, scale in enumerate(others):
+        dims(sheet.house(500, 60 + 230 * i, 100), 500, 30 + 230 * i, scale, *TWELVE)
+    return sheet
+
+
+FLOOR = (190, 190, 330, 295)                                                                   # round that floor at 1:100, with nothing else in it
+
+
+@pytest.mark.parametrize("others", [(97,), (97, 97), (103,), (96, 98.7)])
+def test_a_bare_floor_is_never_given_the_scale_of_the_drawings_beside_it(tmp_path, others):
+    got = scale_on(a1(*others), tmp_path, FLOOR)
+    assert got.scale is None and "1:100" in got.how and got.how.count("?") == 1, got.how
+    by_a_person(scale_on(a1(*others), tmp_path, FLOOR, told=100), 100)
+    assert scale_on(a1(100, 100), tmp_path, FLOOR).known == "stated"                           # they all fit: as before, not checked
+
+
+@pytest.mark.parametrize("floor, doors", [(50, 4), (100, 0), (100, 4), (200, 0)])
+@pytest.mark.parametrize("scale", [96, 97, 103])
+def test_a_neighbours_lengths_round_the_box_are_not_the_floors_own(tmp_path, floor, doors, scale):
+    """Eight over the box and two up its left side, all within 30 mm of it, and the floor truly at another scale: it was "checked" at theirs."""
+    k = 1000 / floor
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, floor, doors=doors)
+    dims(sheet, 200, 172, scale, TWELVE[0], TWELVE[1][:2])
+    got = scale_on(sheet, tmp_path, (195, 195, 205 + 12.4 * k, 205 + 8.6 * k))
+    assert got.scale is None and f"1:{scale}" in got.how and "1:100" in got.how, got.how
+
+
+def test_many_lengths_in_the_box_do_not_pass_over_its_doors(tmp_path):
+    """A detail with ten lengths at 1:97 in the box of a plan that is 1:50."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 50, doors=4)
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2])
+    got = scale_on(sheet, tmp_path, (190, 190, 460, 380))
+    assert got.scale is None and "4 doors would be twice as wide as a door" in got.how and got.how.count("?") == 1, got.how
+
+
+def test_many_lengths_near_one_of_two_printed_scales_ask_also_where_the_title_says_which(tmp_path):
+    got = scale_on(many(OFF, said=("1:100", "1:50")), tmp_path)
+    assert got.scale is None and "1:98.7" in got.how, got.how
+    asks_both(scale_on(many(OFF, said=("1:100", "1:50")).words(62, 190, "Ground floor plan 1:100", 9), tmp_path), 19)
+
+
+def test_lengths_of_its_own_that_fit_the_printed_scale_are_named_beside_what_the_page_says(tmp_path):
+    sheet = dims(a1(97), 205, 192, 100, (3500, 4100))
+    got = scale_on(sheet, tmp_path, FLOOR)
+    assert got.scale is None and "1:97, not 1:100, though 2 of this drawing's own fit 1:100 (3500, 4100)" in got.how, got.how
+
+
+def test_the_drawings_own_lengths_just_outside_its_box_are_still_its_own(tmp_path):
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, OFF), 200, 184, OFF, *TWELVE)
+    for x in (200, 300):
+        sheet.line((x, 183), (x, 199))                                                         # the thin lines from the walls out to them
+    assert scale_on(sheet, tmp_path, (202, 203, 324, 285)).scale is None
+    asks_both(scale_on(sheet.bar(700, 500, OFF), tmp_path, (202, 203, 324, 285)), 11)          # with a bar elsewhere on the sheet too; the twelfth does not run beside the box
+
+
+@pytest.mark.parametrize("floor", [50, 98.7, 100, 200])
+@pytest.mark.parametrize("scale", [96, 97, 103])
+@pytest.mark.parametrize("bar", [False, True])
+def test_a_detail_with_many_lengths_in_the_box_never_gives_the_floor_its_scale(tmp_path, floor, scale, bar):
+    """No door: nothing but the detail's ten lengths speaks, and a loose bar that says the same."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, floor)
+    dims(sheet, 215, 300, scale, TWELVE[0], TWELVE[1][:2])
+    if bar:
+        sheet.bar(700, 500, scale)
+    got = scale_on(sheet, tmp_path, (190, 190, 460, 390))
+    assert got.scale is None and f"({scale}, or 100)" in got.how and got.how.count("?") == 1, got.how
+    assert scale_on(sheet, tmp_path, (190, 190, 460, 390), told=scale).scale == scale          # one word ends it
+
+
+def test_an_own_length_just_outside_the_box_that_fits_the_printed_scale_is_named(tmp_path):
+    """The box is drawn on the walls. Round it, joined to them by thin lines, twelve lengths at 1:97 and one that fits 1:100 alone."""
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 97), 200, 184, 97, *TWELVE).bar(700, 500, 97)
+    for x in (200, 300):
+        sheet.line((x, 183), (x, 199))
+    got = scale_on(sheet.chain(200, 292, [(41.0, 4100)]), tmp_path, (202, 203, 324, 285))
+    assert got.scale is None and "1 of this drawing's own fits 1:100 (4100)" in got.how, got.how
+
+
+@pytest.mark.parametrize("off", [2, 9])
+@pytest.mark.parametrize("numbers", [(3500, 4100), (4100, 3500)])
+def test_own_lengths_just_outside_the_box_are_named_against_a_detail_inside_it(tmp_path, off, numbers):
+    """The floor is 1:100. Its own two lengths stand over the box, and in it a detail with ten at 1:97; a loose bar says 1:97 too."""
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100), 205, 195 - off, 100, numbers)
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2]).bar(700, 500, 97)
+    got = scale_on(sheet, tmp_path, (195, 195, 460, 390))
+    assert got.scale is None and "though 2 of this drawing's own fit 1:100" in got.how and "(97, or 100)" in got.how, got.how
+
+
+@pytest.mark.parametrize("off", [4, 9])
+@pytest.mark.parametrize("across, r", [(215, 6), (225, 9), (235, 9)])
+def test_an_own_length_between_arrow_heads_with_a_swing_across_it_is_named_too(tmp_path, off, across, r):
+    """The same with one own length, 80 mm between its heads. A gate's swing cuts its line, so as drawn it is some 50 mm and fits nothing."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100)
+    swing(arrows(sheet, 205, 195 - off, 80, "8000"), across, 198 - off, r)
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2]).bar(700, 500, 97)
+    got = scale_on(sheet, tmp_path, (195, 195, 460, 390))
+    assert got.scale is None and "1 of this drawing's own fits 1:100 (8000)" in got.how and "(97, or 100)" in got.how, got.how
+
+
+def test_the_answers_a_question_offers_hold_the_printed_scale_near_the_measured_one(tmp_path):
+    got = scale_on(many(97, said=("1:50", "1:100")), tmp_path)
+    assert got.scale is None and "(97, or 100 or 50)" in got.how, got.how
+
+
+def test_own_lengths_that_fit_the_printed_scale_are_named_against_a_detail_in_the_same_box(tmp_path):
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100), 205, 206, 100, (3500, 4100))
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2]).bar(700, 500, 97)
+    got = scale_on(sheet, tmp_path, (190, 190, 460, 390))
+    assert got.scale is None and "though 2 of this drawing's own fit 1:100 (3500, 4100)" in got.how and "(97, or 100)" in got.how, got.how
+
+
+@pytest.mark.parametrize("beside", [
+    lambda s: s, lambda s: dims(s, 500, 60, 100, *TWELVE), lambda s: dims(s, 500, 60, 97, *TWELVE), lambda s: s.bar(500, 400, 100), lambda s: s.bar(500, 400, 97),
+    lambda s: s.bar(500, 400, 100, marks=False), lambda s: dims(s.bar(500, 400, 100), 500, 60, 100, *TWELVE), lambda s: s.words(200, 320, "Ground floor plan 1:100", 9).words(500, 320, "1:50")])
+@pytest.mark.parametrize("answer", [{}, {"told": 100}, {"told": 97}, {"told": 100, "sure": True}, {"pick": "S1"}])
+def test_checked_is_said_only_where_the_floors_own_lengths_or_bar_prove_it(tmp_path, beside, answer):
+    assert scale_on(beside(a1()), tmp_path, FLOOR, **answer).known != "checked"
+
+
+def test_the_pages_lengths_do_not_hide_what_the_drawing_says_against_them(tmp_path):
+    for plain in (lambda s: s.house(210, 90, OFF / 2, doors=4), lambda s: sofa(sofa(s.house(210, 90, OFF), 215, 100, OFF), 215, 130, OFF)):
+        got = scale_on(plain(many(OFF, x=50, bar=False)), tmp_path, (200, 75, 470, 275))                  # doors of another scale; and furniture, by which nothing is known
+        assert got.scale is None and "1:98.7, not 1:100" in got.how and got.how.count("?") == 1, got.how
+
+
+def test_the_pages_lengths_at_quite_another_scale_stop_a_drawing_that_proves_nothing(tmp_path):
+    got = scale_on(many(75, x=50, bar=False).house(230, 90, 100), tmp_path, (220, 80, 360, 185))
+    assert got.scale is None and "1:75, not 1:100" in got.how, got.how
+
+
+def beside(floors, bar=None):
+    """Drawings of 12.4 x 8.6 m in a row on an A1 page printed 1:100, each at its scale, with its four lengths or none."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1")
+    for i, (true, dims) in enumerate(floors):
+        sheet.house(40 + 165 * (i % 4), 80 + 160 * (i // 4), true, dims=true if dims else None)
+    return sheet.bar(700, 400, bar) if bar else sheet
+
+
+BARE = (30, 60, 175, 175)                                                                      # the first of them
+
+
+@pytest.mark.parametrize("floors, bar", [
+    (((OFF, False), (OFF, True), (100, True), (100, True)), None),                             # 4 lengths at 1:98.7, 8 at 1:100
+    (((100, False), (OFF, True), (100, True), (100, True), (100, True), (100, True)), None),   # 4 against 16
+    (((OFF, False), (100, True), (100, True)), OFF)])                                          # a bar on its marks, against 8
+def test_a_floor_that_proves_nothing_asks_where_another_on_the_sheet_is_off(tmp_path, floors, bar):
+    got = scale_on(beside(floors, bar), tmp_path, BARE)
+    assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how and got.how.count("?") == 1, got.how
+    by_a_person(scale_on(beside(floors, bar), tmp_path, BARE, told=100), 100, "1:98.7")
+
+
+def test_a_floor_is_not_asked_about_for_its_neighbours_that_fit_nor_when_it_proves_its_own(tmp_path):
+    got = scale_on(beside(((100, False), (100, True), (100, True), (100, True))), tmp_path, BARE)
+    assert (got.scale, got.known) == (100, "stated"), got.how
+    got = scale_on(beside(((100, True), (OFF, True), (100, True))), tmp_path, BARE)
+    assert (got.scale, got.known) == (100, "checked"), got.how
+
+
+def test_both_floors_of_a_page_that_is_off_ask(tmp_path):
+    for box in (LEFT, (205, 55, 360, 170)):
+        got = scale_on(two_floors(), tmp_path, box)
+        assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how, got.how
+
+
+def test_a_bar_a_little_off_the_printed_scale_stops_and_asks(tmp_path):
+    for put in ("above", "beside"):
+        got = scale_on(rule(Sheet().house(60, 70, OFF).words(360, 280, "1:100 @ A3"), 60, 240, OFF, put=put), tmp_path)
+        assert got.scale is None and "the scale bar says 1:98.7" in got.how and "1:100" in got.how, got.how
+
+
+def two_floors(true=OFF, *scales, dims=True, said=("1:100 @ A3",)):
+    """A floor with no dimension of its own in LEFT, and beside it one that has them, both on a sheet of one true scale."""
+    sheet = Sheet().house(50, 70, true)
+    if dims:
+        sheet.house(220, 70, scales[0] if scales else true, dims=scales[0] if scales else true)
+    for i, w in enumerate(said):
+        sheet.words(360, 260 + 10 * i, w)
+    return sheet
+
+
+LEFT = (40, 60, 185, 170)
+
+
+def test_a_floor_beside_one_that_is_off_does_not_go_through_unasked(tmp_path):
+    got = scale_on(two_floors(), tmp_path, LEFT)
+    assert got.scale is None and "4 printed dimensions on the sheet say it is 1:98.7, not 1:100" in got.how and got.how.count("?") == 1, got.how
+    got = scale_on(two_floors(100), tmp_path, LEFT)
+    assert (got.scale, got.known) == (100, "stated"), got.how
+
+
+def test_a_plan_of_another_scale_that_is_off_speaks_for_the_whole_sheet(tmp_path):                 # 1:50 and 1:100, both 1.3% too big
+    sheet = two_floors(OFF, OFF / 2, said=("1:50", "1:100")).words(60, 180, "Ground floor plan 1:100", 9)
+    got = scale_on(sheet, tmp_path, LEFT)
+    assert got.scale is None and "1:98.7, not 1:100" in got.how, got.how
+
+
+def test_a_bar_elsewhere_that_is_off_speaks_for_the_whole_sheet(tmp_path):
+    sheet = rule(two_floors(dims=False, said=("1:50", "1:100")).words(60, 180, "Ground floor plan 1:100", 9), 300, 230, OFF)
+    got = scale_on(sheet, tmp_path, LEFT)
+    assert got.scale is None and "a scale bar on the sheet says it is 1:98.7, not 1:100" in got.how, got.how
+
+
+@pytest.mark.parametrize("sheet, box", [
+    (lambda: Sheet().house(60, 70, OFF, dims=OFF).words(360, 280, "1:100 @ A3"), BOX),
+    (lambda: rule(Sheet().house(60, 70, OFF).words(360, 280, "1:100 @ A3"), 60, 240, OFF), BOX),
+    (two_floors, LEFT)])
+def test_one_answer_ends_the_question_of_a_sheet_that_is_off(tmp_path, sheet, box):
+    got = scale_on(sheet(), tmp_path, box, told=98.7)                                           # the scale we measured
+    assert got.scale == 98.7 and got.known in ("checked", "given") and "1:100" in got.how, got.how
+    got = scale_on(sheet(), tmp_path, box, told=100, sure=True)                                 # the printed one all the same
+    by_a_person(got, 100, "1:98.7")
+
+
+def test_the_question_of_a_sheet_that_is_off_says_how_to_stay_with_the_printed_scale(tmp_path):
+    assert '"scale_sure": true' in scale_on(Sheet().house(60, 70, OFF, dims=OFF).words(360, 280, "1:100 @ A3"), tmp_path).how
+    by_a_person(scale_on(two_floors(), tmp_path, LEFT, told=100), 100, "1:98.7, not 1:100")
+
+
+def test_nothing_printed_and_lines_a_little_off_a_usual_scale_ask(tmp_path):
+    got = scale_on(Sheet().house(60, 70, OFF, dims=OFF), tmp_path)
+    assert got.scale is None and "1:98.7, which is no usual scale" in got.how, got.how
+
+
+@pytest.mark.parametrize("heads", [0.3, 1.4])
+def test_lines_short_by_small_arrow_heads_are_not_a_sheet_that_is_off(tmp_path, heads):
+    got = scale_on(Sheet().house(60, 70, 50, dims=50, heads=heads).words(360, 280, "1:50"), tmp_path)
+    assert (got.scale, got.known) == (50, "checked"), got.how

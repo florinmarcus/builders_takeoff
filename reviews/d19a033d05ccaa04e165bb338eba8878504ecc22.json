@@ -1,0 +1,124 @@
+{
+  "tree": "d19a033d05ccaa04e165bb338eba8878504ecc22",
+  "head": "4ecc7f56f0a577158b1ab5f4ba3ec1bdbb2a1625",
+  "base": "43faf684cd4661d7342ea1a6f0e00ed51c4703d7",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:11:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "The brief does not match the code. W1.480 point 5 says many agreeing lengths are used as measured when there is no bar on its marks against them, and mark (d) expects 19 lengths to be measured at 1:98.7. The changed `drawing_scale` now clears `proof.many` unless a bar measured on its marks says the same, so the brief's sheet with no bar stops and asks. ADR 0224 and the design page state the new rule; the brief does not.",
+      "fix": "Update point 5 and mark (d) of requirements/briefs/W1.480.md to require an agreeing bar on its marks, and record who decided it and when."
+    },
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "In `_proved`, `one_word` offers only the first voice as the printed alternative. On a sheet that prints several scales (say 1:50 and 1:100, no title in the box) where the lengths say 1:98.7, the question can end \"(98.7, or 50)\", which offers a scale that is not the one the drawing is a little off. No test covers the several-scales case.",
+      "fix": "Offer the printed scale nearest to `s` (`min((v.here or v.raw for v in voices), key=lambda x: abs(s / x - 1))`), and add a drawn case with two printed scales that asserts the offered pair."
+    },
+    {
+      "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+      "kind": "wrong number",
+      "problem": "The ADR says \"None of 47 known floors takes this road, so it costs no question there\". The rules register row for W1.480 repeats the 47. I found no result or source for this count in the repo. The next ADR bullet says known houses \"could not be run on the day this was written\", and the same register row says \"known houses not run yet\". The brief also says S3 could not be read. A reader would take it that the new road was checked on 47 floors and adds no questions.",
+      "fix": "In both the ADR and rules-register.md, name the run behind the 47 (what was run, on which stored floors, on which commit, and what was counted). If there is no such run, delete the claim and \"costs no question there\", and keep \"known houses not run yet\"."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The page-scale table does not cover 8 or more agreeing lengths with no bar on marks. Row 1 needs the bar, row 2 starts with \"fewer\", and row 3 is for one or two lengths. The ADR and the code say such a sheet stops and asks.",
+      "fix": "Start row 2 with: \"3 or more that agree, of 2 sizes or more, and row 1 is not met (too few, or no bar that says the same); or a bar on its marks\"."
+    },
+    {
+      "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+      "kind": "remark",
+      "problem": "The ADR and design page now require a scale bar on its marks before many lengths are used unasked. The brief it cites (W1.480, point 5 and mark (d)) still says 19 lengths are enough, with no bar. A fresh session checking the work against the brief would read two different rules.",
+      "fix": "Have the manager add a dated change to requirements/briefs/W1.480.md, point 5 and mark (d): a bar on its marks must say the same, else the run asks."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "The brief does not match the code. W1.480 point 5 says many agreeing lengths are used as measured when there is no bar on its marks against them, and mark (d) expects 19 lengths to be measured at 1:98.7. The changed `drawing_scale` now clears `proof.many` unless a bar measured on its marks says the same, so the brief's sheet with no bar stops and asks. ADR 0224 and the design page state the new rule; the brief does not.",
+          "fix": "Update point 5 and mark (d) of requirements/briefs/W1.480.md to require an agreeing bar on its marks, and record who decided it and when."
+        },
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "In `_proved`, `one_word` offers only the first voice as the printed alternative. On a sheet that prints several scales (say 1:50 and 1:100, no title in the box) where the lengths say 1:98.7, the question can end \"(98.7, or 50)\", which offers a scale that is not the one the drawing is a little off. No test covers the several-scales case.",
+          "fix": "Offer the printed scale nearest to `s` (`min((v.here or v.raw for v in voices), key=lambda x: abs(s / x - 1))`), and add a drawn case with two printed scales that asserts the offered pair."
+        }
+      ],
+      "seconds": 39.4,
+      "tokens": {
+        "input": 140213,
+        "output": 5344
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+          "kind": "wrong number",
+          "problem": "The ADR says \"None of 47 known floors takes this road, so it costs no question there\". The rules register row for W1.480 repeats the 47. I found no result or source for this count in the repo. The next ADR bullet says known houses \"could not be run on the day this was written\", and the same register row says \"known houses not run yet\". The brief also says S3 could not be read. A reader would take it that the new road was checked on 47 floors and adds no questions.",
+          "fix": "In both the ADR and rules-register.md, name the run behind the 47 (what was run, on which stored floors, on which commit, and what was counted). If there is no such run, delete the claim and \"costs no question there\", and keep \"known houses not run yet\"."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The page-scale table does not cover 8 or more agreeing lengths with no bar on marks. Row 1 needs the bar, row 2 starts with \"fewer\", and row 3 is for one or two lengths. The ADR and the code say such a sheet stops and asks.",
+          "fix": "Start row 2 with: \"3 or more that agree, of 2 sizes or more, and row 1 is not met (too few, or no bar that says the same); or a bar on its marks\"."
+        },
+        {
+          "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+          "kind": "remark",
+          "problem": "The ADR and design page now require a scale bar on its marks before many lengths are used unasked. The brief it cites (W1.480, point 5 and mark (d)) still says 19 lengths are enough, with no bar. A fresh session checking the work against the brief would read two different rules.",
+          "fix": "Have the manager add a dated change to requirements/briefs/W1.480.md, point 5 and mark (d): a bar on its marks must say the same, else the run asks."
+        }
+      ],
+      "seconds": 38.8,
+      "tokens": {
+        "input": 159884,
+        "output": 5630
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 78.3,
+  "tokens": {
+    "input": 300097,
+    "output": 10974
+  }
+}

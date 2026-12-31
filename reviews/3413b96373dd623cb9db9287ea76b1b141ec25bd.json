@@ -1,0 +1,87 @@
+{
+  "tree": "3413b96373dd623cb9db9287ea76b1b141ec25bd",
+  "head": "2c2a690368199711b8bf1cb42540b831910e5265",
+  "base": "43faf684cd4661d7342ea1a6f0e00ed51c4703d7",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:27:08Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The table under \"page-scale\" has no row for 8 or more of a drawing's own lengths that agree on an off scale with no scale bar on its marks. Row 1 requires the bar, and row 2 starts with \"fewer\". ADR 0224 point 2 says such a floor stops and asks.",
+      "fix": "Start row 2 with: \"3 or more that agree, of 2 sizes or more, but not all of row 1 (for example many lengths and no bar); or a bar on its marks\"."
+    },
+    {
+      "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+      "kind": "remark",
+      "problem": "The ADR, design page and rules register now require a scale bar on the drawing's marks before many agreeing lengths are used. requirements/briefs/W1.480.md (point 5 and mark d) still says lengths alone, for example 19 of them, are enough to measure at 1:98.7. The brief and the decision now contradict each other.",
+      "fix": "Add a dated line to brief W1.480, point 5 and mark (d): changed 31 Dec by the manager and the architect, a scale bar on its marks must say the same, otherwise the run asks."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 48.0,
+      "tokens": {
+        "input": 140945,
+        "output": 6259
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The table under \"page-scale\" has no row for 8 or more of a drawing's own lengths that agree on an off scale with no scale bar on its marks. Row 1 requires the bar, and row 2 starts with \"fewer\". ADR 0224 point 2 says such a floor stops and asks.",
+          "fix": "Start row 2 with: \"3 or more that agree, of 2 sizes or more, but not all of row 1 (for example many lengths and no bar); or a bar on its marks\"."
+        },
+        {
+          "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+          "kind": "remark",
+          "problem": "The ADR, design page and rules register now require a scale bar on the drawing's marks before many agreeing lengths are used. requirements/briefs/W1.480.md (point 5 and mark d) still says lengths alone, for example 19 of them, are enough to measure at 1:98.7. The brief and the decision now contradict each other.",
+          "fix": "Add a dated line to brief W1.480, point 5 and mark (d): changed 31 Dec by the manager and the architect, a scale bar on its marks must say the same, otherwise the run asks."
+        }
+      ],
+      "seconds": 29.7,
+      "tokens": {
+        "input": 154917,
+        "output": 4385
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 77.8,
+  "tokens": {
+    "input": 295862,
+    "output": 10644
+  }
+}

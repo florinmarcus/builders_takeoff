@@ -1,0 +1,87 @@
+{
+  "tree": "4741473b1d158dd30fe49a62704adf06c8f90011",
+  "head": "b82995c2ac804125f5f932b8ab3054e0e3a90156",
+  "base": "4ca290c8e6c8c07880c46792df90a8e04037f20d",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:48:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "wrong number",
+      "problem": "The new merge of lengths just outside the box (lines 185-186) keeps the wrong measurement when the two passes disagree. `_lengths` returns (found, as_drawn), so `beside` lists the arrow-head measurement first and the as-drawn one last, and the dict keeps the last. `proof_of` uses the opposite order, `(*as_drawn, *found)`, so that the arrow-head measurement wins. Input: a box drawn on the walls, ten lengths of a detail at 1:97 inside it, a bar on its marks at 1:97, and just outside the box the drawing's own arrow-headed length, true at 1:100, with a thin line crossing its dimension line. As drawn, it is split at the crossing and no longer fits 1:100. `fit_only` then finds nothing, and the run takes 1:97 as checked instead of stopping. The new test draws no length on which the two passes differ, so it does not catch this.",
+      "fix": "Give the arrow-head measurement precedence, as `proof_of` does: `found, as_drawn = _lengths(_round(sheet, box, ROUND_MM))`, then build `beside` from `_beside((*as_drawn, *found), box)`. Alternatively, keep both measurements and let either one stop the run. Add a drawn case where an arrow-headed length outside the box is crossed by a line and must still stop the 1:97."
+    },
+    {
+      "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+      "kind": "remark",
+      "problem": "Consequences says \"Accepted\" for a known wrong-scale path: a detail in the floor's box and a bar anywhere on the sheet, both off by the same, give the floor their scale (P1229). It does not say who accepted it. The W1.480 brief's decision rule says one wrong scale let through, on any case, drops the change that did it. The status line records Florin's yes to taking the scale of many agreeing lengths and that Florin was told about the bar, but nothing about this case. A later session cannot tell whether the exception to the brief's rule was agreed.",
+      "fix": "Name in that bullet who accepted the risk, and that it is an exception to the brief's decision rule. If nobody with that authority has, write it as open and have the manager put it to Florin before the merge."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "wrong number",
+          "problem": "The new merge of lengths just outside the box (lines 185-186) keeps the wrong measurement when the two passes disagree. `_lengths` returns (found, as_drawn), so `beside` lists the arrow-head measurement first and the as-drawn one last, and the dict keeps the last. `proof_of` uses the opposite order, `(*as_drawn, *found)`, so that the arrow-head measurement wins. Input: a box drawn on the walls, ten lengths of a detail at 1:97 inside it, a bar on its marks at 1:97, and just outside the box the drawing's own arrow-headed length, true at 1:100, with a thin line crossing its dimension line. As drawn, it is split at the crossing and no longer fits 1:100. `fit_only` then finds nothing, and the run takes 1:97 as checked instead of stopping. The new test draws no length on which the two passes differ, so it does not catch this.",
+          "fix": "Give the arrow-head measurement precedence, as `proof_of` does: `found, as_drawn = _lengths(_round(sheet, box, ROUND_MM))`, then build `beside` from `_beside((*as_drawn, *found), box)`. Alternatively, keep both measurements and let either one stop the run. Add a drawn case where an arrow-headed length outside the box is crossed by a line and must still stop the 1:97."
+        }
+      ],
+      "seconds": 23.5,
+      "tokens": {
+        "input": 125573,
+        "output": 3166
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+          "kind": "remark",
+          "problem": "Consequences says \"Accepted\" for a known wrong-scale path: a detail in the floor's box and a bar anywhere on the sheet, both off by the same, give the floor their scale (P1229). It does not say who accepted it. The W1.480 brief's decision rule says one wrong scale let through, on any case, drops the change that did it. The status line records Florin's yes to taking the scale of many agreeing lengths and that Florin was told about the bar, but nothing about this case. A later session cannot tell whether the exception to the brief's rule was agreed.",
+          "fix": "Name in that bullet who accepted the risk, and that it is an exception to the brief's decision rule. If nobody with that authority has, write it as open and have the manager put it to Florin before the merge."
+        }
+      ],
+      "seconds": 46.0,
+      "tokens": {
+        "input": 209940,
+        "output": 6686
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 69.6,
+  "tokens": {
+    "input": 335513,
+    "output": 9852
+  }
+}

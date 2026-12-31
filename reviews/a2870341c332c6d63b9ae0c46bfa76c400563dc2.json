@@ -1,0 +1,99 @@
+{
+  "tree": "a2870341c332c6d63b9ae0c46bfa76c400563dc2",
+  "head": "c03b59655421ab2f023a2fbf19cd9f0353c5dc3d",
+  "base": "062235c8cbb0b8799dade23b8442ddb8fe6bb167",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:35:42Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "wrong number",
+      "problem": "The new W1.480 table says that when the printed scale is over 1% off the lengths, anything short of the 8-length limits \"stops and asks, naming both\". The code does not do that with one or two lengths. Take a floor on a one-scale sheet printed 1:100, with two dimensions that read 1:98.7 and no bar. `_agreed` needs `MARKS` = 3, so `_off` returns None. The floor goes on at 1:100 as `stated`, \"not checked by any dimension\", 2.6% wrong in m2. ADR 0224 repeats the claim (\"Where fewer do, it stops and asks\"), and its consequences name only the case with no dimension and no bar.",
+      "fix": "In the table and in ADR 0224, say that it stops and asks only where 3 or more lengths agree (of 2 sizes or more) or a bar on its marks says the page is off. Say that with one or two lengths the floor goes on at the printed scale, \"not checked\", and add that case to the ADR's consequences. If Florin's rule is meant to cover it, change `_off` to ask instead, with a drawn case."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "wrong number",
+      "problem": "The unchanged prose around the edited `checked` row is now false. The row says `checked` needs dimensions that \"agree with a printed or given scale\", and that \"A proof against every voice is `none`: one question naming both, nothing measured\". Under W1.480, take 19 lengths at 1:98.7 on a sheet printed 1:100: the proof disagrees with every voice, yet `_as_measured` returns `checked` and the floor is measured at 1:98.7.",
+      "fix": "Add the exception to the `checked` row: many lengths that pass the W1.480 table, within 5% of the printed scale, are used as measured, marked `checked` and said. Limit the \"against every voice is `none`\" sentence to proofs that do not pass that table."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new row \"A sheet a little off its printed scale asks where they are fewer\" says the page's dimensions must be within 10% of a printed scale. On a page that prints one scale, `_off` also runs a second pass with no distance limit, so lengths far off it are asked about too.",
+      "fix": "Say: within 10% of a printed scale on a page of several scales; on a page that prints one scale, at any distance."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 117.9,
+      "tokens": {
+        "input": 457356,
+        "output": 15553
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "wrong number",
+          "problem": "The new W1.480 table says that when the printed scale is over 1% off the lengths, anything short of the 8-length limits \"stops and asks, naming both\". The code does not do that with one or two lengths. Take a floor on a one-scale sheet printed 1:100, with two dimensions that read 1:98.7 and no bar. `_agreed` needs `MARKS` = 3, so `_off` returns None. The floor goes on at 1:100 as `stated`, \"not checked by any dimension\", 2.6% wrong in m2. ADR 0224 repeats the claim (\"Where fewer do, it stops and asks\"), and its consequences name only the case with no dimension and no bar.",
+          "fix": "In the table and in ADR 0224, say that it stops and asks only where 3 or more lengths agree (of 2 sizes or more) or a bar on its marks says the page is off. Say that with one or two lengths the floor goes on at the printed scale, \"not checked\", and add that case to the ADR's consequences. If Florin's rule is meant to cover it, change `_off` to ask instead, with a drawn case."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "wrong number",
+          "problem": "The unchanged prose around the edited `checked` row is now false. The row says `checked` needs dimensions that \"agree with a printed or given scale\", and that \"A proof against every voice is `none`: one question naming both, nothing measured\". Under W1.480, take 19 lengths at 1:98.7 on a sheet printed 1:100: the proof disagrees with every voice, yet `_as_measured` returns `checked` and the floor is measured at 1:98.7.",
+          "fix": "Add the exception to the `checked` row: many lengths that pass the W1.480 table, within 5% of the printed scale, are used as measured, marked `checked` and said. Limit the \"against every voice is `none`\" sentence to proofs that do not pass that table."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new row \"A sheet a little off its printed scale asks where they are fewer\" says the page's dimensions must be within 10% of a printed scale. On a page that prints one scale, `_off` also runs a second pass with no distance limit, so lengths far off it are asked about too.",
+          "fix": "Say: within 10% of a printed scale on a page of several scales; on a page that prints one scale, at any distance."
+        }
+      ],
+      "seconds": 49.8,
+      "tokens": {
+        "input": 181913,
+        "output": 7276
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 167.8,
+  "tokens": {
+    "input": 639269,
+    "output": 22829
+  }
+}
