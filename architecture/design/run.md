@@ -185,12 +185,12 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    s["the stairs step<br/>of a floor"] -- "fails" --> l["the floor is listed,<br/>no stair taken off"] --> t["its floor and ceiling<br/>totals: in doubt"] --> n["'Not measured' says why,<br/>and how to go on"]
+    s["the stairs step<br/>of a floor"] -- "fails" --> l["the floor is listed,<br/>no stair taken off"] --> t["its rooms' floor and ceiling,<br/>and the totals: in doubt"] --> n["'Not measured' says why,<br/>and how to go on"]
     n -- "--read-again FLOOR" --> s
     s -- "done" --> ok["the list with its stairs,<br/>the doubt gone"]
 ```
 
-- Those two totals, and the house's with them, say "the stairs could not be read, no stair is taken off this floor". It is a mark: gate 3 does not ask it. A room's own line does not say it, as nobody knows which room holds a stair.
+- The floor and the ceiling of each room there, those two totals and the house's say "the stairs could not be read, no stair is taken off this floor" (W1.512): any of the rooms may hold the stair and be too big. It is one doubt, a mark: gate 3 does not ask it. Not on a space given as floor at gate 2, nor on the floor of a room whose m2 with no floor a person said. A room answered "no stair here" keeps it (P1352). Walls, doors and skirting do not get it.
 - `--read-again` does the stairs alone. Gate 2 is not asked again, and an answer of gate 3 counts where its question is still asked in the same words.
 
 ## The status file

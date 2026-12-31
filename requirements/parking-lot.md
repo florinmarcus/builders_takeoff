@@ -401,6 +401,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1305 | later | bim | W1.498: two rooms with m2 that have no floor, over one ceiling, put the same mark on that ceiling twice (`no_floor.under`). | One mark a ceiling. | said twice, no number moves |
 | P1306 | later | bim | W1.498: the check in `proto/w1272/house.py` that every room is a line or a question prints "MISSED" for a room that a person said has no floor at all. | Count such a room as answered. | a false alarm in a scratch tool; the draft names the room |
 | P1327 | later | bim | W1.507: two doors drawn in front of one opening are told apart by their places. Where the two readings do not see the same two, or round a place otherwise, one door has two names and is asked about twice. | Name the second reading's doors by the first's, as for doors in walls. | asked twice, never counted twice; not seen on a real house |
+| P1352 | later | bim | W1.512: on a floor whose stairs could not be read, a room that a person answered "no stair here" still says "In doubt". | Take the mark off by a live answer only, once it is worth it. | too careful, never silent; chosen, after two tries at more left holes |
 
 ## Dropped
 
