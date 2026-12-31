@@ -1,4 +1,5 @@
-"""One wall measured on the page's own drawn lines: a trace, a strip or a pier (design: architecture/design/bim-reader-job.md). Paper mm on the sheet as displayed. Needs PyMuPDF."""
+"""One wall measured on the page's own drawn lines: a trace, a strip or a pier (design: architecture/design/bim-reader-job.md).
+Paper mm on the sheet as displayed. Needs PyMuPDF."""
 from __future__ import annotations
 
 import math
@@ -156,7 +157,8 @@ def boxed(box, lines: Lines, bodies):
         v = g.midpoint(*near[0][1])[c] if near else s[0][c]
         mid, way = [(x0 + x1) / 2, (y0 + y1) / 2], -1 if n in (0, 2) else 1
         into = [v]
-        for body in bodies:                                               # each from the same place: many short pieces side by side do not push it on and on (W1.383)
+        # each from the same place: many short pieces side by side do not push it on and on (W1.383)
+        for body in bodies:
             for out in (0.0, 0.4, 0.8, 1.2, 1.6):
                 probe = list(mid)
                 probe[c] = v + out * way
