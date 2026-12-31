@@ -119,10 +119,13 @@ class Scripts:
     def drop_job(self, at: Path) -> None:
         """Never stops a run, and takes away nothing but passing folders of this job."""
         for shown in at.parent.glob(f"*/{SHOWN}"):            # another paper in the folder was another question: its picture too
-            for p in map(Path, shown.read_text(encoding="utf-8").splitlines()):
-                if ask_job.is_own(p, self.folder):
-                    shutil.rmtree(p, ignore_errors=True)
-            shown.unlink(missing_ok=True)
+            try:
+                for p in map(Path, shown.read_text(encoding="utf-8").splitlines()):
+                    if ask_job.is_own(p, self.folder):
+                        shutil.rmtree(p, ignore_errors=True)
+                shown.unlink(missing_ok=True)
+            except (OSError, ValueError):                     # another start took it away meanwhile, or it is no list of ours
+                continue
         if "_through" in self.__dict__:                       # made by this start, shown or not
             shutil.rmtree(self._through, ignore_errors=True)
         ask_job.clear_old(self.folder)

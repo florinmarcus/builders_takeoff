@@ -99,11 +99,11 @@ class Fake:
 
 
 class Job:
-    def __init__(self, home: Path, steps: Fake, not_yours=(), **more):
+    def __init__(self, home: Path, steps: Fake, not_yours=(), kind="new", **more):
         self.home, self.steps = home, steps
         (home / "gate1").mkdir()
         (home / "job" / "all").mkdir(parents=True)
-        self.say(home / "job" / "all", says="put right", kind="mix")
+        self.say(home / "job" / "all", says="put right", kind=kind)
         self.say(home / "gate1", floors=[{"name": n, "file": f"{n}.pdf", "box_mm": [0, 0, 100, 100], "number": f"P-{k}"} for k, n in enumerate(steps.floors, 1)], not_yours=list(not_yours), set_up=SHOWN, **more)
 
     def say(self, folder, **said):
@@ -362,7 +362,7 @@ def wrong_size(**more):
 
 
 def test_a_question_that_moves_no_number_is_none_of_the_ten_and_stands_in_the_draft(tmp_path):
-    job = Job(tmp_path, Fake(house()))
+    job = Job(tmp_path, Fake(house()), kind="mix")
     job.look()
     asked, done = job.doubts()
     assert not {"finish", "type"} & {q["question"] for q in asked} and len(asked) >= 3

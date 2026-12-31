@@ -17,7 +17,7 @@ In Florin's trial the biggest problem was that nobody said what the job was: a n
 - **With `--no-answer` the run goes on, and the draft's first sheet says first that nobody confirmed it.** Else the run waits.
 - **No word of the papers is kept** (the architect's way, so that rule 6 of AGENTS.md needs no exception): the run keeps the file, the page and the place of a sentence, reads the words off the PDF each time it shows the question, and the draft names paper and page. True of text: the pages of the sheets question are kept as pictures, as before.
 - **A yes is to the kind of job.** The pages of the old house are named by their titles, and a title can be wrong. A floor taken from one stops at the sheets question.
-- **A new house is the answer to "Is all of this new work?"**, and goes to the list by the way every answer goes. The other kinds hand on nothing, and the question is not asked again for them either: "some of it is there already" would take the doubt off the lines (P1217). This takes the place of the one exception in [ADR 0219](0219-ten-questions-that-each-change-something-each-once.md).
+- **A new house is the answer to "Is all of this new work?"**, and goes to the list by the way every answer goes. The other kinds hand on nothing, and the question is not asked again for them either: "some of it is there already" would take the doubt off. Every line and total of such a job is in doubt instead, by that one open question (P1217). This takes the place of the one exception in [ADR 0219](0219-ten-questions-that-each-change-something-each-once.md).
 
 Not taken:
 - **the kind out of a title block**: it often says it, but a job's drawings come from several hands and times. It is shown, and a person picks (P1213);

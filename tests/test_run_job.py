@@ -369,6 +369,32 @@ def test_the_passing_files_are_the_owners_alone_and_go_once_it_is_answered_or_th
     assert job.code == 0 and "The draft take-off" in job.said and not three.parent.exists()
 
 
+def test_a_list_of_folders_that_cannot_be_read_stops_no_run_and_the_others_still_go(tmp_path, monkeypatch):
+    """Two starts of an answered job in one instant: the other took the list away after we saw it."""
+    pytest.importorskip("pymupdf")
+    from bim.run import ask_job
+    from proto.w1451 import steps
+    monkeypatch.setattr(ask_job.tempfile, "tempdir", str(tmp_path))
+    (folder := tmp_path / "job").mkdir()
+    ours = ask_job.own_folder(folder)
+    for name in ("a", "b", "c", "d"):
+        (tmp_path / "asked" / name).mkdir(parents=True)
+    gone, no_text, a_folder, good = (tmp_path / "asked" / x / steps.SHOWN for x in ("a", "b", "c", "d"))
+    gone.write_text("x")
+    no_text.write_bytes(b"\xff\xfe\x81")
+    a_folder.mkdir()
+    good.write_text(f"{ours}\n", encoding="utf-8")
+    real = Path.read_text
+
+    def read_text(p, *a, **k):
+        if p == gone:
+            p.unlink()
+        return real(p, *a, **k)
+    monkeypatch.setattr(Path, "read_text", read_text)
+    steps.Scripts(folder).drop_job(tmp_path / "asked" / "d")
+    assert not ours.exists() and not good.exists() and not gone.exists()
+
+
 def test_a_killed_runs_folder_goes_after_a_day_and_nothing_else_does(tmp_path, monkeypatch):
     pytest.importorskip("pymupdf")
     import os
@@ -450,20 +476,36 @@ def states(d):
 
 
 @pytest.mark.parametrize("kind", ["extension", "refurbishment", "mix"])
-def test_only_a_new_house_answers_whether_all_is_new_and_for_the_others_the_doubt_stands(tmp_path, kind):
-    """Nobody is asked it either: "some of it is there already" would take the doubt off."""
+def test_where_some_of_it_stays_no_line_says_that_no_doubt_was_found_and_nobody_is_asked_again(tmp_path, kind):
+    """Nothing tells old and new apart, so every line and total says so. "Some of it is there already" as an answer would take a doubt off."""
     job = Job(tmp_path)
+    job.go(no_answer=True)
+    for p in (tmp_path / "gate2").glob("*/question.json"):
+        job.say(p.parent, says="yes")
     nobody = job.end(no_answer=True)                          # as before there was this question
-    (tmp_path / "gate2").exists() and [job.say(p.parent, says="yes") for p in (tmp_path / "gate2").glob("*/question.json")]
-    nobody = job.end(no_answer=True)
     job.say(job.at, says="put right", kind=kind)
     got = job.end(no_answer=True)
-    open_ = [c for c in got.draft.causes if c.short == "all new work or not"]
-    assert states(got.draft) == states(nobody.draft) and [(c.short, c.refs) for c in got.draft.causes] == [(c.short, c.refs) for c in nobody.draft.causes] and open_ and jb.NOT_APART in got.notes
+    assert {"nr", "m", "m2"} <= {x.line.unit for x in got.draft.lines} and "No doubt found" in {x.state for x in nobody.draft.lines}
+    assert "No doubt found" not in {x.state for x in got.draft.lines} and all("some of this may be there already, and all of it is counted as new" in x.line.how for x in got.draft.lines if not x.is_total)
+    assert [(x.line.storey, x.description, x.line.quantity) for x in got.draft.lines] == [(x.line.storey, x.description, x.line.quantity) for x in nobody.draft.lines] and jb.NOT_APART in got.notes
+    assert [c.short for c in got.draft.causes].count("all new work or not") == 1 and len(got.draft.causes) == len(nobody.draft.causes)
 
     def told(x):
         return next((int(n.split()[0]) for n in x.notes if "not put to a person" in n), 0)
     assert told(got) == told(nobody) - 1                      # not counted as a question that waits for a person
+
+
+@pytest.mark.parametrize("kind", ["new", "in place of old", "beside one that stays"])
+def test_a_new_house_has_the_lines_and_the_states_of_a_job_nobody_confirmed(tmp_path, kind):
+    job = Job(tmp_path)
+    job.go(no_answer=True)
+    for p in (tmp_path / "gate2").glob("*/question.json"):
+        job.say(p.parent, says="yes")
+    nobody = job.end(no_answer=True)
+    job.say(job.at, says="put right", kind=kind)
+    got = job.end(no_answer=True)
+    assert [(x.ref, x.line, x.state, x.how) for x in got.draft.lines] == [(x.ref, x.line, x.state, x.how) for x in nobody.draft.lines] and "No doubt found" in {x.state for x in got.draft.lines}
+    assert {c.short for c in nobody.draft.causes} - {c.short for c in got.draft.causes} == {"all new work or not"}
 
 
 def test_an_older_some_of_it_is_there_already_takes_no_doubt_off(tmp_path):

@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_path):
     job = Job(tmp_path)
     assert "gate 1" in job.go().lower() and job.asked == []
+    job.what_job(says="put right", kind="mix")
     job.sheets()
     job.go()
     assert list(job.open(2)) == ["Ground floor"] and [s for _, s in job.asked] == ["trace", "names", "rooms", "doors"]
@@ -264,6 +265,7 @@ def test_a_box_past_the_edge_of_the_page_leaves_the_plan_under_its_outline(tmp_p
 
 def test_a_sheet_that_prints_existing_wall_retained_is_never_passed_off_as_new_in_silence(tmp_path):
     job = Job(tmp_path, **{"Ground floor": {"note": "Existing wall retained"}})
+    job.what_job(says="put right", kind="mix")
     job.sheets()
     job.go()
     job.yes()

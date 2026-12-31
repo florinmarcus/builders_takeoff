@@ -197,9 +197,9 @@ class Job:
         (folder / "answer.json").write_text(json.dumps({**TIMES, **said}))
 
     def what_job(self, **said) -> Path:
-        """Gate 1, first: what the job is. A mix, unless a test says another thing: then all is asked as if nobody had said what is new."""
+        """Gate 1, first: what the job is. A new house, unless a test says another thing."""
         from proto.w1451.steps import Scripts
-        self.answer(folder := self.run / "job" / Scripts(self.home / "in").mark(), **(said or {"says": "put right", "kind": "mix"}))
+        self.answer(folder := self.run / "job" / Scripts(self.home / "in").mark(), **(said or {"says": "put right", "kind": "new"}))
         return folder
 
     def sheets(self, not_yours=(), **changed) -> None:

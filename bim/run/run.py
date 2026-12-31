@@ -129,7 +129,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     if isinstance(done, Stop):
         return done
     works, answers, notes = done
-    d = listing.draft(storeys, works, not_yours)
+    d = listing.draft(storeys, works, not_yours, job is None or job.is_all_new)
     faults = []
     for n, b in enumerate(blocks := listing.blocks(storeys), 1):
         names = {s.name for s in b}
