@@ -210,6 +210,8 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                         if _form(key(out[i].mark)) not in before.forms:
                             out[i] = replace(out[i], doubts=(*out[i].doubts, "the row stands overleaf, and its tag is not written as those before"))
                 forms |= {_form(key(m)) for m in marks}
+            elif on and not forms and sum(bool(c.split()) for c in cells) == 1 and re.search(r"\bschedule\b|\bcontinued\b", " ".join(cells), re.IGNORECASE) and not any(_doubtful(c) for c in cells):
+                on, mark, columns = False, None, []          # a title printed in the table: headings of its own follow
             elif on and not forms and (text := " ".join(" ".join(cells).split())):        # overleaf, before any tag: of the last row before, or headings of its own that we do not know
                 went_on = True
                 out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]

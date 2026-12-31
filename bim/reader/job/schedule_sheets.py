@@ -275,15 +275,20 @@ def without_amounts(page: Page) -> Page:
     signs = re.compile(f"{CHARGE.pattern}|{PRICE.pattern}", re.IGNORECASE)
     gone = set(_amounts(page, SUM, signs, True))
     plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
-    out, pound = [], False
+    signs_at = [(b, y) for w, (_, b, y) in zip(page.words, plain, strict=True) if re.search("£|GBP", w[0], re.IGNORECASE)]
+
+    def by_a_sign(b: ds.Box, y: float) -> bool:
+        """Right before a pound sign or right behind one, in either way of writing it: "450 GBP", "£ 450", "£1 250"."""
+        high = b[3] - b[1]
+        return any(abs(v - y) < high / 2 and (0 <= c[0] - b[2] < high or 0 <= b[0] - c[2] < high) for c, v in signs_at)
+    out = []
     its = page.on.going if page.on else None
     money = [(a, b) for a, b, c in zip(its.xs, its.xs[1:], its.columns, strict=False) if _of_money(c)] if its else []
     for w, (t, b, y) in zip(page.words, plain, strict=True):
         one = PRICE.search(w[0]) is not None
-        gone_too = (pound and re.fullmatch(r"[\d,.]+", w[0])) or (re.fullmatch(r"\d[\d,]*\.\d\d", t) and not _has_unit(b, y, plain)) or (
+        gone_too = (re.fullmatch(r"[\d,.]+", t) and by_a_sign(b, y)) or (re.fullmatch(r"\d[\d,]*\.\d\d", t) and not _has_unit(b, y, plain)) or (
             re.search(r"\d", t) and any(x0 <= (b[0] + b[2]) / 2 <= x1 for x0, x1 in money))
         out.append(("(an amount)", w[1]) if one or w in gone or gone_too else w)
-        pound = one and not re.search(r"\d", w[0])
     return replace(page, words=tuple(out))
 
 

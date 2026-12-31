@@ -271,6 +271,19 @@ def test_a_total_with_words_before_its_whole_amount_is_an_amount():
     assert not find([page(says="Elevations"), sizes], {"Q01"}).left_out
 
 
+@pytest.mark.parametrize("amount", ["457 GBP", "457 £", "£ 457", "£4 457", "GBP 457"])
+def test_an_amount_beside_a_pound_sign_goes_whatever_side_it_stands(amount):
+    from bim.reader.job.schedule_sheets import without_amounts
+    p = without_amounts(page([*ONE, ["Delivery", amount]]))
+    assert "457" not in repr((p.words, read_sheet(p))) and read_sheet(p).rows["Q01"].sizes[0].width == 1.11
+
+
+def test_a_title_in_the_table_overleaf_is_no_doubt_of_the_row_before():
+    got = find([page(ONE), page([["Window schedule continued", ""], HEAD, ["Q-05", "1210 x 2130"]], number=2)], {"Q01", "Q05"})
+    assert not got.sheets[0].rows["Q01"].doubts and not got.doubted
+    assert got.sheets[1].rows["Q05"].sizes[0].width == 1.21 and all(not r.doubts for r in got.sheets[1].rows.values())
+
+
 def test_the_amounts_under_a_pound_sign_go_from_an_opened_page():
     from bim.reader.job.schedule_sheets import without_amounts
     p = page([["Ref", "Width", "Height", "£"], ["Q-01", "1110", "2130", "450"], ["", "Delivery", "", "150.00"]])
