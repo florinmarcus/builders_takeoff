@@ -277,7 +277,7 @@ flowchart TD
   A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
   where three so measured prove nothing, the lines are measured as they are drawn, as before.
   The level finders do neither (W1.360).
-- **A sheet a little off its printed scale is never taken in silence** (W1.480, [ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)). Two scales are one within 1%, not 1.5%, and the scale the lengths give is kept as measured: 1:98.7 is not
+- **A sheet a little off its printed scale is never taken in silence** (W1.480, [ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)). Two scales are one within 1%, and the scale the lengths give is kept: 1:98.7 is not
   rounded to 1:100. A length near a usual scale votes for that scale and for its own; the usual one wins where as many fit it.
 
 | How far what is measured lies from the printed scale | The run (W1.502, [ADR 0238](../../decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md)) |
@@ -285,11 +285,11 @@ flowchart TD
 | up to 1% | the printed scale: `checked`, where the drawing itself proves it |
 | over 1%, up to 2% | the printed scale, `stated`, and one sentence on the draft's first page: "the sheet says 1:100, and by what we could measure its written sizes are about 1.3% off that, so areas may be up to about 3% off" |
 | over 2%, up to 10% | asks what a builder can answer: is there a better copy of this sheet, or shall we go on with 1:100? No odd scale is named, and the printed one, given once, is enough |
-| further off, half or twice | asks as before, naming both |
+| further off, half or twice | asks, naming both |
 
-- **Measured by any of them**: the drawing's own lengths, its bar, both where they do not agree, or, where nothing in the drawing proves its scale, the rest of the page. The worst counts, and is named. One or two lengths prove nothing (P1228).
+- **Measured by any of them**: the drawing's own lengths, its bar, both where they do not agree, or, where nothing in the drawing proves its scale, the rest of the page. The worst counts, and is named.
 - **What is a little off never counts for more than what fits exactly**: `_a_little_off` decides as if it fitted. A floor that proves nothing itself says "nothing in this drawing checks it". Doors, a house's size or round furniture against the printed scale: it asks.
-- **A scale the sheet does not print is never used unasked** ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)); a person may give it. Two printed scales that may both be meant: asked. None printed: "Its written sizes are close to 1:100. What is its scale?".
+- **A scale the sheet does not print is never used unasked** ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)); a person may give it. Two printed scales may be meant: asked. None printed: "Its written sizes are close to 1:100. What is its scale?".
 - **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So with 8 lengths or more the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks
   alike does not change. Where that is over 1% off a usual scale, the usual one is not called `checked`: the table above applies.
 - **Another drawing never gives a floor another scale than the printed one** (the architect, 31 Dec 2026): code cannot tell "the page is off" from "that drawing is off". Where nothing in a drawing measures its scale, the rest of the page speaks by the table above: 3 or more of its lengths that agree, of 2 sizes or more, all together or in one drawing, or a bar on its marks.
@@ -311,7 +311,7 @@ flowchart LR
 | The bar | Agrees with the printed scale | Speaks against it | No scale printed |
 |---|---|---|---|
 | its marks found | `checked` | the table above | used, if a usual scale |
-| only the middles of its numbers | used, but `stated`, "not checked" (within 3.5%) | the table above | asks, and names what they say |
+| only the middles of its numbers | used, but `stated`, "not checked" (within 3.5%) | the table above | asks, naming them |
 
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
@@ -319,7 +319,7 @@ flowchart LR
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
 - **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
 - **Round furniture is no door** (W1.480): straight sides run on from both ends of its curve, and no line runs from the curve's middle to one of its ends. It tells no scale. Where the drawing's lengths, or its own bar on its marks, prove the scale, it
-  raises no doubt. Where nothing does, the sheet still asks, and says why: "nothing in the drawing proves it". Judged in `_leaves`.
+  raises no doubt. Where nothing does, the sheet still asks, and says why: "nothing in the drawing proves it".
 - **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one, and so is "1:100FALLS" with no space, a gradient, a slope, a crossfall or a ramp: never offered, never counted
   as one of several scales (W1.350). "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
@@ -334,7 +334,8 @@ flowchart LR
 |---|---|
 | its doors only | used, the doubt beside it |
 | a size no house has, on a floor, a roof, a section or an elevation | asked once more |
-| printed dimensions over 10% off it | asked once more, whatever else backs it |
+| the drawing's own dimensions over 10% off it, and no bar of its own for it | asked once more |
+| sizes elsewhere on the page over 10% off it | used, the doubt beside it |
 | anything measured, up to 10% off it | used, how far off beside it |
 | dimensions and a bar that disagree, one of them for it | used, the disagreement beside it |
 | a bar away from the drawing, on a sheet of several scales | used, the doubt beside it: such a bar is no proof, and may be another drawing's |
