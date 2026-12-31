@@ -1,0 +1,67 @@
+{
+  "tree": "0680d6c727214c7c7b08147c78cc54d5cf4a8912",
+  "head": "eb0de08c6dcc70782f2b4094cd03b539d5a6e9d1",
+  "base": "f7ac9de291e9ca67b9398ada1fcb5ce11ab0a0fb",
+  "branch": "claude/bim-w1.502",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T19:08:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.502.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.502.md",
+      "kind": "remark",
+      "problem": "In scope point 6 says ADR 0238 changes points 1, 2 and 6 of ADR 0224, but the brief also reverses point 3. ADR 0224 point 3 says a floor with nothing of its own to measure is asked about where anything else on its page is off. W1.502 says the same rule holds for 'another drawing on the page', and case (a) 'by a neighbour' expects 1:100 with no question. ADR 0224 also lists 'working at the printed scale with a note in the draft' as not taken, which this brief now takes.",
+      "fix": "Change point 6 to say ADR 0238 changes points 1, 2, 3 (for a neighbour up to 2% off) and 6 of ADR 0224. It should also say why the printed scale with a note, rejected there, is now taken."
+    },
+    {
+      "file": "requirements/briefs/W1.502.md",
+      "kind": "remark",
+      "problem": "The mark for the drawn-by-chance sets is left 'open, for the architect', although the section says it is 'Fixed before the work' and the task contract requires that. The brief's own count shows the 2% rule uses 25 of 800 and 27 of 700 sheets at over 2% off their true scale, 10 of them far off. A fresh session cannot tell which mark it has to meet.",
+      "fix": "Get the architect's decision before any code and write the mark as fixed, for example the proposed 'a witness up to 2% off never counts for more than one that fits exactly'. Include the pass condition for the three sets."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.502.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.502.md",
+          "kind": "remark",
+          "problem": "In scope point 6 says ADR 0238 changes points 1, 2 and 6 of ADR 0224, but the brief also reverses point 3. ADR 0224 point 3 says a floor with nothing of its own to measure is asked about where anything else on its page is off. W1.502 says the same rule holds for 'another drawing on the page', and case (a) 'by a neighbour' expects 1:100 with no question. ADR 0224 also lists 'working at the printed scale with a note in the draft' as not taken, which this brief now takes.",
+          "fix": "Change point 6 to say ADR 0238 changes points 1, 2, 3 (for a neighbour up to 2% off) and 6 of ADR 0224. It should also say why the printed scale with a note, rejected there, is now taken."
+        },
+        {
+          "file": "requirements/briefs/W1.502.md",
+          "kind": "remark",
+          "problem": "The mark for the drawn-by-chance sets is left 'open, for the architect', although the section says it is 'Fixed before the work' and the task contract requires that. The brief's own count shows the 2% rule uses 25 of 800 and 27 of 700 sheets at over 2% off their true scale, 10 of them far off. A fresh session cannot tell which mark it has to meet.",
+          "fix": "Get the architect's decision before any code and write the mark as fixed, for example the proposed 'a witness up to 2% off never counts for more than one that fits exactly'. Include the pass condition for the three sets."
+        }
+      ],
+      "seconds": 32.1,
+      "tokens": {
+        "input": 131780,
+        "output": 4475
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 32.2,
+  "tokens": {
+    "input": 131780,
+    "output": 4475
+  }
+}
