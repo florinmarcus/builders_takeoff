@@ -22,13 +22,13 @@ import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).parent)]
 from bim.bimmodel import geometry as g
+from bim.reader.floor.ask import PROMPTS, ask, wrong
 from bim.reader.job import stair_lines
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.stair_cut import UpTo, up_to_cut
 from bim.reader.job.stair_labels import CUT, LABELS, Found, once, settle
 from bim.reader.job.stair_offer import opening
 from bim.reader.job.stairs import Word
-from trace_walls import PROMPTS, ask, wrong
 
 PT = 72 / 25.4
 WIDE_PX = 1500

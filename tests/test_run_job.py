@@ -294,7 +294,7 @@ def test_what_a_person_puts_right_is_by_their_answer_and_changes_when_they_chang
     job.say(job.at, says="put right", kind="extension", old=[{"file": "Site.pdf", "page": 1}])
     got = job.end()
     assert got.notes[0].startswith("The job: an extension to a house that stays, by your answer (") and "bungalow" not in "".join(got.notes)
-    assert "Pages that by their titles show the house as it stands today, only to compare, not measured: Site.pdf, page 1." in got.notes
+    assert "Pages that by your answer show the house as it stands today, only to compare, not measured: Site.pdf, page 1." in got.notes
     read = list(job.steps.log)
     job.say(job.at, says="put right", kind="in place of old", old=[])             # the kind the papers gave: it still stands on them
     got = job.end()
@@ -339,10 +339,10 @@ def test_the_picture_of_the_question_goes_once_it_is_answered(tmp_path):
 
 def test_no_call_of_the_ai_leaves_a_record_on_the_machine(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from proto.w1232 import trace_walls
+    from bim.reader.floor import ask as floor_ask
     seen = []
-    monkeypatch.setattr(trace_walls.subprocess, "run", lambda cmd, **k: (seen.append(cmd), SimpleNamespace(stdout=json.dumps({"result": "{}"}), returncode=0))[1])
-    trace_walls.ask(tmp_path, "words", "any", "job", lambda x: None)
+    monkeypatch.setattr(floor_ask.subprocess, "run", lambda cmd, **k: (seen.append(cmd), SimpleNamespace(stdout=json.dumps({"result": "{}"}), returncode=0))[1])
+    floor_ask.ask(tmp_path, "words", "any", "job", lambda x: None)
     assert "--no-session-persistence" in seen[0] and seen[0][-1] == "words"
 
 

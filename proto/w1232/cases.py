@@ -4,8 +4,9 @@ from __future__ import annotations
 import math
 
 from build import Lines, boxed, square_cut, traced
-from find import around
 from look_again import checked, second, still_open
+
+from bim.reader.floor.pictures import around
 
 
 def drawn(*segs):
