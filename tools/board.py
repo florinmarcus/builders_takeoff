@@ -1,4 +1,4 @@
-"""Puts every ticket's card in the right column of the project board (W1.483). Design: requirements/epics.md, "The board".
+"""Puts every ticket's card in the right column of the project board (W1.483), and in its iteration (W1.484). Design: requirements/epics.md, "The board".
 
   BOARD_TOKEN=... python tools/board.py        # run by .github/workflows/board.yml
 
@@ -13,11 +13,13 @@ import sys
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 
 API = "https://api.github.com/graphql"
 OURS = {"OWNER", "MEMBER", "COLLABORATOR"}          # a stranger may open an issue here: it gets no card by itself
 STARTED = {"in work", "to prove"}
 TODO, DOING, DONE = "todo", "inprogress", "done"
+NOW, NEXT = "this iteration", "next iteration"      # the labels
 
 Ask = Callable[[str, dict], dict]
 
@@ -25,11 +27,17 @@ ISSUES = """query($owner:String!,$name:String!,$after:String){repository(owner:$
  issues(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id number state authorAssociation
   labels(first:20){nodes{name}} parent{number}
   projectItems(first:10,includeArchived:true){nodes{id isArchived project{id number title closed}
-   fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{optionId}}}}}}}}"""
+   fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{optionId}}
+   fieldValues(first:30){nodes{... on ProjectV2ItemFieldIterationValue{iterationId field{... on ProjectV2IterationField{id}}}}}}}}}}}"""
 STATUS = """query($id:ID!){node(id:$id){... on ProjectV2{field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}}}}"""
+ITERATIONS = """query($id:ID!){node(id:$id){... on ProjectV2{fields(first:50){nodes{... on ProjectV2IterationField{id name
+ configuration{iterations{id title startDate duration}}}}}}}}"""
 ADD = "mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id}}}"
 MOVE = """mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,
  value:{singleSelectOptionId:$o}}){projectV2Item{id}}}"""
+PLAN = """mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,
+ value:{iterationId:$o}}){projectV2Item{id}}}"""
+CLEAR = "mutation($p:ID!,$i:ID!,$f:ID!){clearProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f}){projectV2Item{id}}}"
 
 
 class BoardError(Exception):
@@ -42,6 +50,7 @@ class Card:
     board: str
     option: str | None
     archived: bool = False                           # GitHub refuses to move one, and whoever archived it wanted it gone
+    iterations: tuple[tuple[str, str], ...] = ()     # field and iteration
 
 
 @dataclass(frozen=True)
@@ -82,7 +91,9 @@ def tickets(ask: Ask, owner: str, name: str) -> tuple[list[Ticket], dict[str, st
             boards |= {c["project"]["id"]: f"{c['project']['number']} {c['project']['title']}" for c in cards}
             out.append(Ticket(x["id"], x["number"], x["state"] == "CLOSED", x["authorAssociation"] in OURS,
                               frozenset(n["name"] for n in x["labels"]["nodes"]), (x["parent"] or {}).get("number"),
-                              tuple(Card(c["id"], c["project"]["id"], (c["fieldValueByName"] or {}).get("optionId"), c["isArchived"]) for c in cards)))
+                              tuple(Card(c["id"], c["project"]["id"], (c["fieldValueByName"] or {}).get("optionId"), c["isArchived"],
+                                         tuple((v["field"]["id"], v["iterationId"]) for v in c["fieldValues"]["nodes"] if v and "iterationId" in v))
+                                    for c in cards)))
         if not page["pageInfo"]["hasNextPage"]:
             return out, boards
         after = page["pageInfo"]["endCursor"]
@@ -104,7 +115,22 @@ def the_board(boards: Mapping[str, str], wanted: str) -> str:
     return found[0]
 
 
-def sync(ask: Ask, owner: str, name: str, wanted: str = "") -> list[str]:
+def now_and_next(ask: Ask, board: str, today: date) -> tuple[str, dict[str, str], str]:
+    """The board's iteration field, the iteration each label stands for, and what to say of it. No field: "" and nothing to plan with."""
+    fields = [f for f in ask(ITERATIONS, {"id": board})["node"]["fields"]["nodes"] if f and "configuration" in f]
+    if len(fields) != 1:
+        return "", {}, f"::warning::No iteration was set: the board has {len(fields)} iteration fields, one is needed."
+    every = sorted(fields[0]["configuration"]["iterations"], key=lambda x: x["startDate"])
+    ahead = [x for x in every if date.fromisoformat(x["startDate"]) + timedelta(days=x["duration"]) > today]
+    if not ahead or date.fromisoformat(ahead[0]["startDate"]) > today:
+        return "", {}, f"::warning::No iteration was set: none of the board's {len(every)} holds {today}."
+    said = "; ".join(f"{label}: {x['title']}, {x['duration']} days from {x['startDate']}" for label, x in zip((NOW, NEXT), ahead))
+    if len(ahead) == 1:
+        said += f"\n::warning::The board has no iteration after this one, so \"{NEXT}\" is not shown."
+    return fields[0]["id"], {label: x["id"] for label, x in zip((NOW, NEXT), ahead)}, said
+
+
+def sync(ask: Ask, owner: str, name: str, wanted: str = "", today: date | None = None) -> list[str]:
     ts, boards = tickets(ask, owner, name)
     board = the_board(boards, wanted)
     field = (ask(STATUS, {"id": board})["node"] or {}).get("field")
@@ -113,7 +139,8 @@ def sync(ask: Ask, owner: str, name: str, wanted: str = "") -> list[str]:
     options = {"".join(ch for ch in o["name"].lower() if ch.isalnum()): o["id"] for o in field["options"]}
     if missing := {TODO, DOING, DONE} - options.keys():
         raise BoardError(f"the board has no column for: {', '.join(sorted(missing))}. It has: {', '.join(o['name'] for o in field['options'])}")
-    said = []
+    plan, stands_for, about = now_and_next(ask, board, today or datetime.now(UTC).date())
+    said = [about]
     where = columns(ts)
     for t in ts:
         card = next((c for c in t.cards if c.board == board), None)
@@ -125,6 +152,17 @@ def sync(ask: Ask, owner: str, name: str, wanted: str = "") -> list[str]:
         if card.option != options[to]:
             ask(MOVE, {"p": board, "i": card.item, "f": field["id"], "o": options[to]})
             said.append(f"#{t.number} -> {to}")
+        has = dict(card.iterations).get(plan)
+        if not plan or (t.closed and has):           # a closed ticket stays in the iteration it was done in
+            continue
+        label = next((x for x in (NOW, NEXT) if x in t.labels), None)
+        should = stands_for.get(label) if label else None
+        if should and should != has:
+            ask(PLAN, {"p": board, "i": card.item, "f": plan, "o": should})
+            said.append(f"#{t.number} -> {label}")
+        elif has and not should:
+            ask(CLEAR, {"p": board, "i": card.item, "f": plan})
+            said.append(f"#{t.number} -> no iteration")
     return said
 
 
@@ -139,7 +177,7 @@ def main() -> int:
     except BoardError as e:
         print(f"::error::The board: {e}")
         return 1
-    print("\n".join(said) or "Every card stands right already.")
+    print("\n".join(said if len(said) > 1 else [*said, "Every card stands right already."]))
     return 0
 
 

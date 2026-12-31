@@ -1,6 +1,7 @@
 """The board follows the tickets (W1.483): tools/board.py against a made-up board, no network."""
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -8,14 +9,16 @@ import yaml
 
 from tools import board
 
+TODAY = date(2027, 1, 5)
+WEEKS = [("w3", "2027-01-18"), ("w1", "2027-01-04"), ("w2", "2027-01-11")]      # as GitHub may give them, in no order
 OPTIONS = {"Todo": "o1", "In Progress": "o2", "Done": "o3"}
 
 
 class Fake:
     """GitHub's answers for a few made-up tickets, two a page; it keeps what was changed."""
 
-    def __init__(self, issues, options=OPTIONS):
-        self.issues, self.options, self.moved, self.added = issues, options, {}, []
+    def __init__(self, issues, options=OPTIONS, weeks=WEEKS):
+        self.issues, self.options, self.weeks, self.moved, self.added, self.planned = issues, options, weeks, {}, [], {}
 
     def __call__(self, query, v):
         if query == board.ISSUES:
@@ -24,6 +27,13 @@ class Fake:
                                               "nodes": self.issues[at:at + 2]}}}
         if query == board.STATUS:
             return {"node": {"field": {"id": "F", "options": [{"id": i, "name": n} for n, i in self.options.items()]}}}
+        if query == board.ITERATIONS:
+            its = [{"id": i, "title": i, "startDate": d, "duration": 7} for i, d in self.weeks or ()]
+            return {"node": {"fields": {"nodes": [{}] + ([] if self.weeks is None else [{"id": "I", "name": "Iteration", "configuration": {"iterations": its}}])}}}
+        if query in (board.PLAN, board.CLEAR):
+            assert v["f"] == "I"
+            self.planned[v["i"]] = v.get("o")
+            return {}
         if query == board.ADD:
             self.added.append(v["c"])
             return {"addProjectV2ItemById": {"item": {"id": "card-" + v["c"]}}}
@@ -32,9 +42,10 @@ class Fake:
         return {}
 
 
-def issue(n, *labels, state="OPEN", parent=None, at="o1", who="OWNER", on=("P",), archived=False):
+def issue(n, *labels, state="OPEN", parent=None, at="o1", who="OWNER", on=("P",), archived=False, week=None):
     cards = [{"id": f"card-{n}", "isArchived": archived, "project": {"id": p, "number": 3 if p == "P" else 4, "title": "x", "closed": False},
-              "fieldValueByName": {"optionId": at} if at else None} for p in on]
+              "fieldValueByName": {"optionId": at} if at else None,
+              "fieldValues": {"nodes": [{}] + ([{"iterationId": week, "field": {"id": "I"}}] if week else [])}} for p in on]
     return {"id": str(n), "number": n, "state": state, "authorAssociation": who, "labels": {"nodes": [{"name": x} for x in labels]},
             "parent": {"number": parent} if parent else None, "projectItems": {"nodes": cards}}
 
@@ -76,7 +87,35 @@ def test_a_board_that_is_not_plain_is_said_and_nothing_moves(issues, options, sa
 
 def test_the_number_picks_one_of_two_boards():
     gh = Fake([issue(1, "in work", on=("P", "Q"))])
-    assert board.sync(gh, "o", "r", "4") == ["#1 -> inprogress"]
+    assert board.sync(gh, "o", "r", "4") [1:] == ["#1 -> inprogress"]
+
+
+def test_the_labels_put_a_ticket_in_this_iteration_or_the_next():
+    now, nxt = board.NOW, board.NEXT
+    gh = Fake([issue(1, now), issue(2, nxt), issue(3, now, week="w1"), issue(4, now, nxt), issue(5, week="w1"), issue(6)])
+    board.sync(gh, "o", "r", today=TODAY)
+    assert gh.planned == {"card-1": "w1", "card-2": "w2", "card-4": "w1", "card-5": None}
+
+
+def test_the_next_week_what_is_not_done_moves_on_and_what_is_done_stays():
+    gh = Fake([issue(1, board.NOW, week="w1"), issue(2, board.NOW, state="CLOSED", at="o3", week="w1"), issue(3, state="CLOSED", at="o3", week="w1")])
+    board.sync(gh, "o", "r", today=date(2027, 1, 11))
+    assert gh.planned == {"card-1": "w2"}
+
+
+@pytest.mark.parametrize(("weeks", "today", "says"), [
+    (None, TODAY, "0 iteration fields"), ([], TODAY, "none of the board's 0"), (WEEKS, date(2027, 1, 3), "none of the board's 3 holds 2027-01-03"),
+    (WEEKS, date(2027, 1, 25), "none of the board's 3")])
+def test_with_no_iteration_for_today_it_says_so_and_the_columns_still_move(weeks, today, says):
+    gh = Fake([issue(1, "in work", board.NOW, week="w1")], weeks=weeks)
+    assert says in board.sync(gh, "o", "r", today=today)[0]
+    assert (gh.moved, gh.planned) == ({"card-1": "o2"}, {})
+
+
+def test_with_no_iteration_after_this_one_a_ticket_for_the_next_is_in_none():
+    gh = Fake([issue(1, board.NOW), issue(2, board.NEXT)])
+    assert "no iteration after this one" in board.sync(gh, "o", "r", today=date(2027, 1, 18))[0]
+    assert gh.planned == {"card-1": "w3"}
 
 
 def test_with_no_key_it_says_so_and_asks_nothing(monkeypatch, capsys):

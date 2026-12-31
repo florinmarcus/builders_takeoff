@@ -7,6 +7,7 @@
 |---|---|
 | `order 1` to `order 6` | what comes first, by the product owner |
 | `ready` | the product owner, the architect and the manager agree on it: a developer may start, never before |
+| `this iteration`, `next iteration` | what we do now, and what comes after it; the board shows both |
 | `in work` | a developer is on it |
 | `to prove` | merged; the product owner has not proved it on `main` yet |
 | `waits for Florin` | only Florin can decide it or do it |
@@ -50,6 +51,15 @@ flowchart LR
 
 - **The key**: a classic GitHub token of Florin's with the scope `project` and nothing else. It is the secret `BOARD_TOKEN` of the GitHub environment `board`, whose deployment branch is `main` alone, so code on another branch never gets it. It can change all of their boards, and no code. When it runs out, the run is red and says so.
 - **Tickets by us with no card get one.** A stranger's issue does not. With two boards, the repository variable `BOARD_NUMBER` says which.
+- **Iterations** (W1.484, [ADR 0226](../decisions/0226-an-iteration-is-two-labels.md)): the board holds their dates, the product owner's two labels say what is in them. A ticket not closed when an iteration ends moves on at the next run; a closed one stays where it was done. None for today: the run says so, and the columns still move.
+
+```mermaid
+flowchart LR
+    a["label<br/>this iteration"] --> n["the board's iteration<br/>that holds today"]
+    b["label<br/>next iteration"] --> x["the one after it"]
+    o["neither"] --> z["in no iteration"]
+```
+
 - **An archived card** is left alone. **A card moved by hand** goes back at the next change of any ticket. To move one, change its label.
 
 ## The epics
@@ -82,4 +92,4 @@ An epic says what a ticket is about, a milestone when it comes, `order` what com
 - **[E5: Prove that it is right and saves an estimator time](https://github.com/florinmarcus/builders_takeoff/issues/309)**: [E5.1](https://github.com/florinmarcus/builders_takeoff/issues/354), [E5.2](https://github.com/florinmarcus/builders_takeoff/issues/355), [W1.453](https://github.com/florinmarcus/builders_takeoff/issues/356), [W1.454](https://github.com/florinmarcus/builders_takeoff/issues/357), [W1.475](https://github.com/florinmarcus/builders_takeoff/issues/388), [E5.3](https://github.com/florinmarcus/builders_takeoff/issues/392), [E5.4](https://github.com/florinmarcus/builders_takeoff/issues/393)
 - **[E6: Measure the rest of the house: roof, floors, foundations, drains](https://github.com/florinmarcus/builders_takeoff/issues/310)**: [E6.1](https://github.com/florinmarcus/builders_takeoff/issues/369), [E6.2](https://github.com/florinmarcus/builders_takeoff/issues/370), [E6.3](https://github.com/florinmarcus/builders_takeoff/issues/371), [E6.4](https://github.com/florinmarcus/builders_takeoff/issues/372), [E6.5](https://github.com/florinmarcus/builders_takeoff/issues/409), [E6.6](https://github.com/florinmarcus/builders_takeoff/issues/410), [E6.7](https://github.com/florinmarcus/builders_takeoff/issues/411), [E6.8](https://github.com/florinmarcus/builders_takeoff/issues/412), [E6.9](https://github.com/florinmarcus/builders_takeoff/issues/413)
 - **[E7: Get it running at the two building firms](https://github.com/florinmarcus/builders_takeoff/issues/311)**: [E7.1](https://github.com/florinmarcus/builders_takeoff/issues/358), [E7.2](https://github.com/florinmarcus/builders_takeoff/issues/359), [E7.3](https://github.com/florinmarcus/builders_takeoff/issues/360), [E7.4](https://github.com/florinmarcus/builders_takeoff/issues/361), [E7.5](https://github.com/florinmarcus/builders_takeoff/issues/362), [E7.6](https://github.com/florinmarcus/builders_takeoff/issues/395), [E7.7](https://github.com/florinmarcus/builders_takeoff/issues/400), [E7.8](https://github.com/florinmarcus/builders_takeoff/issues/402), [E7.9](https://github.com/florinmarcus/builders_takeoff/issues/403), [E7.10](https://github.com/florinmarcus/builders_takeoff/issues/404), [E7.11](https://github.com/florinmarcus/builders_takeoff/issues/405), [E7.12](https://github.com/florinmarcus/builders_takeoff/issues/406), [E7.13](https://github.com/florinmarcus/builders_takeoff/issues/407), [E7.14](https://github.com/florinmarcus/builders_takeoff/issues/408)
-- **[E8: Clear out old work and decisions left open](https://github.com/florinmarcus/builders_takeoff/issues/312)**: [W1.459](https://github.com/florinmarcus/builders_takeoff/issues/363), [E8.1](https://github.com/florinmarcus/builders_takeoff/issues/364), [E8.2](https://github.com/florinmarcus/builders_takeoff/issues/365), [E8.3](https://github.com/florinmarcus/builders_takeoff/issues/366), [E8.4](https://github.com/florinmarcus/builders_takeoff/issues/367), [PR 121](https://github.com/florinmarcus/builders_takeoff/issues/368), [E8.5](https://github.com/florinmarcus/builders_takeoff/issues/415), [E8.6](https://github.com/florinmarcus/builders_takeoff/issues/416), [W1.483](https://github.com/florinmarcus/builders_takeoff/issues/432)
+- **[E8: Clear out old work and decisions left open](https://github.com/florinmarcus/builders_takeoff/issues/312)**: [W1.459](https://github.com/florinmarcus/builders_takeoff/issues/363), [E8.1](https://github.com/florinmarcus/builders_takeoff/issues/364), [E8.2](https://github.com/florinmarcus/builders_takeoff/issues/365), [E8.3](https://github.com/florinmarcus/builders_takeoff/issues/366), [E8.4](https://github.com/florinmarcus/builders_takeoff/issues/367), [PR 121](https://github.com/florinmarcus/builders_takeoff/issues/368), [E8.5](https://github.com/florinmarcus/builders_takeoff/issues/415), [E8.6](https://github.com/florinmarcus/builders_takeoff/issues/416), [W1.483](https://github.com/florinmarcus/builders_takeoff/issues/432), [W1.484](https://github.com/florinmarcus/builders_takeoff/issues/436)
