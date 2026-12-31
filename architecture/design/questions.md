@@ -121,7 +121,7 @@ Florin corrects it.
 
 | Money | A doubt about | What happens |
 |---|---|---|
-| big | the whole job: is it all new, which finishes, what each wall is made of (in the single run only told, "to confirm", as [no number moves](run.md#which-doubts)); a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
+| big | the whole job: is it all new, which finishes, what each wall is made of (the single run always asks the first of these, first of all, and only tells the other two, "to confirm", as [no number moves](run.md#which-doubts)); a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
 | medium | a whole room; an inside wall or door missing; a ceiling | asked next |
 | small | skirting; a cupboard; who owns a wall's corner; a boxing; a name; one line or two | a sensible default, not asked: a mark on its line |
 
