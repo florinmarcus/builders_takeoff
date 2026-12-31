@@ -1,0 +1,93 @@
+{
+  "tree": "4fd2147155e57f7428055f74c173e0f80892ce24",
+  "head": "9d6d82c48a5bde54e2928a63189a26d0e6dd210b",
+  "base": "062235c8cbb0b8799dade23b8442ddb8fe6bb167",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:29:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md",
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.484.md",
+      "kind": "remark",
+      "problem": "In scope point 2 names three ends that `why_not` never sees. `_stairs` in `bim/joblist/held.py` has more: a stair in no listed room or in its own walls (the `continue` at line 742), one already off in every room it touches (line 750), and a hole the BIM model refuses (lines 754-755). A script built on the list of three leaves these stairs with no end or the wrong one.",
+      "fix": "Add the three further ends to point 2 and to the drawn cases in point 3, or say that the script reports every exit of `_stairs`."
+    },
+    {
+      "file": "requirements/briefs/W1.484.md",
+      "kind": "remark",
+      "problem": "Point 1 asks for every reason that holds, by calling the product's rules and copying none. `why_not` returns at the first reason that holds, and the brief allows no product code change. The developer must guess how to get the other reasons.",
+      "fix": "Say how: for example, call `why_not` again with the earlier reason neutralised (`sure` set true, one room at a time). Where a reason cannot be isolated that way, say whether to ask the manager or to count it as \"not known\"."
+    },
+    {
+      "file": "requirements/briefs/W1.484.md",
+      "kind": "remark",
+      "problem": "The decision rule picks the reason that alone keeps in the most m2 \"if three houses or more show it\". It does not say what happens when the largest reason is in fewer than three houses: take the next one that is in three, or mend nothing.",
+      "fix": "State the rule as: among the reasons shown by three houses or more, take the one that alone keeps in the most m2. If none qualifies, say what follows."
+    },
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "remark",
+      "problem": "Point 3 says a floor on the same sheet as one that is off \"does not go through unasked\" and refers to point 7. Point 7 lets such a floor take the other floor's scale with no question when the whole page's lengths pass the limits. The two can be read differently.",
+      "fix": "Change point 3 to: such a floor takes the other floor's scale, said at stop 2, only if the page's lengths pass the limits for it; else it asks (point 7)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.480.md",
+        "requirements/briefs/W1.484.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.484.md",
+          "kind": "remark",
+          "problem": "In scope point 2 names three ends that `why_not` never sees. `_stairs` in `bim/joblist/held.py` has more: a stair in no listed room or in its own walls (the `continue` at line 742), one already off in every room it touches (line 750), and a hole the BIM model refuses (lines 754-755). A script built on the list of three leaves these stairs with no end or the wrong one.",
+          "fix": "Add the three further ends to point 2 and to the drawn cases in point 3, or say that the script reports every exit of `_stairs`."
+        },
+        {
+          "file": "requirements/briefs/W1.484.md",
+          "kind": "remark",
+          "problem": "Point 1 asks for every reason that holds, by calling the product's rules and copying none. `why_not` returns at the first reason that holds, and the brief allows no product code change. The developer must guess how to get the other reasons.",
+          "fix": "Say how: for example, call `why_not` again with the earlier reason neutralised (`sure` set true, one room at a time). Where a reason cannot be isolated that way, say whether to ask the manager or to count it as \"not known\"."
+        },
+        {
+          "file": "requirements/briefs/W1.484.md",
+          "kind": "remark",
+          "problem": "The decision rule picks the reason that alone keeps in the most m2 \"if three houses or more show it\". It does not say what happens when the largest reason is in fewer than three houses: take the next one that is in three, or mend nothing.",
+          "fix": "State the rule as: among the reasons shown by three houses or more, take the one that alone keeps in the most m2. If none qualifies, say what follows."
+        },
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "remark",
+          "problem": "Point 3 says a floor on the same sheet as one that is off \"does not go through unasked\" and refers to point 7. Point 7 lets such a floor take the other floor's scale with no question when the whole page's lengths pass the limits. The two can be read differently.",
+          "fix": "Change point 3 to: such a floor takes the other floor's scale, said at stop 2, only if the page's lengths pass the limits for it; else it asks (point 7)."
+        }
+      ],
+      "seconds": 35.2,
+      "tokens": {
+        "input": 78530,
+        "output": 5103
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 35.2,
+  "tokens": {
+    "input": 78530,
+    "output": 5103
+  }
+}
