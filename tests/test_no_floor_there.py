@@ -3,6 +3,7 @@ The house is drawn in `joblist_house.py`, every size invented: upstairs a Landin
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import replace
 
 import pytest
@@ -397,6 +398,7 @@ def test_m2_beside_a_choice_that_takes_none_change_nothing():
 
 
 def test_an_answer_carries_its_m2_by_place_through_the_play_and_the_answers_file(tmp_path):
+    pytest.importorskip("pymupdf")                             # `house.py` draws with it
     from proto.w1272.house import given
     r = house(word("STAIR"))
     place = asked(r, "stair_in").place
@@ -405,7 +407,7 @@ def test_an_answer_carries_its_m2_by_place_through_the_play_and_the_answers_file
     a, = given(file)[0]
     first, (step,) = an.play((r, r), (), (), [a])
     assert a.spots == {place: "some"} and a.m2 == {place: 4.2} and line(step.work, what="Landing").quantity == pytest.approx(25.8)
-    with pytest.raises(ValueError, match="answer 1: m2 for a place it gives no answer at: stair_in|elsewhere"):
+    with pytest.raises(ValueError, match=re.escape("answer 1: m2 for a place it gives no answer at: stair_in|elsewhere")):
         an.play((r, r), (), (), [an.Answer("stair_in", {place: "some"}, m2={"stair_in|elsewhere": 4.2})])
     with pytest.raises(ValueError, match="takes no m2"):
         an.play((r, r), (), (), [an.Answer("stair_in", {place: "none"}, m2={place: 4.2})])
