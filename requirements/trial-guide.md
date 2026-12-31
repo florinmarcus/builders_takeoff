@@ -31,6 +31,9 @@ flowchart LR
 | how much of each space with a letter is floor? | One space at a time: "The grey space A is 30 square metres. How much of it is floor: none, all, or how many square metres? The stair drawn in it takes 2.7. Does that floor have a ceiling?" (made-up sizes) |
 
 - **Never shows Florin the raw question about grey spaces**: it is written for a program (W1.472). The session writes the answer file itself: `"says": "yes"`, with `spaces` ([run.md](../architecture/design/run.md#a-space-that-is-not-counted-w1470)). Nothing said of a space: it stays out.
+- **Before an answer about a room's size**, says: "Yes also means that the walls marked here are right: their place, their length, and which are thick or thin. Not sure of the walls? Say I don't know." Today a yes there settles the doubts of those walls too, though the question speaks only of rooms (W1.474, mended after the trial). "I don't know" keeps them in doubt.
+- Says at the grey spaces: "All means the stair and any open part too."
+- **Reads the "To confirm" lines and the first sheet's warnings aloud before the totals.** Of inside wall metres that say "By your answer": "these rest on your yes about the rooms".
 - Knows that after "all" the draft may say that no stair was found. That reason is false; that the total is in doubt is right.
 
 - Does not explain or defend the tool while Florin works. Notes where they stop, ask or guess.
