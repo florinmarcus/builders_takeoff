@@ -237,6 +237,27 @@ def test_a_thing_the_ai_was_never_shown_makes_its_room_not_comparable_and_loses_
     assert ended == 1 and "R1 | R1 | 30.00 | 30.00 | not comparable: the AI was never shown a thing beside it" in table and not re.search(r"gone|: new|; new|split|joined", table), said
 
 
+def test_a_scale_that_code_can_no_longer_read_stops_the_floor_and_is_not_handed_over(saved, out, tmp_path, capsys):
+    """Nobody gave this floor a scale: the saved run read 1:50 off the sheet."""
+    ended, said = run(saved, out, tmp_path, capsys, ("bim/reader/scale.py", "    labels = [at for t, at in words", "    return []\n    labels = [at for t, at in words"),
+                      ("bim/reader/job/scale_check.py", "    if standard(s, SAME):\n", "    if False:\n"))
+    assert ended == 1 and "stops at the scale after" in said and said.count("moved: gone") == 2, said
+
+
+def test_a_scale_that_a_person_gave_goes_with_the_floor(tmp_path):
+    (tmp_path / "gate1").mkdir()
+    (tmp_path / "gate1" / "answer.json").write_text(json.dumps({"floors": [{"name": n, "file": "a.pdf", "page": 1, **x} for n, x in ((G, {}), ("First floor", {"scale": 100}), ("Second floor", {}))]}))
+    at = {}
+    for s, kept in (("ground-floor", {}), ("first-floor", {}), ("second-floor", {"scale": 98.7, "scale_sure": True})):          # the last was told at gate 2
+        at[s] = tmp_path / "floors" / s / "k"
+        at[s].mkdir(parents=True)
+        (at[s] / "plan.pdf").write_bytes(b"")
+        (at[s] / "config.json").write_text(json.dumps(kept))
+        (at[s] / "steps.json").write_text('{"scale": 50}')
+    got = [(f.get("scale"), f.get("sure")) for f in rp.job("P-901", tmp_path, at, tmp_path / "in")["floors"]]
+    assert got == [(None, None), (100, False), (98.7, True)]
+
+
 def test_another_question_to_the_ai_is_never_green(saved, out, tmp_path, capsys):
     ended, said = run(saved, out, tmp_path, capsys, (LABEL, "For each RG id say:", "For each RG id, tell us:"))
     assert ended == 1 and "another question to the AI: room_words" in said and "| 0 | 0 | " in said, said

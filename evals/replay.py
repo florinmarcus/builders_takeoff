@@ -115,7 +115,9 @@ def job(house: str, run: Path, floors: Mapping[str, Path], to: Path) -> dict:
             if not some:
                 continue
             at = some[-1].parent
+        # a scale only where a person gave one, at gate 1 or, as the reading's own settings keep it, at gate 2: what code read off the sheet each version has to read again
         cfg = json.loads((at / "config.json").read_text()) if (at / "config.json").exists() else {}
+        told = {"scale": f["scale"], "sure": f.get("sure", False)} if f.get("scale") else {"scale": cfg["scale"], "sure": cfg.get("scale_sure", False)} if cfg.get("scale") else {}
         here = {k: v for k, v in f.items() if k not in ("file", "page", "ceilings", "schedules", "plans", "scale", "sure")}
 
         def put(name: str, at: Path = at, floor: str = slug(f["name"]), called: str = shown(f["name"], n)) -> dict:
@@ -123,7 +125,7 @@ def job(house: str, run: Path, floors: Mapping[str, Path], to: Path) -> dict:
                 raise SystemExit(f"{house}, {called}: the saved run holds no {name}, and its reading used it")
             shutil.copy(at / name, to / f"{floor} {name}")
             return {"file": f"{floor} {name}", "page": 1}
-        here |= {**put("plan.pdf"), **({"scale": cfg["scale"], "sure": cfg.get("scale_sure", False)} if cfg.get("scale") else {}), **({"ceilings": put("ceilings.pdf")} if f.get("ceilings") else {})}
+        here |= {**put("plan.pdf"), **told, **({"ceilings": put("ceilings.pdf")} if f.get("ceilings") else {})}
         here |= {k: [put(f"{k} {n}.pdf") for n in range(1, len(f[k]) + 1)] for k in ("schedules", "plans") if f.get(k)}
         out.append(here)
     return {**{k: v for k, v in given.items() if k != "floors"}, "floors": out}
