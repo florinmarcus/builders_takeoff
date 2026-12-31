@@ -12,6 +12,8 @@ from bim.bimmodel import Source
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
 from bim.joblist.stairs import Seen
+
+pytest.importorskip("pymupdf")                               # `proto/w1272/house.py` opens a plan with it
 from proto.w1484 import why_stairs as w
 
 
@@ -126,7 +128,6 @@ def test_counting_leaves_the_products_rules_as_they_were():
 
 
 def test_a_saved_run_is_read_where_it_lies_now(tmp_path):
-    pytest.importorskip("pymupdf")
     pytest.importorskip("openpyxl")
     from tests.run_house import Job
     (tmp_path / "made").mkdir()
