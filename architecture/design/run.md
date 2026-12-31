@@ -80,7 +80,7 @@ flowchart LR
 - **One mark a place**, numbered in the order asked, and no number twice. It covers no printed word, where there is room beside it. A place with no element of its own says "this whole floor".
 - **A wall is cut at the room it is asked about**, for the picture only; the BIM model keeps it whole.
 - **What is taken off is purple, with its m2**: at stop 3, where the question is about a stair, the stair and not its room; at stop 2, every stair that comes off that floor. Its outline is the hole that the BIM model holds. What comes off hangs on the floors above and below, so the whole house is held first, as the list does it. No stair off, no shade.
-- **Left the clean sheet, right the same piece with our marks**: same cut, same size, on both stops. At stop 2 a key under them says what each colour is. Where no scale is known, the plan stands alone.
+- **Left the clean sheet, right the same piece with our marks**: same cut, same size, on both stops. The floor's name stands over them, and a key under them says what each colour is. Where no scale is known, the plan stands alone.
 
 ### What the picture of gate 2 may claim
 

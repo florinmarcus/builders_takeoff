@@ -79,7 +79,7 @@ def test_every_picture_is_the_clean_sheet_beside_the_same_piece_marked(tmp_path,
     pytest.importorskip("openpyxl")
     from proto.w1451 import pictures
     pairs, real = [], pictures._beside
-    monkeypatch.setattr(pictures, "_beside", lambda rows, to: (pairs.extend((c, s) for _, c, s in rows), real(rows, to))[1])
+    monkeypatch.setattr(pictures, "_beside", lambda rows, to, key=(): (pairs.extend((c, s) for _, c, s in rows), real(rows, to, key))[1])
     plan = tmp_path / "a.pdf"
     h.sheet(plan, G, h.ROOMS[G], "D1", stair=True)
     shapes = (mk.Shape(mk.ROOM, (((0, 0), (5, 0), (5, 6), (0, 6)),)),)

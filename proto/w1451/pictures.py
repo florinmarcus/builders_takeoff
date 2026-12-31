@@ -21,6 +21,7 @@ from bim.run.marks import HOLE, SPOT, TAKEN, WALL, Mark, saved
 PT = 72 / 25.4
 RED, BLUE, GREEN, ORANGE, GREY = (0.85, 0.1, 0.1), (0.1, 0.25, 0.75), (0.1, 0.6, 0.25), (0.95, 0.5, 0.0), (0.35, 0.35, 0.4)
 INK, PURPLE = (0.1, 0.1, 0.3), (0.5, 0.15, 0.6)           # PURPLE: what is taken off, and nothing else
+BROWN = (0.5, 0.3, 0.05)                  # the scale: a printed size beside ours, and what we say of it
 GAP = 30                                  # points between the clean picture and the marked one
 SIDE = 1400                               # points: the longest side of a plan's picture
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
@@ -244,27 +245,27 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
     for x in seen.get("stairs_off", ()):
         _shade(s, x, reading.scale, f"stair, {x['m2']:.2f} m2 taken off")
     for n, line in enumerate(lines):
-        s.words(top + (0, n * 32), line, RED)
+        s.words(top + (0, n * 32), line, BROWN)
     if seen.get("line_mm"):
         a, b = (s.at(*p) for p in seen["line_mm"])
         # the printed number itself must stay in sight: the line lets it through, and our words stand below
-        s.on.draw_line(a, b, color=RED, width=5, stroke_opacity=0.35)
-        s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
+        s.on.draw_line(a, b, color=BROWN, width=5, stroke_opacity=0.35)
+        s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", BROWN)
     else:
-        s.words(top + (0, len(lines) * 32), seen["scale_check"], RED)
+        s.words(top + (0, len(lines) * 32), seen["scale_check"], BROWN)
     grey = [(GREY, "grey: not counted")] if seen.get("not_counted") else []
     off = [(PURPLE, "purple: a stair, taken off")] if seen.get("stairs_off") else []
-    _beside([("", Sheet(plan, 0, f.box_mm), s)], to, [(GREEN, "green: counted as floor"), *grey, *off, (BLUE, "blue line: the middle of the outside walls"), (RED, "red line: the middle of the inside walls")])
+    _beside([(f.name, Sheet(plan, 0, f.box_mm), s)], to, [(GREEN, "green: counted as floor"), *grey, *off, (BLUE, "blue line: the middle of the outside walls"), (RED, "red line: the middle of the inside walls, over the doors too"),
+                                                              *([(BROWN, "brown: the longest printed size we could read, beside what we measure for it")] if seen.get("line_mm") else [])])
 
 
 def _beside(rows: Sequence[tuple[str, Sheet, Sheet]], to: Path, key: Sequence[tuple[tuple, str]] = ()) -> None:
-    """The clean piece of the sheet and the same piece marked, side by side, a row for each floor. `rows`: its name, where there are more than one. `key`: what each colour says, under them."""
-    named_, below = 2 * HEAD if len(rows) > 1 else 0, 1.6 * HEAD * len(key) + (HEAD if key else 0)
+    """The clean piece of the sheet and the same piece marked, side by side, a row for each floor, with its name. `key`: what each colour says, under them."""
+    named_, below = 2 * HEAD, 1.6 * HEAD * len(key) + (HEAD if key else 0)
     page = pymupdf.open().new_page(width=max(2 * s.on.rect.width for _, s, _ in rows) + GAP, height=sum(s.on.rect.height + named_ + 2 * HEAD for _, s, _ in rows) + below)
     y = 0.0
     for name, *pair in rows:
-        if named_:
-            page.insert_text((8, y + 1.5 * HEAD), name, fontname="hebo", fontsize=HEAD)
+        page.insert_text((8, y + 1.5 * HEAD), name, fontname="hebo", fontsize=HEAD)
         y += named_
         for n, (s, says) in enumerate(zip(pair, ("the sheet as printed", "the same piece, with our marks"), strict=True)):
             x = n * (s.on.rect.width + GAP)
@@ -315,7 +316,8 @@ def doubt(folder: Path, of: Sequence[Mark], floors: Mapping[str, tuple[Floor, Re
             else:
                 s.words(s.at(*f.box_mm[:2]), f"{m.number}: this whole floor", ORANGE, 26)
         rows.append((name, clean, s))
-    _beside(rows, to)
+    what = {x.what for m in of for x in m.shapes}
+    _beside(rows, to, [*([(ORANGE, "orange: what this question is about, by its number")] if what - {TAKEN} else []), *([(PURPLE, "purple: a stair, taken off")] if TAKEN in what else [])])
 
 
 def _on(s: Sheet, scale: float):
