@@ -84,6 +84,13 @@ def starts(at: Path) -> list[Path]:
     return sorted((p.parent for p in at.glob(f"*/*/{BEGUN}")), key=lambda p: p.name)
 
 
+def begun_here(home: Path, what: str) -> list[Path]:
+    """The starts of this RUN. None: it is mistyped, or another machine's, and a command that finds nothing never says yes."""
+    if not (some := starts(beside(home))):
+        raise SystemExit(f"Stopped: no run was kept from {home} on this machine, so nothing was {what}. Of a replay, give its --out folder.")
+    return some
+
+
 def unsent(at: Path) -> list[Path]:
     return [p for p in starts(at) if not (p.parent / f"{p.name}.{SENT}").exists()]
 
@@ -297,7 +304,7 @@ def run(a: argparse.Namespace) -> int:
     _save(at / WHO, by)
     with asking(folder, home) as env:
         ended, broken = start([str(command(code)), str(a.folder.resolve()), str(home), *more], [folder], env)
-    return ended if _kept(folder, a.run, lambda: pack(folder, home, ended, broken)) else NOT_KEPT
+    return (ended or int(broken)) if _kept(folder, a.run, lambda: pack(folder, home, ended, broken)) else NOT_KEPT
 
 
 def _free(at: Path, home: Path) -> None:
@@ -425,12 +432,14 @@ def ship(folder: Path, most_mb: float) -> None:
 
 
 def again(a: argparse.Namespace) -> int:
-    at, bad = beside(a.run), 0
+    some, left, bad = begun_here(a.run, "sent"), unsent(beside(a.run)), 0
+    if not left:
+        print(f"All {len(some)} starts of it are kept already.")
 
     def ended(folder: Path) -> None:
         begun = _read(folder / BEGUN)
         pack(folder, a.run.resolve() / begun["house"] if "versions_of" in begun else a.run.resolve(), None, True)
-    for folder in unsent(at):
+    for folder in left:
         copied = list(folder.glob("record-*.json"))
         if not copied and not a.ended and alive(folder):      # killed outright, before it could say how it ended
             raise SystemExit(f"Stopped: {folder.name} is still running, or that cannot be told. Wait for it. "
@@ -441,9 +450,10 @@ def again(a: argparse.Namespace) -> int:
 
 def check(a: argparse.Namespace) -> int:
     """Every kept file of this RUN fetched back, and laid beside its copy."""
+    some = begun_here(a.run, "checked")
     bad = len(left := unsent(beside(a.run)))
     print(*(f"{f.name}: not kept yet" for f in left), sep="\n", end="\n" if left else "")
-    for folder in (f for f in starts(beside(a.run)) if f not in left):
+    for folder in (f for f in some if f not in left):
         mine, there = _files(folder), {k.removeprefix(key(folder)) for k in s3paths.keys(key(folder))}
         unlike = sorted(set(mine) ^ there)
         with tempfile.TemporaryDirectory() as tmp:
@@ -481,7 +491,9 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
         raise SystemExit("Stopped: evals/replay.py is not in this checkout.")
     at, out, said = beside(a.out), a.out.resolve(), dict(x.split("=", 1) for x in a.of)
     _free(at, a.out)
-    houses, of = dict(x.split("=", 1) for x in a.houses), {}
+    houses, of = dict(x.partition("=")[::2] for x in a.houses), {}
+    if len(houses) < len(a.houses):
+        raise SystemExit("Stopped: a house is named twice, and only one of the two would be kept.")
     for h, saved in houses.items():
         house(h)
         mine = [p.name for p in starts(beside(Path(saved))) if p.parent.name == h]
@@ -495,7 +507,9 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
         folders = {h: begin(at, h, f"replay-of-{of[h]}", code, {**its, "versions_of": of[h]}) for h in houses}
         ended, broken = start([*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more], list(folders.values()))
         done = [_kept(f, a.out, lambda h=h, f=f: pack(f, out / h, ended, broken)) for h, f in folders.items()]          # every one is tried
-    return ended if all(done) else NOT_KEPT
+    if not all(done):
+        return NOT_KEPT
+    return ended or int(not all(list(f.glob("record-finished.json")) for f in folders.values()))          # one that made no rooms is not done
 
 
 @contextlib.contextmanager
@@ -530,6 +544,8 @@ def listed(keys: Sequence[str]) -> list[str]:
         ended = next((f[7:-5] for f in files if re.fullmatch(r"record-\w+\.json", f)), none)
         m = FOLDER.fullmatch(name)
         out.append(f"| {m[1]} {m[2]}:{m[3]} | {at} | {m[4]} | {m[5]} | {ended} |" if m else f"| not told | {at} | {NOT_TOLD} | {name} | {ended} |")
+    if not runs:
+        raise SystemExit("Stopped: the storage names no run. There are some, so this is the wrong place or the wrong login.")
     return [*out, "", f"{len(runs)} runs."]
 
 

@@ -479,8 +479,8 @@ def test_one_harmless_try_shows_that_the_storage_refuses_a_second_write(desk, ca
     assert "refuses a second write" in capsys.readouterr().out
     (at,) = (p for p in desk.s3.rglob("*") if p.is_file())
     assert at.read_text() == "the first" and at.relative_to(desk.s3).as_posix().startswith(s3paths.PREFIXES["runs"] + "_try/")
-    keep.main(["list"])
-    assert "0 runs" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="names no run"):     # the try is no run
+        keep.main(["list"])
     (desk.home / "aws" / "careless").write_text("")
     with pytest.raises(SystemExit, match="took a second write"):
         keep.main(["try"])
@@ -494,6 +494,25 @@ def test_what_was_kept_is_fetched_back_and_laid_beside_the_copy(desk, capsys):
     (at / "run" / "status.jsonl").unlink()
     assert keep.main(["check", str(desk.run)]) == 1
     assert "2 missing or unlike: run/status.jsonl, files.json" in capsys.readouterr().out
+
+
+def test_no_command_says_yes_to_nothing(desk, monkeypatch, capsys):
+    for x in ("check", "again"):
+        with pytest.raises(SystemExit, match="nothing was"):
+            keep.main([x, str(desk.home / "mistyped")])
+    with pytest.raises(SystemExit, match="names no run"):
+        keep.main(["list"])
+    desk.go()
+    capsys.readouterr()
+    assert keep.main(["again", str(desk.run)]) == 0 and "All 1 starts of it are kept already" in capsys.readouterr().out
+    (desk.home / "script" / "nothing.py").write_text("")
+    monkeypatch.setattr(keep, "REPLAY", [str(desk.home / "script" / "nothing.py")])
+    out = desk.home / "out"
+    with pytest.raises(SystemExit, match="named twice"):
+        keep.main(["replay", f"P-901={desk.run}", f"P-901={desk.home}", "--out", str(out)])
+    assert len(desk.kept) == 1
+    assert keep.main(["replay", f"P-901={desk.run}", "--out", str(out)]) == 1             # it ended with 0, and made no rooms
+    assert record(desk.kept[-1])["state"] == "failed"
 
 
 def test_the_list_knows_those_kept_by_hand(desk, capsys):
