@@ -359,10 +359,12 @@ def _headed(page: Page) -> bool:
 
 
 def _under_a_price(page: Page, before: Going | ds._Going) -> bool:
-    """An amount, written as one, in a column of the first table that the page before heads as money."""
+    """An amount, written as one, in a column of the first table that the page before heads as money; "Net area" is none, nor is a number with a unit."""
     t = ds._tables(page.rules)[0]
-    money = [(a, b) for a, b, c in zip(before.xs, before.xs[1:], before.columns, strict=False) if _of_money(c)]
-    return any(AMOUNT.fullmatch(w[0]) or PENCE.fullmatch(w[0]) for w in page.words if t.ys[0] <= ds._mid(w)[1] <= t.ys[-1] and any(a <= ds._mid(w)[0] <= b for a, b in money))
+    money = [(a, b) for a, b, c in zip(before.xs, before.xs[1:], before.columns, strict=False) if _of_money(c) and not MEASURE.search(c.heading)]
+    plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
+    return any((AMOUNT.fullmatch(w) or (m := PENCE.fullmatch(w)) and not UNIT.match((m[2] or "").strip())) and not _has_unit(b, y, plain)
+               for w, b, y in plain if t.ys[0] <= y <= t.ys[-1] and any(x0 <= (b[0] + b[2]) / 2 <= x1 for x0, x1 in money))
 
 
 def _doors_on(pages: Sequence[Page]) -> list[ds.OnPage]:

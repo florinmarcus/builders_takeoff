@@ -28,6 +28,6 @@ By ADR 0195 the word "quotation" in a heading on any page shut the whole file. O
 
 ## Consequences
 
-- A whole number with no money sign and no word of money shuts no page, unless the page calls itself a quotation.
+- On a page that is no quotation and not next to one, a whole number with no money sign and no comma for its thousands ("457") shuts no page, not even under "Price".
 - A true schedule right after a quotation may be left out for a column of numbers under a heading we do not know. The run says so.
 - The rules were made on what one known house showed.

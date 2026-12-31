@@ -340,6 +340,12 @@ def test_an_amount_overleaf_under_a_price_headed_on_the_page_before_shuts_the_pa
     assert not find(pages[:1] + [page([[*more, "Oak"]], number=2)], {"Q01", "Q05"}, ON_PLAN).left_out
 
 
+@pytest.mark.parametrize(("head", "value"), [("Net area (m2)", "1.08"), ("Total area", "1.08"), ("Gross area", "2.36 m2"), ("Rate of heat loss, U-value", "1.40"), ("Total", "2.36 m2"), ("Total weight", "45.00kg")])
+def test_a_measure_overleaf_under_a_heading_with_a_word_of_money_shuts_nothing(head, value):
+    got = find([page([[*HEAD, head], [*ONE[1], value]]), page([["Q-05", "900 x 1200", value]], number=2)], {"Q01", "Q05"})
+    assert [s.page for s in got.sheets] == [1, 2] and not got.left_out
+
+
 def test_a_window_schedule_with_headings_of_its_own_after_a_priced_door_schedule_on_the_same_grid_is_read():
     doors = page([["Door ref", "Leaf size", "Price"], ["D1", "826 x 2040", "\u00a3457"]])
     got = find([doors, page([["Window ref", "Frame size", "Glazing"], ["Q-05", "900 x 1200", "Clear"]], number=2)], {"D1", "Q05"})
