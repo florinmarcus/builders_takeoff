@@ -1,0 +1,146 @@
+{
+  "tree": "0a7b80918477207264a4cef198d7166ab3a19402",
+  "head": "46a66cc1ebdc1a57e02250901e466c8eae4285a2",
+  "base": "df9ea6cbd6f6c35df3912a7777bbf62532398b86",
+  "branch": "claude/bim-w1.481",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T15:57:37Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.481.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/ask.py",
+      "kind": "remark",
+      "problem": "`once` refuses any answer unless `modelUsage` has exactly one key, equal to the version asked for. Every test uses a made-up `modelUsage`. Nothing in the files I read shows the shape a real call gives, for example whether it can also list a helper model or a suffixed name. If it can, every question is refused twice and the reading stops. I have not verified that it can.",
+      "fix": "Run real calls on a drawn page with several pictures and save the `modelUsage` keys, names only, as a test case. If a helper model or a suffix can appear, decide which key is the one that answered and test that."
+    },
+    {
+      "file": "bim/reader/floor/ask.py",
+      "kind": "remark",
+      "problem": "After `AI` changes, a floor begun by the old version stops with \"read the floor afresh\". The single run's own advice is `--read-again`, which only clears `failed` in `steps.json`. The floor's mark does not hold the version, so the same folder and `ai.json` are used again and it stops every time. No command reads the floor afresh.",
+      "fix": "Name the folder to remove in the message, or give the run an option that starts that floor in a new folder and keeps the old one. Add a test for resuming after a version change."
+    },
+    {
+      "file": "bim/reader/floor/ask.py",
+      "kind": "remark",
+      "problem": "The design says a reading is never by two versions. By hand there is no `steps.json`, so `_reading` takes each step's own folder. If `run` was read by one version and `look_again` then writes to `run/again` with `--model` set to another, nothing stops it.",
+      "fix": "Find the reading's folder for hand runs too, for instance from the nearest parent that has `ai.json`, and test `run` followed by `run/again`. Otherwise limit the claim in model-calls.md to the single run."
+    },
+    {
+      "file": "proto/w1451/run.py",
+      "kind": "remark",
+      "problem": "The single run's `--model` has no `type=exact`. `--model opus` is refused only inside the first asking step, after earlier steps have run. It shows as a failed step, and the suggested `--read-again` command carries the same `--model opus`.",
+      "fix": "Add `type=exact` to the `--model` argument in `run.py`, with a test that the run refuses a family name before any work."
+    },
+    {
+      "file": "proto/w1332/heights.py",
+      "kind": "remark",
+      "problem": "A look whose heights.json is already on disk and passes the check is \"kept\" (around line 176) without calling `ask`, so its version is never checked. After AI changes, or after a run with another `--model`, a rerun can settle heights.json from one look by the old version and one by the new. Each look folder also has its own ai.json when there is no steps.json above it. This contradicts ADR 0225 point 4 and \"A reading is never by two versions\".",
+      "fix": "Before keeping an answer, read the version in its heights_raw.json (or the folder's ai.json). If it differs from `model`, stop with both names or ask again. Add a test for a kept look made by another version."
+    },
+    {
+      "file": "architecture/design/model-calls.md",
+      "kind": "remark",
+      "problem": "\"A reading is never by two versions\" and \"for a step run by hand, in the step's own folder\" overstate the guard. By hand, `_reading` returns each question's own folder (RUN_DIR, RUN_DIR/again, OUT_DIR, each stairs look, each heights look). Running two of these steps with different `--model` versions is not refused, and no single record holds them all.",
+      "fix": "Say that the one-version guard covers a floor read by the single run (the folder with steps.json). By hand, say that each question folder has its own ai.json and is checked only against itself."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/ask.py",
+        "tests/run_house.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/floor/ask.py",
+          "kind": "remark",
+          "problem": "`once` refuses any answer unless `modelUsage` has exactly one key, equal to the version asked for. Every test uses a made-up `modelUsage`. Nothing in the files I read shows the shape a real call gives, for example whether it can also list a helper model or a suffixed name. If it can, every question is refused twice and the reading stops. I have not verified that it can.",
+          "fix": "Run real calls on a drawn page with several pictures and save the `modelUsage` keys, names only, as a test case. If a helper model or a suffix can appear, decide which key is the one that answered and test that."
+        },
+        {
+          "file": "bim/reader/floor/ask.py",
+          "kind": "remark",
+          "problem": "After `AI` changes, a floor begun by the old version stops with \"read the floor afresh\". The single run's own advice is `--read-again`, which only clears `failed` in `steps.json`. The floor's mark does not hold the version, so the same folder and `ai.json` are used again and it stops every time. No command reads the floor afresh.",
+          "fix": "Name the folder to remove in the message, or give the run an option that starts that floor in a new folder and keeps the old one. Add a test for resuming after a version change."
+        },
+        {
+          "file": "bim/reader/floor/ask.py",
+          "kind": "remark",
+          "problem": "The design says a reading is never by two versions. By hand there is no `steps.json`, so `_reading` takes each step's own folder. If `run` was read by one version and `look_again` then writes to `run/again` with `--model` set to another, nothing stops it.",
+          "fix": "Find the reading's folder for hand runs too, for instance from the nearest parent that has `ai.json`, and test `run` followed by `run/again`. Otherwise limit the claim in model-calls.md to the single run."
+        },
+        {
+          "file": "proto/w1451/run.py",
+          "kind": "remark",
+          "problem": "The single run's `--model` has no `type=exact`. `--model opus` is refused only inside the first asking step, after earlier steps have run. It shows as a failed step, and the suggested `--read-again` command carries the same `--model opus`.",
+          "fix": "Add `type=exact` to the `--model` argument in `run.py`, with a test that the run refuses a family name before any work."
+        }
+      ],
+      "seconds": 60.9,
+      "tokens": {
+        "input": 279471,
+        "output": 8283
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md",
+        "decisions/0225-the-reading-asks-one-full-version-of-the-ai.md",
+        "proto/w1228/label.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/stairs.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1268/count.py",
+        "proto/w1332/heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1332/heights.py",
+          "kind": "remark",
+          "problem": "A look whose heights.json is already on disk and passes the check is \"kept\" (around line 176) without calling `ask`, so its version is never checked. After AI changes, or after a run with another `--model`, a rerun can settle heights.json from one look by the old version and one by the new. Each look folder also has its own ai.json when there is no steps.json above it. This contradicts ADR 0225 point 4 and \"A reading is never by two versions\".",
+          "fix": "Before keeping an answer, read the version in its heights_raw.json (or the folder's ai.json). If it differs from `model`, stop with both names or ask again. Add a test for a kept look made by another version."
+        },
+        {
+          "file": "architecture/design/model-calls.md",
+          "kind": "remark",
+          "problem": "\"A reading is never by two versions\" and \"for a step run by hand, in the step's own folder\" overstate the guard. By hand, `_reading` returns each question's own folder (RUN_DIR, RUN_DIR/again, OUT_DIR, each stairs look, each heights look). Running two of these steps with different `--model` versions is not refused, and no single record holds them all.",
+          "fix": "Say that the one-version guard covers a floor read by the single run (the folder with steps.json). By hand, say that each question folder has its own ai.json and is checked only against itself."
+        }
+      ],
+      "seconds": 33.1,
+      "tokens": {
+        "input": 167685,
+        "output": 4619
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 94.1,
+  "tokens": {
+    "input": 447156,
+    "output": 12902
+  }
+}
