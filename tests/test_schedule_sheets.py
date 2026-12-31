@@ -303,9 +303,11 @@ def test_a_page_with_headings_of_its_own_overleaf_reads_as_it_does_alone(head):
     assert both.sheets[1].rows == alone.sheets[0].rows and both.sheets[1].after == () and not both.doubted
 
 
-def test_a_page_with_no_words_between_ends_the_table():
-    got = find([page(ONE), page(number=2), page([["Q-05", "1210 x 2130"]], number=3)], {"Q01", "Q05"})
-    assert [s.page for s in got.sheets] == [1] and got.headless == (("a.pdf, page 3", ("Q-05",)),)
+@pytest.mark.parametrize("between", ["", "Total \u00a35"])
+@pytest.mark.parametrize(("rows", "more", "tag"), [(ONE, ["Q-05", "1210 x 2130"], "Q-05"), (DOORS, ["D5", "926", "2040"], "D5")])
+def test_a_page_with_no_words_or_left_out_between_ends_the_table_and_that_is_said(rows, more, tag, between):
+    got = find([page(rows), page(number=2, says=between), page([more], number=3)], {"Q01", "D1", "Q05", "D5"})
+    assert [s.page for s in got.sheets] == [1] and got.headless == (("a.pdf, page 3", (tag,)),)
 
 
 def test_a_tag_written_another_way_overleaf_is_in_doubt():
@@ -578,6 +580,26 @@ def test_the_steps_after_it_read_the_page_overleaf_too_and_a_page_left_out_only_
     assert sheets_of({**more, "open": [[book, 2]]}) == sheets_of(more)                     # one the finder lists needs no opening
     alone = joined(tmp_path / "offer.pdf", (ONE, [("Total £450", (22, 150))]), (ONE, [("Total £99", (22, 150))]))
     assert [s.name for s in sheets_of({"found": str(out), "open": [[alone, 2]]})] == ["offer.pdf, page 2", "set.pdf, page 1", "set.pdf, page 2"]          # that page, and not the other
+
+
+def test_a_page_opened_keeps_the_headings_over_two_pages_left_out_and_loses_no_page_that_was_found(tmp_path):
+    pytest.importorskip("pymupdf")
+    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
+    from bim.reader.job.schedule_sheets import read_doors
+    from schedules import door_files, main, sheets_of
+    price, cfg, out = ("Total £450", (22, 150)), tmp_path / "floor.json", tmp_path / "found.json"
+    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("D1", (60, 60)), ("D5", (60, 90)), ("D6", (60, 120))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
+    head, two, three = (DOORS, [("Door schedule", (22, 15))]), [["D5", "926", "2040"]], [["D6", "726", "2040"]]
+    offer = joined(tmp_path / "offer.pdf", (head[0], [*head[1], price]), (two, []), (three, []))
+    main(out, [cfg], [offer])
+    more = {"found": str(out), "open": [[offer, 3]]}
+    assert [(s.page, set(s.rows)) for s in sheets_of(more)] == [(3, {"D6"})]
+    rows = read_doors(door_files(more)[0], {})[0]["offer.pdf"]
+    assert {m: r.leaves[0][0] for m, r in rows.items()} == {"D6": 0.726}
+    mixed = joined(tmp_path / "mixed.pdf", head, (two, [price]), ([], [("Elevations", (22, 15))]))
+    main(out, [cfg], [mixed])
+    assert [(s.page, set(s.rows)) for s in sheets_of({"found": str(out)})] == [(1, {"D1"})]
+    assert {(s.page, *s.rows) for s in sheets_of({"found": str(out), "open": [[mixed, 2]]})} == {(1, "D1"), (2, "D5")}
 
 
 @pytest.mark.parametrize("listed", [False, True])

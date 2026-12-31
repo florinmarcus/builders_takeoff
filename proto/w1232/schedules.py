@@ -28,6 +28,7 @@ from bim.reader.job.schedule_sheets import (
     Page,
     Sheet,
     after,
+    empty,
     find,
     headings,
     one_of_each,
@@ -68,7 +69,8 @@ def _good(file: str, more: Mapping, hand: bool = True) -> list[Page]:
     pages, shut = open_and_shut(pages_of(file), said)
     out = {n for _, n in shut} if hand else {p.number for p in pages} - said
     needed = {n for p in pages if p.on and p.number not in out for n in p.on.pages}
-    return [p if p.number not in out else headings(p) if p.number in needed else replace(p, words=(), rules=()) for p in pages]
+    first = {p.number: next(x for x in pages if x.number == (p.on.pages[0] if p.on else p.number)) for p in pages if p.number in needed}          # a page between has the headings of the first
+    return [p if p.words and p.number not in out else replace(headings(first[p.number]), number=p.number) if p.number in needed else empty(p) for p in pages]
 
 
 def by_hand(more: Mapping) -> dict[str, list] | None:
@@ -141,10 +143,10 @@ def _whole(file: str) -> str:
 def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
     hand = _open(more)
     out = [(read_sheet(p), p) for f in hand for p in _good(f, more)]
-    opened = [(read_sheet(p), p) for f in _opened(more, hand) for p in _good(f, more, False) if p.words]
+    opened = [(read_sheet(p), p) for f in _opened(more, hand) for p in _good(f, more, False) if not p.shut]
     seen = {(_whole(p.file), p.number) for _, p in out}
     for f in dict.fromkeys(p.file for _, p in out):
-        if gone := [str(p.number) for _, p in out if p.file == f and not (p.words or p.rules)]:
+        if gone := [str(p.number) for _, p in out if p.file == f and p.shut]:
             print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or prices, or lies in a quotation")
     for f, n in _said(more):
         if not any((_whole(p.file), p.number) == (_whole(f), n) and s.rows for s, p in (*out, *opened)):
