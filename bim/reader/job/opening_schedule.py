@@ -80,6 +80,28 @@ def _plain_sizes(r: Row) -> set[tuple[str, float | None, float | None]]:
     return {(s.of, s.width, s.height) for s in r.sizes}
 
 
+def its_own(row: Row) -> list[Said]:
+    """The sizes that may be the opening's: those of its structural opening; where the sheet names none, every size. One size under two words: the one we know."""
+    said = [x for x in row.sizes if x.of == HOLE] or list(row.sizes)
+    return list({(x.width, x.height): x for x in sorted(said, key=lambda x: x.known)}.values())
+
+
+def unsure(prints: Iterable[tuple[str, Row | ds.Row]]) -> tuple[str, ...]:
+    """The one rule on what puts a printed size in doubt, for a window, an outside door and an inside door (W1.446): every reason on every sheet that prints the
+    tag, whether its size is used or not. `prints`: each sheet's name and its row, from either reader; "" where there is but one sheet, else the reason names it."""
+    out = []
+    for name, r in prints:
+        if isinstance(r, ds.Row):
+            why = [*([r.unread] if r.unread else []), *r.notes]
+        else:
+            mine = its_own(r)
+            why = [*r.doubts, *(f'the words beside its size, "{x.words}", are not all known to us' for x in mine if not x.known)]
+            if name and not any(x.of == HOLE and x.known for x in mine):             # one side of it, under a word we do not know; a sill's is none of its
+                why += [_not_taken(x) for x in r.aside if x.of]
+        out += [f"{name}: {x}" if name else x for x in why]
+    return tuple(dict.fromkeys(out))
+
+
 def settle(row: Row, drawn: tuple[float, float] | None = None) -> Size:
     """The one size of the hole among those printed, or none with why. `drawn`: the least and the most it is wide on the plan."""
     known_last = sorted(row.sizes, key=lambda s: s.known)
@@ -299,6 +321,11 @@ def _lines(words: Sequence[ds.Word]) -> list[tuple[tuple[float, float], str]]:
     return sorted((((ln[0][1][0], ds._mid(ln[0])[1]), " ".join(w[0] for w in ln)) for ln in out), key=lambda x: (x[0][1], x[0][0]))
 
 
+def read_lines(words: Sequence[ds.Word]) -> list[str]:
+    """The page's lines of words, from the top."""
+    return [t for _, t in _lines(words)]
+
+
 def _named(text: str) -> list[str]:
     """The tags a card is for: some, and ranges. [] when any part is neither."""
     out: list[str] = []
@@ -360,4 +387,4 @@ def _of_size(text: str) -> bool:
     return not here or bool(here & {*ds.WORDS["size"], "opening"} - {"x", "by"}) or bool(ds._kinds(plain)) or bool(re.search(r"\b\d{3,4}\b", plain))
 
 
-__all__ = ["HOLE", "Row", "Said", "Size", "read_rows", "settle", "values"]
+__all__ = ["HOLE", "Row", "Said", "Size", "read_lines", "read_rows", "settle", "unsure", "values"]

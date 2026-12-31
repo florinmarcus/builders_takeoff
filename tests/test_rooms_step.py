@@ -315,11 +315,11 @@ def test_a_wall_found_in_layers_is_held_as_one(tmp_path):
     assert room["outline_basis"] == "calculated" and room["outline_m2"] == pytest.approx(20, abs=0.05)
 
 
-def schedule(tmp_path, leaf, width="Leaf Width", height="Leaf Height", other="826"):
+def schedule(tmp_path, leaf, width="Leaf Width", height="Leaf Height", other="826", high="2040"):
     """A door schedule that prints D7 with this leaf."""
     page = (pdf := pymupdf.open()).new_page()
     page.insert_text((60, 70), "Door Schedule", fontsize=9)
-    for y, row in ((95, ("Ref", width, height)), (115, ("D7", leaf, "2040")), (135, ("D8", other, "2040"))):
+    for y, row in ((95, ("Ref", width, height)), (115, ("D7", leaf, high)), (135, ("D8", other, "2040"))):
         for x, t in zip((60, 160, 260), row, strict=True):
             page.insert_text((x, y), t, fontsize=8)
     for a, b in (*(((50, y), (350, y)) for y in (80, 100, 120, 140)), *(((x, 80), (x, 140)) for x in (50, 150, 250, 350))):
@@ -343,9 +343,9 @@ def test_a_door_with_no_swing_has_its_printed_leaf_checked_against_the_break(tmp
     assert [d for d in door["doubts"] if "the break in the wall is 1.59 m" in d] == ["the printed width is 0.626 m, the break in the wall is 1.59 m"] * asked
 
 
-def doors_said(tmp_path, said):
-    """The doors step on the run made by `read`, with this word for every place asked about, and the schedule if one was made."""
-    (tmp_path / "sheets.json").write_text(json.dumps({"schedules": [str(p) for p in tmp_path.glob("schedule.pdf")], "plans": []}))
+def doors_said(tmp_path, said, sheets=None):
+    """The doors step on the run made by `read`, with this word for every place asked about, and the schedule if one was made, or what `sheets` says."""
+    (tmp_path / "sheets.json").write_text(json.dumps(sheets or {"schedules": [str(p) for p in tmp_path.glob("schedule.pdf")], "plans": []}))
     (new := tmp_path / "doors").mkdir(exist_ok=True)
     (new / "words.json").write_text(json.dumps({"K": said}))
     done = subprocess.run([sys.executable, str(BUILD.with_name("doors.py")), *(str(tmp_path / x) for x in ("config.json", "run", "sheets.json", "doors")), "--saved"], capture_output=True, text=True, check=False)
@@ -495,6 +495,129 @@ def test_one_trace_across_a_way_through_in_a_round_wall_holds_both_sides_of_it(t
     held = [w["id"] for w in got["walls"].values() if w["id"].startswith("T1")]
     assert got["not_held"] == [] and len(got["curved"]) == 2 and len(set(held)) == len(held)
     assert sum(w["length_m"] for w in got["walls"].values() if w["id"].startswith("T1")) == pytest.approx(math.radians(28 + 24) * 3.55, rel=0.02)
+
+
+def two_pages(path, second=("Ref", "Structural opening size")):
+    """A door schedule over two pages: only the first says "door". D7 stands on the second, its size in doubt."""
+    pdf = pymupdf.open()
+    for title, rows in (("Door Schedule", (("Ref", "Structural opening size"), ("D8", "926 x 2100"))), ("", (second, ("D7", "1590 x 2100 TBC")))):
+        page = pdf.new_page()
+        page.insert_text((60, 70), title, fontsize=9)
+        for n, row in enumerate(rows):
+            for x, t in zip((60, 160), row, strict=True):
+                page.insert_text((x, 95 + 20 * n), t, fontsize=8)
+        for a, b in (*(((50, y), (350, y)) for y in (80, 100, 120)), *(((x, 80), (x, 120)) for x in (50, 150, 350))):
+            page.draw_line(a, b)
+    pdf.save(path)
+
+
+@pytest.mark.parametrize("by", ["hand", "found", "both", "found, its second page issued alone too"])
+def test_a_schedule_over_two_pages_asks_its_question_once(tmp_path, by):
+    """W1.446: the second page read alone is no door schedule, so the reader of cards took it for another sheet and asked the same again."""
+    across = [((a, y), (b, y)) for y in (2, 2.1) for a, b in ((0, 1.7), (3.3, 5))] + [((x, 2), (x, 2.1)) for x in (1.7, 3.3)]
+    read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0, 5)}, across, words=[("Study", (2, 3.3)), ("D7", (2.4, 1.75))], broken=("H5",))
+    two_pages(tmp_path / "schedule.pdf")
+    files = [str(tmp_path / "schedule.pdf")]
+    if "alone" in by:                                          # it comes first, and says nothing of doors
+        with pymupdf.open(files[0]) as pdf:
+            pdf.select([1])
+            pdf.save(tmp_path / "issued.pdf")
+        files.insert(0, str(tmp_path / "issued.pdf"))
+    done = subprocess.run([sys.executable, str(BUILD.with_name("schedules.py")), str(tmp_path / "found.json"), "--floors", str(tmp_path / "config.json"), "--files", *files], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    found = json.loads((tmp_path / "found.json").read_text())
+    assert [s["page"] for s in found["sheets"]] == [1 if "alone" in by else 2] and found["doors"] == files[-1:]
+    sheets = {"schedules": files[-1:], "found": str(tmp_path / "found.json")}
+    door, = doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {k: v for k, v in sheets.items() if by == "both" or (k == "found") == by.startswith("found")})["doors"]
+    assert (door["mark"], door["hole_w"]) == ("D7", [1.59, "assumed"])
+    assert ["TBC" in d for d in door["doubts"]].count(True) == 1, door["doubts"]
+
+
+@pytest.mark.parametrize(("by", "leaf"), [("schedules", [1.5, "assumed"]), ("found", None)])
+def test_a_list_by_hand_alone_is_read_as_before_and_the_finders_by_its_own_rules(tmp_path, by, leaf):
+    """D7 twice, with two sizes: by hand the first is held, in doubt, as it always was; on the finder's list nobody chose, so none is (W1.446)."""
+    across = [((a, y), (b, y)) for y in (2, 2.1) for a, b in ((0, 1.7), (3.3, 5))] + [((x, 2), (x, 2.1)) for x in (1.7, 3.3)]
+    read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0, 5)}, across, words=[("Study", (2, 3.3)), ("D7", (2.4, 1.75))], broken=("H5",))
+    schedule(tmp_path, "1500")
+    with pymupdf.open(tmp_path / "schedule.pdf") as pdf:
+        pdf[0].add_redact_annot(pdf[0].search_for("D8")[0], "D7", fontsize=8)
+        pdf[0].apply_redactions(graphics=0)
+        pdf.save(tmp_path / "twice.pdf")
+    files = [str(tmp_path / "twice.pdf")]
+    (tmp_path / "found.json").write_text(json.dumps({"sheets": [{"file": files[0], "page": 1, "copies": []}], "doors": files}))
+    door, = doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {"schedules": files} if by == "schedules" else {"found": str(tmp_path / "found.json")})["doors"]
+    assert (door["mark"], door["leaf_w"]) == ("D7", leaf) and any("twice" in d for d in door["doubts"])
+
+
+def a_door(tmp_path):
+    across = [((a, y), (b, y)) for y in (2, 2.1) for a, b in ((0, 1.7), (3.3, 5))] + [((x, 2), (x, 2.1)) for x in (1.7, 3.3)]
+    read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0, 5)}, across, words=[("Study", (2, 3.3)), ("D7", (2.4, 1.75))], broken=("H5",))
+
+
+@pytest.mark.parametrize("where", ["on its page", "in a file of the same name, on the same page"])
+def test_a_card_in_doubt_beside_the_door_schedule_is_not_lost(tmp_path, where):
+    """The doors' reader has read the row of the table, and nothing else of that page, or of another file's page of that name."""
+    a_door(tmp_path)
+    schedule(tmp_path, "1500")
+    (tmp_path / "b").mkdir()
+    same = where == "on its page"
+    with (pymupdf.open(tmp_path / "schedule.pdf") if same else pymupdf.open()) as pdf:
+        page = pdf[0] if same else pdf.new_page()
+        for y, text in ((300, "Reference: D7"), (312, "Leaf 1500 x 2040 TBC")):
+            page.insert_text((60, y), text, fontsize=8)
+        pdf.save(tmp_path / "b" / "schedule.pdf")
+    files = [*([] if same else [str(tmp_path / "schedule.pdf")]), str(tmp_path / "b" / "schedule.pdf")]
+    (tmp_path / "found.json").write_text(json.dumps({"sheets": [{"file": f, "page": 1, "copies": []} for f in files], "doors": files[:1]}))
+    door, = doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {"found": str(tmp_path / "found.json")})["doors"]
+    assert door["leaf_w"] == [1.5, "assumed"] and ["TBC" in d for d in door["doubts"]].count(True) == 1, door["doubts"]
+
+
+@pytest.mark.parametrize("which", ["under a heading only the AI knows", "in a second height alone"])
+@pytest.mark.parametrize("turned", [False, True])
+def test_two_schedules_found_that_differ_where_the_first_reading_does_not_show_it_are_both_read(tmp_path, which, turned):
+    a_door(tmp_path)
+    ai = "AI" in which
+    files = []
+    for name, leaf, high in (("a", "1500", "2040"), ("b", "1400", "2040")) if ai else (("a", "1500 x 2040", "1500 x 2040"), ("b", "1500 x 2040", "1500 x 1981")):
+        schedule(tmp_path, leaf, "Leaf Width nib" if ai else "Leaf Size", "Leaf Height" if ai else "Door Leaf Size", other="826" if ai else "826 x 2040", high=high)
+        (tmp_path / "schedule.pdf").rename(tmp_path / f"{name}.pdf")
+        files.append(str(tmp_path / f"{name}.pdf"))
+    files = files[::-1] if turned else files
+    (tmp_path / "doors").mkdir()
+    if ai:
+        (tmp_path / "doors" / "columns.json").write_text(json.dumps({"C": {f"C{n}": {"schedule": Path(f).name, "heading": "leaf width nib", "what": "door leaf"} for n, f in enumerate(files, 1)}}))
+    (tmp_path / "found.json").write_text(json.dumps({"sheets": [{"file": f, "page": 1, "copies": []} for f in files], "doors": files}))
+    door, = doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {"found": str(tmp_path / "found.json")})["doors"]
+    says = " ".join(door["doubts"])
+    assert "b.pdf" in says and ("a.pdf" in says or not ai) and (door["leaf_w"] is None or not ai), door
+
+
+def test_the_same_door_schedule_on_a_page_that_prints_more_asks_its_question_once(tmp_path):
+    a_door(tmp_path)
+    schedule(tmp_path, "1500 TBC")
+    with pymupdf.open(tmp_path / "schedule.pdf") as pdf:
+        for y, text in ((300, "Reference: D8"), (312, "Leaf 700 x 2040")):
+            pdf[0].insert_text((60, y), text, fontsize=8)
+        pdf.save(tmp_path / "more.pdf")
+    files = [str(tmp_path / "schedule.pdf"), str(tmp_path / "more.pdf")]
+    got = []
+    for its in (files[:1], files):
+        (tmp_path / "found.json").write_text(json.dumps({"sheets": [{"file": f, "page": 1, "copies": []} for f in its], "doors": its}))
+        got.append(doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {"found": str(tmp_path / "found.json")})["doors"])
+    assert got[0][0]["doubts"] and got[0] == got[1]
+
+
+def test_two_schedules_of_one_name_in_two_folders_listed_by_hand_are_both_read(tmp_path):
+    a_door(tmp_path)
+    schedule(tmp_path, "1500")
+    (tmp_path / "b").mkdir()
+    with pymupdf.open(tmp_path / "schedule.pdf") as pdf:                   # the later one holds no D7
+        for old in ("D7", "D8"):
+            pdf[0].add_redact_annot(pdf[0].search_for(old)[0], old.replace("D", "E"), fontsize=8)
+        pdf[0].apply_redactions(graphics=0)
+        pdf.save(tmp_path / "b" / "schedule.pdf")
+    got = doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {"schedules": [str(tmp_path / "schedule.pdf"), str(tmp_path / "b" / "schedule.pdf")]})
+    assert [(d["mark"], d["leaf_w"][0]) for d in got["doors"]] == [("D7", 1.5)] and got["schedule_rows"] == 4
 
 
 def test_a_labelled_gap_wider_than_an_opening_is_one_question_and_no_wall(tmp_path):

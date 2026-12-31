@@ -1560,6 +1560,97 @@ flowchart LR
 
 Run by `proto/w1232/openings.py`, after `build.py`; prompt `prompts/openings.v1.md`; tests in `tests/test_outside_openings.py`. [What it found on the known houses](../results/outside-and-openings.md#windows-and-outside-doors-by-place-w1318).
 
+<a id="which-sheets-print-the-sizes"></a>
+### Which sheets print the sizes (built, W1.415, W1.434, W1.446)
+
+**Code lists the schedule sheets of a job; nobody has to.** (The [single run](run.md) still takes its list from a person at gate 1: P1146.) Two known houses "with no schedule" print one, on a floor plan sheet and on an elevations sheet ([ADR 0195](../../decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md)).
+This shows how a page becomes a schedule sheet, and how one of two printed sizes is picked. No AI call in it.
+
+```mermaid
+flowchart TD
+    pages["every page of the job:<br/>its words and rules"] --> w{"any words?"}
+    w -- no --> none["counted: not read"]
+    w -- yes --> price{"does it print a price,<br/>or lie in a quotation?"}
+    price -- yes --> out["named, left out"]
+    price -- no --> apart{"does a table say it is of rooms,<br/>finishes, revisions and such?"}
+    apart -- "yes: that table" --> elsewhere["left out; named, when it prints<br/>sizes for tags of ours"]
+    apart -- "no: the rest of the page" --> t{"a table or a card<br/>of tags and sizes?"}
+    t -- "only a doubt, for<br/>a tag of ours" --> doubted["listed apart: the doubt<br/>goes with that tag's size"]
+    t -- no --> no["no schedule"]
+    t -- yes --> ours{"is one of its tags<br/>on a plan read?"}
+    ours -- no --> named["named: is a plan missing?"]
+    ours -- yes --> copy{"the same tags and<br/>sizes as another sheet?"}
+    copy -- yes --> one["one sheet, two places"]
+    copy -- no --> sheet["a schedule sheet"]
+    one --> sheet
+    sheet --> size{"for one opening's tag:<br/>do the sheets print<br/>different sizes?"}
+    size -- no --> use["that size"]
+    size -- yes --> fit{"which widths agree with<br/>the opening as drawn?"}
+    fit -- "one size" --> use
+    fit -- "none" --> q["question: names the sheets"]
+    fit -- "two or more" --> title{"does a title say inside<br/>doors, and the other outside?"}
+    title -- yes --> use
+    title -- no --> q
+```
+
+- **A page counts by what it prints, never by its name.** The table readers are the two we had: [`read_rows`](#outside-openings) and [`read_pages`](#inside-doors). A page is a schedule sheet when they read a size on it for a tag that stands on a plan of this job. So every plan must be in the finder's config; a table whose tags are on none of them is named (it may be of steel, or of a floor not read).
+- **A table of something else is not taken** (W1.446), though its tags stand on the plan and it prints sizes: rooms, finishes, revisions, radiators. It says so itself, in its title, in the heading of its tags, or in the heading of every size it prints
+  (`opening_words.json`, `something_else`), and no word in it or above it is a window's or a door's (`ours`). A word of rooms or finishes alone is not enough: a window schedule may have both columns. The run names each such table that prints a size for a tag of ours. One with no title and no such heading ("Ref, Finish, Size") cannot be told from a window schedule, and is taken.
+- **A page that prints no size we can read and a doubt for a tag of ours** ("Q-01: to be confirmed", one side under words not known, or "existing"; `unsure` says what is a doubt) is no schedule sheet, and is not lost: it is listed apart (`doubted`), the run names it, and what it says goes with that tag's size.
+- **A sheet is a page.** The same page again inside a joined set, with the same title, sizes, doubts and status words for the same tags, is one sheet. A file of door schedules is left out as a repeat only when its rows are the same word for word: the AI may still say what a heading means, and two files may differ under it.
+- **A price** is a pound sign or "GBP" anywhere on the page, in a heading too (`opening_words.json`, `price`). Its page is left out, and so is every page of a file that calls itself a quotation in a heading of its own (`quotation`: a short line that starts with the word, or with one word before it). A note does not: "refer to the supplier's quote" stands on architects' schedules. The run says how many pages were left out, why, and names each; never the amount.
+- **A file nobody may open** stands by name in `never_open.txt` in its own folder. Capital letters make no difference. It is skipped before it is opened, by the finder and by the two steps after it, from a list by hand and among the other plans too, and the run names it. A name there with no such file is said too. A file that cannot be read (damaged, or behind a password) is named, and the search goes on.
+- **The drawing picks between two sizes** (`pick`). The printed width must be within 15% of the opening as drawn (`OFF`, the limit [a single size](#outside-openings) is held against).
+- **One rule over all:** any doubt on any sheet that prints the tag goes with the size, whether that sheet's size is used or not, and names its sheet: [when a printed size is unsure](#when-a-printed-size-is-unsure). A sheet that prints no size and no doubt says nothing; its status words ("existing") still count. Where the sheets differ and no size is held, the question on the sizes says which of them is in doubt, and why.
+- **Every way the sheets can agree or not,** the same for two sizes on one sheet as for two sheets. "Held" is sure; "held, asked" keeps the size with its question; "asked" holds no printed size. Each row is a drawn case in `tests/test_sheets_that_agree.py`; one more test tries nine kinds of sheet three at a time.
+
+  | The sheets print for one tag | The width drawn | Result |
+  |---|---|---|
+  | one size, once or on every sheet that prints one | fits, or not known | held |
+  | the same, and some sheet has a doubt ("TBC", a word not known, a cell not read) | fits, or not known | held, asked |
+  | one size, and it does not fit | fits not | held, asked: [a doubt on a size](#outside-openings), not a choice |
+  | one sheet the width, another the height | fits | held, both together |
+  | two or more sizes | fits one | held; the source says which sheet, and names every other size with its sheet |
+  | the same, and any of those sheets has a doubt | fits one | held, asked |
+  | two or more sizes | fits two or more, and the titles say inside and outside doors | held; the source says "by its title" |
+  | two or more sizes | fits two or more with no such titles, none, or not known | asked: every size with its sheet, never the nearest |
+  | the tag twice on one sheet, with two sizes | any | asked, whatever the other sheets print |
+  | no size on any sheet | any | asked |
+
+- **A structural opening wins over a frame or a leaf,** on one sheet or two, when that frame goes into it: no more than 10 mm larger and no more than 0.2 m smaller, each way. One on another sheet that does not is another size, and the drawing picks. The two limits are a guess. What is held says which size it is: the structural opening for the hole in the wall, and the frame beside it as the window's own (`size_of`, `frame`).
+- **A title only breaks a tie:** one sheet's heading says it is a schedule of inside doors, the other's of outside ones, and both widths fit. The source says so. A finishes schedule, or "see the internal door schedule", is no such heading.
+- **Inside doors** take their sizes from door schedules only, by the same rule (`pick_door`). Where nothing picks, no size of either file is held, and no rooms or fire mark they differ in. Where the drawing picks a leaf that both files print and they differ in the hole beside it, that side of the hole is not held, and the question gives both numbers; one that a single file prints is held, asked. A door schedule that prints no size for the tag still says its rooms and its fire mark. The order of the files decides nothing. A card, or another table, that prints a size for the same tag is held against it (`other_sizes`), hole with hole, leaf with leaf, a leaf or a frame with the hole it goes into: one that fits the door as drawn and is not the same is a question naming both, and the door schedule's stays, `assumed`; one that does not fit is another opening's. A doubt on a card that fits, or whose size is not read, goes with the door too.
+- **No sheet wins by its date, its revision letter or "superseded".** Two issues that differ and both fit are a question.
+- **A list by hand still works** (`schedules` in the sheets file). **Alone, it gives what it gave before there was a search, line by line** (W1.446): the pages are read as one sheet, by the readers' own rules, and nothing on this page of picking and doubts holds. With the finder's list (`found`) beside it or in its place, all of it holds.
+- **A doubt is asked once.** An inside door's schedule page is read twice, by the doors' reader and by the reader of cards. The doors' reader says where on each page the rows it read stand, reading a file's pages in order (`read_doors`): a second page may not say "door", or have no headings, and read alone it is no door schedule. The reader of cards then reads the page without those rows (`rest_of`), so a card beside the table keeps its own doubt. The same page issued alone in another file counts as that page. A file is told by its whole path: two folders may each have a "schedule.pdf".
+- **Known limits.** Pages that are pictures are counted, not read. A new layout of table is not seen: "no schedule found" says how many pages were looked at. Where a schedule's heading names a leaf and words we do not know, the [doors' own question on headings](#inside-doors) is asked for a found sheet as for a listed one.
+
+Run by `proto/w1232/schedules.py`, once a job, before `doors.py` and `openings.py`; tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py`.
+
+#### When a printed size is unsure
+
+**One function says it for all three, `unsure` in `opening_schedule.py`** (W1.446), wherever the finder's list is given. It takes every sheet that prints the tag, from either reader, and gives every reason, with the sheet's name when there is more than one. A window and an outside door are one path in the code, so one column.
+
+| Beside the size the sheet prints | Window, outside door | Inside door, its door schedule | Inside door, a card or another table |
+|---|---|---|---|
+| words we know, that name the hole | sure | sure | gives no size: held against the schedule's |
+| words we know, that name the frame or the leaf, or nothing | asked: taken for the hole; on another sheet than the hole's, nothing when it goes in, else another size | the leaf: sure. A frame, or nothing said: gives no size, asked | as above |
+| a word of doubt ("TBC") | asked | asked | asked |
+| a word not known, beside the number or in the heading | asked | asked. A heading that names a leaf or a hole goes to the AI first, and is asked about also then | asked |
+| what is not read ("1110 by site") | asked | asked | asked |
+| a line under its row with no tag | asked | asked | asked |
+| one side alone, under words not known that name the opening ("S.O. width, site") | asked | asked | asked |
+| one side of something else ("Sill height") | nothing, unless that side of the opening is printed nowhere: then asked | asked: every cell of a door schedule must be read (W1.259) | nothing |
+| the tag twice, with two sizes | asked, none held | asked, none held | asked; the schedule's stays |
+| two columns that differ for one thing | two sizes: the drawing picks | asked, none held | two sizes: each is held against the schedule's |
+| a word of status ("existing") | a question on the opening, not on its size | nothing: whether a door is new is asked of every one already | the same |
+
+- **Where the doubt stands makes no difference:** on the sheet used, on one that agrees, on one not used, on one with no size.
+  Two sets of exceptions, each because the sheet itself says it is of something else: on a sheet that names the hole in words we know, the words of its other sizes do not count (the [limit decided in W1.325](#outside-openings)); and a card whose size does not fit the inside door as drawn is another opening's by the same tag, with its doubts.
+- **What the drawing says makes no difference to a doubt,** only to which size is held. A size held that does not fit the drawing is asked about by itself.
+- **Cannot happen:** an inside door with nothing drawn: it is found by its swing or by the break in its wall, and both have a width.
+- **The test goes through the whole table,** `tests/test_every_unsure_size.py`: every kind of sheet in every state, alone and beside every other, with a drawing that fits, one that does not, and none (26,775 cases). What is expected is worked out there from what was printed. Three sheets at a time are nine kinds in `tests/test_sheets_that_agree.py`.
+
 <a id="inside-doors"></a>
 ### Inside doors (built, W1.254)
 
@@ -1633,7 +1724,7 @@ flowchart LR
   - **Every page of a file is read, in order (W1.258).** A page's first table goes on from the last table of the page before only when its columns stand at the same places and no other line is printed above it; then those headings hold. Overleaf, a mark written in another form than those before makes it and the rows after it questions.
   - A line between the rows with a word we do not know may be another table's title: the rows after it are questions. A floor's name is not, nor a row with only its mark filled.
   - **One cause, one question (W1.316).** The saved run lists apart what the schedule itself puts in doubt on each door (`by_schedule`). The same words on two doors of a storey or more are one question on the list, about all of them; each door still carries the doubt. Older doubts of an outside door's row do not reach the list yet (P381).
-  - Not trusted: a second heading row that speaks of sizes, a mark with two different rows (over all schedules of the job), two columns that differ, a size wider than high.
+  - Not trusted: a second heading row that speaks of sizes, a mark with two different rows (over all schedules of the job), two columns that differ, a size wider than high. Where two rows or two columns differ, the first row or the smaller size is held, `assumed`; on the finder's list neither is (W1.446), for nobody chose between them.
   - **A pair** is held as both leaves together. Where the heading does not say one leaf or both, the printed hole and the drawn pair settle it when both are known and both agree within 15%; the door's source says so. Else it is a question.
   - Leaves wider than the hole, a hole more than 0.2 m wider than its leaves, or a width more than 15% off the drawn leaf: a question. With no leaf drawn, the break in the wall is the measure (W1.289): the printed hole, or the leaf where no hole is printed, more than 15% off it is a question. So is one leaf printed over 1.4 m.
 - **The tag** (`door_tags.py`). To the door clearly nearest: within 1.2 m, and the next door 0.3 m further and twice as far. The same holds the other way round, tag against tag. A sign between two digits counts (5.66 is not 56.6); two marks that differ only in other signs take only a tag printed exactly so. A tag in two parts is joined when they stand side by side, or one right under the other in letters as high (W1.258); a part beside and a part below: neither. On the plan's own sheet a tag inside one door's swing is that door's.
@@ -2134,6 +2225,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
 | `bim/reader/job/heights/` | step 5: ceiling heights and storey levels, **built** (W1.332): [heights.md](heights.md); tests in `tests/test_heights.py` |
 | `bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`, `opening_sheet.py`, `opening_words.json` | step 6, windows and outside doors: the places in a held outside wall, whose tag it is, the size the schedule or a card prints, a page's words and rules, the words as data, **built** (W1.318, W1.325); tests in `tests/test_outside_openings.py` |
+| `bim/reader/job/schedule_sheets.py` | steps 5 and 6: which pages print the sizes, and which of two printed sizes is an opening's, **built** ([W1.415, W1.434, W1.446](#which-sheets-print-the-sizes)); tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py` |
 | boxes on the elevations (heights, sills, arched heads) | step 6, the rest: planned |
 | `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |
 | `bim/reader/labels.py` (changed) | the id kinds, their closed sets and the `picks` block, as data |
