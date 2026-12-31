@@ -99,6 +99,7 @@ This is ours: NRM measures floors, ceilings and finishes and does not say what a
 | two names, and no wall between them | one room with both names, and a question |
 | open to the outside through a gap wider than 10 mm, with no line that may close it | not held: listed as found, not closed |
 | a stair or a void | no room of the list: no floor, no ceiling |
+| a space the AI calls a stair, a void or a lift, with a room's name in it; or, not a lift and with no name and no other word printed, a door on it and over 1 m2 of it beside its drawn stair (a void with no stair drawn: over 1 m2 in all) | [a room](quantities.md#walked-into), with a question |
 | under 0.25 m2 | no room, only a question |
 
 ## Inside walls

@@ -16,7 +16,7 @@ CUPBOARD_M2 = 2.0                         # a guess: under this a room is a cupb
 BIG, MEDIUM, SMALL = "big", "medium", "small"
 SIZES = {
     BIG: ("status", "finish", "type", "no_rooms", "outside_wall_lost", "outside_door_lost", "window_lost", "opening_lost", "openings_asked", "windows_asked", "no_height", "window"),
-    MEDIUM: ("room_lost", "joined", "side", "stair_in", "stair_off", "stair_more", "lift_in", "void_in", "hole_lost", "no_stair", "stair_beside", "floor_hole", "open_above", "ceiling_hole", "all_hole", "all_open", "ceiling", "drop", "two_parts",
+    MEDIUM: ("room_lost", "joined", "side", "stair_in", "stair_off", "stair_more", "lift_in", "void_in", "walked", "hole_lost", "no_stair", "stair_beside", "floor_hole", "open_above", "ceiling_hole", "all_hole", "all_open", "ceiling", "drop", "two_parts",
              "space", "open_end", "not_new", "no_ring", "roof_behind", "wall_head", "wall_wait", "wall_side", "wall_two", "wall_door", "inside_wall_lost", "door", "schedule", "inside_door_lost", "door_lost", "lone_door",
              "door_in_front", "door_before_way", "reader", "differ", "second", "only_second", "looked"),
     SMALL: ("open_plan", "no_name", "words", "screen", "scrap", "at_hole", "at_screen", "no_width", "way", "lift_door"),
@@ -26,8 +26,9 @@ RANK = {kind: n for n, kind in enumerate(SIZE)}
 TEXT = {"ceiling": "Is the ceiling flat here? This is a floor plan and does not show it: look at the section."}         # the question in other words, where the picture shows less than it asks
 EACH_FLOOR = " It is asked of all floors at once: give one answer for all, or, where one room or floor is not like the others, an answer for each numbered place."
 SAID = {"a wall that is none, or in the wrong place?": "we may have drawn a wall that is not there, or put one in the wrong place."}           # the reader's words, as a person is told them
+ALWAYS, ALL_NEW = "status", "new"         # the one question asked though no line moves by it, first of all: nothing here reads "existing" off a sheet, so a wall that stays would pass for new, and nobody told (W1.471)
+MAY_STAY = "Some of this may be existing or to be demolished: the numbers take all of it as new work."
 TAKEN = {                                 # what stands in the draft where a question that moves no number is not asked, in plain words
-    "status": "all of this is taken as new work: the plan does not say it of each wall and door",
     "finish": "no floor, wall or ceiling finish is named: none was read against a room",
     "type": "each thickness of inside wall is taken as one type of wall: the plan does not say it wall by wall",
 }
@@ -53,7 +54,8 @@ class Asked:
 
     @property
     def storeys(self) -> tuple[str, ...]:
-        return tuple(dict.fromkeys(s.storey for s in self.spots))
+        """The floors whose reading an answer stands on; none: the whole job, whatever is read again."""
+        return () if self.question == ALWAYS else tuple(dict.fromkeys(s.storey for s in self.spots))
 
     @property
     def choices(self) -> tuple[qs.Choice, ...]:
@@ -66,7 +68,7 @@ class Asked:
 
     @property
     def order(self) -> tuple:
-        return (BIG, MEDIUM, SMALL).index(self.size), not self.is_used, -round(self.weight, 6), RANK[self.question], self.places
+        return self.question != ALWAYS, (BIG, MEDIUM, SMALL).index(self.size), not self.is_used, -round(self.weight, 6), RANK[self.question], self.places
 
 
 def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
@@ -86,9 +88,9 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
         led = {s.place for s, _ in _followers(w)}
         for q in w.open:
             for s in q.spots:
-                if s.place in led or not any(w.lines[n - 1].item in items for n in s.moves):
+                if s.place in led or not (q.id == ALWAYS or any(w.lines[n - 1].item in items for n in s.moves)):
                     continue
-                key = (q.id, s.storey, s.place) if qs.touches(q.id) else (q.id, "" if KINDS[q.id].one_fact else s.storey, s.text, s.choices)
+                key = (q.id, s.storey, s.place) if qs.touches(q.id) else (q.id, "" if KINDS[q.id].one_fact or q.id == ALWAYS else s.storey, s.text, s.choices)
                 found.setdefault(key, []).append((w, s))
                 texts[key] = TEXT.get(q.id, q.text)
     out, floors = [], [s for w in works for s in w.both[0].model.storeys]
@@ -97,7 +99,7 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
         size = SIZE[key[0]]
         if size == MEDIUM and all(_cupboard(w, s) for w, s in of):
             size = SMALL
-        words = texts[key] + (EACH_FLOOR if len({s.storey for _, s in of}) > 1 else "")
+        words = texts[key] + (EACH_FLOOR if key[0] != ALWAYS and len({s.storey for _, s in of}) > 1 else "")
         out.append(Asked(key[0], words, tuple(dict.fromkeys(_plain(s.text) for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
     return sorted(out, key=lambda x: x.order)
 
@@ -112,9 +114,20 @@ def to_confirm(works: Sequence[Work], items: Collection[str]) -> list[str]:
     """What the draft takes for granted where a big or medium question moves no number: each once a job, never one of the ten."""
     out = {}
     for w in works:
-        for q in (q for q in w.open if SIZE[q.id] != SMALL and not any(s.moves for s in q.spots) and work.bears(Doubt(q.id, "", ""), items)):
+        for q in (q for q in w.open if q.id != ALWAYS and SIZE[q.id] != SMALL and not any(s.moves for s in q.spots) and work.bears(Doubt(q.id, "", ""), items)):
             out[q.id] = f"To confirm: {TAKEN[q.id]}." if q.id in TAKEN else f"Not asked, as it moves no number here: {q.text}"
     return [out[k] for k in sorted(out, key=RANK.__getitem__)]
+
+
+def not_all_new(works: Sequence[Work], said: Mapping[str, str]) -> list[str]:
+    """While nobody said that all of it is new, the draft says what its numbers take for granted."""
+    asked = [s for w in works for q in w.questions if q.id == ALWAYS for s in q.spots]
+    return [MAY_STAY] if any(said.get(s.place) != ALL_NEW for s in asked) else []
+
+
+def said_too(works: Sequence[Work], said: Mapping[str, str]) -> list[str]:
+    """Where an answer went on a place that was not asked, as it is the same fact in other words."""
+    return list(dict.fromkeys(f"Your answer on \"{' and '.join(x.text for x in by)}\" stands for \"{s.text}\" too: the same sizes of the same room, asked once." for w in works for s, by in _followers(w) if s.place in said and all(x.place in said for x in by)))
 
 
 def _facts(w: Work, s: Spot) -> frozenset[tuple]:
@@ -158,4 +171,4 @@ def to_ask(found: Sequence[Asked], put: int) -> Asked | None:
     return next((x for x in found if x.size != SMALL), None) if put < MOST else None
 
 
-__all__ = ["BIG", "CUPBOARD_M2", "MEDIUM", "MOST", "SIZE", "SMALL", "Asked", "doubts", "follow", "to_ask", "to_confirm"]
+__all__ = ["BIG", "CUPBOARD_M2", "MEDIUM", "MOST", "SIZE", "SMALL", "Asked", "doubts", "follow", "not_all_new", "said_too", "to_ask", "to_confirm"]

@@ -1,6 +1,7 @@
 """The single run with no PDF and no AI: made-up steps handed in, the floors of `tests/joblist_house.py` (design: architecture/design/run.md)."""
 from __future__ import annotations
 
+import ast
 import json
 import re
 from dataclasses import replace
@@ -311,8 +312,8 @@ def test_the_biggest_money_is_asked_first_and_a_small_doubt_never():
     works = [ask_of("open_plan", li.FLOOR, 90, 90), ask_of("joined", li.FLOOR, 10, 10), ask_of("side", li.FLOOR, 1, 1.5), ask_of("outside_wall_lost", li.CEILING, 1, 9), ask_of("ceiling", li.CEILING, 99, 40),
              ask_of("status", li.FLOOR, 1, 9), ask_of("at_hole", li.PERIMETER, 50, 50)]
     found = money.doubts(works, items)
-    assert [(x.question, x.size) for x in found] == [("outside_wall_lost", "big"), ("status", "big"), ("ceiling", "medium"), ("joined", "medium"), ("open_plan", "small"), ("side", "small")]     # skirting alone: not here
-    assert money.to_ask(found, 0).question == "outside_wall_lost" and money.to_ask(found, money.MOST) is None
+    assert [(x.question, x.size) for x in found] == [("status", "big"), ("outside_wall_lost", "big"), ("ceiling", "medium"), ("joined", "medium"), ("open_plan", "small"), ("side", "small")]     # skirting alone: not here
+    assert money.to_ask(found, 0).question == "status" and money.to_ask(found, money.MOST) is None
     assert money.to_ask(found[4:], 0) is None                 # never to fill up the ten
 
 
@@ -321,7 +322,7 @@ def test_ten_doubts_a_job_are_put_to_a_person_and_the_rest_are_marks_and_said(tm
     job = Job(tmp_path, Fake(many))
     job.look()
     asked, done = job.doubts()
-    assert len(asked) == 10 and [q["question"] for q in asked[:1]] == ["ceiling"] and {q["size"] for q in asked} == {"medium"}
+    assert len(asked) == 10 and [q["question"] for q in asked[:2]] == ["status", "ceiling"] and {q["size"] for q in asked[1:]} == {"medium"}
     assert any("not put to a person (10 a job is the most)" in x for x in done.notes)
     assert sum("door" in w for x in done.draft.lines if x.line.item == li.INSIDE_DOOR for w in x.words) >= 3
     assert (job.go().path.parent.parent / "earlier").exists() and not list((tmp_path / "gate3").glob("11"))
@@ -346,17 +347,34 @@ def test_a_question_that_moves_no_number_is_none_of_the_ten_and_stands_in_the_dr
     job = Job(tmp_path, Fake(house()))
     job.look()
     asked, done = job.doubts()
-    assert not {"status", "finish", "type"} & {q["question"] for q in asked} and len(asked) >= 3
+    assert not {"finish", "type"} & {q["question"] for q in asked} and len(asked) >= 3
     said = [x for x in done.notes if x.startswith("To confirm: ")]
-    assert [next(w for w in ("new work", "finish", "type of wall") if w in x) for x in said] == ["new work", "finish", "type of wall"]          # each once, over three floors
+    assert [next(w for w in ("finish", "type of wall") if w in x) for x in said] == ["finish", "type of wall"]          # each once, over three floors
     kinds = {c.short for c in done.draft.causes}
     assert {"all new work or not", "which finishes", "which wall type"} <= kinds                                                                # and still a question there
+
+
+@pytest.mark.parametrize(("choice", "told"), [("new", False), ("mixed", True), ("unknown", True), (None, True)])
+def test_whether_all_is_new_is_always_the_first_question_and_the_draft_says_when_nobody_said_so(tmp_path, choice, told):
+    job = Job(tmp_path, Fake(house()))
+    job.look()
+    got = job.go(no_answer=choice is None)
+    if choice:
+        q = json.loads((got.folders[0] / "question.json").read_text())
+        assert (q["question"], q["text"], q["places"], q["stands_on"]) == ("status", "Is all of this new work?", ["status||"], {})             # of the job: a floor read again does not ask it again
+        while isinstance(got, Stop):
+            job.say(got.folders[0], choice=choice if json.loads((got.folders[0] / "question.json").read_text())["question"] == "status" else "unknown")
+            got = job.go()
+        assert [json.loads(p.read_text())["question"] for p in sorted((tmp_path / "gate3").glob("*/question.json"))].count("status") == 1
+    assert (money.MAY_STAY in got.notes) is told and not any("new work" in n for n in got.notes if n != money.MAY_STAY)
+    assert not any("new work" in y for x in got.draft.lines for y in x.words)
 
 
 def test_every_question_asked_makes_some_number_a_guess():
     got = listed((G, (h.ground(), tagged(1, 1.5, doubt="two tags at one door"))), (F, (wrong_size(), tagged(11, 1.5))))
     items = work.kept(())
-    for x in money.doubts(got, items):
+    assert money.doubts(got, items)[0].question == money.ALWAYS                # the one exception: no line of ours reads "existing" off a sheet
+    for x in money.doubts(got, items)[1:]:
         assert any(w.lines[n - 1].item in items for w, s in x.on for n in s.moves), x.question
 
 
@@ -380,6 +398,12 @@ def test_one_size_in_two_wordings_is_one_question_and_one_answer_settles_both():
         assert len(told) == 1 and not [z for z in money.doubts(after, items) if z.question == "reader"]                                         # never a yes and a no
 
 
+def counted():
+    a = h.upper()
+    a["rooms"]["R2"] |= {"is": "stair", "ceiling": "none", "names": ["Study"]}
+    return a
+
+
 def test_the_run_puts_one_answer_on_both_wordings(tmp_path):
     job = Job(tmp_path, Fake({F: (wrong_size(), tagged(1, 1.5))}))
     job.look()
@@ -390,7 +414,22 @@ def test_the_run_puts_one_answer_on_both_wordings(tmp_path):
         job.say(got.folders[0], choice="yes" if q["question"] == "reader" else "unknown")
     assert [q["question"] for q in asked].count("reader") == 1
     floor, = get(got.draft, F, li.FLOOR, "Landing")
+    assert len([n for n in got.notes if n.startswith("Your answer on ") and "the sheet gives 25 m2" in n and "asked once" in n]) == 1
     assert all(d.settled for d in floor.doubts if d.kind == "reader") and floor.how.count("you said: yes, it looks right") >= 1
+
+
+def test_the_two_sizes_are_read_out_of_the_very_words_of_the_code_that_writes_them():
+    """No copy of the words: the f-strings of `proto/w1232/build.py`, taken out of its source, and what `floor_check._by_print` says."""
+    from bim.bimmodel import floor_check
+    from bim.joblist.doubts import sizes
+    source = Path("proto/w1232/build.py").read_text()
+    names = {"r": SimpleNamespace(area=30.0), "area": SimpleNamespace(number=25.0), "area_from": {"RG1": "printed: beside its name"}, "rid": "RG1", "own": (25.0, "printed: beside its name")}
+    said = [eval(compile(ast.Expression(n), "build", "eval"), names) for n in ast.walk(ast.parse(source)) if isinstance(n, ast.JoinedStr)
+            and any(x in ast.unparse(n) for x in ("m2, the sheet gives", "{own[0]:g} m2 ("))]
+    assert len(said) == 2 and [sizes(x) for x in said] == [((30.0, 25.0),)] * 2
+    room = SimpleNamespace(id="R1", names=["Landing"], outline_area=30.0, printed_area=SimpleNamespace(number=25.0), loops=[], label_at=[(0, 0)])
+    one, = floor_check._by_print([room])
+    assert [sizes(x) for x in vars(one).values() if isinstance(x, str) and "printed:" in x] == [((30.0, 25.0),)]
 
 
 def test_a_question_over_more_rooms_follows_theirs_and_two_rooms_with_the_same_sizes_stay_two():
@@ -444,6 +483,15 @@ def test_one_answer_may_say_flat_below_and_sloping_in_the_loft(tmp_path):
     told = {st: {(d.answer, d.settled) for x in get(got.draft, st, li.CEILING) if x.what != li.TOTAL for d in x.doubts if d.kind == "ceiling"} for st in (G, F, S)}
     assert told == {G: {("Yes, flat", True)}, F: {("Yes, flat", True)}, S: {("No, it slopes or steps", False)}}
     assert all(x.state == "In doubt" for x in got.draft.lines if (x.line.storey, x.line.item) == (S, li.CEILING))
+
+
+def test_a_space_that_the_rule_counts_is_asked_once_and_in_no_other_words():
+    """W1.462: read as a stair, with a room's name printed in it."""
+    got = listed((F, (counted(), tagged(1, 1.5))))
+    asked = [x for x in money.doubts(got, work.kept(())) if "Study" in "".join(x.says) or x.question in ("walked", "stair_in", "no_stair")]
+    assert [(x.question, len(x.places), x.size) for x in asked] == [("walked", 1, "medium")]
+    after = listing.works([Storey(F, Reading(F, counted(), tagged(1, 1.5), 50, "P-1"))], {asked[0].places[0]: "yes"})
+    assert not [x for x in money.doubts(after, work.kept(())) if x.question == "walked"]
 
 
 def test_what_an_answer_may_take_off_is_never_one_fact_of_the_job():

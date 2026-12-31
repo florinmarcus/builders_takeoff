@@ -1,0 +1,114 @@
+{
+  "tree": "79dc4377a4c68a7cae431bbf383b5281e5ff6eed",
+  "head": "3b4b64ab377670f02b116fbe19273194f5246f6f",
+  "base": "8286a86e2ad3377d3adbd7538246cbc94a867419",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:06:16Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/room_words.json",
+      "kind": "wrong number",
+      "problem": "`no_floor` misses common forms of the words it lists: \"Stairway\", \"Lifts\", \"Shafts\", and hyphenated \"Light-well\" or \"Lift-shaft\". `_words` does not split on hyphens, and none of these is in `room`, `not_room` or `no_floor`, so `names_no_room` returns False. For example, a space labelled stair with \"Stairway\" printed in it, or labelled lift with \"Lifts\", now counts as a room. Its whole floor and ceiling go into the totals, where before it stayed off.",
+      "fix": "Add \"stairway\", \"stairways\", \"lifts\", \"shafts\", \"hoist\", \"light-well\" and \"lift-shaft\" (and other plurals and hyphenated forms) to `no_floor`, or have `_no_floor` split hyphenated words and strip plurals. Add these names to the stays-off cases in tests/test_joblist_walked_into.py."
+    },
+    {
+      "file": "architecture/design/measuring.md",
+      "kind": "wrong number",
+      "problem": "The new row states the counting rule wrongly. It reads: a stair, void or lift \"with a room's name in it, or a door and floor beside its stair\" is a room. Take a lift with no name and a door on it, or a space with only \"Void\" printed and a door on it. By this page its floor and ceiling are counted. `walked_into._why`, ADR 0216 and quantities.md leave both out: the door counts only when no name at all is printed, and never for a lift.",
+      "fix": "Reword the case: \"a space the AI calls a stair, a void or a lift, with a room's name in it; or, not a lift and with no name printed, a door on it and over 1 m2 beside its drawn stair (a void with no stair drawn: over 1 m2 of it)\"."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new row's \"Sure\" cell is marked neither seen nor guess. The score it cites is for the old branch (W1.404), which found the flight another way, so this rule as built has only drawn cases. The \"Value\" cell also leaves out that the door sign applies only to a space with no name printed that is not a lift.",
+      "fix": "Start the \"Sure\" cell with \"guess: drawn cases only; W1.404's earlier form was scored on five known houses\". In \"Value\", write \"or, with no name printed and not a lift, a door ...\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/room_words.json",
+          "kind": "wrong number",
+          "problem": "`no_floor` misses common forms of the words it lists: \"Stairway\", \"Lifts\", \"Shafts\", and hyphenated \"Light-well\" or \"Lift-shaft\". `_words` does not split on hyphens, and none of these is in `room`, `not_room` or `no_floor`, so `names_no_room` returns False. For example, a space labelled stair with \"Stairway\" printed in it, or labelled lift with \"Lifts\", now counts as a room. Its whole floor and ceiling go into the totals, where before it stayed off.",
+          "fix": "Add \"stairway\", \"stairways\", \"lifts\", \"shafts\", \"hoist\", \"light-well\" and \"lift-shaft\" (and other plurals and hyphenated forms) to `no_floor`, or have `_no_floor` split hyphenated words and strip plurals. Add these names to the stays-off cases in tests/test_joblist_walked_into.py."
+        }
+      ],
+      "seconds": 52.3,
+      "tokens": {
+        "input": 259279,
+        "output": 7467
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/measuring.md",
+          "kind": "wrong number",
+          "problem": "The new row states the counting rule wrongly. It reads: a stair, void or lift \"with a room's name in it, or a door and floor beside its stair\" is a room. Take a lift with no name and a door on it, or a space with only \"Void\" printed and a door on it. By this page its floor and ceiling are counted. `walked_into._why`, ADR 0216 and quantities.md leave both out: the door counts only when no name at all is printed, and never for a lift.",
+          "fix": "Reword the case: \"a space the AI calls a stair, a void or a lift, with a room's name in it; or, not a lift and with no name printed, a door on it and over 1 m2 beside its drawn stair (a void with no stair drawn: over 1 m2 of it)\"."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new row's \"Sure\" cell is marked neither seen nor guess. The score it cites is for the old branch (W1.404), which found the flight another way, so this rule as built has only drawn cases. The \"Value\" cell also leaves out that the door sign applies only to a space with no name printed that is not a lift.",
+          "fix": "Start the \"Sure\" cell with \"guess: drawn cases only; W1.404's earlier form was scored on five known houses\". In \"Value\", write \"or, with no name printed and not a lift, a door ...\"."
+        }
+      ],
+      "seconds": 39.0,
+      "tokens": {
+        "input": 300923,
+        "output": 5969
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 91.4,
+  "tokens": {
+    "input": 560202,
+    "output": 13436
+  }
+}

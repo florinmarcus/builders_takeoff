@@ -102,6 +102,7 @@ a room it is 0.04 m of length. Under that a difference is within what the drawin
 where it is not sure that it opens downwards ([which ones](bim-model-inside.md#a-hole-in-a-floor)). The question is what is there, never how to measure it: [that is the standard's](measuring.md#holes).
 **One exception (W1.372, W1.393):** [a stair drawn in the room](quantities.md#stair-opening), as the stairs step gives it, is taken off and asked about every time, one question for all rooms and stairs that touch, with every area ([who is asked what](quantities.md#stair-opening)).
 For `stair_off`, "Yes, about as marked" settles it, and "No, or not all of it" is written down and the line stays a question. With a stair not sure beside a sure one it is `stair_more`: "No, what is off is right, and all" settles it, and "Yes, there is more" leaves the line a question.
+**A space our reading took for a stair, a void or a lift, and that a person walks into** (`walked`, W1.462, [which ones](quantities.md#walked-into)) is asked about as a whole, once a room. "Yes, but for the stair you took off, if any" settles it; "No, some or all of it has no floor" is written down and the lines stay a question.
 
 ## The order
 
@@ -121,7 +122,7 @@ Florin corrects it.
 
 | Money | A doubt about | What happens |
 |---|---|---|
-| big | the whole job: is it all new, which finishes, what each wall is made of (in the single run only told, "to confirm", as [no number moves](run.md#which-doubts)); a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
+| big | the whole job: is it all new, which finishes, what each wall is made of (the single run always asks the first of these, first of all, and only tells the other two, "to confirm", as [no number moves](run.md#which-doubts)); a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
 | medium | a whole room; an inside wall or door missing; a ceiling | asked next |
 | small | skirting; a cupboard; who owns a wall's corner; a boxing; a name; one line or two | a sensible default, not asked: a mark on its line |
 

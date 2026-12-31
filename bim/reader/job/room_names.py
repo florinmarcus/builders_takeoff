@@ -16,6 +16,8 @@ from pathlib import Path
 from bim.bimmodel.room_rules import AREA_PCT, PRINT_MOST
 
 WORDS = json.loads((Path(__file__).parent / "room_words.json").read_text())
+PARTS = re.compile(r"\s*(?:[/&+,\n]|\band\b|\bwith\b)\s*", re.IGNORECASE)          # two names of one space: "Landing / void"
+ELSEWHERE = re.compile(r"\b(?:under|over|above|below|beneath|beside|to|(?:double|triple)[- ]height|upper part)\b", re.IGNORECASE)          # speaks of another space: "Void over kitchen"
 LEADING = 0.7                 # lines of one label: the white between them is at most this part of the taller line
 ALIGN = 0.9                   # and they share their middle or their left edge within this part of it
 ROW = 0.5                     # texts of one row of a list overlap by this part of the lower one
@@ -379,6 +381,23 @@ def _is_room(name: str) -> bool:
     return bool({*_words(name)} & {*WORDS["room"]}) and not _blocked(name)
 
 
+def names_a_room(name: str) -> bool:
+    """Whether a printed text says what a space with a floor here is used for, by the words we know: "Landing", "Lift lobby", "Stairs and landing". One that speaks of
+    another space ("Void over hall", "Kitchen / dining below"), or of a hole ("Light well", "Landing / void"), does not, nor does a word we do not know."""
+    if ELSEWHERE.search(name):
+        return False
+    said = [_last(p) for p in PARTS.split(re.sub(r"\bw/c\b", "wc", name, flags=re.IGNORECASE))]
+    hole = [w in WORDS["no_floor"] for w in said]
+    return not any(h and not w.startswith("stair") for h, w in zip(hole, said, strict=True)) and any(w and not h for h, w in zip(hole, said, strict=True))
+
+
+def _last(part: str) -> str:
+    """Of one name, the last word known, one of each; it decides, as in "Lift lobby". "Area" says nothing: "Void area". Empty: none is known."""
+    words = [w for word in _words(part) for w in ([word] if word in WORDS["room"] else word.split("-"))]          # "Light-well"; "en-suite" is one word
+    known = [one if one in WORDS["no_floor"] else w for w in words if (one := w.removesuffix("s")) in WORDS["no_floor"] or (w in WORDS["room"] and w != "area")]
+    return known[-1] if known else ""
+
+
 def _blocked(name: str) -> bool:
     words = {*_words(name)}
     return bool(words & {*WORDS["not_room"]}) or (_ends_in_plan(name) and bool(words & {*WORDS["title"]}))
@@ -409,4 +428,4 @@ def _inside(t: Text, box) -> bool:
     return box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
-__all__ = ["HOME", "NONE", "ROOM", "UNSURE", "Listed", "Printed", "RoomName", "Text", "area_to_check", "asked", "fits_no_room", "room_list", "room_names", "rooms_among"]
+__all__ = ["HOME", "NONE", "ROOM", "UNSURE", "Listed", "Printed", "RoomName", "Text", "area_to_check", "asked", "fits_no_room", "names_a_room", "room_list", "room_names", "rooms_among"]

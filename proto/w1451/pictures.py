@@ -214,8 +214,8 @@ def _outline(s: Sheet, model, storey: str, scale: float, fill: bool, letters: Ma
 
 
 def doubt(folder: Path, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
-    """Each floor a doubt is about, its places marked and numbered in their order; more floors than one stand under each other, each with its name."""
-    of = [(name, _doubted(folder, x, name, *floors[name])) for name in x.storeys]
+    """Each floor a doubt is about (one of the whole job: every floor), its places marked and numbered in their order; more floors than one stand under each other, each with its name."""
+    of = [(name, _doubted(folder, x, name, *floors[name])) for name in x.storeys or dict.fromkeys(s for w, _ in x.on for s in w.both[0].model.storeys)]
     if len(of) == 1:
         of[0][1].save(to)
         return
@@ -234,7 +234,7 @@ def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> S
 
     def at(p: Sequence[float]) -> pymupdf.Point:
         return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
-    model = next(w.both[0].model for w, y in x.on if y.storey == name)
+    model = next(w.both[0].model for w, _ in x.on if name in w.both[0].model.storeys)
     _outline(s, model, name, reading.scale, fill=False)
     for place, spots in {k: [y for y in x.spots if y.place == k and y.storey == name] for k in x.places}.items():
         middles = []

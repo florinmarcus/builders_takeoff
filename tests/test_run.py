@@ -34,9 +34,9 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     calls = len(job.asked)
     job.yes()
     asked = job.doubts()
-    assert asked[0]["text"].startswith("Is the ceiling flat here?")
+    assert asked[0]["text"] == "Is all of this new work?" and asked[1]["text"].startswith("Is the ceiling flat here?")
     got = job.draft()
-    assert "To confirm: all of this is taken as new work" in got["first"]
+    assert "Some of this may be existing or to be demolished: the numbers take all of it as new work." in got["first"] and "To confirm: no floor, wall or ceiling finish" in got["first"]
     assert {(r[2], round(r[3], 2)) for r in got["lines"]} >= {("Floor, area to finish: Kitchen", 30.0), ("Floor, area to finish: Study", 17.4), ("Ceiling, area: total of the storey", 47.4), ("Inside walls, length: 60 to 120 mm thick", 6.0)}
     assert sum(r[3] for r in got["lines"] if r[2].startswith("Inside door")) == 1
     assert len(job.asked) == calls                            # every stop, and going on, asked the AI nothing
@@ -261,6 +261,16 @@ def test_a_box_past_the_edge_of_the_page_leaves_the_plan_under_its_outline(tmp_p
     assert min(pix.samples) < 200
 
 
+def test_a_sheet_that_prints_existing_wall_retained_is_never_passed_off_as_new_in_silence(tmp_path):
+    job = Job(tmp_path, **{"Ground floor": {"note": "Existing wall retained"}})
+    job.sheets()
+    job.go()
+    job.yes()
+    first = job.doubts()[0]
+    assert first["text"] == "Is all of this new work?"
+    assert "Some of this may be existing or to be demolished" in job.draft()["first"]                     # `doubts` says "I don't know" to each
+
+
 def test_a_doubt_on_more_floors_shows_each_and_one_above_a_gap_only_the_floor_there(tmp_path):
     import pymupdf
     from bim.joblist.held import Reading
@@ -278,6 +288,9 @@ def test_a_doubt_on_more_floors_shows_each_and_one_above_a_gap_only_the_floor_th
         x = next(x for x in money.doubts(some, work.kept(())) if x.question == "ceiling")
         pictures.doubt(tmp_path, x, floors, tmp_path / "p.png")
         high.append(pymupdf.Pixmap(tmp_path / "p.png").height)
+    whole = next(x for x in money.doubts([above], work.kept(())) if x.question == "status")
+    pictures.doubt(tmp_path, whole, floors, tmp_path / "whole.png")          # of the whole job: a plan of each floor in that part of the list
+    assert (tmp_path / "whole.png").stat().st_size > 1000 and whole.storeys == ()
     assert x.storeys == (names[0], names[2]) and high[1] > 2 * high[0]
 
 
