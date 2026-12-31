@@ -29,9 +29,9 @@ from bim.reader.job.schedule_sheets import (
     Sheet,
     after,
     find,
-    left_out,
+    headings,
     one_of_each,
-    overleaf,
+    open_and_shut,
     read_found,
     read_sheet,
     rest_of,
@@ -64,10 +64,11 @@ def pages_of(file: str, only: set[int] | None = None) -> list[Page]:
 def _good(file: str, more: Mapping, hand: bool = True) -> list[Page]:
     """A file's pages; one that prints prices, or is of a quotation, is emptied, so that no size comes from it, unless a person says it is to be read. `hand`: a person
     listed the file; else, of one that nobody found or listed, only the pages they opened."""
-    pages = pages_of(file)
     said = {n for f, n in more.get("open", []) if _whole(f) == _whole(file)}
-    out = {k for k in left_out(pages) if k[1] not in said} if hand else {(p.file, p.number) for p in pages if p.number not in said}
-    return [Page(p.file, p.number, (), ()) if (p.file, p.number) in out else p for p in pages]
+    pages, shut = open_and_shut(pages_of(file), said)
+    out = {n for _, n in shut} if hand else {p.number for p in pages} - said
+    needed = {n for p in pages if p.on and p.number not in out for n in p.on.pages}
+    return [p if p.number not in out else headings(p) if p.number in needed else replace(p, words=(), rules=()) for p in pages]
 
 
 def by_hand(more: Mapping) -> dict[str, list] | None:
@@ -133,12 +134,15 @@ def _whole(file: str) -> str:
 
 def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
     hand = _open(more)
-    out = [(read_sheet(p), p) for f in hand for p in overleaf(_good(f, more))]
-    opened = [(read_sheet(p), p) for f in _opened(more, hand) for p in overleaf(_good(f, more, False)) if p.words]
+    out = [(read_sheet(p), p) for f in hand for p in _good(f, more)]
+    opened = [(read_sheet(p), p) for f in _opened(more, hand) for p in _good(f, more, False) if p.words]
     seen = {(_whole(p.file), p.number) for _, p in out}
     for f in dict.fromkeys(p.file for _, p in out):
         if gone := [str(p.number) for _, p in out if p.file == f and not (p.words or p.rules)]:
             print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or prices, or lies in a quotation")
+    for f, n in more.get("open", []):
+        if not any((_whole(p.file), p.number) == (_whole(f), n) and s.rows for s, p in (*out, *opened)):
+            print(f"{f}: page {n}: a person had it read, and it gives no row for any tag")
     out += opened
     seen |= {(_whole(p.file), p.number) for _, p in opened}
     for kind in ("sheets", "doubted"):

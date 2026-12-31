@@ -39,10 +39,11 @@ TITLE = re.compile(rf"(?=.*\b(?:{'|'.join(WORDS['plain'])})\b).*\bschedules?\b",
 NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": "clear opening", "": ""}
 LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
-AMOUNT = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d")
+AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
+NEXT = 10                     # an amount beside "price" in a page's notes stands no further from it, in heights of its figures
 BIG = 1.2                     # a file's title is printed this much larger than its page's ordinary words, or is the page's first line,
 TOP = 1 / 3                   # and stands in this part of what the page prints
-A_PRICE, AN_OFFER, OF_AN_OFFER = "a price is printed there", "it calls itself a quotation and prints an amount", "the file's first page says that it is a quotation"
+A_PRICE, AN_OFFER, OF_AN_OFFER, OVERLEAF = "a price is printed there", "it calls itself a quotation and prints an amount", "the file's first page says that it is a quotation", "its table goes on from a page left out"
 
 
 @dataclass(frozen=True)
@@ -171,11 +172,11 @@ def left_out(pages: Sequence[Page]) -> dict[tuple[str, int], str]:
     offers = {p.file for p in pages if p.number == 1 and _is_offer(p)}
     out = {}
     for p in pages:
-        if PRICE.search(" ".join(w[0] for w in p.words)) or _amount(p.words, COST, COST):
+        if PRICE.search(" ".join(w[0] for w in p.words)) or _amount(p, COST, COST, False):
             out[p.file, p.number] = A_PRICE
         elif p.file in offers:
             out[p.file, p.number] = OF_AN_OFFER
-        elif any(_names_offer(t) for t in read_lines(p.words)) and _amount(p.words, SUM, CHARGE):
+        elif any(_names_offer(t) for t in read_lines(p.words)) and _amount(p, SUM, CHARGE, True):
             out[p.file, p.number] = AN_OFFER
     return out
 
@@ -199,15 +200,23 @@ def _placed_lines(words: Sequence[ds.Word]) -> list[tuple[tuple[float, float], f
     return [(at, high[at], t) for at, t in _lines(words)]
 
 
-def _amount(words: Sequence[ds.Word], beside: re.Pattern, over: re.Pattern) -> bool:
-    """An amount of money with no pound sign: written as one, after a word of `beside` on its line, or under one of `over`; a unit behind it says that it is none."""
-    plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in words]
+def _amount(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> bool:
+    """An amount of money with no pound sign: after a word of `beside` on its line, or under one of `over`; a unit behind it says that it is none. `offer`: the page calls itself
+    a quotation, so a whole number may be one too, right behind the word or under it; else it must be written as money, and stand near the word or in one table with it."""
+    plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
     said = [(b, y, bool(over.fullmatch(t))) for t, b, y in plain if beside.fullmatch(t) or over.fullmatch(t)]
-    for t, b, y in plain if said else ():
-        if AMOUNT.fullmatch(t):
-            high = b[3] - b[1]
-            if not any(UNIT.fullmatch(u) and abs(v - y) < high / 2 and 0 <= c[0] - b[2] < 2 * high for u, c, v in plain) and any(
-                    (abs(v - y) < high / 2 and c[2] <= b[0]) or (is_over and v < y and c[0] - high <= (b[0] + b[2]) / 2 <= c[2] + high) for c, v, is_over in said):
+    if not said:
+        return False
+    tables = [(t.xs[0], t.ys[0], t.xs[-1], t.ys[-1]) for t in ds._tables(page.rules)]
+    for t, b, y in plain:
+        written, high = AMOUNT.fullmatch(t), b[3] - b[1]
+        if not (written or (offer and WHOLE.fullmatch(t))) or any(UNIT.fullmatch(u) and abs(v - y) < high / 2 and 0 <= c[0] - b[2] < 2 * high for u, c, v in plain):
+            continue
+        for c, v, is_over in said:
+            if abs(v - y) < high / 2 and c[2] <= b[0]:
+                if written and (offer or b[0] - c[2] <= NEXT * high) or not written and not any(abs(z - y) < high / 2 and c[2] <= d[0] < b[0] for _, d, z in plain):
+                    return True
+            elif is_over and v < y and c[0] - high <= (b[0] + b[2]) / 2 <= c[2] + high and (offer or any(_in(("", b), x) and _in(("", c), x) for x in tables)):
                 return True
     return False
 
@@ -220,6 +229,27 @@ def overleaf(pages: Iterable[Page]) -> Iterator[Page]:
         p = replace(p, on=last if on else None)
         yield p
         last = left and On(left, (*(p.on.pages if p.on else ()), p.number), _titled(p), any(abs(b[3] - left.low) < 1e-6 for b in _something_else(p)))
+
+
+def open_and_shut(pages: Sequence[Page], said: Collection[int] = ()) -> tuple[list[Page], dict[tuple[str, int], str]]:
+    """The pages of one file, each with what it goes on from, and those left out with why: also one that goes on from a page left out. `said`: pages a person has read all the same."""
+    out = left_out(pages)
+    whole = {p.number: p for p in overleaf(p for p in pages if p.words)}
+    for p in whole.values():
+        if p.on and (p.file, p.on.pages[-1]) in out:
+            out.setdefault((p.file, p.number), OVERLEAF)
+    return [whole.get(p.number, p) for p in pages], {k: why for k, why in out.items() if k[1] not in said}
+
+
+def headings(page: Page) -> Page:
+    """Of a page left out, only the headings of the door schedule at its foot, for the page that goes on from it."""
+    taken: list[list[ds.Box]] = []
+    ds.read_pages([(page.words, page.rules)], taken=taken)
+    t = max(ds._tables(page.rules), key=lambda t: t.ys[-1], default=None)
+    rows = [b[1] for b in taken[0] if t and t.ys[0] <= b[1] <= t.ys[-1]]
+    if not rows:
+        return replace(page, words=(), rules=())
+    return _words_in(page, [(t.xs[0], t.ys[0] - ds.HEAD_MM, t.xs[-1], min(rows))], True)
 
 
 def after(pages: Mapping[int, Page], number: int, before: Sequence[int]) -> Page:
@@ -236,19 +266,15 @@ def find(pages: Iterable[Page], tags: Collection[str]) -> Found:
     """`tags`: the keys of the tags on every plan of the job. The pages of one file come one after the other, and only one file is held at a time."""
     sheets: list[Sheet] = []
     others: list[Sheet] = []
-    order: dict[tuple[str, int], int] = {}
     doors, shut, aside, doubted, headless, blind, looked = [], [], [], [], [], [], 0
     for file, its in groupby(pages, key=lambda p: p.file):
         ds._tables_of.cache_clear()                                            # one file's tables at a time, too
         here = list(its)
         looked += len(here)
-        order |= {(file, p.number): len(order) + n for n, p in enumerate(here)}
         blind += [(file, p.number) for p in here if not p.words]
-        out = left_out(here)
-        whole = list(overleaf(p for p in here if p.words))
+        whole, out = open_and_shut(here)
         shut += [Out(file, p.number, out[file, p.number], tuple(r.mark for k, r in read_found(p).rows.items() if _sized(r) and k in tags)) for p in whole if (file, p.number) in out]
-        shut += [Out(file, p.number, out[file, p.number]) for p in here if not p.words and (file, p.number) in out]
-        good = [p for p in whole if (file, p.number) not in out]
+        good = [p for p in whole if p.words and (file, p.number) not in out]
         taken: list[list[ds.Box]] = []
         its_doors = ds.read_pages(((p.words, p.rules) for p in good), taken=taken)
         for p, bands in zip(good, taken, strict=True):
@@ -267,7 +293,7 @@ def find(pages: Iterable[Page], tags: Collection[str]) -> Found:
         if any(key(m) in tags for m in its_doors):
             doors.append(file)
     not_ours = tuple((tuple(_at(*x) for x in s.places), tuple(r.mark for r in s.rows.values())) for s in one_of_each(others))
-    return Found(tuple(one_of_each(sheets)), tuple(doors), not_ours, tuple(sorted(shut, key=lambda x: order[x.file, x.page])), tuple(aside), tuple(one_of_each(doubted)), tuple(headless), looked, tuple(blind))
+    return Found(tuple(one_of_each(sheets)), tuple(doors), not_ours, tuple(shut), tuple(aside), tuple(one_of_each(doubted)), tuple(headless), looked, tuple(blind))
 
 
 def _at(file: str, number: int) -> str:

@@ -218,7 +218,7 @@ coordinator's yes (ADR 0052).
 |---|---|---|---|---|
 | A title is printed larger than the page's ordinary words (`BIG`), or is its first line | 1.2 times their middle height | a label "QUOTE" on a drawing is as small as the notes round it; drawn cases | guess | a quotation whose title is small and not first, or a drawing with a large label |
 | A title stands near the top (`TOP`) | the top third of what the page prints | what a quotation looks like | guess | the same |
-| An amount with no pound sign (`AMOUNT`) | two decimals, or thousands with a comma, beside or under a word of money | levels, areas and U-values have decimals too, but no such word | guess | a schedule left out for a number that is no money |
+| An amount with no pound sign (`AMOUNT`) | two decimals, or thousands with a comma, no more than 10 heights of its figures behind "price" or "cost" (`NEXT`), or under it in one table; on a page that calls itself a quotation, a whole number too | levels, areas and U-values have decimals too, but no such word | guess | a schedule left out for a number that is no money |
 
 <a id="the-single-run"></a>
 ## The single run (`bim/run/money.py`; [the single run](run.md#which-doubts); ADR 0212)

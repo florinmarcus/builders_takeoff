@@ -222,7 +222,8 @@ def test_a_label_quote_on_a_drawing_shuts_nothing(says):
 
 @pytest.mark.parametrize("offer", [
     [("Quotation 77", 0, 10, 6), ("Total", 0, 80, 3), ("450.00", 60, 80, 3)], [("Our quote", 0, 30, 3), ("Unit price", 60, 40, 3), ("1,450.00", 60, 50, 3)],
-    [("Our quote", 0, 30, 3), ("Total ex VAT", 0, 80, 3), ("1,250", 90, 80, 3)], [("Total \u00a3450", 0, 80, 3)]])
+    [("Our quote", 0, 30, 3), ("Total ex VAT", 0, 80, 3), ("1,250", 90, 80, 3)], [("Total \u00a3450", 0, 80, 3)],
+    [("Our quote", 0, 30, 3), ("Total 450", 0, 80, 3)], [("Our quote", 0, 30, 3), ("Price", 60, 40, 3), ("450", 60, 50, 3)]])
 def test_a_quotation_inside_a_joined_set_is_left_out_alone(offer):
     got = find([page(says="Elevations"), lines(*offer, number=2, rows=None), page(ONE, number=3)], {"Q01"})
     assert names(got) == ["a.pdf, page 3"] and got.priced == ("a.pdf, page 2",)
@@ -239,6 +240,16 @@ def test_a_real_quotation_with_amounts_and_no_pound_is_left_out_and_the_tags_it_
 def test_a_price_under_its_heading_with_no_pound_is_a_price_and_a_unit_makes_a_number_none():
     assert find([page([[*HEAD, "Price"], [*ONE[1], "450.00"]])], {"Q01"}).priced == ("a.pdf, page 1",)
     assert not find([lines(("Elevations", 0, 0, 3), ("Acme quote", 0, 90, 3), ("Total", 0, 80, 3), ("12.50 m2", 60, 80, 3))], {"Q01"}).left_out
+
+
+@pytest.mark.parametrize("says", [("Cost plan by others see drawing for the level of 45.30", 0, 80, 3), ("Cost", 6, 0, 3)])
+def test_the_word_cost_in_a_note_makes_no_number_far_from_it_or_outside_its_table_a_price(says):
+    assert not find([lines(says, ("Level 2,100", 0, 120, 3), rows=None)], {"Q01"}).left_out
+
+
+def test_what_goes_on_from_a_page_left_out_is_left_out_too_and_named():
+    got = find([page([[*HEAD, "Price"], [*ONE[1], "450"], [*ONE[2], "\u00a350"]]), page([["Q-05", "1210 x 2130", "300"]], number=2)], {"Q01", "Q05"})
+    assert not got.sheets and [(x.page, x.tags) for x in got.left_out] == [(1, ("Q-01",)), (2, ("Q-05",))] and "goes on from a page left out" in got.left_out[1].why
 
 
 def test_the_pages_left_out_are_named_together_by_file_and_reason():
@@ -546,6 +557,20 @@ def test_the_steps_after_it_read_the_page_overleaf_too_and_a_page_left_out_only_
     assert {(s.page, *s.rows) for s in sheets_of(opened)} == {(1, "D1"), (2, "D5"), (4, "Q01")}
     alone = joined(tmp_path / "offer.pdf", (ONE, [("Total £450", (22, 150))]), (ONE, [("Total £99", (22, 150))]))
     assert [s.name for s in sheets_of({"found": str(out), "open": [[alone, 2]]})] == ["offer.pdf, page 2", "set.pdf, page 1", "set.pdf, page 2"]          # that page, and not the other
+
+
+@pytest.mark.parametrize("listed", [False, True])
+def test_a_page_opened_that_goes_on_from_one_left_out_keeps_its_headings(tmp_path, capsys, listed):
+    pytest.importorskip("pymupdf")
+    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
+    from bim.reader.job.schedule_sheets import read_doors
+    from schedules import door_files, sheets_of
+    offer = joined(tmp_path / "set.pdf", (DOORS, [("Door schedule", (22, 15)), ("Total £450", (22, 150))]), ([["D5", "926", "2040"]], []), ([], [("Elevations", (22, 15))]))
+    (tmp_path / "found.json").write_text("{}")
+    more = {"found": str(tmp_path / "found.json"), "open": [[offer, 2], [offer, 3]], **({"schedules": [offer]} if listed else {})}
+    assert [(s.page, set(s.rows)) for s in sheets_of(more)] == [(2, {"D5"})] and "page 3: a person had it read, and it gives no row" in capsys.readouterr().out
+    rows, _ = read_doors(door_files(more)[0], {})
+    assert set(rows["set.pdf"]) == {"D5"} and rows["set.pdf"]["D5"].leaves[0][0] == 0.926
 
 
 def test_the_step_finds_a_schedule_beside_the_plan_and_says_so_when_there_is_none(tmp_path):
