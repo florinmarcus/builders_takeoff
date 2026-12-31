@@ -1,0 +1,87 @@
+{
+  "tree": "ec673ad13d6da975a1b333c62a49c9ce33409abc",
+  "head": "9e2a582864a2cb3899bda5beffa4493faa0c0478",
+  "base": "a7a63fb2d00c6a30989acf913c734c864f3ee738",
+  "branch": "claude/bim-w1.512",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T22:12:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.512.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/listing.py",
+      "kind": "wrong number",
+      "problem": "`_with_no_stair` also drops the unread-stairs mark for a room where a person said there IS a stair. Input: stairs not read on a floor, and the listed hall's \"Is there a stair in this space?\" is answered \"Yes, the stair is in here\" with some m2. The room then lands in `model.floor_said`, and its doubt is settled with `asks` = stair_in, so both its floor and ceiling lines are excluded. The person spoke only for the floor. A listed room's ceiling is still worked out from the full outline and holes above (`qty.ceiling_area` ignores `floor_said`). That ceiling can be too big, which is what the mark warns of, yet it loses the mark. The brief excepts only a room a person said is all floor, or one with no stair.",
+      "fix": "Decide the exception per item. Keep the CEILING mark on a listed room whose m2 answer says part of it has no floor (a stair is there). Drop the ceiling mark only where a person said no stair or all floor, or where the ceiling is itself derived from the floor the person gave (a gate 2 space). Add a test that answers stair_in \"some\" with m2 on an unread floor and asserts the hall's ceiling line still carries `listing.UNREAD`."
+    },
+    {
+      "file": "requirements/briefs/W1.512.md",
+      "kind": "remark",
+      "problem": "W1.512 says it is the W1.490 brief under a new number, but requirements/briefs/W1.490.md is still in the repo with nothing saying it was replaced. A session given or finding W1.490 would build the same work on branch claude/bim-w1.490, with other parking row numbers.",
+      "fix": "Add one line at the top of requirements/briefs/W1.490.md: \"Replaced by W1.512, never begun. Do not build from this brief.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/listing.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/listing.py",
+          "kind": "wrong number",
+          "problem": "`_with_no_stair` also drops the unread-stairs mark for a room where a person said there IS a stair. Input: stairs not read on a floor, and the listed hall's \"Is there a stair in this space?\" is answered \"Yes, the stair is in here\" with some m2. The room then lands in `model.floor_said`, and its doubt is settled with `asks` = stair_in, so both its floor and ceiling lines are excluded. The person spoke only for the floor. A listed room's ceiling is still worked out from the full outline and holes above (`qty.ceiling_area` ignores `floor_said`). That ceiling can be too big, which is what the mark warns of, yet it loses the mark. The brief excepts only a room a person said is all floor, or one with no stair.",
+          "fix": "Decide the exception per item. Keep the CEILING mark on a listed room whose m2 answer says part of it has no floor (a stair is there). Drop the ceiling mark only where a person said no stair or all floor, or where the ceiling is itself derived from the floor the person gave (a gate 2 space). Add a test that answers stair_in \"some\" with m2 on an unread floor and asserts the hall's ceiling line still carries `listing.UNREAD`."
+        }
+      ],
+      "seconds": 59.2,
+      "tokens": {
+        "input": 310122,
+        "output": 7971
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "requirements/briefs/W1.512.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.512.md",
+          "kind": "remark",
+          "problem": "W1.512 says it is the W1.490 brief under a new number, but requirements/briefs/W1.490.md is still in the repo with nothing saying it was replaced. A session given or finding W1.490 would build the same work on branch claude/bim-w1.490, with other parking row numbers.",
+          "fix": "Add one line at the top of requirements/briefs/W1.490.md: \"Replaced by W1.512, never begun. Do not build from this brief.\""
+        }
+      ],
+      "seconds": 29.9,
+      "tokens": {
+        "input": 154032,
+        "output": 4065
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 89.1,
+  "tokens": {
+    "input": 464154,
+    "output": 12036
+  }
+}

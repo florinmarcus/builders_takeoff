@@ -137,7 +137,8 @@ def test_a_floor_whose_stairs_step_failed_is_listed_in_doubt_till_the_command_it
     got = job.draft()
     rows, totals = upstairs(got), [x for x in got["lines"] if "the stairs could not be read, no stair is taken off this floor" in str(x)]
     assert rows["Floor, area to finish: Bedroom"][3] == pytest.approx(30.0, abs=0.01)
-    assert sorted((x[1], x[2].split(",")[0]) for x in totals) == [("First floor", "Ceiling"), ("First floor", "Floor")] and all("otal" in x[2] and "In doubt" in x for x in totals)
+    assert {x[1] for x in totals} == {"First floor"} and all("In doubt" in x and x[2].startswith(("Floor", "Ceiling")) for x in totals)
+    assert {x[2] for x in totals} == {k for k in rows if k.startswith(("Floor, area", "Ceiling"))} and len(totals) > 2            # each room, and the two totals
     (gone,) = (r for r in got["missing"] if r[1] == listing.NO_STAIRS)
     assert gone[2] == "First floor" and "step 21 stairs: " in gone[3] and "start the same run again with --read-again 'First floor'" in gone[3] and "P-102" in gone[4]
     assert "Its stairs could not be read" in got["first"] and "NOT MEASURED" not in got["first"]
