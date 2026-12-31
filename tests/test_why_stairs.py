@@ -67,6 +67,12 @@ def test_over_two_rooms_and_nearly_all_of_one_of_them_are_two_reasons():
     assert len(x.reasons) == 2 and "more than one room" in x.reasons[0] and "nearly all of this room" in x.reasons[1], x.reasons
 
 
+def test_nearly_all_of_the_room_that_holds_the_smaller_part_of_it_is_a_reason_too():
+    """6.8 m2 of it in the hall, and all 4.0 of the cupboard."""
+    x = low(Seen(box(0, 0.5, 2.0, 5.5), True, True, cuts=(((0, 6.0), (2.0, 6.0)),)))
+    assert len(x.reasons) == 2 and "more than one room" in x.reasons[0] and "nearly all of this room" in x.reasons[1], x.reasons
+
+
 def test_no_reason_is_put_under_the_nearest_one_when_the_rules_give_none(monkeypatch):
     monkeypatch.setattr(w, "every_why", lambda *a: [])
     assert the(counted((Seen(STRAIGHT.outline, True, False),))).reasons == (w.UNKNOWN,)

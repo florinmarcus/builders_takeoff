@@ -70,9 +70,8 @@ def every_why(s: sr.Seen, rooms: Mapping[str, list], lowest: bool, top: bool) ->
     s = replace(s, ended=True)
     if first := sr.why_not(s, rooms, lowest, top):
         out.append(first)
-        most = max(rooms, key=lambda i: g.shared_area([list(s.outline)], rooms[i]))
-        alone = sr.why_not(s, {most: rooms[most]}, lowest, top)                   # over more than one room, and over nearly all of the one it is most in
-        out += [alone] if alone and alone != first else []
+        alone = (sr.why_not(s, {i: shape}, lowest, top) for i, shape in rooms.items())                   # over more than one room, and over nearly all of any of them
+        out += [x for x in dict.fromkeys(alone) if x and x != first]
     return out
 
 
