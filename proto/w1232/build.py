@@ -201,9 +201,9 @@ def at_faces(la, lb, mid, bodies):
 
 
 def main(config: Path, run: Path) -> None:
-    cfg = json.loads(config.read_text())
-    found, trace = [json.loads((run / f"{n}.json").read_text()) for n in ("found", "trace")]
-    words = json.loads((run / "words.json").read_text()) if (run / "words.json").exists() else {"G": {}, "RG": {}}
+    cfg = json.loads(config.read_text(encoding="utf-8"))
+    found, trace = [json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("found", "trace")]
+    words = json.loads((run / "words.json").read_text(encoding="utf-8")) if (run / "words.json").exists() else {"G": {}, "RG": {}}
     k, src, st = found["scale"] / 1000, cfg["plan_number"], cfg["storey"]
     lines = Lines(Path(cfg["plan"]))
     # W1.354: how far off a length measured on this drawing may be; the walls handed on (`new_walls`) were measured on another sheet, so they carry none
@@ -236,7 +236,7 @@ def main(config: Path, run: Path) -> None:
         return r
 
     # 1. the new walls W1.228 found and held; 2. the hatched strips the AI calls walls; 3. the traced ones
-    old = json.loads(Path(cfg["new_walls"]).read_text())
+    old = json.loads(Path(cfg["new_walls"]).read_text(encoding="utf-8"))
     types = {m: model.add_wall_type(WallTypeIn(m, "partition", t["frame"], Source(src, 1, "wall types legend"), Value(
         t["thickness_m"], Basis.CALCULATED))).id for m, t in old["types"].items()}
     q_h = "height not printed for this wall"
@@ -408,7 +408,7 @@ def main(config: Path, run: Path) -> None:
             shut[gap["id"]] = word
 
     # W1.249: a thin glass screen is an edge between two rooms, never a wall: it has no thickness here
-    glass = json.loads((run / "glass.json").read_text()) if (run / "glass.json").exists() else []
+    glass = json.loads((run / "glass.json").read_text(encoding="utf-8")) if (run / "glass.json").exists() else []
     screens = [ClosingLine(tuple(x["start"]), tuple(x["end"]), "other", x["id"]) for x in glass if x["what"] == "glass screen"]
     for x in glass:
         if x["what"] == "not sure":
@@ -657,8 +657,8 @@ def main(config: Path, run: Path) -> None:
                "m2": getattr(t, n).total.number, "whole": getattr(t, n).is_whole, "covers": getattr(t, n).covered,
                "left_out": [vars(x) for x in getattr(t, n).left_out]} for n in ("floor", "ceiling")},
                "no_floor": t.no_floor} for t in qty.rooms_by_storey(model)]}
-    (run / "answers.json").write_text(json.dumps(out, indent=1))
-    (run / "gaps.json").write_text(json.dumps({"gaps": gaps, "regions": rg}, indent=1))
+    (run / "answers.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    (run / "gaps.json").write_text(json.dumps({"gaps": gaps, "regions": rg}, indent=1), encoding="utf-8")
     pics = run / "pictures2"
     pics.mkdir(exist_ok=True)
     drawings = [([down(p) for p in (*body_of(w), body_of(w)[0])], (0.9, 0.4, 0) if held[i]["how_found"] == "traced" else (
@@ -758,7 +758,7 @@ def ai_said(run: Path, now) -> dict[Text, str] | None:
     """What the AI calls each text (label.py names), by its id and place; None where it was not asked."""
     if not (run / "names.json").exists():
         return None
-    had = {x["id"]: x for x in json.loads((run / "names.json").read_text())}
+    had = {x["id"]: x for x in json.loads((run / "names.json").read_text(encoding="utf-8"))}
     if [(i, t.text, list(t.box)) for i, t in now] != [(i, x["text"], x["box"]) for i, x in had.items()]:
         raise SystemExit("names.json is of other texts than the plan's: run label.py names again")
     return {t: had[i]["said"] for i, t in now}

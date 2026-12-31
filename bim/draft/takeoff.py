@@ -6,11 +6,20 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis
-from bim.draft.causes import Cause, causes, key, moving, naming, short, together
+from bim.draft.causes import (
+    Cause,
+    asked_as,
+    causes,
+    key,
+    moving,
+    naming,
+    short,
+    together,
+)
 from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
-from bim.joblist.needs import NotMeasured
+from bim.joblist.needs import SLOPES_BY_ANSWER, NotMeasured
 
 IN_DOUBT, WAITS, BY_EYE, SAID, NO_DOUBT = "In doubt", "Waits for an answer", "Read by eye", "By your answer", "No doubt found"
 MONEY = (                                 # what the list does not hold, biggest first (architecture/results/money.md, "Whole jobs"); shares there, not here
@@ -77,10 +86,22 @@ class Group:
 
 
 @dataclass(frozen=True)
+class Reply:
+    """One answer of a person, and what became of it."""
+    name: str                             # A1: as the lines name it
+    about: str                            # the question, or what it was about
+    said: str
+    did: str
+    storeys: tuple[str, ...]
+    refs: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Draft:
     groups: tuple[Group, ...]
     not_measured: tuple[Gap, ...]
-    causes: tuple[Cause, ...]             # every question once, the one with most hanging on it first
+    causes: tuple[Cause, ...]             # every open question once, the one with most hanging on it first
+    replies: tuple[Reply, ...] = ()       # every answer once: first those only written down, whose lines stay in doubt
 
     @property
     def lines(self) -> tuple[DraftLine, ...]:
@@ -96,8 +117,10 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     kept = sorted((x for x in lines if not _nothing(x)), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
     numbers = sorted({place_of(x.item).section for x in kept}, key=lambda n: (n is None, n))
     of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate((x for x in kept if place_of(x.item).section == n), 1)] for n in numbers}
-    every = [d for d in dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))) if not d.settled]
-    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(x, every) for x in not_measured)), key=_money)
+    all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
+    every = [d for d in all_ if not d.settled]
+    missing = list(not_measured)
+    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(_none_flat(x, missing), every) for x in missing)), key=_money)
     entries = [replace(x, ref=f"N.{n}") for n, x in enumerate(entries, 1)]
     drawn = [(x.ref, x.line) for g in of.values() for x in g]
     told = {d for _, x in drawn for d in (x.own if x.what == li.TOTAL else x.doubts)} | {d for x in entries for d in x.doubts}
@@ -106,7 +129,19 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     by_hand = {key(d) for d in every if d.waits is not None}
     found = {k: c if k in by_hand else replace(c, text=_by_name(c.text, asks)) for k, c in found.items()}
     return Draft(tuple(Group(n, tuple(replace(x, how=_sentence(_by_name(x.line.how, asks)), words=_doubts(x.line, found)) for x in g)) for n, g in of.items()),
-                 tuple(replace(x, why=_by_name(x.why, asks), words=tuple(_named(x.doubts, found))) for x in entries), tuple(found.values()))
+                 tuple(replace(x, why=_by_name(x.why, asks), words=tuple(_named(x.doubts, found))) for x in entries), tuple(c for c in found.values() if not c.answer),
+                 _replies([c for c in found.values() if c.answer], [d for d in all_ if d.settled and d.did], drawn))
+
+
+def _replies(kept: Sequence[Cause], settled: Iterable[Doubt], lines: Sequence[tuple[str, li.Line]]) -> tuple[Reply, ...]:
+    """Every answer: those only written down, by the number the lines name them by; then those that closed their question. The same answer to the same question is one."""
+    out = [Reply(c.name, c.text, c.answer, c.did, c.storeys, tuple(dict.fromkeys((*c.refs, *c.named)))) for c in kept]
+    of: dict[tuple[str, str, str], list[Doubt]] = {}
+    for d in settled:
+        of.setdefault((asked_as(d), d.answer, d.did), []).append(d)
+    for n, ((about, said, did), here) in enumerate(of.items(), len(out) + 1):
+        out.append(Reply(f"A{n}", about, said, did, tuple(dict.fromkeys(d.storey for d in here)), tuple(ref for ref, x in lines if set(here) & {*x.doubts, *x.own} and (x.what != li.TOTAL or set(here) & {*x.own}))))
+    return tuple(out)
 
 
 def _sentence(words: str) -> str:
@@ -127,15 +162,20 @@ def _named(doubts: Iterable[Doubt], found: Mapping[str, Cause]) -> list[str]:
     by: dict[str, dict[str, set[int]]] = {}
     for d in doubts:
         by.setdefault(key(d), {}).setdefault(short(d), set()).add(found[key(d)].cases.get(d, 0))
-    return [f"{runs([f'{found[k].name}.{n}' if n else found[k].name for n in sorted(set().union(*by[k].values()))])}: {together(by[k])}." for k in sorted(by, key=lambda k: found[k].number)]
+    return [f"{runs([f'{found[k].name}.{n}' if n else found[k].name for n in sorted(set().union(*by[k].values()))])}: {together(by[k])}.{_answered(found[k])}" for k in sorted(by, key=lambda k: found[k].order)]
+
+
+def _answered(c: Cause) -> str:
+    return f' You said: "{c.answer}". It is written down, and no number has it yet.' if c.answer else ""
 
 
 def _doubts(x: li.Line, found: Mapping[str, Cause]) -> tuple[str, ...]:
     """What may change its number; then what is asked about it and cannot. A total says its own, and by number alone what reaches it from its lines."""
     own = [d for d in moving(x) if x.what != li.TOTAL or d in x.own]
-    rest = sorted({found[key(d)].number for d in moving(x)} - {found[key(d)].number for d in own})
+    said = {key(d) for d in own}
+    rest = [c.name for c in sorted((found[k] for k in {key(d) for d in moving(x)} - said), key=lambda c: c.order)]
     also = [d for d in naming(x) if key(d) not in {key(d) for d in moving(x)}]
-    return (*_named(own, found), *([f"By the lines of its rooms or storeys: {runs([f'Q{n}' for n in rest])}."] if rest else ()),
+    return (*_named(own, found), *([f"By the lines of its rooms or storeys: {runs(rest)}."] if rest else ()),
             *(["Changes no number here: " + " ".join(_named(also, found))] if also else ()))
 
 
@@ -189,9 +229,15 @@ def _gap(x: NotMeasured, doubts: Iterable[Doubt]) -> Gap:
     return Gap(x.name, x.storey, "" if said else x.why, x.where, doubts=said)
 
 
+def _none_flat(x: NotMeasured, all_: Sequence[NotMeasured]) -> NotMeasured:
+    """A storey with no ceiling line, where a person said that its ceilings slope: they were found."""
+    sloping = [y for y in all_ if y.storey == x.storey and y.why == SLOPES_BY_ANSWER]
+    return replace(x, why="You said that these ceilings slope or step, so none is counted flat: each is named by its room.") if x.name == "Ceiling area" and x.storey and sloping else x
+
+
 def _money(x: NotMeasured) -> int:
     """Its place by money. What is named room by room comes after the whole kinds of work."""
     return MONEY.index(x.name) if x.name in MONEY else len(MONEY)
 
 
-__all__ = ["BY_EYE", "IN_DOUBT", "MONEY", "NO_DOUBT", "SAID", "WAITS", "Draft", "DraftLine", "Gap", "Group", "NoSource", "draft", "runs"]
+__all__ = ["BY_EYE", "IN_DOUBT", "MONEY", "NO_DOUBT", "SAID", "WAITS", "Draft", "DraftLine", "Gap", "Group", "NoSource", "Reply", "draft", "runs"]

@@ -18,14 +18,14 @@ PX_PER_MM, MM_PER_M = 10, 20.0                     # the count's picture; 1:50
 
 def counted(count_dir: Path) -> list[dict]:
     raw = count_dir / "raw_count.json"
-    if hashlib.sha256(raw.read_bytes()).hexdigest() not in (count_dir / "FROZEN.sha256").read_text():
+    if hashlib.sha256(raw.read_bytes()).hexdigest() not in (count_dir / "FROZEN.sha256").read_text(encoding="utf-8"):
         raise SystemExit("the count is not the frozen one")
-    text = json.loads(raw.read_text())["result"]
+    text = json.loads(raw.read_text(encoding="utf-8"))["result"]
     return json.loads(text[text.index("{"):text.rindex("}") + 1])["named_rooms"]
 
 
 def main(count_dir: Path, run: Path, other: Path | None) -> None:
-    named, a = counted(count_dir), json.loads((run / "answers.json").read_text())
+    named, a = counted(count_dir), json.loads((run / "answers.json").read_text(encoding="utf-8"))
     good = close = 0
     rows = []
     for c in named:
@@ -43,9 +43,9 @@ def main(count_dir: Path, run: Path, other: Path | None) -> None:
         rows.append(row)
         print(row)
     print(f"mark 1: {good} of {len(named)} held, not assumed; mark 2: {close} of {good} within 10%")
-    (run / "against_count.json").write_text(json.dumps({"rows": rows, "held": good, "within_10": close}, indent=1))
+    (run / "against_count.json").write_text(json.dumps({"rows": rows, "held": good, "within_10": close}, indent=1), encoding="utf-8")
     if other:
-        b = json.loads((other / "answers.json").read_text())
+        b = json.loads((other / "answers.json").read_text(encoding="utf-8"))
         for i, r in a["rooms"].items():
             at = g.area_where([[[e["from"] for e in lp] for lp in r["loops"]]], all)[1]
             same = [q for q in b["rooms"].values() if g.point_in(at, [[e["from"] for e in lp] for lp in q["loops"]])]

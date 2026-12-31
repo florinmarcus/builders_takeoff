@@ -1,0 +1,88 @@
+{
+  "tree": "d4fbc8ccea34d07613598e0030759b6e50697058",
+  "head": "a19bf87fc6dfb172f71f9e7b1fad16404d232ef3",
+  "base": "f1cc5bb120079798f37dd9517e2232b9b8ff4afc",
+  "branch": "claude/bim-w1.474",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:06:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/answers.py",
+      "kind": "remark",
+      "problem": "`size_walls` is now raised for doubts that are not about one room: a look that marks a room and its walls (`_looked`), and any off-list reader question, including a storey-wide one such as \"code reads these as rooms' names\u2026\". The words shown as the question come from `qs.ASKED[\"size_walls\"]` in `bim/joblist/questions.py`, which still says \"Are the walls beside this room each in their place, and none missing?\". The new \"something else here, such as a room\" wording in `KINDS` only reaches the spot text.",
+      "fix": "Reword the `size_walls` entry in `questions.ASKED` to match the new `KINDS` text, for example \"Are these walls each in their place, and none missing?\"."
+    },
+    {
+      "file": "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md",
+      "kind": "remark",
+      "problem": "Decision 1 says a yes to a look at the marked plans leaves the walls it reached in doubt unless the question is on the short list. The code (`answers._looked`) does this only when the look marks a room and a wall together and has no choices of its own. A look that marks walls alone, or has choices written for it, settles the walls with any wording. `questions.md` says this correctly, so the ADR contradicts the design page.",
+      "fix": "While the ADR is still proposed, reword decision 1: for a look, the rule applies only when it marks a room and a wall together with no choices of its own. A look that marks walls alone, or has its own choices, settles what it marks."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/answers.py",
+          "kind": "remark",
+          "problem": "`size_walls` is now raised for doubts that are not about one room: a look that marks a room and its walls (`_looked`), and any off-list reader question, including a storey-wide one such as \"code reads these as rooms' names\u2026\". The words shown as the question come from `qs.ASKED[\"size_walls\"]` in `bim/joblist/questions.py`, which still says \"Are the walls beside this room each in their place, and none missing?\". The new \"something else here, such as a room\" wording in `KINDS` only reaches the spot text.",
+          "fix": "Reword the `size_walls` entry in `questions.ASKED` to match the new `KINDS` text, for example \"Are these walls each in their place, and none missing?\"."
+        }
+      ],
+      "seconds": 90.9,
+      "tokens": {
+        "input": 448597,
+        "output": 12641
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/questions.md",
+        "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md",
+          "kind": "remark",
+          "problem": "Decision 1 says a yes to a look at the marked plans leaves the walls it reached in doubt unless the question is on the short list. The code (`answers._looked`) does this only when the look marks a room and a wall together and has no choices of its own. A look that marks walls alone, or has choices written for it, settles the walls with any wording. `questions.md` says this correctly, so the ADR contradicts the design page.",
+          "fix": "While the ADR is still proposed, reword decision 1: for a look, the rule applies only when it marks a room and a wall together with no choices of its own. A look that marks walls alone, or has its own choices, settles what it marks."
+        }
+      ],
+      "seconds": 34.2,
+      "tokens": {
+        "input": 176099,
+        "output": 4954
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 125.1,
+  "tokens": {
+    "input": 624696,
+    "output": 17595
+  }
+}

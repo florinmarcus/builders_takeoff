@@ -30,6 +30,7 @@ class NotMeasured:
 
 
 NOT_FOUND = "Looked for on this storey; nothing was found or could be held."
+SLOPES_BY_ANSWER = "You said that it slopes or steps. How steep it is nobody has read, so it has no area and is in no total."
 PLAN = "The floor plan."
 HEIGHT = "Heights are not on a floor plan, and none is taken for this."
 SECTIONS = "The section and elevation drawings."
@@ -93,6 +94,8 @@ def left_out(h: Held) -> list[NotMeasured]:
     for r in (r for r in m.rooms.values() if is_listed(r)):
         for what, *said in (GONE[d.kind] for d in h.doubts if d.kind in GONE and r.id in d.about):
             gone[what, r.id] = said
+        if li.is_said_to_slope(r):
+            gone["Ceiling", r.id] = SLOPES_BY_ANSWER, "The section drawings: how steep it is, and how high its low side and its high side are."
         q = li.no_skirting(h, r.id)
         if q and not q.waits:
             gone["Skirting", r.id] = f"Left out by the answer to question {q.number}.", "Nothing to do, unless the answer changes."
@@ -121,4 +124,4 @@ def left_out(h: Held) -> list[NotMeasured]:
         NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": no flat ceiling height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", SECTIONS) for st, of in wait.items()]
 
 
-__all__ = ["NEEDS", "Need", "NotMeasured", "left_out", "not_measured"]
+__all__ = ["NEEDS", "SLOPES_BY_ANSWER", "Need", "NotMeasured", "left_out", "not_measured"]

@@ -1,0 +1,105 @@
+{
+  "tree": "05026b4c84043f7707269156b6180976a758703a",
+  "head": "469a18953162ebf8b57e7e362a02f1c7224be33d",
+  "base": "805914c70709d7e97c7a0d01ea8a7f3d6192f330",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:46:36Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0231-half-of-each-new-batch-is-shut.md",
+      "kind": "leak",
+      "problem": "Point 5, repeated in architecture/design/evals.md under 'New jobs', lets the scoring session give out 'the names of lost rooms', with no limit on where they go. Known houses include firm jobs and public planning drawings. A lost room's name is text copied from those drawings, and it can hold a person's name or an address (e.g. a bedroom labelled with a child's name). The session could put it on a public issue or in git. That goes against AGENTS.md rule 1 (eval numbers only, never text), rule 6, and mark (g) of brief W1.486 (no room name in git, an issue or a message).",
+      "fix": "In both files, say it gives out sums by house and the room ids and floors of lost rooms, never names. If Florin needs names, say they stay with the runner session, outside the repo, and never go into git, an issue, a PR or a message."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The header says writes need Florin's own words 'but for a new folder'. Read alone, a new folder needs nobody's yes. ADR 0231 and the paragraph below say the architect must say yes.",
+      "fix": "Write: 'writes need Florin's own words; a new folder worth keeping may instead have the architect's yes (ADR 0231)'."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "AGENTS.md ('Branches and S3') still says S3 is 'Read only unless Florin says'. This now contradicts the new rule that the architect may say yes to a new folder (ADR 0231).",
+      "fix": "Add to AGENTS.md: 'Read only unless Florin says; for a new folder the architect may say yes (ADR 0231).'"
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "ADR 0231 point 4 (B-002, B-004, F-002, F-008 and F-013 join the regression, and the session that runs known houses may read their drawings) is in neither evals.md nor the data map. The design pages are the source of truth.",
+      "fix": "Add point 4 to the 'New jobs' paragraph in evals.md. Add the known-houses runner session to the readers in the `drawings/<job>/` row of data-map.md."
+    },
+    {
+      "file": "decisions/0231-half-of-each-new-batch-is-shut.md",
+      "kind": "remark",
+      "problem": "Brief W1.486 asks for a room replay and keeps ADR 0228 for it. This change adds a different decision (ADR 0231: the split of new batches and who may approve S3 writes), which the brief does not ask for.",
+      "fix": "Move ADR 0231 and its doc edits to their own item, with its own brief and item ID."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "decisions/0231-half-of-each-new-batch-is-shut.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0231-half-of-each-new-batch-is-shut.md",
+          "kind": "leak",
+          "problem": "Point 5, repeated in architecture/design/evals.md under 'New jobs', lets the scoring session give out 'the names of lost rooms', with no limit on where they go. Known houses include firm jobs and public planning drawings. A lost room's name is text copied from those drawings, and it can hold a person's name or an address (e.g. a bedroom labelled with a child's name). The session could put it on a public issue or in git. That goes against AGENTS.md rule 1 (eval numbers only, never text), rule 6, and mark (g) of brief W1.486 (no room name in git, an issue or a message).",
+          "fix": "In both files, say it gives out sums by house and the room ids and floors of lost rooms, never names. If Florin needs names, say they stay with the runner session, outside the repo, and never go into git, an issue, a PR or a message."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The header says writes need Florin's own words 'but for a new folder'. Read alone, a new folder needs nobody's yes. ADR 0231 and the paragraph below say the architect must say yes.",
+          "fix": "Write: 'writes need Florin's own words; a new folder worth keeping may instead have the architect's yes (ADR 0231)'."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "AGENTS.md ('Branches and S3') still says S3 is 'Read only unless Florin says'. This now contradicts the new rule that the architect may say yes to a new folder (ADR 0231).",
+          "fix": "Add to AGENTS.md: 'Read only unless Florin says; for a new folder the architect may say yes (ADR 0231).'"
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "ADR 0231 point 4 (B-002, B-004, F-002, F-008 and F-013 join the regression, and the session that runs known houses may read their drawings) is in neither evals.md nor the data map. The design pages are the source of truth.",
+          "fix": "Add point 4 to the 'New jobs' paragraph in evals.md. Add the known-houses runner session to the readers in the `drawings/<job>/` row of data-map.md."
+        },
+        {
+          "file": "decisions/0231-half-of-each-new-batch-is-shut.md",
+          "kind": "remark",
+          "problem": "Brief W1.486 asks for a room replay and keeps ADR 0228 for it. This change adds a different decision (ADR 0231: the split of new batches and who may approve S3 writes), which the brief does not ask for.",
+          "fix": "Move ADR 0231 and its doc edits to their own item, with its own brief and item ID."
+        }
+      ],
+      "seconds": 26.6,
+      "tokens": {
+        "input": 56436,
+        "output": 3766
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 26.6,
+  "tokens": {
+    "input": 56436,
+    "output": 3766
+  }
+}

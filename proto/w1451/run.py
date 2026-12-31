@@ -53,12 +53,12 @@ def main() -> None:
     if isinstance(got, single.Stop):
         print(f"\nThe run waits at gate {got.gate}. To answer, write answer.json beside each of these questions, then start it again:")
         for f in got.folders:
-            print(f"  {f / gates.QUESTION}: {json.loads((f / gates.QUESTION).read_text())['text']}")
+            print(f"  {f / gates.QUESTION}: {json.loads((f / gates.QUESTION).read_text(encoding="utf-8"))['text']}")
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
     for what, why in steps.failed.items():
         print(f"\n{what} not read: {why}")
-    print("\nThe clock:", *json.loads((home / "clock.json").read_text())["says"], sep="\n  ")
+    print("\nThe clock:", *json.loads((home / "clock.json").read_text(encoding="utf-8"))["says"], sep="\n  ")
     if status.fault:
         print(f"\n{status.fault}")
 
