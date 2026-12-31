@@ -32,8 +32,8 @@ class Fake:
         return {}
 
 
-def issue(n, *labels, state="OPEN", parent=None, at="o1", who="OWNER", on=("P",)):
-    cards = [{"id": f"card-{n}", "project": {"id": p, "number": 3 if p == "P" else 4, "title": "x", "closed": False},
+def issue(n, *labels, state="OPEN", parent=None, at="o1", who="OWNER", on=("P",), archived=False):
+    cards = [{"id": f"card-{n}", "isArchived": archived, "project": {"id": p, "number": 3 if p == "P" else 4, "title": "x", "closed": False},
               "fieldValueByName": {"optionId": at} if at else None} for p in on]
     return {"id": str(n), "number": n, "state": state, "authorAssociation": who, "labels": {"nodes": [{"name": x} for x in labels]},
             "parent": {"number": parent} if parent else None, "projectItems": {"nodes": cards}}
@@ -55,6 +55,12 @@ def test_our_ticket_with_no_card_gets_one_and_a_strangers_does_not():
     gh = Fake([issue(1), issue(2, "in work", on=()), issue(3, who="NONE", on=())])
     board.sync(gh, "o", "r")
     assert (gh.added, gh.moved) == (["2"], {"card-2": "o2"})
+
+
+def test_an_archived_card_is_left_and_the_ones_after_it_still_move():
+    gh = Fake([issue(1, state="CLOSED", archived=True), issue(2, "in work")])
+    board.sync(gh, "o", "r")
+    assert (gh.added, gh.moved) == ([], {"card-2": "o2"})
 
 
 @pytest.mark.parametrize(("issues", "options", "says"), [
@@ -83,4 +89,5 @@ def test_the_workflow_gives_the_key_to_that_step_alone_and_no_issue_text_to_a_sh
     text = (Path(__file__).resolve().parents[1] / ".github/workflows/board.yml").read_text()
     job = yaml.safe_load(text)["jobs"]["sync"]
     assert [s for s in job["steps"] if "BOARD_TOKEN" in str(s)] == [job["steps"][-1]] and "env" not in job
+    assert job["environment"] == "board"                 # it gives its key to main alone
     assert "github.event" not in text and yaml.safe_load(text)["permissions"] == {"contents": "read"}

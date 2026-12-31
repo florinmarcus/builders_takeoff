@@ -24,7 +24,7 @@ Ask = Callable[[str, dict], dict]
 ISSUES = """query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
  issues(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id number state authorAssociation
   labels(first:20){nodes{name}} parent{number}
-  projectItems(first:10,includeArchived:false){nodes{id project{id number title closed}
+  projectItems(first:10,includeArchived:true){nodes{id isArchived project{id number title closed}
    fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{optionId}}}}}}}}"""
 STATUS = """query($id:ID!){node(id:$id){... on ProjectV2{field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}}}}"""
 ADD = "mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id}}}"
@@ -41,6 +41,7 @@ class Card:
     item: str
     board: str
     option: str | None
+    archived: bool = False                           # GitHub refuses to move one, and whoever archived it wanted it gone
 
 
 @dataclass(frozen=True)
@@ -81,7 +82,7 @@ def tickets(ask: Ask, owner: str, name: str) -> tuple[list[Ticket], dict[str, st
             boards |= {c["project"]["id"]: f"{c['project']['number']} {c['project']['title']}" for c in cards}
             out.append(Ticket(x["id"], x["number"], x["state"] == "CLOSED", x["authorAssociation"] in OURS,
                               frozenset(n["name"] for n in x["labels"]["nodes"]), (x["parent"] or {}).get("number"),
-                              tuple(Card(c["id"], c["project"]["id"], (c["fieldValueByName"] or {}).get("optionId")) for c in cards)))
+                              tuple(Card(c["id"], c["project"]["id"], (c["fieldValueByName"] or {}).get("optionId"), c["isArchived"]) for c in cards)))
         if not page["pageInfo"]["hasNextPage"]:
             return out, boards
         after = page["pageInfo"]["endCursor"]
@@ -116,7 +117,7 @@ def sync(ask: Ask, owner: str, name: str, wanted: str = "") -> list[str]:
     where = columns(ts)
     for t in ts:
         card = next((c for c in t.cards if c.board == board), None)
-        if card is None and not t.ours:
+        if card.archived if card else not t.ours:
             continue
         to = where[t.number]
         if card is None:

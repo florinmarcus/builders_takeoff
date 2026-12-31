@@ -48,9 +48,9 @@ flowchart LR
     w -- "no key, no column,<br/>two boards" --> x["says so,<br/>moves nothing"]
 ```
 
-- **The key**: a classic GitHub token of Florin's with the scope `project` and nothing else, as the repository secret `BOARD_TOKEN`. It can change all of their boards, and no code. When it runs out, the run is red and says so.
+- **The key**: a classic GitHub token of Florin's with the scope `project` and nothing else. It is the secret `BOARD_TOKEN` of the GitHub environment `board`, whose deployment branch is `main` alone, so code on another branch never gets it. It can change all of their boards, and no code. When it runs out, the run is red and says so.
 - **Tickets by us with no card get one.** A stranger's issue does not. With two boards, the repository variable `BOARD_NUMBER` says which.
-- **A card moved by hand** goes back at the next change of any ticket. To move one, change its label.
+- **An archived card** is left alone. **A card moved by hand** goes back at the next change of any ticket. To move one, change its label.
 
 ## The epics
 
