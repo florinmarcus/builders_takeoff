@@ -71,18 +71,61 @@ def test_a_scrap_and_a_place_where_a_room_is_held_are_not_named(cause, why):
     assert spaces(missing(cause)) == [], why
 
 
-@pytest.mark.parametrize("between", ["an outside wall", "no wall at all"])
-def test_one_that_the_walls_do_not_show_to_be_inside_keeps_its_question_and_is_on_no_list(between):
-    """A garage beside the house, a wall held as outside between the two: a real room, and the rule misses it (rules-register.md). It is never silent."""
-    a = missing()
+def beside(m2=17.4, at="(6.50, 3.00)", **more):
+    """A garage beside the house, a wall held as outside between the two: a real room, and the walls say "outside" as they would of a yard."""
+    a = missing(f"an empty space of {m2:.2f} m2 at {at} is no room: a room or a shaft not held?", **more)
     a["walls"]["P"]["external"] = True
-    if between == "no wall at all":                           # nothing is found there between the walls held
-        a["questions"][0]["cause"] = GARAGE.replace("(6.50, 3.00)", "(20.00, 3.00)")
-    got = drafted(a)
-    assert spaces(a) == [] and gaps(got) == []
-    assert [q.id for q in an.work((read(d.upper(), a),) * 2).open if q.id == "space"] == ["space"]
+    return a
+
+
+UNSURE = f"{CALLED} (we cannot tell if it is a room or outside)"
+NOWHERE = "(20.00, 3.00)"                                    # nothing is found there between the walls held
+
+
+@pytest.mark.parametrize("at", ["(6.50, 3.00)", NOWHERE])
+def test_a_large_one_that_the_walls_do_not_show_to_be_inside_is_named_in_the_same_words_in_all_three_places(at):
+    """W1.492. A stop that names the small spaces and leaves out the large one says that nothing else is missing."""
+    a = beside(at=at)
+    one, = spaces(a)
+    assert nc.named([one]) == [UNSURE] == [nc.added_up([one])] and not one.is_inside and one.add == nc.ADD
+    got, without = drafted(a), drafted(beside(3.9, at))
+    entry, = gaps(got)
+    assert (entry.name, entry.storey, entry.why) == (f"Not counted: {UNSURE}", G, "") and len(entry.words) == 1
     for st in (G, li.HOUSE):
-        assert total(got, st=st).state == "In doubt" and CALLED not in total(got, st=st).how
+        x = total(got, st=st)
+        assert f"ot in it: {UNSURE}, named under 'Not measured'" in x.how and x.how.count("17.4 m2") == 1 and x.state == "In doubt"
+    assert [(x.ref, x.line.quantity, x.state) for x in got.lines] == [(x.ref, x.line.quantity, x.state) for x in without.lines]
+
+
+@pytest.mark.parametrize(("m2", "named"), [(3.9, 0), (4.0, 1)])
+def test_one_under_4_m2_keeps_its_question_and_is_on_no_list(m2, named):
+    a = beside(m2)
+    got = drafted(a)
+    assert len(spaces(a)) == len(gaps(got)) == named
+    assert [q.id for q in an.work((read(d.upper(), a),) * 2).open if q.id == "space"] == ["space"]
+    assert total(got, st=G).state == "In doubt" and ("in no room" in total(got, st=G).how) is bool(named)
+
+
+def test_one_of_no_known_size_that_the_walls_do_not_show_to_be_inside_is_on_no_list():
+    held = h.hold(read(d.upper(), beside()))
+    held.doubts = [replace(x, text="Words of another day.") if x.kind == "space" else x for x in held.doubts]
+    assert nc.not_counted(held) == []
+
+
+def test_more_of_them_are_one_line_and_never_one_sum_and_the_proven_ones_stand_apart():
+    sure, = spaces(missing())
+    one, = spaces(beside())
+    stairs = nc.Space(G, "R2", "Stairs, 12.00 m2", 12.0, "")
+    of = [one, sure, stairs, replace(one, called="about 5.0 m2 between walls, in no room", m2=5.0)]
+    both = "about 17.4 m2 and about 5.0 m2 between walls, in no room (we cannot tell if they are rooms or outside)"
+    assert nc.named(of) == [both, CALLED, "Stairs, 12.00 m2"]
+    assert nc.added_up(of) == f"1 space, 12.00 m2, and {CALLED}, and {both}"
+
+
+def test_each_has_a_mark_with_its_place_and_its_size_for_the_picture_and_nothing_else_has():
+    one, sure = spaces(beside())[0], spaces(missing())[0]
+    assert nc.marks([one, sure, nc.Space(G, "R2", "Stairs, 4.00 m2", 4.0, "")]) == [
+        {"at": [6.5, 3.0], "words": "about 17.4 m2, in no room: a room, or outside?"}, {"at": [6.5, 3.0], "words": "about 17.4 m2, in no room"}]
 
 
 def test_a_measured_size_and_a_rough_one_are_never_one_sum():

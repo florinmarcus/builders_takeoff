@@ -22,7 +22,7 @@ from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist.answers import Answer
 from bim.joblist.held import Reading, hold
-from bim.joblist.not_counted import asked, named, not_counted
+from bim.joblist.not_counted import asked, marks, named, not_counted
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run import ask_job
@@ -185,7 +185,9 @@ class Scripts:
                 break
         with PDF:
             held = hold([r := self.reading(f, at)])
-            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(held)), "spaces": asked(held, r.stairs or ())})
+            of = not_counted(held)
+            seen = {**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(of), "spaces": asked(held, r.stairs or ())}
+            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen | ({"in_no_room": in_no_room} if (in_no_room := marks(of)) else {}))
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole stays as it is: its answers stand on it."""

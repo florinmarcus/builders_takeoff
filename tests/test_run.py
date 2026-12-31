@@ -482,6 +482,7 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     q = json.loads((open_["First floor"] / "question.json").read_text())
     (space,) = q["spaces"]
     assert (space["letter"], space["called"], space["most_m2"]) == ("A", "Zephyr, 30.00 m2", 30.0) and json.loads((open_["Ground floor"] / "question.json").read_text())["spaces"] == []
+    assert "in_no_room" not in q                              # nothing to mark: no word of it
     assert space["stair_m2"] == pytest.approx(2.7, abs=0.02) and "The stair drawn in it is 2.70 m2." in q["text"]          # 0.9 x 3.0 m
     words = []
     monkeypatch.setattr(pictures.Sheet, "words", lambda self, p, text, *a: words.append(text))

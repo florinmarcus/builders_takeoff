@@ -28,6 +28,7 @@ WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a 
 PROVED = re.compile(r"\bby (\d+ printed dimensions(?: alone)?)")            # in the scale finder's words: a scale that printed dimensions prove
 WIDE, HEAD, MARGIN = 420, 22, 24          # one page on the picture of all of them, points
 MOST_PX = 6000
+RING = 12                                 # points: the mark of a space that has no outline
 MOST_TILES = 9                            # pages on the picture of what the job is; the question names them all
 
 
@@ -40,6 +41,7 @@ class Sheet:
         with pymupdf.open(pdf) as doc:
             here = pymupdf.Rect(x0, y0, x1, y1) & doc[page].rect                             # a box may go past the edge of the page
             pix = doc[page].get_pixmap(matrix=pymupdf.Matrix(self.zoom, self.zoom), clip=here)
+        self.taken: list[pymupdf.Rect] = []                   # where words and marks stand already
         self.doc = pymupdf.open()
         self.on = self.doc.new_page(width=(x1 - x0) * self.zoom, height=(y1 - y0) * self.zoom)
         self.on.insert_image(pymupdf.Rect(self.at(here.x0 / PT, here.y0 / PT), self.at(here.x1 / PT, here.y1 / PT)), stream=pix.tobytes("png"))
@@ -59,6 +61,19 @@ class Sheet:
         x, y = min(max(p.x - wide / 2, 2), self.on.rect.width - wide - 2), min(max(p.y - size * 0.7, 2), self.on.rect.height - size * 1.4 - 2)
         self.on.draw_rect(pymupdf.Rect(x, y, x + wide, y + size * 1.4), color=colour, fill=(1, 1, 1), width=1)
         self.on.insert_text((x + 4, y + size * 1.05), text, fontname="hebo", fontsize=size, color=colour)
+        self.taken.append(pymupdf.Rect(x, y, x + wide, y + size * 1.4))
+
+    def marks(self, of: Sequence[tuple[pymupdf.Point, str]]) -> None:
+        """A ring at each place that has no outline; then the words of each, below or above its ring, where no other words or ring stand."""
+        for p, _ in of:
+            self.on.draw_circle(p, RING, color=ORANGE, width=4)
+            self.taken.append(pymupdf.Rect(p - (RING, RING), p + (RING, RING)))
+        for p, text in of:
+            wide, high = pymupdf.get_text_length(text, "hebo", 16) + 8, 16 * 1.4
+            x, below, above = min(max(p.x - wide / 2, 2), self.on.rect.width - wide - 2), p.y + RING + 4, p.y - RING - 4 - high
+            tops = [y for n in range(20) for y in (below + n * (high + 2), above - n * (high + 2)) if 2 <= y <= self.on.rect.height - high - 2]
+            free = (y for y in tops if not any(pymupdf.Rect(x, y, x + wide, y + high).intersects(r) for r in self.taken))
+            self.words(pymupdf.Point(p.x, next(free, below) + 16 * 0.7), text, ORANGE, 16)
 
     def letter(self, loops: Sequence[Sequence[pymupdf.Point]], text: str) -> None:
         """Large, where the space is widest, and seen through: it marks the whole space, and what is printed under it can still be read."""
@@ -226,6 +241,8 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
             s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
         else:
             s.words(s.at(*f.box_mm[:2]), seen["scale_check"], RED)
+        # last: their words give way to those that stand there
+        s.marks([(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), x["words"]) for x in seen.get("in_no_room", ())])
     s.save(to)
 
 

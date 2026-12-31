@@ -1,0 +1,59 @@
+"""The mark of a space in no room on the picture of the second stop (W1.492; design: architecture/design/run.md, "What the picture of gate 2 may claim").
+Drawn floors with made-up sizes; the picture is looked at by what is put on it and by its pixels."""
+from __future__ import annotations
+
+import pytest
+
+pymupdf = pytest.importorskip("pymupdf")          # the BIM group
+
+from bim.joblist import held as h
+from bim.joblist import not_counted as nc
+from bim.run.gates import Floor, Page
+from proto.w1451 import pictures
+from tests import joblist_house as d
+from tests.test_joblist_not_counted import G
+from tests.test_space_in_no_room import beside
+
+BOX = (-10.0, -130.0, 190.0, 30.0)                            # the house is drawn from y = 0 up, so above the top of the page
+SEEN = {"line_mm": None, "scale_check": "No printed size checks this scale."}
+
+
+@pytest.fixture
+def plan(tmp_path):
+    pdf = pymupdf.open()
+    pdf.new_page(width=200 * pictures.PT, height=160 * pictures.PT)
+    pdf.save(to := tmp_path / "plan.pdf")
+    return to
+
+
+def shown(plan, tmp_path, a, marks, name="p.png"):
+    seen = {**SEEN, **({"in_no_room": marks} if marks else {})}
+    pictures.floor(plan, Floor(G, Page("plan.pdf", 1), BOX, "P-1"), h.Reading(G, a, d.doors(), 50, "P-1"), seen, to := tmp_path / name)
+    return to
+
+
+def test_the_mark_stands_in_the_space_with_its_size(plan, tmp_path, monkeypatch):
+    a, drawn = beside(), []
+    monkeypatch.setattr(pictures.Sheet, "marks", lambda self, of, real=pictures.Sheet.marks: drawn.extend(of) or real(self, of))
+    of = nc.marks(nc.not_counted(h.hold([h.Reading(G, a, d.doors(), 50, "P-1")])))
+    pix = pymupdf.Pixmap(str(shown(plan, tmp_path, a, of)))
+    (p, text), = drawn
+    zoom = pictures.SIDE / 200                                # points a mm; the garage is 5.1 to 8.0 m across, 130 mm is its middle
+    assert text == "about 17.4 m2, in no room: a room, or outside?" and (p.x, p.y) == pytest.approx(((130 + 10) * zoom, (-60 + 130) * zoom))
+    assert any(pix.pixel(int(p.x) + r, int(p.y)) != (255, 255, 255) for r in range(5, 40))
+
+
+def test_a_floor_with_none_has_the_picture_it_had(plan, tmp_path):
+    one, two = (shown(plan, tmp_path, d.ground(), [], n) for n in ("a.png", "b.png"))
+    assert one.read_bytes() == two.read_bytes() and nc.marks(nc.not_counted(h.hold([h.Reading(G, d.ground(), d.doors(), 50, "P-1")]))) == []
+
+
+def test_marks_close_together_and_on_other_words_can_all_be_read():
+    s = pictures.Sheet.__new__(pictures.Sheet)
+    s.doc = pymupdf.open()
+    s.on, s.taken = s.doc.new_page(width=900, height=700), []
+    s.words(pymupdf.Point(450, 345), "not counted", pictures.GREY, 16)
+    s.marks([(pymupdf.Point(*p), "about 17.4 m2, in no room: a room, or outside?") for p in ((450, 300), (460, 310), (455, 640), (450, 680))])
+    boxes = s.taken
+    assert len(boxes) == 9 and all((a & b).is_empty for n, a in enumerate(boxes) for b in boxes[n + 1:] if a.width > 60 or b.width > 60)
+    assert all(b in s.on.rect for b in boxes if b.width > 60)
