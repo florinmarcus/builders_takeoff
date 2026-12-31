@@ -48,8 +48,8 @@ class Steps(Protocol):
     def show_pages(self, to: Path) -> None: ...
     def mark(self) -> str: ...                                # stands on the bytes of all the job's PDFs
     def what_job(self, at: Path) -> jb.Found: ...             # what the papers say the job is; what is saved in `at` is not asked again, and no word of a paper is saved there
-    def show_job(self, x: jb.Found) -> str: ...               # draws its picture outside the run's folder, and says where
-    def drop_job(self) -> None: ...                           # takes that picture away: a page of a paper may name people
+    def show_job(self, x: jb.Found, at: Path) -> str: ...     # draws its picture outside the run's folder, and says where
+    def drop_job(self, at: Path) -> None: ...                 # takes its pictures away: a page of a paper may name people
     def key(self, f: Floor) -> str: ...                       # all a reading stands on
     def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read: ...              # goes on where it stopped; what is done is not done again. `tell(step, state)`: for each step it does
     def reading(self, f: Floor, at: Path) -> Reading: ...
@@ -91,7 +91,7 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
             floor = json.loads((folder / gates.QUESTION).read_text()).get("floor", "")
             status.tell(GATES[got.gate - 1], WAITING, floor, at=folder.relative_to(home).as_posix())
     else:
-        steps.drop_job()                                      # also where nobody answered: the run is over
+        steps.drop_job(home / "job" / steps.mark())           # also where nobody answered: the run is over
         status.tell("draft", DONE, at=got.path.relative_to(home).as_posix())
     status.tell(RUN, DONE)                                    # this start is over: it waits at a gate, or there is a draft
     return got
@@ -103,7 +103,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         raise Refused("there is no PDF page in the folder")
     seems, job, wait = _job(steps, home, pages, clock, status)
     if wait and not no_answer:
-        return Stop(1, (wait,), f"{jb.text(seems)}\nIts picture: {steps.show_job(seems)}")
+        return Stop(1, (wait,), f"{jb.text(seems)}\nIts picture: {steps.show_job(seems, wait)}")
     first = home / "gate1"
     gates.ask(first, {"gate": 1, "text": "Which page is which floor, and which of this work is yours?", "pages": [{**vars(p), "larger": f"pages/{n:02}.png"} for n, p in enumerate(pages, 1)], "kinds of work": list(work.NAMES),
                       "covered by the run": [w.name for w in work.WORKS if w.items]}, steps.show_pages)
@@ -160,15 +160,15 @@ def _job(steps: Steps, home: Path, pages: Sequence[Page], clock: Clock, status: 
         seems = jb.read(json.loads(asked.read_text())["found"])
     if said is None:
         return seems, None, folder
-    steps.drop_job()
+    steps.drop_job(folder)
     a = gates.what_job(said, jb.says(seems), tuple(jb.KINDS), pages)
     clock.add(GATES[0], "", where, said)
     return seems, jb.confirmed(seems, a), None
 
 
-def _beside(floors: Sequence[Floor]) -> list[tuple[str, Page]]:
-    """The pages a floor is read with beside its plan, each by what it was given as."""
-    return [(f"{what} of {f.name}", p) for f in floors for what, of in (("ceiling plan", (f.ceilings,)), ("schedule", f.schedules), ("other plan", f.plans)) for p in of if p]
+def _beside(floors: Sequence[Floor]) -> list[tuple[str, str, Page]]:
+    """The pages a floor is read with beside its plan: what each was given as, of which floor."""
+    return [(what, f.name, p) for f in floors for what, of in (("ceiling plan", (f.ceilings,)), ("schedule", f.schedules), ("other plan", f.plans)) for p in of if p]
 
 
 def _aside(home: Path) -> None:

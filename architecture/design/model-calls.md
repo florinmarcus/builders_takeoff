@@ -58,9 +58,11 @@ flowchart LR
 
 | `bim/reader/floor/` | Job |
 |---|---|
-| `ask.py` | `once`: the call; it leaves no record of its own on the machine (`--no-session-persistence`, W1.479), as that would keep all it read. `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](bim-reader-job.md#two-looks)); `wrong`, `lacks`: the common checks |
+| `ask.py` | `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](bim-reader-job.md#two-looks)); `wrong`, `lacks`: the common checks |
 | `prompts/` | every prompt of the floor's reading, `*.vN.md`, never edited once used |
 | `pictures.py` | `tiles`: the plan cut into overlapping pictures with a grid and ids; `around`: the corners round two faces |
 | `texts.py` | the page's text lines, and the way from the reader's frame to the sheet as displayed |
 
-Who asks through it: the steps of `proto/w1232/` ([how they run](../../proto/w1232/README.md)), and `proto/w1332/heights.py`, `proto/w1268/count.py`, `proto/w1228/label.py`, and `proto/w1451/ask_job.py` ([what the job is](run.md#what-the-job-is-w1479)).
+A call leaves no record on the machine (`--no-session-persistence`): without the flag `claude -p` keeps all it read, a firm's papers too, under `~/.claude/projects/`.
+
+Who asks through it: the steps of `proto/w1232/` ([how they run](../../proto/w1232/README.md)), and `proto/w1332/heights.py`, `proto/w1268/count.py`, `proto/w1228/label.py`, and `bim/run/ask_job.py` ([what the job is](run.md#what-the-job-is-w1479)).

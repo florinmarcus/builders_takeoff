@@ -137,7 +137,7 @@ def test_a_sheet_with_the_old_and_the_new_on_it_is_not_said_to_be_left_unmeasure
     got = jb.found(replace(o, titled_new=frozenset([OLD_PLAN]), new_floor=frozenset([OLD_PLAN])), [look, look])
     assert (got.old, got.both) == ((), (OLD_PLAN,)) and "shows both the old house and the new work: plans.pdf, page 2. We measure only the plan that you box: see that it is the new one." in jb.text(got) and "do not measure" not in jb.text(got)
     job = jb.confirmed(got, gates.WhatJob("", None, WHEN))
-    assert not jb.stands_on_old(job, {"Ground floor": OLD_PLAN}) and any(x.startswith("CHECK: Ground floor") and "see that its plan is the new one" in x for x in jb.notes(job, got, {"Ground floor": OLD_PLAN}))
+    assert not jb.stands_on_old(job, {"Ground floor": OLD_PLAN}) and any(x.startswith("CHECK: plans.pdf, page 2 shows both") and x.endswith("It was used as the plan of Ground floor: see that what was read there is the new work.") for x in jb.notes(job, got, {"Ground floor": OLD_PLAN}))
 
 
 @pytest.mark.parametrize(("words", "is_new"), [
@@ -181,7 +181,7 @@ def test_a_new_plan_with_the_old_outline_on_it_is_not_said_to_be_an_old_plan():
     check, = (x for x in jb.notes(job, got, {"Ground floor": OLD_PLAN, "First floor": PLAN}) if x.startswith("CHECK"))
     named = jb.confirmed(got, gates.WhatJob("in place of old", (LETTER,), WHEN))
     assert (named.old, named.outline) == ((LETTER,), (OLD_PLAN,)) and jb.confirmed(got, gates.WhatJob("in place of old", (OLD_PLAN,), WHEN)).outline == ()          # a person names the old plans; the outline still warns
-    assert "Ground floor" in check and "see that none of its lines was taken for a wall" in check
+    assert check.startswith("CHECK: plans.pdf, page 2 has the outline of the old house on it, only to compare. The sheet itself was used, as the plan of Ground floor: see that none of its lines was taken for a wall.")
 
 
 def test_a_page_shows_the_old_house_for_sure_only_where_both_looks_say_so():
@@ -202,7 +202,7 @@ def test_a_look_that_says_anything_but_ids_and_words_of_the_list_is_refused(chan
 
 
 def test_the_prompt_has_every_word_the_answer_may_hold():
-    words = (Path(__file__).resolve().parents[1] / "proto" / "w1451" / "prompts" / "what_is_the_job.v2.md").read_text()
+    words = (Path(__file__).resolve().parents[1] / "bim" / "run" / "prompts" / "what_is_the_job.v2.md").read_text()
     assert "NOT a new outbuilding" in words                     # tried with the AI: a new garden office beside a house that stays was offered as a new house
     assert all(f'"{w}"' in words for w in (*FACTS, *jb.OLD))
 
@@ -330,39 +330,87 @@ def test_the_picture_of_the_question_goes_once_it_is_answered(tmp_path):
     first(job)
     picture = Path(job.said.split("Its picture: ")[1].splitlines()[0])
     paper(tmp_path / "in" / "more.pdf", ("The house next door has a hedge.",))
-    first_again = job.go()
-    assert picture.exists() and first_again.split("Its picture: ")[1].splitlines()[0] == str(picture)          # another paper, the same picture drawn over
+    other = Path(job.go().split("Its picture: ")[1].splitlines()[0])                 # another paper: another question
+    assert picture.exists() and other.exists()
     job.what_job(says="yes")
     job.go()
-    assert not picture.exists()
+    assert not picture.parent.exists() and not other.parent.exists()
 
 
-def test_the_passing_files_are_the_owners_alone_and_go_when_the_run_ends_or_starts_again(tmp_path):
+def test_each_page_is_told_once_with_all_it_was_used_for_and_a_side_sheet_without_a_check_too():
+    g, f = "Ground floor", "First floor"
+    plan, doors, old = Page("ground.pdf", 1), Page("doors.pdf", 3), Page("old.pdf", 1)
+    beside = [("schedule", g, doors), ("other plan", g, Page("first.pdf", 1)), ("schedule", f, doors), ("other plan", f, plan), ("schedule", f, old)]
+    got = jb.notes(None, Found(None, why="", old=(old,), maybe_old=(plan, Page("unused.pdf", 1))), {g: plan, f: Page("first.pdf", 1)}, beside)
+    assert [x for x in got if "ground.pdf" in x] == ["CHECK: ground.pdf, page 1 may show the old house. It was used as the plan of Ground floor and the other plan of First floor."]
+    assert [x for x in got if "old.pdf" in x] == ["CHECK: old.pdf, page 1 may show the old house. It was used as the schedule of First floor."]
+    assert [x for x in got if "doors.pdf" in x] == ["Also read: doors.pdf, page 3, the schedule of Ground floor and First floor."]
+    assert [x for x in got if "first.pdf" in x] == []             # the plan of a floor: told where the floor is
+    assert [x for x in got if "not measured" in x] == ["Pages that may show the old house, only to compare, not measured: unused.pdf, page 1."]
+
+
+def test_the_passing_files_are_the_owners_alone_and_go_once_it_is_answered_or_the_run_is_over(tmp_path):
     pytest.importorskip("pymupdf")
-    from proto.w1451 import ask_job
     job = drawn(tmp_path, SAYS["new"])
-    first(job)
-    picture = Path(job.said.split("Its picture: ")[1].splitlines()[0])
-    assert tmp_path in picture.parents and (picture.stat().st_mode & 0o077, picture.parent.stat().st_mode & 0o077) == (0, 0)               # nothing in the machine's own folder
-    left = picture.parent / "look_1"                          # as a run that was killed leaves it
-    left.mkdir()
-    (left / "lines.txt").write_text("Mrs Quillfeather")
+
+    def picture():
+        job.go()
+        return Path(job.said.split("Its picture: ")[1].splitlines()[0])
+    one, two = picture(), picture()
+    assert one.exists() and two.exists() and one.parent != two.parent             # another start may still show the first
+    assert tmp_path in one.parents and (one.stat().st_mode & 0o077, one.parent.stat().st_mode & 0o077) == (0, 0)               # nothing in the machine's own folder
+    job.what_job(says="yes")
     job.go()
-    assert not left.exists() and picture.exists()
-    left.mkdir()
+    assert list(one.parent.parent.iterdir()) == []
+    (job.run / "job").rename(tmp_path / "away")
+    three = picture()
     job.answer(job.run / "gate1", floors=[{"name": "Ground floor", "file": "ground.pdf", "page": 1, "box_mm": [50, 45, 270, 235], "number": "P-101", "schedules": []}], not_yours=[])
     job.go("--no-answer")
-    assert job.code == 0 and "The draft take-off" in job.said and not picture.parent.exists()
-    assert ask_job.NAME in picture.parent.name
+    assert job.code == 0 and "The draft take-off" in job.said and not three.parent.exists()
 
 
-def test_no_call_of_the_ai_leaves_a_record_on_the_machine(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    from bim.reader.floor import ask as floor_ask
-    seen = []
-    monkeypatch.setattr(floor_ask.subprocess, "run", lambda cmd, **k: (seen.append(cmd), SimpleNamespace(stdout=json.dumps({"result": "{}"}), returncode=0))[1])
-    floor_ask.ask(tmp_path, "words", "any", "job", lambda x: None)
-    assert "--no-session-persistence" in seen[0] and seen[0][-1] == "words"
+def test_a_killed_runs_folder_goes_after_a_day_and_nothing_else_does(tmp_path, monkeypatch):
+    pytest.importorskip("pymupdf")
+    import os
+    import shutil
+    from bim.run import ask_job
+    monkeypatch.setattr(ask_job.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(ask_job.tempfile, "tempdir", str(tmp_path))
+    (job := tmp_path / "job").mkdir()
+    (other := tmp_path / "other").mkdir()
+    killed, live, others = ask_job.own_folder(job), ask_job.own_folder(job), ask_job.own_folder(other)
+    (a_file := tmp_path / f"{killed.name[:-8]}file").write_text("not a folder")
+    theirs = ask_job.own_folder(job)
+    for p in (killed, others, a_file, theirs):
+        (p / "lines.txt").write_text("Mrs Quillfeather") if p.is_dir() else None
+        os.utime(p, (0, 0))
+    real = shutil.rmtree
+
+    def not_theirs(p, *a, **k):                               # a folder of somebody else: the machine refuses, whoever runs the test
+        if Path(p) == theirs:
+            if not k.get("ignore_errors"):
+                raise PermissionError(p)
+            return
+        real(p, *a, **k)
+    monkeypatch.setattr(ask_job.shutil, "rmtree", not_theirs)
+    ask_job.clear_old(job)
+    assert not killed.exists() and all(p.exists() for p in (live, others, a_file, theirs)) and len({killed, live, theirs}) == 3
+    monkeypatch.setattr(ask_job.tempfile, "gettempdir", lambda: str(tmp_path / "gone"))
+    ask_job.clear_old(job)                                    # it stops no run and makes no folder
+    assert not (tmp_path / "gone").exists()
+
+
+def test_two_starts_at_once_with_a_slow_ai_both_get_to_the_question(tmp_path):
+    job = drawn(tmp_path, SAYS["in place of old"])
+    fake = job.ai / "claude"
+    fake.write_text(fake.read_text().replace("import json, os, re, sys\n", "import json, os, re, sys, time\ntime.sleep(1.5)\n", 1))
+    import subprocess
+    import sys
+    cmd = [sys.executable, str(Path(__file__).resolve().parents[1] / "proto" / "w1451" / "run.py"), str(job.home / "in"), str(job.run)]
+    runs = [subprocess.Popen(cmd, env=job.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(2)]
+    said = [r.communicate(timeout=60) for r in runs]
+    assert [r.returncode for r in runs] == [0, 0], said
+    assert all("The job is a new house in place of an old one." in out and Path(out.split("Its picture: ")[1].splitlines()[0]).exists() for out, _ in said)
 
 
 @pytest.mark.parametrize("said", [{"says": "yes"}, {"says": "put right", "kind": "extension"}])
@@ -371,7 +419,7 @@ def test_a_page_that_may_show_the_old_house_still_warns_after_the_answer_till_a_
     job.go()
     job.say(job.at, **said)
     got = job.end()
-    assert f"CHECK: {parts.G} was read off {parts.G}.pdf, page 1, a page that may show {'the old house' if said['says'] == 'yes' else 'the house as it stands today'}." in got.notes
+    assert f"CHECK: {parts.G}.pdf, page 1 may show {'the old house' if said['says'] == 'yes' else 'the house as it stands today'}. It was used as the plan of {parts.G}." in got.notes
     assert not any("not measured:" in x for x in got.notes)                     # it was used: never "not measured" too
     job.say(job.at, says="put right", kind="in place of old", old=[])
     assert not any("CHECK" in x or "Pages that" in x for x in job.end().notes)
@@ -433,8 +481,8 @@ def test_an_older_some_of_it_is_there_already_takes_no_doubt_off(tmp_path):
     assert states(got.draft) == before and any("is not used" in x for x in got.notes)
 
 
-@pytest.mark.parametrize(("field", "words"), [("old", "a page that may show"), ("maybe_old", "a page that may show"), ("both", "which shows both the old house and the new work"), ("outline", "which has the outline of the old house on it")])
-@pytest.mark.parametrize(("what", "said"), [("ceilings", "The ceiling plan"), ("schedules", "The schedule"), ("plans", "The other plan")])
+@pytest.mark.parametrize(("field", "words"), [("old", "may show the old house. It was"), ("maybe_old", "may show the old house. It was"), ("both", "shows both the old house and the new work. It was"), ("outline", "has the outline of the old house on it, only to compare. The sheet itself was")])
+@pytest.mark.parametrize(("what", "said"), [("ceilings", "ceiling plan"), ("schedules", "schedule"), ("plans", "other plan")])
 def test_every_page_a_floor_was_read_with_is_told_as_used_and_never_as_not_measured(tmp_path, what, said, field, words):
     job = Job(tmp_path, Steps(replace(FOUND, **{"old": (), field: (Page("Site.pdf", 1),)})))
     at = tmp_path / "gate1" / "answer.json"
@@ -449,7 +497,9 @@ def test_every_page_a_floor_was_read_with_is_told_as_used_and_never_as_not_measu
         job.say(job.at, says="yes")
         asked.append(job.end(no_answer=True))
     for x in asked:
-        assert any(n.startswith(f"CHECK: {said} of {parts.G} was read off Site.pdf, page 1, {words}") for n in x.notes) and not any("not measured: Site.pdf" in n for n in x.notes)
+        (check,) = (n for n in x.notes if n.startswith("CHECK"))
+        assert check.startswith(f"CHECK: Site.pdf, page 1 {words} used") and f"as the {said} of {parts.G}" in check
+        assert not any("Site.pdf" in n for n in x.notes if n != check and "were not used" not in n)
 
 
 def test_a_yes_all_new_of_an_older_run_gives_way_to_what_the_job_is(tmp_path):
@@ -524,7 +574,7 @@ def test_a_drawn_job_of_each_kind_says_what_it_is_with_the_sentence_the_file_and
 
 def test_a_hard_space_inside_a_printed_word_stops_nothing():
     pymupdf = pytest.importorskip("pymupdf")
-    from proto.w1451 import ask_job
+    from bim.run import ask_job
     got = ask_job._seen(pymupdf.open().new_page(), LETTER, [("Proposed\u00a0floor", (0, 0, 9, 9), 0, 0), ("plan\u00a0", (10, 0, 19, 9), 0, 0), ("\u00a0", (20, 0, 29, 9), 0, 0)])
     assert got.texts[0].words == "Proposed floor plan" and len(got.texts[0].each) == 3 and papers.offer([replace(got, is_drawing=True)]).titled_new == {LETTER}
 
@@ -532,7 +582,7 @@ def test_a_hard_space_inside_a_printed_word_stops_nothing():
 def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path, monkeypatch):
     """Windows writes a file in its own code page, which lacks many letters, unless it is told."""
     pytest.importorskip("pymupdf")
-    from proto.w1451 import ask_job
+    from bim.run import ask_job
     real, how = Path.write_text, {}
     monkeypatch.setattr(Path, "write_text", lambda self, words, encoding=None, **k: (how.update({self.name: encoding}), real(self, words, encoding=encoding, **k))[1])
     monkeypatch.setattr(ask_job, "ask", lambda at, *a: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
@@ -604,7 +654,7 @@ def test_no_file_of_the_run_or_the_draft_holds_a_word_of_the_papers_and_the_ques
 
 def test_the_red_box_is_round_the_sentence_and_not_what_stands_beside_it(tmp_path):
     pymupdf = pytest.importorskip("pymupdf")
-    from proto.w1451 import ask_job
+    from bim.run import ask_job
     paper(tmp_path / "letter.pdf", ("From Mrs Quillfeather, Example Lane. A new house is to be built on this land, and it has two floors and a wide porch at its front. Yours truly, Mrs Quillfeather.",))
     line = next(x for x in papers.offer(ask_job.seen(tmp_path, [LETTER])).lines if x.words.startswith("A new house"))
     with pymupdf.open(tmp_path / "letter.pdf") as pdf:

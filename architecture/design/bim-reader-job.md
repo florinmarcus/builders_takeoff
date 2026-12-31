@@ -1106,7 +1106,6 @@ flowchart TD
   names listed are the ones code read. It is shown no count and no number of rooms to expect.
 - **A trace is a position to look near**, not a measurement: code finds the drawn lines
   ([faces](#faces-on-one-drawn-line); an end with no line there stays as traced: [the known exception](#known-exception)), settles ([pieces and traces](#pieces-and-traces-settled)) and checks as before. Nothing in those changed.
-- **No call leaves a record of its own on the machine** (`--no-session-persistence`, W1.479): it would keep all it read, papers with names too. The answer and its raw text stay in the run's folder.
 - **An answer is refused whole** when it names an unknown id or a word outside the set, or leaves out an id asked about. **It is asked for once more** (W1.309), one rule for every step that asks the AI here: the first look, gaps, spaces, look
   again, [glass screens](#glass-screens), [doors](#inside-doors) (`bim/reader/floor/ask.py`, `ask`). The same prompt goes again, with the reason and the ids under it. Refused again, the step stops and names them; there is never a third
   call. Nothing is guessed and no wrong id is dropped. The first answer stays in the run's files as `NAME_refused.json` and `NAME_refused_raw.json`, and the run prints "asked twice".

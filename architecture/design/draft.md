@@ -29,7 +29,8 @@ Principles 2, 4, 7 and 9. Decided in [ADR 0140](../../decisions/0140-the-draft-i
 | Every line of the list once | in a section, under "section not settled", or, if it would print as 0.00 or less, under "not measured" with its number and its doubts in the words |
 | Every line has a source | no drawing and page, no measure in words, or no basis: `NoSource`, and there is no draft |
 | No doubt is lost | every open doubt, of the job or of a line, has one question. A line, or the "not measured" entry it became, names it by number, and the question names the line by ref; one that stands on neither is still asked (W1.322, W1.334) |
-| A cause is said in full once | its words stand on the sheet "Questions" and nowhere else |
+| A cause is said in full once | its words stand on the sheet "Questions" and nowhere else; once answered, on "Your answers" |
+| No answer is lost (W1.478) | each but "I don't know" stands once on the sheet "Your answers", with what we did with it, and is no open question; after "I don't know" the question is open as before. Of the questions of the list; an answer to one written by hand for the job is on its lines alone (P1206) |
 | Nothing is cut off | a row never reaches the 409 points a workbook allows: longer words go on in a next row, "28.3 goes on", with no number in it |
 | Never a 0 | what has no number is under "not measured", with why and where to look; so is one under half a hundredth, such as the speck a sum of floats leaves of a wall that is all door (W1.322) |
 
@@ -126,9 +127,25 @@ flowchart LR
 - A door drawn with no wall held (W1.377) is a line of its own among the inside doors, always "In doubt". One drawn in front of an opening we hold is a question on that opening, and a screen's or a shower's door is under "not measured" ([the list](quantities.md)).
 - A number, Q4 or 28.3, lasts for one draft only.
 
+<a id="your-answers"></a>
+
+### Your answers (W1.478)
+
+```mermaid
+flowchart LR
+    d["a doubt with<br/>an answer"] --> s{"does it leave<br/>something open?"}
+    s -- "no: it settled, or the<br/>list changed with it" --> r["'Your answers': the question,<br/>what you said, what we did"]
+    s -- "yes: only<br/>written down" --> a["the same, and its lines stay<br/>'In doubt' and name it: A1"]
+    s -- "I don't know" --> q["'Questions', as before:<br/>nobody has answered it"]
+```
+
+- **A1, A2 and on** (`Cause.answer`, `takeoff.Reply`): first those only written down, as lines name them ("A1: a door to check: two tags. You said: ..."), then those that closed their question. The same answer to the same question is one row.
+- **The sheet is there only where there are answers.** With none the draft is, cell by cell, as it was.
+- A storey where a person said that every ceiling slopes says that under "Ceiling area", never "nothing was found".
+
 ## The workbook
 
-Four sheets: read me first; the draft take-off; questions; not measured. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+Four sheets: read me first; the draft take-off; questions; not measured; and, where a person answered, [your answers](#your-answers). No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 
 ## Not built

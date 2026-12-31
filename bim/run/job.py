@@ -261,9 +261,9 @@ def left_out(kind: str | None, down: Collection[str] = ()) -> str:
     return said + (f"Not in the draft: demolition. The site is taken as cleared.{row.not_measured}" if row.is_cleared else f"Not in the draft: demolition, or taking anything down.{row.not_measured}")
 
 
-def stands_on_old(job: Job | None, floors: Mapping[str, Page], beside: Iterable[tuple[str, Page]] = ()) -> str:
+def stands_on_old(job: Job | None, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = ()) -> str:
     """Why the sheets question is asked again: a floor is to be read off a page that, as confirmed, shows the old house. Empty: none is. `beside`: the other pages a floor is read with, each by what it is given as."""
-    others = [(what, p) for what, p in beside if job and p in job.old]
+    others = [(f"{what} of {floor}", p) for what, floor, p in beside if job and p in job.old]
     return " ".join(f"{named(p)} shows {as_it_was(job.kind)}, {'as was confirmed when the job was asked about' if p in job.old else 'and we find no title of a new floor plan on it'}. Which page is the new {name}?"
                     for name, p in (*((n, p) for n, p in floors.items() if p in (*job.old, *job.no_new_floor)), *others)) if job else ""
 
@@ -277,9 +277,9 @@ def _not_read(x: Found) -> list[str]:
             *([f"We left out {x.priced} page{'s, as a price is printed there or they lie' if x.priced > 1 else ', as a price is printed there or it lies'} in a quotation."] if x.priced else [])]
 
 
-def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iterable[tuple[str, Page]] = ()) -> list[str]:
+def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = ()) -> list[str]:
     """What the draft's first sheet says of it, first of all: the papers by file and page, never their words. `job` None: nobody confirmed it. `floors`: the page each was read off; `beside`: the other
-    pages it was read with, each by what it was given as. A page that was used is told as used, and is in no list of pages not measured."""
+    pages it was read with, each by what it was given as. A page that was used is told as used, once, with all it was used for, and is in no list of pages not measured."""
     found_, because = without_words(seen), _quoted(without_words(seen).because) if job and job.because else ""
     if job is None:
         seems = f"The papers seem to say: {KINDS[found_.kind].words}. {_quoted(found_.because)}." if found_.kind else f"{found_.why}{f' {_quoted(found_.because)}.' if found_.because else ''}"
@@ -288,25 +288,32 @@ def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iter
         out = [f"The job: {KINDS[job.kind].words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {because}.' if because else ''}{'' if KINDS[job.kind].is_tried else ' This kind of job was tried on drawn papers only: please check.'}"]
     kind, old, maybe, both_, outline = (job.kind, job.old, job.maybe_old, job.both, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.both, found_.outline)
     out += [left_out(kind, found_.down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
-    of_floor = [*((name, p, "see that its plan is the new one", "see that none of its lines was taken for a wall") for name, p in floors.items()),
-                *((f"The {what}", p, "see that what was read there is the new work", "see that nothing was read off that outline") for what, p in beside)]
-    used = {p for _, p, *_ in of_floor}
+    used: dict[Page, dict[str, list[str]]] = {}
+    for what, floor, p in (*(("plan", name, p) for name, p in floors.items()), *beside):
+        used.setdefault(p, {}).setdefault(what, []).append(floor)
     by = "your answer" if job and job.is_old_said else "their titles"
     for word, of in ((f"by {by} show", old), ("may show", maybe)):
         if left := [p for p in of if p not in used]:
             out.append(f"Pages that {word} {as_it_was(kind)}, only to compare, not measured: {_pages(left)}.")
-    if both_:
-        out.append(f"Pages that show both {as_it_was(kind)} and the new work, by their titles: {_pages(both_)}.")
-    if outline:
-        out.append(f"Drawings with the outline of {as_it_was(kind)} on them, only to compare: {_pages(outline)}.")
-    for name, p, new, line in of_floor:
+    if left := [p for p in both_ if p not in used]:
+        out.append(f"Pages that show both {as_it_was(kind)} and the new work, by their titles, and that no floor was read with: {_pages(left)}.")
+    if left := [p for p in outline if p not in used]:
+        out.append(f"Drawings with the outline of {as_it_was(kind)} on them, only to compare, and that no floor was read with: {_pages(left)}.")
+    for p, of in used.items():
+        uses = _and([f"the {what} of {_and(list(dict.fromkeys(names)))}" for what, names in of.items()])
         if p in (*old, *maybe):
-            out.append(f"CHECK: {name} was read off {named(p)}, a page that {'shows' if p in old else 'may show'} {as_it_was(kind)}.")
+            out.append(f"CHECK: {named(p)} {'shows' if p in old else 'may show'} {as_it_was(kind)}. It was used as {uses}.")
         elif p in both_:
-            out.append(f"CHECK: {name} was read off {named(p)}, which shows both {as_it_was(kind)} and the new work: {new}.")
+            out.append(f"CHECK: {named(p)} shows both {as_it_was(kind)} and the new work. It was used as {uses}: see that what was read there is the new work.")
         elif p in outline:
-            out.append(f"CHECK: {name} was read off {named(p)}, which has the outline of {as_it_was(kind)} on it: {line}.")
+            out.append(f"CHECK: {named(p)} has the outline of {as_it_was(kind)} on it, only to compare. The sheet itself was used, as {uses}: see that none of its lines was taken for a wall.")
+        elif "plan" not in of:                                # a floor's own plan is told where the floor is
+            out.append(f"Also read: {named(p)}, {uses}.")
     return out
+
+
+def _and(of: Sequence[str]) -> str:
+    return of[0] if len(of) == 1 else f"{', '.join(of[:-1])} and {of[-1]}"
 
 
 __all__ = ["FACTS", "HOW", "KINDS", "OLD", "STAY", "Found", "Job", "Look", "Said", "as_it_was", "confirmed", "found", "kind_of", "named", "no_answer", "notes", "read", "refused", "saved", "says", "stands_on_old", "text", "without_words"]

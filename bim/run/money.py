@@ -19,14 +19,17 @@ SIZES = {
     MEDIUM: ("room_lost", "joined", "side", "stair_in", "stair_off", "stair_more", "lift_in", "void_in", "walked", "hole_lost", "no_stair", "stair_beside", "floor_hole", "open_above", "ceiling_hole", "all_hole", "all_open", "ceiling", "drop", "two_parts",
              "space", "open_end", "not_new", "no_ring", "roof_behind", "wall_head", "wall_wait", "wall_side", "wall_two", "wall_door", "inside_wall_lost", "door", "schedule", "inside_door_lost", "door_lost", "lone_door",
              "door_in_front", "door_before_way", "reader", "differ", "second", "only_second", "looked"),
-    SMALL: ("open_plan", "no_name", "words", "screen", "scrap", "at_hole", "at_screen", "no_width", "way", "lift_door"),
+    SMALL: ("open_plan", "no_name", "words", "screen", "scrap", "at_hole", "at_screen", "no_width", "way", "lift_door", "size_walls"),
 }
 SIZE = {kind: size for size, kinds in SIZES.items() for kind in kinds}
 RANK = {kind: n for n, kind in enumerate(SIZE)}
 TEXT = {"ceiling": "Is the ceiling flat here? This is a floor plan and does not show it: look at the section."}         # the question in other words, where the picture shows less than it asks
 EACH_FLOOR = " It is asked of all floors at once: give one answer for all, or, where one room or floor is not like the others, an answer for each numbered place."
+EACH_PLACE = " Give one answer for all of them, or, where one is not like the others, an answer for each numbered place."
 SAID = {"a wall that is none, or in the wrong place?": "we may have drawn a wall that is not there, or put one in the wrong place."}           # the reader's words, as a person is told them
 ALWAYS, ALL_NEW = "status", "new"         # the one question asked though no line moves by it, first of all: nothing here reads "existing" off a sheet, so a wall that stays would pass for new, and nobody told (W1.471)
+SAID_NEW = "By your answer nothing here is existing or to be demolished: the numbers take all of it as new."
+SAID_MIXED = "You said that some of it is there already. That is written down. Which part it is we do not know, so no number has changed for it."
 MAY_STAY = "Some of this may be existing or to be demolished: the numbers take all of it as new work."
 TAKEN = {                                 # what stands in the draft where a question that moves no number is not asked, in plain words
     "finish": "no floor, wall or ceiling finish is named: none was read against a room",
@@ -99,7 +102,8 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
         size = SIZE[key[0]]
         if size == MEDIUM and all(_cupboard(w, s) for w, s in of):
             size = SMALL
-        words = texts[key] + (EACH_FLOOR if key[0] != ALWAYS and len({s.storey for _, s in of}) > 1 else "")
+        floors_, places = {s.storey for _, s in of}, {s.place for _, s in of}
+        words = texts[key] + (EACH_FLOOR if key[0] != ALWAYS and len(floors_) > 1 else EACH_PLACE if len(places) > 1 and any(c.does in (qs.ONE_SPACE, qs.SLOPES) for c in of[0][1].choices) else "")
         out.append(Asked(key[0], words, tuple(dict.fromkeys(_plain(s.text) for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
     return sorted(out, key=lambda x: x.order)
 
@@ -120,9 +124,10 @@ def to_confirm(works: Sequence[Work], items: Collection[str]) -> list[str]:
 
 
 def not_all_new(works: Sequence[Work], said: Mapping[str, str]) -> list[str]:
-    """While nobody said that all of it is new, the draft says what its numbers take for granted."""
+    """What the draft says of its being new work: what a person said, and while nobody said that all of it is new, what its numbers take for granted."""
     asked = [s for w in works for q in w.questions if q.id == ALWAYS for s in q.spots]
-    return [MAY_STAY] if any(said.get(s.place) != ALL_NEW for s in asked) else []
+    keys = {said.get(s.place) for s in asked}
+    return ([MAY_STAY] if keys - {ALL_NEW} else [SAID_NEW] if keys else []) + ([SAID_MIXED] if keys - {ALL_NEW, None, qs.UNKNOWN} else [])
 
 
 def said_too(works: Sequence[Work], said: Mapping[str, str]) -> list[str]:

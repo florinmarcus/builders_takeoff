@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import io
 import json
@@ -24,6 +25,7 @@ from bim.joblist.held import Reading, hold
 from bim.joblist.not_counted import asked, named, not_counted
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
+from bim.run import ask_job
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
@@ -31,11 +33,12 @@ from bim.run.run import Read, slug
 from bim.run.status import DONE, FAILED, STARTED
 from proto.w1232.schedules import closed
 from proto.w1272 import house
-from proto.w1451 import ask_job, pictures
+from proto.w1451 import pictures
 
 READER = ROOT / "proto" / "w1232"
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
 STAIRS = "stairs"
+SHOWN = "shown.txt"                       # beside the question of what the job is: where its pictures were put
 ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by its name
 
 
@@ -96,17 +99,33 @@ class Scripts:
         return hashlib.sha256(json.dumps([(f, hashlib.sha256((self.folder / f).read_bytes()).hexdigest()) for f in files]).encode()).hexdigest()[:10]
 
     def what_job(self, at: Path) -> Found:
-        return ask_job.what_job(self.folder, self.pages(), at, self.model)
+        ask_job.clear_old(self.folder)
+        return ask_job.what_job(self.folder, self.pages(), at, self._through, self.model)
 
-    def show_job(self, x: Found) -> str:
-        """A page of a paper may name people, so its picture is no part of the run: it goes among the passing files, over the last one of this job, and is taken away once a person answered or the run is over."""
-        to = ask_job.passing(self.folder) / "picture.png"
+    @functools.cached_property
+    def _through(self) -> Path:
+        """This start's own folder for passing files: a page of a paper may name people, so neither its words nor its picture are part of the run."""
+        return ask_job.own_folder(self.folder)
+
+    def show_job(self, x: Found, at: Path) -> str:
+        """`at` keeps where each start put its picture, so that all of them go once a person answered."""
+        to = self._through / "picture.png"
         pictures.job(self.folder, x, to)
         to.chmod(0o600)
+        with (at / SHOWN).open("a", encoding="utf-8") as f:
+            f.write(f"{self._through}\n")
         return str(to)
 
-    def drop_job(self) -> None:
-        shutil.rmtree(ask_job.passing(self.folder), ignore_errors=True)
+    def drop_job(self, at: Path) -> None:
+        """Never stops a run, and takes away nothing but passing folders of this job."""
+        for shown in at.parent.glob(f"*/{SHOWN}"):            # another paper in the folder was another question: its picture too
+            for p in map(Path, shown.read_text(encoding="utf-8").splitlines()):
+                if ask_job.is_own(p, self.folder):
+                    shutil.rmtree(p, ignore_errors=True)
+            shown.unlink(missing_ok=True)
+        if "_through" in self.__dict__:                       # made by this start, shown or not
+            shutil.rmtree(self._through, ignore_errors=True)
+        ask_job.clear_old(self.folder)
 
     def key(self, f: Floor) -> str:
         """The mark of all a reading stands on."""
