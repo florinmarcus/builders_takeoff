@@ -283,13 +283,34 @@ flowchart LR
 
 ## The first version
 
-- Covers floors, ceilings, inside walls and inside doors ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)). Windows, outside walls, outside doors, skirting, roofs, stairs and heights: "not measured". The list still works some of them out (`list/`), and the draft leaves them out by name. A stair has no line of its own, but [its step runs](#the-stairs-step-w1463): the area of a sure one comes off the floor of its room, assumed and asked.
+- Covers floors, ceilings, inside walls and inside doors ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)), and [the lengths of the outside walls](#outside-walls-in-the-draft). Windows, the area of the outside walls, outside doors, skirting, roofs, stairs and heights: "not measured". The list still works some of them out (`list/`), and the draft leaves them out by name. A stair has no line of its own, but [its step runs](#the-stairs-step-w1463): the area of a sure one comes off the floor of its room, assumed and asked.
 - Sheet, plan box and scale may be given by hand at gate 1, in one file; the time counts as a person's. The [front door](discovery.md#what-exists-and-how-it-is-tested) that finds them is on a saved branch and comes later.
 - The gates are files and pictures, shown to the person by a Claude session. There is no screen yet; [the status file](#the-status-file) is there for one.
 - It runs the rooms reading of today (`proto/w1232/`), one reading a floor, as it is. It changes nothing in what is found.
 
+### Outside walls in the draft
+
+W1.516. The list worked them out already (`lines._walls`); the draft takes them over, each floor on its own lines, with no total for the house.
+
+```mermaid
+flowchart LR
+    w["the outside walls<br/>held on a floor"] --> n{"any?"}
+    n -- no --> m["'not measured', by name:<br/>never 0"]
+    n -- yes --> c{"do they close<br/>as one ring?"}
+    c -- yes --> two["two lines: along the middle,<br/>and round the outside"]
+    c -- no --> one["one line: added up as read,<br/>IN DOUBT, how many ends meet<br/>no other, and the widest distance"]
+    one --> q["one question, every such<br/>end marked on the plan"]
+```
+
+- **Too short or too long, never "at least"**: a wall may be missing, and a yard's wall may be among them. The ends are called ends that meet no other, never gaps: which belongs to which nobody has read (`rules.loose_ends`).
+- **Each says** the thickness as drawn, that openings are not taken off, and that what the wall is made of was not read, so [its section is not settled](draft.md#which-section).
+- **Still "not covered"**: the area, and with it the openings in these walls and what they are made of. A kind of work may be covered in part: a need that no item of the list meets stays named (`work.not_measured`).
+- **In doubt** also where the job is not all new, where the roof space may be behind a wall, and by [any doubt about an outside wall](questions.md#the-length-round-the-house). A question about a room is none.
+- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479.
+
 ## Tests
 
+`tests/test_outside_in_draft.py`: every line the draft had, cell by cell, with the outside walls and without; the lengths against the list; an open ring; the loose ends against the check of the ring; which doubts stand on the lengths.
 `tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand; what the first real run found (W1.460), as drawn cases.
 `tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; the words of a doubt; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
 

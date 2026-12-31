@@ -33,7 +33,7 @@ Between the two readings, a door one has in a wall and the other by itself, with
 <a id="doubts"></a>
 ## Doubts
 
-A doubt has a **kind**, what it is **about** (elements, a whole storey, or not known) and its words. The table `doubts.KINDS` says once, for each
+A doubt has a **kind**, what it is **about** (elements, a whole storey, or not known) and its words. `doubts.KINDS` says once, for each
 kind, what it can change. No code reads a question's words to know what it does, but for one table, `READER`, that turns a saved
 reading's words into kinds. Words we do not know may change every area and length.
 
@@ -76,7 +76,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
-lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
+lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line. On the outside lengths only [a doubt about an outside wall](questions.md#the-length-round-the-house) stands (W1.516).
 **Clear** does not mean checked.
 
 **No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](bim-reader-job.md#second-space)). Every doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
@@ -112,7 +112,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
-| Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
+| Outside walls, length | along the middle of the closed ring; open: the walls added up, in doubt |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
 
 <a id="roof-space"></a>

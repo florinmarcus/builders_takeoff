@@ -48,8 +48,8 @@ def test_a_yes_about_a_room_settles_the_room_and_leaves_its_walls_in_doubt(cause
     now = run(r, said={place: "yes"})
     floor = get(now.lines, G, li.FLOOR, li.TOTAL if on == (G,) else "Landing")
     assert any(d.settled for d in (*floor.doubts, *floor.own)) and not any(d.moves(li.FLOOR) for d in (*floor.doubts, *floor.own))
-    for x in (x for x in now.lines if x.item in WALLS):
-        assert x.basis is Basis.ASSUMED and "you said" not in x.how and x.quantity == get(was.lines, G, x.item, x.what).quantity
+    for x in (x for x in now.lines if x.item in WALLS):           # the length round the house was in no doubt: a room was asked about (W1.516)
+        assert x.basis is (Basis.ASSUMED if x.item == li.INSIDE_WALL else Basis.CALCULATED) and "you said" not in x.how and x.quantity == get(was.lines, G, x.item, x.what).quantity
     assert place not in {s.place for q in now.open for s in q.spots}
 
 
@@ -69,7 +69,8 @@ def test_the_walls_have_a_question_of_their_own_once_for_two_wordings_of_the_roo
     walls, = (s for q in now.open if q.id == "size_walls" for s in q.spots)
     assert len(said) == 2 and "size_walls" not in {q.id for q in run(r).questions}
     after = run(r, said=said | {walls.place: "yes"})
-    assert all(x.basis is Basis.SAID for x in after.lines if x.item in WALLS) and "size_walls" not in {q.id for q in after.open}
+    assert all(x.basis is (Basis.SAID if x.item == li.INSIDE_WALL else Basis.CALCULATED) for x in after.lines if x.item in WALLS)
+    assert "size_walls" not in {q.id for q in after.open}
 
 
 @pytest.mark.parametrize("house", [{F: (landing(), tagged(1, 1.5))}, {G: (d.ground(), tagged(1, 1.5)), F: (wrong_size(), tagged(11, 1.5))}])
@@ -295,6 +296,8 @@ def test_what_was_said_of_a_parts_size_and_of_its_walls_goes_with_it():
 
 def test_a_yes_on_the_walls_of_one_part_is_none_on_those_of_the_other():
     r = printed_two(20.0, 30.0)
+    for q in (q for x in r for q in x.answers["questions"] if "between its walls" in q["cause"]):              # of a kind that asks about the outside walls too, as only they stand round the first part
+        q["cause"] = f"3.00 m2 of {q['elements'][0]} lies outside the outside walls: a room of another building, or an outside wall in the wrong place?"
     first, second = (s.place for q in run(r).open if q.id == "reader" for s in q.spots)
     sizes = {first: "yes", second: "yes"}
     walls = [s.place for q in run(r, said=sizes).open if q.id == "size_walls" for s in q.spots]
