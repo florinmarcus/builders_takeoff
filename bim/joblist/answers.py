@@ -111,6 +111,7 @@ class Work:
     lines: list[li.Line] = field(default_factory=list)
     rows: list[Row] = field(default_factory=list)
     extra: list[li.Line] = field(default_factory=list)
+    m2: Mapping[str, nf.M2] = field(default_factory=dict)     # what `work` was given
 
     @cached_property
     def questions(self) -> tuple[Question, ...]:
@@ -547,7 +548,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
                                 doorways_apart(*(h.model for h in both), pairs))
     for x in seen:
         lines = _looked(both[0], names[0], lines, x, said)
-    return Work(both, asks, said, tuple(seen), names, lines, rows, extra)
+    return Work(both, asks, said, tuple(seen), names, lines, rows, extra, m2)
 
 
 def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: Seen, said: Mapping[str, str]) -> list[li.Line]:
@@ -603,7 +604,7 @@ def play(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask], seen: Sequen
     for n, a in enumerate(answers, 1):
         words = in_words(a, works, n)
         at = {s.place: s for w in works for q in w.questions if q.id == a.question for s in q.spots} if a.m2 else {}
-        if why := next((y for p, x in a.m2.items() if (y := nf.refused(at[p], a.spots.get(p, ""), x))), ""):
+        if why := next((y for p, x in a.m2.items() if p in at and (y := nf.refused(at[p], a.spots.get(p, ""), x))), ""):
             raise ValueError(f"answer {n}: {why}")
         said, m2 = said | dict(a.spots), {p: x for p, x in m2.items() if p not in a.spots} | dict(a.m2)
         was, now = works[-1], work(pair, asks, seen, said, m2)

@@ -51,6 +51,8 @@ def refused(at: Spot, key: str, m2: M2) -> str:
     c = qs.pick(at.choices, key)
     if not c.takes_m2 or at.most_m2 is None and not at.rooms_m2:
         return f'"{c.words}" takes no m2 here.'
+    if not at.rooms_m2 and isinstance(m2, Mapping):
+        return "This question is about one room: give one number."
     names, by = " and ".join(x.called for x in at.rooms_m2), m2 if isinstance(m2, Mapping) else {"": m2}
     if at.rooms_m2 and not isinstance(m2, Mapping):
         return f"This question is about {names}. Give the m2 of each room: we do not know in which of them one number lies."

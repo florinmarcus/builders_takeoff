@@ -262,6 +262,7 @@ def test_what_cannot_be_taken_is_refused_at_once_with_the_reason():
     assert nf.refused(two, "some", 4.2) == "This question is about Landing and Bathroom. Give the m2 of each room: we do not know in which of them one number lies."
     assert nf.refused(one, "some", 30.5) == "30.50 m2 is more than the 30.00 m2 of floor that is there."
     assert nf.refused(two, "some", {a: 1.0, b: 20.0}) == "20.00 m2 is more than the 17.40 m2 of floor that is there in Bathroom."
+    assert nf.refused(one, "some", {"R99": 1.0}) == "This question is about one room: give one number."
     assert "is no room of this question" in nf.refused(two, "some", {"R99": 1.0}) and "takes no m2" in nf.refused(one, "none", 4.2)
     assert {nf.refused(one, "some", x) for x in (-1.0, float("nan"), "4")} == {"The m2 must be a number, 0 or more."}
     r = house(d.upper(), stairs=(Seen(box(4.0, 0, 2.2, 3.0), True, True),))
@@ -363,6 +364,14 @@ def test_an_answer_carries_its_m2_by_place_through_the_play_and_the_answers_file
     assert a.spots == {place: "some"} and a.m2 == {place: 4.2} and line(step.work, what="Landing").quantity == pytest.approx(25.8)
     with pytest.raises(ValueError, match="takes no m2"):
         an.play((r, r), (), (), [an.Answer("stair_in", {place: "none"}, m2={place: 4.2})])
+
+
+def test_a_saved_answer_whose_hole_is_known_by_now_is_told_not_needed_with_its_m2():
+    """Saved when nothing was known; since then a look at a section gave the stair's outline."""
+    seen = (eye.Hole("Landing", (4.0, 3.0), SHEET, (0.0, 0.0)),)
+    place, r = asked(house(word("STAIR")), "stair_in").place, house(word("STAIR"), seen=seen)
+    _, (step,) = an.play((r, r), (), (), [an.Answer("stair_in", {place: "some"}, m2={place: 4.2})])
+    assert "not needed" in step.chosen[0] and line(step.work, what="Landing").quantity == pytest.approx(18.0)
 
 
 # ---- the validator ---------------------------------------------------------------------------------------------------------------------------

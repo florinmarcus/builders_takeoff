@@ -3,7 +3,8 @@
     python proto/w1272/house.py HOUSE.json OUT_DIR [ANSWERS.json]       # the one command: list, checks, marked plans, workbook, draft take-off
 
 ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "date"}, ..]}, in the order they were given, as the page of questions saves it;
-a choice may be "unknown". Never who. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
+a choice may be "unknown". Never who.
+"m2" may stand beside "spots" (W1.498): {place: how many m2 have no floor, or {room: m2} where the place is of several rooms}. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
 
 HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json, openings.json], [..]],
 "stairs": [stairs.json, one a reading; left out where the stairs step did not run],
@@ -178,7 +179,8 @@ def given(path: Path | None, house: dict | None = None) -> tuple[list[an.Answer]
     for x in (x for x in rows if x["question"] in old):
         print(f"not needed any more: the answer to {x['question']!r}, about a 'do not scale' note")
     rows = [x for x in rows if x["question"] not in old]
-    return [an.Answer(x["question"], x["spots"], x.get("seconds"), x.get("m2", {})) for x in rows], {x["question"]: x.get("date") for x in rows}
+    dates = {x["question"]: x.get("date") for x in rows}
+    return [an.Answer(x["question"], x["spots"], x.get("seconds"), x.get("m2", {})) for x in rows], dates
 
 
 def said(x: li.Line | None) -> str:

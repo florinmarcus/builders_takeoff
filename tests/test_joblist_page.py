@@ -231,3 +231,19 @@ def test_stopping_early_gives_what_there_is_and_the_next_page_holds_it_too(job, 
     setting = json.loads(job[0].read_text())
     given = house.given(job[1]("whole.json", {"answers": answers}))[0]
     assert not an.play(house.pair(setting), house.questions(setting, {}), (), given)[1][-1].work.open
+
+
+def test_the_m2_of_an_earlier_answer_go_through_the_page_and_back(job, tmp_path: Path):
+    """An answer "some of it is stair, 4.20 m2", given before: what the page saves still holds it, and what is asked is worked out with it (W1.498)."""
+    path, saved = job
+    for k in (0, 1):
+        x = json.loads((tmp_path / f"F{k}.json").read_text())
+        x["unsure_texts"].append({"text": "STAIR", "box": [58.0, 278.0, 62.0, 282.0]})
+        saved(f"F{k}.json", x)
+    setting = json.loads(path.read_text())
+    w = an.work(house.pair(setting), house.questions(setting, {}))
+    spot, = (s for q in w.open if q.id == "stair_in" for s in q.spots if s.storey == F and s.most_m2)
+    row = {"question": "stair_in", "spots": {spot.place: "some"}, "seconds": 2.0, "date": "2026-12-31", "m2": {spot.place: 4.2}}
+    text, data = made(path, tmp_path / "out", saved("answers.json", {"answers": [row]}))
+    assert data["before"] == [row]
+    assert pressed(text, firsts(data), 'press("Start"); on(1); all.stop.onclick();')["file"]["answers"][0] == row
