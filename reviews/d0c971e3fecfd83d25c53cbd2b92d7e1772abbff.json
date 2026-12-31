@@ -1,0 +1,167 @@
+{
+  "tree": "d0c971e3fecfd83d25c53cbd2b92d7e1772abbff",
+  "head": "630ba4c38e5c8e376a154a2753bc560b4df7d34c",
+  "base": "fb8de419c5cfa8103462924a5669a6f678783972",
+  "branch": "claude/bim-w1.446",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:19:41Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.446.md",
+    "requirements/briefs/W1.463.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "proto/w1232/schedules.py",
+      "kind": "wrong number",
+      "problem": "`door_files` drops a found door schedule file when `ds.read_pages(pages)` (choose=True, no AI column kinds) equals an earlier file's rows. Doors are then read with `read_doors(..., choose=False)` plus the AI's heading kinds, where two such files can differ.\n\nExample: files A and B both say \"Door schedule\" with columns Ref and a size heading code does not know (e.g. \"Leaf size nib\"). D7 is 826 x 2040 in A and 900 x 2040 in B. Before the AI answers, both rows hold no size and the same `unread`, which names the column but not the value. So B is skipped and its rows go into `same`. `besides`/`rest_of` also strips them from the cards' reading. The AI then says \"leaf\", A's 826 is held, B's 900 is never seen, and the order of the files picks the size.\n\nA second case: B prints two leaf columns of one width and two heights. choose=True can hold one of them with no doubt and match A, so B's conflict is lost.",
+      "fix": "Do not treat files as duplicates on the choose=True rows. Compare what is actually printed: the rows' cell texts, or each file's words inside the `taken` row boxes. Another way is to keep every found file and let `by_file`/`pick_door` merge identical rows after `read_doors`. Add a drawn test with two found schedules that differ only under an unknown heading, and one that differs only in a second height column, in both file orders."
+    },
+    {
+      "file": "proto/w1232/schedules.py",
+      "kind": "leak",
+      "problem": "The never_open.txt guard compares names with exact case (`closed`: `Path(file).name in never(...)`). On Windows or a Mac, a list that says `TakeOff.pdf` while the file is `takeoff.pdf` does not match, so the forbidden file is opened and read. No warning appears either: `(d / x).exists()` is true on a case-insensitive disk, so the name is not reported as \"not there\".",
+      "fix": "Compare casefolded names in `closed`, e.g. `Path(file).name.casefold() in {x.casefold() for x in never(folder)}`. Use the same casefolded match against the folder's real file names for the \"names what is not there\" list, and add a test with a name that differs only in case."
+    },
+    {
+      "file": "requirements/briefs/W1.463.md",
+      "kind": "remark",
+      "problem": "The brief does not answer every heading of the template. 'Marks and evaluation' has marks but no 'Who has the problem', eval step, decision rule or Known/Fresh, and no 'No score can change, because ...' line. There is also no 'When to stop' heading. AGENTS.md (task contract, part 1) requires the eval, marks and decision rule to be fixed before the work, and the step changes what a run's draft takes off a floor.",
+      "fix": "Add the eval, or 'No score can change, because ...', with the decision rule and Known/Fresh jobs. Add a 'When to stop' section."
+    },
+    {
+      "file": "requirements/briefs/W1.415.md",
+      "kind": "remark",
+      "problem": "W1.415 was parked and built within W1.446, but its brief does not say so (W1.434's brief does). A fresh session reading it would take it as a live hand-off on branch claude/bim-w1.415.",
+      "fix": "Add the same line W1.434 has: 'Parked after two \"fix first\"; built whole in [W1.446](W1.446.md).'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/door_tags.py",
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/schedule_sheets.py",
+        "bim/reader/job/stair_cut.py",
+        "tests/run_house.py",
+        "tests/test_every_unsure_size.py",
+        "tests/test_inside_doors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/schedules.py",
+          "kind": "wrong number",
+          "problem": "`door_files` drops a found door schedule file when `ds.read_pages(pages)` (choose=True, no AI column kinds) equals an earlier file's rows. Doors are then read with `read_doors(..., choose=False)` plus the AI's heading kinds, where two such files can differ.\n\nExample: files A and B both say \"Door schedule\" with columns Ref and a size heading code does not know (e.g. \"Leaf size nib\"). D7 is 826 x 2040 in A and 900 x 2040 in B. Before the AI answers, both rows hold no size and the same `unread`, which names the column but not the value. So B is skipped and its rows go into `same`. `besides`/`rest_of` also strips them from the cards' reading. The AI then says \"leaf\", A's 826 is held, B's 900 is never seen, and the order of the files picks the size.\n\nA second case: B prints two leaf columns of one width and two heights. choose=True can hold one of them with no doubt and match A, so B's conflict is lost.",
+          "fix": "Do not treat files as duplicates on the choose=True rows. Compare what is actually printed: the rows' cell texts, or each file's words inside the `taken` row boxes. Another way is to keep every found file and let `by_file`/`pick_door` merge identical rows after `read_doors`. Add a drawn test with two found schedules that differ only under an unknown heading, and one that differs only in a second height column, in both file orders."
+        }
+      ],
+      "seconds": 75.1,
+      "tokens": {
+        "input": 237661,
+        "output": 10631
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run.py",
+        "tests/test_schedule_sheets.py",
+        "tests/test_sheets_that_agree.py",
+        "tests/test_stair_cut.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.5,
+      "tokens": {
+        "input": 51035,
+        "output": 1360
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/measurements.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/schedules.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/schedules.py",
+          "kind": "leak",
+          "problem": "The never_open.txt guard compares names with exact case (`closed`: `Path(file).name in never(...)`). On Windows or a Mac, a list that says `TakeOff.pdf` while the file is `takeoff.pdf` does not match, so the forbidden file is opened and read. No warning appears either: `(d / x).exists()` is true on a case-insensitive disk, so the name is not reported as \"not there\".",
+          "fix": "Compare casefolded names in `closed`, e.g. `Path(file).name.casefold() in {x.casefold() for x in never(folder)}`. Use the same casefolded match against the folder's real file names for the \"names what is not there\" list, and add a test with a name that differs only in case."
+        }
+      ],
+      "seconds": 68.1,
+      "tokens": {
+        "input": 265177,
+        "output": 9937
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.415.md",
+        "requirements/briefs/W1.434.md",
+        "requirements/briefs/W1.446.md",
+        "requirements/briefs/W1.463.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.463.md",
+          "kind": "remark",
+          "problem": "The brief does not answer every heading of the template. 'Marks and evaluation' has marks but no 'Who has the problem', eval step, decision rule or Known/Fresh, and no 'No score can change, because ...' line. There is also no 'When to stop' heading. AGENTS.md (task contract, part 1) requires the eval, marks and decision rule to be fixed before the work, and the step changes what a run's draft takes off a floor.",
+          "fix": "Add the eval, or 'No score can change, because ...', with the decision rule and Known/Fresh jobs. Add a 'When to stop' section."
+        },
+        {
+          "file": "requirements/briefs/W1.415.md",
+          "kind": "remark",
+          "problem": "W1.415 was parked and built within W1.446, but its brief does not say so (W1.434's brief does). A fresh session reading it would take it as a live hand-off on branch claude/bim-w1.415.",
+          "fix": "Add the same line W1.434 has: 'Parked after two \"fix first\"; built whole in [W1.446](W1.446.md).'"
+        }
+      ],
+      "seconds": 24.1,
+      "tokens": {
+        "input": 105078,
+        "output": 3557
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 178.0,
+  "tokens": {
+    "input": 658951,
+    "output": 25485
+  }
+}

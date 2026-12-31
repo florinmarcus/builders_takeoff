@@ -1,0 +1,142 @@
+{
+  "tree": "d96f87af7dc35b0f632ab5d45f612e913f106153",
+  "head": "a432950e438e068274dda99754bf66976a0fb225",
+  "base": "e9a74e1c3d342fe8c4d2ca552aea2c7336f9176d",
+  "branch": "claude/bim-w1.446",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:48:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "remark",
+      "problem": "The brief says under principle 5 that the words which make a table one of rooms or finishes are data, not code. `_is_title` also depends on the word list `LIST` (schedules, lists, tables, sizes), which is written into the code. So a firm that titles such a table with another word (for example 'Room register') cannot add that word as a line of data.",
+      "fix": "Move the `LIST` words into opening_words.json under their own key, say what the key does in its 'about' text, and build the regex from `WORDS` as `OTHER` and `OURS` are built."
+    },
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "remark",
+      "problem": "Code guideline: this new module does more than one job. It finds which pages print sizes (`find`, `left_out`, the something-else tables), and it also chooses between printed sizes and merges door-schedule rows (`pick`, `pick_door`, `other_sizes`, `by_file`).",
+      "fix": "Keep the page finder in schedule_sheets.py and move the size choice (`pick`, `pick_door`, `other_sizes`, `by_file` and their helpers) into a module of its own, for example size_choice.py."
+    },
+    {
+      "file": "architecture/results/outside-and-openings.md",
+      "kind": "remark",
+      "problem": "W1.446's brief fixes an eval by the tester on known houses: every schedule sheet found, none wrong, written by house. The page records the finder's run for W1.415 only. It says the rule that leaves out tables of rooms and finishes came after those numbers, and that rule changes which tables are taken. No W1.446 result for the sheets found is recorded.",
+      "fix": "Have the finder run on F-005, F-007, F-009, F-011 and F-012 at the W1.446 commit, and add the sheets found and wrong by house. Until then, state that the brief's eval mark is not yet met."
+    },
+    {
+      "file": "proto/w1232/schedules.py",
+      "kind": "remark",
+      "problem": "A file added to never_open.txt after the finder wrote its list is skipped without a word. pages_of returns [] for it on the found 'sheets', 'doubted' and 'doors' paths, and only files listed by hand are named in _open. The design page says the run names such a file, and here its sizes and doubts drop out of the run unannounced.",
+      "fix": "In _sheets and door_files, print '<file>: not opened, as never_open.txt says' for every closed file taken from the finder's list, and add a drawn case for it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/door_tags.py",
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_every_unsure_size.py",
+        "tests/test_inside_doors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "remark",
+          "problem": "The brief says under principle 5 that the words which make a table one of rooms or finishes are data, not code. `_is_title` also depends on the word list `LIST` (schedules, lists, tables, sizes), which is written into the code. So a firm that titles such a table with another word (for example 'Room register') cannot add that word as a line of data.",
+          "fix": "Move the `LIST` words into opening_words.json under their own key, say what the key does in its 'about' text, and build the regex from `WORDS` as `OTHER` and `OURS` are built."
+        },
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "remark",
+          "problem": "Code guideline: this new module does more than one job. It finds which pages print sizes (`find`, `left_out`, the something-else tables), and it also chooses between printed sizes and merges door-schedule rows (`pick`, `pick_door`, `other_sizes`, `by_file`).",
+          "fix": "Keep the page finder in schedule_sheets.py and move the size choice (`pick`, `pick_door`, `other_sizes`, `by_file` and their helpers) into a module of its own, for example size_choice.py."
+        }
+      ],
+      "seconds": 83.9,
+      "tokens": {
+        "input": 260141,
+        "output": 11976
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_schedule_sheets.py",
+        "tests/test_sheets_that_agree.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.5,
+      "tokens": {
+        "input": 45344,
+        "output": 1319
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/schedules.py",
+        "requirements/briefs/W1.415.md",
+        "requirements/briefs/W1.434.md",
+        "requirements/briefs/W1.446.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/outside-and-openings.md",
+          "kind": "remark",
+          "problem": "W1.446's brief fixes an eval by the tester on known houses: every schedule sheet found, none wrong, written by house. The page records the finder's run for W1.415 only. It says the rule that leaves out tables of rooms and finishes came after those numbers, and that rule changes which tables are taken. No W1.446 result for the sheets found is recorded.",
+          "fix": "Have the finder run on F-005, F-007, F-009, F-011 and F-012 at the W1.446 commit, and add the sheets found and wrong by house. Until then, state that the brief's eval mark is not yet met."
+        },
+        {
+          "file": "proto/w1232/schedules.py",
+          "kind": "remark",
+          "problem": "A file added to never_open.txt after the finder wrote its list is skipped without a word. pages_of returns [] for it on the found 'sheets', 'doubted' and 'doors' paths, and only files listed by hand are named in _open. The design page says the run names such a file, and here its sizes and doubts drop out of the run unannounced.",
+          "fix": "In _sheets and door_files, print '<file>: not opened, as never_open.txt says' for every closed file taken from the finder's list, and add a drawn case for it."
+        }
+      ],
+      "seconds": 81.4,
+      "tokens": {
+        "input": 214125,
+        "output": 12264
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 175.9,
+  "tokens": {
+    "input": 519610,
+    "output": 25559
+  }
+}

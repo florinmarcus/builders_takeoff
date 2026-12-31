@@ -1,9 +1,16 @@
 {
- "about": "Words on a sheet about windows and outside doors (W1.318). A new firm's word is a line here, never code. status: printed by a tag or in its schedule row, they make an opening a question: is it there, is it new? doubt: in a schedule's frame, they make its size a question. label: a card's line that starts so names the tags the card is for. wide, high: words beside a number that say which side it is. plain: words of a heading that name an opening and change nothing of what its size is of; any other word we do not know makes the size a question.",
+ "about": "Words on a sheet about windows and outside doors (W1.318). A new firm's word is a line here, never code. status: printed by a tag or in its schedule row, they make an opening a question: is it there, is it new? doubt: in a schedule's frame, they make its size a question. label: a card's line that starts so names the tags the card is for. wide, high: words beside a number that say which side it is. price, quotation: an amount of money, and how the heading of an offer starts (\"refer to the quote from\" is no such heading): no size is taken from it. inside, outside: words of a schedule's title that say which doors it is for; elsewhere: words that make such a line point to another sheet. something_else, ours: a table whose title, whose heading of the tags or whose every heading of a size has a word of the first, and that has none of the second anywhere, is of something else, and the finder takes no size from it (W1.446). plain: words of a heading that name an opening and change nothing of what its size is of; any other word we do not know makes the size a question.",
  "status": ["\\bexist(?:ing|g)?\\b", "\\bretain(?:ed)?\\b", "\\bremoved?\\b", "\\bdemolish(?:ed)?\\b", "\\bblock(?:ed)? up\\b", "\\bbrick(?:ed)? up\\b", "\\binfill(?:ed)?\\b", "\\bomit(?:ted)?\\b"],
  "doubt": ["\\btbc\\b", "\\bto be confirmed\\b", "\\bto follow\\b", "\\bomit(?:ted)?\\b", "≈", "\\bapprox(?:imate(?:ly)?)?\\b", "\\bvaries\\b", "\\bvarying\\b", "\\bnow \\d", "\\b(?:reduced|increased|changed|amended|revised) to\\b"],
  "label": "(?:(?:window|door|opening)s? )?(?:reference|ref|mark|tag|no|number|id)s?",
  "wide": ["wide", "width", "w"],
  "high": ["high", "height", "h"],
+ "price": ["£", "\\bGBP", "\\dGBP\\b"],
+ "quotation": ["(?:(?!to\\s)\\S+\\s+)?(?:quotation|quote)\\b(?!\\s+(?:from|by)\\b)"],
+ "inside": ["internal", "inside", "interior"],
+ "outside": ["external", "outside", "exterior"],
+ "elsewhere": ["\\bsee\\b", "\\brefer\\b", "\\bas per\\b"],
+ "something_else": ["rooms?", "spaces?", "finish(?:es)?", "tiles?", "tiling", "revisions", "amendments", "radiators?", "steel(?:work|s)?", "beams?", "columns?", "lintels?", "posts?", "foundations?", "footings?", "pads?", "sanitary\\s?ware", "appliances?", "furniture"],
+ "ours": ["windows?", "doors?", "openings?", "glazing", "glazed", "leaf", "leaves", "casements?", "sash(?:es)?"],
  "plain": ["window", "windows", "door", "doors", "opening", "openings", "overall", "nominal"]
 }

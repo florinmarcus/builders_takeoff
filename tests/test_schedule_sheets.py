@@ -1,0 +1,441 @@
+"""W1.415: code lists the sheets that print sizes, and the drawn width picks between two (design: architecture/design/bim-reader-job.md,
+"Which sheets print the sizes"). Every table here is made up."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from bim.reader.job.door_schedule import Row as Door
+from bim.reader.job.opening_schedule import Row, Said, read_rows, settle
+from bim.reader.job.schedule_sheets import (
+    Page,
+    Sheet,
+    by_file,
+    find,
+    one_of_each,
+    other_sizes,
+    pick,
+    pick_door,
+    read_sheet,
+)
+from tests.test_outside_openings import drawn_pdf, table
+
+HEAD = ["Ref", "Structural opening"]
+ONE = [HEAD, ["Q-01", "1110 x 2130"], ["Q-02", "900 x 1200"]]
+
+
+def page(rows=None, file="a.pdf", number=1, says=""):
+    words, rules = table(rows) if rows else ([], [])
+    at = 200.0
+    for line in filter(None, says.split("\n")):
+        x = 0.0
+        for w in line.split():
+            words.append((w, (x, at, x + 2 * len(w), at + 3)))
+            x += 2 * len(w) + 1
+        at += 20
+    return Page(file, number, tuple(words), tuple(rules))
+
+
+def sheet(name, size, says=""):
+    return find([page([HEAD, ["Q-01", size]], file=name, says=says)], {"Q01"}).sheets[0]
+
+
+def names(found):
+    return [s.name for s in found.sheets]
+
+
+# ---- which pages ------------------------------------------------------------------------------------------------
+
+def test_a_table_of_sizes_is_found_wherever_it_is_printed():
+    got = find([page(says="Elevations"), page(ONE, number=2, says="Elevations"), page(says="Notes", number=3)], {"Q01"})
+    assert names(got) == ["a.pdf, page 2"] and (got.looked, got.no_words) == (3, 0) and set(got.sheets[0].rows) == {"Q01", "Q02"}
+
+
+def test_nothing_found_says_on_how_many_pages_and_how_many_were_not_read():
+    got = find([page(says="Notes"), page(number=2)], {"Q01"})
+    assert got.said() == ["no schedule found on 2 pages; 1 of them has no words and was not read"]
+
+
+def test_a_table_whose_tags_are_on_no_plan_is_named_and_not_taken():
+    got = find([page(ONE), page(ONE, "set.pdf", 7)], {"Z09"})
+    assert not got.sheets and got.not_ours == ((("a.pdf, page 1", "set.pdf, page 7"), ("Q-01", "Q-02")),)
+    assert any("a.pdf, page 1" in s and "is a plan missing" in s for s in got.said())
+
+
+def test_a_table_of_tags_with_no_size_is_no_schedule():
+    got = find([page([["Ref", "Finish"], ["Q-01", "Paint"]])], {"Q01"})
+    assert not got.sheets and not got.not_ours
+
+
+ROOMS = [["Room ref", "Name", "Dimensions"], ["R1", "Kitchen", "3500 x 4200"], ["R2", "Hall", "1200 x 4100"]]
+NO_SCHEDULE = {                                                         # name: the table, what is printed above it
+    "rooms": (ROOMS, ""), "rooms, by their sides": ([["Room no", "Name", "Width", "Height"], ["R1", "Kitchen", "3500", "2400"]], ""), "rooms, told by the title": ([["Ref", "Size"], ["R1", "3500 x 4200"]], "Room schedule"),
+    "finishes": ([["Ref", "Finish", "Tile size"], ["R1", "Porcelain", "600 x 600"]], ""), "finishes, told by the title": ([["Ref", "Finish", "Size"], ["R1", "Porcelain", "600 x 600"]], "Floor finishes schedule"),
+    "finishes, no size": ([["Ref", "Finish"], ["R1", "Tiles 600 x 600"]], "Finishes"), "revisions": ([["Rev", "Date", "Description"], ["R1", "12.03", "Door Q-01 now 900 x 2100"]], "Revisions"),
+    "revisions, by size": ([["Rev", "Size"], ["R1", "900 x 2100"]], "Revisions"), "radiators": ([["Ref", "Radiator size"], ["R1", "600 x 1200"]], "")}
+
+
+def under(rows, title, number=1, x0=0.0):
+    """A page with a table and a line of words above it."""
+    words, rules = table(rows, x0=x0)
+    line = [(w, (x0 + 1 + 20 * n, -5, x0 + 18 + 20 * n, -3)) for n, w in enumerate(title.split())]
+    return Page("a.pdf", number, (*words, *line), tuple(rules))
+
+
+@pytest.mark.parametrize("name", NO_SCHEDULE)
+def test_a_table_of_something_else_is_not_taken_though_its_tags_stand_on_the_plan(name):
+    rows, title = NO_SCHEDULE[name]
+    got = find([under(rows, title)], {"R1", "R2", "Q01"})
+    assert not got.sheets and not got.doors
+    assert got.said()[0] == "no schedule found on 1 page"
+
+
+def test_a_table_of_something_else_that_prints_sizes_is_named():
+    assert any("a.pdf, page 1" in s and "R1" in s and "something else" in s for s in find([under(ROOMS, "")], {"R1"}).said())
+
+
+@pytest.mark.parametrize(("rows", "title"), [
+    ([["Room", "Ref", "Size"], ["Bed 1", "Q-01", "900 x 1200"], ["Bed 2", "Q-02", "600 x 1200"]], ""), ([["Room", "Tag", "Width", "Height"], ["Bed 1", "Q-01", "900", "1200"]], "Bed 1"),
+    (ONE, ""), (ONE, "Windows"), (ONE, "Schedule, revision C"), (ONE, "Living room windows"), ([["Ref", "Room", "Finish", "Size"], ["Q-01", "Kitchen", "White", "900 x 1200"]], ""),
+    ([["Window ref", "Size", "Lintel size"], ["Q-01", "900 x 1200", "1200 x 215"]], "Finishes"), ([["Ref", "Structural opening", "Tile size"], ["Q-01", "900 x 1200", "300 x 600"]], "Window finishes schedule")])
+def test_a_schedule_with_a_word_of_rooms_or_finishes_in_it_is_still_taken(rows, title):
+    assert names(find([under(rows, title)], {"Q01"})) == ["a.pdf, page 1"]
+
+
+def test_a_schedule_beside_a_table_of_rooms_is_taken_and_the_rooms_are_not():
+    (a, b), (c, d) = table(ONE), table(ROOMS, x0=100.0)
+    got = find([Page("a.pdf", 1, (*a, *c), (*b, *d))], {"Q01", "R1"})
+    assert set(got.sheets[0].rows) == {"Q01", "Q02"}
+    assert set(read_sheet(Page("a.pdf", 1, (*a, *c), (*b, *d))).rows) == {"Q01", "Q02", "R1", "R2"}                 # a sheet given by hand is read as before
+
+
+def test_the_same_sheet_in_a_joined_set_is_one_sheet_with_both_places():
+    got = find([page(ONE), page(ONE, "set.pdf", 7)], {"Q01"})
+    assert names(got) == ["a.pdf, page 1"] and got.sheets[0].copies == (("set.pdf", 7),)
+
+
+@pytest.mark.parametrize(("rows", "says"), [([HEAD, ["Q-01", "TBC"]], "TBC"), ([HEAD, ["Q-01", "1110 by site"]], "not read"), ([[*HEAD, "Notes"], ["Q-01", "", "Existing"]], "")])
+def test_a_page_with_a_doubt_or_a_status_and_no_size_is_no_schedule_sheet_and_is_not_lost(rows, says):
+    got = find([page(ONE), page([*rows, ["Z-09", "TBC", *[""] * (len(rows[0]) - 2)]], "b.pdf")], {"Q01"})
+    assert names(got) == ["a.pdf, page 1"] and [(s.name, set(s.rows)) for s in got.doubted] == [("b.pdf, page 1", {"Q01"})]
+    assert any("b.pdf, page 1" in x and "Q-01" in x and "no size" in x for x in got.said())
+    size = pick("Q01", [*got.sheets, *got.doubted], (1.1, 1.12)).row
+    assert any("b.pdf" in d and says in d for d in size.doubts) if says else size.status == ("Existing",)
+
+
+def test_a_page_that_prints_one_side_under_words_not_known_is_not_lost():
+    got = find([page(ONE), page([["Ref", "S.O. width nib"], ["Q-01", "1500"], ["Z-09", "900"]], "b.pdf")], {"Q01"})
+    assert names(got) == ["a.pdf, page 1"] and [set(s.rows) for s in got.doubted] == [{"Q01"}]
+    assert any("b.pdf" in d for d in pick("Q01", [*got.sheets, *got.doubted], (1.1, 1.12)).row.doubts)
+
+
+def test_a_file_nobody_may_open_is_not_read_from_a_list_by_hand_either(tmp_path, capsys):
+    pytest.importorskip("pymupdf")
+    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
+    from schedules import by_hand, sheets_of
+    (tmp_path / "shut.pdf").write_text("no pdf at all: to open it would fail")
+    (tmp_path / "never_open.txt").write_text("shut.pdf")
+    (tmp_path / "found.json").write_text("{}")
+    assert by_hand({"schedules": [str(tmp_path / "shut.pdf")]}) == {} and "shut.pdf" in capsys.readouterr().out
+    assert sheets_of({"schedules": [str(tmp_path / "shut.pdf")], "found": str(tmp_path / "found.json")}) == [] and "shut.pdf" in capsys.readouterr().out
+
+
+def test_one_other_size_and_it_is_another_sheet():
+    assert len(find([page(ONE), page([HEAD, ["Q-01", "1110 x 2130"], ["Q-02", "900 x 1250"]], "b.pdf")], {"Q01"}).sheets) == 2
+
+
+def test_the_same_sizes_with_another_word_of_status_are_two_sheets():
+    assert len(find([page(ONE), page([[*HEAD, "Notes"], [*ONE[1], "Existing"], [*ONE[2], ""]], "b.pdf")], {"Q01"}).sheets) == 2
+
+
+# ---- prices -------------------------------------------------------------------------------------------------------
+
+def test_a_page_that_prints_a_price_is_named_and_left_out_and_the_amount_is_not_said():
+    got = find([page(ONE, says="Total £ 123.45")], {"Q01"})
+    assert not got.sheets and got.priced == ("a.pdf, page 1",) and "1 page left out" in " ".join(got.said()) and "123" not in " ".join(got.said())
+
+
+def test_a_quotation_with_no_pound_beside_an_amount_gives_no_size():
+    got = find([page(says="Quotation"), page([[*HEAD, "Price"], [*ONE[1], "450.00"]], number=2), page(ONE, "b.pdf")], {"Q01"})
+    assert names(got) == ["b.pdf, page 1"] and got.priced == ("a.pdf, page 1", "a.pdf, page 2")
+
+
+@pytest.mark.parametrize("head", ["Price (£)", "Total GBP"])
+def test_a_pound_in_a_heading_is_a_price(head):
+    assert not find([page([[*HEAD, head], [*ONE[1], "450.00"]])], {"Q01"}).sheets
+
+
+def test_no_page_of_a_quotation_gives_a_size():
+    got = find([page(says="Quotation\nTotal £123.45"), page(ONE, number=2), page(ONE, "b.pdf")], {"Q01"})
+    assert names(got) == ["b.pdf, page 1"] and got.priced == ("a.pdf, page 1", "a.pdf, page 2")
+
+
+def test_a_price_elsewhere_in_a_joined_set_does_not_lose_its_schedule():
+    assert names(find([page(says="Insurance £5,000,000"), page(ONE, number=2)], {"Q01"})) == ["a.pdf, page 2"]
+
+
+@pytest.mark.parametrize("says", ["Ironmongery: see the quote by the maker", "Refer to the supplier's quotation", "Hinges as quote from the maker", "To quote for all works on this sheet"])
+def test_a_note_that_names_a_quote_does_not_make_the_file_one(says):
+    got = find([page(says=says + "\nLever £12.50"), page(ONE, number=2)], {"Q01"})
+    assert names(got) == ["a.pdf, page 2"] and got.priced == ("a.pdf, page 1",)
+
+
+@pytest.mark.parametrize("says", ["Quotation", "Quote No. 1234", "Sales quotation 77", "Quotation for new windows and doors", "Our quote for windows", "QUOTATION REF: A1"])
+def test_a_heading_makes_the_file_a_quotation(says):
+    assert not find([page(says=says + "\nTotal £12.50"), page(ONE, number=2)], {"Q01"}).sheets
+
+
+def test_a_quotation_may_print_its_heading_and_its_total_on_two_pages():
+    got = find([page(says="Quotation"), page(ONE, number=2), page(number=3, says="Total £900.00")], {"Q01"})
+    assert not got.sheets and len(got.priced) == 3
+
+
+def two_on_one(second="1300 x 2130"):
+    return Sheet("a.pdf", 1, read_rows([table([["Ref", "Structural opening", "Structural opening"], ["Q-01", "1110 x 2130", second]])]))
+
+
+def test_a_sheet_with_two_sizes_for_one_tag_is_not_passed_over():
+    b = sheet("b.pdf", "1500 x 2130")
+    asked = pick("Q01", [two_on_one(), b], None)
+    assert not asked.row.sizes and all(x in asked.why for x in ("a.pdf", "1.110", "1.300", "b.pdf", "1.500"))
+    got = pick("Q01", [two_on_one(), sheet("b.pdf", "1110 x 2130")], (1.1, 1.12))
+    assert settle(got.row).width == 1.11 and "1.300 m wide" in got.how                  # the drawing picks, and the other size is named
+    same = pick("Q01", [two_on_one("1120 x 2130"), sheet("b.pdf", "1110 x 2130")], (1.1, 1.12))
+    assert same.why and not same.row.sizes                                             # both fit
+
+
+def test_a_card_with_two_sizes_asks_about_the_one_the_door_schedule_does_not_print():
+    row = Door("Q-01", (), None, None, ((1.09, 2.1),), "one leaf", "none", "")
+    assert "1.350 m wide" in other_sizes("Q-01", row, [two_on_one("1350 x 2130")], 1.09, None)
+
+
+def test_a_size_with_a_thickness_beside_it_says_nothing_of_what_it_is():
+    row = Row("Q-01", (Said("thick", 1.2, 1.0, "70 thick", True),))
+    assert pick("Q01", [Sheet("a.pdf", 1, {"Q01": row})], None).used == ""
+
+
+def test_the_word_quotation_alone_is_no_price():
+    assert names(find([page(ONE, says="Refer to quotation from the maker")], {"Q01"})) == ["a.pdf, page 1"]
+
+
+# ---- one of two sizes ----------------------------------------------------------------------------------------------
+
+def test_the_width_drawn_picks_the_row_and_the_source_says_so():
+    a, b = sheet("in.pdf", "1060 x 2260"), sheet("out.pdf", "3060 x 2650")
+    got = pick("Q01", [a, b], (3.1, 3.2))
+    assert (got.row.sizes[0].width, got.why) == (3.06, "") and "out.pdf, page 1" in got.how and "in.pdf, page 1" in got.how
+
+
+@pytest.mark.parametrize("other", ["1110 x 2230", "1190 x 2130"])
+def test_two_that_fit_and_differ_are_a_question_naming_both(other):
+    got = pick("Q01", [sheet("a.pdf", "1110 x 2130"), sheet("b.pdf", other)], (1.1, 1.15))
+    assert not got.row.sizes and "a.pdf, page 1" in got.why and "b.pdf, page 1" in got.why
+
+
+@pytest.mark.parametrize("says", ["Superseded", "Revision C"])
+def test_no_issue_wins_by_a_word_or_a_letter(says):
+    got = pick("Q01", [sheet("a.pdf", "1110 x 2130"), sheet("b.pdf", "1110 x 2230", says)], (1.1, 1.15))
+    assert got.why and not got.row.sizes
+
+
+def test_none_that_fits_is_a_question_and_never_the_nearest():
+    got = pick("Q01", [sheet("a.pdf", "1060 x 2260"), sheet("b.pdf", "3060 x 2650")], (1.9, 2.0))
+    assert not got.row.sizes and "none" in got.why and "a.pdf" in got.why and "b.pdf" in got.why
+
+
+def test_with_nothing_drawn_to_compare_two_sizes_are_a_question():
+    assert pick("Q01", [sheet("a.pdf", "1060 x 2260"), sheet("b.pdf", "3060 x 2650")], None).why
+
+
+def test_a_title_breaks_a_tie_and_the_source_says_so():
+    a, b = sheet("a.pdf", "1110 x 2130", "Internal door schedule"), sheet("b.pdf", "1110 x 2230", "External door schedule")
+    got = pick("Q01", [a, b], (1.1, 1.15), "outside")
+    assert got.row.sizes[0].height == 2.23 and not got.why and "title" in got.how
+    assert pick("Q01", [a, b], (1.1, 1.15), "inside").row.sizes[0].height == 2.13
+
+
+def test_one_title_alone_or_a_note_that_names_a_schedule_breaks_no_tie():
+    a = sheet("a.pdf", "1110 x 2130")
+    assert pick("Q01", [a, sheet("b.pdf", "1110 x 2230", "External door schedule")], (1.1, 1.15), "outside").why
+    c = sheet("c.pdf", "1110 x 2230", "See internal door schedule")
+    assert c.title == "" and sheet("d.pdf", "1110 x 2230", "Interior finishes schedule").title == ""
+
+
+def test_two_sheets_with_the_same_sizes_and_other_titles_are_both_heard():
+    """The outside sheets differ, so no title picks between them, though one prints what the inside doors' sheet prints."""
+    a, b, c = sheet("a.pdf", "1110 x 2130", "Internal door schedule"), sheet("b.pdf", "1110 x 2130", "External door schedule"), sheet("c.pdf", "1110 x 2230", "External door schedule")
+    got = pick("Q01", one_of_each([a, b, c]), (1.1, 1.15), "outside")
+    assert not got.row.sizes and "Which is right?" in got.why
+
+
+@pytest.mark.parametrize("twice", [False, True])
+def test_the_question_on_two_sizes_says_which_one_is_in_doubt(twice):
+    b = sheet("b.pdf", "1500 x 2130")
+    if twice:
+        b = find([page([HEAD, ["Q-01", "1500 x 2130"], ["Q-01", "1600 x 2130"]], "b.pdf")], {"Q01"}).sheets[0]
+    got = pick("Q01", [sheet("a.pdf", "1110 x 2130 TBC"), b], None)
+    assert not got.row.sizes and "a.pdf" in got.why and "TBC" in got.why
+
+
+def test_a_title_never_wins_over_the_width_drawn():
+    a, b = sheet("a.pdf", "1110 x 2130", "Internal door schedule"), sheet("b.pdf", "3060 x 2650", "External door schedule")
+    assert pick("Q01", [a, b], (1.1, 1.15), "outside").row.sizes[0].width == 1.11
+
+
+def test_one_size_on_every_sheet_is_used_as_before_though_it_does_not_fit():
+    got = pick("Q01", [sheet("a.pdf", "1110 x 2130"), sheet("b.pdf", "1110 x 2130")], (2.0, 2.1))
+    assert got.row.sizes[0].width == 1.11 and not got.why and not got.how
+
+
+def test_a_sheet_with_no_size_for_the_tag_is_no_witness_but_its_status_counts():
+    b = Sheet("b.pdf", 1, read_rows([table([[*HEAD, "Notes"], ["Q-01", "", "Existing"], ["Q-02", "900 x 1200", ""]])]))
+    got = pick("Q01", [sheet("a.pdf", "1110 x 2130"), b], (1.1, 1.15))
+    assert got.row.sizes[0].width == 1.11 and got.row.status == ("Existing",) and not got.why
+
+
+def test_the_structural_opening_on_one_sheet_wins_over_a_leaf_on_another():
+    b = Sheet("b.pdf", 1, read_rows([table([["Ref", "Leaf size"], ["Q-01", "1010 x 2050"]])]))
+    got = pick("Q01", [b, sheet("a.pdf", "1110 x 2130")], (1.1, 1.15))
+    assert (got.row.sizes[0].width, got.why) == (1.11, "")
+
+
+def test_which_of_two_sizes_is_used_is_said_and_the_frame_is_kept():
+    b = Sheet("b.pdf", 1, read_rows([table([["Ref", "Frame size"], ["Q-01", "1090 x 2110"]])]))
+    got = pick("Q01", [sheet("a.pdf", "1110 x 2130"), b], (1.1, 1.15))
+    assert got.frame == (1.09, 2.11) and got.used == "the size is the structural opening's; its frame is 1.090 x 2.110 m"
+    alone = pick("Q01", [b], (1.1, 1.15))
+    assert alone.frame is None and alone.used == "the size is the frame's"
+    assert pick("Q01", [Sheet("c.pdf", 1, read_rows([table([["Ref", "Structural opening", "Frame size"], ["Q-01", "1110 x 2130", "1090 x 2110"]])]))], None).frame == (1.09, 2.11)
+
+
+def test_a_frame_that_cannot_stand_in_the_other_sheet_s_hole_is_another_size():
+    b = Sheet("b.pdf", 1, read_rows([table([["Ref", "Frame size"], ["Q-01", "1060 x 2260"]])]))
+    a = sheet("a.pdf", "3060 x 2650")
+    assert pick("Q01", [a, b], (3.1, 3.2)).row.sizes[0].width == 3.06 and "b.pdf" in pick("Q01", [a, b], (3.1, 3.2)).how
+    assert pick("Q01", [a, b], (1.0, 1.05)).row.sizes[0].width == 1.06
+    assert pick("Q01", [sheet("a.pdf", "1100 x 2130"), b], (1.05, 1.1)).why                  # both fit the drawing, and the frame is taller than the hole
+
+
+def test_a_tag_printed_twice_on_one_sheet_stays_a_question_beside_another_sheet():
+    b = Sheet("b.pdf", 1, read_rows([table([HEAD, ["Q-01", "1110 x 2130"], ["Q-01", "1210 x 2130"]])]))
+    got = pick("Q01", [sheet("a.pdf", "1110 x 2130"), b], (1.1, 1.15))
+    assert not got.row.sizes and "b.pdf, page 1" in got.why
+
+
+def test_a_tag_on_no_sheet_has_no_row():
+    assert pick("Z09", [sheet("a.pdf", "1110 x 2130")], (1.1, 1.15)).row is None
+
+
+# ---- inside doors ---------------------------------------------------------------------------------------------------
+
+def door(mark="ID01", leaf=0.826, hole=0.93, high=2.04, **kw):
+    return Door(mark, (), hole, high + 0.06, ((leaf, high),), "one leaf", "none", "", **kw)
+
+
+def test_the_leaf_drawn_picks_the_row_of_an_inside_door():
+    files, every = by_file({"a.pdf": {"ID01": door()}, "b.pdf": {"ID01": door(leaf=1.5, hole=1.6)}})
+    row, how = pick_door("ID01", files, 1, 0.83, None)
+    assert row.leaves[0][0] == 0.826 and not row.unread and "b.pdf" in how
+    assert every["ID01"].hole_w is None and every["ID01"].unread                       # with no door to hold it against, no sheet wins
+
+
+def test_two_door_rows_that_fit_and_differ_in_height_are_a_question_naming_both():
+    files, _ = by_file({"a.pdf": {"ID01": door()}, "b.pdf": {"ID01": door(high=2.14)}})
+    row, _ = pick_door("ID01", files, 1, 0.83, None)
+    assert "a.pdf" in row.unread and "b.pdf" in row.unread
+
+
+def test_with_no_leaf_drawn_the_break_in_the_wall_picks_by_the_hole():
+    files, _ = by_file({"a.pdf": {"ID01": door()}, "b.pdf": {"ID01": door(leaf=1.5, hole=1.6)}})
+    assert pick_door("ID01", files, 1, None, 1.6)[0].hole_w == 1.6
+
+
+def test_one_size_and_rooms_that_differ_stay_in_doubt():
+    a = door()
+    files, _ = by_file({"a.pdf": {"ID01": a}, "b.pdf": {"ID01": replace(a, rooms=("HALL",))}})
+    assert "two different rows" in pick_door("ID01", files, 1, 0.83, None)[0].unread
+
+
+def test_a_mark_spelled_with_a_dot_on_another_sheet_is_the_same_mark():
+    files, every = by_file({"a.pdf": {"ID01": door()}, "b.pdf": {"ID.01": door("ID.01")}})
+    assert list(every) == ["ID01"] and not every["ID01"].unread and files["b.pdf"]["ID01"].mark == "ID01"
+
+
+def test_one_file_is_read_as_before():
+    r = door()
+    files, every = by_file({"a.pdf": {"ID01": r}})
+    assert every == {"ID01": r} and pick_door("ID01", files, 1, 2.0, None) == (r, "")
+
+
+def card(size, name="Frame size"):
+    return Sheet("cards.pdf", 4, read_rows([table([["Ref", name], ["ID.01", size]])]))
+
+
+def test_a_card_that_prints_another_size_for_an_inside_door_is_a_question_naming_both():
+    asked = other_sizes("ID01", door(leaf=1.18, hole=1.3, high=2.25), [card("1010 x 2550")], 1.0, None)
+    assert "cards.pdf, page 4" in asked and "the door schedule prints 1.300 m wide" in asked
+
+
+@pytest.mark.parametrize(("size", "name"), [("920 x 2090", "Frame size"), ("930 x 2100", "Structural opening"), ("826 x 2040", "Leaf size"), ("3060 x 2650", "Structural opening")])
+def test_a_card_that_says_the_same_door_or_an_outside_one_asks_nothing(size, name):
+    assert other_sizes("ID01", door(), [card(size, name)], 0.83, None) == ""
+
+
+def test_a_size_only_a_card_prints_for_an_inside_door_is_told():
+    assert "cards.pdf, page 4 prints 0.920 m wide" in other_sizes("ID01", Door("ID01", (), None, None, (), "not told", "not said", ""), [card("920 x 2090")], 0.83, None)
+
+
+# ---- the step ---------------------------------------------------------------------------------------------------------
+
+def test_the_step_finds_the_schedule_on_the_other_sheet_and_openings_takes_it(tmp_path):
+    pytest.importorskip("pymupdf")
+    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
+    grid = [((20, 21 + 6 * r), (80, 21 + 6 * r)) for r in range(4)] + [((20 + 30 * c, 21), (20 + 30 * c, 39)) for c in range(3)]
+    cells = [(t, (22 + 30 * c, 25 + 6 * r)) for r, row in enumerate(ONE) for c, t in enumerate(row)]
+    other = drawn_pdf(tmp_path / "elevations.pdf", grid, cells)
+    priced = drawn_pdf(tmp_path / "offer.pdf", grid, [*cells, ("Quotation £12", (150, 150))])
+    plan = drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("Q-01", (60, 60))])
+    blank = drawn_pdf(tmp_path / "scan.pdf", [((50, 50), (90, 50))], [])
+    shut = str(tmp_path / "shut.pdf")
+    Path(shut).write_text("no pdf at all: to open it would fail")
+    again = tmp_path / "copy" / "shut.pdf"                                     # the same file in another folder is named once
+    again.parent.mkdir()
+    again.write_text("no pdf either")
+    for folder in (tmp_path, again.parent):
+        (folder / "never_open.txt").write_text("\ufeffShut.PDF\nmoved.pdf\n", encoding="utf-8")
+    broken = tmp_path / "broken.pdf"
+    broken.write_text("no pdf either, and nobody said so")
+    cfg = tmp_path / "floor.json"
+    cfg.write_text(json.dumps({"plan": plan, "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
+    run = subprocess.run([sys.executable, str(Path(__file__).parents[1] / "proto/w1232/schedules.py"), str(tmp_path / "found.json"), "--floors", str(cfg), "--files", str(broken), plan, other, priced, blank, shut, str(again)],
+                         capture_output=True, text=True, check=False)
+    assert run.returncode == 0, run.stderr
+    got = json.loads((tmp_path / "found.json").read_text())
+    assert [(Path(s["file"]).name, s["page"]) for s in got["sheets"]] == [("elevations.pdf", 1)] and (got["looked"], got["no_words"]) == (4, 1)
+    assert got["priced"] == ["offer.pdf, page 1"] and "12" not in " ".join(got["said"])
+    assert got["not_read"] == ["broken.pdf"] and any("broken.pdf" in s and "could not be read" in s for s in got["said"])
+    assert got["never_opened"] == ["shut.pdf"] and any("not opened" in s and "shut.pdf" in s for s in got["said"])
+    assert got["never_open_not_there"] == ["moved.pdf"] and any("moved.pdf" in s and "not there" in s for s in got["said"])
+    from schedules import sheets_of
+    more = {"schedules": [other, priced, shut], "found": str(tmp_path / "found.json")}
+    assert [s.name for s in sheets_of(more)] == ["elevations.pdf, page 1"]                # by hand and found: once; the offer gives nothing by hand either
+
+
+def test_the_step_finds_a_schedule_beside_the_plan_and_says_so_when_there_is_none(tmp_path):
+    pytest.importorskip("pymupdf")
+    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
+    from schedules import main, sheets_of
+    grid = [((240, 21 + 6 * r), (300, 21 + 6 * r)) for r in range(4)] + [((240 + 30 * c, 21), (240 + 30 * c, 39)) for c in range(3)]
+    cells = [(t, (242 + 30 * c, 25 + 6 * r)) for r, row in enumerate(ONE) for c, t in enumerate(row)]
+    wall, tag, cfg, out = [((50, 50), (90, 50))], [("Q-01", (60, 60))], tmp_path / "floor.json", tmp_path / "found.json"
+    for name, rules, words, sheets in (("beside.pdf", grid, cells, ["beside.pdf, page 1"]), ("alone.pdf", [], [], [])):
+        plan = drawn_pdf(tmp_path / name, [*wall, *rules], [*tag, *words])
+        cfg.write_text(json.dumps({"plan": plan, "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
+        main(out, [cfg], [plan])
+        assert [s.name for s in sheets_of({"found": str(out)})] == sheets
+    assert json.loads(out.read_text())["said"] == ["no schedule found on 1 page"]

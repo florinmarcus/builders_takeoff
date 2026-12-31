@@ -71,6 +71,29 @@ The same 156 openings, the same sealed count, the AI's saved answers of W1.318; 
 - **New questions, one a job:** the schedule's rows on none of the plans read, by name: F-005 8 rows, F-011 9, F-012 22. Only ground and first floors were read, so rows of a floor above, roof lights and inside doors are among them.
 - **Cannot show:** the other rules (a sill's height, "blocked up", a card with no size, a same tag far across) meet none of these sheets. They stand on drawn cases only.
 
+<a id="which-sheets-print-the-sizes-w1415"></a>
+### Code finds the schedule sheets (W1.415, 30 Dec 2026)
+
+Code looked at every page of the five known jobs but three files nobody may open. Known houses only: **this proves nothing on a new one.** [The rule](../design/bim-reader-job.md#which-sheets-print-the-sizes).
+
+| Job | Pages | With no words, not read | Left out for a price | Schedule sheets found (with copies) | By hand before | Time, one core |
+|---|---|---|---|---|---|---|
+| F-005 | 897 | 6 | 31 | 8 (23 pages) | 1 | 503 s |
+| F-007 | 7 | 0 | 0 | 1 | 1 | 30 s |
+| F-009 | 8 | 0 | 0 | none: said | none | 6 s |
+| F-011 | 437 | 4 | 4 | 1 | 1 | 252 s |
+| F-012 | 352 | 9 | 1 | 1 | **0** | 46 s |
+
+- **Every sheet known before is found;** no page taken for one that is not, in 1,701. Tables of steel, and one door on no plan read, were named and not taken.
+- **No sure size changed:** 65 outside openings and 56 inside doors (two readings of ten floors, each reading counted), all as before.
+- **Outside openings with a sure printed size: 65 before, 139 after, of 267.** The 74 more are on F-005 and F-012. **The labels were a stand-in made by code** (a place with a tag beside it is a window), since the AI's saved answers for these readings do not exist: it shows what the sheets give, not a score of openings.
+- **Inside doors: no sure size more.** F-012's door schedule is found, and its columns are not read (P1092).
+- **The drawn width picked once a reading:** F-005 has an outside door and an inside door by one tag. Two inside doors of F-005 are new questions: two sheets print different widths for one, different heights for the other.
+- With no list by hand at all the result is the same, line by line.
+- **Scored by the tester, with the AI's saved words** (windows and outside doors, both readings alike; no printed size held counts as wrong): F-007 from 100% to 14.2% gross, F-012 from 100% to 21.2%; F-005 stays 7.7%, F-011 25.7%, F-009 100% (it has no schedule). On the ones with a size held: 1.0, 0.3, none, 1.7 and 0.4%, in the order F-005, F-007, F-009, F-011, F-012. No right opening became wrong. On the tester's own sheets of each house, not the whole job folder, so F-005's two new questions were not tried.
+- **A mark not met:** the blanks, counted as wrong, had to go down on F-005 and on F-012. F-012 did; **F-005: no gain, no loss**, since its sheet was listed by hand already.
+- **W1.434 and W1.446 against W1.415,** on the developer's before-and-after above, run again on W1.446, not on the tester's: no size held changes. **A known fault, since mended (W1.446, on drawn cases; not run again on these houses):** with the finder's list alone, 40 door lines on F-005 (both readings) get one more question that repeats what their row says already, since `doors.py` reads each page alone when it asks which pages are a door schedule's. The table of rooms and finishes that is not taken, and the rule that a list by hand alone reads as before, came after these numbers too. What W1.446 closes (a word not known on another sheet, two door schedules that differ, a mark twice, two columns that differ) stands on no known house: proven on drawn sheets only.
+
 ## The AI points at schedule cells by id, code reads the numbers
 
 Marks: at least 90% right; 0 wrong without a flag; at most 15% right but flagged. Both runs were stopped.
