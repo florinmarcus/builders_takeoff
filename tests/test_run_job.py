@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from itertools import chain, combinations
 from pathlib import Path
 
@@ -27,7 +28,7 @@ def test_only_these_facts_together_make_a_kind():
     every = [frozenset(x) for x in chain.from_iterable(combinations(FACTS, n) for n in range(len(FACTS) + 1))]
     of = {x: k for x in every if (k := jb.kind_of(x))}
     stays = [frozenset(x) for x in ((), (PART,), (STAYS,), (PART, STAYS))]
-    assert of == {frozenset((BUILT, CLEAR)): "new", frozenset((BUILT, DOWN)): "in place of old", frozenset((BUILT, DOWN, PART)): "in place of old",
+    assert of == {frozenset((BUILT, CLEAR)): "new", frozenset((BUILT, DOWN)): "in place of old", frozenset((BUILT, DOWN, PART)): "in place of old", frozenset((BUILT, STAYS)): "beside one that stays", frozenset((BUILT, STAYS, PART)): "beside one that stays",
                   **{x | {LARGER}: "extension" for x in stays}, **{x | {ALTERED}: "refurbishment" for x in stays}, **{x | {LARGER, ALTERED}: "mix" for x in stays}}
     assert set(of.values()) == set(jb.KINDS)
 
@@ -55,7 +56,7 @@ def test_the_sentences_that_say_it_are_shown_as_they_stand_and_no_other():
 def test_a_part_that_is_pulled_down_is_said_and_said_to_be_left_out():
     o, look = offered({"The house gets a larger kitchen.": [LARGER], "The lean-to is taken away.": [PART]})
     got = jb.found(o, [look, look])
-    assert got.kind == "extension" and "a part or an outbuilding is pulled down, and that work is not in the draft" in jb.text(got) and "“The lean-to is taken away”" in jb.text(got)
+    assert got.kind == "extension" and "By the papers a part or an outbuilding is pulled down, and that work is not in the draft." in jb.text(got) and "“The lean-to is taken away”" in jb.text(got)
 
 
 @pytest.mark.parametrize(("said", "why"), [
@@ -73,8 +74,8 @@ def test_papers_that_say_nothing_or_a_part_or_two_things_are_asked_and_no_kind_i
     o, look = offered(said)
     got = jb.found(o, [look, look] if said else [])
     words = jb.text(got)
-    assert got.kind is None and why in got.why and jb.says(got) == ("put right",) and words.startswith("What is the job?") and "Is that right?" not in words
-    assert all(k.split(". ")[0] in words for k in jb.KINDS.values())
+    assert got.kind is None and why in got.why and jb.says(got) == ("put right",) and words.startswith("What is the job?") and "Is that the job?" not in words
+    assert all(k.words in words for k in jb.KINDS.values())
     assert [s.words for s in got.because] == [w for w, f in said.items() if f]                                                      # what was found is shown
 
 
@@ -107,6 +108,38 @@ def test_a_drawing_may_raise_the_question_and_never_answers_it():
     assert jb.found(o, [look, look]).kind == "new"
 
 
+@pytest.mark.parametrize(("kind", "old", "cleared"), [("new", "an old house", True), ("in place of old", "the old house", True), ("beside one that stays", "the house that stays", False), ("extension", "the house as it stands today", False),
+                                                      ("refurbishment", "the house as it stands today", False), ("mix", "the house as it stands today", False), (None, "the old house", None)])
+def test_each_kind_says_the_right_thing_of_the_old_house_of_the_site_and_of_what_is_pulled_down(kind, old, cleared):
+    assert jb.as_it_was(kind) == old and f"shows {old}" in jb.text(Found(kind)) and f"By its title this page shows {old}, only to compare" in jb.text(Found(kind, old=(PLAN,)))
+    said = jb.left_out(kind)
+    assert ("Not in the draft: demolition. The site is taken as cleared." in said) is (cleared is True) and ("cleared" in said) is (cleared is not False) and said.startswith("Not in the draft: demolition")
+    assert ("The house that stays is not measured." in said) is (kind == "beside one that stays")
+    for of, words in (((PART,), "a part or an outbuilding is"), ((DOWN,), "the old house is"), ((DOWN, PART), "the old house and a part or an outbuilding are")):
+        job = jb.Job(kind, (), (), jb.BY_PERSON, WHEN) if kind else None                        # also where a person chose another kind than the papers say
+        assert f"By the papers {words} pulled down, and that work is not in the draft." in " ".join(jb.notes(job, Found(None, down=of), {}))
+
+
+def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():
+    o, look = offered({"A new house will go up.": [BUILT], "The shed comes down.": [PART]})
+    got = jb.found(o, [look, look])
+    assert got.kind is None and got.down == (PART,)
+
+
+def test_a_sheet_with_the_old_and_the_new_on_it_is_not_said_to_be_left_unmeasured():
+    o, look = offered(REPLACES, {"Existing and proposed floor plans": {"old": HOUSE}})
+    got = jb.found(replace(o, titled_new=frozenset([OLD_PLAN])), [look, look])
+    assert (got.old, got.both) == ((), (OLD_PLAN,)) and "shows both the old house and the new work: plans.pdf, page 2. Only the new is measured, where you box it." in jb.text(got) and "do not measure" not in jb.text(got)
+    job = jb.confirmed(got, gates.WhatJob("", None, WHEN))
+    assert not jb.stands_on_old(job, {"Ground floor": OLD_PLAN}) and any(x.startswith("CHECK: Ground floor") and "see that its plan is the new one" in x for x in jb.notes(job, got, {"Ground floor": OLD_PLAN}))
+
+
+def test_a_drawing_has_a_new_plan_on_it_by_a_title_and_not_by_the_name_of_the_job():
+    got = papers.offer([page("a.pdf", 1, "Existing floor plan", "Proposed floor plan", drawing=True), page("b.pdf", 1, "Existing floor plan", "Proposed new house at Rook Field", drawing=True),
+                        page("c.pdf", 1, "Existing and proposed elevations", drawing=True), page("d.pdf", 1, "Proposed floor plan of a house")])
+    assert got.titled_new == {Page("a.pdf", 1), Page("c.pdf", 1)}
+
+
 def test_a_new_plan_with_the_old_outline_on_it_is_not_said_to_be_an_old_plan():
     o, look = offered(REPLACES, {"Outline of the bungalow to be pulled down": {"old": OUTLINE}})
     got = jb.found(o, [look, look])
@@ -124,7 +157,7 @@ def test_a_page_shows_the_old_house_for_sure_only_where_both_looks_say_so():
     other = {**look, "D": {"D1": {"facts": [], "old": NO}}}
     sure, differ = jb.found(o, [look, look]), jb.found(o, [look, other])
     assert (sure.old, sure.maybe_old, differ.old, differ.maybe_old) == ((OLD_PLAN,), (), (), (OLD_PLAN,))
-    assert "This page shows the old house, only to compare: plans.pdf, page 2. We do not measure it." in jb.text(sure) and "may show the old house: plans.pdf, page 2" in jb.text(differ)
+    assert "By its title this page shows the old house, only to compare: plans.pdf, page 2. We do not measure it." in jb.text(sure) and "may show the old house: plans.pdf, page 2" in jb.text(differ)
 
 
 @pytest.mark.parametrize(("change", "why"), [
@@ -201,7 +234,8 @@ def test_it_is_asked_before_any_floor_and_nothing_goes_on_before_the_answer(tmp_
     got = job.go()
     assert (got.gate, got.folders) == (1, (job.at,)) and not (tmp_path / "gate1" / "question.json").exists() and job.steps.log == []
     assert got.shown == ("The job is a new house in place of an old one. The old house on the plot is pulled down first. The papers say so: “The bungalow comes down and a house goes up” (letter.pdf, page 1). "
-                                 "This page shows the old house, only to compare: Site.pdf, page 1. We do not measure it. Not in the draft: demolition. The site is taken as cleared. Is that right?\nIts picture: drawn")
+                                 "By its title this page shows the old house, only to compare: Site.pdf, page 1. We do not measure it. Not in the draft: demolition. The site is taken as cleared. "
+                         "Is that the job? Yes is to the kind of job. The pages are named by their titles, and a title can be wrong: say so if one is.\nIts picture: drawn")
     assert "bungalow" not in job.asked["text"] and "The papers say so: letter.pdf, page 1." in job.asked["text"] and "picture" not in job.asked
     assert job.go().folders == (job.at,)
     job.say(job.at, says="yes")
@@ -224,14 +258,25 @@ def test_a_yes_stands_first_on_the_first_sheet_with_its_source_and_the_papers_ar
 def test_what_a_person_puts_right_is_by_their_answer_and_changes_when_they_change_it(tmp_path):
     job = Job(tmp_path)
     job.go()
-    job.say(job.at, says="put right", kind="extension", old=[{"file": f"{parts.G}.pdf", "page": 1}])
+    job.say(job.at, says="put right", kind="extension", old=[{"file": "Site.pdf", "page": 1}])
     got = job.end()
     assert got.notes[0].startswith("The job: an extension to a house that stays, by your answer (") and "bungalow" not in "".join(got.notes)
-    assert f"CHECK: {parts.G} was read off {parts.G}.pdf, page 1, a page that shows the house as it stands today." in got.notes
+    assert "Pages that show the house as it stands today, only to compare, not measured: Site.pdf, page 1." in got.notes
     read = list(job.steps.log)
     job.say(job.at, says="put right", kind="in place of old", old=[])             # the kind the papers gave: it still stands on them
     got = job.end()
     assert "by the papers, confirmed" in got.notes[0] and not any("Pages that" in x or "CHECK" in x for x in got.notes) and job.steps.log == read
+
+
+def test_a_floor_on_a_page_that_shows_the_old_house_stops_at_the_sheets_question_and_nothing_is_read(tmp_path):
+    job = Job(tmp_path, Steps(Found("in place of old", FOUND.because, old=(Page(f"{parts.G}.pdf", 1),))))
+    job.go()
+    job.say(job.at, says="yes")
+    got = job.go(no_answer=True)
+    assert isinstance(got, Stop) and (got.gate, got.folders) == (1, (tmp_path / "gate1",)) and job.steps.log == []
+    assert got.shown.startswith(f"{parts.G}.pdf, page 1 shows the old house, as was confirmed when the job was asked about. Which page is the new {parts.G}?") and "put the job right" in got.shown
+    job.say(job.at, says="put right", kind="in place of old", old=[])            # the title was wrong, and a person says so
+    assert job.go().gate == 2
 
 
 @pytest.mark.parametrize("said", [{"says": "yes"}, {"says": "put right", "kind": "extension"}])
@@ -255,7 +300,7 @@ def test_with_no_answer_the_draft_says_first_that_nobody_confirmed_it(tmp_path, 
     assert any("2 more pages may speak of it" in x for x in got.notes) is any("1 page has no words" in x for x in got.notes) is (seems.unread > 0)
 
 
-@pytest.mark.parametrize(("kind", "is_new"), [("new", True), ("in place of old", True), ("extension", False), ("refurbishment", False), ("mix", False)])
+@pytest.mark.parametrize(("kind", "is_new"), [("new", True), ("in place of old", True), ("beside one that stays", True), ("extension", False), ("refurbishment", False), ("mix", False)])
 def test_what_the_job_is_answers_whether_all_is_new_and_nobody_is_asked_that_again(tmp_path, kind, is_new):
     job = Job(tmp_path)
     job.go()
@@ -293,7 +338,7 @@ def test_an_answer_it_cannot_use_is_refused(got, says, why):
 
 
 def test_what_was_found_comes_back_out_of_its_file_as_it_was():
-    x = Found("new", (Said(LETTER), Said(PLAN, ((1.0, 2.0, 3.0, 4.0),))), (PLAN,), (OLD_PLAN,), (LETTER,), "", 2, 3, 1, True)
+    x = Found("new", (Said(LETTER), Said(PLAN, ((1.0, 2.0, 3.0, 4.0),))), (PLAN,), (OLD_PLAN,), (PLAN,), (LETTER,), "", 2, 3, 1, (DOWN, PART))
     assert jb.read(json.loads(json.dumps(jb.saved(x)))) == x
 
 
@@ -303,6 +348,7 @@ NOISE, PAST = "This letter goes with our plans for the house at Example Lane.", 
 SAYS = {
     "new": {"One family house is to be built on this land.": [BUILT], "The land is a bare field and no building stands on it.": [CLEAR]},
     "in place of old": {"The tired bungalow will be pulled down, and a house with four bedrooms built where it stood.": [BUILT, DOWN]},
+    "beside one that stays": {"One new house is to be built in the garden.": [BUILT], "The house that stands there now is kept as it is.": [STAYS], "Its garage is taken away.": [PART]},
     "extension": {"A kitchen will be added at the back of the house, which stays.": [LARGER]},
     "refurbishment": {"The house stays, and all its rooms are done up.": [ALTERED]},
     "mix": {"The house gets a wider kitchen at the back.": [LARGER], "Its rooms upstairs are altered.": [ALTERED]},
@@ -383,7 +429,7 @@ def test_a_drawn_house_in_place_of_an_old_one_from_its_papers_to_the_first_sheet
     lines = job.draft()["first"].splitlines()
     top = lines[lines.index("Read this before you use a number") + 1:]
     assert top[0].startswith("The job: a new house in place of an old one, by the papers, confirmed (2026-03-02T09:02+00:00). The papers: letter.pdf, page 2.")
-    assert top[1] == "Not in the draft: demolition. The site is taken as cleared." and "old.pdf, page 1" in top[2]
+    assert top[1] == "By the papers the old house is pulled down, and that work is not in the draft. Not in the draft: demolition. The site is taken as cleared." and "old.pdf, page 1" in top[2]
 
 
 def everything(folder) -> bytes:

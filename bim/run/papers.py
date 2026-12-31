@@ -61,6 +61,7 @@ class Offer:
     unread: int = 0
     blank: int = 0
     priced: int = 0
+    titled_new: frozenset[Page] = frozenset()          # the drawings with a title of a new plan, elevation or section on them
 
 
 def sentences(texts: Sequence[Text]) -> list[Text]:
@@ -96,7 +97,8 @@ def offer(every: Sequence[Seen]) -> Offer:
             drawn.setdefault(words, []).append((x.page, boxes))
     shown = list(drawn.items())[:MOST_DRAWN]
     return Offer((*(Line(f"S{n}", w, at) for n, (w, at) in enumerate(said, 1)), *(Line(f"D{n}", w, tuple(at)) for n, (w, at) in enumerate(shown, 1))),
-                 len(papers) - len(kept) + len({p for _, at in list(drawn.items())[MOST_DRAWN:] for p, _ in at}), sum(not x.texts for x in pages), len(every) - len(pages))
+                 len(papers) - len(kept) + len({p for _, at in list(drawn.items())[MOST_DRAWN:] for p, _ in at}), sum(not x.texts for x in pages), len(every) - len(pages),
+                 frozenset(x.page for x in pages if x.is_drawing and any(speaks(t.words, "new") for t in x.texts)))
 
 
 def listed(lines: Sequence[Line]) -> str:

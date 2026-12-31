@@ -9,13 +9,14 @@ In Florin's trial the biggest problem was that nobody said what the job was: a n
 
 ## Decision
 
-- **A question of its own, before the sheets**: the kind of job, the words of the papers with file and page, which pages show the old house, what is not in the draft. Five kinds: a new house on a clear plot, one in place of an old one, an extension, a refurbishment, a mix.
+- **A question of its own, before the sheets**: the kind of job, the words of the papers with file and page, which pages show the old house, what is not in the draft. Six kinds: a new house on a clear plot, one in place of an old one, one beside a house that stays (added after a real house was none of the first five), an extension, a refurbishment, a mix.
 - **The AI says what a numbered line says, from a closed list of facts; code makes the kind from the facts.** The architect's sketch had the AI pick the kind. Facts by line let code see that papers contradict each other, or say only a part, and then nothing is offered.
 - **Two blind looks.** Where they differ, and it would change the kind, it is asked.
 - **A drawing may raise the question, never answer it.**
 - **A new house, with not a word of what stands there now, is asked**: "clear plot" would be a guess.
 - **With `--no-answer` the run goes on, and the draft's first sheet says first that nobody confirmed it.** Else the run waits.
 - **No word of the papers is kept** (the architect's way, so that rule 6 of AGENTS.md needs no exception): the run keeps the file, the page and the place of a sentence, reads the words off the PDF each time it shows the question, and the draft names paper and page.
+- **A yes is to the kind of job.** The pages of the old house are named by their titles, and a title can be wrong. A floor taken from one stops at the sheets question.
 - **It is the answer to "Is all of this new work?"**, which is not asked again, for any kind: new for a new house, else "some of it is there already". It goes to the list by the way every answer goes. This takes the place of the one exception in [ADR 0219](0219-ten-questions-that-each-change-something-each-once.md).
 
 Not taken:

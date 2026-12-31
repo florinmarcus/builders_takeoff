@@ -108,6 +108,8 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     if (got := gates.answered(first)) is None:
         return Stop(1, (first,))
     floors, not_yours = gates.sheets(got, pages, work.NAMES)
+    if again := jb.stands_on_old(job, {f.name: f.plan for f in floors}):
+        return Stop(1, (first,), f"{again} {jb.STAY}")        # before anything is read: at the draft's end it would be told too late
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
     clock.add(SET_UP, "", "gate1", {"floors": got["floors"]}, got.get("set_up") or {})
 
@@ -149,7 +151,7 @@ def _job(steps: Steps, home: Path, pages: Sequence[Page], clock: Clock, status: 
     if said is None or not asked.exists():
         status.tell(PAPERS, STARTED, at=where)
         seems = steps.what_job(folder)
-        gates.ask(folder, {"gate": 1, "text": jb.text(jb.without_words(seems)), "says": list(jb.says(seems)), "how_to_answer": jb.HOW, "kinds": jb.KINDS, "found": jb.saved(seems)}, None)
+        gates.ask(folder, {"gate": 1, "text": jb.text(jb.without_words(seems)), "says": list(jb.says(seems)), "how_to_answer": jb.HOW, "kinds": {k: x.words for k, x in jb.KINDS.items()}, "found": jb.saved(seems)}, None)
         status.tell(PAPERS, DONE, at=where)
     else:
         seems = jb.read(json.loads(asked.read_text())["found"])
