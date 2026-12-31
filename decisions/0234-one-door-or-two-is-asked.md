@@ -9,6 +9,9 @@ Status: proposed, 31 Dec 2026 (W1.495). Design: [two doors side by side](../arch
 2. The question stands in place of "is this door right?" at that door, with the same answers and one more: two doors side by side.
 3. That answer counts two. The BIM model keeps the one opening as drawn, as nobody read where each door is or how wide. So what comes off a wall or a skirting stays in doubt.
 
+**A compromise with principle 2.** A quantity is read from the BIM model; here the count says two while the BIM model holds one opening. Taken for this
+step, because the line says "By your answer" and the widths stay in doubt. #466 ends it by holding two openings.
+
 **Not chosen.** Cutting the place in two halves: in two homes the first 0.80 m is a cupboard's wall, so both widths would be made up. Counting door swings: baths and WCs have curves too. A new word for the AI: that is step 2 (#466), as it makes the saved answers useless for a comparison.
 
 **Price.** A door whose place runs over the end of a wall between two rooms is asked about for nothing. The replay of the known houses counts them.

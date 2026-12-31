@@ -337,7 +337,7 @@ def _placed(h: Held, names: Mapping[str, Name], before: Mapping[tuple, str], say
 
 def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice], said: Mapping[str, str] | None = None) -> None:
     """The answers onto the doubts of both readings, and what they change: in both, whichever of them had the doubt."""
-    bare, pairs, more = set(), set(), []
+    bare, more, pairs = set(), [], _said_two(both, names, chosen)
     for h, n in zip(both, names, strict=True):
         for d in h.doubts:
             c, on = chosen.get(d.place) if d.waits is None else None, {n[i] for i in d.about if i in n}
@@ -345,8 +345,6 @@ def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: M
                 h.names.update(dict.fromkeys(d.about, c.name))
             if c and c.does == qs.SHORTER:
                 bare |= on
-            if c and c.does == qs.TWO:
-                pairs |= {n[i] for i in d.about if i in n and i in h.model.openings}
             more += [(c, on)] if c and c.settles and not d.answer else []             # spaces that are one now have the names of both, and need no more
     for h, n in zip(both, names, strict=True):
         h.bare |= {i for i in h.model.rooms if n.get(i) in bare}
@@ -354,6 +352,12 @@ def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: M
         out = [d if d.waits or d.answer else _put(d, chosen, {})[0] for d in h.doubts]
         out = [next((told(d, c.words, True, c.then) for c, rooms in more if d.asks in c.settles and rooms & {n.get(i) for i in d.about} and not d.answer), d) for d in out]
         h.doubts = _walls_left_open(h, n, [*out, *_widths_left_open(h, n)], said or {})
+
+
+def _said_two(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> set[Name]:
+    """The doors that a person said are two side by side (W1.495)."""
+    return {n[i] for h, n in zip(both, names, strict=True) for d in h.doubts if d.place in chosen and chosen[d.place].does == qs.TWO
+            for i in d.about if i in n and i in h.model.openings}
 
 
 def _widths_left_open(h: Held, names: Mapping[str, Name]) -> list[Doubt]:

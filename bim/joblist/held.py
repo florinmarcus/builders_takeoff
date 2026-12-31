@@ -836,11 +836,7 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         sizes = [x for x in (d["hole_w"], d["leaf_w"]) if x]
         kind = "door" if d["kind"] == "door" else "way"
         cause = [x for x in d["doubts"] if x in shared and x in d.get("by_schedule", ())]
-        why = [text(kind, CHECKS.get(x, x)) for x in d["doubts"] if x not in cause]
-        if d.get("two_doors"):                                # one question at one door: it says all else that is in doubt there
-            kind, why = "two_doors", [_one_or_two(d, cause)]
-        if not d["doubts"] and any(x[0] is not None and x[1] == "assumed" for x in sizes):
-            why = [text(kind, "its size is our guess")]
+        kind, why = _not_sure(d, kind, cause, sizes)
         asked = [h.question(x, st) for x in (*why, *(text("schedule", x) for x in cause))]
 
         def value(pair, q=asked[0] if asked else none.question) -> Value:
@@ -854,8 +850,7 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             mark=d["mark"], leaf=d["leaf"], leaf_size=LeafSize(value(d["leaf_w"]), value(d.get("leaf_h"))) if d["leaf_w"] else None, fire=d.get("fire") or "not said", status_question=status)
         got = m.add_opening(door)
         if not got.accepted and got.rule == "opening-in-height":                     # the heights given and the door do not fit: neither is dropped
-            got = m.add_opening(replace(door, height=none))
-            why = [_one_or_two(d, cause, TOO_TALL)] if kind == "two_doors" else [*why, text(kind, TOO_TALL)]
+            got, (kind, why) = m.add_opening(replace(door, height=none)), _not_sure(d, kind, cause, sizes, TOO_TALL)
         held = h.answer(got, st, d["id"])
         if held is None:
             lost(gone, f"{name} was found and could not be held, so it is not counted: {got.message}", d)
@@ -887,10 +882,15 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
 
 
-def _one_or_two(d: dict, cause: Sequence[str], *more: str) -> str:
-    """The one question at a place that may be two doors side by side (W1.495): why, then what else is not sure of it."""
-    said = "; ".join((d["two_doors"], *(CHECKS.get(x, x) for x in d["doubts"] if x not in cause and x != d["two_doors"]), *more))
-    return text("two_doors", said[0].upper() + said[1:])
+def _not_sure(d: dict, kind: str, cause: Sequence[str], sizes: Sequence, *more: str) -> tuple[str, list[str]]:
+    """The kind of question at a door or an open way, and the words of each: all that is in doubt there but the `cause` it shares with other doors.
+    One that may be two doors side by side is one question, which says all of it (W1.495)."""
+    said = [CHECKS.get(x, x) for x in d["doubts"] if x not in cause and x != d.get("two_doors")]
+    if two := d.get("two_doors"):
+        return "two_doors", [text("two_doors", "; ".join((two[0].upper() + two[1:], *said, *more)))]
+    if not d["doubts"] and any(x[0] is not None and x[1] == "assumed" for x in sizes):
+        said = ["its size is our guess"]
+    return kind, [text(kind, x) for x in (*said, *more)]
 
 
 def _lone_doors(h: Held, r: Reading) -> None:
