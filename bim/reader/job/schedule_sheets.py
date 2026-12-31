@@ -192,9 +192,12 @@ def left_out(pages: Sequence[Page]) -> dict[tuple[str, int], str]:
         elif (file, n - 1) in offer and _money(p):
             offer.add((file, n))
     got = {k: out.get(k, MORE_OF_IT) for k in by if k in out or k in offer}
+    shut: dict[tuple[str, int], list[tuple[float, ...]]] = {}                    # the uprights of the tables left out that each page goes on from, or prints
     for (file, n), p in by.items():
-        if (file, n) not in got and (file, n - 1) in got and _half_headed(p, by[file, n - 1]):
+        before = shut.get((file, n - 1), [])
+        if (file, n) not in got and _half_headed(p, before):
             got[file, n] = AFTER_ONE
+        shut[file, n] = [xs for xs, _ in _grids(p)] if (file, n) in got else before if _carried_on(p, before) else []
     return {k: got[k] for k in by if k in got}
 
 
@@ -311,15 +314,19 @@ def _of_money(c: ds._Column) -> bool:
     return any(COST.fullmatch(w) for w in words) or bool(PRICE.search(c.heading)) or "£" in c.heading or not c.side and any(SUM.fullmatch(w) or CHARGE.fullmatch(w) for w in words)
 
 
-def _half_headed(page: Page, before: Page) -> bool:
-    """A table on the same uprights as one of the page before, whose headings name a size and no column of tags: "", "Width", "Height" may stand over what the page before calls a price."""
-    return any(_same(xs, o) and any(not any(c.kind == "mark" and c.sure for c in columns) for _, _, _, columns in _under_heads(rows)) for xs, rows in _grids(page) for o, _ in _grids(before))
+def _half_headed(page: Page, before: Sequence[Sequence[float]]) -> bool:
+    """A table on the same uprights as one left out on a page before, whose headings name a size and no column of tags: "", "Width", "Height" may stand over what that page calls a price."""
+    return any(_same(xs, o) and any(not any(c.kind == "mark" and c.sure for c in columns) for _, _, _, columns in _under_heads(rows)) for xs, rows in _grids(page) for o in before)
 
 
 def _carried_on(page: Page, before: Sequence[Sequence[float]]) -> bool:
-    """Its first table has words and no heading of a size, and stands on the same uprights as one that has it on a page before: it may go on from that, and is not read."""
-    first = next(iter(_grids(page)), None)
-    return first is not None and any(c for _, _, cells in first[1] for c in cells) and not any(True for _ in _under_heads(first[1])) and any(_same(first[0], xs) for xs in before)
+    """Its first table starts with rows under no heading of a size, and stands on the same uprights as one that has it on a page before: it may go on from that, and is not read."""
+    if not before or (first := next(iter(_grids(page)), None)) is None or not any(_same(first[0], xs) for xs in before):
+        return False
+    rows = first[1]
+    under = {ya for ya, _, _, _ in _under_heads(rows)}
+    above = [sum(map(bool, cells)) for ya, _, cells in rows if ya not in under]
+    return any(n > 1 for n in above[:-1]) if under else any(above)                 # the last one above is the headings; one line alone may be their title
 
 
 def _headed(page: Page) -> list[tuple[float, ...]]:

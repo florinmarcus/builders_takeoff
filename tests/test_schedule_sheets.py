@@ -408,6 +408,12 @@ def test_a_page_on_the_same_grid_as_a_priced_door_schedule_before_it_is_left_out
     assert [x.page for x in got.left_out] == [1, 2] and got.left_out[1].tags and not (got.sheets or got.doubted)
 
 
+def test_a_page_that_only_carries_a_priced_table_on_does_not_break_the_chain():
+    one, two, three = [["Ref", "Size", "Price"], ["Q-01", "826 x 2040", "\u00a3457"]], [["Q-02", "826 x 2040", "457"]], [["", "Width", "Height"], ["Q-05", "726", "457"]]
+    got = find([page(rows, number=n) for n, rows in enumerate((one, two, three), 1)], {"Q01", "Q02", "Q05"})
+    assert [x.page for x in got.left_out] == [1, 3] and got.headless == ("a.pdf, page 2",) and not (got.sheets or got.doubted) and "457" not in repr(got)
+
+
 def test_a_table_with_all_its_headings_on_the_page_after_a_priced_one_is_read():
     doors = page([["Door ref", "Leaf size", "Price"], ["D1", "826 x 2040", "\u00a3457"]])
     got = find([doors, page([["Door ref", "Leaf size", "Fire"], ["D5", "726 x 2040", "FD30"]], number=2)], {"D1", "D5"})
