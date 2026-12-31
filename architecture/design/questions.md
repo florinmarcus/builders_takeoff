@@ -161,7 +161,7 @@ flowchart LR
 ```
 
 - **Which questions**: every one that a saved reading holds as words of its own (`reader`), but for a short list of those about a wall (`doubts.ABOUT_A_WALL`), such as "a wall's end stops short of the next: do they meet?". A yes to one on the list settles the walls it names; asked on a room alone, it settles none. The floor check lists a room's walls beside many questions about the room ("is it the name of the room?"), so the walls a question lists say nothing. **A wording nobody thought of leaves the walls in doubt**, never the other way.
-- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py`, `walls.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
+- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py`, `walls.py`, `wall_ends.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
 - **A look at the marked plans** (`looked`) that marks a room and a wall together follows the same rule. One that marks walls alone is about them, and one with choices written for it settles what it marks. Our own kinds of question, as `not_new`, settle what the table of doubts says they can change. A question that names nothing reaches every wall of the floor, and those stay in doubt too.
 - **On the old page of questions** the walls are asked about by themselves. It is the second half of a doubt that was asked before, not a new one.
 - **Split when the yes comes, not when the doubt is made.** Two doubts from the start would be two questions in a draft that nobody has answered, and would give the first a new place, so answers saved before would not fit it.

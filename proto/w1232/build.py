@@ -85,7 +85,7 @@ def main(config: Path, run: Path) -> None:
     step = grid_step(read_level_sheet(Path(cfg["plan"]), 0, tuple(cfg["plan_box_mm"]), found["scale"], src).segments)
     w = read_walls(b, trace, step and step * k)
     model, ask, up, down, held, not_held, log, refused = b.model, b.ask, b.up, b.down, b.held, b.not_held, b.log, b.refused
-    gaps, gap_of, own, ends, cut, ring, over = w.gaps, w.gap_of, w.own, w.ends, w.cut, w.cut.outside, w.over
+    gaps, gap_of, own, ends, cut, ring, over = w.ends.gaps, w.ends.gap_of, w.ends.own, w.ends.run, w.cut, w.cut.outside, w.over
     walls, piers, bent, arcs, odd, judged, by_hatch = model.walls, w.piers, w.bent, w.arcs, w.odd, w.judged, w.by_hatch
     as_found, settled, layers, done = w.as_found, w.settled, w.layers, w.done
     ran = {(r.wall, r.at) for r in ends.ran}
