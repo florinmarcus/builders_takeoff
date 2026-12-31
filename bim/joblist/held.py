@@ -36,6 +36,7 @@ from bim.bimmodel.regions import Pier
 from bim.bimmodel.room_rules import AREA_PCT, FIT_M, OVERLAP_M2, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
+from bim.joblist import door_said as ds
 from bim.joblist import floor_said as fs
 from bim.joblist import no_floor as nf
 from bim.joblist import openings as op
@@ -81,13 +82,14 @@ class Taken:
 class RoomSaid:
     """What an answer says of rooms of a reading, by the reading's own ids: that they are one space, or that their ceiling slopes (W1.478)."""
     storey: str
-    does: str                             # `questions.ONE_SPACE`, `SLOPES` or `NO_FLOOR`
+    does: str                             # `questions.ONE_SPACE`, `SLOPES`, `NO_FLOOR` or `ADDS`
     rooms: tuple[str, ...]
     m2: tuple[nf.Part, ...] = ()          # NO_FLOOR: how many m2 have none, by room (`no_floor.by_room`)
     asks: str = ""                        # and the kind of question it answers, with its words, the answer's and its place
     text: str = ""
     words: str = ""
     place: str = ""
+    door: LoneDoorIn | None = None        # ADDS: the door, as the reading that asked has it
 
 
 @dataclass(frozen=True)
@@ -127,6 +129,7 @@ class Held:
     rooms_said: tuple[RoomSaid, ...] = ()                     # what answers say of rooms
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall, or rooms said to be one ("R1+R2"): the rooms held that stand there now
     less: dict[str, tuple[str, float]] = field(default_factory=dict)                 # a room held: the question answered with m2, and how many
+    in_front: dict[tuple[str, str], LoneDoorIn] = field(default_factory=dict)        # a door drawn in front of an opening held, not counted: by that and `Doubt.who`
     windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
     printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
@@ -910,18 +913,20 @@ def _not_sure(d: dict, kind: str, cause: Sequence[str], sizes: Sequence, *more: 
 
 def _lone_doors(h: Held, r: Reading) -> None:
     """The doors drawn where no wall is held (W1.377): an inside one is held by itself and counted, always in question. No room is named by it: nothing of theirs changes."""
-    st = r.storey
+    st, who = r.storey, ds.names(r)
+    source = Source(r.sheet, r.page, "place and width from its leaf as drawn; no wall held")
     for d in (d for d in r.doors.get("alone", ()) if (st, d["id"]) not in h.without):
         at = tuple(d["at"])
+        door = LoneDoorIn(st, tuple(map(tuple, d["shut"])), Value(d["width_m"], Basis.ASSUMED), source, d["leaf"], d["mark"])
         if d["held"]:
-            source = Source(r.sheet, r.page, "place and width from its leaf as drawn; no wall held")
             q = h.question(text("lone_door"), st)
-            held = h.answer(h.model.add_lone_door(LoneDoorIn(st, tuple(map(tuple, d["shut"])), Value(d["width_m"], Basis.ASSUMED, q), source, d["leaf"], d["mark"])), st, d["id"])
+            held = h.answer(h.model.add_lone_door(replace(door, width=replace(door.width, question=q))), st, d["id"])
             if held:
                 h.note(st, "lone_door", about=(held,))
                 continue
         if d.get("faces") and (behind := h.model.openings.get(h.ids.get((st, d["faces"]["id"]), ""))):
-            h.note(st, "door_in_front" if behind.kind == "door" else "door_before_way", "A pair of doors" if d["leaf"] == "pair" else "A door", f"{d['faces']['far_m']:.2f}", about=(behind.id,))
+            h.note(st, "door_in_front" if behind.kind == "door" else "door_before_way", "A pair of doors" if d["leaf"] == "pair" else "A door", f"{d['faces']['far_m']:.2f}", about=(behind.id,), who=who[d["id"]])
+            h.in_front[behind.id, who[d["id"]]] = door
             continue
         said = {"outside door": ("outside_door_lost", "What looks like an outside door is drawn here, and we hold no wall. It is not counted."),
                 "screen or shower door": ("screen_door", None), "not a door": None}.get(
@@ -933,6 +938,7 @@ def _lone_doors(h: Held, r: Reading) -> None:
             h.lost(st, kind, at=at)
         elif all(math.dist(x.at, at) > ASKED_M for x in h.doubts if x.storey == st and x.kind.endswith("door_lost") and x.at):
             h.lost(st, kind, words, about=pl.rooms_near(h.model, st, at, NEAR_M), at=at)
+    ds.hold(h, st)
 
 
 def _named(cause: str, r: Reading) -> str:

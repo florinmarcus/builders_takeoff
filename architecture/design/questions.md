@@ -179,6 +179,7 @@ reads it in the same words (`THEN`):
 | `settles` | the doubt goes. The line is "said by the estimator", never better, and still "read by eye" if it was |
 | `drops` | the door or open way goes from both readings: count and skirting are worked out again. A door with no wall held (W1.377) goes from the count alone |
 | `two` | the count takes two doors at that place: [above](#one-door-or-two) |
+| `adds` | a door drawn in front of an opening is held and counted: [below](#a-door-is-there) |
 | `other` | the second reading's number is taken, for each line of that room |
 | `shorter` | the length beside the hole comes off the skirting |
 | `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
@@ -213,6 +214,7 @@ The questions this was built on. A test gives each of their choices once, on a d
 | `joined` | "yes, about there" | "they are one space": `one space` | "the line is somewhere else" |
 | `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes` | |
 | `not_new` | "yes, it is a wall" | "no": `no wall` | |
+| `door_before_way`, `door_in_front` | "no door", "one door" | "there is one", "two doors": [a door is there](#a-door-is-there) | the same, where the BIM model refuses the door |
 | `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
 | `walked`, `void_in`, `lift_in`, `stair_in`, `stair_beside`, `stair_more`, `all_hole` | the floor runs on, or is all open, as asked | "some of it", **with how many m2**: [no floor there](#no-floor-there) | "some of it", with no m2 |
 
@@ -266,6 +268,26 @@ flowchart TD
 - **A space that a person parted in two** takes no m2: its parts have one name, so no number could say which it is of (P1289).
 - **What a person is asked** names what is off already, else they give the whole stair and it comes off twice: "How many m2 have no floor beside the 2.70 m2 already taken off?" Of `all_hole`: "We took all 30.00 m2 of this floor off. How many m2 have no floor in truth?"
 - **For the stops**: `Choice.takes_m2`; at a place of one room `Spot.ask_m2`, its words, and `Spot.most_m2`, the most; at a place of several `Spot.rooms_m2`: each room's lasting name (`room`), what it is called, its most and its words. Neither: it takes no m2. `no_floor.refused` says in a plain sentence why an answer cannot be taken, before anything of it is kept. The answer is `4.2`, or `{"R1": 3.0, "R3": 1.2}` by those names. Asking for the number at the third stop is not built yet.
+
+<a id="a-door-is-there"></a>
+
+### A door is there (W1.507)
+
+A door drawn in front of an opening we hold is not counted, but asked about. "Yes, there is one", or "No, there are two doors", adds it.
+
+```mermaid
+flowchart LR
+    q["the question on<br/>the opening"] -- "yes, or two doors" --> d["the door as the reading<br/>that asked has it:<br/>place, width off the drawing"]
+    d --> v{"add_lone_door,<br/>in each reading"}
+    v -- held --> one["counted once, a line<br/>'By your answer'; the question<br/>leaves the other doors"]
+    v -- "a wall along it, or a door or an<br/>opening in a wall within 0.3 m" --> no["not counted: said why,<br/>and it stays in doubt"]
+    v -- "a door with no wall<br/>within 0.3 m" --> had["on the list already: said,<br/>and the question is closed"]
+```
+
+- **Both readings are offered the door**, also where only one saw it (`door_said.py`). Else they would differ, and the same door would be asked about again.
+- **It is held as [a door by itself](bim-model.md#a-door-by-itself)**: it comes off no wall and no skirting. Its width stays assumed, and its line says so.
+- **Two doors in front of one opening** are two questions, told apart by their places: a yes is for one of them.
+- **Beside another door with no wall and the same width that is still in question**, the two share a line, and that line stays in doubt.
 
 <a id="a-wall-that-is-none"></a>
 
