@@ -1,5 +1,5 @@
-"""Which parts of a storey's inside walls look out of the house, and what may fool that look there (W1.511; design: architecture/design/bim-model-inside.md, "An
-inside wall that looks out"). It only reads: no list asks by it yet, no number moves and no wall is turned."""
+"""Which parts of a storey's inside walls look out of the house, and what may fool that look there (W1.511; design: architecture/design/bim-model-inside.md,
+"An inside wall that looks out"). It only reads: no list asks by it yet, no number moves and no wall is turned."""
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -11,9 +11,9 @@ from bim.joblist.held import Held
 
 
 def rows(h: Held) -> list[dict]:
-    """Each storey once, also one with no such wall. A wall goes by the reading's own id, with its length and the parts that look out, each with its length and its
-    ends, metres on the plan. Beside them what may fool the look: rooms and outside walls refused, a ring that does not close; and whether the storey is asked
-    about roof space behind its walls already (`roof_behind`), as no wall is asked about twice."""
+    """Each storey once, also one with no such wall. A wall goes by the reading's own id, with its length and the parts that look out, each with its length
+    and its ends, metres on the plan. Beside them what may fool the look: rooms and outside walls refused, a ring that does not close; and whether the
+    storey is asked about roof space behind its walls already (`roof_behind`), as no wall is asked about twice."""
     own, out = {i: k for (_, k), i in h.ids.items()}, []
     for st in h.model.storeys:
         walls = [w for w in h.model.walls.values() if w.storey == st]
@@ -21,7 +21,8 @@ def rows(h: Held) -> list[dict]:
         on = [d for d in h.doubts if d.storey == st]
         behind = {i for d in on if d.kind == "roof_behind" for i in d.about}
         out.append({
-            "storey": st, "inside_walls": sum(not w.external for w in walls), "roof_behind": bool(behind), "ring_open": any(d.kind == "no_ring" for d in on),
+            "storey": st, "inside_walls": sum(not w.external for w in walls),
+            "roof_behind": bool(behind), "ring_open": any(d.kind == "no_ring" for d in on),
             "outside_walls_refused": sum(d.kind == "outside_wall_lost" for d in on),
             "rooms_refused": [called for (s, _), (called, _) in h.lost_rooms.items() if s == st],
             "walls": [{"wall": own.get(i, i), "long_m": round(h.model.walls[i].length, 2), "roof_behind": i in behind,
