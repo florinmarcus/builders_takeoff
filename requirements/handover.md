@@ -28,12 +28,12 @@ flowchart LR
 
 ## Open on GitHub
 
-`main` was at `eacfca12` when this was written; trust GitHub, not this table. The tickets are GitHub issues: eight epics, one list, its rules in [epics.md](epics.md).
+`main` was at `15543583` when this was written; trust GitHub, not this table. The tickets are GitHub issues: eight epics, one list, its rules in [epics.md](epics.md).
 
 | PR or branch | What | State |
 |---|---|---|
-| `claude/bim-w1.462` | landings and halls taken for a stair are counted, and asked | scored, agreed; its PR merges when its checks are green |
-| `claude/bim-w1.470` (saved: `claude/saved-w1.470-step`) | a person says how much of a space not counted is floor | in work |
+| `claude/bim-w1.462` | landings and halls taken for a stair are counted, and asked | PR 380, scored, agreed; it brings W1.470 in, then merges |
+| `claude/bim-w1.471` | no question wasted: one that can move no number becomes an assumption in the draft | in work |
 | `claude/bim-w1.446-misses` | the schedule finder: two misses of 13 on five known houses, being mended; the run does not use the finder | in work |
 | `claude/bim-w1.469` | stop 1 proposes the schedules found | waits for the mend and its count |
 | 293, `claude/gates-w1.459` | at most four measuring pieces open | **Florin merges it**, a gate file |
@@ -41,9 +41,9 @@ flowchart LR
 
 ## Next, in this order
 
-1. Done on 30 Dec: PR 291 to 304 but 293, then 377. **`8286a86e` is the safe commit to go back to**: both houses went through on it.
-2. In until 05:00 UTC on 31 Dec, whichever is ready first: W1.462, W1.470. The second brings the first in. A piece that breaks the run is taken back by a PR.
-3. Both houses run once more on the last `main`, their door and window lines beside the second run's; then both wait at stop 1. If W1.470 is in and P-011 has run on it by 06:00 UTC, Florin may try either; if not, P-012 first.
+1. Done on 30 Dec: PR 291 to 304 but 293, then 377 and 379 (W1.470). **`8286a86e` is the safe commit to go back to**: both houses went through on it.
+2. Until 05:00 UTC on 31 Dec: W1.462, then W1.471 if it is ready. A piece that breaks the run is taken back by a PR.
+3. Both houses run once more on the last `main`, their door and window lines beside the second run's; then both wait at stop 1. If P-011 has run with W1.470 in by 06:00 UTC, Florin may try either; if not, P-012 first.
 4. **Florin tries the run on that commit**, and `main` stands still until the trial is over. The product owner runs both houses too, and closes tickets.
 5. Florin labels 38 rooms by eye, not knowing which outline is ours (part 1), then the whole of F-012 (part 2). Part 1 before part 2, and only after the trial. Then the reference is mended, all houses are scored again, and a decision record puts Florin's eye above our AI measure.
 6. Beside all this, one session each, never two in `bim/joblist/held.py` at once: W1.471 (no question wasted), W1.447. W1.458 comes before any new rule in `main()` of `proto/w1232/build.py`.
