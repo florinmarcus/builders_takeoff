@@ -191,8 +191,10 @@ def saved(x: Found) -> dict:
 
 
 def read(x: Mapping) -> Found:
-    """`saved`, out of the question's file."""
-    return Found(**{**x, "because": tuple(Said(Page(**s["page"]), tuple(map(tuple, s["boxes"]))) for s in x["because"]), **{k: tuple(Page(**p) for p in x[k]) for k in ("old", "maybe_old", "both", "outline")}, "down": tuple(x["down"])})
+    """`saved`, out of the question's file; also one that an earlier form of this code saved."""
+    because = tuple(Said(Page(**s["page"]), tuple(map(tuple, s["boxes"] if "boxes" in s else [s["box"]] if s["box"] else []))) for s in x["because"])
+    return Found(x["kind"], because, *(tuple(Page(**p) for p in x.get(k, ())) for k in ("old", "maybe_old", "both", "outline")), x["why"], x["unread"], x["blank"], x.get("priced", 0),
+                 tuple(x["down"]) if "down" in x else (PART,) if x.get("part_down") else ())
 
 
 # ---- in words ----------------------------------------------------------------------------------------------------------------------------------

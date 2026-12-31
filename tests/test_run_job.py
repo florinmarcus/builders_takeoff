@@ -134,6 +134,20 @@ def test_a_sheet_with_the_old_and_the_new_on_it_is_not_said_to_be_left_unmeasure
     assert not jb.stands_on_old(job, {"Ground floor": OLD_PLAN}) and any(x.startswith("CHECK: Ground floor") and "see that its plan is the new one" in x for x in jb.notes(job, got, {"Ground floor": OLD_PLAN}))
 
 
+@pytest.mark.parametrize(("words", "is_new"), [
+    ("Proposed floor plan", True), ("Proposed ground floor plan 1:50", True), ("Existing and proposed elevations", True), ("Proposed & existing site plan", True), ("PROPOSED REAR ELEVATION", True), ("Notes\nProposed first floor plan", True),
+    ("Proposed rear extension, Existing floor plan", False), ("Proposed new house\nExisting floor plan", False), ("See the proposed floor plan", False), ("Refer to proposed plans", False), ("Existing floor plan", False),
+    ("Proposed plans are to be read with the notes on the first sheet of all", False)])
+def test_only_a_title_of_its_own_says_that_a_new_plan_is_on_the_sheet_too(words, is_new):
+    """Not sure: the sheet stays an old one, and a floor on it stops the run."""
+    assert bool(papers.offer([page("a.pdf", 1, "Existing floor plan", words, drawing=True)]).titled_new) is is_new
+
+
+def test_a_question_saved_before_the_sixth_kind_can_still_be_read():
+    old = {"kind": "in place of old", "because": [{"page": {"file": "letter.pdf", "page": 1}, "words": "The bungalow comes down.", "box": [1, 2, 3, 4]}], "old": [], "maybe_old": [], "outline": [], "why": "", "unread": 0, "blank": 0, "part_down": True}
+    assert jb.read(old) == Found("in place of old", (Said(LETTER, ((1, 2, 3, 4),)),), down=(PART,))
+
+
 def test_a_drawing_has_a_new_plan_on_it_by_a_title_and_not_by_the_name_of_the_job():
     got = papers.offer([page("a.pdf", 1, "Existing floor plan", "Proposed floor plan", drawing=True), page("b.pdf", 1, "Existing floor plan", "Proposed new house at Rook Field", drawing=True),
                         page("c.pdf", 1, "Existing and proposed elevations", drawing=True), page("d.pdf", 1, "Proposed floor plan of a house")])
@@ -379,6 +393,13 @@ def test_a_drawn_job_of_each_kind_says_what_it_is_with_the_sentence_the_file_and
     assert [(x["words"], x["page"]) for x in got["found"]["because"]] == [("", {"file": "letter.pdf", "page": 2})] * len(SAYS[kind])
     assert all(f"“{w.rstrip('.')}” (letter.pdf, page 2)" in job.said for w in SAYS[kind]) and PAST not in job.said
     assert sorted(job.asked) == [("look_1", "job"), ("look_2", "job")] and first(job) == got and len(job.asked) == 2                    # started again, nothing is asked twice
+
+
+def test_a_hard_space_inside_a_printed_word_stops_nothing():
+    pymupdf = pytest.importorskip("pymupdf")
+    from proto.w1451 import ask_job
+    got = ask_job._seen(pymupdf.open().new_page(), LETTER, [("Proposed\u00a0floor", (0, 0, 9, 9), 0, 0), ("plan\u00a0", (10, 0, 19, 9), 0, 0), ("\u00a0", (20, 0, 29, 9), 0, 0)])
+    assert got.texts[0].words == "Proposed floor plan" and len(got.texts[0].each) == 3 and papers.offer([replace(got, is_drawing=True)]).titled_new == {LETTER}
 
 
 def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path, monkeypatch):

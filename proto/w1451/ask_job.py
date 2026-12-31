@@ -44,7 +44,8 @@ def _seen(page: pymupdf.Page, p: Page, printed: Sequence[tuple[str, Box, int, in
     """`printed`: each word with its box, the block it stands in and its line there."""
     blocks: dict[int, list] = {}
     for text, box, block, line in printed:
-        blocks.setdefault(block, []).append((text, (line, box)))
+        for word in text.split():                             # a hard space may stand inside one, and words are counted by their spaces later
+            blocks.setdefault(block, []).append((word, (line, box)))
     texts = tuple(Text(" ".join(t for t, _ in of), tuple(at for _, at in of)) for of in blocks.values())
     letters = sum(len(t.words) for t in texts)
     scale = any(SCALE.search(t.words) for t in texts)

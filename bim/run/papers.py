@@ -15,6 +15,7 @@ MOST_DRAWN = 150                          # a guess: different words on drawings
 END = re.compile(r"(?<=[.;!?])(?<!\bNo\.)(?<!\bSt\.)(?<!\bMr\.)(?<!\bDr\.)\s+(?=[A-Z0-9\"“(])")
 
 
+TITLE = 8                                 # a guess: the title of a drawing is a line of no more words
 Box = tuple[float, float, float, float]
 
 
@@ -75,6 +76,14 @@ def sentences(texts: Sequence[Text]) -> list[Text]:
     return out
 
 
+def _is_titled_new(t: Text) -> bool:
+    """Whether a line of it is the title of a new plan, elevation or section: it starts so, with none but the words of a title between. The name of a job, or a note that points to another sheet, is none."""
+    lines: dict[int, list[str]] = {}
+    for word, (n, _) in zip(t.words.split(), t.each, strict=True):
+        lines.setdefault(n, []).append(word)
+    return any(len(of) <= TITLE and any(w.match(" ".join(of)) for w in WORDS["new"]) for of in lines.values())
+
+
 def speaks(words: str, of: str) -> bool:
     return any(w.search(words) for w in WORDS[of])
 
@@ -98,7 +107,7 @@ def offer(every: Sequence[Seen]) -> Offer:
     shown = list(drawn.items())[:MOST_DRAWN]
     return Offer((*(Line(f"S{n}", w, at) for n, (w, at) in enumerate(said, 1)), *(Line(f"D{n}", w, tuple(at)) for n, (w, at) in enumerate(shown, 1))),
                  len(papers) - len(kept) + len({p for _, at in list(drawn.items())[MOST_DRAWN:] for p, _ in at}), sum(not x.texts for x in pages), len(every) - len(pages),
-                 frozenset(x.page for x in pages if x.is_drawing and any(speaks(t.words, "new") for t in x.texts)))
+                 frozenset(x.page for x in pages if x.is_drawing and any(map(_is_titled_new, x.texts))))
 
 
 def listed(lines: Sequence[Line]) -> str:
