@@ -21,7 +21,7 @@ SAY = "If any of it should count, say how much at gate 2, or add its m2 to the f
 
 ROUGH = re.compile(r"^About ([\d.]+) m2 between these walls")             # the size in the words of the doubt `space`, as `doubts.of_reader` writes them
 IN_NO_ROOM = "between walls, in no room"
-MOST = 0.5                                # a refused room is the space it lies in only where its size as read is over this much of the rough one
+ROUGH_PCT = 10                            # refused rooms fill a space where their sizes as read come to within this much of its rough one (a guess: rules-register.md)
 
 
 @dataclass(frozen=True)
@@ -55,23 +55,32 @@ def not_counted(h: Held) -> list[Space]:
 
 
 def _in_no_room(h: Held) -> list[Space]:
-    """What the floor check alone saw, by the doubt `space` that nobody has settled. Not where a room is held after all, nor where one that was refused is the same empty space: it is named, and its size was read."""
+    """What the floor check alone saw, by the doubt `space` that nobody has settled. Not where a room is held after all, nor where the refused rooms in the same empty space fill it: they are
+    named, and their sizes were read. Else a refused room that may be a part of it is said beside it."""
     out = []
     for d in (d for d in h.doubts if d.kind == "space" and not d.settled and d.at):
         size = ROUGH.match(d.text)
-        if size is None or (m2 := float(size[1])) < SCRAP_M2 or any(r.storey == d.storey and r.points and g.point_in(d.at, r.points) for r in h.model.rooms.values()):
+        m2 = float(size[1]) if size else None
+        if m2 is not None and m2 < SCRAP_M2 or any(r.storey == d.storey and r.points and g.point_in(d.at, r.points) for r in h.model.rooms.values()):
             continue
-        refused = [x.at for x in h.doubts if x.kind == "room_lost" and x.storey == d.storey and not x.settled and x.at and ((h.lost_rooms.get((x.storey, x.text)) or ("", None))[1] or 0.0) > MOST * m2]
-        if refused and _in_one(h, d.storey, d.at, refused):
+        refused = [(x, *h.lost_rooms[x.storey, x.text]) for x in h.doubts if x.kind == "room_lost" and x.storey == d.storey and not x.settled and (x.storey, x.text) in h.lost_rooms]
+        same = _in_one(h, d.storey, d.at, [x.at for x, *_ in refused if x.at]) if refused else set()
+        within = [(called, size_) for x, called, size_ in refused if x.at in same]
+        if m2 is not None and within and sum(size_ or 0.0 for _, size_ in within) >= (1 - ROUGH_PCT / 100) * m2:
             continue
-        out.append(Space(d.storey, d.text, f"about {size[1]} m2 {IN_NO_ROOM}", m2, d.text, at=d.at))
+        may = [*(called for called, _ in within), *(called for x, called, _ in refused if not x.at)]             # one with no place on the plan may be anywhere
+        out.append(Space(d.storey, d.text, f"{_about(m2)} {IN_NO_ROOM}" + (f", which may hold {' and '.join(may)}" if may else ""), m2, d.text, at=d.at))
     return out
 
 
-def _in_one(h: Held, st: str, at: tuple[float, float], others: Sequence[tuple[float, float]]) -> bool:
-    """Whether one of the others lies in the same empty space between the walls held, closed all round or open by a gap."""
+def _about(m2: float | None) -> str:
+    return "a space of no known size" if m2 is None else f"about {m2:.1f} m2"
+
+
+def _in_one(h: Held, st: str, at: tuple[float, float], others: Sequence[tuple[float, float]]) -> set[tuple[float, float]]:
+    """Those of the others that lie in the same empty space between the walls held, closed all round or open by a gap."""
     walls = [w for w in h.model.walls.values() if w.storey == st]
-    return any(g.point_in(at, r.points) and any(g.point_in(p, r.points) for p in others) for r in (*empty_regions(walls), *open_spaces(walls)))
+    return {p for r in (*empty_regions(walls), *open_spaces(walls)) if g.point_in(at, r.points) for p in others if g.point_in(p, r.points)}
 
 
 def asked(h: Held, stairs: Sequence[Seen] = ()) -> list[dict]:
@@ -99,7 +108,7 @@ def named(of: Sequence[Space]) -> list[str]:
 
 def added_up(of: Sequence[Space]) -> str:
     """How many and how much, as a total says it. A rough size is never added to a measured one, nor to another."""
-    large, rough = [s for s in of if not s.is_scrap and not s.at], [s.called.removesuffix(f" {IN_NO_ROOM}") for s in of if s.at]
+    large, rough = [s for s in of if not s.is_scrap and not s.at], [_about(s.m2) for s in of if s.at]
     known = [s.m2 for s in large if s.m2 is not None]
     parts = [*([f"{len(known)} space{'s' * (len(known) > 1)}, {sum(known):.2f} m2"] if known else []), *([f"{n} of no known size"] if (n := len(large) - len(known)) else []), *([f"{' and '.join(rough)} {IN_NO_ROOM}"] if rough else []), *([small] if (small := scraps(of)) else [])]
     return ", and ".join(parts)

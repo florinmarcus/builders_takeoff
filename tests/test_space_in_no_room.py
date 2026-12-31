@@ -2,6 +2,8 @@
 architecture/design/quantities.md, "Spaces left out"). The house is drawn in `joblist_house.py`, every size invented: downstairs 25.59, 4.00 and 17.40 m2."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from bim.joblist import answers as an
@@ -86,9 +88,30 @@ def test_a_refused_room_in_the_same_empty_space_is_named_and_the_rough_one_is_no
     assert sorted(x.called for x in spaces(a)) == sorted(called)
 
 
-def test_a_small_refused_room_does_not_hide_a_large_space_it_lies_in():
-    a = missing(not_held=[{"id": "RG9", "what": "room", "names": ["Cupboard"], "outline_m2": 2.0, "rule": "room-closed", "message": "", "at": [7.0, 1.0]}])
-    assert sorted(x.called for x in spaces(a)) == ["Cupboard, 2.00 m2 as read", CALLED]
+def refused(name, m2, at=None):
+    return {"id": f"RG{name}", "what": "room", "names": [name], "outline_m2": m2, "rule": "room-closed", "message": "", **({"at": at} if at else {})}
+
+
+@pytest.mark.parametrize(("rooms", "may"), [
+    ([refused("Cupboard", 2.0, [7.0, 1.0])], "Cupboard, 2.00 m2 as read"),
+    ([refused("Den", 9.5, [7.0, 1.0])], "Den, 9.50 m2 as read"),                       # over half of it: 7.9 m2 would be named nowhere
+    ([refused("Den", None, [7.0, 1.0])], "Den"),
+    ([refused("Garage", 17.4)], "Garage, 17.40 m2 as read")])                          # nobody knows where it is: it may be this one
+def test_a_space_that_the_refused_rooms_do_not_fill_is_named_and_says_what_may_be_a_part_of_it(rooms, may):
+    of = spaces(missing(not_held=rooms))
+    one, = (x for x in of if x.at)
+    assert one.called == f"{CALLED}, which may hold {may}" and len(of) == 2 and nc.added_up([one]) == CALLED
+
+
+def test_two_refused_rooms_that_fill_it_together_stand_for_it():
+    of = spaces(missing(not_held=[refused("Den", 9.0, [7.0, 1.0]), refused("Larder", 8.0, [7.0, 5.0])]))
+    assert nc.named(of) == ["Den, 9.00 m2 as read", "Larder, 8.00 m2 as read"]
+
+
+def test_a_size_that_cannot_be_read_out_of_the_words_loses_no_space():
+    held = h.hold(read(d.upper(), missing()))
+    held.doubts = [replace(x, text="Words of another day.") if x.kind == "space" else x for x in held.doubts]
+    assert nc.named(nc.not_counted(held)) == ["a space of no known size between walls, in no room"]
 
 
 def test_the_refused_room_wins_where_the_space_is_open_on_one_side_too():
