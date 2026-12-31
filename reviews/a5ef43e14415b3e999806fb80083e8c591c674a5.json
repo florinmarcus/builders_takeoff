@@ -1,0 +1,56 @@
+{
+  "tree": "a5ef43e14415b3e999806fb80083e8c591c674a5",
+  "head": "c3ea24a452b7e103f521a6e5983081990e1ce076",
+  "base": "da9e52757374502069894ab704a07e1512aada0b",
+  "branch": "claude/bim-w1.484",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:55:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/why_stairs.py",
+      "kind": "remark",
+      "problem": "The brief says each house counts once, by the run the blind test scored, and the other run is listed apart and never added. `table` adds every RUN it is given and counts 'runs', not houses. If the tester passes both runs of a house, its stairs and m2 are added twice, and the 'three houses or more' rule reads too high. Neither the usage line nor the output says to pass only the scored run.",
+      "fix": "Say in the docstring's usage text that RUN... is one scored run per house, and that the other runs go in a separate call. Or take a house id for each run and raise on a repeat."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_why_stairs.py",
+        "tools/why_stairs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/why_stairs.py",
+          "kind": "remark",
+          "problem": "The brief says each house counts once, by the run the blind test scored, and the other run is listed apart and never added. `table` adds every RUN it is given and counts 'runs', not houses. If the tester passes both runs of a house, its stairs and m2 are added twice, and the 'three houses or more' rule reads too high. Neither the usage line nor the output says to pass only the scored run.",
+          "fix": "Say in the docstring's usage text that RUN... is one scored run per house, and that the other runs go in a separate call. Or take a house id for each run and raise on a repeat."
+        }
+      ],
+      "seconds": 75.4,
+      "tokens": {
+        "input": 575502,
+        "output": 10131
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 75.5,
+  "tokens": {
+    "input": 575502,
+    "output": 10131
+  }
+}
