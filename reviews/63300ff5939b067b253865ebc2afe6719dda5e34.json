@@ -1,0 +1,123 @@
+{
+  "tree": "63300ff5939b067b253865ebc2afe6719dda5e34",
+  "head": "9652ef1de7d89a5b98e194f8e73916fa4c4c041e",
+  "base": "87202b0a8070ebd64c61ebae164a19591e7ddf6a",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:12:00Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "`proof_of` now sets `many` only when `box` is given (`if box and not beside else 0`). A page read whole (`box=None`, used by `proved()` for offer.py and expert.py, and by walls.py) with, say, 19 lengths agreeing on 1:98.7 and a printed 1:100 now gets a question instead of being measured at 1:98.7 and saying so. Brief point 5 and the design's page-scale table say such lengths are used. It stops rather than giving a wrong scale, and no changed test covers the `box=None` case.",
+      "fix": "Either allow `many` when `box is None` (`if not beside`), if a page read whole counts as one drawing. Or state in bim-reader-job.md, \"page-scale\", that a page read whole always asks when it is off its printed scale. In both cases add a `scale_on(many(OFF), tmp_path, box=None)` test that fixes the behaviour."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The two tables disagree. Row 3 of the first says a drawing with one or two lengths, or none that agree, and no bar of its own goes on at the printed scale, \"not checked\". The second table says the same drawing is asked about when the rest of its page is off by 3 or more lengths or a bar. The code (`_off`, `_weigh`) does the second.",
+      "fix": "In row 3 of the first table, add \"unless the rest of its page is off (the table below)\"."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The first table says that 8 or more agreeing lengths are measured at. It does not say this never happens for a page read whole as one drawing (`proved`, box None). `proof_of` sets `many` to 0 without a box, so a 1:98.7 page with 19 lengths that prints 1:100 is asked about instead.",
+      "fix": "Add to the \"Only a drawing's own lengths\" bullet: \"A page read whole, with no box, never takes a measured scale: it asks.\""
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "\"'Checked' is never said of a floor for what another drawing's lengths say\" is too wide. Lengths within 30 mm of the box, which the bullet above says may be the next drawing's, can still prove the printed scale, and the floor is then reported \"checked\".",
+      "fix": "Narrow the sentence to lengths elsewhere on the page, and say that lengths within 30 mm of the box can still give \"checked\" at the printed scale."
+    },
+    {
+      "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+      "kind": "remark",
+      "problem": "The ADR says the architect took back the rule that a bare floor takes the scale the other drawings on its page prove. Point 7 of requirements/briefs/W1.480.md still requires that rule (the architect's case 5), so the brief and the decision contradict each other.",
+      "fix": "Update point 7 of the brief, and mark (i) if it depends on case 5, to say that another drawing may only stop a floor (changed by the architect, 31 Dec 2026)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "`proof_of` now sets `many` only when `box` is given (`if box and not beside else 0`). A page read whole (`box=None`, used by `proved()` for offer.py and expert.py, and by walls.py) with, say, 19 lengths agreeing on 1:98.7 and a printed 1:100 now gets a question instead of being measured at 1:98.7 and saying so. Brief point 5 and the design's page-scale table say such lengths are used. It stops rather than giving a wrong scale, and no changed test covers the `box=None` case.",
+          "fix": "Either allow `many` when `box is None` (`if not beside`), if a page read whole counts as one drawing. Or state in bim-reader-job.md, \"page-scale\", that a page read whole always asks when it is off its printed scale. In both cases add a `scale_on(many(OFF), tmp_path, box=None)` test that fixes the behaviour."
+        }
+      ],
+      "seconds": 44.4,
+      "tokens": {
+        "input": 176153,
+        "output": 6136
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The two tables disagree. Row 3 of the first says a drawing with one or two lengths, or none that agree, and no bar of its own goes on at the printed scale, \"not checked\". The second table says the same drawing is asked about when the rest of its page is off by 3 or more lengths or a bar. The code (`_off`, `_weigh`) does the second.",
+          "fix": "In row 3 of the first table, add \"unless the rest of its page is off (the table below)\"."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The first table says that 8 or more agreeing lengths are measured at. It does not say this never happens for a page read whole as one drawing (`proved`, box None). `proof_of` sets `many` to 0 without a box, so a 1:98.7 page with 19 lengths that prints 1:100 is asked about instead.",
+          "fix": "Add to the \"Only a drawing's own lengths\" bullet: \"A page read whole, with no box, never takes a measured scale: it asks.\""
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "\"'Checked' is never said of a floor for what another drawing's lengths say\" is too wide. Lengths within 30 mm of the box, which the bullet above says may be the next drawing's, can still prove the printed scale, and the floor is then reported \"checked\".",
+          "fix": "Narrow the sentence to lengths elsewhere on the page, and say that lengths within 30 mm of the box can still give \"checked\" at the printed scale."
+        },
+        {
+          "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+          "kind": "remark",
+          "problem": "The ADR says the architect took back the rule that a bare floor takes the scale the other drawings on its page prove. Point 7 of requirements/briefs/W1.480.md still requires that rule (the architect's case 5), so the brief and the decision contradict each other.",
+          "fix": "Update point 7 of the brief, and mark (i) if it depends on case 5, to say that another drawing may only stop a floor (changed by the architect, 31 Dec 2026)."
+        }
+      ],
+      "seconds": 43.7,
+      "tokens": {
+        "input": 206117,
+        "output": 6025
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 88.2,
+  "tokens": {
+    "input": 382270,
+    "output": 12161
+  }
+}
