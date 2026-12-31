@@ -1,0 +1,127 @@
+{
+  "tree": "1eec55443efcdaee9677261d20cce671a03f4ee1",
+  "head": "cd26d9af8778fa5b4cf54c196d3278e16af7a562",
+  "base": "ad6f7b25c7d5df0d467c9cdb0c19015d63c7cb42",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T21:56:00Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "`_by_room` (and so `Room.listed_m2` and `ceiling_m2`) ignores a line's `apart` flag, which means the line is listed but in no total (`bim/joblist/lines.py`, `_rooms`: `aside`, set when an ask holds the room apart). Input: the old code counts a room's floor in the house total, and the new code holds the same room apart, with the same outline and m2. `_moved` sees the same `listed`, m2 and name. The ask behind it is not among the line's `asked` causes, because `house.py` filters ask ids out. Unless `clear` also flips, the room is reported \"same\" and the run can end with 0, although the total on the list changed. \"m2 on the list\" also includes m2 that is in no total.",
+      "fix": "Keep `apart` from the `Floor area` and `Ceiling area` lines in `Room`, for example as separate floor and ceiling flags. Have `_moved` report \"listed apart now\" or \"in the total now\" as moved. Count an apart line's m2 as not in the total. Add a drawn case where only `apart` changes."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The Replay section says the command \"ends with 0 only where every room is the same\". The code (`evals/replay.py`, `main`) sets the exit code from the `--against` comparison only. Rooms that are moved or not comparable against the fixed baseline still end with 0 when `main` matches.",
+      "fix": "Write: \"It ends with 0 only where, against `--against`, every room is the same, no house has a fault and no floor stops. The baseline table does not change the exit code.\""
+    },
+    {
+      "file": "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+      "kind": "remark",
+      "problem": "Decision 2 says an answer with \"no match, or two\" is \"not comparable\". The design page and `carried` in `evals/replay_ai.py` differ: where two or more things fit, the one at the very same points (1 mm) gets the word. A thing with no match also only makes rooms near it, or its floor, not comparable.",
+      "fix": "While the ADR is still proposed, reword decision 2: \"Saved answers go by place, never by number: first to the very same points, then to the one thing alike. Where neither is clear, what it may have touched is 'not comparable', and that is never green.\""
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The section adds a rule before merge: replay any change under `bim/`, the used `proto/` files or prompts, and no merge on an unaccepted loss. The task contract in AGENTS.md (part 4, Verify) does not mention it, so a manager session following the contract could merge without a replay.",
+      "fix": "Add one line to AGENTS.md part 4, and to loop.md's verify step, pointing to evals.md#replay. Say who runs it (the runner session) and that an unaccepted moved room stops the merge."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "`_by_room` (and so `Room.listed_m2` and `ceiling_m2`) ignores a line's `apart` flag, which means the line is listed but in no total (`bim/joblist/lines.py`, `_rooms`: `aside`, set when an ask holds the room apart). Input: the old code counts a room's floor in the house total, and the new code holds the same room apart, with the same outline and m2. `_moved` sees the same `listed`, m2 and name. The ask behind it is not among the line's `asked` causes, because `house.py` filters ask ids out. Unless `clear` also flips, the room is reported \"same\" and the run can end with 0, although the total on the list changed. \"m2 on the list\" also includes m2 that is in no total.",
+          "fix": "Keep `apart` from the `Floor area` and `Ceiling area` lines in `Room`, for example as separate floor and ceiling flags. Have `_moved` report \"listed apart now\" or \"in the total now\" as moved. Count an apart line's m2 as not in the total. Add a drawn case where only `apart` changes."
+        }
+      ],
+      "seconds": 100.3,
+      "tokens": {
+        "input": 572244,
+        "output": 13658
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_replay.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.4,
+      "tokens": {
+        "input": 130802,
+        "output": 3152
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+        "requirements/briefs/W1.486.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The Replay section says the command \"ends with 0 only where every room is the same\". The code (`evals/replay.py`, `main`) sets the exit code from the `--against` comparison only. Rooms that are moved or not comparable against the fixed baseline still end with 0 when `main` matches.",
+          "fix": "Write: \"It ends with 0 only where, against `--against`, every room is the same, no house has a fault and no floor stops. The baseline table does not change the exit code.\""
+        },
+        {
+          "file": "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+          "kind": "remark",
+          "problem": "Decision 2 says an answer with \"no match, or two\" is \"not comparable\". The design page and `carried` in `evals/replay_ai.py` differ: where two or more things fit, the one at the very same points (1 mm) gets the word. A thing with no match also only makes rooms near it, or its floor, not comparable.",
+          "fix": "While the ADR is still proposed, reword decision 2: \"Saved answers go by place, never by number: first to the very same points, then to the one thing alike. Where neither is clear, what it may have touched is 'not comparable', and that is never green.\""
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The section adds a rule before merge: replay any change under `bim/`, the used `proto/` files or prompts, and no merge on an unaccepted loss. The task contract in AGENTS.md (part 4, Verify) does not mention it, so a manager session following the contract could merge without a replay.",
+          "fix": "Add one line to AGENTS.md part 4, and to loop.md's verify step, pointing to evals.md#replay. Say who runs it (the runner session) and that an unaccepted moved room stops the merge."
+        }
+      ],
+      "seconds": 32.8,
+      "tokens": {
+        "input": 73498,
+        "output": 4549
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 156.6,
+  "tokens": {
+    "input": 776544,
+    "output": 21359
+  }
+}
