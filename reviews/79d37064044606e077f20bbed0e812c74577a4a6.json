@@ -1,0 +1,87 @@
+{
+  "tree": "79d37064044606e077f20bbed0e812c74577a4a6",
+  "head": "ad93195029a03128925ce72e36b59d5458d4c093",
+  "base": "37373e8bf1fed950efc8d12b6d4f4dfb3794f167",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:57:01Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The row \"A sheet a little off its printed scale asks where they are fewer\" says the agreeing dimensions must be within 10% of a printed scale. In `_off` (bim/reader/job/scale_check.py), a page that prints one scale is also tried with no limit (`float(\"inf\")`). So on a 1:100 page, dimensions that agree on a scale more than 10% off also stop a floor that has nothing of its own to measure.",
+      "fix": "Change the limit to: \"within 10% of a printed scale; on a page that prints one scale, also further off\"."
+    },
+    {
+      "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+      "kind": "remark",
+      "problem": "Consequences says one thing is looser than the first rule of the day and \"No other limit is looser\". Decision 5 also drops an old stop: where lengths or a bar on its marks prove the scale, round corners no longer raise a door doubt, so a sheet that asked before now goes through.",
+      "fix": "While the ADR is still proposed, name the round-corner change in Consequences as a second loosening, with its condition (only where lengths or a bar on its marks prove the scale)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 98.9,
+      "tokens": {
+        "input": 263189,
+        "output": 12933
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The row \"A sheet a little off its printed scale asks where they are fewer\" says the agreeing dimensions must be within 10% of a printed scale. In `_off` (bim/reader/job/scale_check.py), a page that prints one scale is also tried with no limit (`float(\"inf\")`). So on a 1:100 page, dimensions that agree on a scale more than 10% off also stop a floor that has nothing of its own to measure.",
+          "fix": "Change the limit to: \"within 10% of a printed scale; on a page that prints one scale, also further off\"."
+        },
+        {
+          "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+          "kind": "remark",
+          "problem": "Consequences says one thing is looser than the first rule of the day and \"No other limit is looser\". Decision 5 also drops an old stop: where lengths or a bar on its marks prove the scale, round corners no longer raise a door doubt, so a sheet that asked before now goes through.",
+          "fix": "While the ADR is still proposed, name the round-corner change in Consequences as a second loosening, with its condition (only where lengths or a bar on its marks prove the scale)."
+        }
+      ],
+      "seconds": 55.8,
+      "tokens": {
+        "input": 114048,
+        "output": 7998
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 154.8,
+  "tokens": {
+    "input": 377237,
+    "output": 20931
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "tree": "4c3d3d369f77f605e940b2aa2e79ebf39aeeddbb",
+  "head": "715f1aba9d069f55c7cec457d9be87f051cd851c",
+  "base": "dc293247701bc1cc1ceda4afbdd712342cb2e74f",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T15:22:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "remark",
+      "problem": "The brief no longer matches the code. Point 5 (\"changed 31 Dec on Florin's yes\") and mark (d) say that a sheet printed 1:100 with 19 lengths at 1:98.7 is measured at 1:98.7 and said. The changed `scale_check.py` and tests now ask in that case. ADR 0224 records that the manager and the architect took the road out, but the brief was not updated.",
+      "fix": "The manager updates point 5 and mark (d) to say the run stops and offers both scales, citing ADR 0224 and parking row P1229."
+    },
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "remark",
+      "problem": "The brief's points 3 and 5 and mark (d) still say the measured scale is used and said when many lengths agree. ADR 0224 point 2, bim-reader-job.md (page-scale) and the parking row P1229 say this was built and taken out, and the run now always asks. A fresh session following the brief would build the removed road again.",
+      "fix": "Add a dated note to the brief at points 3 and 5 and mark (d): the unasked use of the measured scale was taken out on 31 Dec 2026 (ADR 0224, P1229), and such a sheet, 19 lengths included, asks."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "bim/run/run.py",
+        "tests/test_bim_scale.py",
+        "tests/test_run_scale.py",
+        "tests/test_run_scale_words.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "remark",
+          "problem": "The brief no longer matches the code. Point 5 (\"changed 31 Dec on Florin's yes\") and mark (d) say that a sheet printed 1:100 with 19 lengths at 1:98.7 is measured at 1:98.7 and said. The changed `scale_check.py` and tests now ask in that case. ADR 0224 records that the manager and the architect took the road out, but the brief was not updated.",
+          "fix": "The manager updates point 5 and mark (d) to say the run stops and offers both scales, citing ADR 0224 and parking row P1229."
+        }
+      ],
+      "seconds": 25.5,
+      "tokens": {
+        "input": 135132,
+        "output": 3573
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+        "proto/w1451/pictures.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "remark",
+          "problem": "The brief's points 3 and 5 and mark (d) still say the measured scale is used and said when many lengths agree. ADR 0224 point 2, bim-reader-job.md (page-scale) and the parking row P1229 say this was built and taken out, and the run now always asks. A fresh session following the brief would build the removed road again.",
+          "fix": "Add a dated note to the brief at points 3 and 5 and mark (d): the unasked use of the measured scale was taken out on 31 Dec 2026 (ADR 0224, P1229), and such a sheet, 19 lengths included, asks."
+        }
+      ],
+      "seconds": 41.1,
+      "tokens": {
+        "input": 215172,
+        "output": 5609
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 66.7,
+  "tokens": {
+    "input": 350304,
+    "output": 9182
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "tree": "15f2ce3fb021c87638f5b83983dd4005dd62d274",
+  "head": "c3d52d025a5a0b97d070a2b1bad84bc530a9a683",
+  "base": "43faf684cd4661d7342ea1a6f0e00ed51c4703d7",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:18:25Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "wrong number",
+      "problem": "In `drawing_scale`, the `proof.beside` path copies only `many` from `wide` and sets `looked` to the drawing's extent. `proof.lengths` stays that of the narrow box. The new guard `not proof.fit_only(at, s)` in `_as_measured` therefore never sees the drawing's own lengths that stand just outside the box. Input: a tight box, many lengths round it at 1:97, a bar on its marks at 1:97, and a few of the extent's own lengths outside the box that fit the printed 1:100 (up to 2 in 10 still passes `_many`). The floor is measured at 1:97 and called \"checked\" instead of being asked about, although the docstring says one of its own lengths stops it.",
+      "fix": "Carry the wide lengths too: `proof, looked = replace(proof, many=wide.many, lengths=wide.lengths), whole`. Add a drawn case on the beside path where a length of the extent fits the printed scale, and expect a question."
+    },
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "wrong number",
+      "problem": "In `_proved`, `one_word` offers the first printed voice as the alternative, not the one near the measured scale. Input: a sheet that prints 1:50 and 1:100, with no title that picks one, and a drawing whose lengths measure 1:97. The question says to answer \"(97, or 50)\" and never offers 100, so a person following it can give a scale that is wrong by a factor of two.",
+      "fix": "Offer the printed scale nearest the measured one, e.g. `min((v.here or v.raw for v in voices), key=lambda x: abs(s / x - 1))`, or list every printed scale. Add a case with two printed scales."
+    },
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "remark",
+      "problem": "Brief point 5 and mark (d) say that many agreeing lengths are used where no bar on its marks is against them. The code now requires a bar on its marks that says the same, so a 1:98.7 sheet with 19 lengths and no bar asks instead of being measured. The brief does not say this.",
+      "fix": "Have the manager amend point 5 and mark (d) to require a matching bar, and record Florin's yes to that version."
+    },
+    {
+      "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+      "kind": "remark",
+      "problem": "Point 2 now requires a scale bar on its marks before the measured scale is used. The status line still says Florin said yes to point 2, but the brief records that yes for a rule with no bar (point 5 and mark d: 19 lengths are measured and said). The ADR does not say who added the bar. The design page says it was the manager and the architect. The brief now contradicts the ADR and the code.",
+      "fix": "In the still-proposed ADR, say that Florin's yes was to the rule without the bar, and that the manager and the architect added the bar on 31 Dec 2026. Have the manager add the bar condition to point 5 and mark (d) of requirements/briefs/W1.480.md."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The table says the measured scale is taken only with \"no other bar\" against it. `_bar_allows` in scale_check.py lets through a marked bar that is more than 10% from every printed scale, such as a detail's 1:20 bar elsewhere on a 1:100 sheet. The rules register row repeats \"no ... other bar\".",
+      "fix": "In both places, say: no other bar within 10% of a printed scale that says a different amount off. A bar further off than that is taken to belong to another drawing."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "wrong number",
+          "problem": "In `drawing_scale`, the `proof.beside` path copies only `many` from `wide` and sets `looked` to the drawing's extent. `proof.lengths` stays that of the narrow box. The new guard `not proof.fit_only(at, s)` in `_as_measured` therefore never sees the drawing's own lengths that stand just outside the box. Input: a tight box, many lengths round it at 1:97, a bar on its marks at 1:97, and a few of the extent's own lengths outside the box that fit the printed 1:100 (up to 2 in 10 still passes `_many`). The floor is measured at 1:97 and called \"checked\" instead of being asked about, although the docstring says one of its own lengths stops it.",
+          "fix": "Carry the wide lengths too: `proof, looked = replace(proof, many=wide.many, lengths=wide.lengths), whole`. Add a drawn case on the beside path where a length of the extent fits the printed scale, and expect a question."
+        },
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "wrong number",
+          "problem": "In `_proved`, `one_word` offers the first printed voice as the alternative, not the one near the measured scale. Input: a sheet that prints 1:50 and 1:100, with no title that picks one, and a drawing whose lengths measure 1:97. The question says to answer \"(97, or 50)\" and never offers 100, so a person following it can give a scale that is wrong by a factor of two.",
+          "fix": "Offer the printed scale nearest the measured one, e.g. `min((v.here or v.raw for v in voices), key=lambda x: abs(s / x - 1))`, or list every printed scale. Add a case with two printed scales."
+        },
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "remark",
+          "problem": "Brief point 5 and mark (d) say that many agreeing lengths are used where no bar on its marks is against them. The code now requires a bar on its marks that says the same, so a 1:98.7 sheet with 19 lengths and no bar asks instead of being measured. The brief does not say this.",
+          "fix": "Have the manager amend point 5 and mark (d) to require a matching bar, and record Florin's yes to that version."
+        }
+      ],
+      "seconds": 35.0,
+      "tokens": {
+        "input": 86038,
+        "output": 4795
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md",
+          "kind": "remark",
+          "problem": "Point 2 now requires a scale bar on its marks before the measured scale is used. The status line still says Florin said yes to point 2, but the brief records that yes for a rule with no bar (point 5 and mark d: 19 lengths are measured and said). The ADR does not say who added the bar. The design page says it was the manager and the architect. The brief now contradicts the ADR and the code.",
+          "fix": "In the still-proposed ADR, say that Florin's yes was to the rule without the bar, and that the manager and the architect added the bar on 31 Dec 2026. Have the manager add the bar condition to point 5 and mark (d) of requirements/briefs/W1.480.md."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The table says the measured scale is taken only with \"no other bar\" against it. `_bar_allows` in scale_check.py lets through a marked bar that is more than 10% from every printed scale, such as a detail's 1:20 bar elsewhere on a 1:100 sheet. The rules register row repeats \"no ... other bar\".",
+          "fix": "In both places, say: no other bar within 10% of a printed scale that says a different amount off. A bar further off than that is taken to belong to another drawing."
+        }
+      ],
+      "seconds": 37.7,
+      "tokens": {
+        "input": 104393,
+        "output": 5527
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 72.7,
+  "tokens": {
+    "input": 190431,
+    "output": 10322
+  }
+}

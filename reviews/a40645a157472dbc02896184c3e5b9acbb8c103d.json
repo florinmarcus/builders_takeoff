@@ -1,0 +1,99 @@
+{
+  "tree": "a40645a157472dbc02896184c3e5b9acbb8c103d",
+  "head": "2057db166e082f3ab298398110e70df5cd781d25",
+  "base": "2e50fdb66773d23bca8eccb9a1b5baa353605535",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T15:03:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "Lines 184-187 add lengths from up to 30 mm round the box to `proof.lengths`, and `fit_only` still calls them \"of this drawing's own\". Take a box whose own lengths say 1:97, with a neighbouring drawing's 1:100 length within 30 mm. The run stops, which is intended, but the question tells the person that the neighbour's length is this drawing's own. That could steer them to answer 1:100. The same list is used for `mine` in `_proved` after `many` is reset to 0.",
+      "fix": "Keep the lengths from round the box apart from those in it. Word them in the question as \"in or just outside the box\" (they may be the next drawing's), and add an assertion for that wording in tests/test_bim_scale.py."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The \"page-scale\" table has no row for 8 or more agreeing lengths that miss a condition of row 1, such as no bar on its marks, or more than 5% off. Row 2 starts with \"fewer\", so a sheet with 19 printed sizes and no bar matches no row. The code stops and asks in that case.",
+      "fix": "Start row 2 with \"anything less than the row above (such as no bar that says the same, or over 5% off), with 3 or more lengths that agree, of 2 sizes or more; or a bar on its marks\"."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "Row 1 does not say that a measured scale is taken only when a drawing box is given. In `drawing_scale` -> `proof_of`, `many` is 0 when `box` is None. So a page read whole, with 19 agreeing lengths and a matching bar, is asked about and not \"measured as they say\".",
+      "fix": "Add to row 1: \"and a box is given for the drawing; a page read whole is asked about\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "Lines 184-187 add lengths from up to 30 mm round the box to `proof.lengths`, and `fit_only` still calls them \"of this drawing's own\". Take a box whose own lengths say 1:97, with a neighbouring drawing's 1:100 length within 30 mm. The run stops, which is intended, but the question tells the person that the neighbour's length is this drawing's own. That could steer them to answer 1:100. The same list is used for `mine` in `_proved` after `many` is reset to 0.",
+          "fix": "Keep the lengths from round the box apart from those in it. Word them in the question as \"in or just outside the box\" (they may be the next drawing's), and add an assertion for that wording in tests/test_bim_scale.py."
+        }
+      ],
+      "seconds": 31.0,
+      "tokens": {
+        "input": 118386,
+        "output": 3976
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The \"page-scale\" table has no row for 8 or more agreeing lengths that miss a condition of row 1, such as no bar on its marks, or more than 5% off. Row 2 starts with \"fewer\", so a sheet with 19 printed sizes and no bar matches no row. The code stops and asks in that case.",
+          "fix": "Start row 2 with \"anything less than the row above (such as no bar that says the same, or over 5% off), with 3 or more lengths that agree, of 2 sizes or more; or a bar on its marks\"."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "Row 1 does not say that a measured scale is taken only when a drawing box is given. In `drawing_scale` -> `proof_of`, `many` is 0 when `box` is None. So a page read whole, with 19 agreeing lengths and a matching bar, is asked about and not \"measured as they say\".",
+          "fix": "Add to row 1: \"and a box is given for the drawing; a page read whole is asked about\"."
+        }
+      ],
+      "seconds": 31.1,
+      "tokens": {
+        "input": 157040,
+        "output": 4297
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 62.3,
+  "tokens": {
+    "input": 275426,
+    "output": 8273
+  }
+}
