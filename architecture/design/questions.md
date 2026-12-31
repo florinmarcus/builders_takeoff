@@ -136,6 +136,26 @@ Florin corrects it.
 
 ## What an answer does
 
+<a id="a-room-not-its-walls"></a>
+
+**A yes about a room settles the room, not the walls beside it** (W1.474). A question of the reading on a room's size reaches the walls too: the size may be off because a wall is. So far a yes made their metres "By your answer", though nobody was asked about a wall.
+
+```mermaid
+flowchart LR
+    q["a question of the reading:<br/>a room, or its size"] --> yes["'Yes, it looks right'"]
+    yes --> r["the room's lines:<br/>by your answer"]
+    yes --> w["the walls it reached:<br/>still in doubt, in words<br/>of their own"]
+    w --> page["the page of questions:<br/>asked by itself"]
+    w --> run["the single run: a mark,<br/>none of the ten"]
+```
+
+- **Which questions**: every one that a saved reading holds as words of its own (`reader`), but for a short list of those about a wall (`doubts.ABOUT_A_WALL`), such as "a wall's end stops short of the next: do they meet?". A yes to one on the list settles the walls it names; asked on a room alone, it settles none. The floor check lists a room's walls beside many questions about the room ("is it the name of the room?"), so the walls a question lists say nothing. **A wording nobody thought of leaves the walls in doubt**, never the other way.
+- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
+- **A look at the marked plans** (`looked`) that marks a room and a wall together follows the same rule. One that marks walls alone is about them, and one with choices written for it settles what it marks. Our own kinds of question, as `not_new`, settle what the table of doubts says they can change. A question that names nothing reaches every wall of the floor, and those stay in doubt too.
+- **On the old page of questions** the walls are asked about by themselves. It is the second half of a doubt that was asked before, not a new one.
+- **Split when the yes comes, not when the doubt is made.** Two doubts from the start would be two questions in a draft that nobody has answered, and would give the first a new place, so answers saved before would not fit it.
+- **What is left** is a doubt of its own (`size_walls`, made by `answers._walls_left_open`), on the same wall lines as before. Two wordings of one room leave one. With no yes there is none, and nothing changes.
+
 **An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
 added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and
 counts in the words do not make them other words: they move with the answers. The page says so where a door's size is held as a guess. Known limits: P326.
@@ -152,7 +172,57 @@ reads it in the same words (`THEN`):
 | `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
-| `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
+| `one space` | two spaces with no wall between them become one line, the m2 once: [below](#one-space) |
+| `slopes` | the ceiling is not counted flat: no line for it, and "not measured" says what is missing: [below](#it-slopes) |
+| `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. One exception: "some of it is there already" marks no line yet, and the first sheet says it |
+
+<a id="what-each-answer-does"></a>
+
+### What each answer does (W1.478)
+
+In a trial three answers were taken and then lost. So: **every answer changes the draft as it says, or the draft says in plain words what it did with it; and nothing answered is asked again or listed as open** ([ADR 0222](../../decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md)).
+
+```mermaid
+flowchart TD
+    a["an answer"] --> k{"can the code<br/>work it in?"}
+    k -- "it settles" --> s["the doubt goes:<br/>'By your answer'"]
+    k -- "it changes a room,<br/>a wall or a door" --> r["the saved reading without it,<br/>or with it: the BIM model<br/>built again, through the validator"]
+    r --> n["the numbers read from there;<br/>what was asked of a part<br/>holds for the whole"]
+    k -- "not yet" --> w["written down: the number<br/>stays 'In doubt', its line says<br/>what you said"]
+    k -- "I don't know" --> o["nothing changes:<br/>still an open question,<br/>not asked again"]
+    s & n & w --> y["the draft's sheet<br/>'Your answers'"]
+```
+
+The questions this was built on. A test gives each of their choices once, on a drawn house. Every other choice settles, changes the list or is written down as its effect above says; the table of them all is the second part of W1.478, not built.
+
+| Kind | Settles | Changes the list | Written down |
+|---|---|---|---|
+| `status` | "yes, all new": closed, and the first sheet says it | | "some of it is there already": the first sheet says it |
+| `joined` | "yes, about there" | "they are one space": `one space` | "the line is somewhere else" |
+| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes` | |
+| `not_new` | "yes, it is a wall" | "no": `no wall` | |
+| `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
+
+**What was answered of the parts holds for the whole** (`questions.asked_before`, `answers._carried`). Two rooms that became one, by `one space` or `no wall`, have new names, and so every question on them would be new. An earlier answer stands for it only where it names a part of each thing the new question names, and nothing else.
+It holds where every part that was asked has an answer: a line of ours on the side of one part was asked of that part alone, and that is enough. **Of "is the ceiling flat?" and of the names in a space (`ceiling`, `open_plan`) every part must have one**, else the whole is asked; a drop seen in one part alone (`drop`) is of that part, and its answer holds. If the answers differ, the one that settles least goes first. **A slope said of any part makes the whole slope**, also where nobody spoke of the other. A wall that starts to wait for a height asks whether walls stop at the ceiling in other words (`wall_wait` for `wall_head`): it takes the answer given.
+
+<a id="one-space"></a>
+
+**They are one space** (`one space`). Our line between them leaves the saved reading (`no_wall.without`), as [a wall that is none](#a-wall-that-is-none) does, and the space is found again by the same code. The BIM model is built again.
+
+- The m2, the ceiling and the skirting are of the one outline. It has both names; one name where one had none.
+- A question of the reading that asks if the two are one is gone. One about something in a part stays, with its answer.
+- An answer about something that is gone now, as the name of a part, or about one part where the whole is now asked, is on the sheet "Your answers" as "not used any more" (`answers._needless`).
+- **A doubt on the size of a part goes only where the whole is held against the prints**: the one print, where the space has one name; or the sum, where every part has a print. If that fits, the size is measured; if not, the whole is asked about, with the prints named. Where the whole can be held against nothing (two names and one print), the doubt stays, now on the whole and on the walls it named. The same holds for a wall that is none.
+- An area printed for one part, which that part has, says nothing of the whole.
+- **What was said of the walls beside a part** (`size_walls`): a "no" holds for the whole; a "yes" only where every part has one, else the walls of the whole are asked about. Where the prints now fit and nothing more is asked, a "no" stays on the walls it was about, in doubt; a "yes" is on "Your answers" as "not used any more" (`answers._walls_needless`).
+- **All that the question names are joined, or none.** Of two readings the first decides, as the list shows its numbers: where it cannot join them, the answer is only written down.
+- **No line of ours between them** (each stands in walls of its own): nothing is joined, both lines say so, and it is written down.
+
+<a id="it-slopes"></a>
+
+**It slopes** (`slopes`). The room is held in the BIM model with a sloping ceiling, said by a person. Nobody has read how steep, so there is **no area**: no line, and the totals, the house's too, say which rooms they are without. "Not measured" names each room and what would let us measure it. A room's walls up to such a ceiling have none either; the wall beside it goes by [the wall rule](quantities.md#wall-areas).
+A sloping ceiling that the reading or a section shows, with no answer, is as before: its flat area, in doubt.
 
 <a id="a-wall-that-is-none"></a>
 
@@ -173,8 +243,8 @@ flowchart TD
     v --> list["the whole list again"]
 ```
 
-- **What two rooms agree on stays; the rest is open again**: one flat and one not said is not said. An area printed for one of two names says nothing of both. An answer about one part is not about the whole.
-- **A printed area is checked against the new outline**, 5% as for any room. A side that was a guess only because the size did not fit, or because of a line between two rooms that are now one, is a guess no more.
+- **What two rooms agree on stays; the rest is open again**: one flat and one not said is not said. An area printed for one of two names says nothing of both. An answer about one part is not about the whole; [when it is](#what-each-answer-does).
+- **A printed area is checked against the new outline**, 5% as for any room. A side that was a guess only because the size did not fit is a guess no more [where the whole is held against the prints](#one-space); so is one that was a guess only because of a line between two rooms that are now one.
 - **A stair or a void that runs into the space** makes the whole space a question: it is counted as floor, and how much is stair is not known. A false wall inside a stair changes no floor.
 - **Doors in it** are not counted, and are asked about: they stand in what is no wall.
 - **Questions follow**: those on the wall, on a line that ended on it, on a size it spoiled or on a space it hid are gone. A wall that ended on it has an open end now, and that is asked.
@@ -228,6 +298,7 @@ never published. No server, no outside link (the page's own rule forbids any), n
 run without a browser, gives a file that `house.py` reads. How it looks was checked by eye at phone and PC width.
 `tests/test_joblist_answers.py`: each effect on a house drawn by code; houses drawn at random, asked until nothing is open: no place twice, none
 that is settled, no answer lost, no other door moved, nothing changed by "I don't know", the replay of all answers is the full list, of none today's.
+`tests/test_answers_change_the_draft.py`: each choice of the questions it was built on, once, to the draft; a yes on a room and its walls; one space, each sum by hand; the three answers of the trial through the run. `tests/test_answers_from_drawings.py`: the same three from drawn PDFs to the workbook.
 `tests/test_joblist_windows.py`: windows, their names in both readings and what an answer does to them.
 `tests/test_joblist_no_wall.py`: a false wall across a room, beside a stair, between two named rooms, and one whose removal opens the house, each sum by hand; houses drawn at random with a false wall
 in them, taken out, are the same as the house drawn without.
@@ -237,7 +308,7 @@ in them, taken out, are the same as the house drawn without.
 | File | What |
 |---|---|
 | `bim/joblist/questions.py` | the words, the choices, the lasting name of a place |
-| `bim/joblist/no_wall.py` | the saved reading without a wall that is none |
+| `bim/joblist/no_wall.py` | the saved reading without a wall that is none, or a line between spaces that are one |
 | `bim/joblist/answers.py` | `work` (one run), `Work.open`, `play`, `replay` |
 | `proto/w1272/house.py`, `workbook.py` | scratch: the answers file, the sheets "Questions" and "Your answers"; each storey read from its own sheet and page (W1.294) |
 | `proto/w1272/page.py`, `page.html` | scratch: the page |

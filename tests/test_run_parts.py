@@ -394,7 +394,7 @@ def test_one_size_in_two_wordings_is_one_question_and_one_answer_settles_both():
         assert more == {next(iter(both - set(x.places))): key}
         after = listing.works([Storey(F, Reading(F, wrong_size(), tagged(1, 1.5), 50, "P-1"))], said | more)
         floor = next(y for y in after[0].lines if y.item == li.FLOOR and y.what == "Landing")
-        told = {d.answer for d in floor.doubts if d.kind == "reader"}
+        told = {d.answer for d in floor.doubts if d.asks == "reader"}
         assert len(told) == 1 and not [z for z in money.doubts(after, items) if z.question == "reader"]                                         # never a yes and a no
 
 
@@ -415,7 +415,7 @@ def test_the_run_puts_one_answer_on_both_wordings(tmp_path):
     assert [q["question"] for q in asked].count("reader") == 1
     floor, = get(got.draft, F, li.FLOOR, "Landing")
     assert len([n for n in got.notes if n.startswith("Your answer on ") and "the sheet gives 25 m2" in n and "asked once" in n]) == 1
-    assert all(d.settled for d in floor.doubts if d.kind == "reader") and floor.how.count("you said: yes, it looks right") >= 1
+    assert all(d.settled for d in floor.doubts if d.asks == "reader") and floor.how.count("you said: yes, it looks right") >= 1
 
 
 def test_the_two_sizes_are_read_out_of_the_very_words_of_the_code_that_writes_them():
@@ -481,8 +481,8 @@ def test_one_answer_may_say_flat_below_and_sloping_in_the_loft(tmp_path):
         else:
             job.say(got.folders[0], choice="unknown")
     told = {st: {(d.answer, d.settled) for x in get(got.draft, st, li.CEILING) if x.what != li.TOTAL for d in x.doubts if d.kind == "ceiling"} for st in (G, F, S)}
-    assert told == {G: {("Yes, flat", True)}, F: {("Yes, flat", True)}, S: {("No, it slopes or steps", False)}}
-    assert all(x.state == "In doubt" for x in got.draft.lines if (x.line.storey, x.line.item) == (S, li.CEILING))
+    assert told == {G: {("Yes, flat", True)}, F: {("Yes, flat", True)}, S: set()} and not get(got.draft, S, li.CEILING)                             # W1.478: no flat area for a slope
+    assert {x.name for x in got.draft.not_measured if x.storey == S and "slopes or steps" in x.why} == {"Ceiling: Landing", "Ceiling: Bathroom"}
 
 
 def test_a_space_that_the_rule_counts_is_asked_once_and_in_no_other_words():
@@ -672,7 +672,7 @@ def test_an_answer_that_settles_changes_the_line_and_one_changed_later_the_same(
     places = json.loads((folder / "question.json").read_text())["places"]
     job.say(folder, places={places[0]: "flat", places[1]: "slopes"})
     states = [x.state for x in job.go().draft.lines if x.line.item == li.CEILING and x.line.what != li.TOTAL]
-    assert sorted(states) == ["By your answer", "In doubt"]
+    assert states == ["By your answer"]                       # the one that slopes has no area (W1.478)
 
 
 def test_a_question_is_written_once_and_asked_again_unchanged(tmp_path):
