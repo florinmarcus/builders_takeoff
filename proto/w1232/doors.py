@@ -15,6 +15,7 @@ import json
 import math
 import shutil
 import sys
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -62,12 +63,13 @@ from bim.reader.job.door_tags import (
     rooms_agree,
     tags_on,
 )
-from bim.reader.job.doors import Host, candidates, elsewhere, point_on, swings
+from bim.reader.job.doors import Candidate, Host, candidates, elsewhere, point_on, swings
 from bim.reader.job.lone_doors import COUNTED, in_front, lone
 from bim.reader.job.lone_doors import inside as on_plan
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.job.schedule_sheets import by_file, other_sizes, pick_door, read_doors
 from bim.reader.job.sheet_fit import fit
+from bim.reader.job.two_doors import why_two
 
 SAME_M = 0.005                       # a place this near an earlier one is that place
 BESIDE_M = (0.15, 0.3, 0.5)          # how far past the wall's face to look for the room there
@@ -154,6 +156,21 @@ def noted(rows: dict, mark: str | None, all_: bool = False) -> dict:
     return {"by_schedule": why} if why else {}
 
 
+def id_beside(c: Candidate, p: tuple, q: tuple, down: Callable[[tuple], tuple]) -> tuple[float, float]:
+    """Where a place's id is written on the picture: on the side the leaf does not open to, clear of the wall. `p`, `q`: its two ends."""
+    (x0, y0), (x1, y1) = down(p), down(q)
+    n = math.dist((x0, y0), (x1, y1))
+    side = -1 if c.curves and g.cross(g.sub(q, p), g.sub(c.curves[0].curve[len(c.curves[0].curve) // 2], p)) > 0 else 1
+    off = side * 3.5
+    return (x0 + x1) / 2 - (y1 - y0) / n * off - 1.5, (y0 + y1) / 2 + (x1 - x0) / n * off + 1
+
+
+def may_be_two(a: dict, h: Host, c: Candidate, what: str) -> dict[str, str]:
+    """Why a door may be two side by side, for its row; none where nothing says so (W1.495)."""
+    why = why_two(what, c.start, c.end, lambda at: sides(a, h, at)) if what in DOORS else ""
+    return {"two_doors": why} if why else {}
+
+
 NO_WALL = "a door is drawn here and we hold no wall: is there a wall?"
 
 
@@ -204,11 +221,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             c, h = places[i], hosts[places[i].wall]
             p, q = point_on(h, c.start), point_on(h, c.end)
             lines.append(([down(p), down(q)], (0.9, 0, 0)))
-            (x0, y0), (x1, y1) = down(p), down(q)
-            n = math.dist((x0, y0), (x1, y1))
-            side = -1 if c.curves and g.cross(g.sub(q, p), g.sub(c.curves[0].curve[len(c.curves[0].curve) // 2], p)) > 0 else 1
-            off = side * 3.5                                  # on the side the leaf does not open to, clear of the wall
-            spots.append((((x0 + x1) / 2 - (y1 - y0) / n * off - 1.5, (y0 + y1) / 2 + (x1 - x0) / n * off + 1), i))
+            spots.append((id_beside(c, p, q, down), i))
             listed.append(f"- {i}: from {units(p, k)} to {units(q, k)}")
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures5", "plan", lines, places=spots)
         got = ask(new, (PROMPTS / "doors.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "words",
@@ -278,6 +291,8 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
                           no_tag=given.doubts.get(i, "no tag stands by it" if rows else "")))
         if its and (other := other_sizes(mark, its, cards, *wide)):
             why.append(other)
+        two = may_be_two(a, h, c, what)
+        why += two.values()
         ids = [m.ask(d, st, (i, c.wall)).id for d in why]
         start, end = c.hole or (c.start, c.end)
 
@@ -292,7 +307,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             m.ask(why[-1], st, (i, c.wall))
             r = m.add_opening(offered(None))
         row = {"id": i, "wall": c.wall, "at": point_on(h, c.middle), "kind": kind, "what": what, "how": c.how, "curves": c.leaves, "leaf": leaf, "mark": mark,
-               "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why, **({"picked": picked} if picked else {}), **noted({mark: its} if its else {}, mark, all_=True)}
+               "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why, **two, **({"picked": picked} if picked else {}), **noted({mark: its} if its else {}, mark, all_=True)}
         if r.accepted:
             o = m.openings[r.id]
             doors.append({**row, "opening": r.id, "hole_w": [o.width.number, o.width.basis.value], "hole_h": [o.height.number, o.height.basis.value],

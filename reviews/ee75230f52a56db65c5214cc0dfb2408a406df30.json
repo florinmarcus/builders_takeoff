@@ -1,0 +1,60 @@
+{
+  "tree": "ee75230f52a56db65c5214cc0dfb2408a406df30",
+  "head": "6bc214ef69429e7d7057bfb50dd415ca59b8a686",
+  "base": "453c9ed779aeb1bbc13e1d2f258c963916775959",
+  "branch": "claude/bim-w1.495",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T19:04:01Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.495.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/held.py",
+        "tests/code_size.txt"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.8,
+      "tokens": {
+        "input": 89178,
+        "output": 2119
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0234-one-door-or-two-is-asked.md",
+        "proto/w1232/doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.3,
+      "tokens": {
+        "input": 222143,
+        "output": 3395
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 40.2,
+  "tokens": {
+    "input": 311321,
+    "output": 5514
+  }
+}
