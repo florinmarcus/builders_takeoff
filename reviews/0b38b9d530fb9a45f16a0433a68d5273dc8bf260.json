@@ -1,0 +1,61 @@
+{
+  "tree": "0b38b9d530fb9a45f16a0433a68d5273dc8bf260",
+  "head": "c0488dcd4e649771ae789a084a0567b5a1d702fb",
+  "base": "7a9a8ea88c441abc89945deeae1c8a2bc717f16f",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T10:21:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.481.md",
+      "kind": "remark",
+      "problem": "The brief gives `proto/w1232/`, `proto/w1272/` and the schedule files to this developer. The W1.474, W1.479 and W1.480 briefs give those same files to W1.446, and this change keeps W1.446 open (PR 386, waiting for S3). A fresh session cannot tell whether it is the W1.446 developer, or how to work beside that unmerged branch.",
+      "fix": "In W1.481 'Role, branch and hand-over', say who holds W1.446 now: either the same developer takes W1.481 after it, or name the files PR 386 changes and say to ask the manager before touching them."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.446.md",
+        "requirements/briefs/W1.474.md",
+        "requirements/briefs/W1.479.md",
+        "requirements/briefs/W1.480.md",
+        "requirements/briefs/W1.481.md",
+        "requirements/epics.md",
+        "requirements/start.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.481.md",
+          "kind": "remark",
+          "problem": "The brief gives `proto/w1232/`, `proto/w1272/` and the schedule files to this developer. The W1.474, W1.479 and W1.480 briefs give those same files to W1.446, and this change keeps W1.446 open (PR 386, waiting for S3). A fresh session cannot tell whether it is the W1.446 developer, or how to work beside that unmerged branch.",
+          "fix": "In W1.481 'Role, branch and hand-over', say who holds W1.446 now: either the same developer takes W1.481 after it, or name the files PR 386 changes and say to ask the manager before touching them."
+        }
+      ],
+      "seconds": 28.2,
+      "tokens": {
+        "input": 150002,
+        "output": 4011
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 28.2,
+  "tokens": {
+    "input": 150002,
+    "output": 4011
+  }
+}
