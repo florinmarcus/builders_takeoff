@@ -1,0 +1,127 @@
+{
+  "tree": "ef56478338c0f2f8783bce0b1d985d8175dcfef2",
+  "head": "e11ce48b7d7d284adde193b1385b9e84a3242057",
+  "base": "ec6b07f8b3b0a68e914502b7e643aff44fb1f445",
+  "branch": "claude/bim-w1.502",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:53:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.502.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "The brief's second 'Done means' condition is not met: 'More lines go out than come in, about 60 changed, in scale_check.py'. The diff adds far more lines than it removes, mostly the new _speak, _near, _a_little_off and _better_copy, and the brief says to stop if it grows past about 60 lines.",
+      "fix": "Tell the manager and the architect that the line condition is not met, and have them accept the size or change that line of the brief. Otherwise remove the old sheet-off branches in _weigh that the new path replaces."
+    },
+    {
+      "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+      "kind": "remark",
+      "problem": "The ADR says it changes only points 1, 2 and 6 of ADR 0224 and that the rest stands. Point 3 of ADR 0224 says a floor with nothing of its own to measure is asked about where anything else on its page is off. With `_near` and `_a_little_off`, such a floor beside sizes 1.3% off is now used at the printed scale with a sentence and no question, so point 3 is changed too.",
+      "fix": "Name point 3 among the changed points. Say that up to 2% off elsewhere on the page no longer asks."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The `checked` row still says a proof over 2% off every voice is `none` with \"one question naming both\". The new table and `_better_copy` say that from 2% to 10% off no odd scale is named: the question asks for a better copy, or to go on with the printed scale.",
+      "fix": "In that row, say: from 2% to 10% off, one question for a better copy or to go on with the printed scale; further off, one question naming both."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "In the page-scale flowchart, the node \"how far off the one printed scale?\" has no path for sizes up to 2% off where a door, a house's size or round furniture speaks against the printed scale. The code (`off > TAKEN or against`) asks the better-copy question there.",
+      "fix": "Label the edge to `copy` as \"up to 10%, or up to 2% with a door or size against it\"."
+    },
+    {
+      "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+      "kind": "remark",
+      "problem": "The ADR counts 28 of the 700 drawn sheets (53 with the 800) as now used at over 2% off. W1.502.md, under Marks, gives 27 of the 700 (counted before the code) and says \"They are told in ADR 0238\".",
+      "fix": "Say in the brief that 27 was the count before the code and 28 is the count with the built code, or correct whichever number is wrong."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/code_size.txt",
+        "tests/test_bim_scale.py",
+        "tests/test_printed_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "The brief's second 'Done means' condition is not met: 'More lines go out than come in, about 60 changed, in scale_check.py'. The diff adds far more lines than it removes, mostly the new _speak, _near, _a_little_off and _better_copy, and the brief says to stop if it grows past about 60 lines.",
+          "fix": "Tell the manager and the architect that the line condition is not met, and have them accept the size or change that line of the brief. Otherwise remove the old sheet-off branches in _weigh that the new path replaces."
+        }
+      ],
+      "seconds": 99.6,
+      "tokens": {
+        "input": 309432,
+        "output": 12982
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+        "requirements/briefs/W1.502.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+          "kind": "remark",
+          "problem": "The ADR says it changes only points 1, 2 and 6 of ADR 0224 and that the rest stands. Point 3 of ADR 0224 says a floor with nothing of its own to measure is asked about where anything else on its page is off. With `_near` and `_a_little_off`, such a floor beside sizes 1.3% off is now used at the printed scale with a sentence and no question, so point 3 is changed too.",
+          "fix": "Name point 3 among the changed points. Say that up to 2% off elsewhere on the page no longer asks."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The `checked` row still says a proof over 2% off every voice is `none` with \"one question naming both\". The new table and `_better_copy` say that from 2% to 10% off no odd scale is named: the question asks for a better copy, or to go on with the printed scale.",
+          "fix": "In that row, say: from 2% to 10% off, one question for a better copy or to go on with the printed scale; further off, one question naming both."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "In the page-scale flowchart, the node \"how far off the one printed scale?\" has no path for sizes up to 2% off where a door, a house's size or round furniture speaks against the printed scale. The code (`off > TAKEN or against`) asks the better-copy question there.",
+          "fix": "Label the edge to `copy` as \"up to 10%, or up to 2% with a door or size against it\"."
+        },
+        {
+          "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+          "kind": "remark",
+          "problem": "The ADR counts 28 of the 700 drawn sheets (53 with the 800) as now used at over 2% off. W1.502.md, under Marks, gives 27 of the 700 (counted before the code) and says \"They are told in ADR 0238\".",
+          "fix": "Say in the brief that 27 was the count before the code and 28 is the count with the built code, or correct whichever number is wrong."
+        }
+      ],
+      "seconds": 33.2,
+      "tokens": {
+        "input": 146462,
+        "output": 4779
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 132.9,
+  "tokens": {
+    "input": 455894,
+    "output": 17761
+  }
+}
