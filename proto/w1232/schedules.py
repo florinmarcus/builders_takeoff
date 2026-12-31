@@ -38,8 +38,6 @@ from bim.reader.job.schedule_sheets import (
     without_amounts,
 )
 
-
-
 NEVER = "never_open.txt"
 
 
