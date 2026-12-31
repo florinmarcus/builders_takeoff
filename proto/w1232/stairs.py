@@ -1,7 +1,7 @@
 """Scratch (W1.326): the stairs of one floor. Code finds the places and draws every line with an id; a fresh AI session names the lines; code measures.
 
     python proto/w1232/stairs.py CONFIG.json RUN_DIR find
-    python proto/w1232/stairs.py CONFIG.json RUN_DIR ask [--model opus]      two blind looks at each place
+    python proto/w1232/stairs.py CONFIG.json RUN_DIR ask [--model VERSION]      two blind looks at each place
     python proto/w1232/stairs.py CONFIG.json RUN_DIR measure                 also writes RUN_DIR/stairs.json, which the list reads (W1.372)
 
 CONFIG: {"pdf": ..., "page": 0, "scale": 100, "box": [left, top, right, bottom] of the plan as parts of the page}. It and the run stay outside git.
@@ -22,7 +22,7 @@ import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).parent)]
 from bim.bimmodel import geometry as g
-from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.job import stair_lines
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.stair_cut import UpTo, up_to_cut
@@ -184,7 +184,7 @@ if __name__ == "__main__":
     ap.add_argument("config", type=Path)
     ap.add_argument("run", type=Path)
     ap.add_argument("step", choices=["find", "ask", "measure"])
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     a = ap.parse_args()
     what = json.loads(a.config.read_text(encoding="utf-8"))
     if a.step == "ask":

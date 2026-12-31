@@ -1,6 +1,6 @@
 """Scratch (W1.232): a fresh AI session says what each found strip is, and traces the walls no finder found.
 
-    python proto/w1232/trace_walls.py RUN_DIR [--model opus] [--prompt v2]
+    python proto/w1232/trace_walls.py RUN_DIR [--model VERSION] [--prompt v2]
 
 It sees the pictures only: not the count, no measured area. Writes trace.json and the raw answer beside it.
 """
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
-from bim.reader.floor.ask import PROMPTS, ask, lacks, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, lacks, wrong
 
 NOW = "v2"                                           # v1: W1.232 to W1.241; v2: W1.242
 LABELS = {"outside wall", "inside wall", "not a wall"}
@@ -21,7 +21,7 @@ LABELS = {"outside wall", "inside wall", "not a wall"}
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("run", type=Path)
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     ap.add_argument("--prompt", default=NOW)
     a = ap.parse_args()
     strips = [s["id"] for s in json.loads((a.run / "found.json").read_text(encoding="utf-8"))["strips"]]
