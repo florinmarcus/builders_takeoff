@@ -302,7 +302,7 @@ def _not_known(kind: str, x: Found) -> str:
     where a person chose "a new house" against them: two sentences that fight help nobody."""
     if kind != SOME_NEW or DOWN not in x.down:
         return KINDS[kind].not_known
-    return f" {x.why} No number here changes with it." if x.kind == SOME_NEW else ""
+    return f" {x.why} No number here changes with it." if x.kind == SOME_NEW and x.why else ""
 
 
 def _row(kind: str | None) -> Kind:

@@ -101,7 +101,7 @@ def test_a_new_house_whose_old_one_is_pulled_down_is_never_said_not_to_be_known_
     o, look = offered({**REPLACES, **more})
     got = jb.found(o, [look, {**look, "S": {**look["S"], "S3": other}}])
     top = jb.notes(jb.confirmed(got, gates.WhatJob("", None, WHEN)), got, {})
-    assert got.kind == "new house"
+    assert got.kind == "new house" and "No number" not in jb.text(replace(got, why=""))                # saved by an earlier form of this code
     for words in (jb.text(got), " ".join(top)):
         assert "whether an old house stands" not in words and f"The papers say that the old house is pulled down, and something else we read says {says}. No number here changes with it." in words
         assert "By the papers the old house is pulled down, and that work is not in the draft." in words

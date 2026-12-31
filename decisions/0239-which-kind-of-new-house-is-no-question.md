@@ -22,5 +22,5 @@ On 18 known houses, all of them all new work, the first stop asked "What is the 
 ## Consequences
 
 - Papers that contradict each other on whether the old house goes or stays are no longer asked about: the draft says that it is not known.
-- A floor on a page that only may show the old house, with no title of a new floor plan, now stops at the sheets question.
+- A floor on a page that a look of the AI doubts, with no title of a new floor plan, now stops at the sheets question. With no answer of the AI nobody has judged a page: a CHECK in the draft, and no stop, as before.
 - An extension that the papers call "a new house" alone, with no word of a house made larger, would be offered as a new house. A person still says yes to it.
