@@ -161,7 +161,7 @@ def test_each_choice_of_each_question_ends_in_the_draft_and_is_never_asked_again
     assert places and not places & {p for _, p in after} and {k for k, _ in after - before} <= NEW_AFTER.get((kind, key), set())
     d_now = draft_of(now)
     reply, = (r for r in d_now.replies if r.said == choice.words)
-    assert reply.did == choice.then and (choice.does == qs.KEPT) == (reply.did == qs.THEN[qs.KEPT])
+    assert reply.did == choice.then and (choice.does == qs.KEPT) == reply.did.startswith("We write it down.")
     asked_open = "\n".join(c.text for c in d_now.causes)       # its words are on the sheet of open questions no more
     assert not [s.text for s in spots if s.text in asked_open] and qs.ASKED[kind][0] not in asked_open
     moved = {x.key for x in was.lines if any(y.asks == kind and y.place in places and y.moves(x.item) for y in (x.own if x.what == li.TOTAL else x.doubts))}

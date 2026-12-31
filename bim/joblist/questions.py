@@ -51,7 +51,7 @@ DOOR = (C("yes", "Yes, that door", SETTLES), C("size", "A door, but of another s
 LOST_DOOR = (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))
 LOST = (C("nothing", "Nothing is there", SETTLES), C("there", "Yes, it is there"))
 ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
-    "status": ("Is all of this new work?", (C("new", "Yes, all new", SETTLES, did="Closed. The numbers take all of it as new, and nothing as existing or to be demolished."), C("mixed", "No, some of it is there already"))),
+    "status": ("Is all of this new work?", (C("new", "Yes, all new", SETTLES, did="Closed. The numbers take all of it as new, and nothing as existing or to be demolished."), C("mixed", "No, some of it is there already", did="We write it down. Which part is there already we do not know, so no number has changed for it, and no line is marked. You are not asked again."))),
     "finish": ("Which finishes go in the rooms: floor, walls, ceiling?", (C("one", "The same in every room"), C("rooms", "It changes from room to room"), C("out", "Finishes are not in our price"))),
     "type": ("Is each thickness of inside wall one type of wall?", (C("one", "Yes, one type for each thickness"), C("more", "No, it is more mixed than that"))),
     "open_plan": ("This open space has more than one name. Is it one floor finish throughout?", (C("one", "Yes, one finish"), C("more", "No, it changes"))),

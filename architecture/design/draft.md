@@ -30,7 +30,7 @@ Principles 2, 4, 7 and 9. Decided in [ADR 0140](../../decisions/0140-the-draft-i
 | Every line has a source | no drawing and page, no measure in words, or no basis: `NoSource`, and there is no draft |
 | No doubt is lost | every open doubt, of the job or of a line, has one question. A line, or the "not measured" entry it became, names it by number, and the question names the line by ref; one that stands on neither is still asked (W1.322, W1.334) |
 | A cause is said in full once | its words stand on the sheet "Questions" and nowhere else; once answered, on "Your answers" |
-| No answer is lost (W1.478) | each but "I don't know" stands once on the sheet "Your answers", with what we did with it, and is no open question; after "I don't know" the question is open as before |
+| No answer is lost (W1.478) | each but "I don't know" stands once on the sheet "Your answers", with what we did with it, and is no open question; after "I don't know" the question is open as before. Of the questions of the list; an answer to one written by hand for the job is on its lines alone (P1206) |
 | Nothing is cut off | a row never reaches the 409 points a workbook allows: longer words go on in a next row, "28.3 goes on", with no number in it |
 | Never a 0 | what has no number is under "not measured", with why and where to look; so is one under half a hundredth, such as the speck a sum of floats leaves of a wall that is all door (W1.322) |
 
