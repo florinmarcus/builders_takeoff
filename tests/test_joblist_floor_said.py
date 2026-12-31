@@ -228,3 +228,23 @@ def test_where_the_floor_above_only_may_be_open_the_ceiling_a_person_gave_carrie
     got = drafted(both_stairs(upstairs="Bedroom"))            # no word of a stair there: no hole
     x = line(got, li.CEILING, "Hall", G)
     assert x.line.quantity == pytest.approx(25.59) and x.state == "In doubt" and any("the floor above may be open" in y for y in x.words)
+
+
+def test_a_hole_in_the_spaces_own_floor_makes_its_ceiling_no_smaller():
+    """As for any room: "all" of a space with a 2.0 x 1.0 m hole in its floor is 23.59 m2 of floor under 25.59 m2 of ceiling, less only what is open above."""
+    from bim.bimmodel import Hole
+    held = h.hold(both_stairs())
+    m = held.model
+    top, (fid, x) = next(iter(m.holes)), next(iter(m._floor_said.items()))
+    m._holes[top] = replace(m._holes[top], outline=tuple(box(3, 3, 4, 5)))
+    m._holes["H9"] = Hole(**{**vars(HoleIn(G, tuple(box(1, 1, 3, 2)), Source("P-1", 1, "drawn"), Basis.SCALED)), "id": "H9"})
+
+    def ceiling(m2):
+        m._floor_said[fid] = replace(x, floor=replace(x.floor, number=m2))
+        return next(y for y in li.lines(held) if (y.storey, y.item, y.what) == (G, li.CEILING, "Hall"))
+    whole, part = ceiling(23.59), ceiling(10.0)
+    assert whole.quantity == pytest.approx(23.59) and top in whole.elements and "H9" not in whole.elements
+    assert "25.59 m2 lie under a ceiling, as a hole in the space's own floor makes its ceiling no smaller, less 2.00 m2 that is open to the floor above" in whole.how
+    assert part.quantity == pytest.approx(10.0) and "as large as the floor given there" in part.how
+    del m._holes[top]
+    assert ceiling(23.59).quantity == pytest.approx(25.59)

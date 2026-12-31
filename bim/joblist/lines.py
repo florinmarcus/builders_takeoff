@@ -247,8 +247,10 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
         out[FLOOR].append(Line(st, FLOOR, called(h, r), v.number, "m2", v.basis, (r.id,), (by,), f"{by.how}; {size}; its skirting and walls are not measured", r.id))
         stay = {i for i in over if rule and rule.stays(r, m.holes[i].below)}
         if (c := qty.said_ceiling_area(m, r.id, stay)) and c.number >= OVERLAP_M2:
-            cut = [i for i in over if i not in stay] if c.number < v.number - ROUND_M2 else []
-            less = f"the floor given there, less {v.number - c.number:.2f} m2 that is open to the floor above" if cut else "as large as the floor given there"
+            full = qty.said_ceiling_area(m, r.id, over).number          # were nothing open above
+            cut = [i for i in over if i not in stay] if c.number < full - ROUND_M2 else []
+            less = ("the floor given there" if cut else "as large as the floor given there") if full <= v.number + ROUND_M2 else f"{full:.2f} m2 lie under a ceiling, as a hole in the space's own floor makes its ceiling no smaller"
+            less += f", less {full - c.number:.2f} m2 that is open to the floor above" if cut else ""
             out[CEILING].append(Line(st, CEILING, called(h, r), c.number, "m2", c.basis, (r.id, *cut), _once((by, *(m.holes[i].source for i in cut))), f"{by.how}: {less}; {size}", r.id))
     return [x for item in out for x in out[item]]
 

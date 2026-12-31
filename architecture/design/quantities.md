@@ -161,7 +161,7 @@ flowchart LR
 | A person says | Floor line and total | Ceiling of the space | Ceiling below, where the space had cut its hole |
 |---|---|---|---|
 | none | no line. The total's doubt about it goes; it says "you said: no floor in ...", and "not measured" names it as judged | none | the hole stays |
-| all | the space, less what another room or hole held there covers | as large as the floor, less what is [open to the floor above](#floor-that-a-person-gave), where said; where nobody said, none, and the total is in doubt | no hole: it is floor |
+| all | the space, less what another room or hole held there covers | where said: the space, less what another room covers and what is [open to the floor above](#floor-that-a-person-gave); a hole in its own floor stays in, as for any room; where nobody said, none, and the total is in doubt | no hole: it is floor |
 | a number | that number; the rest counts as no floor | the same | the hole stays whole, and that ceiling is in doubt: nobody said which part |
 | nothing | as [above](#spaces-left-out) | | |
 
