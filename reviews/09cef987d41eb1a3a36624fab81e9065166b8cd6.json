@@ -1,0 +1,68 @@
+{
+  "tree": "09cef987d41eb1a3a36624fab81e9065166b8cd6",
+  "head": "4df91027d3ef7ac56ace7f471a95c4fae281e79e",
+  "base": "da9e52757374502069894ab704a07e1512aada0b",
+  "branch": "claude/bim-w1.484",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:48:14Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/why_stairs.py",
+      "kind": "wrong number",
+      "problem": "A false reason can be given to a cut stair. The product skips a stair when `rooms_of(cut)` is empty, so it is not in `settled`. The script builds `floor` from the uncut outline `s`, which can be non-empty. Input: a stair with `up_to` and `cuts` where the steps up to the break line lie in no listed room and in no own space (for example where a room was lost), while the part past the line lies in a listed room. It falls into the last `else`. With `left` over 10% it is reported as PART with the reason 'a part of it is off already, with another hole', although `off` is 0 and no other hole exists. Its m2 then count under that reason in the table that picks what to mend. With `left` small it is reported as 'off already' with nothing off. The brief's principle 4 says such a case is 'not known'.",
+      "fix": "In the last branch, give SHARES or OTHER only when `off > SPECK`, meaning a hole really covers the stair. Otherwise follow what the product did: if `sr.rooms_of(cut, listed)` is empty, report PART or IN with `(UNKNOWN,)`, or NOWHERE when nothing is left. Add a drawn case with `up_to` outside every room and the rest of the outline in a room."
+    },
+    {
+      "file": "tools/why_stairs.py",
+      "kind": "remark",
+      "problem": "`table` counts runs and adds the m2 of every RUN given. The brief says each house counts once, by the worse run, and the decision rule needs three houses. If both runs of a house are passed, the m2 are doubled and 'runs' reads as two houses. Nothing in the usage text or the script warns of this.",
+      "fix": "Say in the module docstring and usage that only one run per house, the scored one, may be passed for the table. Or take a house id with each RUN and refuse a second run of the same house."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_why_stairs.py",
+        "tools/why_stairs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/why_stairs.py",
+          "kind": "wrong number",
+          "problem": "A false reason can be given to a cut stair. The product skips a stair when `rooms_of(cut)` is empty, so it is not in `settled`. The script builds `floor` from the uncut outline `s`, which can be non-empty. Input: a stair with `up_to` and `cuts` where the steps up to the break line lie in no listed room and in no own space (for example where a room was lost), while the part past the line lies in a listed room. It falls into the last `else`. With `left` over 10% it is reported as PART with the reason 'a part of it is off already, with another hole', although `off` is 0 and no other hole exists. Its m2 then count under that reason in the table that picks what to mend. With `left` small it is reported as 'off already' with nothing off. The brief's principle 4 says such a case is 'not known'.",
+          "fix": "In the last branch, give SHARES or OTHER only when `off > SPECK`, meaning a hole really covers the stair. Otherwise follow what the product did: if `sr.rooms_of(cut, listed)` is empty, report PART or IN with `(UNKNOWN,)`, or NOWHERE when nothing is left. Add a drawn case with `up_to` outside every room and the rest of the outline in a room."
+        },
+        {
+          "file": "tools/why_stairs.py",
+          "kind": "remark",
+          "problem": "`table` counts runs and adds the m2 of every RUN given. The brief says each house counts once, by the worse run, and the decision rule needs three houses. If both runs of a house are passed, the m2 are doubled and 'runs' reads as two houses. Nothing in the usage text or the script warns of this.",
+          "fix": "Say in the module docstring and usage that only one run per house, the scored one, may be passed for the table. Or take a house id with each RUN and refuse a second run of the same house."
+        }
+      ],
+      "seconds": 77.5,
+      "tokens": {
+        "input": 347004,
+        "output": 10616
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 77.6,
+  "tokens": {
+    "input": 347004,
+    "output": 10616
+  }
+}
