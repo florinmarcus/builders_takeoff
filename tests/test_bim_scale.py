@@ -1259,6 +1259,25 @@ def test_own_lengths_just_outside_the_box_stop_a_detail_inside_it(tmp_path, off,
     assert got.scale is None and "though 2 of this drawing's own fit 1:100" in got.how and "(97, or 100)" in got.how, got.how
 
 
+@pytest.mark.parametrize("off", [4, 9])
+@pytest.mark.parametrize("across, r", [(215, 6), (225, 9), (235, 9)])
+def test_an_own_length_between_arrow_heads_with_a_swing_across_it_stops_a_detail_too(tmp_path, off, across, r):
+    """The same with one own length, 80 mm between its heads. A gate's swing cuts its line, so as drawn it is some 50 mm and fits nothing."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100)
+    swing(arrows(sheet, 205, 195 - off, 80, "8000"), across, 198 - off, r)
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2]).bar(700, 500, 97)
+    got = scale_on(sheet, tmp_path, (195, 195, 460, 390))
+    assert got.scale is None and "1 of this drawing's own fits 1:100 (8000)" in got.how and "(97, or 100)" in got.how, got.how
+
+
+def test_an_own_length_most_of_it_past_the_boxs_edge_stops_a_detail_too(tmp_path):
+    """25 of its 40 mm lie outside a box drawn too tight, none of it over 30 mm away."""
+    sheet = arrows(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100), 170, 250, 40, "4000")
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2]).bar(700, 500, 97)
+    got = scale_on(sheet, tmp_path, (195, 195, 460, 390))
+    assert got.scale is None and "1 of this drawing's own fits 1:100 (4000)" in got.how, got.how
+
+
 def test_the_answers_a_question_offers_hold_the_printed_scale_near_the_measured_one(tmp_path):
     got = scale_on(many(97, said=("1:50", "1:100")), tmp_path)
     assert got.scale is None and "(97, or 100 or 50)" in got.how, got.how

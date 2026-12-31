@@ -88,7 +88,7 @@ class Proof:
     off: tuple[float, str] | None = None                              # the sheet is a little off the scales it prints: this many times, and what says so
     many: int = 0                       # so many of the drawing's own lengths agree on `scale` that it is used though the sheet prints another near it
     beside: bool = False                # the lengths that say `scale` stand round the box, not in it: they may be the next drawing's
-    lengths: tuple[DimensionMark, ...] = ()                           # those in the box or the drawing's own extent
+    lengths: tuple[DimensionMark, ...] = ()                           # those in the box or the drawing's own extent; one may stand here twice, as measured in each
 
     def denies(self, scale: float) -> str:
         """Why the drawing cannot be at this scale, or nothing. A person's scale is denied by a size no house has, never by its doors."""
@@ -107,7 +107,7 @@ class Proof:
 
     def fit_only(self, scale: float, other: float) -> str:
         """Which of the drawing's own lengths fit this scale and not the other one."""
-        fit = [m.text.text for m in self.lengths if _fits(m, [scale]) and not _fits(m, [other])]
+        fit = [*{m.text.id: m.text.text for m in self.lengths if _fits(m, [scale]) and not _fits(m, [other])}.values()]
         return f"{len(fit)} of this drawing's own {'fits' if len(fit) == 1 else 'fit'} 1:{scale:g} ({', '.join(fit[:3])})" if fit else ""
 
     def off_says(self, scale: float) -> str:
@@ -182,8 +182,9 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
             if wide.many and _same(wide.scale, proof.scale):
                 proof, looked = replace(proof, many=wide.many, lengths=wide.lengths), whole
         if proof.many and box:                                # those just outside the box may be the drawing's own as well: enough to stop, not to prove
-            beside = (m for of in _lengths(_round(sheet, box, ROUND_MM)) for _, m in _beside(of, box))
-            proof = replace(proof, lengths=tuple({m.text.id: m for m in (*beside, *proof.lengths)}.values()))
+            found, as_drawn = _lengths(_round(sheet, box, ROUND_MM))
+            beside = {m.text.id: m for _, m in (*as_drawn, *found)}                            # between its arrow heads first, as in `proof_of`
+            proof = replace(proof, lengths=(*proof.lengths, *beside.values()))                 # one measured in the box and round it: either may stop
         on_marks = [bar for bar, marked in _bars(sheet) if marked] if proof.many else []
         if not any(_same(bar, proof.scale) for bar in on_marks) or not all(_bar_allows(bar, proof.scale, may_be) for bar in on_marks):
             proof = replace(proof, many=0)                    # lengths alone may be those of a detail in the box: a bar measured on its marks has to say the same
