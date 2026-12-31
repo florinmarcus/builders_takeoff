@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import time
 from collections.abc import Iterator, Mapping
@@ -26,6 +25,7 @@ from bim.reader.job.door_sheet import read_words_and_rules
 from bim.reader.job.opening_sheet import read_printed
 from bim.reader.job.opening_tags import Printed, key, tags_on
 from bim.reader.job.schedule_sheets import (
+    PLAIN_NO,
     Bands,
     Page,
     Sheet,
@@ -211,7 +211,7 @@ def plan_tags(config: Path) -> set[str]:
 
 def plan_numbers(config: Path) -> set[str]:
     """The plain numbers printed on one plan: some may be doors' numbers, and only a door schedule says which."""
-    return {key(t) for w in _on_plan(config) if re.fullmatch(r"\d+(?:[./-]\d+)*[A-Za-z]?", t := w.text.strip("()[],:;"))}
+    return {key(t) for w in _on_plan(config) if PLAIN_NO.fullmatch(t := w.text.strip("()[],:;"))}
 
 
 def _on_plan(config: Path) -> list[Printed]:
@@ -247,7 +247,7 @@ def main(out: Path, floors: list[Path], files: list[str]) -> None:
     out.write_text(json.dumps({
         "sheets": [{"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies, "after": s.after} for s in got.sheets],
         "doubted": [{"file": s.file, "page": s.page, "tags": [r.mark for r in s.rows.values()], "copies": s.copies, "after": s.after} for s in got.doubted],
-        "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "left_out": [vars(x) for x in got.left_out], "headless": got.headless, "numbered": got.numbered, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "not_read": broken, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1))
+        "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "left_out": [vars(x) for x in got.left_out], "headless": got.headless, "numbered": got.numbered, "bare_no": got.bare_no, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "not_read": broken, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1))
     print("\n".join(said))
 
 

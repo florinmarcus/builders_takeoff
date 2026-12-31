@@ -179,6 +179,7 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
         on = n_table == 0 and before is not None and ds._goes_on(t, title, before)
         if on:
             columns, mark, title = list(before.columns), before.mark, list(before.title)
+        odd = ""                                                     # overleaf: a line alone in one cell, which may be the title of another table
         said = False                                                 # the heading of the tags' column is printed
         last: list[int] = []                                         # the rows the line above gave
         for ya, yb in zip(t.ys, t.ys[1:], strict=False):
@@ -196,7 +197,15 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                 head = head and not said                             # a heading printed again names the tags' column, as the first did
             if on and not forms and not named and any(_doubtful(c) for c in cells):          # overleaf: a doubt of the last row before, not a heading
                 head = False
+            alone = sum(bool(c.split()) for c in cells) == 1
+            if on and alone and not marks and re.search("[a-z]", text := " ".join(" ".join(cells).split()), re.IGNORECASE) and not (
+                    any(_doubtful(c) for c in cells) or re.search(r"\bschedule\b|\bcontinued\b", text, re.IGNORECASE)) and (not head or cells[mark].split()):
+                if not forms and not odd:                                # it may be of the last row before, too
+                    out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]
+                odd, went_on, last = text, True, []
+                continue
             if head:
+                odd = ""
                 columns, mark, said, last = _paired(now), named[0] if named else None, bool(named), []
                 on, forms = False, set()
                 if mark is None:                     # its heading is not printed, or cut off: the first column that holds tags says it
@@ -207,6 +216,8 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                 if on:
                     went_on = True
                     for i in last:
+                        if odd:
+                            out[i] = replace(out[i], doubts=(*out[i].doubts, f'the line "{odd}" stands above it overleaf, and may be the title of another table'))
                         if _form(key(out[i].mark)) not in before.forms:
                             out[i] = replace(out[i], doubts=(*out[i].doubts, "the row stands overleaf, and its tag is not written as those before"))
                 forms |= {_form(key(m)) for m in marks}
@@ -365,7 +376,12 @@ def _no_status(text: str) -> str:
 
 
 def _lines(words: Sequence[ds.Word]) -> list[tuple[tuple[float, float], str]]:
-    """The page's lines of words, each with where it starts (x) and its middle (y); a wide gap ends a line."""
+    """The page's lines of words, each with where it starts (x) and its middle (y)."""
+    return sorted((((ln[0][1][0], ds._mid(ln[0])[1]), " ".join(w[0] for w in ln)) for ln in word_lines(words)), key=lambda x: (x[0][1], x[0][0]))
+
+
+def word_lines(words: Sequence[ds.Word]) -> list[list[ds.Word]]:
+    """The words of each line; a wide gap ends a line."""
     out: list[list[ds.Word]] = []
     rows: dict[int, list[list[ds.Word]]] = {}
     for w in sorted(words, key=lambda w: (w[1][0], w[1][1])):
@@ -376,7 +392,7 @@ def _lines(words: Sequence[ds.Word]) -> list[tuple[tuple[float, float], str]]:
         else:
             out.append([w])
             rows.setdefault(round(mid / 3), []).append(out[-1])
-    return sorted((((ln[0][1][0], ds._mid(ln[0])[1]), " ".join(w[0] for w in ln)) for ln in out), key=lambda x: (x[0][1], x[0][0]))
+    return out
 
 
 def read_lines(words: Sequence[ds.Word]) -> list[str]:
@@ -445,4 +461,4 @@ def _of_size(text: str) -> bool:
     return not here or bool(here & {*ds.WORDS["size"], "opening"} - {"x", "by"}) or bool(ds._kinds(plain)) or bool(re.search(r"\b\d{3,4}\b", plain))
 
 
-__all__ = ["HOLE", "Going", "Row", "Said", "Size", "read_lines", "read_page", "read_rows", "settle", "unsure", "values"]
+__all__ = ["HOLE", "Going", "Row", "Said", "Size", "read_lines", "read_page", "read_rows", "settle", "unsure", "values", "word_lines"]

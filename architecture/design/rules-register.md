@@ -221,6 +221,7 @@ coordinator's yes (ADR 0052).
 | A title stands near the top (`TOP`) | the top third of what the page prints | what a quotation looks like | guess | the same |
 | A quotation inside a joined set runs from its title to its first amount (`REACH`) | 3 pages at most | a short offer of a few pages | guess | a longer one, whose sizes are then read |
 | An amount with no pound sign (`AMOUNT`) | on any page: two decimals, or thousands with a comma, no more than 10 heights of its figures behind "price" or "cost" (`NEXT`), or in the column it heads. On a page that calls itself a quotation: also behind "amount", "VAT", "rate", "each", "net", "gross" or "total" at any distance on the line, or under one of them (under "total" only where it alone heads the column); and a whole number right behind such a word, or under it, or further on the line of a "price", "cost" or "total" where it is no size | levels, areas and U-values have decimals too, but no such word | guess | a schedule left out for a number that is no money |
+| An amount with no word beside it (`PENCE`, `POUNDS`, `no_money`) | only on a page with a quotation's title, and in a table of sizes right after one: two decimals and no unit; or a number of two digits or more alone in a column that is of no tag, size, count or measure we know | "Supply", "Value", "Carriage 45.00": no list of money words is ever whole; drawn cases | guess | a true schedule left out right after a quotation |
 
 <a id="the-single-run"></a>
 ## The single run (`bim/run/money.py`; [the single run](run.md#which-doubts); ADR 0212)
