@@ -17,7 +17,7 @@ flowchart LR
 ## Before: Florin, once for each account
 
 1. The Claude GitHub app may use `florinmarcus/builders_takeoff` and the private `florinmarcus/builders_takeoff_nrm`.
-2. The cloud environment may reach the internet. AWS is the everyday login, `bt-session`, or the environment's own user, `builders-claude` (P389), never Florin's own and never `bt-answer-key`: [who reads what](../architecture/design/evals.md#who-reads-what-two-access-levels-w1196-adr-0104), how to log in: [data map](../architecture/design/data-map.md). Never a key in a chat. No setup script is needed.
+2. The cloud environment may reach the internet. AWS is the everyday login, `bt-session`, or the environment's own user, `builders-claude` (P389), or `trial-cloud`, the user of the environment "builders_takeoff" (Florin's yes, 31 Dec 2026: read only, the known test houses), never Florin's own and never `bt-answer-key`: [who reads what](../architecture/design/evals.md#who-reads-what-two-access-levels-w1196-adr-0104), how to log in: [data map](../architecture/design/data-map.md). Never a key in a chat. No setup script is needed.
 3. The team on the old account has stopped, and what it held is on GitHub or in S3 ([leaving an account](#leaving-an-account)). Two teams never lead at once.
 
 ## The one prompt
@@ -34,7 +34,7 @@ Start no other work, merge nothing and write nothing to S3 before I say yes.
 ## What the manager does first
 
 1. **Checks its accesses, in this order, and says each result**:
-   - which AWS user it is (`sts get-caller-identity`, the name only; `boto3`, by `uv run --no-project --with boto3 python`, as the machine has no `aws` command). `bt-session` is the everyday login. `builders-claude` is what the cloud environment holds today, and Florin has still to decide on it (P389): say so, go on, read only, and keep to rule 5 by hand, as no lock is known to do it. Any other user: list and open nothing in S3, and ask Florin;
+   - which AWS user it is (`sts get-caller-identity`, the name only; `boto3`, by `uv run --no-project --with boto3 python`, as the machine has no `aws` command). `bt-session` is the everyday login. `builders-claude` is what the cloud environment holds today, and Florin has still to decide on it (P389): say so, go on, read only, and keep to rule 5 by hand, as no lock is known to do it. `trial-cloud`, the same: read only, by hand; it may open only `drawings/` and `planning-sets/` of the known test houses, and in `bt-cloud/` the saved runs (`blind-test-w1.475/runs*`, `backup-*/trial-*`). It can see more there, the answer sets too, and never lists or opens them. Only a session started in the environment "builders_takeoff" has it. Any other user: list and open nothing in S3, and ask Florin;
    - the S3 prefix `takeoff/` of the bucket on [the data map](../architecture/design/data-map.md), top folder names only (`Delimiter='/'`);
    - `main` can be fetched, and a GitHub issue read;
    - `uv sync --group bim` works.

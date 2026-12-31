@@ -500,3 +500,23 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     assert "not counted" not in str(got["missing"]).lower() and "Skirting and walls: Zephyr, 30.00 m2" in str(got["missing"])
     checks = next((job.run / "list").rglob("checks.txt")).read_text()
     assert "MISSED" not in checks and "Zephyr" in checks
+
+
+def test_a_bedroom_taken_for_a_stair_is_counted_by_itself_and_gate_2_asks_nothing_of_it(tmp_path):
+    """W1.462, the twin of the test above: the same drawings, but the west room upstairs has a name we know."""
+    job = Job(tmp_path, ("Ground floor", "First floor"), **{"First floor": {"stair": True}})
+    said = json.loads((job.ai / "said.json").read_text())
+    (job.ai / "said.json").write_text(json.dumps({**said, "stairs": {"First floor": ["RG1"]}}))
+    job.sheets()
+    job.go()
+    q = json.loads((job.open(2)["First floor"] / "question.json").read_text())
+    assert q["spaces"] == [] and "not counted" not in q["text"].lower()
+    job.yes()
+    asked = job.doubts()
+    assert [x["places"] for x in asked if x["question"] == "walked"] == [["walked|First floor|R1"]]          # asked once
+    got = job.draft()
+    of = {r[2]: r for r in got["lines"] if str(r[2]).endswith(": Bedroom")}
+    floor, ceiling = of.pop("Floor, area to finish: Bedroom"), of.pop("Ceiling, area: Bedroom")
+    assert not of and floor[3] == pytest.approx(30.0 - 2.7, abs=0.01) and ceiling[3] == pytest.approx(30.0)          # the stair drawn in it comes off once
+    assert all(r[1] == "First floor" and r[7] == "In doubt" and 'our reading took it for a stair, and it is counted as a room, as "Bedroom" is printed in it' in r[8] for r in (floor, ceiling))
+    assert "Bedroom" not in str(got["missing"])

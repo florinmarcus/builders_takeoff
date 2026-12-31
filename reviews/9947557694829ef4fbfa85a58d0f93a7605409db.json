@@ -1,0 +1,80 @@
+{
+  "tree": "9947557694829ef4fbfa85a58d0f93a7605409db",
+  "head": "a1b5dc52fca5e394a6f96cd30074862590c5e6c6",
+  "base": "dfdfbda1753c1328d7aa4df5a315b75a70aeffb6",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:01:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "remark",
+      "problem": "Point 3 now says a floor on the same sheet as one that is off \"does not go through unasked: point 7\". Point 7 does not say that. It lets the page's lengths prove the scale for a floor that proves nothing itself, if they pass the limits, and points 3 and 5 then only say the scale, with no question. A developer cannot tell whether that floor must stop for an answer, may carry a said line, or may pass silently when the page's lengths fit the printed scale although a neighbouring floor is off.",
+      "fix": "State the rule for that floor in point 7 itself. For example: if any floor on the sheet measures off the printed scale, a floor that proves nothing itself is asked about, and page lengths cannot prove it."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "`trial-cloud` is recorded only on this page. The access table in evals.md names `bt-session` as the everyday user, and the data map says `planning-sets/` is read by the checker and the blind test, not by developers. The page also says this user can see the answer sets, so only a by-hand rule keeps them closed in AWS, unlike the AWS lock described for everyday sessions (ADR 0104). The `evals.md` link given as the authority does not cover this user.",
+      "fix": "Record `trial-cloud` in a new ADR, in evals.md and in the data map, with the exact prefixes it may read and list. Have its AWS policy deny the four guarded folders."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "The change adding the `trial-cloud` AWS login is outside brief W1.480, which covers only how a drawing's scale is judged.",
+      "fix": "Move the start.md change to its own item and brief, or have the manager record it under its own ID as asked for by Florin."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.480.md",
+        "requirements/start.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "remark",
+          "problem": "Point 3 now says a floor on the same sheet as one that is off \"does not go through unasked: point 7\". Point 7 does not say that. It lets the page's lengths prove the scale for a floor that proves nothing itself, if they pass the limits, and points 3 and 5 then only say the scale, with no question. A developer cannot tell whether that floor must stop for an answer, may carry a said line, or may pass silently when the page's lengths fit the printed scale although a neighbouring floor is off.",
+          "fix": "State the rule for that floor in point 7 itself. For example: if any floor on the sheet measures off the printed scale, a floor that proves nothing itself is asked about, and page lengths cannot prove it."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "`trial-cloud` is recorded only on this page. The access table in evals.md names `bt-session` as the everyday user, and the data map says `planning-sets/` is read by the checker and the blind test, not by developers. The page also says this user can see the answer sets, so only a by-hand rule keeps them closed in AWS, unlike the AWS lock described for everyday sessions (ADR 0104). The `evals.md` link given as the authority does not cover this user.",
+          "fix": "Record `trial-cloud` in a new ADR, in evals.md and in the data map, with the exact prefixes it may read and list. Have its AWS policy deny the four guarded folders."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "The change adding the `trial-cloud` AWS login is outside brief W1.480, which covers only how a drawing's scale is judged.",
+          "fix": "Move the start.md change to its own item and brief, or have the manager record it under its own ID as asked for by Florin."
+        }
+      ],
+      "seconds": 41.0,
+      "tokens": {
+        "input": 213876,
+        "output": 5963
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 41.1,
+  "tokens": {
+    "input": 213876,
+    "output": 5963
+  }
+}

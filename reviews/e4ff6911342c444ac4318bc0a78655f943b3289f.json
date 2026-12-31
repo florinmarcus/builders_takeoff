@@ -1,0 +1,80 @@
+{
+  "tree": "e4ff6911342c444ac4318bc0a78655f943b3289f",
+  "head": "a1acce84daafbd4e0c331f6b6c3210207e0ead00",
+  "base": "062235c8cbb0b8799dade23b8442ddb8fe6bb167",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:15:29Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.484.md",
+      "kind": "wrong number",
+      "problem": "The input is the 32 saved runs, which are two runs per house for 16 houses (blind-test-2.md, \"Runs\"). The brief does not say how the two runs make one figure. The 44.1 m2 it is compared with takes the worse of two runs, by gross. A developer or tester who adds all 32 runs gets about double the stairs and m2 in the reason table and in (b). Where the two runs of a house differ, the choice of run can also change which reason \"alone keeps in the most m2\", and so which mend is chosen.",
+      "fix": "Under Marks, fix the rule before the work. For example: \"Each house counts once: take the run that the blind test scored (the worse of the two, by gross). The reason table, (a), (b) and the decision rule use that run only. Where the other run gives a different reason or end for a stair, list it apart and do not add it.\""
+    },
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "remark",
+      "problem": "Point 3 says a floor on the same sheet as one that is off never goes through unasked, and points to point 7. Point 7 makes such a floor ask only where the whole page's lengths fit neither the printed scale nor another by the limits. It does not say what happens where the page's lengths pass the limits for the printed scale and one floor is still off. A developer can read this two ways: that floor goes through, or it asks.",
+      "fix": "Add the missing case to point 7. Either \"if the page's lengths pass the limits for the printed scale, a floor that proves nothing takes it, even with another floor off\", or \"any floor off on the sheet makes a floor that proves nothing ask\". Make point 3 say the same."
+    },
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "remark",
+      "problem": "The change rewrites point 7 of the W1.480 scale brief. The only brief given for this change is W1.484, a count of stair reasons, which does not ask for any change to the scale rules.",
+      "fix": "Move the W1.480 point 7 edit into its own commit with the ID W1.480."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.480.md",
+        "requirements/briefs/W1.484.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.484.md",
+          "kind": "wrong number",
+          "problem": "The input is the 32 saved runs, which are two runs per house for 16 houses (blind-test-2.md, \"Runs\"). The brief does not say how the two runs make one figure. The 44.1 m2 it is compared with takes the worse of two runs, by gross. A developer or tester who adds all 32 runs gets about double the stairs and m2 in the reason table and in (b). Where the two runs of a house differ, the choice of run can also change which reason \"alone keeps in the most m2\", and so which mend is chosen.",
+          "fix": "Under Marks, fix the rule before the work. For example: \"Each house counts once: take the run that the blind test scored (the worse of the two, by gross). The reason table, (a), (b) and the decision rule use that run only. Where the other run gives a different reason or end for a stair, list it apart and do not add it.\""
+        },
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "remark",
+          "problem": "Point 3 says a floor on the same sheet as one that is off never goes through unasked, and points to point 7. Point 7 makes such a floor ask only where the whole page's lengths fit neither the printed scale nor another by the limits. It does not say what happens where the page's lengths pass the limits for the printed scale and one floor is still off. A developer can read this two ways: that floor goes through, or it asks.",
+          "fix": "Add the missing case to point 7. Either \"if the page's lengths pass the limits for the printed scale, a floor that proves nothing takes it, even with another floor off\", or \"any floor off on the sheet makes a floor that proves nothing ask\". Make point 3 say the same."
+        },
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "remark",
+          "problem": "The change rewrites point 7 of the W1.480 scale brief. The only brief given for this change is W1.484, a count of stair reasons, which does not ask for any change to the scale rules.",
+          "fix": "Move the W1.480 point 7 edit into its own commit with the ID W1.480."
+        }
+      ],
+      "seconds": 43.4,
+      "tokens": {
+        "input": 124016,
+        "output": 6215
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 43.4,
+  "tokens": {
+    "input": 124016,
+    "output": 6215
+  }
+}

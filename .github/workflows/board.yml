@@ -1,0 +1,27 @@
+name: board
+# W1.483. The cards of the project board follow the labels of the tickets. It hands no text of an issue to a shell.
+# The board is the owner's, outside the repo, so the job's own token cannot reach it: BOARD_TOKEN is a key with the scope "project" alone.
+# The key is kept in the environment "board", which gives it to jobs on main only: no other branch can use it.
+on:
+  issues:
+    types: [opened, closed, reopened, labeled, unlabeled]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:                 # many labels at once: one run at a time, and only the last one waiting is kept
+  group: board
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: board
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: put each card in its column
+        env:
+          BOARD_TOKEN: ${{ secrets.BOARD_TOKEN }}
+          BOARD_NUMBER: ${{ vars.BOARD_NUMBER }}
+        run: python3 tools/board.py
