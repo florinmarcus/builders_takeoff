@@ -334,7 +334,7 @@ def test_ten_doubts_a_job_are_put_to_a_person_and_the_rest_are_marks_and_said(tm
     job = Job(tmp_path, Fake(many))
     job.look()
     asked, done = job.doubts()
-    assert len(asked) == 10 and [q["question"] for q in asked[:2]] == ["status", "ceiling"] and {q["size"] for q in asked[1:]} == {"medium"}
+    assert len(asked) == 10 and asked[0]["question"] == "ceiling" and {q["size"] for q in asked} == {"medium"}
     assert any("not put to a person (10 a job is the most)" in x for x in done.notes)
     assert sum("door" in w for x in done.draft.lines if x.line.item == li.INSIDE_DOOR for w in x.words) >= 3
     assert (job.go().path.parent.parent / "earlier").exists() and not list((tmp_path / "gate3").glob("11"))
@@ -366,19 +366,13 @@ def test_a_question_that_moves_no_number_is_none_of_the_ten_and_stands_in_the_dr
     assert {"all new work or not", "which finishes", "which wall type"} <= kinds                                                                # and still a question there
 
 
-@pytest.mark.parametrize(("choice", "told"), [("new", False), ("mixed", True), ("unknown", True), (None, True)])
-def test_whether_all_is_new_is_always_the_first_question_and_the_draft_says_when_nobody_said_so(tmp_path, choice, told):
-    job = Job(tmp_path, Fake(house()))
+def test_with_nobody_to_say_what_the_job_is_the_draft_says_that_some_of_it_may_stay(tmp_path):
+    job = Job(tmp_path, Fake(house()))                        # said, it is the answer to "Is all of this new work?": tests/test_run_job.py
     job.look()
-    got = job.go(no_answer=choice is None)
-    if choice:
-        q = json.loads((got.folders[0] / "question.json").read_text())
-        assert (q["question"], q["text"], q["places"], q["stands_on"]) == ("status", "Is all of this new work?", ["status||"], {})             # of the job: a floor read again does not ask it again
-        while isinstance(got, Stop):
-            job.say(got.folders[0], choice=choice if json.loads((got.folders[0] / "question.json").read_text())["question"] == "status" else "unknown")
-            got = job.go()
-        assert [json.loads(p.read_text())["question"] for p in sorted((tmp_path / "gate3").glob("*/question.json"))].count("status") == 1
-    assert (money.MAY_STAY in got.notes) is told and not any("new work" in n for n in got.notes if n != money.MAY_STAY)
+    assert money.MAY_STAY not in job.go(no_answer=True).notes
+    (tmp_path / "job" / "all" / "answer.json").unlink()
+    got = job.go(no_answer=True)
+    assert money.MAY_STAY in got.notes and not any("new work" in n for n in got.notes if n != money.MAY_STAY)
     assert not any("new work" in y for x in got.draft.lines for y in x.words)
 
 

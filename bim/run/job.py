@@ -4,6 +4,9 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 
+from bim.joblist import answers as an
+from bim.joblist import questions as qs
+from bim.joblist.doubts import Doubt
 from bim.run.gates import PUT_RIGHT, YES, Page, WhatJob
 from bim.run.papers import Line, Offer
 
@@ -18,6 +21,8 @@ BUILT, CLEAR, DOWN, PART, STAYS, LARGER, ALTERED = FACTS = (
     "a house that stays is altered or done up")
 AGAINST = {frozenset(x) for x in ((CLEAR, DOWN), (CLEAR, PART), (CLEAR, STAYS), (CLEAR, LARGER), (CLEAR, ALTERED), (DOWN, STAYS), (DOWN, LARGER), (DOWN, ALTERED), (BUILT, LARGER), (BUILT, ALTERED))}
 HOUSE, OUTLINE, NO, UNSURE = OLD = ("the old house", "its outline", "no", "cannot tell")
+STATUS = "status"                         # the list's question "Is all of this new work?"
+NOT_APART = "Old and new are not told apart: every number counts all of it as new work."
 BY_PAPERS, BY_PERSON = "the papers, confirmed", "a person"
 MOST_SHOWN = 6                            # sentences in one question
 
@@ -43,6 +48,11 @@ class Job:
     @property
     def is_all_new(self) -> bool:
         return self.kind in ALL_NEW
+
+    @property
+    def as_answer(self) -> an.Answer:
+        """What the job is, as the answer to the list's own question "Is all of this new work?": one fact, asked once."""
+        return an.Answer(STATUS, {qs.place(Doubt(STATUS, "", ""), str): "new" if self.is_all_new else "mixed"})
 
 
 @dataclass(frozen=True)
@@ -213,7 +223,7 @@ def notes(job: Job | None, found_: Found, floors: Mapping[str, Page]) -> list[st
     else:
         out = [f"The job: {_short(job.kind)}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {_quoted(job.because)}.' if job.because else ''}"]
     kind, old, maybe = (job.kind, job.old, job.maybe_old) if job else (None, (), (*found_.old, *found_.maybe_old))
-    out.append(left_out(kind, found_.part_down))
+    out += [left_out(kind, found_.part_down), *([NOT_APART] if job and not job.is_all_new else [])]
     for word, of in (("show", old), ("may show", maybe)):
         if of:
             out.append(f"Pages that {word} {as_it_was(kind)}, only to compare, not measured: {_pages(of)}.")

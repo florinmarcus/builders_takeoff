@@ -34,9 +34,9 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     calls = len(job.asked)
     job.yes()
     asked = job.doubts()
-    assert asked[0]["text"] == "Is all of this new work?" and asked[1]["text"].startswith("Is the ceiling flat here?")
+    assert asked[0]["text"].startswith("Is the ceiling flat here?") and "Is all of this new work?" not in [q["text"] for q in asked]
     got = job.draft()
-    assert "Some of this may be existing or to be demolished: the numbers take all of it as new work." in got["first"] and "To confirm: no floor, wall or ceiling finish" in got["first"]
+    assert "Old and new are not told apart: every number counts all of it as new work." in got["first"] and "To confirm: no floor, wall or ceiling finish" in got["first"]
     assert {(r[2], round(r[3], 2)) for r in got["lines"]} >= {("Floor, area to finish: Kitchen", 30.0), ("Floor, area to finish: Study", 17.4), ("Ceiling, area: total of the storey", 47.4), ("Inside walls, length: 60 to 120 mm thick", 6.0)}
     assert sum(r[3] for r in got["lines"] if r[2].startswith("Inside door")) == 1
     assert len(job.asked) == calls                            # every stop, and going on, asked the AI nothing
@@ -267,9 +267,8 @@ def test_a_sheet_that_prints_existing_wall_retained_is_never_passed_off_as_new_i
     job.sheets()
     job.go()
     job.yes()
-    first = job.doubts()[0]
-    assert first["text"] == "Is all of this new work?"
-    assert "Some of this may be existing or to be demolished" in job.draft()["first"]                     # `doubts` says "I don't know" to each
+    job.doubts()
+    assert "Old and new are not told apart" in job.draft()["first"]                                       # said to be a mix, before any floor
 
 
 def test_a_doubt_on_more_floors_shows_each_and_one_above_a_gap_only_the_floor_there(tmp_path):

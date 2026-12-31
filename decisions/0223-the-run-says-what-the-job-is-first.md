@@ -15,6 +15,7 @@ In Florin's trial the biggest problem was that nobody said what the job was: a n
 - **A drawing may raise the question, never answer it.**
 - **A new house, with not a word of what stands there now, is asked**: "clear plot" would be a guess.
 - **With `--no-answer` the run goes on, and the draft's first sheet says first that nobody confirmed it.** Else the run waits.
+- **It is the answer to "Is all of this new work?"**, which is not asked again, for any kind: new for a new house, else "some of it is there already". It goes to the list by the way every answer goes. This takes the place of the one exception in [ADR 0219](0219-ten-questions-that-each-change-something-each-once.md).
 
 Not taken:
 - **the kind out of a title block**: it often says it, but a job's drawings come from several hands and times. It is shown, and a person picks (P1213);
@@ -24,4 +25,5 @@ Not taken:
 
 - A person answers one question more a job. Two AI calls a job, none where no paper speaks of a house or of building work.
 - Another file in the job's folder asks it again.
+- After an extension, a refurbishment or a mix nobody is asked which walls are old: the first sheet says that all is counted as new (#372).
 - A run begun before this is asked once, and keeps its readings.

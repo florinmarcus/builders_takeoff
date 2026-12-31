@@ -40,6 +40,7 @@ flowchart TD
     r -- yes --> ask
     r -- no --> say["the kind is offered,<br/>with its sentences"]
     say & ask --> p{"a person: yes,<br/>or put right"} --> j[("the job")] --> d["the draft's first sheet"]
+    j --> l["the list: 'is all<br/>of this new work?'<br/>is answered"]
 ```
 
 | The facts of the papers | The kind |
@@ -219,7 +220,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 ```mermaid
 flowchart TD
     d["an open doubt"] --> w{"is it all<br/>new work?"}
-    w -- "yes, that one" --> one["always asked,<br/>and first"]
+    w -- "yes, that one" --> one["not asked: what the<br/>job is answers it"]
     w -- "another" --> m{"does it make a number of<br/>this draft a guess?"}
     m -- "no, and big<br/>or medium" --> c["'To confirm', on the<br/>first sheet, once;<br/>none of the ten"]
     m -- "yes" --> s{"does another question<br/>ask the same fact?"}
@@ -230,7 +231,7 @@ flowchart TD
 ```
 
 - **Only what can change a number of this draft** (W1.471, [ADR 0219](../../decisions/0219-ten-questions-that-each-change-something-each-once.md)): at one of its places at least, it stands on a line or a total whose number it makes a guess (`Spot.moves`), of a kind we measure and that is the person's work. The code finds this from the list, never from a list of question names. It counts also where our code cannot work the true answer in yet: the line then stays in doubt.
-- **One exception: "Is all of this new work?" is always asked, and first** (`money.ALWAYS`), though no line of ours moves by it yet. Nothing in the run reads "existing" off a sheet, so a wall that stays would be counted as new and nobody told: the biggest money, and silent. No word is searched for. Till a person says "all new", the first sheet says that some of it may be existing or to be demolished, and that the numbers take all as new. The answer is of the job: a floor read again does not ask it again.
+- **"Is all of this new work?" is not asked here** (W1.479): [what the job is](#what-the-job-is-w1479) answers it, before any floor. After a new house the answer is "all new"; after the other three it is "some of it is there already", and the draft's first sheet says that old and new are not told apart and every number counts all as new. An answer to it from a run begun before gives way, and the first sheet says so. Nothing in the run reads "existing" off a sheet. With `--no-answer`, and nobody to say what the job is, the first sheet says that some of it may be existing or to be demolished.
 - **A big or medium one that moves none is "To confirm"** (`money.to_confirm`): what we take for granted, in plain words, each once a job, on the draft's first sheet, such as "no floor, wall or ceiling finish is named". Its question stays on the sheet "Questions".
 - **One fact is asked once** ([how it is known](questions.md#one-fact)). A question that sets the same two sizes of the same room side by side in other words takes the answer of the one asked, so no line says yes and no, and the draft's first sheet says which answer went where. The flat ceiling is one question for all floors, floor by floor on one picture. It says that it takes one answer for all, or one for each room, so a loft that slopes is told apart from flat floors below; a room's answer moves nothing on another floor. A stair is asked on each floor.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).

@@ -119,7 +119,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         return Stop(2, wait)
     storeys = [x.storey for x in looked]
     keys = {x.storey.name: x.key for x in looked}
-    done = _doubts(steps, home, storeys, {f.name: f for f in (x.floor for x in looked)}, keys, not_yours, no_answer, clock)
+    done = _doubts(steps, home, storeys, {f.name: f for f in (x.floor for x in looked)}, keys, not_yours, no_answer, clock, job)
     if isinstance(done, Stop):
         return done
     works, answers, notes = done
@@ -268,11 +268,12 @@ def _how(f: Floor, got: Read) -> str:
 # ---- gate 3: the biggest doubts ----------------------------------------------------------------------------------------------------------------
 
 def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping[str, Floor], keys: Mapping[str, str], not_yours: Sequence[str], no_answer: bool,
-            clock: Clock) -> Stop | tuple[list[an.Work], list[list[an.Answer]], list[str]]:
-    """The list with every answer that still fits, or the next doubt to put to a person; and what the draft must say of them."""
-    items, given, notes, n = work.kept(not_yours), {}, [], 0
+            clock: Clock, job: jb.Job | None) -> Stop | tuple[list[an.Work], list[list[an.Answer]], list[str]]:
+    """The list with every answer that still fits, or the next doubt to put to a person; and what the draft must say of them. `job`: what a person said it is, which answers whether all is new."""
+    items, first, notes, n = work.kept(not_yours), [job.as_answer] if job else [], [], 0
+    given = {p: c for a in first for p, c in a.spots.items()}
     works = listing.works(storeys, given)
-    answers: list[list[an.Answer]] = [[] for _ in works]
+    answers: list[list[an.Answer]] = [list(first) for _ in works]
     readings = {s.name: (floors[s.name], s.reading) for s in storeys if s.reading}
     for folder in sorted((home / "gate3").glob("*")):
         if (got := gates.answered(folder)) is None:
@@ -280,6 +281,9 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
         q, n = json.loads((folder / gates.QUESTION).read_text()), n + 1
         choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
         clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)
+        if job and q["question"] == jb.STATUS:                # of a run begun before the job was asked first
+            notes.append(f"An earlier answer at gate 3 to \"{q['text']}\" is not used: what was said the job is takes its place.")
+            continue
         fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
         on = [{p: c for p, c in choice.items() if _offers(w, q["question"], p, c)} for w in works]
         if not fits or not any(on):
@@ -293,7 +297,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
         given |= choice
         works = listing.works(storeys, given)
     left = money.doubts(works, items)
-    notes += [*money.not_all_new(works, given), *money.to_confirm(works, items), *money.said_too(works, given)]
+    notes += [*([] if job else money.not_all_new(works, given)), *money.to_confirm(works, items), *money.said_too(works, given)]
     if (x := money.to_ask(left, n)) and not no_answer:
         folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())
         gates.ask(folder, {"gate": 3, "text": x.text, "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),

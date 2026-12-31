@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from bim.run import gates, papers
+from bim.run import gates, money, papers
 from bim.run import job as jb
 from bim.run.gates import Page, Refused
 from bim.run.job import ALTERED, BUILT, CLEAR, DOWN, FACTS, HOUSE, LARGER, NO, OUTLINE, PART, STAYS, UNSURE, Found, Said
@@ -238,6 +238,29 @@ def test_with_no_answer_the_draft_says_first_that_nobody_confirmed_it(tmp_path, 
     job.go(no_answer=True)
     got = job.end(no_answer=True)
     assert got.notes[0].startswith("WHAT THE JOB IS WAS NOT CONFIRMED") and told in got.notes[0] and "demolition" in got.notes[1]
+
+
+@pytest.mark.parametrize(("kind", "is_new"), [("new", True), ("in place of old", True), ("extension", False), ("refurbishment", False), ("mix", False)])
+def test_what_the_job_is_answers_whether_all_is_new_and_nobody_is_asked_that_again(tmp_path, kind, is_new):
+    job = Job(tmp_path)
+    job.go()
+    job.say(job.at, says="put right", kind=kind)
+    got = job.end()
+    asked = [json.loads(p.read_text()) for p in sorted((tmp_path / "gate3").glob("*/question.json"))]
+    assert asked and not any(q["question"] == "status" or "new work" in q["text"] or "existing" in q["text"].lower() for q in asked)
+    assert (jb.NOT_APART in got.notes) is not is_new and money.MAY_STAY not in got.notes
+
+
+def test_a_yes_all_new_of_an_older_run_gives_way_to_what_the_job_is(tmp_path):
+    job = Job(tmp_path)
+    job.go()
+    job.say(job.at, says="put right", kind="extension")
+    old = tmp_path / "gate3" / "01"
+    old.mkdir(parents=True)
+    (old / "question.json").write_text(json.dumps({"question": "status", "text": "Is all of this new work?", "places": ["status||"], "choices": [{"key": "new"}, {"key": "mixed"}, {"key": "unknown"}], "stands_on": {}}))
+    job.say(old, choice="new")
+    got = job.end()
+    assert any("Is all of this new work?" in x and "is not used" in x for x in got.notes) and jb.NOT_APART in got.notes
 
 
 ALL, OFFERED = [LETTER, PLAN], ("yes", "put right")
