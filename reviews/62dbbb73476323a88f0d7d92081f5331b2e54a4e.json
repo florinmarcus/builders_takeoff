@@ -1,0 +1,41 @@
+{
+  "tree": "62dbbb73476323a88f0d7d92081f5331b2e54a4e",
+  "head": "40bc0120342ffe1ca624c3fbeacb35c4b94561e4",
+  "base": "da9e52757374502069894ab704a07e1512aada0b",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:05:16Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.486.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.0,
+      "tokens": {
+        "input": 110008,
+        "output": 3389
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 24.0,
+  "tokens": {
+    "input": 110008,
+    "output": 3389
+  }
+}

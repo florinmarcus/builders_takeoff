@@ -1,0 +1,59 @@
+{
+  "tree": "b6cbbf1f0b5b62262ea518d44207e3e8be6273b2",
+  "head": "26ee329791c07b515fb0c0de3265d66b1d5ec0bd",
+  "base": "a30cf3fd16c468adbd63765c56ad1df0fbe03b90",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:36:22Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.491.md",
+    "requirements/briefs/W1.492.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The table now lists `bt-cloud/regression-inputs/<house>/`, but the Mermaid map above it, which shows the prefixes under `takeoff/` with their writers and readers, has no node for it.",
+      "fix": "Add a `bt-cloud/regression-inputs/{house}/` node to the diagram, with an edge from the runner session (labelled with the architect's yes, 31 Dec 2026) and an edge to the replay (W1.486)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "requirements/briefs/W1.486.md",
+        "requirements/briefs/W1.491.md",
+        "requirements/briefs/W1.492.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The table now lists `bt-cloud/regression-inputs/<house>/`, but the Mermaid map above it, which shows the prefixes under `takeoff/` with their writers and readers, has no node for it.",
+          "fix": "Add a `bt-cloud/regression-inputs/{house}/` node to the diagram, with an edge from the runner session (labelled with the architect's yes, 31 Dec 2026) and an edge to the replay (W1.486)."
+        }
+      ],
+      "seconds": 36.6,
+      "tokens": {
+        "input": 180784,
+        "output": 5050
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 36.7,
+  "tokens": {
+    "input": 180784,
+    "output": 5050
+  }
+}

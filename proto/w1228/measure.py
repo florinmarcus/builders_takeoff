@@ -21,39 +21,16 @@ from bim.reader.candidates import (
     style_profile,
 )
 from bim.reader.finders import FINDERS
+from bim.reader.floor.texts import MM, displayed, text_lines
 from bim.reader.habits import REGISTRY, run_seam
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
 
-MM = 25.4 / 72
 PX_MM = 20                      # the scan: 20 pixels to a paper mm (2.5 mm on the building at 1:50)
 SHOW_PX_MM = 10
 JOIN_MM = 0.05                  # strips this close on paper touch
 BRIDGE_M = 0.05                 # a break in the paint shorter than this is a line drawn over it, not a gap
-
-
-def displayed(page):
-    """A function from the reader's frame (paper mm, page not turned) to the sheet as displayed (paper mm)."""
-    m = page.rotation_matrix
-
-    def f(p):
-        q = pymupdf.Point(p[0] / MM, p[1] / MM) * m
-        return (q.x * MM, q.y * MM)
-    return f
-
-
-def text_lines(page):
-    m = page.rotation_matrix
-    out = []
-    for b in page.get_text("dict")["blocks"]:
-        for ln in b.get("lines", []):
-            t = "".join(s["text"] for s in ln["spans"]).strip()
-            if t:
-                r = pymupdf.Rect(ln["bbox"]) * m
-                r.normalize()
-                out.append({"text": t, "box": [r.x0 * MM, r.y0 * MM, r.x1 * MM, r.y1 * MM]})
-    return out
 
 
 def box_of(pts):
