@@ -42,12 +42,14 @@ sceptical peer: blind to the expert's labels, one fresh subagent per tile, no me
 
 ## The floor's reading: it calls `claude -p` itself
 
-The steps that read one floor start a fresh headless session for each question, not through `ai/`. The steps are still a prototype (`proto/w1232/`); **the asking is
-product code** (W1.482), the first of eight steps that move the prototype out ([issue 335](https://github.com/florinmarcus/builders_takeoff/issues/335)). This shows one question of one step.
+The steps that read one floor start a fresh headless session for each question, not through `ai/`. Most steps are still a prototype (`proto/w1232/`); **the asking
+and the first step, `find.py`, are product code** (W1.482, W1.500), the first two of eight moves out of the prototype ([issue 335](https://github.com/florinmarcus/builders_takeoff/issues/335)). This shows one question of one step.
 
 ```mermaid
 flowchart LR
-    step["a step of the reading<br/>(proto/w1232/, one process)"] --> pics["pictures.py, texts.py:<br/>the plan in pictures, with ids"]
+    find["find.py, a process of its own:<br/>the scale, the strips of wall;<br/>it asks nothing"] --> step["a step of the reading<br/>(proto/w1232/, one process)"]
+    find --> pics
+    step --> pics["pictures.py, texts.py:<br/>the plan in pictures, with ids"]
     pics --> ask["ask.py: ask<br/>prompt vN + the ids"]
     ask --> once["once: a new claude -p,<br/>it may read files only"]
     once --> check{"one JSON object,<br/>and the step's own check?"}
@@ -59,6 +61,7 @@ flowchart LR
 | `bim/reader/floor/` | Job |
 |---|---|
 | `ask.py` | `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](bim-reader-job.md#two-looks)); `wrong`, `lacks`: the common checks |
+| `find.py` | the first step of the run ("01 find"): is the page supported, its scale, the long strips the finders found (H1 ...), its texts, the pictures; writes `found.json`. Run with `python -m bim.reader.floor.find` |
 | `prompts/` | every prompt of the floor's reading, `*.vN.md`, never edited once used |
 | `pictures.py` | `tiles`: the plan cut into overlapping pictures with a grid and ids; `around`: the corners round two faces |
 | `texts.py` | the page's text lines, and the way from the reader's frame to the sheet as displayed |

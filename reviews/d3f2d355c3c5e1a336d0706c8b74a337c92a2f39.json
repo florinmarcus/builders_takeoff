@@ -1,0 +1,100 @@
+{
+  "tree": "d3f2d355c3c5e1a336d0706c8b74a337c92a2f39",
+  "head": "32103f41c301ddc7427e25b4e1e196a96ae55a86",
+  "base": "5b81f681555eb8ab80241ac57e82d176c2b913ae",
+  "branch": "claude/bim-w1.495",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T18:27:35Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.495.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/held.py",
+      "kind": "remark",
+      "problem": "A place marked `two_doors` that the BIM model refuses to hold is saved in `not_held` with its reason. The `not_held` loop (line 873) ignores `two_doors` and says one door was found and is not counted. The person is not told that there may be two there, and no test covers this path.",
+      "fix": "In the `not_held` loop, add the `d['two_doors']` reason to the message when it is there (that it may be two doors side by side), and add a test with a `not_held` row that carries `two_doors`."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The change also cuts 14 lines from the section \"One question per schedule column\" (W1.263), leaving a two-line what-if note. W1.495 is about two doors side by side, and its brief does not ask for this edit. The removed lines are not visible in this review.",
+      "fix": "Compare that hunk with main. Restore the W1.263 lines, or move the edit to its own change with its reason. If they were cut to meet a page size limit, say so in the commit and keep any recorded what-if result in architecture/results/."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/questions.py",
+        "bim/reader/job/two_doors.py",
+        "bim/run/money.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_two_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/held.py",
+          "kind": "remark",
+          "problem": "A place marked `two_doors` that the BIM model refuses to hold is saved in `not_held` with its reason. The `not_held` loop (line 873) ignores `two_doors` and says one door was found and is not counted. The person is not told that there may be two there, and no test covers this path.",
+          "fix": "In the `not_held` loop, add the `d['two_doors']` reason to the message when it is there (that it may be two doors side by side), and add a test with a `not_held` row that carries `two_doors`."
+        }
+      ],
+      "seconds": 67.5,
+      "tokens": {
+        "input": 273279,
+        "output": 8460
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0234-one-door-or-two-is-asked.md",
+        "proto/w1232/doors.py",
+        "requirements/briefs/W1.495.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The change also cuts 14 lines from the section \"One question per schedule column\" (W1.263), leaving a two-line what-if note. W1.495 is about two doors side by side, and its brief does not ask for this edit. The removed lines are not visible in this review.",
+          "fix": "Compare that hunk with main. Restore the W1.263 lines, or move the edit to its own change with its reason. If they were cut to meet a page size limit, say so in the commit and keep any recorded what-if result in architecture/results/."
+        }
+      ],
+      "seconds": 52.0,
+      "tokens": {
+        "input": 282925,
+        "output": 7429
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 120.9,
+  "tokens": {
+    "input": 556204,
+    "output": 15889
+  }
+}

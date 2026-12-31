@@ -18,7 +18,11 @@ def test_what_was_moved_stands_once_and_is_short():
     assert MOVED <= set(here) and max(here.values()) <= 60
     old = [f"{p.relative_to(ROOT)}: {n.name}" for of in ("w1228", "w1232", "w1268", "w1332") for p in (ROOT / "proto" / of).glob("*.py") for n in ast.parse(p.read_text()).body if getattr(n, "name", None) in MOVED - {"said"}]          # sheet.py has another one of that name
     assert old == []
-    assert not (ROOT / "proto" / "w1232" / "prompts").exists()
+    assert not (ROOT / "proto" / "w1232" / "prompts").exists() and not (ROOT / "proto" / "w1232" / "find.py").exists()
+
+
+def test_the_product_takes_nothing_from_the_prototype():
+    assert [p.name for p in (ROOT / "bim").rglob("*.py") if re.search(r"^\s*(?:from|import) proto\b", p.read_text(encoding="utf-8"), re.MULTILINE)] == []
 
 
 def test_every_prompt_a_step_names_is_there():
