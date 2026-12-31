@@ -38,6 +38,7 @@ KINDS = {
     # what a thing is, not how much of it there is
     "level": K("What heights does this storey have? None is given up to the next floor, for its outside walls or for the rooms named here, so those walls have no area. The section drawings may print them.", adds=(ROOM_WALLS,), who=US),
     "status": K("Is all of this new work? The plan does not say of each wall and door.", who=ESTIMATOR),
+    "some_there": K("Some of this may be there already, and all of it is counted as new work. Which part it is we do not know.", changes=(*ROOM, *A_DOOR, WINDOW, *ANY_WALL), who=US),          # of a job that is not all new (W1.479)
     "finish": K("What floor, wall and ceiling finish goes in each room? No finish was read against a room.", who=ESTIMATOR),
     "type": K("Which wall type is each inside wall? The plan does not say it wall by wall; here they are grouped by drawn thickness.", named_on=(INSIDE_WALL, *AREAS), who=ESTIMATOR),
     "stair": K("We took a space for a stair, a lift, a void or a shaft, so it is in no floor and no ceiling total. Each such space is named under 'Not measured', with its m2, our reason, and what to do if it should count.", adds=(FLOOR, CEILING, ROOM_WALLS), who=US),
