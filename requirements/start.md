@@ -17,7 +17,7 @@ flowchart LR
 ## Before: Florin, once for each account
 
 1. The Claude GitHub app may use `florinmarcus/builders_takeoff` and the private `florinmarcus/builders_takeoff_nrm`.
-2. The cloud environment has the AWS settings (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`) and may reach the internet. Keys go in the environment's settings, never in a chat. With them no `aws login` is needed; without them Florin logs the session in ([data map](../architecture/design/data-map.md)). No setup script is needed.
+2. The cloud environment may reach the internet. AWS is the everyday login, `bt-session`, never Florin's own and never `bt-answer-key`: [who reads what](../architecture/design/evals.md#who-reads-what-two-access-levels-w1196-adr-0104), how to log in: [data map](../architecture/design/data-map.md). Never a key in a chat. No setup script is needed.
 3. The team on the old account has stopped, and what it held is on GitHub or in S3 ([leaving an account](#leaving-an-account)). Two teams never lead at once.
 
 ## The one prompt
@@ -33,7 +33,7 @@ Start no other work, merge nothing and write nothing to S3 before I say yes.
 
 ## What the manager does first
 
-1. **Checks four things and says each result**: main can be fetched; a GitHub issue can be read; the S3 prefix `takeoff/` of the bucket on [the data map](../architecture/design/data-map.md) can be listed, names only (`boto3`, by `uv run --no-project --with boto3 python`; the machine has no `aws` command); `uv sync --group bim` works. If one fails: stop, tell Florin which, start nobody.
+1. **Checks four things and says each result**: main can be fetched; a GitHub issue can be read; the S3 prefix `takeoff/` of the bucket on [the data map](../architecture/design/data-map.md) can be listed, names only (`boto3`, by `uv run --no-project --with boto3 python`; the machine has no `aws` command); `uv sync --group bim` works. It also says which AWS user it is (`sts get-caller-identity`, the name only): if that is not `bt-session`, it tells Florin and opens nothing in S3 until they answer. If one fails: stop, tell Florin which, start nobody.
 2. Reads its card below, [the handover](handover.md) and the pages that name, and the open tickets by milestone. Where the handover and GitHub differ, GitHub is right.
 3. Opens ARCHITECTURE.md, bim.md and bim-model.md whole (a gate stops the start of a session before that). Then starts the two sessions. The first message of each is: Florin's prompt above, word for word; "Florin's word makes you the <role> (AGENTS.md, Your role)"; "read requirements/start.md, your card, and what it names; answer Florin in five short lines; start nothing before Florin says yes". Once both are up, one more message to each with the ids of the other two.
 4. Tells Florin in five short lines: where we are, what is open, what waits for Florin, what comes next, and that the two are up.
