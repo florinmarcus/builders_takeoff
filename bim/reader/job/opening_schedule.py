@@ -68,6 +68,28 @@ def read_rows(pages: Iterable[tuple[Sequence[ds.Word], Sequence[Line]]]) -> dict
     return out
 
 
+@dataclass(frozen=True)
+class Going:
+    """What the lowest table of a page leaves for the page after it: where its columns stand, its headings, the lines above it, how its tags are written."""
+    xs: tuple[float, ...]
+    columns: tuple[ds._Column, ...]
+    mark: int
+    title: tuple[str, ...]
+    forms: frozenset[str]
+    low: float                            # where it ends on its page
+
+
+def read_page(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | None = None) -> tuple[dict[str, Row], Going | None, bool]:
+    """The rows of one page, as `read_rows`; what it leaves for the next; and whether its first table goes on from `before`: the same columns, no headings of its own, and
+    above it no line but those above the other."""
+    out: dict[str, Row] = {}
+    rows, left, on = _overleaf(words, rules, before)
+    for r in [*rows, *_cards(words, rules)]:
+        k = key(r.mark)
+        out[k] = _both(out[k], r) if k in out else r
+    return out, left, on
+
+
 def _both(a: Row, b: Row) -> Row:
     """Two rows or cards of one tag: every doubt and status of both. Sizes that differ are none, whatever else is printed later."""
     doubts, status = (tuple(dict.fromkeys((*x, *y))) for x, y in ((a.doubts, b.doubts), (a.status, b.status)))
@@ -140,11 +162,22 @@ def values(size: Size | None, drawn: float | None, question: str | None, no_heig
 # ---- tables ---------------------------------------------------------------------------------------------------
 
 def _tables(words: Sequence[ds.Word], rules: Sequence[Line]) -> list[Row]:
+    return _overleaf(words, rules, None)[0]
+
+
+def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | None) -> tuple[list[Row], Going | None, bool]:
     out: list[Row] = []
-    for t in ds._tables(rules):
+    left: Going | None = None
+    low, went_on = float("-inf"), False
+    for n_table, t in enumerate(ds._tables(rules)):
         t = _closed(t)
         columns: list[ds._Column] = []
         mark: int | None = None
+        title = [_form(x) for x in ds._lines([w for w in words if t.xs[0] - 1 <= ds._mid(w)[0] <= t.xs[-1] + 1 and t.ys[0] - ds.HEAD_MM <= ds._mid(w)[1] < t.ys[0]])]
+        forms: set[str] = set()
+        on = n_table == 0 and before is not None and ds._goes_on(t, title, before)
+        if on:
+            columns, mark, title = list(before.columns), before.mark, list(before.title)
         said = False                                                 # the heading of the tags' column is printed
         last: list[int] = []                                         # the rows the line above gave
         for ya, yb in zip(t.ys, t.ys[1:], strict=False):
@@ -162,12 +195,29 @@ def _tables(words: Sequence[ds.Word], rules: Sequence[Line]) -> list[Row]:
                 head = head and not said                             # a heading printed again names the tags' column, as the first did
             if head:
                 columns, mark, said, last = _paired(now), named[0] if named else None, bool(named), []
+                on, forms = False, set()
                 if mark is None:                     # its heading is not printed, or cut off: the first column that holds tags says it
                     mark = _of_tags(t, words, yb)
             elif marks:
                 last = list(range(len(out), len(out) + len(marks)))
                 out += [_row(m, cells, columns, mark) for m in marks]
-    return out
+                if on:
+                    went_on = True
+                    for i in last:
+                        if _form(key(out[i].mark)) not in before.forms:
+                            out[i] = replace(out[i], doubts=(*out[i].doubts, "the row stands overleaf, and its tag is not written as those before"))
+                forms |= {_form(key(m)) for m in marks}
+            elif on and not forms and sum(bool(c.split()) for c in cells) > 1:         # overleaf, a first row of words: headings of its own, which we do not know
+                on, mark, columns = False, None, []
+        if t.ys[-1] > low:
+            low = t.ys[-1]
+            left = Going(t.xs, tuple(columns), mark, tuple(title), frozenset(forms) | (before.forms if on else frozenset()), low) if mark is not None and (forms or on) else None
+    return out, left, went_on
+
+
+def _form(text: str) -> str:
+    """How it is written, its numbers left out: "Sheet 1 of 2" and "Sheet 2 of 2" are one."""
+    return re.sub(r"\d+", "0", ds._plain(text))
 
 
 def _marks(cell: str) -> list[str]:
@@ -387,4 +437,4 @@ def _of_size(text: str) -> bool:
     return not here or bool(here & {*ds.WORDS["size"], "opening"} - {"x", "by"}) or bool(ds._kinds(plain)) or bool(re.search(r"\b\d{3,4}\b", plain))
 
 
-__all__ = ["HOLE", "Row", "Said", "Size", "read_lines", "read_rows", "settle", "unsure", "values"]
+__all__ = ["HOLE", "Going", "Row", "Said", "Size", "read_lines", "read_page", "read_rows", "settle", "unsure", "values"]

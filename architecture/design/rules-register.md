@@ -211,6 +211,15 @@ coordinator's yes (ADR 0052).
 |---|---|---|---|---|
 | A floor that may stand inside the roof (W1.400, [asked about](quantities.md#roof-space)) | a listed room's ceiling seen or said to slope or step; or over 1 m smaller than the floor below both ways | 13 known floors above another: all 5 attics by one sign or the other, and 1 needless of 8 first floors. Then 3 fresh ones by a tester's eye: 2 asked rightly, 1 rightly not, all by the slope; the 1 m asked about none. The tester holds 1 of the 5 attics for needless (P983) | seen (picked on those 13 floors) | the count on floors nobody has looked at (P982) |
 
+<a id="which-page-is-a-quotation"></a>
+## Which page is a quotation (`bim/reader/job/schedule_sheets.py`; [which sheets print the sizes](bim-reader-job.md#which-sheets-print-the-sizes); ADR 0195)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| A title is printed larger than the page's ordinary words (`BIG`), or is its first line | 1.2 times their middle height | a label "QUOTE" on a drawing is as small as the notes round it; drawn cases | guess | a quotation whose title is small and not first, or a drawing with a large label |
+| A title stands near the top (`TOP`) | the top third of what the page prints | what a quotation looks like | guess | the same |
+| An amount with no pound sign (`AMOUNT`) | two decimals, or thousands with a comma, beside or under a word of money | levels, areas and U-values have decimals too, but no such word | guess | a schedule left out for a number that is no money |
+
 <a id="the-single-run"></a>
 ## The single run (`bim/run/money.py`; [the single run](run.md#which-doubts); ADR 0212)
 
