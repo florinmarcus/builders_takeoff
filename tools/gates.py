@@ -28,8 +28,9 @@ What blocks (exit 2, reason on stderr):
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
               'Docs: no change, because <reason>' (logged);
-              `uv run --locked pytest -n auto` failing in a git worktree at HEAD (1200 s, the whole process
-              tree killed at the limit; no uv blocks);
+              `uv run --locked --group bim pytest -n auto --no-missing-tools` failing in a git worktree at HEAD
+              (1200 s, the whole process tree killed at the limit; no uv blocks; a test left out because a tool
+              is missing fails, W1.473);
               tools/review.py not giving "ship" (240 s). The push has 1770 s in all (PUSH_DEADLINE): a suite
               that uses most of its 1200 s leaves no time for a fresh review, so run `python tools/review.py`
               by hand first and the push uses the cached verdict for the same tree.
@@ -1058,7 +1059,9 @@ def commit_record(rec: dict, branch: str) -> str:
     return new
 
 
-PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto"]   # ADR 0014; -n: xdist (P117)
+# ADR 0014; -n: xdist (P117); the bim group, and no test left out for a missing tool (W1.473, ADR 0220; tests/conftest.py)
+PYTEST_CMD = ["uv", "run", "--locked", "--group", "bim", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto",
+              "--no-missing-tools"]
 # The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
 # gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
 GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_big_picture.py", "tests/test_sync.py",
@@ -1153,7 +1156,7 @@ def kill_tree(pid: int, seconds: float = KILL_SECONDS) -> None:
 
 
 def run_pytest(cwd: Path, timeout: float, gate_suite: bool = True) -> str | None:
-    """`uv run --locked pytest` in the worktree (ADR 0014): uv.lock must match pyproject.toml. No uv: blocked.
+    """PYTEST_CMD (`uv run --locked`) in the worktree (ADR 0014): uv.lock must match pyproject.toml. No uv: blocked.
     gate_suite False: the gate's own tests are left to CI (the push changes no gate file)."""
     if not shutil.which("uv"):
         return "uv is not installed, so the push gate cannot run the tests (ADR 0014): install uv, push again"

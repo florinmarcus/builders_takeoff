@@ -23,7 +23,8 @@ jobs:
           version: "0.11.32"
       - name: uv.lock matches pyproject.toml
         run: uv lock --check
-      - run: uv run --locked pytest -q
+      - name: every test, with the drawing reader's tools; one left out for a missing tool fails (W1.473, ADR 0220)
+        run: uv run --locked --group bim pytest -q -n auto --no-missing-tools
       - name: gates (plain-code checks on every commit, review record for the pushed tree)
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}

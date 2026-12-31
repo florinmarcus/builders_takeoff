@@ -45,7 +45,7 @@ def test_ci_uses_pinned_uv():
     steps = _wf("ci.yml")["jobs"]["test"]["steps"]
     runs = [st.get("run", "") for st in steps]
     assert _uv_version(steps) == [pin]
-    assert "uv lock --check" in runs and "uv run --locked pytest -q" in runs
+    assert "uv lock --check" in runs and "uv run --locked --group bim pytest -q -n auto --no-missing-tools" in runs
     assert any("uv run --locked python tools/gates.py ci" in r for r in runs)
     assert not any("pip install" in r for r in runs)
 
@@ -69,6 +69,7 @@ def test_push_gate_runs_tests_with_uv(monkeypatch, tmp_path):
     assert gates.run_pytest(tmp_path, 10) is None
     assert seen["cmd"][:3] == ["uv", "run", "--locked"] and "pytest" in seen["cmd"]
     c = " ".join(gates.PYTEST_CMD)
+    assert "--group bim" in c and "--no-missing-tools" in c            # the whole-run tests run, and none skips unseen (W1.473)
     assert " -x" in c and " -n auto" in c       # stop at the first failure; parallel, or the gate runs out of time (P117)
     monkeypatch.setattr(gates.shutil, "which", lambda name: None)
     assert "uv is not installed" in gates.run_pytest(tmp_path, 10)

@@ -103,7 +103,7 @@ def made(path: Path, out: Path, answers: Path | None = None) -> tuple[str, dict]
 def pressed(text: str, pick: dict[str, str], moves: str = 'press("Start"); on();') -> dict:
     """What the page's own script gives when a person makes these moves: `asked`, the places answered one by one, the `file`, and what the moves put in `out`."""
     if not shutil.which("node"):
-        pytest.skip("no node")
+        pytest.skip("missing tool: node")
     script = re.search(r"<script>(.*)</script>", text, re.DOTALL)[1]
     code = f"{STUB}\nconst PICK = {json.dumps(pick)};\n{script}\n{DRIVE}\n{moves}\nconsole.log(JSON.stringify({{ ...out, asked, file: file(), kept: Object.keys(store).length }}));"
     got = subprocess.run(["node", "-"], input=code, capture_output=True, text=True, timeout=60, check=False)
