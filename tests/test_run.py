@@ -53,6 +53,8 @@ def in_scope(d) -> list[tuple]:
 def by_hand(job: Job, name: str, n: int) -> dict:
     """The steps of `proto/w1232/README.md` for one floor, one after another, with no run: its part of HOUSE.json."""
     import pymupdf
+
+    from proto.w1451.steps import _script
     at = job.home / "hand" / name.split()[0]
     at.mkdir(parents=True)
     (blank := pymupdf.open()).new_page()
@@ -69,7 +71,7 @@ def by_hand(job: Job, name: str, n: int) -> dict:
                  f"build {c} {glass}", f"doors {c} {glass} {at / 'sheets.json'} {r / 'doors'}",
                  *(f"stairs {at / 'stairs.json'} {at / 'stairs'} {x}" for x in ("find", "ask", "measure"))):
         script, *args = step.split()
-        subprocess.run([sys.executable, str(ROOT / "proto" / "w1232" / f"{script}.py"), *args], capture_output=True, check=True, env=job.env)
+        subprocess.run([sys.executable, *_script(script), *args], capture_output=True, check=True, env={**job.env, "PYTHONPATH": str(ROOT)})
     of = [str(glass / "answers.json"), str(r / "doors" / "doors.json")]
     return {"name": name, "plan": plan, "box_mm": h.BOX, "scale": 50, "readings": [of, of], "stairs": [str(at / "stairs" / "stairs.json")] * 2, "sheet": f"P-10{n}", "page": 1}
 
