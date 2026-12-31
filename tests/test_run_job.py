@@ -120,6 +120,12 @@ def test_each_kind_says_the_right_thing_of_the_old_house_of_the_site_and_of_what
         assert f"By the papers {words} pulled down, and that work is not in the draft." in " ".join(jb.notes(job, Found(None, down=of), {}))
 
 
+@pytest.mark.parametrize("kind", jb.KINDS)
+def test_the_draft_says_of_a_kind_no_real_house_had_that_it_was_tried_on_drawn_papers_only(kind):
+    top = jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
+    assert ("tried on drawn papers only: please check" in top) is (kind in ("extension", "refurbishment", "mix")) and "by the papers, confirmed" in top
+
+
 def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():
     o, look = offered({"A new house will go up.": [BUILT], "The shed comes down.": [PART]})
     got = jb.found(o, [look, look])
@@ -137,7 +143,8 @@ def test_a_sheet_with_the_old_and_the_new_on_it_is_not_said_to_be_left_unmeasure
 @pytest.mark.parametrize(("words", "is_new"), [
     ("Proposed floor plan", True), ("Proposed ground floor plan 1:50", True), ("Existing and proposed elevations", True), ("Proposed & existing site plan", True), ("PROPOSED REAR ELEVATION", True), ("Notes\nProposed first floor plan", True),
     ("Proposed rear extension, Existing floor plan", False), ("Proposed new house\nExisting floor plan", False), ("See the proposed floor plan", False), ("Refer to proposed plans", False), ("Existing floor plan", False),
-    ("Proposed plans are to be read with the notes on the first sheet of all", False)])
+    ("Proposed floor plans on sheet 2", False), ("Proposed elevations: see drawing 05", False), ("For the walls look at the\nproposed floor plans.", False), ("For the walls look at the\nproposed floor plan", False),
+    ("Proposed first floor plan, Scale 1:50 @ A3", True), ("Proposed section A-A", True), ("Proposed plans are to be read with the notes on the first sheet of all", False)])
 def test_only_a_title_of_its_own_says_that_a_new_plan_is_on_the_sheet_too(words, is_new):
     """Not sure: the sheet stays an old one, and a floor on it stops the run."""
     assert bool(papers.offer([page("a.pdf", 1, "Existing floor plan", words, drawing=True)]).titled_new) is is_new

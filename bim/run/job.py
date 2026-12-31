@@ -22,15 +22,16 @@ class Kind:
     old: str                              # what the drawings of the old house show
     more: str = ""                        # a second sentence, in the question
     not_measured: str = ""                # what else is not in the draft
+    is_tried: bool = True                 # on a real house; else the draft asks to check it
 
 
 KINDS = {
     NEW: Kind("a new house on a clear plot", True, True, "an old house"),
     IN_PLACE: Kind("a new house in place of an old one", True, True, "the old house", " The old house on the plot is pulled down first."),
     BESIDE: Kind("a new house beside one that stays", True, False, "the house that stays", "", " The house that stays is not measured."),
-    EXTENSION: Kind("an extension to a house that stays", False, False, "the house as it stands today"),
-    REFURBISHMENT: Kind("a refurbishment of a house that stays", False, False, "the house as it stands today"),
-    MIX: Kind("a mix: a house that stays is made larger, and altered inside", False, False, "the house as it stands today"),
+    EXTENSION: Kind("an extension to a house that stays", False, False, "the house as it stands today", is_tried=False),
+    REFURBISHMENT: Kind("a refurbishment of a house that stays", False, False, "the house as it stands today", is_tried=False),
+    MIX: Kind("a mix: a house that stays is made larger, and altered inside", False, False, "the house as it stands today", is_tried=False),
 }
 NOT_SAID = Kind("", False, False, "the old house", "", " For a new house in place of an old one, or on a clear plot, the site is taken as cleared.")            # while nobody has confirmed a kind
 BUILT, CLEAR, DOWN, PART, STAYS, LARGER, ALTERED = FACTS = (
@@ -278,7 +279,7 @@ def notes(job: Job | None, seen: Found, floors: Mapping[str, Page]) -> list[str]
         seems = f"The papers seem to say: {KINDS[found_.kind].words}. {_quoted(found_.because)}." if found_.kind else f"{found_.why}{f' {_quoted(found_.because)}.' if found_.because else ''}"
         out = [f"WHAT THE JOB IS WAS NOT CONFIRMED: nobody said whether it is a new house, an extension or a refurbishment. {seems}"]
     else:
-        out = [f"The job: {KINDS[job.kind].words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {because}.' if because else ''}"]
+        out = [f"The job: {KINDS[job.kind].words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {because}.' if because else ''}{'' if KINDS[job.kind].is_tried else ' This kind of job was tried on drawn papers only: please check.'}"]
     kind, old, maybe, both_, outline = (job.kind, job.old, job.maybe_old, job.both, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.both, found_.outline)
     out += [left_out(kind, found_.down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
     for word, of in (("show", old), ("may show", maybe)):

@@ -77,11 +77,11 @@ def sentences(texts: Sequence[Text]) -> list[Text]:
 
 
 def _is_titled_new(t: Text) -> bool:
-    """Whether a line of it is the title of a new plan, elevation or section: it starts so, with none but the words of a title between. The name of a job, or a note that points to another sheet, is none."""
+    """Whether a line of it is the title of a new plan, elevation or section: the whole line is one, and starts with a capital. The name of a job, a note that points to another sheet, or the rest of a sentence, is none."""
     lines: dict[int, list[str]] = {}
     for word, (n, _) in zip(t.words.split(), t.each, strict=True):
         lines.setdefault(n, []).append(word)
-    return any(len(of) <= TITLE and any(w.match(" ".join(of)) for w in WORDS["new"]) for of in lines.values())
+    return any(len(of) <= TITLE and of[0][0].isupper() and any(w.fullmatch(" ".join(of)) for w in WORDS["new"]) for of in lines.values())
 
 
 def speaks(words: str, of: str) -> bool:
