@@ -1,0 +1,54 @@
+{
+  "tree": "5e4454bb7a584e8aacd994142a8ecc10b21b876b",
+  "head": "fe280a715a1464a6754c800caab2c942bc44f285",
+  "base": "eacfca12a5cae1c273e28a6101996787fb863b39",
+  "branch": "claude/docs-w1.462-score",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T00:44:34Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "Step 2 of 'Next, in this order' says W1.462 and W1.470 go in 'whichever is ready first', and 'The second brings the first in'. So W1.470 may merge first. The brief `requirements/briefs/W1.470.md` says its branch starts from `main` once W1.462 is in. A fresh manager cannot tell which order holds.",
+      "fix": "If W1.462 must go in first, write 'W1.462 first, then W1.470'. If the order is now free, say in step 2 that it replaces the brief's start condition, and update the brief's 'Role, branch and hand-over' line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/fresh-measure.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "Step 2 of 'Next, in this order' says W1.462 and W1.470 go in 'whichever is ready first', and 'The second brings the first in'. So W1.470 may merge first. The brief `requirements/briefs/W1.470.md` says its branch starts from `main` once W1.462 is in. A fresh manager cannot tell which order holds.",
+          "fix": "If W1.462 must go in first, write 'W1.462 first, then W1.470'. If the order is now free, say in step 2 that it replaces the brief's start condition, and update the brief's 'Role, branch and hand-over' line."
+        }
+      ],
+      "seconds": 20.4,
+      "tokens": {
+        "input": 83109,
+        "output": 2932
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 20.5,
+  "tokens": {
+    "input": 83109,
+    "output": 2932
+  }
+}
