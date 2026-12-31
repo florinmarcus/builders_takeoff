@@ -128,7 +128,7 @@ flowchart LR
 
 ## The workbook
 
-Four sheets: read me first; the draft take-off; questions; not measured. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+Four sheets: read me first; the draft take-off; questions; not measured. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. The pages of the folder that were not used stand at its foot, as that list may be long and matters least (W1.472). Words off a drawing are written as words: a room called "=1+1" is no formula.
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 
 ## Not built

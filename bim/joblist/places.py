@@ -12,6 +12,7 @@ BESIDE_M = 0.3                            # how far off a wall's face the room a
 SAME_PLACE_M, CORNERS = 0.025, 4          # two storeys are laid over each other when this many corners of their outside walls agree this well
 UNDER_M2 = 0.05                           # two outlines that share less only touch
 BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
+EDGE_MM = 5                               # a guess: an inside wall this near the edge of its group may belong to the next one
 ROOF_M = 1.0                              # a storey this much smaller than the one below, both ways, may stand inside the roof
 IN_M = 0.03                               # this far in from a wall, a hole that runs along it has begun
 BARE = ("open", "assumed")                # a side with nothing drawn on it: no skirting
@@ -21,6 +22,11 @@ def wall_group(thick: float) -> str:
     """The group of the list an inside wall stands in, by its thickness in metres."""
     lo, hi = next(x for x in pairwise((*BANDS_MM, 1e9)) if x[0] <= round(thick * 1000, 6) < x[1])
     return f"{lo} mm thick and over" if hi == 1e9 else f"{lo} to {hi} mm thick" if lo else f"under {hi} mm thick"
+
+
+def in_m2(x: float) -> str:
+    """An area in words. The same one worked out two ways may differ far behind the comma, and 1.825 would then read 1.82 here and 1.83 there."""
+    return f"{round(x, 6) + 1e-7:.2f} m2"
 
 
 def rooms_near(m: BimModel, st: str, at: Sequence[float], reach: float) -> tuple[str, ...]:
@@ -134,4 +140,4 @@ def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:
     return found
 
 
-__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "shift_down", "smaller_both_ways", "under", "wall_group"]
+__all__ = ["BARE", "along_holes", "doorway", "faced", "in_m2", "middle", "rooms_near", "shift_down", "smaller_both_ways", "under", "wall_group"]

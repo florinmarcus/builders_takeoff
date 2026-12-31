@@ -29,6 +29,7 @@ from tests.test_joblist_not_counted import (
     two_scraps,
 )
 
+FLOOR_THERE = 'Floor given by you (sheet prints "Void" there)'
 WHEN = "2026-03-02T09:02:00+00:00"
 PLACE = "30.00 m2 at {:.2f};{:.2f}"
 
@@ -104,6 +105,43 @@ def test_a_space_said_to_be_all_floor_holds_no_stair_so_the_storeys_stair_is_ask
     def asked(r):
         return [x for x in h.hold(r).doubts if x.storey == F and x.kind in ("no_stair", "stair_in")]
     assert not asked(read(up())) and not asked(said(12.5)) and asked(said())
+
+
+def test_after_all_the_doubt_on_the_stair_gives_its_true_reason():
+    """W1.472: a person gave the space read as the stair as floor, so "no stair was found" is false."""
+    for names, called in ((("Stairs",), "Stairs, 30.00 m2"), (("Void",), "Void, 30.00 m2")):
+        words = total(drafted(said(a=up(names)))).words
+        assert any(f"no stair is held on this storey, as a person gave all of {called}, as floor, so none is taken off" in y for y in words) and not any("was found" in y for y in words)
+    text = next(x.text for x in h.hold(said()).doubts if x.kind == "no_stair" and x.storey == F)
+    assert text.startswith("No stair is held on this storey, as a person gave all of Stairs, 30.00 m2, as floor, and nothing shows where it is")
+    # a void given as floor says nothing of the stair: none was found
+    a = d.upper()
+    a["rooms"]["R1"] |= {"is": "room", "names": ["Living Room"]}
+    a["rooms"]["R2"] |= {"is": "void", "names": ["Void"], "ceiling": "none"}
+    assert any("no stair was found on this storey" in y for y in total(drafted(said(a=a))).words)
+
+
+@pytest.mark.parametrize("m2", [0, 12.5])
+def test_a_storeys_total_by_your_answer_is_no_question_of_the_whole_house(m2):
+    got = drafted(said(m2, True))
+    assert total(got).state == "By your answer" and "First floor total is a question" not in total(got, st=li.HOUSE).how
+    assert "First floor total is a question of its own" in total(drafted(said()), st=li.HOUSE).how          # "all": where the stair is is open
+
+
+@pytest.mark.parametrize(("names", "what"), [(("Void",), FLOOR_THERE), (("Landing", "Void"), 'Landing (sheet prints "Void" there)'), (("Stairs",), "Stairs")])
+def test_a_line_of_floor_that_a_person_gave_is_not_called_void(names, what):
+    held = read(up(names))
+    if not nc.asked(h.hold(held)):                            # with a room's name in it the rule counts it already (W1.462)
+        assert names == ("Landing", "Void")
+        return
+    got = drafted(said(12.5, True, up(names)))
+    assert line(got, li.FLOOR, what).line.quantity == 12.5 == line(got, li.CEILING, what).line.quantity
+
+
+def test_a_space_where_the_sheet_prints_void_is_not_said_to_be_a_stair():
+    one, = gaps(drafted(read(up(("Void",)))))
+    assert one.why.startswith("We took it for a void,") and 'the sheet prints "Void" there' in one.why
+    assert gaps(drafted(read(up())))[0].why.startswith("We took it for a stair,")
 
 
 def test_a_hole_we_hold_in_the_space_comes_off_all_and_off_the_most():
@@ -188,7 +226,7 @@ def test_two_spaces_each_take_their_own_answer_by_where_they_lie():
     assert [x["called"] for x in of] == ["Stairs, 30.00 m2", "Void, 17.40 m2"]
     high = replace(high, floor_said=(fs.FloorAnswer(of[1]["space"], 5.0, False, WHEN), fs.FloorAnswer(of[0]["space"], 0, None, WHEN)))
     got = drafted([low, high])
-    assert line(got, li.FLOOR, "Void").line.quantity == 5.0 and len(judged(got)) == 1 and total(got).line.quantity == 5.0
+    assert line(got, li.FLOOR, FLOOR_THERE).line.quantity == 5.0 and len(judged(got)) == 1 and total(got).line.quantity == 5.0
 
 
 def test_the_two_readings_of_a_run_are_the_same_with_it_and_no_doubt_is_lost():

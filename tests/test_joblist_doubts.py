@@ -148,7 +148,7 @@ def test_a_question_of_the_reading_is_turned_into_a_kind(cause, kind):
 def no_stair(a=None):
     """The floor lines of a storey over another, with no stair held on it: which of them ask for the stair."""
     got = {x.what: x.questions for x in li.lines(house(u=a or d.upper())) if (x.storey, x.item) == (F, FLOORS)}
-    return {what for what, said in got.items() if text("stair_in") in said}, {what for what, said in got.items() if text("no_stair") in said}
+    return {what for what, said in got.items() if text("stair_in") in said}, {what for what, said in got.items() if text("no_stair", "was found on this storey") in said}
 
 
 def nameless(a, **more):
@@ -186,6 +186,25 @@ def test_only_a_stair_is_the_stair(label):
         a["rooms"]["R2"] |= {"is": what, "ceiling": "none"}
         return a
     assert no_stair(with_one(label)) == ({"Landing", ALL}, set()) and no_stair(with_one("stair")) == (set(), set())
+
+
+def test_a_door_that_is_only_a_gap_says_how_unsure_its_width_is():
+    gap = {"hole_w": [0.94, "scaled"], "hole_h": [None, "missing"], "leaf_w": None, "leaf_h": None, "mark": None, "how": "break", "doubts": ["no tag stands by it"]}
+    said = "no swing, no tag and no printed size, so its width is the gap we saw in the wall and may be well off"
+    def words(**more):
+        u = d.upper()
+        return " ".join(x.text for x in h.hold([h.Reading(F, u, d.doors(d.door(1, "P", (5.05, 1.0), **{**gap, **more})), 50, "P-2")]).doubts if x.kind == "door")
+    assert said in words() and said in words(doubts=["no size is printed for it"])
+    assert said not in words(how="swing") + words(mark="D1") + words(hole_w=[0.94, "schedule"])
+
+
+@pytest.mark.parametrize(("mm", "edge"), [(118, 120), (120, 120), (124, 120), (100, None), (126, None)])
+def test_a_wall_near_the_edge_of_two_groups_says_that_it_may_belong_to_the_other(mm, edge):
+    u = d.upper()
+    u["walls"]["P"] |= d.wall(((d.P, 0), (d.P, d.IN_Y)), ((d.P + mm / 1000, 0), (d.P + mm / 1000, d.IN_Y)))
+    x = next(x for x in li.lines(h.hold([h.Reading(F, u, d.doors(), 50, "P-2")])) if x.item == li.INSIDE_WALL)
+    assert (f"drawn {mm} mm thick, is near the {edge} mm edge of this group and may belong to the next one" in x.how) is (edge is not None)
+    assert ("may belong" in x.how) is (edge is not None)
 
 
 def test_with_no_hall_and_no_word_only_the_total_is_in_doubt_and_the_ceiling_total_below():

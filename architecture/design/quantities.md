@@ -102,11 +102,11 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Floor area, by room and in total | inside the room's outline, to the wall faces as drawn, less the holes in it, [but for a small one inside](measuring.md#holes), and the line says which and why. With a side in doubt: still our outline, assumed, with its question. A printed area is [a check and a note](bim-model-inside.md#a-print-larger-than-its-space): both areas are on the line |
 | Ceiling area, the same | less the holes in the floor above and the roof lights in it (W1.419), by the same rule; all open: no line, but named |
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
-| Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
+| Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308). A door that is only a break in the wall, with no swing, no tag and no printed size, says that its width is the gap we saw and may be well off (`held.GAP`, W1.472) |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
 | Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
-| Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
+| Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over. A wall within [5 mm of an edge](rules-register.md#the-list) says that it may belong to the next group, and how many metres (W1.472) |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
@@ -148,6 +148,7 @@ flowchart LR
 ```
 
 - **No quantity changes.** The totals say what they leave out and stand in doubt because of it (the doubts `stair`, `scrap`, `room_lost`). `stair` is never asked at the third stop: a person may answer it [at the second](#floor-that-a-person-gave).
+- **The word printed in the space goes before the AI's label**: where the sheet prints "Void", the draft does not say that we took it for a stair (W1.472).
 - **Why** says whether a word printed in the space calls it a stair, or only the AI's label does: then it may be a hall or a landing with floor.
 - **What a person can do** is one sentence, the same in both places. Of a stair, a lift or a void (`not_counted.SAY`): say how much is floor at gate 2, or add it by hand. Of a scrap or a refused room (`ADD`): add it by hand, less what another room covers, as a refused room may lie over one we hold.
 - Floor a stair was [taken off](#stair-opening) is on its hall's line and is not said here. A scrap or a refused room that a person said is nothing is no longer named.
@@ -194,7 +195,9 @@ flowchart TD
 | nothing | as [above](#spaces-left-out) | | |
 
 - **State**: "by your answer", never "no doubt found", with the gate, the date and the time beside the outline's m2. Its skirting and walls are not measured: "not measured" names them, and those two totals are in doubt.
-- **A space said to be all floor holds no stair**, so where the storey's stair is is asked again, as on a storey with none found.
+- **A space said to be all floor holds no stair**, so where the storey's stair is is asked again. The reason is the true one (W1.472): "no stair is held on this storey, as a person gave all of ... as floor", never "none was found".
+- **Its line is not called "Void"** or "Lift", as it is floor: another name printed in it, or "Floor given by you", and beside it what the sheet prints.
+- **A storey's total whose doubts are all answered is no question of the whole house**: that line then names it no more.
 - **Open to the floor above**, as one stair hall over another: that part is no ceiling. "All": it comes off, and the line says how much. A number: the ceiling is no larger than what is not open, and it is in doubt, as nobody said which part. Small holes stay in, [as in any ceiling](measuring.md#holes). Where the floor above only may be open, the ceiling carries that question.
 - **Tied by its size and place**, never by an id. No such space there: not used, and said.
 - **No answer: every number, state and line is as before.**
@@ -332,7 +335,7 @@ flowchart TD
   A hole that covers half of it or more settles only the rooms that hole is in. Where the stair stands in another room too, nothing is off there, and that room is asked about (W1.452).
 - **A void beside the stair, inside its balustrade, is not in the outline** (P431): the question says so. On F-005's first floor that is about 8 m2, by a rough look.
 
-**The area said to be off** is the stair as drawn, a sliver in a wall too, less what lies in a space of its own: that was in no floor (W1.452).
+**The area said to be off** is what the lines of its rooms take off, rounded in the same way (`places.in_m2`): not a sliver in a wall, nor what lies in a space of its own, as those were in no floor (W1.452, W1.472). On a real run a line said 1.82 m2 and its question 1.83. What was kept in is said by the size of the stair as drawn.
 
 **Who is asked what.** Rooms and stairs that touch are **one group** (`stairs.groups`), and a group gets **one question that names every area**. No room is ever in two.
 

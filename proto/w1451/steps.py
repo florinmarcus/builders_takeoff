@@ -214,10 +214,10 @@ class Scripts:
             (to / "checks.txt").write_text(f"{ONCE}\n\n{said.getvalue()}")
         return json.loads((to / "list.json").read_text())["missed_marks"]
 
-    def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path:
+    def write(self, d: dr.Draft, notes: Sequence[str], to: Path, last: Sequence[str] = ()) -> Path:
         to.mkdir(parents=True, exist_ok=True)
         job = self.folder.resolve().name
-        return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes)
+        return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes, last)
 
 
 def _save(path: Path, what: object) -> None:

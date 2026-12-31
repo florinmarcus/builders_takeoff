@@ -37,10 +37,10 @@ QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 
 
-def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
-    """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet."""
+def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), last: Sequence[str] = ()) -> Path:
+    """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet; `last`: what may be long and matters least, at its foot."""
     book = Workbook()
-    _first(book.active, d, job, notes)
+    _first(book.active, d, job, notes, last)
     _takeoff(book.create_sheet("Draft take-off"), d, job)
     _table(book.create_sheet("Questions"), "Questions", HOW_MUCH, QUESTIONS, [_question(x) for x in d.causes])
     _table(book.create_sheet("Not measured"), "Not measured", "What a house needs and this draft does not hold, the kinds of work that cost most first. Nothing here is a zero: it is not known.",
@@ -152,7 +152,7 @@ def _line(ws: Worksheet, row: int, x: DraftLine) -> int:
     return after
 
 
-def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str]) -> None:
+def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str], last: Sequence[str]) -> None:
     ws.title = "Read me first"
     top = [x for x in d.causes if x.refs][:TOP]
     count, unsettled = Counter(x.state for x in d.lines), sum(len(g.lines) for g in d.groups if g.section is None)
@@ -164,7 +164,7 @@ def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str]) -> None:
             *([(12, "What most hangs on"), *((10, f"{x.name}, {x.short}: it can change {len(x.refs)} line{'' if len(x.refs) == 1 else 's'}; {x.alone} with nothing else in doubt.") for x in top)] if top else []),
             (12, "How to read a line"), (10, "Lengths in m, areas in m2, nr is a count. Areas and lengths are shown to two decimals; the cell holds the number unrounded."),
             (10, "Totals are in bold and add up the lines above them. Do not add a total to its lines."),
-            (12, "How far to trust it"), *((10, f"{s}: {MEANS[s]}") for s in STATE)]
+            (12, "How far to trust it"), *((10, f"{s}: {MEANS[s]}") for s in STATE), *([(12, "Not used"), *((10, x) for x in last)] if last else [])]
     ws.sheet_view.showGridLines = False
     ws.column_dimensions["A"].width = FIRST_WIDE
     ws.page_setup.orientation, ws.page_setup.fitToHeight = "landscape", 0

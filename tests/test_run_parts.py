@@ -76,7 +76,7 @@ class Fake:
         to.mkdir(parents=True)
         return []
 
-    def write(self, d, notes, to):
+    def write(self, d, notes, to, last=()):
         to.mkdir(parents=True)
         (to / "draft.txt").write_text("\n".join(notes))
         return to / "draft.txt"

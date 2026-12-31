@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -269,6 +270,18 @@ def test_a_sheet_that_prints_existing_wall_retained_is_never_passed_off_as_new_i
     first = job.doubts()[0]
     assert first["text"] == "Is all of this new work?"
     assert "Some of this may be existing or to be demolished" in job.draft()["first"]                     # `doubts` says "I don't know" to each
+
+
+def test_the_pages_not_used_stand_at_the_foot_of_the_first_sheet(tmp_path):
+    job = Job(tmp_path)
+    shutil.copy(tmp_path / "in" / "ground.pdf", tmp_path / "in" / "spare.pdf")
+    job.sheets()
+    job.go()
+    job.yes()
+    job.doubts()
+    first = job.draft()["first"]
+    at = [first.index(x) for x in ("Read this before you use a number", "read once", "What is in it", "How far to trust it", "Not used", "Pages of the folder that were not used: spare.pdf page 1.")]
+    assert at == sorted(at)
 
 
 def test_a_doubt_on_more_floors_shows_each_and_one_above_a_gap_only_the_floor_there(tmp_path):

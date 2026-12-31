@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 
 import joblist_house as d
+import re
+
 import pytest
 from test_joblist_no_wall import by_stair
 
@@ -281,6 +283,16 @@ def test_two_stairs_off_one_room_are_one_question_that_names_both_areas():
     assert [x.kind for x in held.doubts].count("stair_off") == 1 and len({x.question for x in held.model.holes.values()}) == 1 and floor(held).quantity == pytest.approx(25.5)
 
 
+@pytest.mark.parametrize("stair", [box(0, 0, 0.913, 2.0), box(4.2, 0, 0.95, 2.0), box(1.0, 1.0, 0.73, 2.5)])
+def test_the_line_and_the_question_say_one_size_of_a_stair(stair):
+    """Rounded in one way, and without what of it lies in a wall: 1.825 m2 was 1.82 on one and 1.83 on the other (W1.472)."""
+    held = house((Seen(stair, True, True),))
+    here = [x for x in li.lines(held) if x.item == li.FLOOR and x.storey == F and x.what != li.TOTAL]
+    off = [float(m) for x in here for m in re.findall(r"less ([\d.]+) m2 for the stair drawn in it", x.how)]
+    said, = (re.search(r"on this plan: ([\d.]+) m2", q.text)[1] for q in held.doubts if q.kind == "stair_off")
+    assert off and float(said) == pytest.approx(sum(off)) and (len(off) > 1 or f"{off[0]:.2f}" == said)
+
+
 @pytest.mark.parametrize("n", [0, 1])
 def test_every_stair_in_doubt_in_one_room_is_in_its_one_question(n):
     doubt = Seen(STRAIGHT.outline, True, False, ("a tread is missing",)), Seen(box(3.0, 0, 0.9, 2.0), True, False, ("the width is not certain",))
@@ -297,13 +309,13 @@ TABLE = {                                                                       
     "one": ((STRAIGHT,), 2.7, 0, "stair_off", 1, ("2.70 m2",)),
     "two in one room": ((STRAIGHT, SECOND), 4.5, 0, "stair_off", 1, ("2.70 and 1.80 m2",)),
     "over two rooms": ((Seen(box(3.0, 0, 4.0, 1.0), True, True),), 0, 0, "stair_in", 2, ("4.00 m2", "more than one room")),
-    "one of two spills": ((STRAIGHT, SPILLS), 4.3, 0.1, "stair_off", 2, ("2.70 and 1.90 m2",)),
+    "one of two spills": ((STRAIGHT, SPILLS), 4.3, 0.1, "stair_off", 2, ("2.70 and 1.70 m2",)),
     "touches": ((Seen(box(5.0, 0, 0.115, 3.0), True, True),), 0, 0, None, 0, ()),
     "nearly all of a room": ((Seen(box(5.1, 0, 2.9, 5.0), True, True),), 0, 0, "stair_in", 1, ("14.50 m2", "nearly all of this room")),
     "not sure": ((UNSURE,), 0, 0, "stair_in", 1, ("1.80 m2", "a tread is missing")),
     "not measured": ((Seen(SECOND.outline, True, False, ("no row",), measured=False),), 0, 0, "stair_in", 1, ("no known size", "no row")),
     "not sure beside a sure one": ((UNSURE, STRAIGHT), 2.7, 0, "stair_more", 1, ("2.70 m2", "1.80 m2", "a tread is missing")),
-    "not sure beside one that spills": ((UNSURE, SPILLS), 1.6, 0.1, "stair_more", 2, ("1.90 m2", "1.80 m2")),
+    "not sure beside one that spills": ((UNSURE, SPILLS), 1.6, 0.1, "stair_more", 2, ("1.70 m2", "1.80 m2")),
 }
 
 
@@ -338,7 +350,7 @@ def test_a_stair_in_a_space_of_its_own_that_spills_a_little_into_the_hall_asks_n
     half = house((Seen(box(4.0, 0, 2.0, 3.0), True, True),), upper=u)                  # 1.0 x 3.0 m of it on the landing
     assert floor(half).quantity == pytest.approx(27.0) and kinds(half).count("stair_off") == 1
     said, = (q.text for q in half.doubts if q.kind == "stair_off")
-    assert ": 3.30 m2" in said                                                         # 0.3 of it in the wall between; not the 2.7 in its own space, which is in no floor (W1.452)
+    assert ": 3.00 m2" in said                                                         # what its line takes off: not the 0.3 in the wall between, nor the 2.7 in its own space, which are in no floor (W1.452, W1.472)
 
 
 def test_the_same_stair_in_a_space_of_its_own_or_inside_the_landing_leaves_the_same_floor():

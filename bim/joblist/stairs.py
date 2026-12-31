@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Pt
-from bim.joblist.places import UNDER_M2
+from bim.joblist.places import UNDER_M2, in_m2
 
 SAME = 0.5                                # a hole read by eye, or another stair, that covers this much of a stair is the same one
 SPILL = 0.1                               # so much of a stair in a second room is more than its outline drawn a little over the wall
@@ -111,9 +111,9 @@ def groups(stairs: Iterable[tuple[Seen, tuple[str, ...], str]]) -> list[Group]:
     return out
 
 
-def said_of(x: Group, own: Sequence[list[list[Pt]]]) -> tuple[str, str]:
-    """What is off, and what is not and why: every area by its size. `own`: the spaces with no floor, a stair's own; what lies there was in no floor, so it is not said to come off (W1.452)."""
-    return " and ".join(f"{s.area - sum(g.shared_area([list(s.outline)], shape) for shape in own):.2f}" for s in x.off), "; ".join(f"{f'{s.area:.2f} m2' if s.measured else 'a stair of no known size'}, as {why.rstrip('.')}" for s, why in x.kept)
+def said_of(x: Group, listed: Mapping[str, list[list[Pt]]]) -> tuple[str, str]:
+    """What is off, and what is not and why: every area by its size. `listed`: the rooms of the list; what lies in none of them was in no floor, so it is not said to come off (W1.452, W1.472)."""
+    return " and ".join(in_m2(sum(g.shared_area([list(s.outline)], listed[i]) for i in x.rooms)).removesuffix(" m2") for s in x.off), "; ".join(f"{f'{s.area:.2f} m2' if s.measured else 'a stair of no known size'}, as {why.rstrip('.')}" for s, why in x.kept)
 
 
 def rooms_of(s: Seen, rooms: Mapping[str, list[list[Pt]]]) -> tuple[str, ...]:

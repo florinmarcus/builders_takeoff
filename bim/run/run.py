@@ -50,7 +50,7 @@ class Steps(Protocol):
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None: ...
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
-    def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
+    def write(self, d: dr.Draft, notes: Sequence[str], to: Path, last: Sequence[str] = ()) -> Path: ...
 
 
 @dataclass(frozen=True)
@@ -124,9 +124,9 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         faults += steps.check(of, answers[n - 1], home / "list" / str(n) if len(blocks) > 1 else home / "list")
     used = {p for f in floors for p in f.pages}
     gone = [s.name for s in storeys if s.reading is None]
-    notes = [ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
-             *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
-    return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+    notes = [ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults))]
+    last = [f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []
+    return Done(steps.write(d, notes, home / "draft", last), d, (*notes, *last))
 
 
 def _aside(home: Path) -> None:

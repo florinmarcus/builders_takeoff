@@ -35,7 +35,7 @@ from bim.joblist.doubts import (
     WINDOW,
     Doubt,
 )
-from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
+from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed, names_a_hole
 from bim.joblist.not_counted import Space, added_up, not_counted
 from bim.joblist.stairs import DRAWN
 
@@ -166,7 +166,7 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line], 
     """The rooms added up, and how much of it was read by eye, is a question, or waits for an answer. A house takes its `storeys`' own doubts too."""
     out = []
     for item in ROOM:
-        all_, own, of = [x for x in rooms if x.item == item], had.get((st, item), ()), [x for x in storeys if x.item == item and x.own]
+        all_, own, of = [x for x in rooms if x.item == item], had.get((st, item), ()), [x for x in storeys if x.item == item and any(not d.settled for d in x.own)]
         parts = [x for x in all_ if not x.apart]
         if not parts:
             continue
@@ -193,6 +193,9 @@ def called(h: Held, r: Room) -> str:
     m = h.model
     if r.id in h.names:
         return h.names[r.id]
+    if given := h.model.floor_said.get(r.id):
+        if given.floor.number and (hole := [n for n in r.names if names_a_hole(n)]):          # it is floor: "Void" would say the opposite
+            return f"{' + '.join(n for n in r.names if n not in hole) or 'Floor given by you'} (sheet prints \"{', '.join(hole)}\" there)"
     if r.names:
         return " + ".join(r.names) + (" (one open space)" if len(r.names) > 1 else "")
     prints = m.questions[r.names_question].cause.partition('The sheet prints "')[2].rpartition('" there.')[0]
@@ -223,7 +226,7 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
                 continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
             why = {i: "the roof light in it" if i in lights else "the stair drawn in it" if item == FLOOR and m.holes[i].source.how == DRAWN else where for i in holes}
             how = "area inside the walls" + (", part of them read by eye" if eyed else "") + ", scaled" + "".join(
-                (f", {why[i]}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {why[i]}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items())
+                (f", {why[i]}, {pl.in_m2(off)}, left in" if i in stays else f", less {pl.in_m2(off)} for {why[i]}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items())
             how += f"; {rule.words}" if rule and holes else ""
             how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
             if item == CEILING:
@@ -396,7 +399,7 @@ def _walls(h: Held, st: str) -> list[Line]:
     def line(item: str, what: str, of, number: float, how: str) -> None:
         t = sorted(round(w.thickness * 1000) for w in of)
         out.append(Line(st, item, what, number, "m", next((b for b in WEAKEST if any(w.basis is b for w in of)), Basis.CALCULATED), tuple(w.id for w in of), _once(w.source for w in of),
-                        f"{how}; openings not taken off; thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")))
+                        f"{how}; openings not taken off; thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "") + (_near_edge(of) if item == INSIDE_WALL else "")))
     for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
         if band := [w for w in walls if not w.external and pl.wall_group(w.thickness) == what]:
             lifted, least = ({i for x in h.doubts if x.kind == kind and not (kind == "wall_two" and x.settled) for i in x.about} for kind in ("wall_door", "wall_two"))
@@ -416,6 +419,13 @@ def _walls(h: Held, st: str) -> list[Line]:
     elif outside:
         line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), "the outside walls read, added up: they do not all meet")
     return out
+
+
+def _near_edge(of: Iterable[Wall]) -> str:
+    """The walls of a group so near its edge that a line's width drawn otherwise puts them in the next one."""
+    near = [(w, e) for w in of for e in pl.BANDS_MM[1:] if abs(w.thickness * 1000 - e) <= pl.EDGE_MM]
+    long, mm, edge = sum(w.length for w, _ in near), sorted({round(w.thickness * 1000) for w, _ in near}), sorted({e for _, e in near})
+    return f"; {long:.2f} m of it, drawn {' and '.join(map(str, mm))} mm thick, is near the {' and '.join(map(str, edge))} mm edge of this group and may belong to the next one" if near else ""
 
 
 def _once(x: Iterable) -> tuple:

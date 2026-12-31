@@ -57,7 +57,7 @@ KINDS = {
     "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
     "stair_off": K("Taken off this floor, for the steps drawn on this plan: {} m2, but for a small one that its line says is left in. An open space beside the steps, inside their balustrade, is not in it. Is that every stair here, all of it and no more?", (FLOOR,)),
     "stair_more": K("Taken off this floor, for the steps drawn on this plan: {} m2, but for a small one that its line says is left in. Not taken off, so this area may be too big: {}. Is there more stair here, or an open space beside it, than we took off?", ROOM),
-    "no_stair": K("No stair was found on this storey, and nothing shows where it is, so none is taken off these areas. Which room is it in?", adds=ROOM),
+    "no_stair": K("No stair {}, and nothing shows where it is, so none is taken off these areas. Which room is it in?", adds=ROOM),
     "lift_in": K("A lift is printed inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
     "void_in": K("A void is printed inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
     "walked": K("Our reading took this space for a {}, with no floor. We count it as a room, as {}. Is there floor all over it, but for a stair that another question says is off?", ROOM),

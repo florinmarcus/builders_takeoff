@@ -56,6 +56,8 @@ HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
+NO_SIZE = ("no tag stands by it", "no size is printed for it")
+GAP = "it has no swing, no tag and no printed size, so its width is the gap we saw in the wall and may be well off"
 SLOPES = "sloping or stepped"
 WHY = {                                   # why a room is not held, in plain words, by the BIM model's rule; the others say it in their own
     "room-edge": "A side of it does not stand on the wall we hold there.", "room-closed": "The line round it is broken, or crosses itself.", "room-hides-wall": "A wall we hold stands inside it.",
@@ -169,7 +171,8 @@ def is_listed(r: Room) -> bool:
 
 def _why_no_floor(is_: str, printed: Sequence[str]) -> str:
     """Why a space is held with no floor: by a word in it, or by the AI's label alone."""
-    what = is_ if is_ in ("stair", "lift", "void", "shaft") else "space"
+    says = [k for t in printed if (k := _hole_word(t))]        # the sheet's own word goes before the AI's label: "Void" is printed, so it is no stair
+    what = says[0].removesuffix("_in") if says and f"{is_}_in" not in says else is_ if is_ in ("stair", "lift", "void", "shaft") else "space"
     said = [t for t in printed if _hole_word(t) or what != "space" and what in t.casefold()]
     took = f"We took it for a {what}{' with no floor' if what == 'space' else ''}, and count no floor and no ceiling in it"
     if said:
@@ -676,11 +679,17 @@ def _printed(h: Held, r: Reading, stacked: bool, whole: Collection[str]) -> None
         known, listed = h.stair_told | {i for i, kinds in h.walked.items() if "stair_in" in kinds} | {i for d in h.doubts if d.kind == "stair_in" and d.storey == st for i in d.about}, [x for x in rooms if is_listed(x)]
         where = [x.id for x in listed if x.id in known - h.stair_not or is_.get(x.id) == "stair" or any(WORDS[1][0].search(n) for n in x.names)] or [x.id for x in listed if is_.get(x.id) == "corridor" or any(HALL.search(n) for n in x.names)]
         if listed and not where:
-            h.note(st, "no_stair")
+            gone = [fs.called(x) for x in rooms if x.id in whole and is_.get(x.id) == "stair"]
+            h.note(st, "no_stair", f"is held on this storey, as a person gave all of {' and all of '.join(gone)}, as floor" if gone else "was found on this storey")
             h.open_up.append((st, None, None))
         for i in (i for i in where if i not in known and not qty.holes_in_floor(m, i)):
             h.note(st, "stair_in", about=(i,))
             h.open_up.append((st, i, None))
+
+
+def names_a_hole(t: str) -> bool:
+    """A void or a lift by its name; a stair is walked on."""
+    return _hole_word(t) in ("void_in", "lift_in")
 
 
 def _hole_word(t: str) -> str | None:
@@ -757,7 +766,7 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
                 taken.append(hole)
         found.append((s, about, why))
     for x in sr.groups(found):
-        off, kept = sr.said_of(x, own)
+        off, kept = sr.said_of(x, listed)
         if off:
             asked = h.note(st, "stair_more" if kept else "stair_off", off, *([kept] if kept else []), about=x.rooms)
             for s in x.off:
@@ -816,7 +825,8 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         sizes = [x for x in (d["hole_w"], d["leaf_w"]) if x]
         kind = "door" if d["kind"] == "door" else "way"
         cause = [x for x in d["doubts"] if x in shared and x in d.get("by_schedule", ())]
-        why = [text(kind, CHECKS.get(x, x)) for x in d["doubts"] if x not in cause]
+        gap = d.get("how") == "break" and not d["mark"] and d["leaf_w"] is None and d["hole_w"] and d["hole_w"][1] == "scaled"
+        why = [text(kind, GAP if gap and x in NO_SIZE else CHECKS.get(x, x)) for x in d["doubts"] if x not in cause]
         if not d["doubts"] and any(x[0] is not None and x[1] == "assumed" for x in sizes):
             why = [text(kind, "its size is our guess")]
         asked = [h.question(x, st) for x in (*why, *(text("schedule", x) for x in cause))]
