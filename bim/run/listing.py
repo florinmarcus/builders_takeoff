@@ -42,9 +42,10 @@ def blocks(storeys: Sequence[Storey]) -> list[list[Storey]]:
     return [b for b in out if b]
 
 
-def works(storeys: Sequence[Storey], said: Mapping[str, str]) -> list[an.Work]:
-    """The list with these answers, a part for each block. One reading a floor, given as both: that finds no difference and proves nothing."""
-    return [an.work([r := [s.reading for s in b], r], said=said) for b in blocks(storeys)]
+def works(storeys: Sequence[Storey], said: Mapping[str, str], m2: Mapping[str, an.nf.M2] | None = None) -> list[an.Work]:
+    """The list with these answers, a part for each block. One reading a floor, given as both: that finds no difference and proves nothing.
+    `m2`: as `answers.work` takes it."""
+    return [an.work([r := [s.reading for s in b], r], said=said, m2=m2) for b in blocks(storeys)]
 
 
 def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collection[str] = (), all_new: bool = True) -> dr.Draft:
@@ -85,7 +86,7 @@ def _stair_somewhere(w: an.Work, s: Storey, lines: list[li.Line]) -> list[li.Lin
     """A floor listed alone passes for a house of one floor, which needs no stair; this one is of a taller house. The list's own rule is asked where the stair may
     be, by standing the floor under a copy of itself: a hall that holds it has too much floor and ceiling."""
     tall = held.hold([s.reading, replace(s.reading, storey=f"above the {s.name}")])
-    own, had = an.own_ids(tall), {(d.kind, d.about) for d in w.both[0].doubts}
+    own, had = an.own_ids(tall), {(d.asks, d.about) for d in w.both[0].doubts}
     new = []
     for d in (d for d in tall.doubts if d.storey == s.name and d.kind in ("no_stair", "stair_in")):
         d = replace(d, about=w.held(s.name, [own[i][1] for i in d.about]))
