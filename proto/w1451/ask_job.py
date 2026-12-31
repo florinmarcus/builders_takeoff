@@ -57,13 +57,14 @@ def what_job(folder: Path, pages: Sequence[Page], at: Path, model: str | None = 
 def _look(at: Path, offered: Offer, model: str) -> dict:
     """One blind look, in a folder of its own that holds the lines and nothing else."""
     lines, done = listed(offered.lines), at / "answer.json"
-    given = at / "lines.txt"
-    if done.exists() and given.exists() and given.read_text(encoding="utf-8") == lines:
+    given, by, who = at / "lines.txt", at.parent / f"{at.name}_by.txt", f"{PROMPT.name}, {model}"
+    if done.exists() and by.exists() and by.read_text() == who and given.exists() and given.read_text(encoding="utf-8") == lines:
         return json.loads(done.read_text())
     shutil.rmtree(at, ignore_errors=True)
     at.mkdir(parents=True)
     given.write_text(lines, encoding="utf-8")                  # what a PDF prints may hold any letter, and Windows would write its own code page
     got = ask(at, PROMPT.read_text(encoding="utf-8"), model, "job", lambda x: refused(x, offered.lines))
+    by.write_text(who)
     (new := done.with_suffix(".new")).write_text(json.dumps(got, indent=1))
     new.replace(done)                                         # whole or not at all
     return got

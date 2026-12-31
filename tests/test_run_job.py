@@ -114,6 +114,8 @@ def test_a_new_plan_with_the_old_outline_on_it_is_not_said_to_be_an_old_plan():
     assert "This drawing has the outline of the old house on it, only to compare: plans.pdf, page 2. That outline is no part of the work." in jb.text(got) and "not measure" not in jb.text(got)
     job = jb.confirmed(got, gates.WhatJob("", None, WHEN))
     check, = (x for x in jb.notes(job, got, {"Ground floor": OLD_PLAN, "First floor": PLAN}) if x.startswith("CHECK"))
+    named = jb.confirmed(got, gates.WhatJob("in place of old", (LETTER,), WHEN))
+    assert (named.old, named.outline) == ((LETTER,), (OLD_PLAN,)) and jb.confirmed(got, gates.WhatJob("in place of old", (OLD_PLAN,), WHEN)).outline == ()          # a person names the old plans; the outline still warns
     assert "Ground floor" in check and "see that none of its lines was taken for a wall" in check
 
 
@@ -334,6 +336,13 @@ def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path
     job = drawn(tmp_path, {"The café on this plot is pulled down, and a new house is built.": [BUILT, DOWN]})
     job.env |= {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}                # as Windows, whose own code page lacks many letters
     assert first(job)["found"]["kind"] == "in place of old"
+
+
+def test_an_answer_of_another_model_or_prompt_is_not_taken_for_this_one(tmp_path):
+    job = drawn(tmp_path, SAYS["new"])
+    first(job)
+    job.go("--model", "another")
+    assert len(job.asked) == 4 and job.go("--model", "another") and len(job.asked) == 4
 
 
 def test_a_drawn_job_whose_ai_gives_no_answer_is_asked_with_nothing_offered(tmp_path):

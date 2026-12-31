@@ -44,7 +44,7 @@ class Job:
     by: str
     answered: str                         # date, time and offset. Nothing about who
     maybe_old: tuple[Page, ...] = ()      # those that may, while the person has not named the pages
-    outline: tuple[Page, ...] = ()        # drawings of something else with the old house's outline on them; as above
+    outline: tuple[Page, ...] = ()        # drawings of something else with the old house's outline on them, but for those the person named as old
 
     @property
     def is_all_new(self) -> bool:
@@ -153,7 +153,7 @@ def _shown(lines: Mapping[str, Line], of: Collection[tuple[str, str]]) -> tuple[
 
 def confirmed(x: Found, a: WhatJob) -> Job:
     """The job by a person's answer. A kind the papers did not say has no sentence of theirs to stand on."""
-    kind, (old, maybe, outline) = a.kind or x.kind, (x.old, x.maybe_old, x.outline) if a.old is None else (a.old, (), ())
+    kind, (old, maybe, outline) = a.kind or x.kind, (x.old, x.maybe_old, x.outline) if a.old is None else (a.old, (), tuple(p for p in x.outline if p not in a.old))
     is_theirs = kind == x.kind
     return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe, outline)
 
