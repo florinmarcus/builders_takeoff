@@ -1,0 +1,55 @@
+{
+  "tree": "b5e5357dc29952f3ad18586ceb8b5e5fdde77c3b",
+  "head": "c81be6b889ed51e3aec0602ac4c9b69f44eb0253",
+  "base": "f729a23d311641e5877ca42e056625f895f5f62e",
+  "branch": "claude/bim-w1.506",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T21:36:59Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.506.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.506.md",
+      "kind": "remark",
+      "problem": "The new Result says the F-012 mark of 64.10 m within 0.01 was missed (64.114 m), then says a 0.02 limit, \"the architect's, set before the count\", held. The brief's Marks line still says 0.01, and its Decision rule says \"all hold, or it does not merge\". The 0.02 for F-012 appears nowhere in Marks (the 0.02 there is for the drawn 36.00 m case). A fresh manager session cannot tell from the brief whether this may merge.",
+      "fix": "Add the architect's 0.02 m limit for F-012 to the Marks line, saying who set it, when, and that it replaces 0.01. If it did not replace 0.01, write in the Result that the decision rule is not met and who decides the merge."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.506.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.506.md",
+          "kind": "remark",
+          "problem": "The new Result says the F-012 mark of 64.10 m within 0.01 was missed (64.114 m), then says a 0.02 limit, \"the architect's, set before the count\", held. The brief's Marks line still says 0.01, and its Decision rule says \"all hold, or it does not merge\". The 0.02 for F-012 appears nowhere in Marks (the 0.02 there is for the drawn 36.00 m case). A fresh manager session cannot tell from the brief whether this may merge.",
+          "fix": "Add the architect's 0.02 m limit for F-012 to the Marks line, saying who set it, when, and that it replaces 0.01. If it did not replace 0.01, write in the Result that the decision rule is not met and who decides the merge."
+        }
+      ],
+      "seconds": 15.2,
+      "tokens": {
+        "input": 59027,
+        "output": 2059
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 15.2,
+  "tokens": {
+    "input": 59027,
+    "output": 2059
+  }
+}
