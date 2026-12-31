@@ -26,7 +26,8 @@ their only stop.
 ## Consequences
 
 - One thing is looser than before: a scale nobody printed is used unasked. It takes a bar on its marks and eight of the drawing's own lengths, nothing in the drawing against them, that also agree on how much longer the longer ones are, as arrow heads alone can make them agree on a wrong scale.
-- Most sheets that are off will still ask, as few have both. None of 47 known floors takes this road, so it costs no question there.
-- More sheets may be asked about: known houses must show how many, and could not be run on the day this was written.
+- Most sheets that are off will still ask, as few have both. On the known houses none does: 47 floors with a saved run, their scale found again by a session that can read them, 31 Dec 2026, at 3d475273: no floor's scale moved, no new question, and none took this road (with the bar asked for, to be
+  run again before the merge). Known houses only.
+- More sheets may be asked about: none of those 47, and nobody knows how many on new houses.
 - A sheet that is off, with no bar on its marks and fewer than three lengths that agree, still goes through at its printed scale, "not checked", unless a size, a door or a round corner speaks against it.
 - Fewer scales are "checked": a bar with no marks found is not a proof any more.
