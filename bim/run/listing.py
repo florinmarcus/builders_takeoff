@@ -67,7 +67,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         own[x.item] = replace(x, own=tuple(dict.fromkeys((*own[x.item].own, *x.own)))) if x.item in own else x
     lines = li.with_totals([*lines, *own.values()], [s for w in done for s in not_counted(w.both[0])])
     if unread := [s for s in storeys if s.no_stairs]:
-        lines = _stairs_unread(lines, {s.name for s in unread})
+        lines = _stairs_unread(lines, {s.name for s in unread}, done)
     if not all_new:
         lines = _some_stays(lines, doubts)
     if out:                                                   # no total passes for the whole house's
@@ -94,10 +94,22 @@ def _stair_somewhere(w: an.Work, s: Storey, lines: list[li.Line]) -> list[li.Lin
     return li.doubted(lines, lambda x: [d for d in new if x.item in li.ROOM and (x.room in d.about if d.about else x.what == li.TOTAL)])
 
 
-def _stairs_unread(lines: list[li.Line], of: Collection[str]) -> list[li.Line]:
-    """The stairs step failed on these floors, so a stair may still be in their floor and ceiling: a mark on those totals, which no answer at gate 3 settles."""
+def _with_no_stair(w: an.Work) -> set[tuple[str, str]]:
+    """The rooms, each with its storey, whose floor a person gave, or that a person said hold no stair."""
+    h = w.both[0]
+    out = {(h.model.rooms[i].storey, i) for i in h.model.floor_said}
+    for d in (d for d in h.doubts if d.settled and d.answer and d.asks in ("stair_in", "stair_beside", "walked", "no_stair")):
+        out |= {(d.storey, i) for i, r in h.model.rooms.items() if r.storey == d.storey and (i in d.about or d.asks == "no_stair")}
+    return out
+
+
+def _stairs_unread(lines: list[li.Line], of: Collection[str], done: Sequence[an.Work]) -> list[li.Line]:
+    """The stairs step failed on these floors, so a stair may still be in their floor and ceiling: one mark on each room and on the totals (W1.512), which no answer
+    at gate 3 settles. Not on a room that a person spoke for."""
+    but = {x for w in done for x in _with_no_stair(w)}
     asks = f"{UNREAD[0].upper()}{UNREAD[1:]}, so its floor and ceiling may be too big. Is a stair drawn in one of its rooms?"
-    return li.doubted(lines, lambda x: [db.Doubt("reader", x.storey, asks, (x.storey,), found=UNREAD)] if x.storey in of and x.what == li.TOTAL and x.item in (li.FLOOR, li.CEILING) else [])
+    return li.doubted(lines, lambda x: [db.Doubt("reader", x.storey, asks, (x.storey,), found=UNREAD)]
+                      if x.storey in of and x.item in (li.FLOOR, li.CEILING) and (x.storey, x.room) not in but else [])
 
 
 def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt]) -> list[li.Line]:
