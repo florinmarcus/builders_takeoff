@@ -87,6 +87,7 @@ def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Map
 
 
 TWICE = "the schedule prints this mark twice, with two different rows"
+TAKEN_OUT = "(a number taken out)"          # stands on a page a person opened, where a number may be an amount (`schedule_sheets.without_amounts`): its row is in doubt
 NOT_SAID = "the heading does not say that its numbers are the doors' own"
 
 
@@ -280,7 +281,7 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
         form = "" if mark is None else re.sub(r"\d+", "0", _plain(cells[mark]))
         only_mark = mark is not None and _number_in(cells[mark]) and (form in forms or FORMS["mark"].fullmatch(cells[mark]))
         title_like = alone and not only_mark and (_strange(line) or _says("windows", line))
-        if at is None and mark is not None and _number_in(printed) and not _number_in(cells[mark]) and not (alone and _names(printed, WORDS["title"])):
+        if at is None and mark is not None and (_number_in(printed) or TAKEN_OUT in printed) and not _number_in(cells[mark]) and not (alone and _names(printed, WORDS["title"])):
             unmarked = "a line of the table beside the row has no mark of its own"                     # a part of the row above, or of the one below
             if rows and (begun or on):
                 rows[-1] = replace(rows[-1], unread=rows[-1].unread or unmarked)
@@ -332,6 +333,10 @@ def _storeys(t: _Table, words: Sequence[Word], ya: float, yb: float, i: int, hea
     return out[0] if len(out) == 1 else heading
 
 
+def taken_out(heading: str) -> str:
+    return f"a number under \"{' '.join(heading.split())}\" is taken out, as it may be an amount"
+
+
 def _strange(text: str) -> bool:
     """A line with a word that is neither a floor nor another plain word of a door schedule's title; words of size alone are no title."""
     here = set(_plain(text).split())
@@ -376,6 +381,8 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
         text = " ".join(cell.split())
         blank = not text or text.lower() in WORDS["nothing"]
         kind = c.kind if c.sure else ""
+        if TAKEN_OUT in text and n - 1 != mark:
+            doubts.append(taken_out(c.heading))
         sizes, number = (_sizes(text), None) if c.side in ("size", "") else ((), _number(text))
         if kind == "room" and not blank:
             rooms.append(text)

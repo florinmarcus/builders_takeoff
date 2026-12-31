@@ -288,7 +288,7 @@ def test_the_amounts_of_a_table_that_goes_on_overleaf_go_by_the_headings_of_the_
     two = page([["Q-05", "1210 x 2130", "300"], ["", "Delivery", "150"]], number=2)
     p = without_amounts(open_and_shut(list(overleaf([one, two])), {2})[0][1])
     s = read_sheet(p)
-    assert s.rows["Q05"].sizes[0].width == 1.21 and any("(an amount)" in d for d in s.rows["Q05"].doubts)
+    assert s.rows["Q05"].sizes[0].width == 1.21 and any("taken out" in d or "(an amount)" in d for d in s.rows["Q05"].doubts)
     assert not any(n in repr((p.words, s)) for n in ("300", "150"))
 
 
@@ -348,6 +348,32 @@ def test_an_opened_page_keeps_a_door_s_number_where_the_heading_says_it_is_one_a
     assert without_amounts(page([["Ref", *PLAIN[0][1:]], ["450.00", *PLAIN[1][1:]], ["Q-01", *PLAIN[1][1:]]])).unread == 1
 
 
+@pytest.mark.parametrize(("head", "cell", "asked"), [("Notes", "reduced to 800", True), ("Notes", "now 1000", True), ("Notes", "make 1000 wide", True), ("Extra", "450", True), ("Structural opening", "by 1000", True), ("Glass notes", "now 1000", True), ("Finish", "RAL 7016", False), ("Glass", "4/16/4", False),
+    ("Price", "450", False), ("Rate each", "450.00", False), ("U-value", "1.40", False), ("Notes", "Oak", False), ("Fire rating", "FD30", False), ("Notes", "\u00a3450", False)])
+def test_a_number_taken_out_of_a_row_keeps_it_in_doubt_unless_its_heading_says_money_or_a_measure(head, cell, asked):
+    """What is not understood is never passed over: the size stays, and is asked about."""
+    from bim.reader.job import door_schedule as ds
+    from bim.reader.job.schedule_sheets import without_amounts
+    p = without_amounts(page([["Door ref", "Leaf size", head], ["D1", "826 x 2040", cell], ["D2", "726 x 2040", ""]]))
+    s, d = read_sheet(p).rows, ds.read_pages([(p.words, p.rules)], choose=False)
+    assert s["D1"].sizes[0].width == d["D1"].leaves[0][0] == 0.826
+    assert (bool(s["D1"].doubts), any("taken out" in x for x in (d["D1"].unread, *d["D1"].notes))) == (asked, asked) and not s["D2"].doubts
+
+
+def test_an_amount_under_door_no_in_a_row_with_no_size_is_no_door_s_number():
+    from bim.reader.job.schedule_sheets import without_amounts
+    p = without_amounts(page([["Door no", "Leaf size", "Notes"], ["7731ea", "", "Oak"], ["2 x 7731", "", "Oak"], ["101", "826 x 2040", ""], ["102", "TBC", ""]]))
+    assert not any("7731" in w[0] for w in p.words) and {"101", "102"} <= {w[0] for w in p.words}
+
+
+def test_two_numbers_in_a_cell_of_one_side_and_a_card_s_number_are_doubts_too():
+    from bim.reader.job.schedule_sheets import without_amounts
+    p = page([["Ref", "Width", "Height"], ["Q-01", "900 now 1000", "2100"]])
+    p = replace(p, words=(*p.words, *lines(("Reference: Q-03", 0, 200, 3), ("Structural opening 600 x 700", 0, 206, 3), ("Make 800 wide", 0, 212, 3), ("Reference: Q-04", 90, 200, 3), ("Structural opening 600 x 700", 90, 206, 3), ("Price 450", 90, 212, 3), rows=None).words))
+    rows = read_sheet(without_amounts(p)).rows
+    assert rows["Q01"].doubts and rows["Q03"].doubts and rows["Q03"].sizes and not rows["Q04"].doubts
+
+
 def test_a_room_written_like_a_tag_makes_no_column_of_tags_on_an_opened_page():
     from bim.reader.job.schedule_sheets import without_amounts
     p = without_amounts(page([["", "", "x", ""], ["Q-01", "900 x 1200", "77.31", "Bed 1"], ["Q-02", "900 x 1200", "Bed 1", "77.31"]]))
@@ -365,7 +391,7 @@ def test_the_amounts_under_a_pound_sign_go_from_an_opened_page():
     from bim.reader.job.schedule_sheets import without_amounts
     p = page([["Ref", "Width", "Height", "£"], ["Q-01", "1110", "2130", "450"], ["", "Delivery", "", "150.00"]])
     s = read_sheet(without_amounts(p))
-    assert s.rows["Q01"].sizes[0].width == 1.11 and "150" not in repr(s) and "450" not in repr(s) and any("(an amount)" in d for d in s.rows["Q01"].doubts)
+    assert s.rows["Q01"].sizes[0].width == 1.11 and "150" not in repr(s) and "450" not in repr(s) and any("(an amount)" in d or "taken out" in d for d in s.rows["Q01"].doubts)
 
 
 def test_a_quotation_over_several_pages_of_a_joined_set_is_left_out_whole_and_the_page_after_it_is_not():
@@ -603,6 +629,12 @@ def test_every_line_first_thing_overleaf_is_a_doubt_of_the_last_row_whatever_sto
     for pages in ([[*ONE, odd], [note, ["Q-05", "900 x 900"]]], [ONE, [odd, note, ["Q-05", "900 x 900"]]]):
         got = find([page(rows, number=n) for n, rows in enumerate(pages, 1)], {"Q01", "Q02", "Q05"})
         assert any("Make 1000 wide" in d for d in got.sheets[1].rows["Q02"].doubts)
+
+
+@pytest.mark.parametrize("lines_", [["First floor", "Make 1000 wide"], ["Rooflights", "TBC"], ["Make 1000 wide", "by site", "First floor"]])
+def test_every_line_under_a_row_overleaf_is_a_doubt_of_that_row(lines_):
+    got = find([page(ONE), page([["Q-05", "900 x 900"], *([x, ""] for x in lines_)], number=2)], {"Q01", "Q05"}).sheets[1].rows["Q05"]
+    assert all(any(x in d for d in got.doubts) for x in lines_)
 
 
 def test_another_schedule_s_title_between_the_rows_overleaf_puts_those_under_it_in_doubt_and_a_floor_s_name_does_not():
@@ -919,7 +951,7 @@ def test_the_steps_after_it_read_the_page_overleaf_too_and_a_page_left_out_only_
     assert sheets_of({**more, "open": [[book, 2]]}) == sheets_of(more)                     # one the finder lists needs no opening
     total = joined(tmp_path / "total.pdf", ([["Ref", "Structural opening", "Price", "Notes"], ["Q-01", "1110 x 2130 £457", "458 TBC", "Price 459"], ["Q-02", "900 x 1200", "1,456", "GBP 455"], ["", "Total: 454", "", "£ 453"]], []))
     (s,) = sheets_of({"found": str(tmp_path / "none.json"), "open": [[total, 1]]}) if (tmp_path / "none.json").write_text("{}") else ()
-    assert any("(an amount)" in d for d in s.rows["Q02"].doubts) and not any(str(n) in repr(s) for n in range(453, 460)) and s.rows["Q02"].sizes[0].width == 0.9
+    assert any("(an amount)" in d or "taken out" in d for d in s.rows["Q02"].doubts) and not any(str(n) in repr(s) for n in range(453, 460)) and s.rows["Q02"].sizes[0].width == 0.9
     assert not any(re.search("45[3-9]", w[0]) for w in door_files({"found": str(tmp_path / "none.json"), "open": [[total, 1]]})[0]["total.pdf"][0][0])
     alone = joined(tmp_path / "offer.pdf", (ONE, [("Total £450", (22, 150))]), (ONE, [("Total £99", (22, 150))]))
     assert [s.name for s in sheets_of({"found": str(out), "open": [[alone, 2]]})] == ["offer.pdf, page 2", "set.pdf, page 1", "set.pdf, page 2"]          # that page, and not the other

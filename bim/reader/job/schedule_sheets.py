@@ -45,7 +45,7 @@ OTHER, OURS = (re.compile(rf"\b(?:{'|'.join(WORDS[n])})\b", re.IGNORECASE) for n
 LIST = re.compile(r"\b(?:schedules?|lists?|tables?|sizes?)\b", re.IGNORECASE)
 TITLE = re.compile(rf"(?=.*\b(?:{'|'.join(WORDS['plain'])})\b).*\bschedules?\b", re.IGNORECASE)
 NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": "clear opening", "": ""}
-MEASURE, NO_MONEY = (re.compile(rf"(?<!\w)(?:{'|'.join(w for n in names for w in WORDS[n])})(?!\w)", re.IGNORECASE) for names in (["measure"], ["measure", "no_money"]))
+MEASURE, NO_MONEY, FREE = (re.compile(rf"(?<!\w)(?:{'|'.join(w for n in names for w in WORDS[n])})(?!\w)", re.IGNORECASE) for names in (["measure"], ["measure", "no_money", "free"], ["free"]))
 PENCE, POUNDS = re.compile(r"\D?(\d[\d,]*\.\d\d)(?!\d)(\D.*)?"), re.compile(r"\d{1,3}(?:,\d{3})+|\d{2,}")          # as an amount is written: "450.00ea", "1,450"
 NOT_QUOTED = "a line with a number, not quoted"
 PLAIN_NO = re.compile(r"\d[\dA-Za-z]{0,7}(?:[ ./_-]{1,3}[\dA-Za-z]{1,4}){0,4}")          # a door number with no letter before it, in any way of writing one: "101", "1.01", "101-A"
@@ -340,25 +340,27 @@ def _of_money(c: ds._Column) -> bool:
 
 def without_amounts(page: Page) -> Page:
     """A page that was left out and that a person has read all the same. No list of ways to write an amount is long enough, so it goes the other way round: only what the
-    readers take as a tag, a size, or a cell of a kind we know keeps its number; every other number is gone, and `read_sheet` quotes no line that holds one."""
-    keep, unread = _tags_and_sizes(page)
-    tables = [(xs[0], rows[0][0], xs[-1], rows[-1][1]) for xs, rows in _grids(page)]
+    readers take as a tag, a size, or a cell of a kind we know keeps its number. Every other number is taken out, and puts its row in doubt (`ds.TAKEN_OUT`), but where the heading
+    says money, or a measure, a finish and such; and `read_sheet` quotes no line that holds one."""
+    keep, known, titles, unread = _tags_and_sizes(page)
     out = []
     for n, w in enumerate(page.words):
         if n in keep or not (ds._number_in(w[0]) or PRICE.search(w[0])):
             out.append(w)
-        elif PRICE.search(w[0]) or any(_in(w, b) for b in tables):
-            out.append(("(an amount)", w[1]))
+        elif n in titles:
+            out.append((re.sub(r"\d", "0", w[0]) if not PRICE.search(w[0]) else "(an amount)", w[1]))
         else:
-            out.append(("".join("0" if ch.isnumeric() else ch for ch in w[0]), w[1]))
+            out.append(("(an amount)" if n in known or PRICE.search(w[0]) else ds.TAKEN_OUT, w[1]))
     return replace(page, words=tuple(out), opened=True, unread=unread)
 
 
-def _tags_and_sizes(page: Page) -> tuple[set[int], int]:
-    """Which words keep their numbers on an opened page, by place, and how many rows of a size have none for a tag: in a table, the tag of a row, its sizes under a heading of a size, and a cell that is wholly what its heading
+def _tags_and_sizes(page: Page) -> tuple[set[int], set[int], set[int], int]:
+    """Which words keep their numbers on an opened page, by place; which of the others stand under a heading we understand, that changes no size; which in lines of no table and no card; and how many rows of a size have none for a tag. Kept: in a table, the tag of a row, its sizes under a heading of a size, and a cell that is wholly what its heading
     says it is (a fire mark, a thickness, a count, a room); elsewhere, the tags and the sizes of a card, and a plain title ("Sheet 1 of 2")."""
     at = {id(w): n for n, w in enumerate(page.words)}
     keep: set[int] = set()
+    known: set[int] = set()
+    titles: set[int] = set()
     in_table: set[int] = set()
     unread = 0
 
@@ -378,8 +380,8 @@ def _tags_and_sizes(page: Page) -> tuple[set[int], int]:
         for ya, yb, cells in rows:
             mine = [[w for w in page.words if xa <= ds._mid(w)[0] < xb and ya <= ds._mid(w)[1] < yb] for xa, xb in pairwise(xs)]
             now = [ds._column(c) for c in cells]
-            tagged = [i for i in marks if i < len(cells) and (_marks(cells[i]) or (SURE_NO.fullmatch(cells[i]) or i in of_doors and _plain_no(cells[i])) and sum(map(bool, cells)) > 1) and not _of_money_itself(cells[i])]
-            if not tagged and not any(PAIR.search(c) or ds.NUMBER.fullmatch(c) for c in cells) and any(c.side or c.kind == HOLE for c in now):
+            tagged = [i for i in marks if i < len(cells) and (_marks(cells[i]) or (SURE_NO.fullmatch(cells[i]) or i in of_doors and _plain_no(cells[i]) and not re.search(r"\D\d{3,}", cells[i])) and any(j != i and (PAIR.search(c) or ds.NUMBER.fullmatch(c) or _doubtful(c)) for j, c in enumerate(cells))) and not _of_money_itself(cells[i])]
+            if not tagged and not any(PAIR.search(c) or ds.NUMBER.fullmatch(c) for c in cells) and any((c.side or c.kind == HOLE) and not re.search(r"\d{3}", c.heading) for c in now):
                 columns = [now]
                 marks = {i for i, c in enumerate(now) if c.kind == "mark" and c.sure} or set(_first_of_tags([r for y, _, r in rows if y >= yb - 1e-6]))
                 of_doors = {i for i in marks if ds._says("doors", ds._plain(cells[i]))}
@@ -387,6 +389,7 @@ def _tags_and_sizes(page: Page) -> tuple[set[int], int]:
                 unread += 1
             if columns:
                 in_table.update(at[id(w)] for ws in mine for w in ws)
+            known.update(at[id(w)] for i, ws in enumerate(mine) for c in (of[i] for of in columns if i < len(of)) if _of_money(c) or _all_of(c.heading, NO_MONEY) and not FREE.search(c.heading) for w in ws)
             for i in tagged:
                 keep.update(at[id(w)] for w in mine[i])
             for i, (cell, ws) in enumerate(zip(cells, mine, strict=True)) if tagged else ():
@@ -399,15 +402,21 @@ def _tags_and_sizes(page: Page) -> tuple[set[int], int]:
                             keep.update(at[id(w)] for w in ws)
                     elif c.sure and (ds._names(cell, ds.WORDS["room_words"]) if c.kind == "room" else c.kind in ds.FORMS and ds.FORMS[c.kind].fullmatch(cell)):
                         keep.update(at[id(w)] for w in ws)
-    for line in word_lines([w for n, w in enumerate(page.words) if n not in in_table]):
+    rest = word_lines([w for n, w in enumerate(page.words) if n not in in_table])
+    first = min((ds._mid(line[0])[1] for line in rest if LABEL.match(" ".join(w[0] for w in line))), default=float("inf"))          # where the cards start
+    for line in rest:
         text = " ".join(w[0] for w in line)
+        if ds._mid(line[0])[1] < first:
+            titles.update(at[id(w)] for w in line)
+        if any(COST.fullmatch(x) or CHARGE.fullmatch(x) or SUM.fullmatch(x) for x in (w[0].strip("():*") for w in line)):
+            known.update(at[id(w)] for w in line)
         if (m := LABEL.match(text)) and _named(tags := _no_status(text[m.end():])):
             keep.update(at[id(w)] for w in line[len(text[:m.end()].split()):][:len(tags.split())])
         elif set(ds._plain(text).split()) & set(ds.WORDS["title"]) and not ds._strange(text) and all(re.fullmatch(r"\d{1,3}[a-z]?|\D+", x) for x in text.lower().split()):
             keep.update(at[id(w)] for w in line)
         else:
             sizes(line)
-    return keep, unread
+    return keep, known, titles, unread
 
 
 def _first_of_tags(rows: Sequence[Sequence[str]]) -> list[int]:

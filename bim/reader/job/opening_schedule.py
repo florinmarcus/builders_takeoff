@@ -203,7 +203,7 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                     any(_doubtful(c) for c in cells) or not forms and re.search(r"\bschedule\b|\bcontinued\b", text, re.IGNORECASE)) and (not head or cells[mark].split()):
                 if not forms:                                            # it may be of the last row before, too
                     out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]
-                odd, went_on, last = text if _of_another(text) else odd, True, []
+                odd, went_on = text if _of_another(text) else odd, True
                 continue
             if head:
                 odd = foot = ""
@@ -289,6 +289,8 @@ def _row(mark: str, cells: Sequence[str], columns: Sequence[ds._Column], at: int
     aside: list[Said] = []
     for i, (cell, c) in enumerate(zip(cells, columns, strict=True)):
         text, heading = " ".join(cell.split()), " ".join(c.heading.split())
+        if ds.TAKEN_OUT in text and i != at:
+            doubts.append(ds.taken_out(heading))
         if i == at or not text or c.kind in ("thick", "count", "fire"):
             continue
         of = c.kind if c.kind in ("hole", "frame", "leaf", "clear") else ""
@@ -371,6 +373,8 @@ def _cards(words: Sequence[ds.Word], rules: Sequence[Line]) -> list[Row]:
         for t in body:
             pairs = _pairs(t)
             sizes += [_said(*p) for p in pairs]
+            if ds.TAKEN_OUT in t:
+                doubts.append("a number in its card is taken out, as it may be an amount")
             if _doubtful(t) and (pairs or _of_size(t)):
                 doubts.append(f'the sheet prints "{t}" in its card')
         if sizes or doubts or status or any(_of_size(t) for t in body):                   # a size not read is asked about, not left out
