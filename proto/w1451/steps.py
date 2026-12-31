@@ -133,8 +133,8 @@ class Scripts:
                 no_stairs = why                               # the last steps, and no other stands on them: the floor is listed without
                 break
         with PDF:
-            held = hold([self.reading(f, at)])
-            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(held)), "spaces": asked(held)})
+            held = hold([r := self.reading(f, at)])
+            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(held)), "spaces": asked(held, r.stairs or ())})
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole stays as it is: its answers stand on it."""

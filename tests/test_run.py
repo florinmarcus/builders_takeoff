@@ -430,7 +430,7 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     """W1.470. The stand-in calls the west room upstairs a stair: 30.00 m2 on no floor line. A person says that 20 m2 of it is floor with a ceiling."""
     from bim.run.gates import Floor, Page
     from proto.w1451 import pictures, steps
-    job = Job(tmp_path, ("Ground floor", "First floor"))
+    job = Job(tmp_path, ("Ground floor", "First floor"), **{"First floor": {"stair": True}})
     said = json.loads((job.ai / "said.json").read_text())
     (job.ai / "said.json").write_text(json.dumps({**said, "stairs": {"First floor": ["RG1"]}}))
     job.sheets()
@@ -439,6 +439,7 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     q = json.loads((open_["First floor"] / "question.json").read_text())
     (space,) = q["spaces"]
     assert (space["letter"], space["called"], space["most_m2"]) == ("A", "Bedroom, 30.00 m2", 30.0) and json.loads((open_["Ground floor"] / "question.json").read_text())["spaces"] == []
+    assert space["stair_m2"] == pytest.approx(2.7, abs=0.02) and "the stair drawn in it measures 2.70 m2" in q["text"]          # 0.9 x 3.0 m
     words = []
     monkeypatch.setattr(pictures.Sheet, "words", lambda self, p, text, *a: words.append(text))
     at = next((job.run / "floors" / "first-floor").iterdir())

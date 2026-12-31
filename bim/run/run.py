@@ -222,7 +222,7 @@ def _right(not_counted: Sequence[str], spaces: Sequence[Mapping]) -> str:
 
 
 def _say(spaces: Sequence[Mapping], others: bool) -> str:
-    each = "; ".join(f"{x['letter']} is {x['called']}, at most {x['most_m2']:.2f} m2" for x in spaces)
+    each = "; ".join(f"{x['letter']} is {x['called']}, at most {x['most_m2']:.2f} m2" + (f"; the stair drawn in it measures {x['stair_m2']:.2f} m2" if "stair_m2" in x else "") for x in spaces)
     return (f'How much of each space with a letter is floor ({each})? With "yes" you may say, under "spaces", by its "space" in the question: "floor": "none", "all" or a number of m2; and "ceiling": true or false, whether that floor '
             f"has a ceiling. Nothing said: it stays out.{f' Of the others: {ADD[0].lower()}{ADD[1:]}' if others else ''}")
 

@@ -5,10 +5,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from bim.bimmodel import geometry as g
 from bim.bimmodel.floor_said import most_floor
 from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.joblist import floor_said as fs
 from bim.joblist.held import SCRAP_M2, Held, is_listed
+from bim.joblist.places import UNDER_M2
+from bim.joblist.stairs import Seen
 
 ADD = "If any of it should count, add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers: no answer can put it in yet."
 SAY = "If any of it should count, say how much at gate 2, or add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers."
@@ -42,10 +45,15 @@ def not_counted(h: Held) -> list[Space]:
     return sorted((s for s in out if (s.storey, s.id) not in none), key=lambda s: (storeys.index(s.storey), -(s.m2 or 0.0)))
 
 
-def asked(h: Held) -> list[dict]:
-    """Those a person may say how much of is floor, each with a letter for the picture. Not a scrap, nor a room the BIM model refused: it may lie over one we hold."""
+def asked(h: Held, stairs: Sequence[Seen] = ()) -> list[dict]:
+    """Those a person may say how much of is floor, each with a letter for the picture. Not a scrap, nor a room the BIM model refused: it may lie over one we hold.
+    `stairs`: as the stairs step measured them on that plan; what of them is drawn in the space stands beside it as a help, and nothing is worked out from it."""
+    steps = [[list(s.outline)] for s in stairs if s.is_stair and s.measured]
+    def stair(i: str) -> dict:
+        m2 = g.area_where([h.model.rooms[i].points, *steps], lambda s: s[0] and any(s[1:]))[0] if steps else 0.0
+        return {"stair_m2": round(m2, 2)} if m2 > UNDER_M2 else {}
     of = [s for s in not_counted(h) if s.place]
-    return [{"letter": f"{chr(65 + n % 26)}{n // 26 or ''}", "space": s.place, "called": s.called, "most_m2": round(most_floor(h.model, s.id), 2)} for n, s in enumerate(of)]
+    return [{"letter": f"{chr(65 + n % 26)}{n // 26 or ''}", "space": s.place, "called": s.called, "most_m2": round(most_floor(h.model, s.id), 2), **stair(s.id)} for n, s in enumerate(of)]
 
 
 def scraps(of: Sequence[Space]) -> str:

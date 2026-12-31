@@ -15,6 +15,7 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import not_counted as nc
+from bim.joblist.stairs import Seen
 from tests import joblist_house as d
 from tests.test_bim_holes import box
 from tests.test_joblist_not_counted import (
@@ -167,6 +168,13 @@ def test_a_refused_room_and_a_scrap_get_no_such_question():
     assert [(x["letter"], x["called"], x["most_m2"]) for x in nc.asked(held)] == [("A", "Stairs, 30.00 m2", 30.0)]
     where = {x.name: x.where for x in needs.left_out(held) if x.name.startswith("Not counted")}
     assert {n: w.endswith(nc.ADD) for n, w in where.items()} == {"Not counted: Stairs, 30.00 m2": False, "Not counted: Larder, 9.00 m2 as read": True, "Not counted: 2 scraps under 0.25 m2": True}
+
+
+def test_the_stair_measured_in_a_space_stands_beside_it_and_changes_nothing_else():
+    held, stair = h.hold(read(up())), Seen(tuple(box(0, 1, 0.9, 4)), True, True)
+    one, = nc.asked(held, (stair, replace(stair, sure=False), replace(stair, is_stair=False, outline=tuple(box(2, 1, 4, 4))), replace(stair, outline=tuple(box(6, 1, 7, 4)))))
+    plain, = nc.asked(held)
+    assert one == {**plain, "stair_m2": 2.7} and "stair_m2" not in plain          # drawn twice: once; the one beside it, and what is no stair: not
 
 
 def test_two_spaces_each_take_their_own_answer_by_where_they_lie():
