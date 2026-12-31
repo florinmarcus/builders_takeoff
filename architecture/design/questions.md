@@ -280,7 +280,8 @@ flowchart LR
     q["the question on<br/>the opening"] -- "yes, or two doors" --> d["the door as the reading<br/>that asked has it:<br/>place, width off the drawing"]
     d --> v{"add_lone_door,<br/>in each reading"}
     v -- held --> one["counted once, a line<br/>'By your answer'; the question<br/>leaves the other doors"]
-    v -- "a wall along it, or a door<br/>or an opening within 0.3 m" --> no["not counted: said why,<br/>and it stays in doubt"]
+    v -- "a wall along it, or a door or an<br/>opening in a wall within 0.3 m" --> no["not counted: said why,<br/>and it stays in doubt"]
+    v -- "a door with no wall<br/>within 0.3 m" --> had["on the list already: said,<br/>and the question is closed"]
 ```
 
 - **Both readings are offered the door**, also where only one saw it (`door_said.py`). Else they would differ, and the same door would be asked about again.

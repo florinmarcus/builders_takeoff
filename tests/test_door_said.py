@@ -3,16 +3,19 @@ The house is drawn in `joblist_house.py`, every value invented: a door is drawn 
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import replace
 
 import pytest
 
 from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
+from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
 from tests import joblist_house as d
 from tests.test_joblist_answers import place_of, run
+from tests.test_joblist_windows import found, loose
 from tests.test_lone_doors import IN_WALL, alone, with_alone
 
 WAY = {**IN_WALL, "kind": "opening", "leaf": "not said", "leaf_w": None}
@@ -94,9 +97,9 @@ def test_the_draft_says_what_we_did_and_that_the_width_is_off_the_drawing(kind):
 def test_it_is_counted_once_whichever_reading_asks(kind, has_it):
     both = [house(kind) if x else with_alone(inside=(CASES[kind][0], *OTHERS)) for x in has_it]
     was = run(*both)
-    place, = {x.place for h in was.both for x in h.doubts if x.kind == kind}
+    place, = {x.place for y in was.both for x in y.doubts if x.kind == kind}
     now = run(*both, said={place: CASES[kind][1]})
-    assert [len(h.model.lone_doors) for h in now.both] == [1, 1] and doors(now) == doors(was) + 1
+    assert [len(y.model.lone_doors) for y in now.both] == [1, 1] and doors(now) == doors(was) + 1
     assert not [x for q in now.open for x in q.spots if "second reading" in x.text and "door" in x.text]
 
 
@@ -134,3 +137,15 @@ def test_two_doors_in_front_of_one_opening_are_two_questions(kind):
     for n in (1, 2):
         now = run(r, said=dict.fromkeys(places[:n], CASES[kind][1]))
         assert doors(now) == doors(was) + n and len([s for q in now.open if q.id == kind for s in q.spots]) == 2 - n
+
+
+@pytest.mark.parametrize("kind", CASES)
+def test_its_printed_tag_is_not_asked_about_beside_it(kind):
+    """The openings' step found no opening by the tag D9: it is this door's. Once the door is counted, nothing says that D9 is not."""
+    r = [replace(x, openings=found(loose=[loose("D9", 4.4)])) for x in house(kind, front(mark="D9"))]
+    was = run(r)
+    now = run(r, said={place_of(was, kind): CASES[kind][1]})
+    assert doors(now) == doors(was) + 1
+    assert [x for x in was.both[0].doubts if x.kind == "opening_lost"] and not [x for x in now.both[0].doubts if x.kind == "opening_lost"]
+    alone_ = h.hold(r, rooms_said=now.both[0].rooms_said)      # and one reading by itself, before the two are compared
+    assert alone_.model.lone_doors and not [x for x in alone_.doubts if x.kind == "opening_lost"]
