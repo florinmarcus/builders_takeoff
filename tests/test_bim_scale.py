@@ -1249,6 +1249,16 @@ def test_an_own_length_just_outside_the_box_that_fits_the_printed_scale_stops_it
     assert got.scale is None and "1 of this drawing's own fits 1:100 (4100)" in got.how, got.how
 
 
+@pytest.mark.parametrize("off", [2, 9])
+@pytest.mark.parametrize("numbers", [(3500, 4100), (4100, 3500)])
+def test_own_lengths_just_outside_the_box_stop_a_detail_inside_it(tmp_path, off, numbers):
+    """The floor is 1:100. Its own two lengths stand over the box, and in it a detail with ten at 1:97; a loose bar says 1:97 too."""
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100), 205, 195 - off, 100, numbers)
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2]).bar(700, 500, 97)
+    got = scale_on(sheet, tmp_path, (195, 195, 460, 390))
+    assert got.scale is None and "though 2 of this drawing's own fit 1:100" in got.how and "(97, or 100)" in got.how, got.how
+
+
 def test_the_answers_a_question_offers_hold_the_printed_scale_near_the_measured_one(tmp_path):
     got = scale_on(many(97, said=("1:50", "1:100")), tmp_path)
     assert got.scale is None and "(97, or 100 or 50)" in got.how, got.how

@@ -282,7 +282,7 @@ flowchart TD
 
 | The drawing's own lengths, where the printed scale is over 1% off them | The run |
 |---|---|
-| 8 or more fit one scale within 1%, of 4 sizes or more, some each way, the same both ways; they are 8 of 10 of all those read; within 5% of the printed scale; no bar on its own marks against it; and not short by one piece, their arrow heads. **A scale bar on its marks, with the drawing or on the sheet, says the same.** Nothing against it: no doors, no size, no other bar, none of its own lengths that fits the printed scale alone | takes the scale they measure, and says so: "the sheet prints 1:100. 19 printed sizes say 1:98.7, so we measure at 1:98.7" |
+| 8 or more fit one scale within 1%, of 4 sizes or more, some each way, the same both ways; they are 8 of 10 of all those read; within 5% of the printed scale; no bar on its own marks against it; and not short by one piece, their arrow heads. **A scale bar on its marks, with the drawing or on the sheet, says the same.** Nothing against it: no doors, no size, no other bar, none of its own lengths, in the box or within 30 mm of it, that fits the printed scale alone | takes the scale they measure, and says so: "the sheet prints 1:100. 19 printed sizes say 1:98.7, so we measure at 1:98.7" |
 | fewer, but 3 or more that agree, of 2 sizes or more; or a bar on its marks | stops and asks, with both scales, so that one word answers it, and what says so |
 | one or two lengths, or none that agree, and no bar | they prove nothing: it goes on at the printed scale, "not checked", as before W1.480 (P1228) |
 

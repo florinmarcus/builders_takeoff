@@ -181,6 +181,9 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
             wide = prove(whole, box)
             if wide.many and _same(wide.scale, proof.scale):
                 proof, looked = replace(proof, many=wide.many, lengths=wide.lengths), whole
+        if proof.many and box:                                # those just outside the box may be the drawing's own as well: enough to stop, not to prove
+            beside = (m for of in _lengths(_round(sheet, box, ROUND_MM)) for _, m in _beside(of, box))
+            proof = replace(proof, lengths=tuple({m.text.id: m for m in (*beside, *proof.lengths)}.values()))
         on_marks = [bar for bar, marked in _bars(sheet) if marked] if proof.many else []
         if not any(_same(bar, proof.scale) for bar in on_marks) or not all(_bar_allows(bar, proof.scale, may_be) for bar in on_marks):
             proof = replace(proof, many=0)                    # lengths alone may be those of a detail in the box: a bar measured on its marks has to say the same
