@@ -48,7 +48,7 @@ NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": 
 MEASURE, NO_MONEY = (re.compile(rf"(?<!\w)(?:{'|'.join(w for n in names for w in WORDS[n])})(?!\w)", re.IGNORECASE) for names in (["measure"], ["measure", "no_money"]))
 PENCE, POUNDS = re.compile(r"\D?(\d[\d,]*\.\d\d)(?!\d)(\D.*)?"), re.compile(r"\d{1,3}(?:,\d{3})+|\d{2,}")          # as an amount is written: "450.00ea", "1,450"
 NOT_QUOTED = "a line with a number, not quoted"
-PLAIN_NO = re.compile(r"\d{1,4} ?[A-Za-z]?|\d{1,4}(?:[./-]\d{1,3}){1,3}[A-Za-z]?")          # a door number with no letter before it: "101", "1.01", "101A", "101/1"
+PLAIN_NO = re.compile(r"\d{1,6} ?[A-Za-z]?|\d{1,4}(?:[./-]\d{1,3}){1,3}[A-Za-z]?")          # a door number with no letter before it: "101", "1.01", "101A", "101/1"
 LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
@@ -508,7 +508,7 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
                 if (file, p.number) in out:
                     has = read_found(whole_p).rows
                     tagged = [*((k, r.mark) for k, r in has.items() if _sized(r) and k in tags), *((key(r.mark), r.mark) for r in every.rows if key(r.mark) in tags or _plain_no(r.mark) and key(r.mark) in numbers),
-                              *((key(m), m) for m in _headless(whole_p, {k for k in tags if k not in has}, every.boxes, near))]
+                              *((key(m), m) for m in _headless(whole_p, {k for k in tags if k not in has}, every.boxes, near, True))]
                     shut.append(Out(file, p.number, out[file, p.number], tuple(dict(tagged).values())))
                 continue
             s = read_found(p)
@@ -561,9 +561,9 @@ def _pages(of: Iterable[tuple[str, int]]) -> str:
     return "; ".join(out)
 
 
-def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers: Collection[str] = ()) -> tuple[str, ...]:
+def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers: Collection[str] = (), priced: bool = False) -> tuple[str, ...]:
     """The tags among these that a table row prints beside a size, where neither reader took the row: nothing says what its columns are. One of the plain `numbers` too,
-    beside a size, one side of it or a word of doubt; not in a column of rooms and such."""
+    beside a size, one side of it or a word of doubt; not in a column of rooms or of money. `priced`: the page is left out, so only the first thing in a row may be a door's number; another may be an amount."""
     out: dict[str, str] = {}
     aside = _something_else(page)
     for t in ds._tables(page.rules) if tags or numbers else ():
@@ -576,8 +576,8 @@ def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers
                 cells = [" ".join(ds._cell(page.words, xa, ya, xb, yb).split()) for xa, xb in pairwise(xs)]
                 if any(ds.SIZE.search(c) or ds._number(c) for c in cells):
                     out |= {key(c): c for c in cells if MARK.fullmatch(key(c)) and key(c) in tags}
-                n = next((i for i, c in enumerate(cells) if _plain_no(c) and key(c) in numbers), None)
-                if n is not None and not OTHER.search(top[n]) and any(ds.SIZE.search(c) or ds._number(c) is not None or _doubtful(c) for i, c in enumerate(cells) if i != n):
+                n = next((i for i, c in enumerate(cells) if (c if priced else _plain_no(c) and key(c) in numbers)), None)
+                if n is not None and _plain_no(cells[n]) and key(cells[n]) in numbers and not OTHER.search(top[n]) and not _of_money(ds._column(top[n])) and any(ds.SIZE.search(c) or ds._number(c) is not None or _doubtful(c) for i, c in enumerate(cells) if i != n):
                     out[key(cells[n])] = cells[n]
     return tuple(out.values())
 

@@ -594,6 +594,20 @@ def test_another_schedule_s_title_between_the_rows_overleaf_puts_those_under_it_
     assert not find([page(ONE), page(rows, number=2)], {"Q01", "Q05", "Q06"}).sheets[1].rows["Q05"].doubts
 
 
+@pytest.mark.parametrize(("rows", "tags"), [([["Item", "Size", "Price"], ["", "900 x 2100", "450"]], ()), ([["", "900 x 2100", "450"]], ()), ([["450", "900 x 2100", "101"]], ("450",)), ([["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]], ())])
+def test_an_amount_on_a_page_left_out_is_never_named_as_a_door_number(rows, tags):
+    """450 is on the plan too, as a dimension. Where nothing says what a column is, the first number of the row stands for its door."""
+    words, rules = table(rows, wide=41.0)
+    p = Page("a.pdf", 2, (*words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))), tuple(rules))
+    got = find([page(PLAIN), p], {"Q01"}, {*ON_PLAN, "450"})
+    assert [x.tags for x in got.left_out] == [tags]
+
+
+def test_door_numbers_of_five_figures_are_door_numbers():
+    rows = [PLAIN[0], ["10101", *PLAIN[1][1:]], ["00102", *PLAIN[1][1:]]]
+    assert find([page(rows)], set(), {"10101", "00102"}).numbered == (("a.pdf", 1, ("10101", "00102")),)
+
+
 def test_a_plain_door_number_written_another_way_overleaf_is_named_too():
     p = Page("a.pdf", 2, *map(tuple, table([["103", "726 x 2040"], ["104A", "726 x 2040"], ["105/1", "726 x 2040"], ["9", "726 x 2040"]], wide=41.0)))
     assert find([page(PLAIN), p], {"Q01"}, {*ON_PLAN, "104A", "1051", "9"}).headless == (("a.pdf, page 2", ("103", "104A", "105/1", "9")),)
