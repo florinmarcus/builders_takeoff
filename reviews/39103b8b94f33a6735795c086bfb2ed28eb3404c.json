@@ -1,0 +1,80 @@
+{
+  "tree": "39103b8b94f33a6735795c086bfb2ed28eb3404c",
+  "head": "613350aeb1a0aee842bdc42aeba0bf49c85a332d",
+  "base": "f8c07df14ef27ab9b248fb5d3e8f165239f735d9",
+  "branch": "claude/docs-second-blind-test",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T04:53:22Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.475.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "Step 2 reruns and scores the eight known P houses, and the verdict compares the new houses' gross with those figures. The brief never says which truth scores them. The first test's references for these houses used printed areas where a sheet printed them (blind-test.md, ADR 0160). A later own measure of 30 December (fresh-measure.md, d312c0d00b8e161c) also exists. A scorer who takes the first test's sealed files for, say, P-009 holds the known side against prints and the new side against wall-to-wall outlines. The 10-point gap and the 'worse than the middle one' count are then skewed. The place-matching rule also needs outlines in mm of the page, which the brief does not ensure the known reference has.",
+      "fix": "Name the reference for the eight known P houses by its hash: our own wall-to-wall measure, never prints, with outlines in mm of each page. Say that the scorer checks before the start that it holds outlines and room names. Any house lacking them is measured again and sealed by the same rules before step 2 is scored."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The measurer looks again only where print and outline differ by more than 5% and by more than half of the print's last digit. ADR 0160 and evals-standard.md say someone looks wherever they differ by more than 5%. For a small room with a coarsely rounded print, say printed 3 and measured 3.3, the brief skips the look that the accepted rule requires.",
+      "fix": "Require a look at every difference over 5%, and let the measurer note 'rounding' as the outcome. Otherwise record the rounding exception in a new ADR."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "Three separate sessions must pass files to each other: the sealed truth with its outlines, and the run folders. They may be kept in private storage only, and saving to S3 needs Florin's word. The brief names no location or way of handing them over, so a fresh measurer cannot tell where to put the sealed file.",
+      "fix": "Name the private location for the sealed file and the run folders. Make Florin's word to write there a condition of the start."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/blind-test.md",
+        "requirements/briefs/W1.475.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "Step 2 reruns and scores the eight known P houses, and the verdict compares the new houses' gross with those figures. The brief never says which truth scores them. The first test's references for these houses used printed areas where a sheet printed them (blind-test.md, ADR 0160). A later own measure of 30 December (fresh-measure.md, d312c0d00b8e161c) also exists. A scorer who takes the first test's sealed files for, say, P-009 holds the known side against prints and the new side against wall-to-wall outlines. The 10-point gap and the 'worse than the middle one' count are then skewed. The place-matching rule also needs outlines in mm of the page, which the brief does not ensure the known reference has.",
+          "fix": "Name the reference for the eight known P houses by its hash: our own wall-to-wall measure, never prints, with outlines in mm of each page. Say that the scorer checks before the start that it holds outlines and room names. Any house lacking them is measured again and sealed by the same rules before step 2 is scored."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The measurer looks again only where print and outline differ by more than 5% and by more than half of the print's last digit. ADR 0160 and evals-standard.md say someone looks wherever they differ by more than 5%. For a small room with a coarsely rounded print, say printed 3 and measured 3.3, the brief skips the look that the accepted rule requires.",
+          "fix": "Require a look at every difference over 5%, and let the measurer note 'rounding' as the outcome. Otherwise record the rounding exception in a new ADR."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "Three separate sessions must pass files to each other: the sealed truth with its outlines, and the run folders. They may be kept in private storage only, and saving to S3 needs Florin's word. The brief names no location or way of handing them over, so a fresh measurer cannot tell where to put the sealed file.",
+          "fix": "Name the private location for the sealed file and the run folders. Make Florin's word to write there a condition of the start."
+        }
+      ],
+      "seconds": 46.1,
+      "tokens": {
+        "input": 356645,
+        "output": 6832
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 46.2,
+  "tokens": {
+    "input": 356645,
+    "output": 6832
+  }
+}
