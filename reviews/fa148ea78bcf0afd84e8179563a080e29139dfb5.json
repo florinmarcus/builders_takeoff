@@ -1,0 +1,66 @@
+{
+  "tree": "fa148ea78bcf0afd84e8179563a080e29139dfb5",
+  "head": "3fab5b610ab72277a40047e16d1f19d807e56e3c",
+  "base": "a2178b3d75d8a0b582caaf0bb700a16a24d66928",
+  "branch": "claude/docs-start-other-account",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T07:42:00Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "Lines 20 and 37 let sessions go on with the AWS user `builders-claude`. ADR 0104 and the access table in evals.md name only `bt-session` as the everyday user. The data map says `builders-claude` reads `planning-sets/`, and P389 says Florin has not decided on it. The page does say read only and to keep rule 5 by hand. It also sends the reader to the data map to log in, which gives `aws login`, while line 37 says the machine has no `aws` command.",
+      "fix": "Get Florin's decision on P389 and record it in a new ADR, then make evals.md, the data map and this page agree. Until then, say on line 20 that the cloud environment's keys are already in place and `aws login` is not used there, and that `planning-sets/` is opened only by the checker and the blind test."
+    },
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "Line 58 says the roadmap is the GitHub milestones and not to use the work plan's 'Roadmap to the pilots'. workplan.md still shows that section as the current roadmap and says 'This page keeps the roadmap'. A session opening the work plan directly would follow the old one.",
+      "fix": "In requirements/workplan.md, mark the 'Roadmap to the pilots' section as history, link the GitHub milestones there, and correct the 'This page keeps the roadmap' sentence."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md",
+        "requirements/start.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "Lines 20 and 37 let sessions go on with the AWS user `builders-claude`. ADR 0104 and the access table in evals.md name only `bt-session` as the everyday user. The data map says `builders-claude` reads `planning-sets/`, and P389 says Florin has not decided on it. The page does say read only and to keep rule 5 by hand. It also sends the reader to the data map to log in, which gives `aws login`, while line 37 says the machine has no `aws` command.",
+          "fix": "Get Florin's decision on P389 and record it in a new ADR, then make evals.md, the data map and this page agree. Until then, say on line 20 that the cloud environment's keys are already in place and `aws login` is not used there, and that `planning-sets/` is opened only by the checker and the blind test."
+        },
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "Line 58 says the roadmap is the GitHub milestones and not to use the work plan's 'Roadmap to the pilots'. workplan.md still shows that section as the current roadmap and says 'This page keeps the roadmap'. A session opening the work plan directly would follow the old one.",
+          "fix": "In requirements/workplan.md, mark the 'Roadmap to the pilots' section as history, link the GitHub milestones there, and correct the 'This page keeps the roadmap' sentence."
+        }
+      ],
+      "seconds": 34.6,
+      "tokens": {
+        "input": 143800,
+        "output": 5152
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 34.6,
+  "tokens": {
+    "input": 143800,
+    "output": 5152
+  }
+}
