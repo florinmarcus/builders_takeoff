@@ -395,6 +395,79 @@ def test_a_page_with_no_words_or_left_out_between_ends_the_table_and_that_is_sai
     assert [s.page for s in got.sheets] == [1] and got.headless == (("a.pdf, page 3", (tag,)),)
 
 
+# ---- door numbers with no letter (W1.446, the last gap) ---------------------------------------------------------------
+
+PLAIN = [["Door no", "Leaf size", "Structural opening"], ["101", "826 x 2040", "930 x 2100"], ["102", "826 x 2040", "930 x 2100"]]
+OVER = [["103", "726 x 2040", "830 x 2100"], ["104", "726 x 2040", "830 x 2100"]]
+ON_PLAN = {"101", "102", "103", "104", "900", "2100", "1", "2"}                    # what a plan prints: door numbers, and sizes and levels too
+
+
+@pytest.mark.parametrize("first", [PLAIN, [["Door no", "Leaf width", "Leaf height"], ["101", "826", "2040"]]])
+def test_plain_door_numbers_that_go_on_from_a_priced_page_are_named(first):
+    more = OVER if len(first) == 3 else [["103", "726", "2040"], ["104", "726", "2040"]]
+    got = find([page(first, says="Total \u00a3450"), page(more, number=2), page([["2", *more[0][1:]]], number=3)], {"Q01"}, ON_PLAN)
+    assert not got.doors and [(x.page, x.tags) for x in got.left_out] == [(1, tuple(r[0] for r in first[1:])), (2, ("103", "104")), (3, ("2",))]
+    assert any("page 2" in x and "103, 104" in x and "to be read" in x for x in got.said()) and "450" not in " ".join(got.said())
+
+
+def test_a_door_schedule_with_plain_numbers_is_found_and_read_overleaf():
+    got = find([page(PLAIN), page(OVER, number=2)], set(), ON_PLAN)
+    assert got.doors == ("a.pdf",) and got.numbered == (("a.pdf, page 1", ("101", "102")), ("a.pdf, page 2", ("103", "104")))
+    assert not any("no schedule found" in x for x in got.said()) and any("page 2" in x and "103, 104" in x for x in got.said())
+
+
+def test_plain_door_numbers_on_no_plan_are_named_and_not_taken():
+    got = find([page(PLAIN)], {"Q01"}, {"900"})
+    assert not got.doors and got.not_ours == ((("a.pdf, page 1",), ("101", "102")),)
+
+
+@pytest.mark.parametrize("why", ["other columns", "a page between"])
+def test_plain_door_numbers_overleaf_that_nothing_names_are_said(why):
+    p = [Page("a.pdf", 2, *map(tuple, table(OVER, wide=41.0)))] if why == "other columns" else [page(number=2, says="Elevations"), page(OVER, number=3)]
+    for priced in ("", "Total \u00a3450"):
+        got = find([page(PLAIN, says=priced), *p], {"Q01"}, ON_PLAN)
+        assert got.headless == ((f"a.pdf, page {p[-1].number}", ("103", "104")),)
+
+
+OF_NUMBERS = {"levels": [["Level", "Height"], ["1", "2100"], ["2", "2400"]], "levels, two sides": [["Floor", "Width", "Height"], ["1", "900", "2100"]],
+              "areas": [["Room no", "Name", "Area"], ["101", "Kitchen", "12.5"], ["102", "Hall", "900"]], "rooms": [["Room no", "Size"], ["101", "3500 x 2100"]],
+              "prices": [["Item no", "Description", "Rate"], ["1", "Door 900 x 2100", "450"], ["2", "Lining", "101"]], "no headings": [["1", "2100", "101"], ["2", "900", "102"]]}
+
+
+@pytest.mark.parametrize("name", OF_NUMBERS)
+def test_a_table_of_plain_numbers_that_is_no_schedule_is_not_taken(name):
+    got = find([page(OF_NUMBERS[name])], {"Q01"}, ON_PLAN)
+    assert not (got.sheets or got.doors or got.numbered) and got.said() == ["no schedule found on 1 page"]
+    after = find([page(PLAIN), page(says="Elevations", number=2), page(OF_NUMBERS[name], number=3)], {"Q01"}, ON_PLAN)
+    assert [n for n, _ in after.numbered] == ["a.pdf, page 1"]
+
+
+def test_plain_numbers_under_a_bare_no_are_named_and_not_taken():
+    got = find([page([["No", *PLAIN[0][1:]], *PLAIN[1:]])], {"Q01"}, ON_PLAN)
+    assert not got.doors and not got.numbered and got.headless == (("a.pdf, page 1", ("101", "102")),)
+
+
+def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the_page_overleaf(tmp_path):
+    pytest.importorskip("pymupdf")
+    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
+    from bim.reader.job.schedule_sheets import read_doors
+    from schedules import door_files, main
+    head, price = [*PLAIN[0], "Price"], ("Total \u00a3450", (22, 150))
+    book = joined(tmp_path / "set.pdf", ([head, [*PLAIN[1], "451"]], [("Door schedule", (22, 15)), price]), ([[*OVER[0], "452"]], []))
+    cfg, out = tmp_path / "floor.json", tmp_path / "found.json"
+    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("101", (60, 60)), ("103", (60, 90)), ("999", (300, 260))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
+    main(out, [cfg], [book])
+    got = json.loads(out.read_text())
+    assert [(x["page"], x["tags"]) for x in got["left_out"]] == [(1, ["101"]), (2, ["103"])] and got["doors"] == got["numbered"] == []
+    files, _, _ = door_files({"found": str(out), "open": [[book, 2]]})
+    rows = read_doors(files, {})[0]["set.pdf"]
+    assert {m: r.leaves[0][0] for m, r in rows.items()} == {"103": 0.726}
+    assert not any(re.search("45[0-2]", w[0]) for words, _ in files["set.pdf"] for w in words)
+    clean = joined(tmp_path / "clean.pdf", (PLAIN, []), (OVER, []))
+    main(out, [cfg], [clean])
+    assert set(read_doors(door_files({"found": str(out)})[0], {})[0]["clean.pdf"]) == {"101", "102", "103", "104"}
+
+
 def test_a_tag_written_another_way_overleaf_is_in_doubt():
     got = find([page(ONE), page([["AB-9", "900 x 1200"]], number=2)], {"Q01", "AB9"})
     assert any("overleaf" in d for d in got.sheets[1].rows["AB9"].doubts)

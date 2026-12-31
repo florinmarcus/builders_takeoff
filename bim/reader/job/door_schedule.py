@@ -59,29 +59,35 @@ class _Table:
 
 
 def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None,
-               taken: list[list[Box]] | None = None, choose: bool = True) -> dict[str, Row]:
+               taken: list[list[Box]] | None = None, choose: bool = True, each: list[OnPage] | None = None) -> dict[str, Row]:
     """Every ruled table that is a door schedule on the pages of one file, in order: words and straight rules as displayed, mm, y down. The first
     table of a page goes on from the last of the page before when its columns stand at the same places and it says nothing else of itself: then
     the headings printed there hold for it too. `asked` is filled with each column whose heading names a leaf or a hole, a size, and words we do not know,
     by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole". `taken` gets, for each page, where the rows
     read there stand: a page read alone may give none, as the headings or the word "door" stand on the page before. `choose`: of two sizes that differ the smaller or the first is held, in doubt; false: none
-    is (W1.446, for the sheets the finder lists), and a table that is no door schedule, as a sheet's title block, may stand under the one that goes on."""
+    is (W1.446, for the sheets the finder lists), and a table that is no door schedule, as a sheet's title block, may stand under the one that goes on.
+    `each` gets, for each page, the rows read there and what they go on from."""
     rows: list[Row] = []
     going: _Going | None = None
     for words, rules in pages:
         last: tuple[float, _Going | None] = (-math.inf, None)
         at: list[Box] = []
+        over: list[Box] = []
+        begin, before = len(rows), going
         for n, t in enumerate(_tables(rules)):
-            left = _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose, at)
+            left = _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose, at, over)
             if choose or left:
                 last = max(last, (t.ys[-1], left), key=lambda x: x[0])
         going = last[1]
         if taken is not None:
             taken.append(at)
+        if each is not None:
+            each.append(OnPage(tuple(rows[begin:]), tuple(at), before if over else None))
     return together(rows, choose)
 
 
 TWICE = "the schedule prints this mark twice, with two different rows"
+NOT_SAID = "the heading does not say that its numbers are the doors' own"
 
 
 def together(rows: Iterable[Row], choose: bool = True) -> dict[str, Row]:
@@ -239,6 +245,14 @@ class _Going:
     other: str                            # why its next rows may be another table's, or empty
 
 
+@dataclass(frozen=True)
+class OnPage:
+    """What one page gave. `before`: what the page before left, where the first rows here stand under its headings; else None."""
+    rows: tuple[Row, ...]
+    boxes: tuple[Box, ...]                # where each stands
+    before: _Going | None
+
+
 def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
     """Its columns stand where the other's did, and every line printed above it was above the other too."""
     return before is not None and len(t.xs) == len(before.xs) and all(abs(a - b) <= 2 * NEAR_MM for a, b in zip(t.xs, before.xs, strict=True)) and (
@@ -246,8 +260,8 @@ def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
 
 
 def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | None = None,
-          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None, choose: bool = True, taken: list[Box] | None = None) -> _Going | None:
-    """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page; `taken` gets where each stands. Several tables may
+          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None, choose: bool = True, taken: list[Box] | None = None, over: list[Box] | None = None) -> _Going | None:
+    """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page; `taken` gets where each stands, `over` where those under `before`'s headings do. Several tables may
     stand one under the other in the same columns: a new heading, or a title between the rows, starts afresh. `before`: the last table before."""
     mine = [w for w in words if t.xs[0] - 1 <= _mid(w)[0] <= t.xs[-1] + 1 and t.ys[0] - HEAD_MM <= _mid(w)[1] <= t.ys[-1]]
     title = _lines([w for w in mine if _mid(w)[1] < t.ys[0]])
@@ -285,6 +299,8 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
                 rows.append(_row(cells, columns, mark, two_rows, [x for x in (told, other, unmarked) if x and x != "windows"], told == "windows", choose))
                 if taken is not None:
                     taken.append((t.xs[0], ya, t.xs[-1], yb))
+                if over is not None and on:
+                    over.append((t.xs[0], ya, t.xs[-1], yb))
                 unmarked = ""
                 for cell, c in zip(cells, columns, strict=True):
                     if asked is not None and c.ask and _number_in(cell):
@@ -341,7 +357,7 @@ def _schedule(columns: Sequence[_Column], mark: int, title: Sequence[str]) -> st
     if (windows and not (doors and leaf)) or not (size or named):
         return None
     if columns[mark].bare:
-        return "the heading does not say that its numbers are the doors' own"
+        return NOT_SAID
     about = [x for x in lines if _says("doors", x) or "schedule" in x]
     if not doors or any(_strange(x) for x in about):
         return "the table's title does not say plainly that its rows are doors"
@@ -509,4 +525,4 @@ def _says(name: str, plain: str) -> bool:
     return any(re.search(w, plain) for w in WORDS[name])
 
 
-__all__ = ["NAMES", "Row", "read_pages", "together"]
+__all__ = ["NAMES", "OnPage", "Row", "read_pages", "together"]

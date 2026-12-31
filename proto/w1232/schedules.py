@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from collections.abc import Iterator, Mapping
@@ -19,10 +20,11 @@ from dataclasses import replace
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
+from bim.bimmodel.elements import Pt
 from bim.reader.job import door_schedule as ds
 from bim.reader.job.door_sheet import read_words_and_rules
 from bim.reader.job.opening_sheet import read_printed
-from bim.reader.job.opening_tags import tags_on
+from bim.reader.job.opening_tags import Printed, key, tags_on
 from bim.reader.job.schedule_sheets import (
     Bands,
     Page,
@@ -67,10 +69,13 @@ def _good(file: str, more: Mapping, hand: bool = True) -> list[Page]:
     """A file's pages; one that prints prices, or is of a quotation, is emptied, so that no size comes from it, unless a person says it is to be read. `hand`: a person
     listed the file; else, of one that nobody found or listed, only the pages they opened."""
     said = {n for f, n in _said(more) if _whole(f) == _whole(file)}
-    pages, shut = open_and_shut(pages_of(file), said)
+    pages, shut, _ = open_and_shut(pages_of(file), said)
     out = {n for _, n in shut} if hand else {p.number for p in pages} - said
-    needed = {n for p in pages if p.on and p.number not in out for n in p.on.pages}
-    first = {p.number: next(x for x in pages if x.number == (p.on.pages[0] if p.on else p.number)) for p in pages if p.number in needed}          # a page between has the headings of the first
+    needed: dict[int, int] = {}                                                # a page before, and the one whose headings it is to have: the first, also for a page between
+    for p in pages:
+        for on in (p.doors, p.on) if p.number not in out else ():
+            needed |= dict.fromkeys(on.pages, on.pages[0]) if on else {}
+    first = {n: next(x for x in pages if x.number == top) for n, top in needed.items()}
     pages = [without_amounts(p) if p.number in said else p for p in pages]
     return [p if p.words and p.number not in out else replace(without_amounts(headings(first[p.number])), number=p.number) if p.number in needed else empty(p) for p in pages]
 
@@ -201,8 +206,22 @@ def door_files(more: Mapping) -> tuple[dict[str, list], dict[str, str], Bands]:
 def plan_tags(config: Path) -> set[str]:
     """The keys of the tags printed on one plan, in its box or just outside it."""
     cfg = json.loads(config.read_text())
-    x0, y0, x1, y1 = cfg["plan_box_mm"]
-    return {t.key for t in tags_on(read_printed(Path(cfg["plan"]))) if x0 - ROUND_MM <= t.at[0] <= x1 + ROUND_MM and y0 - ROUND_MM <= t.at[1] <= y1 + ROUND_MM}
+    return {t.key for t in tags_on(read_printed(Path(cfg["plan"]))) if _in_box(t.at, cfg["plan_box_mm"])}
+
+
+def plan_numbers(config: Path) -> set[str]:
+    """The plain numbers printed on one plan: some may be doors' numbers, and only a door schedule says which."""
+    return {key(t) for w in _on_plan(config) if re.fullmatch(r"\d{1,2}[./-]\d{1,2}|\d{1,4}[A-Za-z]?", t := w.text.strip("()[],:;"))}
+
+
+def _on_plan(config: Path) -> list[Printed]:
+    cfg = json.loads(config.read_text())
+    return [w for w in read_printed(Path(cfg["plan"])) if _in_box(w.at, cfg["plan_box_mm"])]
+
+
+def _in_box(at: Pt, box: list[float]) -> bool:
+    x0, y0, x1, y1 = box
+    return x0 - ROUND_MM <= at[0] <= x1 + ROUND_MM and y0 - ROUND_MM <= at[1] <= y1 + ROUND_MM
 
 
 def _every(files: list[str], broken: list[str]) -> Iterator[Page]:
@@ -221,14 +240,14 @@ def main(out: Path, floors: list[Path], files: list[str]) -> None:
     tags = {str(c): plan_tags(c) for c in floors}
     files = list(dict.fromkeys(str(Path(f).absolute()) for f in files))                  # the list is read from other folders too
     broken: list[str] = []
-    got = find(_every(files, broken), set().union(*tags.values()))
+    got = find(_every(files, broken), set().union(*tags.values()), set().union(*map(plan_numbers, floors)))
     shut = list(dict.fromkeys(Path(f).name for f in files if closed(f)))                  # once, also when its folder is given twice
     gone = list(dict.fromkeys(x for d in dict.fromkeys(Path(f).parent for f in files) for x in never(d) if x.casefold() not in {p.name.casefold() for p in d.iterdir()}))
     said = [*got.said(), *([f"could not be read (damaged, not there, or behind a password): {'; '.join(broken)}"] if broken else []), *([f"{NEVER} names what is not there: {'; '.join(gone)}. Is the name right?"] if gone else []), *([f"not opened, as {NEVER} says: {'; '.join(shut)}"] if shut else []), *(f"the plan of {json.loads(Path(c).read_text())['storey']} prints no tag: a schedule of its openings cannot be told" for c, t in tags.items() if not t)]
     out.write_text(json.dumps({
         "sheets": [{"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies, "after": s.after} for s in got.sheets],
         "doubted": [{"file": s.file, "page": s.page, "tags": [r.mark for r in s.rows.values()], "copies": s.copies, "after": s.after} for s in got.doubted],
-        "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "left_out": [vars(x) for x in got.left_out], "headless": got.headless, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "not_read": broken, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1))
+        "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "left_out": [vars(x) for x in got.left_out], "headless": got.headless, "numbered": got.numbered, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "not_read": broken, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1))
     print("\n".join(said))
 
 
