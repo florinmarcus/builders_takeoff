@@ -74,7 +74,7 @@ flowchart LR
 
 **New jobs** ([ADR 0231](../../decisions/0231-half-of-each-new-batch-is-shut.md)): of each new batch, half is for practice and half stays shut. The draw is by a fixed seed, by kind of job, and stands on its ticket
 before anybody opens a job. A shut one is used once, in a blind test; then it is known, and joins the regression.
-Our own measures of the known houses are opened by one session apart, which writes no code, only to score: it gives out sums by house and the names of lost rooms.
+Our own measures of the known houses are opened by one session apart, which writes no code, only to score: it gives out sums by house, and the id, floor and size of each lost room, never a room's name.
 
 How each set is built, checked and changed: [the golden set](golden-set.md), for the answer-key builder and the manager. In short:
 

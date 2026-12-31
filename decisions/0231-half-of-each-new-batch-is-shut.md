@@ -19,7 +19,7 @@ Florin wants more and more jobs in the regression, and refurbishments and parts 
 2. A shut job is used once, in a blind test. Then it is known, and joins the regression.
 3. The locked holdout of the firms' jobs stays as it is, for the last test before shipping.
 4. The five work jobs that were in no regression yet (B-002, B-004, F-002, F-008, F-013) join it: their drawings may be read by the session that runs known houses.
-5. A session apart, which writes no code, may open our own measures of the known houses, only to score. It gives out sums by house and the names of lost rooms.
+5. A session apart, which writes no code, may open our own measures of the known houses, only to score. It gives out sums by house, and the id, floor and size of each lost room. A room's name stays with that session, outside the repo: never in git, an issue, a pull request or a message.
 6. **S3**: the architect says yes to a new folder that is worth keeping. Deleting, moving and overwriting still need Florin's own words.
 
 ## Not chosen
