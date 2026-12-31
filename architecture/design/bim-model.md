@@ -852,7 +852,7 @@ every refusal, and stable ids.
 | inside the building (W1.228): wall types, type, status, own height, `lining-is-wall`, length and gross area by type | `test_type_`, `test_status_`, `test_thickness_`, `test_inside_`, `test_lining_is_wall_`, `test_partitions_by_type_` |
 | holes in a floor (W1.272) | `tests/test_bim_holes.py` |
 | holes in a ceiling (W1.419) | `tests/test_bim_ceiling_holes.py`; on the list, `tests/test_joblist_holes.py` |
-| floor that a person gave (W1.470) | `tests/test_joblist_floor_said.py`; from the drawings to the draft, `tests/test_run.py` |
+| floor that a person gave (W1.470), also in a room that has one, and how sure it then is (W1.498) | `tests/test_joblist_floor_said.py`, `tests/test_no_floor_there.py`; from the drawings to the draft, `tests/test_run.py` |
 | roofs (W1.330) | `tests/test_bim_roof.py` |
 | answers, what is read by eye (W1.272) | `tests/test_bim_answers.py` |
 | rooms (W1.232): the room checks, any order of adds, regions, floor and ceiling area, the floor check | `tests/test_bim_rooms.py` |

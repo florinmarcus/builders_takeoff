@@ -125,7 +125,7 @@ def test_a_hole_we_hold_in_the_space_comes_off_all_and_off_the_most():
     assert no.message == "28.50 m2 is more than the 28.00 m2 that can be floor there." and mfs.floor_said_fits(replace(x, floor=Value(28.0, Basis.SAID, "Q1")), r, [], [r], [cut]) is None
 
 
-@pytest.mark.parametrize("change", ["too much", "below nothing", "no number", "not said", "no question", "a room", "twice", "no source", "closed"])
+@pytest.mark.parametrize("change", ["too much", "below nothing", "no number", "not said", "no question", "a room's ceiling", "twice", "no source", "closed"])
 def test_the_bim_model_refuses_what_does_not_fit_and_stays_as_it_was(change):
     held = h.hold(read(up()))
     m, rid = held.model, next(iter(held.no_floor))
@@ -138,7 +138,8 @@ def test_the_bim_model_refuses_what_does_not_fit_and_stays_as_it_was(change):
     if change == "closed":
         m._closed.add(F)
     bad = {"too much": {"floor": Value(30.1, Basis.SAID, q)}, "below nothing": {"floor": Value(-1.0, Basis.SAID, q)}, "no number": {"floor": Value(math.nan, Basis.SAID, q)}, "not said": {"floor": Value(12.0, Basis.SCALED)},
-           "no question": {"floor": Value(12.0, Basis.SAID, None)}, "a room": {"room": next(i for i, r in m.rooms.items() if r.names == ("Bathroom",))}, "no source": {"source": Source("", 1, "")}}
+           "no question": {"floor": Value(12.0, Basis.SAID, None)},
+           "a room's ceiling": {"room": next(i for i, r in m.rooms.items() if r.names == ("Bathroom",)), "has_ceiling": True}, "no source": {"source": Source("", 1, "")}}
     was = m.snapshot()
     got = m.say_floor(replace(x, **bad.get(change, {})))
     assert not got.accepted and m.snapshot() == was

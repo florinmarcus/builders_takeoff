@@ -1,0 +1,94 @@
+{
+  "tree": "941b2b3d1fd23878da2b57e41b782fa6b20c3d6a",
+  "head": "9d7c50a2e01d392006e19fa594928484a9428736",
+  "base": "2eecee447daf9877a261776398402c6f744ea73c",
+  "branch": "claude/bim-w1.498",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:05:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.498.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/floor_said.py",
+        "bim/bimmodel/quantities.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/floor_said.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/no_floor.py",
+        "bim/joblist/questions.py",
+        "bim/run/listing.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_floor_said.py",
+        "tests/test_joblist_page.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 110.6,
+      "tokens": {
+        "input": 382135,
+        "output": 14753
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_no_floor_there.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.1,
+      "tokens": {
+        "input": 41256,
+        "output": 884
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0233-a-person-says-how-much-of-a-room-has-no-floor.md",
+        "proto/w1272/house.py",
+        "proto/w1272/page.py",
+        "requirements/briefs/W1.498.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 43.4,
+      "tokens": {
+        "input": 316125,
+        "output": 5942
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 162.2,
+  "tokens": {
+    "input": 739516,
+    "output": 21579
+  }
+}

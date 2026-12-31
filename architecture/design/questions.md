@@ -214,6 +214,7 @@ The questions this was built on. A test gives each of their choices once, on a d
 | `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes` | |
 | `not_new` | "yes, it is a wall" | "no": `no wall` | |
 | `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
+| `walked`, `void_in`, `lift_in`, `stair_in`, `stair_beside`, `stair_more`, `all_hole` | the floor runs on, or is all open, as asked | "some of it", **with how many m2**: [no floor there](#no-floor-there) | "some of it", with no m2 |
 
 **What was answered of the parts holds for the whole** (`questions.asked_before`, `answers._carried`). Two rooms that became one, by `one space` or `no wall`, have new names, and so every question on them would be new. An earlier answer stands for it only where it names a part of each thing the new question names, and nothing else.
 It holds where every part that was asked has an answer: a line of ours on the side of one part was asked of that part alone, and that is enough. **Of "is the ceiling flat?" and of the names in a space (`ceiling`, `open_plan`) every part must have one**, else the whole is asked; a drop seen in one part alone (`drop`) is of that part, and its answer holds. If the answers differ, the one that settles least goes first. **A slope said of any part makes the whole slope**, also where nobody spoke of the other. A wall that starts to wait for a height asks whether walls stop at the ceiling in other words (`wall_wait` for `wall_head`): it takes the answer given.
@@ -235,6 +236,36 @@ It holds where every part that was asked has an answer: a line of ours on the si
 
 **It slopes** (`slopes`). The room is held in the BIM model with a sloping ceiling, said by a person. Nobody has read how steep, so there is **no area**: no line, and the totals, the house's too, say which rooms they are without. "Not measured" names each room and what would let us measure it. A room's walls up to such a ceiling have none either; the wall beside it goes by [the wall rule](quantities.md#wall-areas).
 A sloping ceiling that the reading or a section shows, with no answer, is as before: its flat area, in doubt.
+
+<a id="no-floor-there"></a>
+
+### No floor there: how many m2 (W1.498)
+
+To "some of it is stair", or open, or a hole, a person may add **how many m2 have no floor**. One way for the stair, the lift and the void ([ADR 0233](../../decisions/0233-a-person-says-how-much-of-a-room-has-no-floor.md)).
+
+```mermaid
+flowchart TD
+    q["a question on a room,<br/>or on several: m2 for each<br/>(Choice.takes_m2)"] --> a{"m2 given?"}
+    a -- no --> doubt["written down,<br/>in doubt, as before"]
+    a -- "yes (Answer.m2)" --> r{"no_floor.refused:<br/>can it be taken?"}
+    r -- "too much, or one number<br/>for several rooms" --> ask["refused at once, with the reason;<br/>the question stays open"]
+    r -- yes --> f["no_floor.py: floor =<br/>what is free now - the m2"]
+    f --> v{"validator: say_floor"}
+    v -- "refused: there is less<br/>floor by now" --> why["written down with the reason;<br/>the line stays in doubt"]
+    v -- held --> line["the floor line and its total<br/>read it: 'By your answer'"]
+    v -- held --> round["the room's skirting, walls and<br/>ceiling, and the ceiling below:<br/>in doubt, not worked out"]
+```
+
+- **The m2 are what has no floor beside what is off already.** A stair or a void held in that floor came off before, so the most a person can say is the rest (`most_m2`), and nothing comes off twice.
+- **`all_hole`** is the one question about a hole we hold over the whole floor. The answer is about that hole itself, so there the m2 are all that has no floor, up to the room's size.
+- **0**: all that is free is floor. **All of it**: no floor line; the total and "Not measured" say that it is by your answer.
+- **Where in the room it lies nobody said.** So the number of the room's ceiling, skirting and walls does not move, and they stay in doubt; and so does the ceiling of the room below, but where it carries its own question "is it open to the floor above?". Where the two floors do not line up, every ceiling below is in doubt (`Held.note_below`, one rule for a stair and for this).
+- **Several rooms at one place**, as one stair drawn over a hall and a landing: the person gives the m2 **room by room**, in the one answer, each held against what is free in that room. A room left out keeps its doubt, and is not asked again. One number for all of them is refused at once, with the rooms named: code never shares m2 out among rooms.
+- **A second number for one room**, from another question, is not worked in, and said (P1286). Two rooms of one answer that a person says are one space have both numbers together.
+- **Nothing comes off twice.** An answer remembers what was off when it was asked. Where another answer makes us take more off there ourselves, as a stair over two rooms that are one now, the m2 are written down and not taken off. It remembers this within a run only: an answers file kept by hand does not say what was off (P1287).
+- **A space that a person parted in two** takes no m2: its parts have one name, so no number could say which it is of (P1289).
+- **What a person is asked** names what is off already, else they give the whole stair and it comes off twice: "How many m2 have no floor beside the 2.70 m2 already taken off?" Of `all_hole`: "We took all 30.00 m2 of this floor off. How many m2 have no floor in truth?"
+- **For the stops**: `Choice.takes_m2`; at a place of one room `Spot.ask_m2`, its words, and `Spot.most_m2`, the most; at a place of several `Spot.rooms_m2`: each room's lasting name (`room`), what it is called, its most and its words. Neither: it takes no m2. `no_floor.refused` says in a plain sentence why an answer cannot be taken, before anything of it is kept. The answer is `4.2`, or `{"R1": 3.0, "R3": 1.2}` by those names. Asking for the number at the third stop is not built yet.
 
 <a id="a-wall-that-is-none"></a>
 
