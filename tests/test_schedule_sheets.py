@@ -248,6 +248,17 @@ def test_a_width_is_no_amount_whatever_else_its_heading_says():
     assert not find([page(says="Elevations"), page([["Ref", "Width of each leaf", "Net height"], ["D1", "826", "2040"]], number=2, says="Acme quote")], {"D1"}).left_out
 
 
+@pytest.mark.parametrize("head", ["Price", "Total", "£", "Each"])
+def test_the_amounts_of_a_table_that_goes_on_overleaf_go_by_the_headings_of_the_page_before(head):
+    from bim.reader.job.schedule_sheets import open_and_shut, overleaf, without_amounts
+    one = page([[*HEAD, head], [*ONE[1], "£450"]])
+    two = page([["Q-05", "1210 x 2130", "300"], ["", "Delivery", "150"]], number=2)
+    p = without_amounts(open_and_shut(list(overleaf([one, two])), {2})[0][1])
+    s = read_sheet(p)
+    assert s.rows["Q05"].sizes[0].width == 1.21 and any("(an amount)" in d for d in s.rows["Q05"].doubts)
+    assert not any(n in repr((p.words, s)) for n in ("300", "150"))
+
+
 def test_the_amounts_under_a_pound_sign_go_from_an_opened_page():
     from bim.reader.job.schedule_sheets import without_amounts
     p = page([["Ref", "Width", "Height", "£"], ["Q-01", "1110", "2130", "450"], ["", "Delivery", "", "150.00"]])

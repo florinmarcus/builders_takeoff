@@ -261,16 +261,24 @@ def _has_unit(b: ds.Box, y: float, plain: Sequence[tuple[str, ds.Box, float]]) -
     return any(UNIT.fullmatch(u) and abs(v - y) < high / 2 and 0 <= c[0] - b[2] < 2 * high for u, c, v in plain)
 
 
+def _of_money(c: ds._Column) -> bool:
+    words = [w.strip("():*") for w in c.heading.split()]
+    return any(COST.fullmatch(w) for w in words) or bool(PRICE.search(c.heading)) or "£" in c.heading or not c.side and any(SUM.fullmatch(w) or CHARGE.fullmatch(w) for w in words)
+
+
 def without_amounts(page: Page) -> Page:
     """A page that was left out and that a person has read all the same: every amount on it is a word that says so, so nothing we write can quote one. Any number with two
-    decimals and no unit goes too: a size is never printed so."""
+    decimals and no unit goes too: a size is never printed so. Where its table goes on from a page before, the headings there say which columns hold money."""
     signs = re.compile(f"{CHARGE.pattern}|{PRICE.pattern}", re.IGNORECASE)
     gone = set(_amounts(page, SUM, signs, True))
     plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
     out, pound = [], False
+    its = page.on.going if page.on else None
+    money = [(a, b) for a, b, c in zip(its.xs, its.xs[1:], its.columns, strict=False) if _of_money(c)] if its else []
     for w, (t, b, y) in zip(page.words, plain, strict=True):
         one = PRICE.search(w[0]) is not None
-        gone_too = (pound and re.fullmatch(r"[\d,.]+", w[0])) or (re.fullmatch(r"\d[\d,]*\.\d\d", t) and not _has_unit(b, y, plain))
+        gone_too = (pound and re.fullmatch(r"[\d,.]+", w[0])) or (re.fullmatch(r"\d[\d,]*\.\d\d", t) and not _has_unit(b, y, plain)) or (
+            re.search(r"\d", t) and any(x0 <= (b[0] + b[2]) / 2 <= x1 for x0, x1 in money))
         out.append(("(an amount)", w[1]) if one or w in gone or gone_too else w)
         pound = one and not re.search(r"\d", w[0])
     return replace(page, words=tuple(out))
