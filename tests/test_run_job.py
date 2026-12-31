@@ -338,6 +338,7 @@ def test_the_picture_of_the_question_goes_once_it_is_answered(tmp_path):
 
 
 def test_the_passing_files_are_the_owners_alone_and_go_when_the_run_ends_or_starts_again(tmp_path):
+    pytest.importorskip("pymupdf")
     from proto.w1451 import ask_job
     job = drawn(tmp_path, SAYS["new"])
     first(job)
