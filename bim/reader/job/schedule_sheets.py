@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -40,6 +41,7 @@ NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": 
 LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
+TOTALS = {"ex", "exc", "excl", "inc", "incl", "line", "£", "gbp", "£gbp", ""}          # what may stand beside "total" in the heading of a column of money; "Total area" is none
 NEXT = 10                     # an amount beside "price" in a page's notes stands no further from it, in heights of its figures
 REACH = 3                     # a quotation inside a joined set may print its first amount this many pages after its title
 BIG = 1.2                     # a file's title is printed this much larger than its page's ordinary words, or is the page's first line,
@@ -222,33 +224,49 @@ def _amount(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> bo
 
 def _amounts(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> Iterator[ds.Word]:
     """Each amount of money with no pound sign: after a word of `beside` on its line, or under one of `over`; a unit behind it says that it is none. `offer`: the page calls itself
-    a quotation, so a whole number may be one too, right behind the word or under it; else it must be written as money, and stand near the word or in one table with it."""
+    a quotation, so a whole number may be one too, right behind the word or under it, and a column headed "Total" holds amounts; else it must be written as money, and stand
+    near the word or in its column. Under: in one column of a ruled table, whatever side each stands on; with no rules, right below."""
     plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
-    said = [(b, y, bool(over.fullmatch(t))) for t, b, y in plain if beside.fullmatch(t) or over.fullmatch(t)]
-    if not said:
+    if not any(beside.fullmatch(t) or over.fullmatch(t) for t, _, _ in plain):
         return
-    tables = [(t.xs[0], t.ys[0], t.xs[-1], t.ys[-1]) for t in ds._tables(page.rules)]
-    for w, (t, b, y) in zip(page.words, plain, strict=True):
+    tables = [(sorted({min(f[1] for f in t.flat), *t.xs, max(f[2] for f in t.flat)}), t.ys) for t in ds._tables(page.rules)]
+
+    def cell(w: ds.Word) -> tuple[int, int, int] | None:
+        x, y = ds._mid(w)
+        return next(((n, bisect_right(xs, x), bisect_right(ys, y)) for n, (xs, ys) in enumerate(tables) if xs[0] <= x <= xs[-1] and ys[0] <= y <= ys[-1]), None)
+    cells = [cell(w) for w in page.words]
+    alone = {c for c in set(cells) - {None} if offer and all(SUM.fullmatch(t) or t in TOTALS for (t, _, _), d in zip(plain, cells, strict=True) if d == c)}
+    said = [(b, y, c, bool(over.fullmatch(t)) or c in alone) for (t, b, y), c in zip(plain, cells, strict=True) if beside.fullmatch(t) or over.fullmatch(t)]
+    for w, (t, b, y), at in zip(page.words, plain, cells, strict=True):
         written, high = AMOUNT.fullmatch(t), b[3] - b[1]
-        if not (written or (offer and WHOLE.fullmatch(t))) or any(UNIT.fullmatch(u) and abs(v - y) < high / 2 and 0 <= c[0] - b[2] < 2 * high for u, c, v in plain):
+        if not (written or (offer and WHOLE.fullmatch(t))) or _has_unit(b, y, plain):
             continue
-        for c, v, is_over in said:
+        for c, v, its, is_over in said:
             if abs(v - y) < high / 2 and c[2] <= b[0]:
                 if written and (offer or b[0] - c[2] <= NEXT * high) or not written and not any(abs(z - y) < high / 2 and c[2] <= d[0] < b[0] for _, d, z in plain):
                     yield w
                     break
-            elif is_over and v < y and c[0] - high <= (b[0] + b[2]) / 2 <= c[2] + high and (offer or any(_in(("", b), x) and _in(("", c), x) for x in tables)):
+            elif is_over and v < y and (its[:2] == at[:2] if its and at else offer and c[0] - high <= (b[0] + b[2]) / 2 <= c[2] + high):
                 yield w
                 break
 
 
+def _has_unit(b: ds.Box, y: float, plain: Sequence[tuple[str, ds.Box, float]]) -> bool:
+    high = b[3] - b[1]
+    return any(UNIT.fullmatch(u) and abs(v - y) < high / 2 and 0 <= c[0] - b[2] < 2 * high for u, c, v in plain)
+
+
 def without_amounts(page: Page) -> Page:
-    """A page that was left out and that a person has read all the same: every amount on it is a word that says so, so nothing we write can quote one."""
-    gone = set(_amounts(page, SUM, CHARGE, True))
+    """A page that was left out and that a person has read all the same: every amount on it is a word that says so, so nothing we write can quote one. Any number with two
+    decimals and no unit goes too: a size is never printed so."""
+    signs = re.compile(f"{CHARGE.pattern}|{PRICE.pattern}", re.IGNORECASE)
+    gone = set(_amounts(page, SUM, signs, True))
+    plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
     out, pound = [], False
-    for w in page.words:
+    for w, (t, b, y) in zip(page.words, plain, strict=True):
         one = PRICE.search(w[0]) is not None
-        out.append(("(an amount)", w[1]) if one or w in gone or (pound and re.fullmatch(r"[\d,.]+", w[0])) else w)
+        gone_too = (pound and re.fullmatch(r"[\d,.]+", w[0])) or (re.fullmatch(r"\d[\d,]*\.\d\d", t) and not _has_unit(b, y, plain))
+        out.append(("(an amount)", w[1]) if one or w in gone or gone_too else w)
         pound = one and not re.search(r"\d", w[0])
     return replace(page, words=tuple(out))
 

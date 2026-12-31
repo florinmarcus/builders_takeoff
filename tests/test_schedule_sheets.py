@@ -230,6 +230,24 @@ def test_a_quotation_inside_a_joined_set_is_left_out_alone(offer):
     assert names(got) == ["a.pdf, page 3"] and got.priced == ("a.pdf, page 2",)
 
 
+@pytest.mark.parametrize(("head", "shut"), [("Total", True), ("Total (ex VAT)", True), ("Price", True), ("Total area", False), ("Sheet", False)])
+def test_a_column_of_money_in_a_quotation_is_told_by_its_heading_whatever_side_its_amounts_stand_on(head, shut):
+    from bim.reader.job.schedule_sheets import without_amounts
+    words, rules = table([[*HEAD, head], *ONE[1:]])
+    words += [("450.00", (82, 8, 89, 10)), ("1,450", (82, 14, 89, 16)), ("Our", (0, 40, 4, 43)), ("quote", (5, 40, 12, 43)), ("Elevations", (0, -20, 30, -17))]
+    p = Page("a.pdf", 2, tuple(words), tuple(rules))
+    assert bool(find([page(says="Elevations"), p], {"Q01"}).left_out) is shut
+    if shut:
+        assert not any("450" in w[0] for w in without_amounts(p).words) and any(w[0] == "1110" for w in without_amounts(p).words)
+
+
+def test_the_amounts_under_a_pound_sign_go_from_an_opened_page():
+    from bim.reader.job.schedule_sheets import without_amounts
+    p = page([["Ref", "Width", "Height", "£"], ["Q-01", "1110", "2130", "450"], ["", "Delivery", "", "150.00"]])
+    s = read_sheet(without_amounts(p))
+    assert s.rows["Q01"].sizes[0].width == 1.11 and "150" not in repr(s) and "450" not in repr(s) and any("(an amount)" in d for d in s.rows["Q01"].doubts)
+
+
 def test_a_quotation_over_several_pages_of_a_joined_set_is_left_out_whole_and_the_page_after_it_is_not():
     set_ = [page(says="Elevations"), under(ONE, "Our quote", 2), page([["Item", "Name"], ["Q-02", "Window"]], number=3), page(number=4, says="Total 2,900.00"), page([[*HEAD, "Amount"], [*ONE[1], "450"]], number=5), page(ONE, number=6)]
     got = find(set_, {"Q01"})
