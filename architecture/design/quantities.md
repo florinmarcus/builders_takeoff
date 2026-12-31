@@ -147,7 +147,8 @@ flowchart LR
     m[("BIM model held,<br/>and the rooms it refused")] --> r["not_counted.py: each space<br/>on no line, largest first,<br/>scraps as one count"]
     f["the floor check: a space<br/>between walls in no room,<br/>its size rough"] --> w{"seen_through.py:<br/>do the walls show<br/>that it is inside?"}
     w -- yes --> r
-    w -- "no, or not known" --> k["on no list: its question stays,<br/>and the total's 'In doubt'"]
+    w -- "no, 4 m2 or more" --> u["'we cannot tell if it is<br/>a room or outside'"] --> r
+    w -- "no, smaller" --> k["on no list: its<br/>question stays"]
     r --> s["second stop:<br/>names and m2"]
     r --> t["floor and ceiling totals:<br/>how many spaces, how many m2"]
     r --> n["'Not measured': each by name,<br/>with floor, m2 and why"]
@@ -155,17 +156,18 @@ flowchart LR
 
 - **No quantity changes.** The totals say what they leave out and stand in doubt because of it (the doubts `stair`, `scrap`, `room_lost`). `stair` is never asked at the third stop: a person may answer it [at the second](#floor-that-a-person-gave).
 - **Why** says whether a word printed in the space calls it a stair, or only the AI's label does: then it may be a hall or a landing with floor.
-- **What a person can do** is one sentence, the same in both places. Of a stair, a lift or a void (`not_counted.SAY`): say how much is floor at gate 2, or add it by hand. Of a scrap or a refused room (`ADD`): add it by hand, less what another room covers, as a refused room may lie over one we hold.
-- Floor a stair was [taken off](#stair-opening) is on its hall's line and is not said here. A scrap or a refused room that a person said is nothing is no longer named.
-- **A space between walls that is in no room** (W1.491): no room is held there, no refused room stands for it, only the floor check saw it (the doubt `space`), and [the walls show that it is inside](#is-it-inside). It is named "about 18.0 m2 between walls, in no room": the size is rough, and it may be a shaft or a room we did not read, or still be outside the house; the doubt's question asks which. It has no outline, so it carries its place (`Space.at`, metres on the plan) for a mark on the picture, and no answer in m2 can put it in yet.
+- **What a person can do.** Of a stair, a lift or a void (`not_counted.SAY`): say how much is floor at gate 2, or add it by hand. Of the others (`ADD`): add it by hand, less what another room covers, as a refused room may lie over one we hold.
+- Not said here: floor a stair was [taken off](#stair-opening), as its hall's line says it; a scrap or a refused room that a person said is nothing.
+- **A space between walls that is in no room** (W1.491): only the floor check saw it (the doubt `space`), and [the walls show that it is inside](#is-it-inside). It is named "about 18.0 m2 between walls, in no room": the size is rough, and the doubt's question asks what it is. It has no outline, so it carries its place (`Space.at`) for [a mark on the picture](run.md#what-the-picture-of-gate-2-may-claim), and no answer in m2 can put it in yet.
+  - **Where the walls do not show it, one of 4 m2 or more is named too** (W1.492, `Space.is_inside`, [ADR 0240](../../decisions/0240-a-large-space-is-named-though-it-may-be-outside.md)): "about 16.0 m2 between walls, in no room (we cannot tell if it is a room or outside)". The stop and the totals join several.
   - **A rough size is never added to a measured one**: "2 spaces, 24.36 m2, and about 18.0 m2 between walls, in no room".
-  - Not named: one that a person said is outside or a shaft; one under 0.25 m2; one where a room is held after all; one that the refused rooms in the same empty space fill, to 10% of its rough size: they are named themselves, and their sizes were read. Where they do not fill it, or a refused room has no known place, both are named: "about 30.0 m2 between walls, in no room, which may hold Den, 16.00 m2 as read".
+  - Not named: one that a person said is outside or a shaft; one under 0.25 m2; one where a room is held after all; one that the refused rooms in the same empty space fill, to 10% of its rough size: they are named themselves. Where they do not fill it, or a refused room has no known place, both are named: "about 30.0 m2 between walls, in no room, which may hold Den, 16.00 m2 as read".
   - **Said once**: the total counts it, and under "Not measured" its question stands for it, with no second why.
 - A space that a person walks into is no longer among them: it is [a room](#walked-into) (W1.462).
 
 <a id="is-it-inside"></a>
 
-**Is it inside?** (`bim/bimmodel/seen_through.py`). Most such spaces on real houses are the open air between two parts of a house. An outside wall has a held room behind one face, so its other face is in the open; an inside wall stands in the open only where we held a garden or screen wall as one. So code walks round the space and looks through each wall, stretch by stretch:
+**Is it inside?** (`bim/bimmodel/seen_through.py`). Most such spaces on real houses are open air between two parts of a house. An outside wall with a held room behind one face has its other face in the open; an inside wall stands there only where a garden or screen wall is held as one. So code looks through each wall round the space, stretch by stretch:
 
 | The stretch is | It says |
 |---|---|
@@ -176,7 +178,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     s["a space in no room"] --> o{"0.5 m or more<br/>says outside?"}
-    o -- yes --> q["a question only"]
+    o -- yes --> q["we cannot tell"]
     o -- no --> i{"1 m or more<br/>says inside?"}
     i -- no --> q
     i -- yes --> l["on the list"]
@@ -184,10 +186,10 @@ flowchart LR
 
 - **The outer face decides first**: a strip along the outer wall, its far line wrongly read as an inside wall, has more "inside" round it than "outside".
 - **It may name a yard**: one with 1 m or more of garden or screen wall held as an inside wall, where no held room is behind the house walls beside it. Its question still asks whether it is outside.
-- A space that is not found again between the walls held is a question only.
+- Of a space that is not found again between the walls held we cannot tell.
 - The empty spaces of a storey are worked out once for all its questions (`spaces_between`): that is slow on a large storey.
-- **It misses rooms, and says so**: what is not on the list keeps its question, and the total stays "In doubt". The weak place is an attached garage and the rooms along its wall. How often, and the two limits: [the rules register](rules-register.md).
-- The outside walls need not close. The same look: [walls that look out](bim-model-inside.md#it-looks-out).
+- **It misses rooms**: a small one keeps its question, and the total stays "In doubt". The weak place is an attached garage and the rooms along its wall. How often, and the two limits: [the rules register](rules-register.md).
+- The same look finds [walls that look out](bim-model-inside.md#it-looks-out).
 
 <a id="walked-into"></a>
 

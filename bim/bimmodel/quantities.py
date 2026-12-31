@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from bim.bimmodel import geometry as g
-from bim.bimmodel import rules
 from bim.bimmodel.bimmodel import BimModel
 from bim.bimmodel.elements import (
     OPENING_KINDS,
@@ -568,20 +567,34 @@ def _outer(loop, thick: dict[str, float]) -> list[tuple[Pt, Pt]]:
         dx, dy = g.sub(q, p)
         length = math.hypot(dx, dy)
         out = (dy / length, -dx / length) if s > 0 else (-dy / length, dx / length)
-        h = thick[wid] / 2
-        edges.append(((p[0] + out[0] * h, p[1] + out[1] * h), (dx, dy), out, h))
-    pts: list[tuple[Pt, Pt]] = []
-    for i in range(n):
-        (a, da, oa, ha), (b, db, ob, hb) = edges[i - 1], edges[i]
-        c = corners[i]
-        # a straight run (parallel within rule 4's 0.5 degrees): a step if the thicknesses differ, never a far corner
-        if g.angle_between_deg(((0.0, 0.0), da), ((0.0, 0.0), db)) <= rules.PARALLEL_DEG + rules.EPS:
-            pts.append(((c[0] + oa[0] * ha, c[1] + oa[1] * ha), (c[0] + ob[0] * hb, c[1] + ob[1] * hb)))
-            continue
-        t = g.cross(g.sub(b, a), db) / g.cross(da, db)
-        at = (a[0] + da[0] * t, a[1] + da[1] * t)
-        pts.append((at, at))
-    return pts
+        edges.append(((dx / length, dy / length), out, thick[wid] / 2))
+    return [_corner(corners[i], edges[i - 1], edges[i]) for i in range(n)]
+
+
+TURN_DEG = 20.0                       # outside walls that turn by so much make a true corner; by less they may be meant to run in line
+
+
+def _corner(c: Pt, before: tuple[Pt, Pt, float], after: tuple[Pt, Pt, float]) -> tuple[Pt, Pt]:
+    """Where two walls that meet at c end on the outside; each: its direction, the way out, its half thickness. Their outer lines cross there.
+    But of two walls nearly in line and unlike in thickness the lines cross far from c. There the thicker wall ends square, a step, and it
+    lies the nearer to c the more they are in line (W1.506)."""
+    thick, thin = (before, after) if before[2] >= after[2] else (after, before)
+    (along, out, half), (_, other, less) = thick, thin
+    lean, cos = g.dot(along, other), g.dot(out, other)
+    # how much the thicker one stands over the other's line at c: half x cos - less, free of rounding where the two are in line
+    over = half - less - half * math.dist(out, other) ** 2 / 2
+
+    def at(far: float, up: float) -> Pt:
+        """So far along the thicker wall from c, and so far out from its middle line."""
+        return c[0] + along[0] * far + out[0] * up, c[1] + along[1] * far + out[1] * up
+    far = -over / lean if lean else 0.0                                         # where the lines cross
+    turn = math.degrees(math.atan2(abs(lean), cos)) / TURN_DEG
+    if over <= 0 or turn >= 1:                                                  # beyond both walls, or inside both; or a true corner
+        return at(far, half), at(far, half)
+    most = half * turn / (1 - turn)                                             # none in line, and no limit at a true corner: so nothing jumps
+    far = max(-most, min(most, far))
+    end, step = at(far, half), at(far, (less - far * lean) / cos)
+    return (end, step) if thick is before else (step, end)
 
 
 __all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",

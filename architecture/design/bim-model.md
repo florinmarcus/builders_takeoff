@@ -412,7 +412,7 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 | `wall_height(model, id)` | the wall's own height; an outside wall without one: its storey's | as given |
 | `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the face's height, foot to head (`face_height`: the wall's height plus its `foot_below`; with no foot, the wall's height), m2. A gable (`spans` `gable`) is not a rectangle: its area waits for roofs (eaves and ridge), so it raises `ValueError`, never a rectangle that overstates it | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
 | `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
-| `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; where two walls run on in line, parallel within 0.5 degrees as check 4, a step between their thicknesses), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
+| `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; [nearly in line](#two-walls-nearly-in-line), a step), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
 
 `centre_line` and `outer_girth` need a closed storey (the loop); on an open storey they raise `KeyError`, as
 `footprint_area` does. For a floor closed across parts, each of its storeys answers the floor's one loop. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
@@ -557,7 +557,15 @@ flowchart TD
     open -- "yes" --> net["net: less what lies on the outer face"]
 ```
 
-- **The lengths add up to `outer_girth`,** always. Where two walls in line differ in thickness, the small return between them goes with the thicker wall: it is that wall's side.
+- **The lengths add up to `outer_girth`,** always. Where two walls in line differ in thickness, the small return goes with the thicker wall.
+- <a id="two-walls-nearly-in-line"></a>**Two walls nearly in line, unlike in thickness** (W1.506): the outer lines cross far off ([limit](rules-register.md#the-bim-models-checks-bimbimmodelrulespy-bim-model-adr-0094-d17)):
+
+```mermaid
+flowchart LR
+    c{"cross<br/>near?"} -- yes --> x["corner"]
+    c -- no --> s["thicker wall ends<br/>square: a step"]
+```
+
 - **From where to where.** From the storey's floor, or the foot given below it (the ground line, on a lowest storey), up to where the wall stops. A storey's own height is floor to floor, so the walls of
   two storeys meet with no strip missing or counted twice.
 - **A top nobody read is never a usual height.** The wall is named with its question, and the total is `Covered`: "at least", until every wall is in.
