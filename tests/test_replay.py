@@ -523,6 +523,15 @@ def test_a_house_that_was_not_compared_shows_its_fault_and_none_of_its_rooms(bro
     assert "No house was compared." in alone and "Nothing moved." not in alone
 
 
+def test_a_house_whose_every_floor_stops_is_not_counted_as_compared():
+    """P-020 and P-022 are such: no scale, so no rooms, before and after. Where each stops is told all the same."""
+    a, b = (rp.Replay("P-901", v, "", 1, {"g": rp.Floor(G, stop="the scale")}) for v in "ab")
+    said = rp.report(21, "t", [("P-901", a, b, rp.compare("P-901", a, b))])
+    assert said[0].startswith("0 of 21 ") and "| P-901 | stopped, no room compared | | | | | | | |" in said
+    assert "No house was compared." in said and "Nothing moved." not in said
+    assert "- P-901, Ground floor: stops at the scale before" in said and "- P-901, Ground floor: stops at the scale after" in said
+
+
 def test_no_replay_is_taken_from_an_earlier_run(saved, tmp_path, monkeypatch):
     """The same command twice into the same folder: every version is played again, as a gate's answer or a floor's settings may be another one since."""
     played = []

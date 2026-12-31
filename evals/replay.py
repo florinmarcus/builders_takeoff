@@ -446,12 +446,16 @@ def shown(name: str, n: int) -> str:
 
 def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Replay | None, list[Change]]]) -> list[str]:
     """Ids, floors, counts and m2: no place, no room's name, nothing off a sheet."""
-    done = [x for x in houses if x[1] and x[2] and not x[1].fault and not x[2].fault]
+    sound = [x for x in houses if x[1] and x[2] and not x[1].fault and not x[2].fault]
+    done = [x for x in sound if x[3]]                         # where every floor stops, nothing is compared
     out = [f"{len(done)} of {known} known houses compared, rooms only. It shows what changed. It says nothing of new houses.", "", f"**{title}**", "",
            "| House | Rooms before | after | Same | Moved | Not comparable | m2 up | m2 down | Seconds |", "|---|---|---|---|---|---|---|---|---|"]
     for house, old, new, found in houses:
         if not old or not new or old.fault or new.fault:
             out.append(f"| {house} | {(old and old.fault) or (new and new.fault) or 'no replay'} | | | | | | | |")
+            continue
+        if not found:
+            out.append(f"| {house} | stopped, no room compared | | | | | | | |")
             continue
         n, move = Counter(x.result for x in found), [x.m2_after - x.m2_before for x in found if x.result == MOVED]
         out.append(f"| {house} | {_count(old)} | {_count(new)} | {n[SAME]} | {n[MOVED]} | {n[NOT]} | {sum(x for x in move if x > 0):.2f} | {-sum(x for x in move if x < 0):.2f} | {new.seconds:.0f} |")
@@ -462,7 +466,7 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
     for x in sorted(every, key=lambda x: (x.result == NOT, -abs(x.m2_after - x.m2_before))):
         out.append(f"| {x.house} | {shown(x.floor, number[x.house, x.floor])} | {x.before or '-'} | {x.after or '-'} | {x.m2_before:.2f} | {x.m2_after:.2f} | {x.result}: {x.what} |")
     beside = []
-    for house, old, new, _ in done:
+    for house, old, new, _ in sound:
         for n, (folder, a) in enumerate(old.floors.items(), 1):
             b = new.floors[folder]
             at = f"{house}, {shown(a.name, n)}"
