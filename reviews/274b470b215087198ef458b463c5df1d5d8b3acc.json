@@ -1,0 +1,139 @@
+{
+  "tree": "274b470b215087198ef458b463c5df1d5d8b3acc",
+  "head": "adff5c5ab17630187f5e4f98060e3ec985201921",
+  "base": "7fb6e778e9831040efaa61600f8453056d69d25a",
+  "branch": "claude/bim-w1.502",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:19:39Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.502.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "wrong number",
+      "problem": "The draft line \"areas may be up to about N% off\" is `ceil(2 * off)`, with off = |measured / printed - 1|. When the sheet measures below the printed scale, the true area error at the printed scale is (printed/measured)^2 - 1, which is larger than the stated limit. Example: sizes fit 1:91, 1:100 is printed, and the person says to go on. The line says \"up to about 18%\" but areas come out 20.8% high. At 1:97 it says 6% and the real error is 6.3%, as the kitchen 31.9 against 30.0 m2 in tests/test_run_scale.py shows. The brief's rule 5 (\"twice that\") gives the same understated number, so the architect needs to be told.",
+      "fix": "In `_near`, keep the signed ratio of the worst witness. In `_a_little_off`, state ceil(100 * |(at / measured)^2 - 1|), rounded to one decimal before the ceil. Add a case 9% below the printed scale that checks the stated limit is at least the real area error. Correct brief rule 5, ADR 0238 and the design table to match."
+    },
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "`_a_little_off` replaces `fits.how` completely, so notes that stood after \"; \" are lost from the draft's first page. These include \"a scale bar away from the drawing says 1:X\" (`far_says`, beside a person's answer) and \"paper size not checked\" (`_not_proved`, when nothing in the drawing checks the scale).",
+      "fix": "Carry the doubt and paper-size notes from the `decided` result into the new sentence, and add a drawn case for each."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "wrong number",
+      "problem": "The arrow-heads bullet still says that where the fitted line is over 1% off a usual scale, \"it asks\". This now contradicts the new table and the code. Input: a sheet printed 1:100 with 8 or more lengths whose fitted line says 1:101.5, and no door or size against it. `_agreed` returns 101.5, and `_near` and `_a_little_off` then use 1:100 with one sentence and ask nothing. The design page is the source of truth, so it states this scale rule wrongly.",
+      "fix": "Rewrite the last sentence of that bullet: \"Where that is over 1% off a usual scale, the usual one is not called checked: with a printed scale the table above applies (up to 2% the printed scale is used and said, up to 10% it asks); with none printed it asks.\""
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "wrong number",
+      "problem": "Two older rows still state the pre-W1.502 rule beside the new one. The \"Eight lengths or more\" row says a line more than 1% off the usual scale means that scale \"is asked about beside the printed one\". The \"Another drawing's lengths may stop a floor\" row says off by more than 1% stops it. On a sheet printed 1:100 that measures 1:101.5, by its own 8 or more lengths or by a neighbour drawing, the code now uses 1:100 with a sentence and asks nothing.",
+      "fix": "Update both rows: over 1% and up to 2% (`TAKEN`) the printed scale is used and said; over 2% and up to 10% a better copy is asked for. Drop \"asked about beside the printed one\" and point both rows to the W1.502 row."
+    },
+    {
+      "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+      "kind": "remark",
+      "problem": "The ADR says it changes points 1, 2 and 6 of ADR 0224 and that the rest stands. It also changes point 3. That point says a floor with nothing of its own to measure is asked about where anything else on its page is off. Now a neighbour drawing up to 2% off gives no question (brief mark (a), \"by a neighbour\").",
+      "fix": "Say it changes points 1, 2, 3 and 6, and state the new point 3: another drawing up to 2% off is said, not asked. Update point 6 of the brief's In scope to match."
+    },
+    {
+      "file": "requirements/briefs/W1.502.md",
+      "kind": "remark",
+      "problem": "The brief says 27 of the 700 drawn sheets are now used at over 2% off their true scale and that they are told in ADR 0238. The ADR says 28 of 700, 53 in all.",
+      "fix": "Make the two counts agree, or say in the brief that 27 was the count before the code and 28 is the count after it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/code_size.txt",
+        "tests/test_bim_scale.py",
+        "tests/test_printed_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "wrong number",
+          "problem": "The draft line \"areas may be up to about N% off\" is `ceil(2 * off)`, with off = |measured / printed - 1|. When the sheet measures below the printed scale, the true area error at the printed scale is (printed/measured)^2 - 1, which is larger than the stated limit. Example: sizes fit 1:91, 1:100 is printed, and the person says to go on. The line says \"up to about 18%\" but areas come out 20.8% high. At 1:97 it says 6% and the real error is 6.3%, as the kitchen 31.9 against 30.0 m2 in tests/test_run_scale.py shows. The brief's rule 5 (\"twice that\") gives the same understated number, so the architect needs to be told.",
+          "fix": "In `_near`, keep the signed ratio of the worst witness. In `_a_little_off`, state ceil(100 * |(at / measured)^2 - 1|), rounded to one decimal before the ceil. Add a case 9% below the printed scale that checks the stated limit is at least the real area error. Correct brief rule 5, ADR 0238 and the design table to match."
+        },
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "`_a_little_off` replaces `fits.how` completely, so notes that stood after \"; \" are lost from the draft's first page. These include \"a scale bar away from the drawing says 1:X\" (`far_says`, beside a person's answer) and \"paper size not checked\" (`_not_proved`, when nothing in the drawing checks the scale).",
+          "fix": "Carry the doubt and paper-size notes from the `decided` result into the new sentence, and add a drawn case for each."
+        }
+      ],
+      "seconds": 69.9,
+      "tokens": {
+        "input": 186831,
+        "output": 9191
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+        "requirements/briefs/W1.502.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "wrong number",
+          "problem": "The arrow-heads bullet still says that where the fitted line is over 1% off a usual scale, \"it asks\". This now contradicts the new table and the code. Input: a sheet printed 1:100 with 8 or more lengths whose fitted line says 1:101.5, and no door or size against it. `_agreed` returns 101.5, and `_near` and `_a_little_off` then use 1:100 with one sentence and ask nothing. The design page is the source of truth, so it states this scale rule wrongly.",
+          "fix": "Rewrite the last sentence of that bullet: \"Where that is over 1% off a usual scale, the usual one is not called checked: with a printed scale the table above applies (up to 2% the printed scale is used and said, up to 10% it asks); with none printed it asks.\""
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "wrong number",
+          "problem": "Two older rows still state the pre-W1.502 rule beside the new one. The \"Eight lengths or more\" row says a line more than 1% off the usual scale means that scale \"is asked about beside the printed one\". The \"Another drawing's lengths may stop a floor\" row says off by more than 1% stops it. On a sheet printed 1:100 that measures 1:101.5, by its own 8 or more lengths or by a neighbour drawing, the code now uses 1:100 with a sentence and asks nothing.",
+          "fix": "Update both rows: over 1% and up to 2% (`TAKEN`) the printed scale is used and said; over 2% and up to 10% a better copy is asked for. Drop \"asked about beside the printed one\" and point both rows to the W1.502 row."
+        },
+        {
+          "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+          "kind": "remark",
+          "problem": "The ADR says it changes points 1, 2 and 6 of ADR 0224 and that the rest stands. It also changes point 3. That point says a floor with nothing of its own to measure is asked about where anything else on its page is off. Now a neighbour drawing up to 2% off gives no question (brief mark (a), \"by a neighbour\").",
+          "fix": "Say it changes points 1, 2, 3 and 6, and state the new point 3: another drawing up to 2% off is said, not asked. Update point 6 of the brief's In scope to match."
+        },
+        {
+          "file": "requirements/briefs/W1.502.md",
+          "kind": "remark",
+          "problem": "The brief says 27 of the 700 drawn sheets are now used at over 2% off their true scale and that they are told in ADR 0238. The ADR says 28 of 700, 53 in all.",
+          "fix": "Make the two counts agree, or say in the brief that 27 was the count before the code and 28 is the count after it."
+        }
+      ],
+      "seconds": 42.9,
+      "tokens": {
+        "input": 242419,
+        "output": 6441
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 112.8,
+  "tokens": {
+    "input": 429250,
+    "output": 15632
+  }
+}
