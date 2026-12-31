@@ -244,12 +244,13 @@ def test_a_page_that_may_show_the_old_house_still_warns_after_the_answer_till_a_
     assert not any("CHECK" in x or "Pages that" in x for x in job.end().notes)
 
 
-@pytest.mark.parametrize(("seems", "told"), [(FOUND, "The papers seem to say: a new house in place of an old one. “The bungalow"), (Found(None, why="The papers say only a part of it."), "The papers say only a part of it.")])
+@pytest.mark.parametrize(("seems", "told"), [(FOUND, "The papers seem to say: a new house in place of an old one. “The bungalow"), (Found(None, why="The papers say only a part of it.", unread=2, blank=1), "The papers say only a part of it.")])
 def test_with_no_answer_the_draft_says_first_that_nobody_confirmed_it(tmp_path, seems, told):
     job = Job(tmp_path, Steps(seems))
     job.go(no_answer=True)
     got = job.end(no_answer=True)
     assert got.notes[0].startswith("WHAT THE JOB IS WAS NOT CONFIRMED") and told in got.notes[0] and "demolition" in got.notes[1]
+    assert any("2 more pages may speak of it" in x for x in got.notes) is any("1 page has no words" in x for x in got.notes) is (seems.unread > 0)
 
 
 @pytest.mark.parametrize(("kind", "is_new"), [("new", True), ("in place of old", True), ("extension", False), ("refurbishment", False), ("mix", False)])

@@ -26,4 +26,5 @@ Not taken:
 - A person answers one question more a job. Two AI calls a job, none where no paper speaks of a house or of building work and no drawing has words that may.
 - Another file in the job's folder asks it again.
 - After an extension, a refurbishment or a mix nobody is asked which walls are old: the first sheet says that all is counted as new (#372).
+- **Open, for Florin**: the sentences copied off the papers may name a person or a place. They stay in the run's folder (`job/`) and on the draft's first sheet, in the firm's storage, never in git. Rule 6 of AGENTS.md says "no personal data in stored records".
 - A run begun before this is asked once, and keeps its readings.

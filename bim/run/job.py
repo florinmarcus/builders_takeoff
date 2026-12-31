@@ -232,7 +232,7 @@ def notes(job: Job | None, found_: Found, floors: Mapping[str, Page]) -> list[st
     else:
         out = [f"The job: {_short(job.kind)}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {_quoted(job.because)}.' if job.because else ''}"]
     kind, old, maybe, outline = (job.kind, job.old, job.maybe_old, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.outline)
-    out += [left_out(kind, found_.part_down), *([NOT_APART] if job and not job.is_all_new else [])]
+    out += [left_out(kind, found_.part_down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
     for word, of in (("show", old), ("may show", maybe)):
         if of:
             out.append(f"Pages that {word} {as_it_was(kind)}, only to compare, not measured: {_pages(of)}.")
