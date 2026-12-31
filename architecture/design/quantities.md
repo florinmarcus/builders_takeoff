@@ -68,6 +68,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a wall found, not held | refused by the BIM model | the rooms beside it, and [each room that stands on it](#a-lost-wall); the wall length |
 | a room [found, not held](#a-lost-wall): asked by its name, its m2 as read (where saved) and why; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides; the floor in the doorways |
+| one door, or two side by side (W1.495) | two rooms along one side of it; a single door over 1.4 m wide ([which](questions.md#one-door-or-two)) | as a door not sure |
+| the width of two doors that a person said stand side by side | nobody read it | skirting and walls on both sides; the floor in the doorways |
 | sizes the door schedule itself leaves in doubt, for one cause on two doors of a storey or more (W1.316) | "TBC" printed beside each size | the count of each of those doors; skirting on both sides. One question about them all |
 | a door or swing found, not held; a swing the AI says is no door in the wall code gave it, with no place standing where else it may shut (once, where no lost door or loose tag is asked about within 0.75 m); a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
 | the floor check fails, or cannot run | rooms and walls over 2% off the space inside the outside walls; outside walls that do not close | floor and ceiling totals. Never asked: on the first sheet |

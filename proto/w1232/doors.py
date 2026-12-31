@@ -68,6 +68,7 @@ from bim.reader.job.lone_doors import inside as on_plan
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.job.schedule_sheets import by_file, other_sizes, pick_door, read_doors
 from bim.reader.job.sheet_fit import fit
+from bim.reader.job.two_doors import why_two
 
 SAME_M = 0.005                       # a place this near an earlier one is that place
 BESIDE_M = (0.15, 0.3, 0.5)          # how far past the wall's face to look for the room there
@@ -278,6 +279,8 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
                           no_tag=given.doubts.get(i, "no tag stands by it" if rows else "")))
         if its and (other := other_sizes(mark, its, cards, *wide)):
             why.append(other)
+        two = why_two(what, c.start, c.end, lambda at, h=h: sides(a, h, at)) if kind == "door" else ""
+        why += [two] if two else []
         ids = [m.ask(d, st, (i, c.wall)).id for d in why]
         start, end = c.hole or (c.start, c.end)
 
@@ -293,6 +296,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             r = m.add_opening(offered(None))
         row = {"id": i, "wall": c.wall, "at": point_on(h, c.middle), "kind": kind, "what": what, "how": c.how, "curves": c.leaves, "leaf": leaf, "mark": mark,
                "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why, **({"picked": picked} if picked else {}), **noted({mark: its} if its else {}, mark, all_=True)}
+        row |= {"two_doors": two} if two else {}
         if r.accepted:
             o = m.openings[r.id]
             doors.append({**row, "opening": r.id, "hole_w": [o.width.number, o.width.basis.value], "hole_h": [o.height.number, o.height.basis.value],

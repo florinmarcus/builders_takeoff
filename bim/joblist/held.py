@@ -56,6 +56,7 @@ HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
+TOO_TALL = "it is taller than the height given for its wall, so its size comes off no wall"
 SLOPES, BY_ANSWER = "sloping or stepped", "you said that it slopes or steps"
 WHY = {                                   # why a room is not held, in plain words, by the BIM model's rule; the others say it in their own
     "room-edge": "A side of it does not stand on the wall we hold there.", "room-closed": "The line round it is broken, or crosses itself.", "room-hides-wall": "A wall we hold stands inside it.",
@@ -113,6 +114,7 @@ class Held:
     screens: set[tuple[str, str]] = field(default_factory=set)                       # (storey, id) of each glass screen read
     high: dict[str, tuple[Source, ...]] = field(default_factory=dict)                # a room or an inside wall held: the sheets its height was read on
     names: dict[str, str] = field(default_factory=dict)       # a room held: the name an answer gave it
+    two: set[str] = field(default_factory=set)                # the openings held that are two doors side by side, by an answer (W1.495)
     bare: set[str] = field(default_factory=set)               # the rooms with no skirting beside the hole in their floor, by an answer
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
     taken: tuple[Taken, ...] = ()                             # the doors that went with them: no step that compares the readings asks about one again
@@ -835,6 +837,8 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         kind = "door" if d["kind"] == "door" else "way"
         cause = [x for x in d["doubts"] if x in shared and x in d.get("by_schedule", ())]
         why = [text(kind, CHECKS.get(x, x)) for x in d["doubts"] if x not in cause]
+        if d.get("two_doors"):                                # one question at one door: it says all else that is in doubt there
+            kind, why = "two_doors", [_one_or_two(d, cause)]
         if not d["doubts"] and any(x[0] is not None and x[1] == "assumed" for x in sizes):
             why = [text(kind, "its size is our guess")]
         asked = [h.question(x, st) for x in (*why, *(text("schedule", x) for x in cause))]
@@ -850,7 +854,8 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             mark=d["mark"], leaf=d["leaf"], leaf_size=LeafSize(value(d["leaf_w"]), value(d.get("leaf_h"))) if d["leaf_w"] else None, fire=d.get("fire") or "not said", status_question=status)
         got = m.add_opening(door)
         if not got.accepted and got.rule == "opening-in-height":                     # the heights given and the door do not fit: neither is dropped
-            got, why = m.add_opening(replace(door, height=none)), [*why, text(kind, "it is taller than the height given for its wall, so its size comes off no wall")]
+            got = m.add_opening(replace(door, height=none))
+            why = [_one_or_two(d, cause, TOO_TALL)] if kind == "two_doors" else [*why, text(kind, TOO_TALL)]
         held = h.answer(got, st, d["id"])
         if held is None:
             lost(gone, f"{name} was found and could not be held, so it is not counted: {got.message}", d)
@@ -880,6 +885,12 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             lost("inside_door_lost", "A door's swing is drawn here, and it does not shut in the wall we tried. Is there a door here? It is not counted.", d)
     for mark in (x for x in doors.get("tags_with_no_door", ()) if x not in {d["mark"] for d in doors.get("loose_tags", ())}):       # it has no place on this sheet
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
+
+
+def _one_or_two(d: dict, cause: Sequence[str], *more: str) -> str:
+    """The one question at a place that may be two doors side by side (W1.495): why, then what else is not sure of it."""
+    said = "; ".join((d["two_doors"], *(CHECKS.get(x, x) for x in d["doubts"] if x not in cause and x != d["two_doors"]), *more))
+    return text("two_doors", said[0].upper() + said[1:])
 
 
 def _lone_doors(h: Held, r: Reading) -> None:
