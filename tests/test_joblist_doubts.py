@@ -84,7 +84,7 @@ CHANGES = """level +h status - some_there fcshiowergndu finish - type - stair +f
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd room_right fcsh size_walls wergnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
     two_doors iosnhd two_wide snhd
-    lone_door i lone_door_out - one_space fcsh slope_said - screen_door - door_in_front +i door_before_way +i
+    lone_door i lone_door_out - one_space fcsh slope_said - screen_door - door_in_front +i door_before_way +i door_said i lone_wide -
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergndu second fcshiowergndu only_second fcshiowergndu looked fcshiowergndu"""
 

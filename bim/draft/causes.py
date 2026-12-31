@@ -39,6 +39,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "inside_door_lost": "there may be an inside door we do not count", "outside_door_lost": "there may be an outside door we do not count", "door_lost": "there may be a door we do not count",
     "one_space": "spaces that are one by your answer", "slope_said": "the ceiling slopes, by your answer", "door_out": "a door left out by your answer", "wall_out": "a wall left out by your answer", "lift_door": "a lift's door is not counted",
     "lone_door": "a door is drawn and no wall is held there", "lone_door_out": "a door left out by your answer", "screen_door": "a screen's or a shower's door is not counted",
+    "door_said": "a door by your answer", "lone_wide": "a door by your answer, and how wide it is was read off the drawing alone",
     "door_in_front": "a door is drawn in front of another: the same, or a second one", "door_before_way": "a door is drawn in front of an opening held with no door",
     "ask skirting": "which rooms have skirting", "ask apart": "whether this room counts", "ask split": "one room or two", "ask parted": "where one room ends and the next starts", "ask ceiling": "whether the ceiling is flat",
     "differ": "our two readings are apart", "second": "a point the first reading does not have", "only_second": "only the second reading found something here", "looked": "seen by a look at the marked plans",
