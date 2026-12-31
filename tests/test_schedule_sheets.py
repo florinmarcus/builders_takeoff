@@ -465,6 +465,12 @@ def test_a_title_block_under_the_schedule_does_not_hide_the_page_after_it():
     assert find([one, page([["D5", "926", "2040"]], number=2)], {"D1", "D5"}).headless == ("a.pdf, page 2",)
 
 
+@pytest.mark.parametrize(("line", "named"), [(["", "TBC"], True), (["by site", ""], True), (["Window schedule continued", ""], False)])
+def test_a_line_above_headings_printed_again_names_the_page_but_a_title_does_not(line, named):
+    got = find([page(ONE), page([line, HEAD, ["Q-05", "1210 x 2130"]], number=2)], {"Q01", "Q02", "Q05"})
+    assert [s.page for s in got.sheets] == [1, 2] and bool(got.headless) == named
+
+
 def test_every_page_a_schedule_may_go_on_over_is_named():
     pages = [page(ONE), page([["Q-05", "900 x 900"]], number=2), page([["", "TBC"]], number=3), page([["Q-06, Q-07", "900 x 900"]], number=4), page(says="Elevations", number=5), page([["", "Oak"]], number=6)]
     assert find(pages, {"Q01", "Q05", "Q06", "Q07"}).headless == tuple(f"a.pdf, page {n}" for n in (2, 3, 4))

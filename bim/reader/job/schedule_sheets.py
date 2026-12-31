@@ -325,8 +325,8 @@ def _carried_on(page: Page, before: Sequence[Sequence[float]]) -> bool:
         return False
     rows = first[1]
     under = {ya for ya, _, _, _ in _under_heads(rows)}
-    above = [sum(map(bool, cells)) for ya, _, cells in rows if ya not in under]
-    return any(n > 1 for n in above[:-1]) if under else any(above)                 # the last one above is the headings; one line alone may be their title
+    above = [[c for c in cells if c] for ya, _, cells in rows if ya not in under]
+    return any(has and not (len(has) == 1 and re.search(r"\bschedules?\b|\bcontinued\b", has[0], re.IGNORECASE)) for has in (above[:-1] if under else above))          # the last one above is the headings
 
 
 def _headed(page: Page) -> list[tuple[float, ...]]:
