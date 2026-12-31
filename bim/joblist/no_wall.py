@@ -124,23 +124,28 @@ def _room(answers: dict, i: str, r: Region, parts: Sequence[str], up: Callable, 
         return abs(area - printed) / printed * 100 <= AREA_PCT
     if is_one and printed is not None and not fit(r.area) and any(x["printed_m2"] and fit(x["outline_m2"]) for x in of):
         printed = None
+    checked = [printed] if printed is not None else sizes if len(sizes) > 1 and len(sizes) == len(of) else []             # what the whole is held against: its one print, or its parts' where each has one
 
     def one(key: str, other: str | None) -> str | None:
         said = {x[key] for x in of}
         return said.pop() if len(said) == 1 else other
     fits = printed is not None and fit(r.area)
-    guess = any(e.kind == "assumed" for loop in r.loops for e in loop) or (printed is not None and not fits) or (
-        not fits and any(x["outline_basis"] == Basis.ASSUMED.value and not _size_or_line(answers, p, x, parts) for p, x in zip(parts, of, strict=True)))
+    guess = any(e.kind == "assumed" for loop in r.loops for e in loop) or (bool(checked) and _apart(r.area, sum(checked))) or (
+        not fits and any(x["outline_basis"] == Basis.ASSUMED.value and not _size_or_line(answers, p, x, parts, bool(checked)) for p, x in zip(parts, of, strict=True)))
     eye = any(x["outline_basis"] == Basis.BY_EYE.value for x in of)
     return {**(of[0] if of else {}), "region": "+".join(x["region"] for x in of) or f"RG:{i}", "is": "stair" if any(x["is"] == "stair" for x in of) else one("is", "room"), "names": names, "outline_m2": r.area,
-            "outline_basis": (Basis.ASSUMED if guess else Basis.BY_EYE if eye else Basis.CALCULATED).value, "printed_m2": printed, "ceiling": one("ceiling", "not said") if of else "not said",
+            "outline_basis": (Basis.ASSUMED if guess else Basis.BY_EYE if eye else Basis.CALCULATED).value, "printed_m2": printed, "checked": checked, "ceiling": one("ceiling", "not said") if of else "not said",
             "loops": [[{"from": e.start, "to": e.end, "kind": e.kind, "id": e.id, "face": e.face} for e in loop] for loop in r.loops], "parts": {p: answers["rooms"][p] for p in parts}}
 
 
-def _size_or_line(answers: dict, p: str, x: dict, parts: Sequence[str]) -> bool:
-    """Whether all that made this part's outline a guess is gone: a size that did not fit, or a line between two parts that are one now."""
+def _apart(area: float, printed: float) -> bool:
+    return abs(area - printed) / printed * 100 > AREA_PCT
+
+
+def _size_or_line(answers: dict, p: str, x: dict, parts: Sequence[str], checked: bool) -> bool:
+    """Whether all that made this part's outline a guess is gone: a size that did not fit, where the whole is `checked` against the prints now, or a line between two parts that are one now."""
     asked = [q for q in answers["questions"] if {p, x["region"]} & set(q["elements"]) and of_reader(q["cause"])[0]]
-    return bool(asked) and all(SIZE.search(q["cause"]) or _inner(q, answers, parts) for q in asked)
+    return bool(asked) and all(checked and SIZE.search(q["cause"]) or _inner(q, answers, parts) for q in asked)
 
 
 def _inner(q: dict, answers: dict, parts: Sequence[str]) -> bool:
@@ -155,11 +160,12 @@ def _follow(a: dict, was: dict, out: dict[str, list], to: dict[str, str], lost: 
     calls |= {x["id"] for x in was["gaps"] if x.get("start") and _nearest(was, x["start"]) in out}
     dead = calls | {k for i in lost for k in (i, was["rooms"][i]["region"])}
     now = {k: a["rooms"][n]["region"] for i, n in to.items() for k in (i, was["rooms"][i]["region"])}
-    keep = []
+    held = {k for i, n in to.items() if a["rooms"][n].get("checked") for k in (i, was["rooms"][i]["region"])}          # the parts of a space that was held against their prints
+    spaces, keep = {k for i, x in was["rooms"].items() for k in (i, x["region"])}, []
     for q in was["questions"]:
         kind, left = of_reader(q["cause"])[0], list(dict.fromkeys(now.get(e, e) for e in q["elements"] if e not in dead))
         at = PLACE.search(q["cause"])
-        if (q["elements"] and not left) or (kind == "open_end" and calls & set(q["elements"])) or (SIZE.search(q["cause"]) and set(q["elements"]) & set(now)) or any(
+        if (q["elements"] and not left) or (kind == "open_end" and calls & set(q["elements"])) or (SIZE.search(q["cause"]) and (about := set(q["elements"]) & spaces) and about <= held) or any(
                 _inner(q, was, list(x["parts"])) for x in new.values()):
             continue
         if kind == "side" and set(left) & set(now.values()) and not any(e["kind"] == "assumed" for x in a["rooms"].values() if x["region"] in left for loop in x["loops"] for e in loop):
@@ -168,8 +174,9 @@ def _follow(a: dict, was: dict, out: dict[str, list], to: dict[str, str], lost: 
             continue
         keep.append({**q, "elements": left})
     for i, x in new.items():
-        if x["printed_m2"] and abs(x["outline_m2"] - x["printed_m2"]) / x["printed_m2"] * 100 > AREA_PCT:
-            keep.append({"id": f"Q:{i}", "cause": f"This space is {x['outline_m2']:.2f} m2 between its walls and {x['printed_m2']:.2f} m2 printed: is a wall missed, or one in the wrong place?", "elements": [x["region"]]})
+        if (prints := x["checked"]) and _apart(x["outline_m2"], sum(prints)):
+            each = f" ({' + '.join(f'{p:.2f}' for p in prints)})" if len(prints) > 1 else ""
+            keep.append({"id": f"Q:{i}", "cause": f"This space is {x['outline_m2']:.2f} m2 between its walls and {sum(prints):.2f} m2 printed{each}: is a wall missed, or one in the wrong place?", "elements": [x["region"]]})
     a["questions"] = keep
 
 

@@ -200,6 +200,12 @@ def told_from(place: str, options: Sequence[qs.Choice], said: Mapping[str, str])
     return qs.pick(options, said[place]) if place in said and options else None
 
 
+def _every_part(place: str, said: Mapping[str, str]) -> bool:
+    """Whether each part of the one space a place names has an answer of its own."""
+    kind, st, on = place.split("|")[:3]
+    return all(f"{kind}|{st}|{p}" in said for p in on.split("+"))
+
+
 def _put(d: Doubt, chosen: Mapping[str, qs.Choice], said: Mapping[str, str]) -> tuple[Doubt, qs.Choice | None]:
     c = chosen.get(d.place) or (told_from(d.place, qs.choices(d), said) if d.asks in qs.ASKED and qs.is_asked(d) else None)
     return (_told(d, c), c) if c else (d, None)
@@ -228,6 +234,18 @@ def _needless(both: Sequence[Held], said: Mapping[str, str], asked: Mapping[str,
     for place, d in asked.items():
         if place in said and place not in now | used and d.asks in qs.ASKED and qs.is_asked(d) and (c := qs.pick(qs.choices(d), said[place])).then and c.does not in (qs.DROPS, qs.NO_WALL):
             out.append(told(Doubt("no_effect", d.storey, d.text, of=d.asks, place=place), c.words, True, NEEDLESS))
+    return out
+
+
+def _walls_needless(h: Held, names: Mapping[str, Name], said: Mapping[str, str]) -> list[Doubt]:
+    """What was said of the walls beside a part of a space that is one now, where no question on them is left that took it over."""
+    now = {d.place: d for d in h.doubts if d.kind == "size_walls"}
+    used = {x for p, d in now.items() if d.answer for x in qs.asked_before(p, said) if qs.pick(qs.ASKED["size_walls"][1], said[x]).words == d.answer}
+    out = []
+    for place, key in said.items():
+        if place.startswith("size_walls|") and place not in now and place not in used and (c := qs.pick(qs.ASKED["size_walls"][1], key)).then:
+            st = place.split("|")[1]
+            out.append(told(Doubt("no_effect", st, text("size_walls"), _held(names, st, place.split("|")[2].split(",")), of="size_walls", place=place), c.words, True, NEEDLESS))
     return out
 
 
@@ -340,7 +358,11 @@ def _walls_left_open(h: Held, names: Mapping[str, Name], doubts: Sequence[Doubt]
         left.setdefault((d.storey, f"size_walls|{d.storey}|{','.join(rooms)}"), {}).update(dict.fromkeys(d.about))
     for (st, place), about in left.items():                   # two wordings of one room: one doubt on its walls
         h.question(text("size_walls"), st, *about)
-        out.append(_put(Doubt("size_walls", st, text("size_walls"), tuple(about), place=place), {}, said)[0])
+        d = Doubt("size_walls", st, text("size_walls"), tuple(about), place=place)
+        if place not in said and (of := {said[x]: x for x in qs.asked_before(place, said)}):                 # said of the walls of a part: a "no" holds for the whole, a yes only where every part has one
+            key = next((k for k in of if k not in ("yes", qs.UNKNOWN)), None) or ("yes" if set(of) == {"yes"} and _every_part(place, said) else None)
+            said = said | {place: key} if key else said
+        out.append(_put(d, {}, said)[0])
     return out
 
 
@@ -471,6 +493,8 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     if gone[0] or gone[1] or of_rooms:
         both[0].doubts += _needless(both, said, asked)
     _settle(both, names, chosen, said)
+    if gone[0] or gone[1] or of_rooms:
+        both[0].doubts += _walls_needless(both[0], names[0], said)
 
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)

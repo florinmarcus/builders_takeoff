@@ -236,6 +236,64 @@ def test_an_area_printed_for_one_part_says_nothing_of_the_whole(print_, asked_):
     assert floors(now)["Bedroom"] == 30.0 and ("reader" in {q.id for q in now.open}) == asked_
 
 
+def printed_two(first, second, on=("R1", "R4")):
+    """Bedroom 12.00 and Study 18.00 m2 drawn, with these areas printed at their names; the reading asks of each that does not fit, with the walls round it."""
+    a = parted()
+    for i, m2, walls, name in (("R1", 12.0, ("S", "N", "W"), first), ("R4", 18.0, ("S", "P", "N"), second)):
+        a["rooms"][i]["printed_m2"] = name
+        if name and abs(m2 - name) > 1 and i in on:
+            a["questions"].append({"id": f"Q{i}", "cause": f"{i} is {m2:.2f} m2 between its walls and {name:.2f} m2 printed: a wall that is none, or in the wrong place?", "elements": [i, *walls]})
+    return read(a)
+
+
+WHOLE, WALL_P = "Bedroom + Study (one open space)", "60 to 120 mm thick"
+
+
+@pytest.mark.parametrize(("first", "second", "said"), [
+    (20.0, 18.0, "30.00 m2 between its walls and 38.00 m2 printed (20.00 + 18.00)"), (20.0, 30.0, "30.00 m2 between its walls and 50.00 m2 printed (20.00 + 30.00)"),
+    (20.0, None, "Bedroom is 12.00 m2 between its walls and 20.00 m2 printed"), (38.0, None, "Bedroom is 12.00 m2 between its walls and 38.00 m2 printed"),
+    (None, 25.0, "Study is 18.00 m2 between its walls and 25.00 m2 printed")])
+def test_a_print_that_does_not_fit_keeps_two_named_rooms_in_doubt_once_they_are_one(first, second, said):
+    r = printed_two(first, second)
+    now = run(r, said={JOINED: "one"})
+    x = get(now.lines, G, li.FLOOR, WHOLE)
+    assert x.quantity == 30.0 and x.basis is Basis.ASSUMED and any(said in q for q in x.questions)
+    assert not get(now.lines, G, li.FLOOR, li.TOTAL).clear and "reader" in {q.id for q in now.open}
+    was = run(r)
+    for item, what in ((li.INSIDE_WALL, WALL_P), (li.OUTSIDE_WALL, "all")):               # and the walls the question reached
+        assert get(was.lines, G, item, what).basis is not Basis.ASSUMED or get(now.lines, G, item, what).basis is Basis.ASSUMED
+
+
+def test_prints_that_add_up_to_the_whole_settle_the_doubt_of_each_part():
+    """20.00 and 10.00 printed, 12.00 and 18.00 drawn: our line stood in the wrong place, and there is none now."""
+    now = run(printed_two(20.0, 10.0), said={JOINED: "one"})
+    assert get(now.lines, G, li.FLOOR, WHOLE).basis is Basis.SAID and "reader" not in {q.id for q in now.questions}
+
+
+def test_what_was_said_of_a_parts_size_and_of_its_walls_goes_with_it():
+    r = printed_two(None, 25.0)
+    size, = (s.place for q in run(r).open if q.id == "reader" for s in q.spots)
+    no = run(r, said={size: "no", JOINED: "one"})
+    assert "something is wrong" in get(no.lines, G, li.FLOOR, WHOLE).how and get(no.lines, G, li.FLOOR, WHOLE).basis is Basis.ASSUMED and "reader" not in {q.id for q in no.open}
+    walls, = (s.place for q in run(r, said={size: "yes"}).open if q.id == "size_walls" for s in q.spots)
+    now = run(r, said={size: "yes", walls: "no", JOINED: "one"})
+    assert get(now.lines, G, li.INSIDE_WALL, WALL_P).basis is Basis.ASSUMED and "something is wrong" in get(now.lines, G, li.INSIDE_WALL, WALL_P).how and "size_walls" not in {q.id for q in now.open}
+    fits = printed_two(20.0, 10.0)                            # the question is gone with its reason: what was said of the walls is told, not lost
+    places = [s.place for q in run(fits).open if q.id == "reader" for s in q.spots]
+    asked_ = [s.place for q in run(fits, said=dict.fromkeys(places, "yes")).open if q.id == "size_walls" for s in q.spots]
+    gone = draft_of(run(fits, said=dict.fromkeys(places, "yes") | dict.fromkeys(asked_, "no") | {JOINED: "one"}))
+    assert ("No, something is wrong", an.NEEDLESS) in {(x.said, x.did) for x in gone.replies}
+
+
+def test_a_yes_on_the_walls_of_one_part_is_none_on_those_of_the_other():
+    r = printed_two(20.0, 30.0)
+    first, second = (s.place for q in run(r).open if q.id == "reader" for s in q.spots)
+    sizes = {first: "yes", second: "yes"}
+    walls = [s.place for q in run(r, said=sizes).open if q.id == "size_walls" for s in q.spots]
+    now = run(r, said={**sizes, walls[0]: "yes", JOINED: "one"})
+    assert len(walls) == 2 and get(now.lines, G, li.OUTSIDE_WALL, "all").basis is Basis.ASSUMED
+
+
 def three():
     """The landing in three: 0 to 2, 2 to 3.5, 3.5 to 5 m; a line of ours at each step."""
     a = parted()
