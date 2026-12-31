@@ -175,7 +175,7 @@ def test_the_first_step_stops_in_plain_words_and_writes_nothing(tmp_path):
     path = pdf(tmp_path, lambda p: picture(p, plan), sizes, words)
     (tmp_path / "new.json").write_text('{"types": {}, "walls": {}}')
     (tmp_path / "config.json").write_text(json.dumps({"plan": str(path), "ceilings": str(path), "new_walls": str(tmp_path / "new.json"), "plan_box_mm": BOX, "scale": 50}))
-    done = subprocess.run([sys.executable, str(ROOT / "proto/w1232/find.py"), str(tmp_path / "config.json"), str(tmp_path / "run")], capture_output=True, text=True, check=False)
+    done = subprocess.run([sys.executable, "-m", "bim.reader.floor.find", str(tmp_path / "config.json"), str(tmp_path / "run")], capture_output=True, text=True, check=False, cwd=ROOT)
     assert done.returncode != 0 and "Traceback" not in done.stderr and not (tmp_path / "run").exists()
     assert all(x in done.stderr for x in ("Stopped, nothing measured", "the plan's walls are a picture", "plan.pdf, page 1", "P219"))
 

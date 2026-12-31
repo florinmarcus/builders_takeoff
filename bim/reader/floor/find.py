@@ -1,6 +1,7 @@
-"""Scratch (W1.232): what the finders found of the walls round the rooms, and pictures with ids for the AI.
+"""The first step of a floor's reading, a process of its own: what the finders found of the walls round the rooms, and pictures with ids for the AI
+(design: architecture/design/model-calls.md, "The floor's reading").
 
-    python proto/w1232/find.py CONFIG.json OUT_DIR
+    python -m bim.reader.floor.find CONFIG.json OUT_DIR          # from the repo's own folder
 
 CONFIG: {"plan": pdf, "ceilings": pdf, "new_walls": W1.228's answers.json, "new_measured": its measured.json, ...}.
 "scale", where the sheet does not say, or says it for another paper: the plan's own scale. "scale_id": which of the printed scales is the plan's (S1 ...).
@@ -16,8 +17,6 @@ from pathlib import Path
 
 import pymupdf
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT)]
 from bim.reader.candidates import Drawing, style_profile
 from bim.reader.finders import FINDERS
 from bim.reader.floor.pictures import around, tiles

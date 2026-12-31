@@ -111,4 +111,4 @@ proto/w1272/page.py: 7 wide lines, shapes 31 branches
 proto/w1272/workbook.py: 20 wide lines, main 67 branches, main 86 lines
 proto/w1451/pictures.py: 11 wide lines
 proto/w1451/run.py: 3 wide lines
-proto/w1451/steps.py: 19 wide lines
+proto/w1451/steps.py: 18 wide lines

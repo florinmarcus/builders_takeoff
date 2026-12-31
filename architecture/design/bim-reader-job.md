@@ -226,7 +226,7 @@ A `stated` scale is the weak one: it is what failed on the work jobs. A drawing 
 - **Plans at different scales** (a ground plan at 1:50, an upper plan at 1:100) are no trouble: everything after
   this step is in sheet metres.
 
-Before the scale, `proto/w1232/find.py` asks whether the page can be read at all; if not, the run stops: [built, and not supported](bim-reader.md#not-supported) (W1.312).
+Before the scale, `bim/reader/floor/find.py` asks whether the page can be read at all; if not, the run stops: [built, and not supported](bim-reader.md#not-supported) (W1.312).
 
 <a id="page-scale"></a>
 ### A scale is a drawing's, and is proved on its lines (W1.335)
@@ -347,7 +347,7 @@ flowchart LR
 - **Where a person sees it:** what is not `checked` stands after "; " in `scale_how`; `proto/w1272/house.py` puts it on the first page of the list and of the draft, storey by storey.
 - **A page read whole** (no box) has no size to check, as its frame and title block are in it: only its doors speak, and a scale used says so (P505). `candidates_of` measures nothing on a page whose scale
   nobody proved.
-- **Who calls it:** `proto/w1232/find.py` and `proto/w1330/roof.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
+- **Who calls it:** `bim/reader/floor/find.py` and `proto/w1330/roof.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
 - **Slow** on sheets thick with hatch: up to a minute and a half, in the door finder, which the weak check runs at three scales (P502).
 
 **Result, 29 Dec 2026** (the brief allows one mend, and the work stopped after it; the manager then allowed mend 2, for the wrong scale only; Florin decides the merge), 255 drawings of 14 jobs, all known now, so it proves nothing on a new house. Scales measured by fresh sub-agents and sealed before the code ran. "Right": within 1.5%.

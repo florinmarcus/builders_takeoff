@@ -6,6 +6,7 @@ import functools
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -36,6 +37,7 @@ from proto.w1272 import house
 from proto.w1451 import pictures
 
 READER = ROOT / "proto" / "w1232"
+MOVED = {"find": "bim.reader.floor.find"}          # the steps that are product code by now (#335), each still a process of its own
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
 STAIRS = "stairs"
 SHOWN = "shown.txt"                       # beside the question of what the job is: where its pictures were put
@@ -164,7 +166,8 @@ class Scripts:
             if not got["failed"]:
                 print(f"{f.name}: {step}", flush=True)
                 tell(step, STARTED)
-                r = subprocess.run([sys.executable, str(READER / f"{name}.py"), *args, *(["--model", self.model] if self.model and name in ASKS else [])], capture_output=True, text=True, check=False)
+                model = ["--model", self.model] if self.model and name in ASKS else []
+                r = subprocess.run([sys.executable, *_script(name), *args, *model], capture_output=True, text=True, check=False, env=_env())
                 (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr, encoding="utf-8")
                 if r.returncode:
                     got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
@@ -269,6 +272,15 @@ class Scripts:
         to.mkdir(parents=True, exist_ok=True)
         job = self.folder.resolve().name
         return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes)
+
+
+def _script(name: str) -> list[str]:
+    return ["-m", MOVED[name]] if name in MOVED else [str(READER / f"{name}.py")]
+
+
+def _env() -> dict[str, str]:
+    """A step out of `bim/` is started by its module's name, from whatever folder the run was started in."""
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, (str(ROOT), os.environ.get("PYTHONPATH"))))}
 
 
 def _save(path: Path, what: object) -> None:
