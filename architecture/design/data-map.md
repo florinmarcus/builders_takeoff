@@ -121,6 +121,7 @@ uv run python -m evals.keep try            # one harmless file: does the storage
 - **Pictures** are kept by hash alone: those of a drawn house of two floors are 11 MB. The same code on the same drawings and answers draws them again, byte for byte, and asks the same questions (a test holds that); so the record names the commit, each drawing's hash, and the versions of Python and of the PDF library. A picture whose hash is another one later is "another picture", never the same.
 - **Only what the run itself wrote.** A file in another place of RUN is not sent, and is named on the screen: a score or a reference never goes along. What the screen said of a reading is not kept, as a question there may hold words of the job's papers. Of code from before W1.503 the answers to "what is the job" are left out for the same reason, hashes only; of a replay always, as nobody answers that there.
 - **Paths** stand in the run's own files as it wrote them, so a run is made on our cloud machines, where no path holds a person's name.
+- **A shut house** is refused, for a run and for a replay ([the list](evals.md#which-jobs-may-we-tune-on)).
 - **Over 10 MB** nothing is sent: it goes to the architect, then `again --up-to MB`.
 - **A file S3 says is there already**: fetched, and the same bytes are as good as sent (an answer lost on the way). Others are a fault, and said.
 - **Broken off** by hand, or by a terminal that closes: the run is stopped too, and kept as failed.

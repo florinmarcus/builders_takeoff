@@ -27,4 +27,6 @@ Florin, 31 Dec 2026: "we're keeping every single run in S3". Runs were kept by h
 ## Consequences
 
 - The run command itself (`proto/w1451/run.py`) still keeps nothing. Who runs a real house starts it through `evals.keep`.
+- The command knows the shut houses and refuses to run one: a blind house is spent by one look.
+- `evals/keep.py` is large for a command that goes round another. It stays in `evals/` and grows no further: what a run needs beyond this goes to the manager first (the architect, 31 Dec 2026).
 - A login has to be there at the start and at the end. Lost at the end: the run stands on the machine, says so, and is sent by a second command.

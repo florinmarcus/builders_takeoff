@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -361,8 +362,8 @@ def test_one_killed_outright_is_sent_as_failed_before_the_next(desk, monkeypatch
     assert record(desk.kept[0])["state"] == "failed" and record(desk.kept[0])["ended_with"] is None
 
 
-@pytest.mark.parametrize("house", ["12 High Street", "P-9", "p-901", "F-003"])
-def test_a_house_goes_by_its_id_and_a_shut_one_is_refused(desk, house):
+@pytest.mark.parametrize("house", ["12 High Street", "P-9", "p-901"])
+def test_a_house_goes_by_its_id(desk, house):
     with pytest.raises(SystemExit):
         keep.main(["run", str(desk.home / "in"), str(desk.run), "--house", house])
     assert not desk.kept
@@ -386,6 +387,25 @@ def test_code_that_changed_while_it_ran_is_told(desk, tmp_path, monkeypatch):
     monkeypatch.setattr(keep, "start", lambda *a: ((code / "bim" / "a.py").write_text("x = 2\n"), was(*a))[1])
     desk.go("--code", str(code))
     assert [record(x)["code_changed_while_it_ran"] for x in desk.kept] == [False, True]
+
+
+SHUT = ["F-003", "F-006", "F-010", "B-001", "B-003", "P-002", "P-004", "P-005", "P-006", "P-007", "P-008", "P-013", "P-027", "P-028", "P-029", "P-033", "P-035", "P-037", "P-041", "P-042", "P-043", "P-044", "P-045", "P-047", "P-048"]
+
+
+@pytest.mark.parametrize("house", SHUT)
+def test_a_shut_house_is_neither_run_nor_played(desk, house):
+    for x in (["run", str(desk.home / "in"), str(desk.run), "--house", house], ["replay", f"{house}={desk.run}", "--of", f"{house}=x", "--out", str(desk.home / "out")]):
+        with pytest.raises(SystemExit, match="shut"):
+            keep.main(x)
+    assert not desk.kept and not desk.run.exists()
+
+
+def test_the_page_and_the_code_name_the_same_shut_houses_and_no_open_one():
+    page = (keep.ROOT / "architecture" / "design" / "evals.md").read_text(encoding="utf-8")
+    (said,) = re.findall(r"^\*\*Shut today:\*\* (.*)\.$", page, re.MULTILINE)
+    assert set(said.split(", ")) == set(SHUT) == keep.SHUT
+    for x in ("P-001", "P-003", "P-014", "P-030", "P-036", "F-012", "B-002"):
+        assert keep.house(x) == x
 
 
 def test_nothing_is_kept_in_a_checkout(desk):

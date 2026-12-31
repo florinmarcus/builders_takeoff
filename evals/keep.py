@@ -41,7 +41,10 @@ KINDS = {".json", ".jsonl", ".txt", ".xlsx"}          # the rest, pages and pict
 PASSING = "shown.txt"                     # only says where a picture of the papers passed through
 CODE = ("bim", "proto", "takeoff")
 HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)-([0-9a-f]{8})-([\w-]+)")
-SHUT = HOLDOUT | {"P-027", "P-028", "P-029"}
+# no run here opens one of these. This is the one list; architecture/design/evals.md shows it, and a test holds the two together. A blind test opens a
+# house by a commit that takes it off
+SHUT = HOLDOUT | {"P-002", "P-004", "P-005", "P-006", "P-007", "P-008", "P-013", "P-027", "P-028", "P-029",
+                  "P-033", "P-035", "P-037", "P-041", "P-042", "P-043", "P-044", "P-045", "P-047", "P-048"}
 REPLAY = ["-m", "evals.replay"]
 NOT_TOLD = "not told"
 QUESTIONS = "questions"
@@ -487,6 +490,8 @@ def attempt() -> int:
 # ---- a replay ----------------------------------------------------------------------------------------------------------------------------------------
 
 def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
+    for x in a.houses:
+        house(x.partition("=")[0])
     if REPLAY[0] == "-m" and not (ROOT / "evals" / "replay.py").exists():
         raise SystemExit("Stopped: evals/replay.py is not in this checkout.")
     at, out, said = beside(a.out), a.out.resolve(), dict(x.split("=", 1) for x in a.of)
@@ -495,7 +500,6 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
     if len(houses) < len(a.houses):
         raise SystemExit("Stopped: a house is named twice, and only one of the two would be kept.")
     for h, saved in houses.items():
-        house(h)
         mine = [p.name for p in starts(beside(Path(saved))) if p.parent.name == h]
         of[h] = said.get(h) or (mine[-1] if mine else "")
         if not re.fullmatch(r"[\w-]+", of[h]):
