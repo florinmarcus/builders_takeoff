@@ -1,0 +1,72 @@
+{
+  "tree": "2928977499996fc7efdb60ef6577e21f89ca16fd",
+  "head": "e936138d00581424d7e0a4adfe72a2aaa6ea7a19",
+  "base": "09330941c3d4e4e4e67185955f7951b3c6a9ba55",
+  "branch": "claude/docs-w1.475-result",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T08:08:35Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.475.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/blind-test-2.md",
+      "kind": "remark",
+      "problem": "\"What follows\" says two causes may become tickets under the rule of three houses: the stair, and boxing or a dead space. By the page's own cause table, \"Room missed\" also shows in three houses (P-026 new, P-010 and P-011 known). The stair count of 10 of 16 adds new and known houses in the same way. On P-026 and P-011 it is the same fault, a landing taken out whole with a void, so a cause that qualifies is left off the list.",
+      "fix": "Say three causes meet the rule of three houses, and add the room missed (P-010, P-011, P-026; 16.0 m2). If only new houses should count for this cause, state that rule and apply it to the stair count too."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "Around line 832 this design page still says a second blind test on unused houses \"comes first (P430)\". This change reports that test as done, with the verdict \"Not decided\", so a fresh session would think it is still to be run.",
+      "fix": "Say the second blind test ran (W1.475) and was not decided, link results/blind-test-2.md, and state whether the step that waited on it (P430) still waits."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals.md",
+        "architecture/results/blind-test-2.md",
+        "architecture/results/blind-test.md",
+        "requirements/briefs/W1.475-seals.md",
+        "requirements/briefs/W1.475.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/blind-test-2.md",
+          "kind": "remark",
+          "problem": "\"What follows\" says two causes may become tickets under the rule of three houses: the stair, and boxing or a dead space. By the page's own cause table, \"Room missed\" also shows in three houses (P-026 new, P-010 and P-011 known). The stair count of 10 of 16 adds new and known houses in the same way. On P-026 and P-011 it is the same fault, a landing taken out whole with a void, so a cause that qualifies is left off the list.",
+          "fix": "Say three causes meet the rule of three houses, and add the room missed (P-010, P-011, P-026; 16.0 m2). If only new houses should count for this cause, state that rule and apply it to the stair count too."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "Around line 832 this design page still says a second blind test on unused houses \"comes first (P430)\". This change reports that test as done, with the verdict \"Not decided\", so a fresh session would think it is still to be run.",
+          "fix": "Say the second blind test ran (W1.475) and was not decided, link results/blind-test-2.md, and state whether the step that waited on it (P430) still waits."
+        }
+      ],
+      "seconds": 37.2,
+      "tokens": {
+        "input": 85115,
+        "output": 5393
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 37.2,
+  "tokens": {
+    "input": 85115,
+    "output": 5393
+  }
+}
