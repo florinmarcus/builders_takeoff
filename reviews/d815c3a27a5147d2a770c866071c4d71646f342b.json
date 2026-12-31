@@ -1,0 +1,67 @@
+{
+  "tree": "d815c3a27a5147d2a770c866071c4d71646f342b",
+  "head": "266a33a38449bcc6623ac8ee98d16a03d4a2b7ff",
+  "base": "bda7b7e793a2d8b222b94b6665f24482b9cf3399",
+  "branch": "claude/bim-w1.478",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:31:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.474.md",
+      "kind": "remark",
+      "problem": "The new section tells PR two to do \"parking rows P1209 and P1210\", but neither row is in requirements/parking-lot.md, where the W1.474/W1.478 rows stop at P1207. No other file in the repo describes them, so a fresh session picking up PR two would have to guess what they are.",
+      "fix": "Add rows P1209 and P1210 to requirements/parking-lot.md in this change, or write in the brief, in a line each, what each one is."
+    },
+    {
+      "file": "requirements/briefs/W1.474.md",
+      "kind": "remark",
+      "problem": "The new section records that a merged answer is on no sheet and that an answer to a question only the second reading asks is not listed. architecture/design/draft.md (\"No answer is lost (W1.478)\", line 33) still says every answer but \"I don't know\" stands once on \"Your answers\". The only exception it names is hand-written questions (P1206), so the design page claims more than the brief says is built.",
+      "fix": "Add these two cases as known gaps to the \"No answer is lost\" row in draft.md, citing their parking rows, until PR two mends them."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.474.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.474.md",
+          "kind": "remark",
+          "problem": "The new section tells PR two to do \"parking rows P1209 and P1210\", but neither row is in requirements/parking-lot.md, where the W1.474/W1.478 rows stop at P1207. No other file in the repo describes them, so a fresh session picking up PR two would have to guess what they are.",
+          "fix": "Add rows P1209 and P1210 to requirements/parking-lot.md in this change, or write in the brief, in a line each, what each one is."
+        },
+        {
+          "file": "requirements/briefs/W1.474.md",
+          "kind": "remark",
+          "problem": "The new section records that a merged answer is on no sheet and that an answer to a question only the second reading asks is not listed. architecture/design/draft.md (\"No answer is lost (W1.478)\", line 33) still says every answer but \"I don't know\" stands once on \"Your answers\". The only exception it names is hand-written questions (P1206), so the design page claims more than the brief says is built.",
+          "fix": "Add these two cases as known gaps to the \"No answer is lost\" row in draft.md, citing their parking rows, until PR two mends them."
+        }
+      ],
+      "seconds": 15.1,
+      "tokens": {
+        "input": 78858,
+        "output": 2002
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 15.1,
+  "tokens": {
+    "input": 78858,
+    "output": 2002
+  }
+}
