@@ -1,0 +1,88 @@
+{
+  "tree": "4ae37c84fd34e7176976fa5ceb6efdd5c9d4f7c7",
+  "head": "03bf62308524dfd2badd437b1d78aff2e6db5d94",
+  "base": "f1cc5bb120079798f37dd9517e2232b9b8ff4afc",
+  "branch": "claude/bim-w1.474",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:04:46Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/doubts.py",
+      "kind": "wrong number",
+      "problem": "`spares_the_walls` decides by the words alone and ignores what the doubt is about. `proto/w1232/build.py:583-586` asks a wall's own question again on each room beside it (`ask(cause, rid)`), for example \"..., a wall straight on one side and curved on the other ...\" or \"..., a wall with no line drawn on one side ...\". That makes a `reader` doubt whose `about` is only the room. No wall line lists a room, so `lines._reached` puts this doubt on every wall and doorway line of the storey. Both wordings are in `ABOUT_A_WALL`, so a \"yes\" on the room's spot settles the doubt on all of those lines. Walls nobody was asked about then carry the person's word. The removed `of_rooms_alone` spared the walls here (a room in `about`, no wall), so this is a regression of the W1.474 fault. The new test tries these wordings only with `about=(\"R1\",\"W1\")`, so it does not catch it.",
+      "fix": "Spare the walls also when the doubt names no held wall, whatever its words: pass `h.model.walls` into `spares_the_walls` and return True if `not set(d.about) & set(walls)`, or if no `ABOUT_A_WALL` pattern matches. Do the same at the `_looked` call. Add a drawn case with a wall's question asked on a room only (`about` = the room), answer \"yes\", and assert the wall lines stay `ASSUMED` and `size_walls` is open."
+    },
+    {
+      "file": "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md",
+      "kind": "remark",
+      "problem": "Decision point 1 says a yes to any look at the marked plans leaves the walls it reached in doubt unless the question is on the short list of wall questions. The design page (questions.md, \"What an answer does\") and `answers._looked` say otherwise. A look that marks walls alone settles those walls, and so does a look with choices written for it, whether or not its words are on the list.",
+      "fix": "While the ADR is still proposed, narrow point 1. The rule covers a look that marks a room and a wall together and has no choices written for it. A look that marks walls alone, or has its own choices, settles what it marks."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/doubts.py",
+          "kind": "wrong number",
+          "problem": "`spares_the_walls` decides by the words alone and ignores what the doubt is about. `proto/w1232/build.py:583-586` asks a wall's own question again on each room beside it (`ask(cause, rid)`), for example \"..., a wall straight on one side and curved on the other ...\" or \"..., a wall with no line drawn on one side ...\". That makes a `reader` doubt whose `about` is only the room. No wall line lists a room, so `lines._reached` puts this doubt on every wall and doorway line of the storey. Both wordings are in `ABOUT_A_WALL`, so a \"yes\" on the room's spot settles the doubt on all of those lines. Walls nobody was asked about then carry the person's word. The removed `of_rooms_alone` spared the walls here (a room in `about`, no wall), so this is a regression of the W1.474 fault. The new test tries these wordings only with `about=(\"R1\",\"W1\")`, so it does not catch it.",
+          "fix": "Spare the walls also when the doubt names no held wall, whatever its words: pass `h.model.walls` into `spares_the_walls` and return True if `not set(d.about) & set(walls)`, or if no `ABOUT_A_WALL` pattern matches. Do the same at the `_looked` call. Add a drawn case with a wall's question asked on a room only (`about` = the room), answer \"yes\", and assert the wall lines stay `ASSUMED` and `size_walls` is open."
+        }
+      ],
+      "seconds": 73.7,
+      "tokens": {
+        "input": 322414,
+        "output": 10106
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/questions.md",
+        "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md",
+          "kind": "remark",
+          "problem": "Decision point 1 says a yes to any look at the marked plans leaves the walls it reached in doubt unless the question is on the short list of wall questions. The design page (questions.md, \"What an answer does\") and `answers._looked` say otherwise. A look that marks walls alone settles those walls, and so does a look with choices written for it, whether or not its words are on the list.",
+          "fix": "While the ADR is still proposed, narrow point 1. The rule covers a look that marks a room and a wall together and has no choices written for it. A look that marks walls alone, or has its own choices, settles what it marks."
+        }
+      ],
+      "seconds": 26.7,
+      "tokens": {
+        "input": 96375,
+        "output": 3773
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 100.4,
+  "tokens": {
+    "input": 418789,
+    "output": 13879
+  }
+}
