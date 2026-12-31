@@ -1,0 +1,139 @@
+{
+  "tree": "5d79af010c57b28e8f3a7ec83fe4ef3067a7cff2",
+  "head": "ec94b42586083e70272941d57da040f74fea7d55",
+  "base": "7fb6e778e9831040efaa61600f8453056d69d25a",
+  "branch": "claude/bim-w1.502",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:31:39Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.502.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "`_a_little_off` builds `how` without the words \"by N printed dimensions\". `proto/w1451/pictures.py` finds its proof by that pattern (`PROVED`). So for a floor whose own sizes are 1.3% off, the stop 2 picture says in red \"No printed size checks this scale.\", while `scale_how` says the written sizes were measured about 1.3% off. Brief decision 6 says the picture must not say something untrue, or a parking row is needed. The new run test only asserts that \"none of them\" is absent, so it passes anyway.",
+      "fix": "In `pictures.longest`, give the little-off case its own true words, for example that the written sizes are a little off the printed scale, and assert them in `tests/test_run_scale.py`. Or add the parking row the brief asks for."
+    },
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "`_a_little_off` keeps only `fits.scale` and writes a new `how`, so the person path's `far_says` doubt is lost. Take a sheet printing 1:50 and 1:100, a floor titled 1:100 with sizes 1.3% off, a scale bar away from the drawing that says 1:50, and a person who gives 100. The old \"; but a scale bar away from the drawing says 1:50\" no longer appears.",
+      "fix": "When `person` is set, append `proof.far_says(at)` to the \"; but ...\" part of the line beside `against`, and add a drawn test for it."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "wrong number",
+      "problem": "The new row \"printed dimensions over 10% off it | asked once more, whatever else backs it\" is false, and it clashes with the row \"dimensions and a bar that disagree, one of them for it | used\". Input: the sheet prints 1:100, the drawing's dimensions say 1:130, its own bar says 1:100, and the settings give scale 100 without scale_sure. proof_of sets `against`, and _near returns None. _weigh (scale_check.py lines 284-286) then returns 100 as `given` at once, with no second question. Sizes elsewhere on the page that are over 10% off (proof.off) also only add a doubt beside the given scale. A reader of this rule would believe such a floor was confirmed, when its areas could be far off.",
+      "fix": "State what the code does, for example: \"the drawing's own dimensions over 10% off it, with no bar of the drawing for it | asked once more\". Keep the disagreement row for the case where a bar backs the person, and say that sizes elsewhere on the page are only written beside the scale. If the row is the intended rule, change the code in _weigh and add a test for dimensions at 1:130, a bar at 1:100 and told=100."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The `checked` row says a proof over 2% off every voice is `none`, with \"one question naming both\". From 2% to 10% off, the new table and _better_copy name no odd scale. They ask for a better copy, or whether to go on with the printed scale.",
+      "fix": "Write: \"A proof over 2% off every voice is `none`: up to 10% off, a better copy is asked for; further off, one question naming both.\""
+    },
+    {
+      "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+      "kind": "remark",
+      "problem": "The ADR says 28 of the 700 sheets are now used at over 2% off. The brief says 27 of the 700 and that they are told in this ADR. The ADR's total of 53 matches 25 + 28.",
+      "fix": "Check the count, then make the brief and the ADR give the same number (and the matching total)."
+    },
+    {
+      "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+      "kind": "remark",
+      "problem": "\"They asked by luck: ... the same floors went through before\" follows the sentence about the 47 known floors and P-022. It reads as if it is about those floors, but it means the 53 drawn sheets.",
+      "fix": "Move that sentence up to follow the description of the 53 sheets, and write \"Those 53 asked before only by luck\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/code_size.txt",
+        "tests/test_bim_scale.py",
+        "tests/test_printed_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "`_a_little_off` builds `how` without the words \"by N printed dimensions\". `proto/w1451/pictures.py` finds its proof by that pattern (`PROVED`). So for a floor whose own sizes are 1.3% off, the stop 2 picture says in red \"No printed size checks this scale.\", while `scale_how` says the written sizes were measured about 1.3% off. Brief decision 6 says the picture must not say something untrue, or a parking row is needed. The new run test only asserts that \"none of them\" is absent, so it passes anyway.",
+          "fix": "In `pictures.longest`, give the little-off case its own true words, for example that the written sizes are a little off the printed scale, and assert them in `tests/test_run_scale.py`. Or add the parking row the brief asks for."
+        },
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "`_a_little_off` keeps only `fits.scale` and writes a new `how`, so the person path's `far_says` doubt is lost. Take a sheet printing 1:50 and 1:100, a floor titled 1:100 with sizes 1.3% off, a scale bar away from the drawing that says 1:50, and a person who gives 100. The old \"; but a scale bar away from the drawing says 1:50\" no longer appears.",
+          "fix": "When `person` is set, append `proof.far_says(at)` to the \"; but ...\" part of the line beside `against`, and add a drawn test for it."
+        }
+      ],
+      "seconds": 79.1,
+      "tokens": {
+        "input": 278944,
+        "output": 10828
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+        "requirements/briefs/W1.502.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "wrong number",
+          "problem": "The new row \"printed dimensions over 10% off it | asked once more, whatever else backs it\" is false, and it clashes with the row \"dimensions and a bar that disagree, one of them for it | used\". Input: the sheet prints 1:100, the drawing's dimensions say 1:130, its own bar says 1:100, and the settings give scale 100 without scale_sure. proof_of sets `against`, and _near returns None. _weigh (scale_check.py lines 284-286) then returns 100 as `given` at once, with no second question. Sizes elsewhere on the page that are over 10% off (proof.off) also only add a doubt beside the given scale. A reader of this rule would believe such a floor was confirmed, when its areas could be far off.",
+          "fix": "State what the code does, for example: \"the drawing's own dimensions over 10% off it, with no bar of the drawing for it | asked once more\". Keep the disagreement row for the case where a bar backs the person, and say that sizes elsewhere on the page are only written beside the scale. If the row is the intended rule, change the code in _weigh and add a test for dimensions at 1:130, a bar at 1:100 and told=100."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The `checked` row says a proof over 2% off every voice is `none`, with \"one question naming both\". From 2% to 10% off, the new table and _better_copy name no odd scale. They ask for a better copy, or whether to go on with the printed scale.",
+          "fix": "Write: \"A proof over 2% off every voice is `none`: up to 10% off, a better copy is asked for; further off, one question naming both.\""
+        },
+        {
+          "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+          "kind": "remark",
+          "problem": "The ADR says 28 of the 700 sheets are now used at over 2% off. The brief says 27 of the 700 and that they are told in this ADR. The ADR's total of 53 matches 25 + 28.",
+          "fix": "Check the count, then make the brief and the ADR give the same number (and the matching total)."
+        },
+        {
+          "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+          "kind": "remark",
+          "problem": "\"They asked by luck: ... the same floors went through before\" follows the sentence about the 47 known floors and P-022. It reads as if it is about those floors, but it means the 53 drawn sheets.",
+          "fix": "Move that sentence up to follow the description of the 53 sheets, and write \"Those 53 asked before only by luck\"."
+        }
+      ],
+      "seconds": 50.8,
+      "tokens": {
+        "input": 174651,
+        "output": 7116
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 130.0,
+  "tokens": {
+    "input": 453595,
+    "output": 17944
+  }
+}

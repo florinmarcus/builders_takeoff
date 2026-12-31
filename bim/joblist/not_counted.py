@@ -12,6 +12,7 @@ from bim.bimmodel.regions import Region
 from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.bimmodel.seen_through import round_space, spaces_between
 from bim.joblist import floor_said as fs
+from bim.joblist.doubts import Doubt
 from bim.joblist.held import SCRAP_M2, Held, is_listed
 from bim.joblist.places import UNDER_M2
 from bim.joblist.stairs import Seen
@@ -22,6 +23,7 @@ SAY = "If any of it should count, say how much at gate 2, or add its m2 to the f
 
 ROUGH = re.compile(r"^About ([\d.]+) m2 between these walls")             # the size in the words of the doubt `space`, as `doubts.of_reader` writes them
 IN_NO_ROOM = "between walls, in no room"
+LARGE_M2 = 4.0                            # one as large as this is named also where the walls do not show that it is inside (a guess: rules-register.md)
 ROUGH_PCT = 10                            # refused rooms fill a space where their sizes as read come to within this much of its rough one (a guess: rules-register.md)
 
 
@@ -34,6 +36,8 @@ class Space:
     why: str
     place: str = ""                       # what an answer names it by; empty: no answer can put it in
     at: tuple[float, float] | None = None                     # a space between walls that is in no room: a point in it, metres on the plan, as it has no outline. Its size is rough
+
+    is_inside: bool = True                # False: a space between walls that they do not show to be inside the house: a room, or outside, we cannot tell
 
     @property
     def add(self) -> str:
@@ -57,19 +61,20 @@ def not_counted(h: Held) -> list[Space]:
 
 def _in_no_room(h: Held) -> list[Space]:
     """What the floor check alone saw, by the doubt `space` that nobody has settled. Not where a room is held after all, nor where the refused rooms in the same empty space fill it: they are
-    named, and their sizes were read. Else a refused room that may be a part of it is said beside it. And only where the walls round it show that it is inside the house (`seen_through.py`):
-    any other keeps its question and is on no list."""
+    named, and their sizes were read. Else a refused room that may be a part of it is said beside it. Where the walls round it do not show that it is inside the house
+    (`seen_through.py`), a large one is named with that we cannot tell, and a small one keeps its question and is on no list."""
     out, walls, spaces = [], {}, {}                           # by storey: its walls and the empty spaces between them, worked out once
     for d in (d for d in h.doubts if d.kind == "space" and not d.settled and d.at):
         size = ROUGH.match(d.text)
         m2 = float(size[1]) if size else None
-        if m2 is not None and m2 < SCRAP_M2 or any(r.storey == d.storey and r.points and g.point_in(d.at, r.points) for r in h.model.rooms.values()):
+        if m2 is not None and m2 < SCRAP_M2 or _is_held(h, d):
             continue
         if d.storey not in spaces:
             walls[d.storey] = [w for w in h.model.walls.values() if w.storey == d.storey]
             spaces[d.storey] = spaces_between(walls[d.storey])
         around = round_space(spaces[d.storey], walls[d.storey], (r for r in h.model.rooms.values() if r.storey == d.storey), d.at)
-        if around is None or not around.is_inside:
+        is_inside = around is not None and around.is_inside
+        if not is_inside and (m2 or 0.0) < LARGE_M2:
             continue
         refused = [(x, *h.lost_rooms[x.storey, x.text]) for x in h.doubts if x.kind == "room_lost" and x.storey == d.storey and not x.settled and (x.storey, x.text) in h.lost_rooms]
         same = _in_one(spaces[d.storey], d.at, [x.at for x, *_ in refused if x.at])
@@ -77,8 +82,20 @@ def _in_no_room(h: Held) -> list[Space]:
         if m2 is not None and within and sum(size_ or 0.0 for _, size_ in within) >= (1 - ROUGH_PCT / 100) * m2:
             continue
         may = [*(called for called, _ in within), *(called for x, called, _ in refused if not x.at)]             # one with no place on the plan may be anywhere
-        out.append(Space(d.storey, d.text, f"{_about(m2)} {IN_NO_ROOM}" + (f", which may hold {' and '.join(may)}" if may else ""), m2, d.text, at=d.at))
+        called = _rough([m2], is_inside) + (f", which may hold {' and '.join(may)}" if may else "")
+        out.append(Space(d.storey, d.text, called, m2, d.text, at=d.at, is_inside=is_inside))
     return out
+
+
+def _is_held(h: Held, d: Doubt) -> bool:
+    """Whether a room is held after all where the doubt is."""
+    return any(r.storey == d.storey and r.points and g.point_in(d.at, r.points) for r in h.model.rooms.values())
+
+
+def _rough(sizes: Sequence[float | None], is_inside: bool) -> str:
+    """Spaces between walls in no room, each by its rough size; and that we cannot tell what they are, where the walls do not say."""
+    what = "it is a room" if len(sizes) == 1 else "they are rooms"
+    return f"{' and '.join(map(_about, sizes))} {IN_NO_ROOM}{'' if is_inside else f' (we cannot tell if {what} or outside)'}"
 
 
 def _about(m2: float | None) -> str:
@@ -108,17 +125,27 @@ def scraps(of: Sequence[Space]) -> str:
 
 
 def named(of: Sequence[Space]) -> list[str]:
-    """Each with its size, and the scraps last."""
-    out, small = [s.called for s in of if not s.is_scrap], scraps(of)
+    """Each with its size; those of which we cannot tell whether they are inside as one, in the place of the first, but for one that may hold a refused room;
+    and the scraps last."""
+    unsure, small = [s for s in of if not s.is_inside and s.called == _rough([s.m2], False)], scraps(of)
+    out = [s.called if s not in unsure else _rough([x.m2 for x in unsure], False) for s in of if not s.is_scrap and s not in unsure[1:]]
     return [*out, *([f"and {small}" if out else small] if small else [])]
 
 
 def added_up(of: Sequence[Space]) -> str:
     """How many and how much, as a total says it. A rough size is never added to a measured one, nor to another."""
-    large, rough = [s for s in of if not s.is_scrap and not s.at], [_about(s.m2) for s in of if s.at]
+    large = [s for s in of if not s.is_scrap and not s.at]
     known = [s.m2 for s in large if s.m2 is not None]
-    parts = [*([f"{len(known)} space{'s' * (len(known) > 1)}, {sum(known):.2f} m2"] if known else []), *([f"{n} of no known size"] if (n := len(large) - len(known)) else []), *([f"{' and '.join(rough)} {IN_NO_ROOM}"] if rough else []), *([small] if (small := scraps(of)) else [])]
-    return ", and ".join(parts)
+    parts = [f"{len(known)} space{'s' * (len(known) > 1)}, {sum(known):.2f} m2"] if known else []
+    parts += [f"{n} of no known size"] if (n := len(large) - len(known)) else []
+    for is_inside in (True, False):
+        parts += [_rough(sizes, is_inside)] if (sizes := [s.m2 for s in of if s.at and s.is_inside == is_inside]) else []
+    return ", and ".join((*parts, *([small] if (small := scraps(of)) else [])))
 
 
-__all__ = ["ADD", "SAY", "Space", "added_up", "asked", "named", "not_counted", "scraps"]
+def marks(of: Sequence[Space]) -> list[dict]:
+    """Each space between walls that is in no room, for the picture: a point in it, metres on the plan, and what stands beside the mark. It has no outline."""
+    return [{"at": list(s.at), "words": f"{_about(s.m2)}, in no room{'' if s.is_inside else ': a room, or outside?'}"} for s in of if s.at]
+
+
+__all__ = ["ADD", "LARGE_M2", "SAY", "Space", "added_up", "asked", "marks", "named", "not_counted", "scraps"]

@@ -118,7 +118,7 @@ flowchart LR
 
 - A space on no line (a stair, a void, a scrap, a refused room) is named under "not measured" with its floor, its m2 and why; the floor and ceiling totals say how many and how much, and are "In doubt" ([one rule](quantities.md#spaces-left-out), W1.461).
 - Where a person said at gate 2 how much of such a space is floor (W1.470), that floor is a line, "By your answer", with the date, the time and the outline's m2; "none" stands under "not measured" as judged. What the answer leaves open has questions of its own: walls and skirting not measured, a ceiling nobody spoke of, a part whose place is not known ([the cases](quantities.md#floor-that-a-person-gave)).
-- A door that a person said is there (W1.507) has a line of its own, "By your answer", which also says that its width was read off the drawing alone ([a door is there](questions.md#a-door-is-there)).
+- A door that a person said is there (W1.507) has a line of its own, "By your answer", which also says that its width was read off the drawing alone ([a door is there](questions.md#a-door-is-there)). Beside a door with no wall and the same width that is still in question, the two share a line, which stays in doubt.
 - A stair taken off as assumed (W1.372) is of the first kind: each line says its own case, "2.70 m2 is taken as stair, assumed": a small one may be left in by the standard, and the line says so (W1.452).
 - A space counted as a room though our reading took it for a stair, a void or a lift (W1.462, [which ones](quantities.md#walked-into)) is of the second kind: each of its lines says the label and the sign, "our reading took it for a stair, and it is counted as a room, as "Landing" is printed in it". It is no longer under "not measured".
 - In the single run, a job that is not all new (an extension, a refurbishment, a mix) puts its open question "all new work or not" on every line and total, so none says "No doubt found" ([which doubts](run.md#which-doubts), W1.479).
@@ -148,6 +148,9 @@ flowchart LR
 ## The workbook
 
 Four sheets: read me first; the draft take-off; questions; not measured; and, where a person answered, [your answers](#your-answers). No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+
+**The scale, where a sheet is a little off** (W1.502, [the rule](bim-reader-job.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
+
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 
 ## Not built
