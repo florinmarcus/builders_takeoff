@@ -173,5 +173,5 @@ Known houses only; run by the author on 46 saved readings of ten houses (23 floo
 ## What follows
 
 - The eight are known houses now. After the scale is mended the four are run again, as known.
-- **A second blind test, on eight houses nobody has opened,** by the same rule, once W1.335 to W1.337 are in. Before it: a number for "much thinner", and what is true where a print stops at 1.5 m head
-  height or is rounded to whole metres.
+- **A second blind test, on eight houses nobody has opened,** prepared, waiting for Florin's word: [the brief](../../requirements/briefs/W1.475.md). It is judged in m2, net and gross, not by this page's rule; the brief says why, gives a number for "much thinner", and says
+  what is true where a print stops at 1.5 m head height or is rounded.
