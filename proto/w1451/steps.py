@@ -275,11 +275,11 @@ class Scripts:
 
 
 def _script(name: str) -> list[str]:
-    return ["-m", MOVED[name]] if name in MOVED else [str(READER / f"{name}.py")]
+    return ["-P", "-m", MOVED[name]] if name in MOVED else [str(READER / f"{name}.py")]
 
 
 def _env() -> dict[str, str]:
-    """A step out of `bim/` is started by its module's name, from whatever folder the run was started in."""
+    """A step out of `bim/` is started by its module's name, from whatever folder the run was started in; -P keeps that folder's own files out."""
     return {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, (str(ROOT), os.environ.get("PYTHONPATH"))))}
 
 

@@ -71,7 +71,7 @@ def by_hand(job: Job, name: str, n: int) -> dict:
                  f"build {c} {glass}", f"doors {c} {glass} {at / 'sheets.json'} {r / 'doors'}",
                  *(f"stairs {at / 'stairs.json'} {at / 'stairs'} {x}" for x in ("find", "ask", "measure"))):
         script, *args = step.split()
-        subprocess.run([sys.executable, *_script(script), *args], capture_output=True, check=True, env=job.env, cwd=ROOT)
+        subprocess.run([sys.executable, *_script(script), *args], capture_output=True, check=True, env={**job.env, "PYTHONPATH": str(ROOT)})
     of = [str(glass / "answers.json"), str(r / "doors" / "doors.json")]
     return {"name": name, "plan": plan, "box_mm": h.BOX, "scale": 50, "readings": [of, of], "stairs": [str(at / "stairs" / "stairs.json")] * 2, "sheet": f"P-10{n}", "page": 1}
 
