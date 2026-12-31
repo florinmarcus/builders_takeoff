@@ -15,19 +15,20 @@ from pathlib import Path
 
 import pymupdf
 
-from bim.reader.floor.ask import ask
+from bim.reader.floor.ask import NotRead, ask, one_object, said
 from bim.reader.job import schedule_sheets as sheets
 from bim.run.gates import Page
-from bim.run.job import Found, found, no_answer, refused
+from bim.run.job import FACTS, OLD, Found, found, no_answer, refused
 from bim.run.papers import Box, Offer, Seen, Text, listed, offer
 
-PROMPT = Path(__file__).parent / "prompts" / "what_is_the_job.v2.md"          # a prompt changed is a new version, never an edit
+PROMPT = Path(__file__).parent / "prompts" / "what_is_the_job.v3.md"          # a prompt changed is a new version, never an edit
 PT = 72 / 25.4
 NAME = "builders-takeoff what the job is"          # of the folder for passing files
 DAY_S = 24 * 3600
 MODEL, LOOKS = "opus", ("look_1", "look_2")
 SCALE = re.compile(r"\b1\s?:\s?(?:5|10|20|25|50|75|100|125|200|250|500|1000|1250|2500)\b")
 PAPER_LETTERS = 1500                      # a guess: with this many letters a page that names a scale in passing is still a paper, if it holds little line work
+OURS = {"S", "D", "facts", "old", *FACTS, *OLD}          # all that an answer may hold, but for the ids
 LINES = 300                               # a guess: drawn pieces on a page of a paper: a form's boxes, a letterhead; a plan has more
 
 
@@ -105,11 +106,43 @@ def _look(done: Path, offered: Offer, model: str, at: Path) -> dict:
         (at / "lines.txt").write_text(lines, encoding="utf-8")                  # what a PDF prints may hold any letter, and Windows would write its own code page
         got = ask(at, PROMPT.read_text(encoding="utf-8"), model, "job", lambda x: refused(x, offered.lines))
     finally:
+        if raw := [bare(p.read_text(encoding="utf-8")) for p in (at / "job_refused_raw.json", at / "job_raw.json") if p.exists()]:
+            _save(done.with_name(f"{done.stem}_raw.json"), {"by": by, "answers": raw})
         shutil.rmtree(at, ignore_errors=True)
-    said = {"S": {i: list(of) for i, of in got["S"].items()}, "D": {i: {"facts": list(x["facts"]), "old": x["old"]} for i, x in got["D"].items()}}              # nothing else it may have said
-    (new := done.with_name(f"{done.stem} {os.getpid()}.new")).write_text(json.dumps({"by": by, "said": said}, indent=1), encoding="utf-8")
-    new.replace(done)                                         # whole or not at all
-    return said
+    kept = {"S": {i: list(of) for i, of in got["S"].items()},                  # nothing else it may have said
+            "D": {i: {"facts": list(x["facts"]), "old": x["old"]} for i, x in got["D"].items()}}
+    _save(done, {"by": by, "said": kept})
+    return kept
 
 
-__all__ = ["clear_old", "is_own", "own_folder", "seen", "what_job"]
+def _save(to: Path, what: dict) -> None:
+    """Whole or not at all."""
+    (new := to.with_name(f"{to.stem} {os.getpid()}.new")).write_text(json.dumps(what, indent=1), encoding="utf-8")
+    new.replace(to)
+
+
+def bare(printed: str) -> dict:
+    """The AI's answer as it came, refused or not, without a word that is not ours: a paper names people, and the AI may copy from it.
+    What is left out is told by its length."""
+    try:
+        text = said(printed, 0)
+        return {"letters": len(text), "answer": _bare(one_object(text))}
+    except NotRead:
+        return {"letters": len(printed), "answer": "[no answer that can be read]"}
+
+
+def _bare(x: object) -> object:
+    if isinstance(x, dict):
+        return {k if _is_ours(k) else f"[a name of {len(k)} letters left out, {n}]": _bare(v) for n, (k, v) in enumerate(x.items(), 1)}
+    if isinstance(x, list):
+        return [_bare(v) for v in x]
+    if x is None or isinstance(x, bool) or isinstance(x, str) and _is_ours(x):
+        return x
+    return f"[{len(str(x))} letters left out]"
+
+
+def _is_ours(word: str) -> bool:
+    return word in OURS or re.fullmatch(r"[SD]\d{1,5}", word) is not None
+
+
+__all__ = ["bare", "clear_old", "is_own", "own_folder", "seen", "what_job"]

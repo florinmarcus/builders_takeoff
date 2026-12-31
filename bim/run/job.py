@@ -1,6 +1,7 @@
 """What the job is, said first of all, before any floor is shown (design: architecture/design/run.md, "What the job is"). The AI says what a numbered line says, code makes the kind from it, a person confirms."""
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 
@@ -11,6 +12,7 @@ from bim.run.gates import PUT_RIGHT, YES, Page, WhatJob
 from bim.run.papers import Box, Line, Offer, speaks
 
 NEW, IN_PLACE, BESIDE, EXTENSION, REFURBISHMENT, MIX = "new", "in place of old", "beside one that stays", "extension", "refurbishment", "mix"
+SOME_NEW = "new house"                    # which of the first three is not known, and no number changes with it
 
 
 @dataclass(frozen=True)
@@ -23,26 +25,37 @@ class Kind:
     more: str = ""                        # a second sentence, in the question
     not_measured: str = ""                # what else is not in the draft
     is_tried: bool = True                 # on a real house; else the draft asks to check it
+    measured: str = "We measure the plans of the new work. We do not measure a plan of the house as it stands today."
+    not_known: str = ""                   # said with the kind, in the question and in the draft
 
 
+OURS = "We measure the new house. We do not measure "
 KINDS = {
-    NEW: Kind("a new house on a clear plot", True, True, "an old house", is_tried=False),
-    IN_PLACE: Kind("a new house in place of an old one", True, True, "the old house", " The old house on the plot is pulled down first."),
-    BESIDE: Kind("a new house beside one that stays", True, False, "the house that stays", "", " The house that stays is not measured."),
+    NEW: Kind("a new house on a clear plot", True, True, "an old house", is_tried=False, measured=f"{OURS}an old one."),
+    IN_PLACE: Kind("a new house in place of an old one", True, True, "the old house", " The old house on the plot is pulled down first.",
+                   measured=f"{OURS}the old one."),
+    BESIDE: Kind("a new house beside one that stays", True, False, "the house that stays", "", " The house that stays is not measured.",
+                 measured=f"{OURS}the one that stays."),
+    SOME_NEW: Kind("a new house", True, False, "an old house", "", " A house that stands there now is not measured.", False, f"{OURS}an old one.",
+                   " Not known: whether an old house stands on the plot and, if so, whether it goes or stays. No number here changes with it."),
     EXTENSION: Kind("an extension to a house that stays", False, False, "the house as it stands today", is_tried=False),
     REFURBISHMENT: Kind("a refurbishment of a house that stays", False, False, "the house as it stands today", is_tried=False),
     MIX: Kind("a mix: a house that stays is made larger, and altered inside", False, False, "the house as it stands today", is_tried=False),
 }
-NOT_SAID = Kind("", False, False, "the old house", "", " For a new house in place of an old one, or on a clear plot, the site is taken as cleared.")            # while nobody has confirmed a kind
-BUILT, CLEAR, DOWN, PART, STAYS, LARGER, ALTERED = FACTS = (
+NOT_SAID = Kind("", False, False, "the old house", "", " For a new house in place of an old one, or on a clear plot, the site is taken as cleared.",
+                measured="We measure the plans of the new work. We do not measure a plan of the old house.")            # while nobody has confirmed a kind
+BUILT, CLEAR, DOWN, PART, STAYS, LARGER, ALTERED, OTHER_SCHEME = FACTS = (
     "a new house is built", "nothing stands on the plot", "the old house is pulled down", "a part or an outbuilding is pulled down", "the old house stays", "a house that stays is made larger",
-    "a house that stays is altered or done up")
+    "a house that stays is altered or done up", "speaks of another scheme or an earlier permission on this land")
+OF_NEW = {BUILT, CLEAR, DOWN, PART, STAYS}          # with BUILT among them and nothing else said, it is a new house, whichever
 AGAINST = {frozenset(x) for x in ((CLEAR, DOWN), (CLEAR, PART), (CLEAR, STAYS), (CLEAR, LARGER), (CLEAR, ALTERED), (DOWN, STAYS), (DOWN, LARGER), (DOWN, ALTERED), (BUILT, LARGER), (BUILT, ALTERED))}
 HOUSE, OUTLINE, NO, UNSURE = OLD = ("the old house", "its outline", "no", "cannot tell")
 STATUS = "status"                         # the list's question "Is all of this new work?"
 NOT_APART = "Old and new are not told apart: every number counts all of it as new work."
 BY_PAPERS, BY_PERSON = "the papers, confirmed", "a person"
 MOST_SHOWN = 6                            # sentences in one question
+MOST_WORDS = 40                           # a guess: of one sentence as it is shown; the page and its red box show the rest
+PIECE = re.compile(r"(?<=[,;:.!?])\s+")
 
 
 @dataclass(frozen=True)
@@ -64,7 +77,7 @@ class Job:
     maybe_old: tuple[Page, ...] = ()      # those that may, while the person has not named the pages
     both: tuple[Page, ...] = ()           # those that show the new one too, by their titles; as above
     outline: tuple[Page, ...] = ()        # drawings of something else with the old house's outline on them, but for those the person named as old
-    no_new_floor: tuple[Page, ...] = ()   # those of `both` with no title of a new floor plan, so the plan there is an old one; none once a person named the pages
+    no_new_floor: tuple[Page, ...] = ()   # those of `both` and `maybe_old` with no title of a new floor plan; none once a person named the pages
     is_old_said: bool = False             # a person named the pages of the old house; else their titles say so
 
     @property
@@ -91,7 +104,7 @@ class Found:
     blank: int = 0
     priced: int = 0
     down: tuple[str, ...] = ()            # what is pulled down, by the papers: the facts DOWN and PART
-    no_new_floor: tuple[Page, ...] = ()   # those of `both` with no title of a new floor plan
+    no_new_floor: tuple[Page, ...] = ()   # those of `both` and `maybe_old` with no title of a new floor plan
 
 
 Look = Mapping[str, Mapping]              # one blind answer: {"S": {id: [facts]}, "D": {id: {"facts": [facts], "old": word}}}
@@ -123,11 +136,12 @@ def refused(got: Mapping, lines: Sequence[Line]) -> str | None:
 def found(offered: Offer, looks: Sequence[Look]) -> Found:
     """What two blind looks say together. Only what the papers say in both makes the kind; a drawing, or a line they differ on, can only raise the question. No looks: nothing to read."""
     lines = {x.id: x for x in offered.lines}
-    each = [{(i, f) for i, of in (*look["S"].items(), *((i, x["facts"]) for i, x in look["D"].items())) for f in of} for look in looks]
+    each = [_facts(look) for look in looks]
     both, either = (set.intersection(*each), set.union(*each)) if each else (set(), set())
     papers, drawings, unsure = {x for x in both if not lines[x[0]].is_drawn}, {x for x in both if lines[x[0]].is_drawn}, either - both
     old, maybe, both_, outline = _old(offered, looks)
-    left = {"unread": offered.unread, "blank": offered.blank, "priced": offered.priced, "old": old, "maybe_old": maybe, "both": both_, "no_new_floor": tuple(p for p in both_ if p not in offered.new_floor), "outline": outline, "down": tuple(f for f in (DOWN, PART) if f in {f for _, f in papers})}
+    left = {"unread": offered.unread, "blank": offered.blank, "priced": offered.priced, "old": old, "maybe_old": maybe, "both": both_,
+            "no_new_floor": tuple(p for p in (*both_, *maybe) if p not in offered.new_floor), "outline": outline, "down": tuple(f for f in (DOWN, PART) if f in {f for _, f in papers})}
 
     def facts(of: Iterable[tuple[str, str]]) -> set[str]:
         return {f for _, f in of}
@@ -135,6 +149,10 @@ def found(offered: Offer, looks: Sequence[Look]) -> Found:
     def why(words: str, of: Collection[tuple[str, str]]) -> Found:
         return Found(None, _shown(lines, of), why=words, **left)
     kind = kind_of(facts(papers))
+    if BUILT in facts(papers) and facts(either) <= OF_NEW:
+        is_told = kind and all(kind_of(facts(papers | more)) == kind for more in (drawings, unsure))
+        is_sure = is_told and not (kind == NEW and any((old, maybe, both_, outline)))                 # an old house on a drawing speaks against a clear plot
+        return Found(kind if is_sure else SOME_NEW, _shown(lines, papers), **left)
     if not either:
         return why("No paper that we could read says what the job is.", ())
     if kind is None:
@@ -144,9 +162,13 @@ def found(offered: Offer, looks: Sequence[Look]) -> Found:
         return why("A drawing says something else than the papers.", papers | drawings)
     if kind_of(facts(papers | unsure)) != kind:
         return why("One sentence may say something else, and we are not sure how to read it.", papers | unsure)
-    if kind == NEW and (old or maybe or both_ or outline):
-        return why(f"The papers say that the plot is clear, but a drawing {'shows' if old or both_ or outline else 'may show'} an old house.", papers)
     return Found(kind, _shown(lines, papers), **left)
+
+
+def _facts(look: Look) -> set[tuple[str, str]]:
+    """Each line with each fact it says of this job. What a line says of another scheme on the land counts for nothing."""
+    said = (*look["S"].items(), *((i, x["facts"]) for i, x in look["D"].items()))
+    return {(i, f) for i, of in said if OTHER_SCHEME not in of for f in of}
 
 
 def _old(offered: Offer, looks: Sequence[Look]) -> tuple[tuple[Page, ...], ...]:
@@ -210,7 +232,7 @@ def says(x: Found) -> tuple[str, ...]:
 def text(x: Found) -> str:
     """The question, as said to a person: with the papers' words where `x` has them, else with the pages alone."""
     if x.kind:
-        first = f"The job is {KINDS[x.kind].words}.{KINDS[x.kind].more} The papers say so: {_quoted(x.because)}."
+        first = f"The job is {KINDS[x.kind].words}.{KINDS[x.kind].more}{KINDS[x.kind].not_known} The papers say so: {_quoted(x.because)}."
     else:
         first = f"What is the job? {x.why}{f' {_quoted(x.because)}.' if x.because else ''} Is it {'; '.join(k.words for k in KINDS.values())}?"
     down = tuple(f for f in x.down if not (f == DOWN and x.kind == IN_PLACE))                    # said in its first sentence
@@ -222,7 +244,25 @@ HOW = ('"says": "yes", or "put right" with "kind": ' + ", ".join(f'"{k}"' for k 
 
 
 def _quoted(of: Sequence[Said]) -> str:
-    return "; ".join(dict.fromkeys(f"“{x.words.rstrip('.;')}” ({named(x.page)})" if x.words else named(x.page) for x in of))
+    return "; ".join(dict.fromkeys(f"“{short(x.words)}” ({named(x.page)})" if x.words else named(x.page) for x in of))
+
+
+def short(words: str) -> str:
+    """A long sentence cut at its own ends: from the first piece that speaks of a house or of building work, on for as many whole pieces as
+    fit. A piece too long by itself is cut round that word."""
+    if len(words.split()) <= MOST_WORDS:
+        return words.rstrip(".;")
+    pieces = PIECE.split(words)
+    first = next((n for n, x in enumerate(pieces) if speaks(x, "job")), 0)
+    out = pieces[first].split()
+    if len(out) > MOST_WORDS:
+        at = max(next((n for n, w in enumerate(out) if speaks(w, "job")), 0) - MOST_WORDS // 2, 0)
+        return f"... {' '.join(out[at:at + MOST_WORDS])} ..."
+    end = first + 1
+    while end < len(pieces) and len(out) + len(pieces[end].split()) <= MOST_WORDS:
+        out += pieces[end].split()
+        end += 1
+    return f"{'... ' if first else ''}{' '.join(out).rstrip('.,;:')}{' ...' if end < len(pieces) else ''}"
 
 
 def named(p: Page) -> str:
@@ -236,14 +276,16 @@ def _pages(of: Sequence[Page]) -> str:
 def _old_lines(x: Found) -> str:
     today, out = _row(x.kind).old, []
     if x.old:
-        out.append(f"By {'its title this page shows' if len(x.old) == 1 else 'their titles these pages show'} {today}, only to compare: {_pages(x.old)}. We do not measure it.")
+        out.append(f"By {'its title this page shows' if len(x.old) == 1 else 'their titles these pages show'} {today}, only to compare: {_pages(x.old)}.")
     if x.both:
         out.append(f"By {'its titles this page shows' if len(x.both) == 1 else 'their titles these pages show'} both {today} and the new work: {_pages(x.both)}. We measure only the plan that you box: see that it is the new one.")
     if x.maybe_old:
-        out.append(f"{'This page' if len(x.maybe_old) == 1 else 'These pages'} may show {today}: {_pages(x.maybe_old)}. If so, it is only to compare, and we do not measure it.")
+        out.append(f"{'This page' if len(x.maybe_old) == 1 else 'These pages'} may show {today}: {_pages(x.maybe_old)}. If one does, it is only to compare.")
+    if x.old or x.maybe_old:
+        out.append(_row(x.kind).measured)
     if x.outline:
         out.append(f"{'This drawing has' if len(x.outline) == 1 else 'These drawings have'} the outline of {today} on it, only to compare: {_pages(x.outline)}. That outline is no part of the work.")
-    return " ".join(out) or f"We found no drawing that says it shows {today}. If one does, say which: it is only to compare, and we do not measure it."
+    return " ".join(out) or f"We found no drawing that says it shows {today}. If one does, say which. {_row(x.kind).measured}"
 
 
 def _row(kind: str | None) -> Kind:
@@ -264,7 +306,7 @@ def left_out(kind: str | None, down: Collection[str] = ()) -> str:
 def stands_on_old(job: Job | None, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = ()) -> str:
     """Why the sheets question is asked again: a floor is to be read off a page that, as confirmed, shows the old house. Empty: none is. `beside`: the other pages a floor is read with, each by what it is given as."""
     others = [(f"{what} of {floor}", p) for what, floor, p in beside if job and p in job.old]
-    return " ".join(f"{named(p)} shows {as_it_was(job.kind)}, {'as was confirmed when the job was asked about' if p in job.old else 'and we find no title of a new floor plan on it'}. Which page is the new {name}?"
+    return " ".join(f"{named(p)} {'may show' if p in job.maybe_old else 'shows'} {as_it_was(job.kind)}, {'as was confirmed when the job was asked about' if p in job.old else 'and we find no title of a new floor plan on it'}. Which page is the new {name}?"
                     for name, p in (*((n, p) for n, p in floors.items() if p in (*job.old, *job.no_new_floor)), *others)) if job else ""
 
 
@@ -285,16 +327,18 @@ def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iter
         seems = f"The papers seem to say: {KINDS[found_.kind].words}. {_quoted(found_.because)}." if found_.kind else f"{found_.why}{f' {_quoted(found_.because)}.' if found_.because else ''}"
         out = [f"WHAT THE JOB IS WAS NOT CONFIRMED: nobody said whether it is a new house, an extension or a refurbishment. {seems}"]
     else:
-        out = [f"The job: {KINDS[job.kind].words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {because}.' if because else ''}{'' if KINDS[job.kind].is_tried else ' This kind of job was tried on drawn papers only: please check.'}"]
+        row = KINDS[job.kind]
+        out = [(f"The job: {row.words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered})."
+                f"{f' The papers: {because}.' if because else ''}{'' if row.is_tried else ' This kind of job was tried on drawn papers only: please check.'}{row.not_known}")]
     kind, old, maybe, both_, outline = (job.kind, job.old, job.maybe_old, job.both, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.both, found_.outline)
     out += [left_out(kind, found_.down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
     used: dict[Page, dict[str, list[str]]] = {}
     for what, floor, p in (*(("plan", name, p) for name, p in floors.items()), *beside):
         used.setdefault(p, {}).setdefault(what, []).append(floor)
     by = "your answer" if job and job.is_old_said else "their titles"
-    for word, of in ((f"by {by} show", old), ("may show", maybe)):
+    for word, of, end in ((f"by {by} show", old, "only to compare, not measured"), ("may show", maybe, "and that no floor was read with")):
         if left := [p for p in of if p not in used]:
-            out.append(f"Pages that {word} {as_it_was(kind)}, only to compare, not measured: {_pages(left)}.")
+            out.append(f"Pages that {word} {as_it_was(kind)}, {end}: {_pages(left)}.")
     if left := [p for p in both_ if p not in used]:
         out.append(f"Pages that show both {as_it_was(kind)} and the new work, by their titles, and that no floor was read with: {_pages(left)}.")
     if left := [p for p in outline if p not in used]:
