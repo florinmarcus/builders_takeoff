@@ -143,6 +143,9 @@ A stair, a lift, a void, a scrap under 0.25 m2, and a room the BIM model refused
 ```mermaid
 flowchart LR
     m[("BIM model held,<br/>and the rooms it refused")] --> r["not_counted.py: each space<br/>on no line, largest first,<br/>scraps as one count"]
+    f["the floor check: a space<br/>between walls in no room,<br/>its size rough"] --> w{"seen_through.py:<br/>do the walls show<br/>that it is inside?"}
+    w -- yes --> r
+    w -- "no, or not known" --> k["on no list: its question stays,<br/>and the total's 'In doubt'"]
     r --> s["second stop:<br/>names and m2"]
     r --> t["floor and ceiling totals:<br/>how many spaces, how many m2"]
     r --> n["'Not measured': each by name,<br/>with floor, m2 and why"]
@@ -152,7 +155,37 @@ flowchart LR
 - **Why** says whether a word printed in the space calls it a stair, or only the AI's label does: then it may be a hall or a landing with floor.
 - **What a person can do** is one sentence, the same in both places. Of a stair, a lift or a void (`not_counted.SAY`): say how much is floor at gate 2, or add it by hand. Of a scrap or a refused room (`ADD`): add it by hand, less what another room covers, as a refused room may lie over one we hold.
 - Floor a stair was [taken off](#stair-opening) is on its hall's line and is not said here. A scrap or a refused room that a person said is nothing is no longer named.
+- **A space between walls that is in no room** (W1.491): no room is held there, no refused room stands for it, only the floor check saw it (the doubt `space`), and [the walls show that it is inside](#is-it-inside). It is named "about 18.0 m2 between walls, in no room": the size is rough, and it may be a shaft or a room we did not read, or still be outside the house; the doubt's question asks which. It has no outline, so it carries its place (`Space.at`, metres on the plan) for a mark on the picture, and no answer in m2 can put it in yet.
+  - **A rough size is never added to a measured one**: "2 spaces, 24.36 m2, and about 18.0 m2 between walls, in no room".
+  - Not named: one that a person said is outside or a shaft; one under 0.25 m2; one where a room is held after all; one that the refused rooms in the same empty space fill, to 10% of its rough size: they are named themselves, and their sizes were read. Where they do not fill it, or a refused room has no known place, both are named: "about 30.0 m2 between walls, in no room, which may hold Den, 16.00 m2 as read".
+  - **Said once**: the total counts it, and under "Not measured" its question stands for it, with no second why.
 - A space that a person walks into is no longer among them: it is [a room](#walked-into) (W1.462).
+
+<a id="is-it-inside"></a>
+
+**Is it inside?** (`bim/bimmodel/seen_through.py`). Most such spaces on real houses are the open air between two parts of a house. An outside wall has a held room behind one face, so its other face is in the open; an inside wall stands in the open only where we held a garden or screen wall as one. So code walks round the space and looks through each wall, stretch by stretch:
+
+| The stretch is | It says |
+|---|---|
+| a face of an inside wall | inside |
+| a face of an outside wall, a held room behind it | **outside** |
+| a face of an outside wall, no room behind it | nothing |
+
+```mermaid
+flowchart LR
+    s["a space in no room"] --> o{"0.5 m or more<br/>says outside?"}
+    o -- yes --> q["a question only"]
+    o -- no --> i{"1 m or more<br/>says inside?"}
+    i -- no --> q
+    i -- yes --> l["on the list"]
+```
+
+- **The outer face decides first**: a strip along the outer wall, its far line wrongly read as an inside wall, has more "inside" round it than "outside".
+- **It may name a yard**: one with 1 m or more of garden or screen wall held as an inside wall, where no held room is behind the house walls beside it. Its question still asks whether it is outside.
+- A space that is not found again between the walls held is a question only.
+- The empty spaces of a storey are worked out once for all its questions (`spaces_between`): that is slow on a large storey.
+- **It misses rooms, and says so**: what is not on the list keeps its question, and the total stays "In doubt". The weak place is an attached garage and the rooms along its wall. How often, and the two limits: [the rules register](rules-register.md).
+- Whether the outside walls are a closed ring is not asked: no drawn case needs it.
 
 <a id="walked-into"></a>
 
@@ -478,7 +511,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_not_counted.py`: spaces left out. `tests/test_joblist_walked_into.py`: [a room read as a stair or a void](#walked-into). `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_stairs.py`: a stair drawn in a room. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_not_counted.py`: spaces left out. `tests/test_space_in_no_room.py`: a space in no room. `tests/test_seen_through.py`: [is it inside](#is-it-inside), each length by hand. `tests/test_joblist_walked_into.py`: [a room read as a stair or a void](#walked-into). `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_stairs.py`: a stair drawn in a room. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
@@ -486,6 +519,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
 | `bim/joblist/not_counted.py` | [spaces left out](#spaces-left-out) |
+| `bim/bimmodel/seen_through.py` | [is it inside?](#is-it-inside) |
 | `bim/joblist/walked_into.py` | [a room read as a stair or a void](#walked-into) |
 | `bim/joblist/floor_said.py` | [floor that a person gave](#floor-that-a-person-gave) |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
