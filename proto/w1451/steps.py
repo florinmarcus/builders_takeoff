@@ -6,9 +6,9 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -99,16 +99,14 @@ class Scripts:
         return ask_job.what_job(self.folder, self.pages(), at, self.model)
 
     def show_job(self, x: Found) -> str:
-        """A page of a paper may name people, so its picture is no part of the run: it goes in the machine's folder for passing files, over the last one of this job, and is taken away once a person answered."""
-        pictures.job(self.folder, x, self._passing)
-        return str(self._passing)
+        """A page of a paper may name people, so its picture is no part of the run: it goes among the passing files, over the last one of this job, and is taken away once a person answered or the run is over."""
+        to = ask_job.passing(self.folder) / "picture.png"
+        pictures.job(self.folder, x, to)
+        to.chmod(0o600)
+        return str(to)
 
     def drop_job(self) -> None:
-        self._passing.unlink(missing_ok=True)
-
-    @property
-    def _passing(self) -> Path:
-        return Path(tempfile.gettempdir()) / f"what the job is {hashlib.sha256(str(self.folder.resolve()).encode()).hexdigest()[:10]}.png"
+        shutil.rmtree(ask_job.passing(self.folder), ignore_errors=True)
 
     def key(self, f: Floor) -> str:
         """The mark of all a reading stands on."""

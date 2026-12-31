@@ -165,7 +165,8 @@ def stand_in(folder: Path, trace: dict[str, dict], rooms: list[str]) -> dict[str
     (folder / "said.json").write_text(json.dumps({"trace": trace, "words": {"rooms": rooms}}))
     (folder / "claude").write_text(STAND_IN.format(python=sys.executable))
     (folder / "claude").chmod(0o755)
-    return {**os.environ, "RUN_HOUSE_AI": str(folder), "PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
+    (folder / "passing").mkdir()                              # what a run puts in the machine's folder for passing files stays with the test
+    return {**os.environ, "TMPDIR": str(folder / "passing"), "RUN_HOUSE_AI": str(folder), "PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
 
 
 def asked(folder: Path) -> list[tuple[str, str]]:

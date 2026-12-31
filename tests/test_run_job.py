@@ -123,7 +123,7 @@ def test_each_kind_says_the_right_thing_of_the_old_house_of_the_site_and_of_what
 @pytest.mark.parametrize("kind", jb.KINDS)
 def test_the_draft_says_of_a_kind_no_real_house_had_that_it_was_tried_on_drawn_papers_only(kind):
     top = jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
-    assert ("tried on drawn papers only: please check" in top) is (kind in ("extension", "refurbishment", "mix")) and "by the papers, confirmed" in top
+    assert ("tried on drawn papers only: please check" in top) is (kind not in ("in place of old", "beside one that stays")) and "by the papers, confirmed" in top
 
 
 def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():
@@ -337,6 +337,24 @@ def test_the_picture_of_the_question_goes_once_it_is_answered(tmp_path):
     assert not picture.exists()
 
 
+def test_the_passing_files_are_the_owners_alone_and_go_when_the_run_ends_or_starts_again(tmp_path):
+    from proto.w1451 import ask_job
+    job = drawn(tmp_path, SAYS["new"])
+    first(job)
+    picture = Path(job.said.split("Its picture: ")[1].splitlines()[0])
+    assert tmp_path in picture.parents and (picture.stat().st_mode & 0o077, picture.parent.stat().st_mode & 0o077) == (0, 0)               # nothing in the machine's own folder
+    left = picture.parent / "look_1"                          # as a run that was killed leaves it
+    left.mkdir()
+    (left / "lines.txt").write_text("Mrs Quillfeather")
+    job.go()
+    assert not left.exists() and picture.exists()
+    left.mkdir()
+    job.answer(job.run / "gate1", floors=[{"name": "Ground floor", "file": "ground.pdf", "page": 1, "box_mm": [50, 45, 270, 235], "number": "P-101", "schedules": []}], not_yours=[])
+    job.go("--no-answer")
+    assert job.code == 0 and "The draft take-off" in job.said and not picture.parent.exists()
+    assert ask_job.NAME in picture.parent.name
+
+
 def test_no_call_of_the_ai_leaves_a_record_on_the_machine(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from bim.reader.floor import ask as floor_ask
@@ -353,7 +371,7 @@ def test_a_page_that_may_show_the_old_house_still_warns_after_the_answer_till_a_
     job.say(job.at, **said)
     got = job.end()
     assert f"CHECK: {parts.G} was read off {parts.G}.pdf, page 1, a page that may show {'the old house' if said['says'] == 'yes' else 'the house as it stands today'}." in got.notes
-    assert any(x.startswith("Pages that may show") for x in got.notes)
+    assert not any("not measured:" in x for x in got.notes)                     # it was used: never "not measured" too
     job.say(job.at, says="put right", kind="in place of old", old=[])
     assert not any("CHECK" in x or "Pages that" in x for x in job.end().notes)
 
@@ -376,6 +394,61 @@ def test_what_the_job_is_answers_whether_all_is_new_and_nobody_is_asked_that_aga
     asked = [json.loads(p.read_text()) for p in sorted((tmp_path / "gate3").glob("*/question.json"))]
     assert asked and not any(q["question"] == "status" or "new work" in q["text"] or "existing" in q["text"].lower() for q in asked)
     assert (jb.NOT_APART in got.notes) is not is_new and money.MAY_STAY not in got.notes
+
+
+def states(d):
+    return [(x.line.storey, x.description, x.line.quantity, x.state) for x in d.lines]
+
+
+@pytest.mark.parametrize("kind", ["extension", "refurbishment", "mix"])
+def test_only_a_new_house_answers_whether_all_is_new_and_for_the_others_the_doubt_stands(tmp_path, kind):
+    """Nobody is asked it either: "some of it is there already" would take the doubt off."""
+    job = Job(tmp_path)
+    nobody = job.end(no_answer=True)                          # as before there was this question
+    (tmp_path / "gate2").exists() and [job.say(p.parent, says="yes") for p in (tmp_path / "gate2").glob("*/question.json")]
+    nobody = job.end(no_answer=True)
+    job.say(job.at, says="put right", kind=kind)
+    got = job.end(no_answer=True)
+    open_ = [c for c in got.draft.causes if c.short == "all new work or not"]
+    assert states(got.draft) == states(nobody.draft) and [(c.short, c.refs) for c in got.draft.causes] == [(c.short, c.refs) for c in nobody.draft.causes] and open_ and jb.NOT_APART in got.notes
+
+    def told(x):
+        return next((int(n.split()[0]) for n in x.notes if "not put to a person" in n), 0)
+    assert told(got) == told(nobody) - 1                      # not counted as a question that waits for a person
+
+
+def test_an_older_some_of_it_is_there_already_takes_no_doubt_off(tmp_path):
+    job = Job(tmp_path)
+    job.go(no_answer=True)
+    for p in (tmp_path / "gate2").glob("*/question.json"):
+        job.say(p.parent, says="yes")
+    job.say(job.at, says="put right", kind="extension")
+    before = states(job.end(no_answer=True).draft)
+    old = tmp_path / "gate3" / "01"
+    old.mkdir(parents=True)
+    (old / "question.json").write_text(json.dumps({"question": "status", "text": "Is all of this new work?", "places": ["status||"], "choices": [{"key": "new"}, {"key": "mixed"}, {"key": "unknown"}], "stands_on": {}}))
+    job.say(old, choice="mixed")
+    got = job.end(no_answer=True)
+    assert states(got.draft) == before and any("is not used" in x for x in got.notes)
+
+
+@pytest.mark.parametrize(("field", "words"), [("old", "a page that may show"), ("maybe_old", "a page that may show"), ("both", "which shows both the old house and the new work"), ("outline", "which has the outline of the old house on it")])
+@pytest.mark.parametrize(("what", "said"), [("ceilings", "The ceiling plan"), ("schedules", "The schedule"), ("plans", "The other plan")])
+def test_every_page_a_floor_was_read_with_is_told_as_used_and_never_as_not_measured(tmp_path, what, said, field, words):
+    job = Job(tmp_path, Steps(replace(FOUND, **{"old": (), field: (Page("Site.pdf", 1),)})))
+    at = tmp_path / "gate1" / "answer.json"
+    got = json.loads(at.read_text())
+    got["floors"][0][what] = {"file": "Site.pdf", "page": 1} if what == "ceilings" else [{"file": "Site.pdf", "page": 1}]
+    at.write_text(json.dumps(got))
+    job.go(no_answer=True)
+    for p in (tmp_path / "gate2").glob("*/question.json"):
+        job.say(p.parent, says="yes")
+    asked = [job.end(no_answer=True)]
+    if field != "old":                                        # sure, and confirmed: it stops at the sheets question
+        job.say(job.at, says="yes")
+        asked.append(job.end(no_answer=True))
+    for x in asked:
+        assert any(n.startswith(f"CHECK: {said} of {parts.G} was read off Site.pdf, page 1, {words}") for n in x.notes) and not any("not measured: Site.pdf" in n for n in x.notes)
 
 
 def test_a_yes_all_new_of_an_older_run_gives_way_to_what_the_job_is(tmp_path):
@@ -462,7 +535,7 @@ def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path
     real, how = Path.write_text, {}
     monkeypatch.setattr(Path, "write_text", lambda self, words, encoding=None, **k: (how.update({self.name: encoding}), real(self, words, encoding=encoding, **k))[1])
     monkeypatch.setattr(ask_job, "ask", lambda at, *a: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
-    ask_job._look(tmp_path / "look_1.json", Offer((Line("S1", "The old młyn gives way to a new house.", ((LETTER, ()),)),)), "any")
+    ask_job._look(tmp_path / "look_1.json", Offer((Line("S1", "The old młyn gives way to a new house.", ((LETTER, ()),)),)), "any", tmp_path / "passing")
     assert how["lines.txt"] == "utf-8"
 
 
