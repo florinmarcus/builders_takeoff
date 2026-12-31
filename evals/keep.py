@@ -1,0 +1,461 @@
+"""Every run keeps itself (W1.494, issue 464): round the run command, and round a replay, a new folder in S3 for each start. Design:
+architecture/design/data-map.md, "Every run keeps itself".
+
+    uv run python -m evals.keep run FOLDER RUN --house P-009 [--reading 2] [--answered-by person|test] [--code CHECKOUT]
+        [--no-answer] [--read-again FLOOR] [--model NAME]
+    uv run python -m evals.keep replay P-009=SAVED_RUN ... --out OUT [--of P-009=KEPT_FOLDER] [what evals.replay takes]
+    uv run python -m evals.keep again RUN
+    uv run python -m evals.keep list
+
+The folder is taken before the run: no storage, no run. Ends with 3 where a run is not kept; else as the run command does. Our own test runs only."""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+from collections.abc import Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from pathlib import Path
+from time import sleep
+
+from evals import s3paths
+from evals.run import HOLDOUT
+
+ROOT = Path(__file__).resolve().parents[1]
+MOST_MB = 10                              # a run; more goes to the architect (ADR 0241)
+NOT_KEPT = 3
+AT_ONCE = 8                               # files on their way at the same time
+# what a run writes in RUN, and nothing else goes along
+PARTS = {"job", "gate1", "gate2", "gate3", "floors", "list", "draft", "earlier", "clock.json", "status.jsonl"}
+OF_REPLAY = {"rows.json", "calls.json", "said.txt"}
+KINDS = {".json", ".jsonl", ".txt", ".xlsx"}          # the rest, pages and pictures, by hash alone
+PASSING = "shown.txt"                     # only says where a picture of the papers passed through
+CODE = ("bim", "proto", "takeoff")
+HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)-([0-9a-f]{8})-([\w-]+)")
+SHUT = HOLDOUT | {"P-027", "P-028", "P-029"}
+REPLAY = ["-m", "evals.replay"]
+NOT_TOLD = "not told"
+BEGUN, FILES, SENT, WHO = "begun.json", "files.json", "sent", "who.json"
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+def command(code: Path) -> Path:
+    return code / "proto" / "w1451" / "run.py"
+
+
+def _save(to: Path, what: object) -> None:
+    to.write_text(json.dumps(what, indent=1), encoding="utf-8")
+
+
+def _read(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# ---- where a run's copies stand before they are sent: beside RUN -------------------------------------------------------------------------------------
+
+def beside(home: Path) -> Path:
+    """The folder of this RUN's copies, one for each start. In it `sent` marks one that is in S3, whole."""
+    home = home.resolve()
+    if any((p / ".git").exists() for p in (home, *home.parents)):
+        raise SystemExit("Stopped: RUN must be outside every checkout. It holds a firm's drawings.")
+    return home.with_name(f"{home.name} kept")
+
+
+def starts(at: Path) -> list[Path]:
+    return sorted((p.parent for p in at.glob(f"*/*/{BEGUN}")), key=lambda p: p.name)
+
+
+def unsent(at: Path) -> list[Path]:
+    return [p for p in starts(at) if not (p.parent / f"{p.name}.{SENT}").exists()]
+
+
+# ---- the code it runs on -----------------------------------------------------------------------------------------------------------------------------
+
+def _git(code: Path, *more: str) -> str:
+    r = subprocess.run(["git", *more], cwd=code, capture_output=True, text=True, check=False)
+    if r.returncode:
+        raise SystemExit(f"Stopped: which version of the code {code} holds is not known (git {more[0]} ended with {r.returncode}).")
+    return r.stdout
+
+
+def _new_files(code: Path) -> list[str]:
+    return [x for x in _git(code, "ls-files", "--others", "--exclude-standard", "-z", "--", *CODE).split("\0") if x]
+
+
+def _version_of(code: Path) -> tuple[str, str, dict[str, str]]:
+    """The commit, and what stands beside it in the code that runs: the changes, and each new file by its hash."""
+    return _git(code, "rev-parse", "HEAD").strip(), _git(code, "diff", "HEAD", "--binary", "--", *CODE), {x: _hash(code / x) for x in _new_files(code)}
+
+
+# ---- begun: a folder of its own in S3, before anything is run ----------------------------------------------------------------------------------------
+
+def key(folder: Path) -> str:
+    return f"{s3paths.PREFIXES['runs']}{folder.parent.name}/{folder.name}/"
+
+
+def begin(at: Path, house: str, what: str, code: Path, more: Mapping) -> Path:
+    """The folder's local copy, once S3 holds its first file. One that is there already is somebody else's: the next minute is ours."""
+    commit, diff, new = _version_of(code)
+    while True:
+        t = now()
+        folder = at / house / f"{t:%Y-%m-%d-%H%M}-{commit[:8]}-{what}"
+        if not folder.exists():
+            with tempfile.TemporaryDirectory() as tmp:
+                _save(first := Path(tmp) / BEGUN, {
+                    "house": house, "what": what, "began": t.isoformat(timespec="seconds"), "id": os.urandom(16).hex(), "process": os.getpid(),
+                    "code": {"commit": commit, "committed": not diff and not new, "folder": str(code)}, **more})
+                try:
+                    send(key(folder) + BEGUN, first)
+                except s3paths.There:
+                    pass
+                except s3paths.NotDone as x:
+                    raise SystemExit(f"Stopped: the run was not begun, as it could not be kept. The storage said: {x}\n"
+                                     f"Log in (aws login --remote --region {s3paths.REGION}), then start it again.") from None
+                else:
+                    folder.mkdir(parents=True)
+                    shutil.copy(first, folder / BEGUN)
+                    break
+        print("A run of this minute is there already: this one begins with the next.", flush=True)
+        sleep(60 - t.second)
+    if diff:
+        (folder / "changes.diff").write_text(diff, encoding="utf-8")
+    for x in new:
+        (to := folder / "changes" / x).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(code / x, to)
+    return folder
+
+
+def send(to: str, path: Path) -> None:
+    """One file. There already with the same bytes: the answer to an earlier try was lost, and it is as good as sent."""
+    try:
+        s3paths.put_new(to, path)
+    except s3paths.There:
+        with tempfile.TemporaryDirectory() as tmp:
+            s3paths.get(to, Path(tmp) / "there")
+            if (Path(tmp) / "there").read_bytes() != path.read_bytes():
+                raise s3paths.There(f"another file stands there already, and it was not touched: {path.name}") from None
+
+
+# ---- the run -----------------------------------------------------------------------------------------------------------------------------------------
+
+def start(cmd: Sequence[str]) -> tuple[int, bool]:
+    """What it ended with, and whether it was broken off. A stop by hand goes on to it and to all it started, and then it is kept as any other."""
+    broken = []
+    p = subprocess.Popen([sys.executable, *cmd], cwd=ROOT, start_new_session=True)
+
+    def off(how: int, _frame: object) -> None:
+        broken.append(how)
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(p.pid, how)
+    before = {s: signal.signal(s, off) for s in (signal.SIGINT, signal.SIGTERM)}
+    try:
+        return p.wait(), bool(broken)
+    finally:
+        for s, was in before.items():
+            signal.signal(s, was)
+
+
+def questions(home: Path) -> list[Path]:
+    return sorted(p.parent for part in ("job", "gate1", "gate2", "gate3") for p in (home / part).rglob("question.json"))
+
+
+def answers(home: Path) -> dict[str, str]:
+    """Each answer on file at a stop, by its folder and its bytes: one that was changed is a new one."""
+    return {f"{p.parent.relative_to(home).as_posix()} {_hash(p)}": ""
+            for part in ("job", "gate1", "gate2", "gate3") for p in sorted((home / part).rglob("answer.json"))}
+
+
+def who(home: Path, at: Path, by: str | None) -> dict[str, str]:
+    known = _read(at / WHO) if (at / WHO).exists() else {}
+    new = [k for k in answers(home) if k not in known]
+    if new and not by:
+        raise SystemExit(f"Stopped: {len(new)} answers in RUN are new, and who gave them is not said. Add --answered-by person, or --answered-by test.")
+    return {**known, **dict.fromkeys(new, by)}
+
+
+def run(a: argparse.Namespace) -> int:
+    from proto.w1451.steps import Scripts
+    home, at, code = a.run.resolve(), beside(a.run), a.code.resolve()
+    _free(at, a.run)
+    if not a.folder.is_dir():
+        raise SystemExit(f"Stopped: there is no folder {a.folder}.")
+    earlier = starts(at)
+    if other := {p.parent.name for p in earlier} - {a.house}:
+        raise SystemExit(f"Stopped: this RUN was kept as {', '.join(sorted(other))} before.")
+    by = who(home, at, a.answered_by)
+    of = Scripts(a.folder.resolve())
+    try:
+        pages = [p.file for p in of.pages()]
+        drawings = [{"file": f, "sha256": _hash(a.folder / f), "pages": pages.count(f)} for f in dict.fromkeys(pages)]
+    except (RuntimeError, ValueError) as x:                   # a PDF that cannot be opened: the run command says so itself, and that is kept too
+        drawings = f"not told: a file could not be opened ({type(x).__name__})"
+    more = [*(["--no-answer"] if a.no_answer else []), *(["--read-again", a.read_again] if a.read_again else []), *(["--model", a.model] if a.model else [])]
+    from_ = earlier[-1].name if earlier else "a start that was not kept" if (home / "status.jsonl").exists() else None
+    folder = begin(at, a.house, f"reading-{a.reading}", code, {
+        "asked": more, "goes_on_from": from_, "drawings": drawings, "shut": of.shut(), "claude": _claude(), "effort": _effort()})
+    _save(at / WHO, by)
+    ended, broken = start([str(command(code)), str(a.folder.resolve()), str(home), *more])
+    pack(folder, home, ended, broken)
+    return ended if _sent(folder, a.run) else NOT_KEPT
+
+
+def _free(at: Path, home: Path) -> None:
+    if left := unsent(at):
+        raise SystemExit(f"Stopped: {len(left)} earlier runs here are not kept yet. First type: python -m evals.keep again '{home}'")
+
+
+def _claude() -> str:
+    with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+        r = subprocess.run(["claude", "--version"], capture_output=True, text=True, check=False, timeout=60, stdin=subprocess.DEVNULL)
+        return r.stdout.strip() or NOT_TOLD
+    return NOT_TOLD
+
+
+def _effort() -> dict[str, str] | str:
+    """No answer of the AI tells it, and the run command asks for none: what the machine sets for the `claude` program."""
+    return {k: v for k, v in sorted(os.environ.items()) if k.startswith("CLAUDE") and "EFFORT" in k} or NOT_TOLD
+
+
+# ---- what is kept of it ------------------------------------------------------------------------------------------------------------------------------
+
+def pack(folder: Path, home: Path, ended: int | None, broken: bool) -> None:
+    """The copy of one start, as it ended, its record last: `home` goes on changing at the next start, the copy does not."""
+    begun = _read(folder / BEGUN)
+    code = Path(begun["code"]["folder"])
+    (folder / "run").mkdir(exist_ok=True)
+    if "versions_of" in begun:
+        roots, shut = {p.name: p for p in sorted(home.glob("*")) if p.is_dir()}, set()
+        state = "finished" if _whole(roots.values()) and not broken else "failed"
+        its = {"versions": list(roots)}
+        found = {f"{n}/{k}": p for n, r in roots.items() for k, p in _files(r).items()
+                 if k in OF_REPLAY or k.startswith("in/") or k.startswith("run/") and k.split("/")[1] in PARTS}
+    else:
+        asks = code / "bim" / "run" / "ask_job.py"            # code that did not take the papers' words out of what the AI said of the job
+        shut = set() if asks.exists() and "def bare(" in asks.read_text(encoding="utf-8") else {"job"}
+        state = "failed" if ended != 0 or broken else "finished" if list((home / "draft").glob("*.xlsx")) else "waiting"
+        its = _of_reading(folder.parents[1], home, code)
+        every = _files(home)
+        found = {k: p for k, p in every.items() if k.split("/")[0] in PARTS}
+        if other := sorted({k.split("/")[0] for k in every} - PARTS):
+            its["other_parts_of_run"] = len(other)
+            print(f"Not kept, as the run command does not write it: {', '.join(other)}")
+    files = {}
+    for k, p in found.items():
+        kept = p.suffix in KINDS and p.name != PASSING and k.split("/")[0] not in shut and "/in/" not in k and "/run/job/" not in k
+        files[k] = {"sha256": _hash(p), "bytes": p.stat().st_size, "kept": kept}
+        if kept:
+            (to := folder / "run" / k).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(p, to)
+    _save(folder / FILES, files)
+    before = (folder / "changes.diff").read_text(encoding="utf-8") if (folder / "changes.diff").exists() else ""
+    was = {p.relative_to(folder / "changes").as_posix(): _hash(p) for p in (folder / "changes").rglob("*") if p.is_file()}
+    _save(folder / f"record-{state}.json", {
+        **begun, "ended": now().isoformat(timespec="seconds"), "state": state, "ended_with": ended, "broken_off": broken,
+        "code_changed_while_it_ran": _version_of(code) != (begun["code"]["commit"], before, was) if code.is_dir() else NOT_TOLD,
+        "prompts": _prompts(code), **its})
+
+
+def _files(root: Path) -> dict[str, Path]:
+    return {p.relative_to(root).as_posix(): p for p in sorted(root.rglob("*")) if p.is_file() and not p.is_symlink()}
+
+
+def _whole(parts: Iterator[Path]) -> bool:
+    """A replay is finished where each version it played has its rooms, the new one among them, and none broke off."""
+    rows = {p.name: _read(p / "rows.json") if (p / "rows.json").exists() else None for p in parts}
+    return any(k.startswith("new ") for k in rows) and all(x is not None and not x["fault"] for x in rows.values())
+
+
+def _prompts(code: Path) -> dict[str, str]:
+    return {p.relative_to(code).as_posix(): _hash(p) for part in CODE for p in sorted((code / part).rglob("prompts/*")) if p.is_file()}
+
+
+def _of_reading(at: Path, home: Path, code: Path) -> dict:
+    by = _read(at / WHO) if (at / WHO).exists() else {}
+    stops = []
+    for q in questions(home):
+        name, answer = q.relative_to(home).as_posix(), q / "answer.json"
+        got = _hash(answer) if answer.exists() else None
+        stops.append({"at": name, "answer": got, "by": by.get(f"{name} {got}", NOT_TOLD) if got else "nobody"})
+    raw = [p for part in ("job", "floors") for p in sorted((home / part).rglob("*_raw.json"))]
+    return {"stops": stops, "ai": {"answers": {p.relative_to(home).as_posix(): _version(p) for p in raw}}}
+
+
+def _version(raw: Path) -> str:
+    """Which version gave an answer, as the answer itself says."""
+    try:
+        return ", ".join(sorted(_read(raw)["modelUsage"])) or NOT_TOLD
+    except (ValueError, KeyError, TypeError):
+        return NOT_TOLD
+
+
+# ---- sent, or said loudly ----------------------------------------------------------------------------------------------------------------------------
+
+def _sent(folder: Path, home: Path, most_mb: float | None = None) -> bool:
+    try:
+        ship(folder, MOST_MB if most_mb is None else most_mb)
+    except s3paths.NotDone as x:
+        print(f"\n{'!' * 80}\nNOT KEPT: {folder.parent.name}/{folder.name}. This run does not count as done.\nWhy: {x}\n"
+              f"It stands in {folder}. Delete nothing. To send it, type: python -m evals.keep again '{home}'\n{'!' * 80}", flush=True)
+        return False
+    print(f"\nKept: {folder.parent.name}/{folder.name}", flush=True)
+    return True
+
+
+def ship(folder: Path, most_mb: float) -> None:
+    """Every file of the copy, the record last: a folder with a record is whole."""
+    (record,) = folder.glob("record-*.json")
+    some = {k: p for k, p in _files(folder).items() if p != record}
+    if (mb := sum(p.stat().st_size for p in (*some.values(), record)) / 1e6) > most_mb:
+        raise s3paths.NotDone(f"it is {mb:.1f} MB, and {most_mb:g} MB is the most. Ask the architect, then add --up-to {int(mb) + 1}")
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        list(pool.map(lambda k: send(key(folder) + k, some[k]), some))
+    send(key(folder) + record.name, record)
+    (folder.parent / f"{folder.name}.{SENT}").write_text("")
+
+
+def alive(pid: int) -> bool:
+    """Whether that process is there still, and is one of these: a number is given out again."""
+    try:
+        return b"keep" in Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return False
+
+
+def again(a: argparse.Namespace) -> int:
+    at, bad = beside(a.run), 0
+    for folder in unsent(at):
+        if not list(folder.glob("record-*.json")):            # killed outright, before it could say how it ended
+            begun = _read(folder / BEGUN)
+            if alive(begun["process"]):
+                raise SystemExit(f"Stopped: {folder.name} is still running.")
+            pack(folder, a.run.resolve() / begun["house"] if "versions_of" in begun else a.run.resolve(), None, True)
+        bad += not _sent(folder, a.run, a.up_to)
+    return NOT_KEPT if bad else 0
+
+
+# ---- a replay ----------------------------------------------------------------------------------------------------------------------------------------
+
+def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
+    if REPLAY[0] == "-m" and not (ROOT / "evals" / "replay.py").exists():
+        raise SystemExit("Stopped: evals/replay.py is not in this checkout.")
+    at, out, said = beside(a.out), a.out.resolve(), dict(x.split("=", 1) for x in a.of)
+    _free(at, a.out)
+    houses, of = dict(x.split("=", 1) for x in a.houses), {}
+    for h, saved in houses.items():
+        house(h)
+        mine = [p.name for p in starts(beside(Path(saved))) if p.parent.name == h]
+        of[h] = said.get(h) or (mine[-1] if mine else "")
+        if not re.fullmatch(r"[\w-]+", of[h]):
+            raise SystemExit(f"Stopped: which kept reading of {h} is played is not known. Add --of {h}=KEPT_FOLDER, as `python -m evals.keep list` names it.")
+        if (out / h).exists():
+            raise SystemExit(f"Stopped: a replay of {h} is there already under --out, and every run is kept. Give a new folder.")
+    with _code_of(a.new) as code:
+        its = {"asked": [*more, "--new", a.new], "claude": "none: a stand-in gives the saved answers"}
+        folders = {h: begin(at, h, f"replay-of-{of[h]}", code, {**its, "versions_of": of[h]}) for h in houses}
+        ended, broken = start([*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more])
+        for h, folder in folders.items():
+            pack(folder, out / h, ended, broken)
+    done = [_sent(folder, a.out) for folder in folders.values()]          # every one is tried
+    return ended if all(done) else NOT_KEPT
+
+
+@contextlib.contextmanager
+def _code_of(version: str) -> Iterator[Path]:
+    """The new version's code: a folder that holds it, this checkout, or that commit in a checkout for as long as this lasts."""
+    if Path(version).is_dir():
+        yield Path(version).resolve()
+    elif _git(ROOT, "rev-parse", f"{version}^{{commit}}") == _git(ROOT, "rev-parse", "HEAD"):
+        yield ROOT
+    else:
+        with tempfile.TemporaryDirectory(prefix="bt-keep-") as tmp:
+            _git(ROOT, "worktree", "add", "--detach", "--quiet", f"{tmp}/code", version)
+            try:
+                yield Path(tmp) / "code"
+            finally:
+                _git(ROOT, "worktree", "remove", "--force", f"{tmp}/code")
+
+
+# ---- the list ----------------------------------------------------------------------------------------------------------------------------------------
+
+def listed(keys: Sequence[str]) -> list[str]:
+    """Every run, oldest first, out of the names in the storage alone: nothing has to be opened, and no list has to be kept."""
+    runs: dict[tuple[str, str], set[str]] = {}
+    for k in keys:
+        at, _, rest = k.removeprefix(s3paths.PREFIXES["runs"]).partition("/")
+        name, _, file = rest.partition("/")
+        if HOUSE.fullmatch(at) and file:
+            runs.setdefault((name, at), set()).add(file)
+    out = ["| Began, UTC | House | Version | What | How it ended |", "|---|---|---|---|---|"]
+    for (name, at), files in sorted(runs.items()):
+        none = "begun, and not kept: still running, or lost" if BEGUN in files else "kept by hand"
+        ended = next((f[7:-5] for f in files if re.fullmatch(r"record-\w+\.json", f)), none)
+        m = FOLDER.fullmatch(name)
+        out.append(f"| {m[1]} {m[2]}:{m[3]} | {at} | {m[4]} | {m[5]} | {ended} |" if m else f"| not told | {at} | {NOT_TOLD} | {name} | {ended} |")
+    return [*out, "", f"{len(runs)} runs."]
+
+
+# ---- the command -------------------------------------------------------------------------------------------------------------------------------------
+
+def house(x: str) -> str:
+    if not HOUSE.fullmatch(x) or x in SHUT:
+        raise SystemExit("Stopped: a house goes by an id like P-014, never by a name, and the shut ones are not run.")
+    return x
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="A run, or a replay, that keeps itself in our storage.", allow_abbrev=False)
+    sub = ap.add_subparsers(dest="do", required=True)
+    r = sub.add_parser("run", allow_abbrev=False)
+    r.add_argument("folder", type=Path)
+    r.add_argument("run", type=Path)
+    r.add_argument("--house", required=True)
+    r.add_argument("--reading", type=int, default=1, help="1, or 2 for a second reading of the same house by the same version")
+    r.add_argument("--answered-by", choices=("person", "test"), help="who gave the answers at the stops that are new since the last start")
+    r.add_argument("--code", type=Path, default=ROOT, help="another checkout, whose run command is started")
+    r.add_argument("--no-answer", action="store_true")
+    r.add_argument("--read-again", metavar="FLOOR")
+    r.add_argument("--model")
+    p = sub.add_parser("replay", allow_abbrev=False)
+    p.add_argument("houses", nargs="+", metavar="ID=SAVED_RUN")
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--of", action="append", default=[], metavar="ID=KEPT_FOLDER", help="which kept reading is played, where SAVED_RUN was not kept from here")
+    p.add_argument("--new", default="HEAD")
+    g = sub.add_parser("again", allow_abbrev=False)
+    g.add_argument("run", type=Path)
+    g.add_argument("--up-to", type=float, metavar="MB", help="more than the most, with the architect's yes")
+    sub.add_parser("list", allow_abbrev=False)
+    a, more = ap.parse_known_args(argv)
+    if more and a.do != "replay":
+        ap.error(f"not known: {' '.join(more)}")
+    if a.do == "run":
+        house(a.house)
+        return run(a)
+    if a.do == "replay":
+        return replay(a, more)
+    if a.do == "again":
+        return again(a)
+    try:
+        print("\n".join(listed(s3paths.keys(s3paths.PREFIXES["runs"]))))
+    except s3paths.NotDone as x:
+        raise SystemExit(f"Stopped: the storage did not answer: {x}") from None
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
