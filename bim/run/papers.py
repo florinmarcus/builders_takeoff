@@ -28,6 +28,7 @@ class Seen:
     page: Page
     texts: tuple[Text, ...]
     is_drawing: bool
+    is_priced: bool = False               # it prints a price, or lies in a quotation: never read here
 
 
 @dataclass(frozen=True)
@@ -44,10 +45,11 @@ class Line:
 
 @dataclass(frozen=True)
 class Offer:
-    """What the AI is given. `unread`: the pages that speak of the job and did not fit; `blank`: those with no words, a scan."""
+    """What the AI is given. `unread`: the pages that speak of the job and did not fit; `blank`: those with no words, a scan; `priced`: those left out for a price."""
     lines: tuple[Line, ...] = ()
     unread: int = 0
     blank: int = 0
+    priced: int = 0
 
 
 def sentences(texts: Sequence[Text]) -> list[Text]:
@@ -58,7 +60,8 @@ def speaks(words: str, of: str) -> bool:
     return any(w.search(words) for w in WORDS[of])
 
 
-def offer(pages: Sequence[Seen]) -> Offer:
+def offer(every: Sequence[Seen]) -> Offer:
+    pages = [x for x in every if not x.is_priced]
     papers = [x for x in pages if not x.is_drawing and any(speaks(t.words, "job") for t in x.texts)]
     nth = {id(x): sum(y.page.file == x.page.file for y in papers[:n]) for n, x in enumerate(papers)}
     kept, long = set(), 0
@@ -75,7 +78,7 @@ def offer(pages: Sequence[Seen]) -> Offer:
             drawn.setdefault(words, []).append((x.page, box))
     shown = list(drawn.items())[:MOST_DRAWN]
     return Offer((*(Line(f"S{n}", w, at) for n, (w, at) in enumerate(said, 1)), *(Line(f"D{n}", w, tuple(at)) for n, (w, at) in enumerate(shown, 1))),
-                 len(papers) - len(kept) + len({p for _, at in list(drawn.items())[MOST_DRAWN:] for p, _ in at}), sum(not x.texts for x in pages))
+                 len(papers) - len(kept) + len({p for _, at in list(drawn.items())[MOST_DRAWN:] for p, _ in at}), sum(not x.texts for x in pages), len(every) - len(pages))
 
 
 def listed(lines: Sequence[Line]) -> str:

@@ -53,6 +53,9 @@ class Fake:
     def mark(self):
         return "all"
 
+    def shut(self):
+        return 0
+
     def what_job(self, at):
         return Found(None, why="The papers are not looked at here.")
 

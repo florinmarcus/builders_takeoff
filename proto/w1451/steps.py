@@ -28,6 +28,7 @@ from bim.run.job import Found
 from bim.run.money import Asked
 from bim.run.run import Read, slug
 from bim.run.status import DONE, FAILED, STARTED
+from proto.w1232.schedules import closed
 from proto.w1272 import house
 from proto.w1451 import ask_job, pictures
 
@@ -70,9 +71,17 @@ class Scripts:
         self.folder, self.model, self.command = folder, model, command
         self.failed: dict[str, str] = {}                      # "First floor is", or "The stairs of First floor are" (not read): why, and what to type, for the terminal
 
+    def _files(self) -> list[Path]:
+        return sorted(p for p in self.folder.rglob("*") if p.is_file() and p.suffix.lower() == ".pdf")
+
+    def shut(self) -> int:
+        """How many PDFs nobody may open (`never_open.txt` beside them): the schedule finder's own rule."""
+        return sum(closed(str(p)) for p in self._files())
+
     def pages(self) -> list[Page]:
+        """Every page the run may look at. All that it opens, draws, offers or marks a job by comes from here."""
         out = []
-        for path in sorted(p for p in self.folder.rglob("*") if p.is_file() and p.suffix.lower() == ".pdf"):
+        for path in (p for p in self._files() if not closed(str(p))):
             with pymupdf.open(path) as pdf:
                 out += [Page(path.relative_to(self.folder).as_posix(), n) for n in range(1, len(pdf) + 1)]
         return out

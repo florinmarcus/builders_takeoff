@@ -291,7 +291,7 @@ def test_an_answer_it_cannot_use_is_refused(got, says, why):
 
 
 def test_what_was_found_comes_back_out_of_its_file_as_it_was():
-    x = Found("new", (Said(LETTER, "a"), Said(PLAN, "b", (1.0, 2.0, 3.0, 4.0))), (PLAN,), (OLD_PLAN,), (LETTER,), "", 2, 3, True)
+    x = Found("new", (Said(LETTER, "a"), Said(PLAN, "b", (1.0, 2.0, 3.0, 4.0))), (PLAN,), (OLD_PLAN,), (LETTER,), "", 2, 3, 1, True)
     assert jb.read(json.loads(json.dumps(jb.saved(x)))) == x
 
 
@@ -333,10 +333,15 @@ def test_a_drawn_job_of_each_kind_says_what_it_is_with_the_sentence_the_file_and
     assert sorted(job.asked) == [("look_1", "job"), ("look_2", "job")] and first(job) == got and len(job.asked) == 2                    # started again, nothing is asked twice
 
 
-def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path):
-    job = drawn(tmp_path, {"The café on this plot is pulled down, and a new house is built.": [BUILT, DOWN]})
-    job.env |= {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}                # as Windows, whose own code page lacks many letters
-    assert first(job)["found"]["kind"] == "in place of old"
+def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path, monkeypatch):
+    """Windows writes a file in its own code page, which lacks many letters, unless it is told."""
+    pytest.importorskip("pymupdf")
+    from proto.w1451 import ask_job
+    real, how = Path.write_text, {}
+    monkeypatch.setattr(Path, "write_text", lambda self, words, encoding=None, **k: (how.update({self.name: encoding}), real(self, words, encoding=encoding, **k))[1])
+    monkeypatch.setattr(ask_job, "ask", lambda at, *a: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
+    ask_job._look(tmp_path / "look_1", Offer((Line("S1", "The old młyn gives way to a new house.", ((LETTER, None),)),)), "any")
+    assert how["lines.txt"] == "utf-8"
 
 
 def test_an_answer_of_another_model_or_prompt_is_not_taken_for_this_one(tmp_path):
@@ -377,6 +382,41 @@ def test_a_drawn_house_in_place_of_an_old_one_from_its_papers_to_the_first_sheet
     top = lines[lines.index("Read this before you use a number") + 1:]
     assert top[0].startswith("The job: a new house in place of an old one, by the papers, confirmed (2026-03-02T09:02+00:00).") and "(letter.pdf, page 2)" in top[0]
     assert top[1] == "Not in the draft: demolition. The site is taken as cleared." and "old.pdf, page 1" in top[2]
+
+
+def everything(folder) -> bytes:
+    """All that a run keeps, its folder's names too."""
+    return b"\n".join(p.relative_to(folder).as_posix().encode() + b"\n" + (p.read_bytes() if p.is_file() else b"") for p in sorted(folder.rglob("*")))
+
+
+def test_a_file_nobody_may_open_is_not_opened_drawn_offered_or_read_and_the_draft_says_how_many(tmp_path):
+    job = drawn(tmp_path, SAYS["new"])
+    (tmp_path / "in" / "shut.pdf").write_text("no PDF at all: to open it would fail. An extension by Quillfeather.")
+    (tmp_path / "in" / "never_open.txt").write_text("\ufeffShut.PDF\n", encoding="utf-8")
+    got = first(job)
+    assert got["found"]["kind"] == "new"
+    mark = [p.name for p in (job.run / "job").iterdir()]
+    (tmp_path / "in" / "shut.pdf").write_text("other bytes")
+    job.what_job(says="yes")
+    job.sheets()
+    job.go()
+    assert [p.name for p in (job.run / "job").iterdir()] == mark and {p["file"] for p in json.loads((job.run / "gate1" / "question.json").read_text())["pages"]} == {"doors.pdf", "ground.pdf", "letter.pdf"}
+    job.yes()
+    job.doubts()
+    assert "1 file of the folder was not opened, as never_open.txt says." in job.draft()["first"]
+    kept = everything(job.run)
+    assert b"Quillfeather" not in kept and b"shut.pdf" not in kept
+    job.answer(job.run / "gate1", floors=[{"name": "Ground floor", "file": "shut.pdf", "page": 1, "box_mm": [0, 0, 9, 9], "number": "P"}], not_yours=[])
+    assert "is no page of the folder" in job.go() and job.code == 1
+
+
+def test_a_page_with_a_price_and_every_page_of_a_quotation_are_left_out_and_counted(tmp_path):
+    job = drawn(tmp_path, SAYS["new"])
+    paper(tmp_path / "in" / "offer.pdf", ("Quotation", "An extension by Quillfeather to the house."), ("The house is altered.",))
+    paper(tmp_path / "in" / "sum.pdf", ("The extension to the house comes to £10.",))
+    got = first(job)
+    assert got["found"]["kind"] == "new" and got["found"]["priced"] == 3 and "We left out 3 pages, as a price is printed there or they lie in a quotation." in got["text"]
+    assert b"Quillfeather" not in everything(job.run)
 
 
 def test_another_paper_in_the_folder_asks_again(tmp_path):

@@ -67,6 +67,7 @@ class Found:
     why: str = ""
     unread: int = 0
     blank: int = 0
+    priced: int = 0
     part_down: bool = False               # a part or an outbuilding is pulled down, by the papers
 
 
@@ -101,7 +102,7 @@ def found(offered: Offer, looks: Sequence[Look]) -> Found:
     both, either = (set.intersection(*each), set.union(*each)) if each else (set(), set())
     papers, drawings, unsure = {x for x in both if not lines[x[0]].is_drawn}, {x for x in both if lines[x[0]].is_drawn}, either - both
     old, maybe, outline = _old(lines, looks)
-    left = {"unread": offered.unread, "blank": offered.blank, "old": old, "maybe_old": maybe, "outline": outline, "part_down": PART in {f for _, f in papers}}
+    left = {"unread": offered.unread, "blank": offered.blank, "priced": offered.priced, "old": old, "maybe_old": maybe, "outline": outline, "part_down": PART in {f for _, f in papers}}
 
     def facts(of: Iterable[tuple[str, str]]) -> set[str]:
         return {f for _, f in of}
@@ -136,7 +137,7 @@ def _old(lines: Mapping[str, Line], looks: Sequence[Look]) -> tuple[tuple[Page, 
 def no_answer(offered: Offer) -> Found:
     """The AI gave nothing we can use: nobody judged a drawing whose words speak of what is there now, so each may show it."""
     return Found(None, maybe_old=tuple(dict.fromkeys(p for x in offered.lines if x.is_drawn and speaks(x.words, "old") for p, _ in x.at)), why="The AI gave no answer that we can use, so nothing is offered.",
-                 unread=offered.unread, blank=offered.blank)
+                 unread=offered.unread, blank=offered.blank, priced=offered.priced)
 
 
 def _shown(lines: Mapping[str, Line], of: Collection[tuple[str, str]]) -> tuple[Said, ...]:
@@ -221,7 +222,8 @@ def left_out(kind: str | None, part_down: bool = False) -> str:
 
 def _not_read(x: Found) -> list[str]:
     return [*([f"{x.unread} more page{'s' if x.unread > 1 else ''} may speak of it, and we did not read {'them' if x.unread > 1 else 'it'}: there was too much."] if x.unread else []),
-            *([f"{x.blank} page{'s have' if x.blank > 1 else ' has'} no words that code can read, as a scan has none: look at {'them' if x.blank > 1 else 'it'} yourself."] if x.blank else [])]
+            *([f"{x.blank} page{'s have' if x.blank > 1 else ' has'} no words that code can read, as a scan has none: look at {'them' if x.blank > 1 else 'it'} yourself."] if x.blank else []),
+            *([f"We left out {x.priced} page{'s, as a price is printed there or they lie' if x.priced > 1 else ', as a price is printed there or it lies'} in a quotation."] if x.priced else [])]
 
 
 def notes(job: Job | None, found_: Found, floors: Mapping[str, Page]) -> list[str]:

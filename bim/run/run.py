@@ -44,6 +44,7 @@ class Read:
 class Steps(Protocol):
     """The pieces that do the work (`proto/w1451/steps.py`). `at`: the folder of one floor's reading."""
     def pages(self) -> Sequence[Page]: ...
+    def shut(self) -> int: ...                                # the files of the folder that nobody may open: they are in no list of pages
     def show_pages(self, to: Path) -> None: ...
     def mark(self) -> str: ...                                # stands on the bytes of all the job's PDFs
     def what_job(self, at: Path) -> jb.Found: ...             # what the papers say the job is; what is saved in `at` is not asked again
@@ -132,6 +133,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     used = {p for f in floors for p in f.pages}
     gone = [s.name for s in storeys if s.reading is None]
     notes = [*jb.notes(job, seems, {s.name: f.plan for s, f in ((x.storey, x.floor) for x in looked) if s.reading}), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+             *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
 
