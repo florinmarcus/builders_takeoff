@@ -28,6 +28,10 @@ flowchart LR
 | a wall that is none | "We drew a wall here. Is it really a wall?" |
 | outline X, the sheet gives Y | "We measure X square metres for this room. The drawing prints Y. Ours stands unless you see a mistake in our outline." |
 | is the ceiling flat? | "This picture is only the floor plan. Look at the section: does the ceiling slope in this room?" |
+| how much of each space with a letter is floor? | One space at a time: "The grey space A is 30 square metres. How much of it is floor: none, all, or how many square metres? The stair drawn in it takes 2.7. Does that floor have a ceiling?" (made-up sizes) |
+
+- **Never shows Florin the raw question about grey spaces**: it is written for a program (W1.472). The session writes the answer file itself: `"says": "yes"`, with `spaces` ([run.md](../architecture/design/run.md#a-space-that-is-not-counted-w1470)). Nothing said of a space: it stays out.
+- Knows that after "all" the draft may say that no stair was found. That reason is false; that the total is in doubt is right.
 
 - Does not explain or defend the tool while Florin works. Notes where they stop, ask or guess.
 
