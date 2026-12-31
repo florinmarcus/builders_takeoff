@@ -18,7 +18,7 @@ flowchart LR
 | Gate | A person sees | A person answers | With no answer |
 |---|---|---|---|
 | 1. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
-| 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes; another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
+| 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
 
 A file name too long for its page at gate 1 loses first the words that all of the job's files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
@@ -37,9 +37,33 @@ flowchart TD
 ```
 
 - The question says the same as the picture (`scale_check`). By a scale bar, or by nothing: no printed size checks it.
-- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted". The question names each with its m2, and a room that the BIM model refused, which has no colour at all; "yes" goes on without them, and the draft names them in the same words, by [one rule](quantities.md#spaces-left-out): the largest first, scraps as one count, and what to do if one should count (W1.461).
+- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted". The question names each with its m2, and a room that the BIM model refused, which has no colour at all; "yes" goes on without them, and the draft names them in the same words, by [one rule](quantities.md#spaces-left-out): the largest first, scraps as one count, and what to do if one should count (W1.461). A space with a letter on it is one a person may [say more of](#a-space-that-is-not-counted-w1470).
 - **"The longest we could read"**, not "the longest": a longer size may be printed that no code read (W1.465).
 - **The words are those the answer takes.** The scale finder speaks of a settings file ("scale_sure"); the question says "sure". At gate 3 a question whose answer a floor plan cannot show says where to look, as for a flat ceiling the section.
+
+### A space that is not counted (W1.470)
+
+The AI may take a hall or a landing for a stair. A person at gate 2 sees it, and may say how much of it is floor.
+
+```mermaid
+flowchart LR
+    s["a space on no floor line,<br/>with a letter on the picture"] --> a{"a person says"}
+    a -- "nothing" --> n["as today: named,<br/>the totals in doubt"]
+    a -- "none" --> z["no floor, by a person:<br/>off the list and<br/>out of the doubt"]
+    a -- "all, or a number of m2" --> f["on the floor line,<br/>'by your answer'"]
+    f --> c{"has it a ceiling?"}
+    c -- "yes" --> cy["the same m2 on the ceiling<br/>line, less what is open<br/>to the floor above"]
+    c -- "no" --> cn["no ceiling line"]
+    c -- "not said" --> cq["no ceiling line, and the<br/>ceiling total in doubt"]
+```
+
+- **One answer file a floor, as before**: "yes" may hold `spaces`. The question's `spaces` lists each with its letter, its name, `most_m2`, and `space`: its size and where it lies. The answer names it by `space`, never by the letter, so it cannot move to another space. Any other words there are refused.
+- **The most** is the space less what another room or hole held there covers. More is refused in a plain sentence; so is 0 (that is "none"), and a ceiling with no floor.
+- **A help, no more**: where [the stairs step](#the-stairs-step-w1463) measured a stair drawn in the space, its m2 stand beside it (`stair_m2`). No split is worked out from it, and nothing is filled in.
+- **It counts for the reading it was given on.** A floor read again has a question of its own. Where the space is not there any more, as when a later rule holds it as a room, the old answer is not used and the draft's first sheet says so.
+- **What is kept**: the m2, the gate, the date and the time. So `answered` is needed here, with its time and offset. Nothing about who answered.
+- **Not asked**: a scrap, and a room that the BIM model refused, as that one may lie over a room we hold.
+- What the lines and totals then say: [floor that a person gave](quantities.md#floor-that-a-person-gave).
 
 The estimator's check of the draft is not a gate of the run: the draft is the end of it, always a draft.
 
@@ -143,7 +167,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | Gate | It holds |
 |---|---|
 | 1 | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
-| 2 | `says`: "yes", "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each |
 
 ## Which doubts

@@ -128,7 +128,7 @@ def of_stair():                          # the prompt gives ids alone, so the st
 
 answer = {{"stairs": of_stair, "trace": lambda: said["trace"][floor["storey"]], "names": lambda: {{"T": {{i: "room" if t in word["rooms"] else "no room name" for i, t in texts.items()}}}},
           "gaps": lambda: {{"G": {{i: {{"what": "already closed", "why": ""}} for i in ids}}}},
-          "rooms": lambda: {{"RG": {{i: {{"is": "room", "ceiling": "cannot tell", "height": "", "why": ""}} for i in re.findall(r"RG\\d+(?= at)", prompt)}}}},
+          "rooms": lambda: {{"RG": {{i: {{**({{"is": "stair", "ceiling": "none"}} if i in said.get("stairs", {{}}).get(floor["storey"], ()) else {{"is": "room", "ceiling": "cannot tell"}}), "height": "", "why": ""}} for i in re.findall(r"RG\\d+(?= at)", prompt)}}}},
           "look": lambda: {{"open": {{i: {{"what": "nothing there"}} for i in ids if i[0] in "AE"}}, "H": {{}}, "drop": [], "walls": [], "piers": [], "doubts": []}},
           "doors": lambda: {{"K": {{i: {{"what": "single door", "why": ""}} for i in ids}}}}}}[step]()
 print(json.dumps({{"result": json.dumps(answer)}}))

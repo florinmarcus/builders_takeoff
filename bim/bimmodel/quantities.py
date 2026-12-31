@@ -23,6 +23,7 @@ from bim.bimmodel.elements import (
     Source,
     Value,
 )
+from bim.bimmodel.floor_said import ROUND_M2, free_area, most_floor, said_floor_area
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -349,6 +350,27 @@ def ceiling_area(model: BimModel, rid: str) -> Value:
     return _of([area, Value(0.0, told.basis, told.question)], lambda: area.number)
 
 
+def said_ceiling_area(model: BimModel, rid: str, stay: Collection[str] = ()) -> Value | None:
+    """The ceiling over the floor a person gave in a space held with none, only where the person said that it has one. All of the space: its size less
+    what another room covers and what is open to the floor above; a hole in its own floor stays in, as in `ceiling_area`. A part: as large as that floor, but no more than that.
+    `stay`: the holes above that stay in (bim-model-inside.md, "Floor that a person gave")."""
+    x, v = model.floor_said.get(rid), said_floor_area(model.floor_said, rid)
+    if v is None or not x.has_ceiling:
+        return None
+    off = [model.holes[i] for i in holes_in_ceiling(model, rid) if i not in stay]
+    closed = free_area(model.rooms[rid], list(model.rooms.values()), [], [h.below for h in off])
+    whole = v.number >= most_floor(model, rid) - ROUND_M2
+    if not whole and closed >= v.number - ROUND_M2:
+        return v
+    return _of([v, *(Value(0.0, h.basis, h.question) for h in off), *(Value(0.0, h.under.basis, h.under.question) for h in off)], lambda: closed)
+
+
+def which_part_is_open(model: BimModel, rid: str) -> bool:
+    """A person gave a part of the space as floor with a ceiling, and some of the space is open to the floor above: nobody knows whether the floor given lies there."""
+    x = model.floor_said.get(rid)
+    return bool(x and x.floor.number and x.has_ceiling and x.floor.number < most_floor(model, rid) - ROUND_M2 and holes_in_ceiling(model, rid))
+
+
 def holes_in_floor(model: BimModel, rid: str) -> dict[str, float]:
     """The holes cut in the room's floor, and the m2 each takes off it."""
     r = model.rooms[rid]
@@ -552,5 +574,5 @@ def _outer(loop, thick: dict[str, float]) -> list[tuple[Pt, Pt]]:
 
 
 __all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
-           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
-           "wall_height"]
+           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "said_ceiling_area", "total_wall_areas", "wall_areas",
+           "wall_height", "which_part_is_open"]

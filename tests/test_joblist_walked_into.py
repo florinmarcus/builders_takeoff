@@ -7,6 +7,7 @@ import pytest
 from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
+from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.stairs import Seen
 from bim.reader.job.second_space import CROSS
 from tests import joblist_house as d
@@ -166,6 +167,24 @@ def test_a_word_for_an_opening_a_shaft_or_the_stair_itself_or_one_not_known_is_n
 def test_a_word_for_what_a_space_is_used_for_is_a_rooms_name(name):
     got, asked = east(house(upper("lift", name)))
     assert got == COUNTED and "walked" in asked
+
+
+@pytest.mark.parametrize(("u", "counted"), [(upper("stair", "Landing"), True), (upper("stair"), True), (upper("stair", word="Void"), False), (upper("void", "Void over hall"), False)])
+def test_a_space_that_is_counted_is_not_asked_about_at_gate_2_and_one_that_is_not_is(u, counted):
+    held = house(u, swing(), stairs=(FLIGHT,))
+    asked = nc.asked(held, (FLIGHT,))
+    assert [x["most_m2"] for x in asked] == ([] if counted else [EAST]) and ("walked" in east(held)[1]) is counted
+
+
+def test_what_a_person_said_of_a_space_that_is_counted_since_is_not_added_to_it_and_the_draft_says_so():
+    def floor(u, *answers):
+        held = h.hold([h.Reading(G, d.ground(), d.doors(), 50, "P-1", stairs=()), h.Reading(F, u, d.doors(), 50, "P-2", stairs=(), floor_said=answers)])
+        return held, next(x.quantity for x in li.lines(held) if (x.storey, x.item, x.what) == (F, li.FLOOR, li.TOTAL))
+    left_out, less = floor(upper("stair"))
+    said = FloorAnswer(nc.asked(left_out)[0]["space"], 9.0, None, "2026-03-02T09:02:00+00:00")
+    assert floor(upper("stair"), said)[1] == pytest.approx(less + 9.0)
+    held, m2 = floor(upper("stair", "Landing"), said)
+    assert m2 == pytest.approx(30.0 + EAST) and not held.model.floor_said and any(x.kind == "no_effect" and "is not used" in x.text for x in held.doubts)
 
 
 def test_a_lift_with_a_door_and_no_rooms_name_stays_off_and_so_does_a_shaft():

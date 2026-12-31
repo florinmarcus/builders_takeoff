@@ -14,6 +14,8 @@ SECOND = KINDS["second"].text.format("")  # what stands before the words of a do
 LIKE = re.compile(r" \(Number (\d+) like this\.\)$")          # `held.Held.lost`: the same thing found again
 SHORT = {                                 # each kind in few words, as a line says it. {0}, {1}: what the case adds, see `EACH`
     "level": "no storey height, so walls are missing", "status": "all new work or not", "finish": "which finishes", "type": "which wall type", "stair": "a space taken for a stair, a lift or a void is left out",
+    "said_walls": "skirting and walls of a space whose floor a person gave are not measured", "said_ceiling": "nobody said whether a space whose floor a person gave has a ceiling",
+    "said_part": "a part of the space above was given as floor, and all of it is off this ceiling", "said_open": "some of this space is open to the floor above, and nobody said whether the floor given lies there",
     "open_plan": "more than one name in one open space", "no_name": "a room with no name read.{0}", "words": "printed here and not used: {0}", "screen": "a glass screen, not measured",
     "no_effect": "something given that we could not use",
     "scrap": "a very small space, left out", "side": "one side of the room is a line our code drew", "joined": "no wall is drawn between two spaces", "stair_beside": "the stair may run on into it",
