@@ -13,10 +13,14 @@ import argparse
 import json
 import re
 import shutil
+import sys
 from pathlib import Path
 
-from find import around, tiles
-from trace_walls import LABELS, PROMPTS, ask, wrong
+sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
+from trace_walls import LABELS
+
+from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.pictures import around, tiles
 
 PROMPT = PROMPTS / "look_again.v1.md"
 SAYS = {"leak": "a name is printed here and its space runs out between the walls",
