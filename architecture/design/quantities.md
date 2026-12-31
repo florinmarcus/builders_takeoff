@@ -82,7 +82,7 @@ assumed for two reasons, of which only one can change the floor, shows that one 
 
 | Kind | Why |
 |---|---|
-| is it all new, which finishes | asked [once, for the whole job](questions.md#the-order); in the single run the first is [asked first of all](run.md#which-doubts), unless what the job is has answered it before; after ["some of it is there already"](questions.md#some-there) the totals and the lines of inside walls and doors are in doubt; and the finishes are told once, "to confirm" |
+| is it all new, which finishes | asked [once, for the whole job](questions.md#the-order); in the single run the first is [asked first of all](run.md#which-doubts); after ["some of it is there already"](questions.md#some-there) the totals and the lines of inside walls and doors are in doubt; and the finishes are told once, "to confirm" |
 | something given that had no effect | it tells us, and asks nothing |
 | a storey's heights, while no height is given | no room wall area is there to doubt: they are a need on the "not measured" page |
 | a question of the reading about a space held as a stair | that space has no line. **A known gap** (P359): the words are seen by nobody |

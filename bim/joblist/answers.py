@@ -474,7 +474,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     for h in both:                                            # not on `status` itself: that would put every draft nobody has answered in doubt
         for d in [d for d in h.doubts if d.kind == "status" and d.is_kept]:
             h.question(text("some_there"), d.storey)
-            h.doubts.append(Doubt("some_there", d.storey, text("some_there"), place=f"some_there|{d.storey}"))
+            h.doubts.append(replace(d, kind="some_there", of=d.asks))        # the same question and answer, now on the lines it bears on: no question of its own
 
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)

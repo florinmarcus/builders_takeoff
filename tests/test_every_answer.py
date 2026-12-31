@@ -222,6 +222,22 @@ def test_some_is_there_already_puts_the_totals_and_each_wall_and_door_in_doubt_a
     assert money.SAID_MIXED in got["mixed"][1].notes
 
 
+def test_the_sheet_of_questions_does_not_ask_what_some_is_there_already_has_answered(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    from bim.draft import workbook
+    counts = {}
+    for key in ("mixed", "new"):
+        (home := tmp_path / key).mkdir()
+        _, got = through(home, {F: (d.upper(), tagged(1, 1.5))}, lambda q, key=key: {"choice": key if q["question"] == "status" else "unknown"})
+        book = openpyxl.load_workbook(workbook.write(got.draft, "Drawn", home / "x.xlsx", got.notes))
+        counts[key] = len(got.draft.causes)
+        open_, answers = (" ".join(str(c.value) for row in book[n].iter_rows() for c in row) for n in ("Questions", "Your answers"))
+        assert "there already" not in open_ and "all of this new work" not in open_
+        assert f"{counts[key]} questions are open" in " ".join(str(r[0].value) for r in book["Read me first"].iter_rows())
+        assert answers.count("Is all of this new work?") == 1
+    assert counts["mixed"] == counts["new"]
+
+
 def test_no_answer_and_all_new_make_no_such_doubt():
     for said in ({}, {"status||": "new"}, {"status||": "unknown"}):
         assert not [x for x in run(said=said).both[0].doubts if x.kind == "some_there"]
