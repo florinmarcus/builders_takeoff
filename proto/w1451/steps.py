@@ -58,7 +58,7 @@ AS_ANSWER = (('"scale_sure"', '"sure"'), ('its id as "scale_id"', 'that scale as
 def left_out(held: Held, stairs: Sequence[Seen]) -> dict:
     """What the second stop says and shows of the spaces that are not counted; a floor with none in no room has no word of such."""
     of = not_counted(held)
-    return {"not_counted": named(of), "spaces": asked(held, stairs), **({"in_no_room": of_none} if (of_none := marks(of)) else {})}
+    return {"not_counted": named(of), "spaces": asked(held, stairs), **({"in_no_room": in_no_room} if (in_no_room := marks(of)) else {})}
 
 
 def plain(how: str) -> str:
