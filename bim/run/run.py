@@ -81,7 +81,7 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
         clock.save()
     if isinstance(got, Stop):
         for folder in got.folders:
-            floor = json.loads((folder / gates.QUESTION).read_text()).get("floor", "")
+            floor = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")).get("floor", "")
             status.tell(GATES[got.gate - 1], WAITING, floor, at=folder.relative_to(home).as_posix())
     else:
         status.tell("draft", DONE, at=got.path.relative_to(home).as_posix())
@@ -250,7 +250,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
     for folder in sorted((home / "gate3").glob("*")):
         if (got := gates.answered(folder)) is None:
             continue
-        q, n = json.loads((folder / gates.QUESTION).read_text()), n + 1
+        q, n = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")), n + 1
         choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
         clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)
         fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())

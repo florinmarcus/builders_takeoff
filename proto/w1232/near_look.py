@@ -21,10 +21,10 @@ def look(new: Path, plan: Path, k: float, doors: dict[str, Drawn], model: str, s
     """What the AI says of each, and the calls it took. `saved`: only what near.json has. `keep`: an earlier run, whose words stand for a door that has not moved."""
     got: dict[str, dict] = {}
     if saved and (new / "near.json").exists():
-        got = json.loads((new / "near.json").read_text())["S"]
+        got = json.loads((new / "near.json").read_text(encoding="utf-8"))["S"]
     elif keep and not saved and (keep / "near.json").exists():
-        said = json.loads((keep / "near.json").read_text())["S"]
-        old = [x for x in json.loads((keep / "doors.json").read_text())["alone"] if x["id"] in said]
+        said = json.loads((keep / "near.json").read_text(encoding="utf-8"))["S"]
+        old = [x for x in json.loads((keep / "doors.json").read_text(encoding="utf-8"))["alone"] if x["id"] in said]
         for i, d in doors.items():
             same = [x["id"] for x in old if math.dist(x["at"], d.middle) < SAME_M and abs(x["width_m"] - d.width) < SAME_M]
             if len(same) == 1:
@@ -35,11 +35,11 @@ def look(new: Path, plan: Path, k: float, doors: dict[str, Drawn], model: str, s
         (new / "near").mkdir()
         for i in fresh:
             _picture(plan, k, i, doors[i], new / "near" / f"{i}.png")
-        got |= ask(new, (PROMPTS / "door_alone.v1.md").read_text() + "\n".join(f"- {i}" for i in fresh), model, "near",
+        got |= ask(new, (PROMPTS / "door_alone.v1.md").read_text(encoding="utf-8") + "\n".join(f"- {i}" for i in fresh), model, "near",
                    lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, fresh, WORDS))["S"]
         calls = 1 + (new / "near_refused.json").exists()
     if not saved and doors:
-        (new / "near.json").write_text(json.dumps({"S": got}, indent=1))
+        (new / "near.json").write_text(json.dumps({"S": got}, indent=1), encoding="utf-8")
     if why := wrong({i: x["what"] for i, x in got.items()}, list(got) if saved else list(doors), WORDS):
         raise SystemExit(f"the answer on the doors with no wall is refused: {why}")
     return {i: x["what"] for i, x in got.items() if i in doors}, calls

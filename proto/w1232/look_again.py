@@ -114,15 +114,15 @@ def pictures(cfg: dict, run: Path, dest: Path, places: list[dict], answers: dict
 
 
 def main(config: Path, run: Path, model: str) -> None:
-    cfg = json.loads(config.read_text())
-    answers, gaps, words, trace, found = [json.loads((run / f"{n}.json").read_text()) for n in (
+    cfg = json.loads(config.read_text(encoding="utf-8"))
+    answers, gaps, words, trace, found = [json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in (
         "answers", "gaps", "words", "trace", "found")]
     k = found["scale"] / 1000
     places = still_open(answers, gaps["regions"], words["G"])
     new = run / "again"
     shutil.rmtree(new, ignore_errors=True)
     new.mkdir()
-    (new / "open.json").write_text(json.dumps(places, indent=1))
+    (new / "open.json").write_text(json.dumps(places, indent=1), encoding="utf-8")
     shutil.copy(run / "found.json", new)
     if (run / "names.json").exists():                         # W1.337: the texts have not moved
         shutil.copy(run / "names.json", new)
@@ -132,13 +132,13 @@ def main(config: Path, run: Path, model: str) -> None:
                        + (f" (names read there: {', '.join(p['names'])})" if p["names"] else "") for p in places)
     lost = [x for x in answers["not_held"] if x["what"] == "wall"]
     refused = "\n".join(f"- {stem(x['id'])}: {x['rule']}: {x['message']}" for x in lost) or "- none"
-    prompt = PROMPT.read_text() + listed + "\n\nWalls not held, and the reason (drawn red; answer only by a trace, a label or a drop):\n" + refused
+    prompt = PROMPT.read_text(encoding="utf-8") + listed + "\n\nWalls not held, and the reason (drawn red; answer only by a trace, a label or a drop):\n" + refused
     if not places and not lost:
         got = {"open": {}, "H": {}, "drop": [], "walls": [], "piers": [], "doubts": []}
-        (new / "look.json").write_text(json.dumps(got))
+        (new / "look.json").write_text(json.dumps(got), encoding="utf-8")
     else:
         got = ask(new, prompt, model, "look", lambda y: checked(y, {p["id"] for p in places}, set(trace["H"]), {w["id"] for w in trace["walls"]}))
-    (new / "trace.json").write_text(json.dumps(second(trace, got), indent=1))
+    (new / "trace.json").write_text(json.dumps(second(trace, got), indent=1), encoding="utf-8")
     said = [x["what"] for x in got["open"].values()]
     print(f"{len(places)} places open, {len(lost)} walls not held; answers { {w: said.count(w) for w in sorted(set(said))} }; "
           f"{len(got['walls'])} walls and {len(got['piers'])} piers traced, {len(got['H'])} labels changed, {len(got['drop'])} dropped")

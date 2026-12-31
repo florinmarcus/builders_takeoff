@@ -61,10 +61,10 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
     the sheets, boxes, storeys and scale itself (W1.274) can feed it."""
     out = []
     for s in house["storeys"]:
-        answers, doors = (json.loads(Path(f).read_text()) for f in s["readings"][n][:2])
+        answers, doors = (json.loads(Path(f).read_text(encoding="utf-8")) for f in s["readings"][n][:2])
         found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
-        out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text()) if found else None,
-                                stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text())) if "stairs" in s else None,
+        out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
+                                stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
                                 seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else (), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ()))))
     return out
 
@@ -172,7 +172,7 @@ def looks(house: dict) -> tuple[an.Seen, ...]:
 def given(path: Path | None, house: dict | None = None) -> tuple[list[an.Answer], dict[str, str]]:
     """The answers in the order they came, and each one's date. The first shape, {"3": {"answer", "date"}}, still reads. One about a "do not scale" note is
     said and left out: we always measure, whatever it was."""
-    got = json.loads(path.read_text()) if path else {}
+    got = json.loads(path.read_text(encoding="utf-8")) if path else {}
     rows = got["answers"] if "answers" in got else [{"question": an.ASK + k, "spots": {an.ASK + k: v["answer"]}, **v} for k, v in got.items()]
     old = {"scale", *(f"{an.ASK}{x['number']}" for x in (house or {}).get("asks", ()) if x["kind"] == SCALING)}
     for x in (x for x in rows if x["question"] in old):
@@ -209,7 +209,7 @@ def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str 
 
 def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     """The list and its checks, saved; and the draft take-off made from it."""
-    house = json.loads(path.read_text())
+    house = json.loads(path.read_text(encoding="utf-8"))
     try:                                                      # W1.312: one storey we do not support means no list, never a short one
         for s in house["storeys"]:
             supported(s["plan"], sheet(house, s)[1] - 1, s["box_mm"])
@@ -217,7 +217,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         raise SystemExit(f"Stopped, no list made. {e}") from e
     scales: dict[tuple, dict[str, None]] = {}                 # what a person must know of a sheet's scale (W1.310): once, with its storeys
     for s, f in ((x, Path(r[0]).with_name("found.json")) for x in house["storeys"] for r in x["readings"]):
-        got = json.loads(f.read_text()) if f.exists() else {"scale": s["scale"], "scale_how": "from HOUSE.json; the reading keeps none to check it by"}
+        got = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"scale": s["scale"], "scale_how": "from HOUSE.json; the reading keeps none to check it by"}
         if not (got["scale"] and s["scale"]):
             raise SystemExit(f"Stopped, no list made. {s['name']}: nobody knows the scale of its drawing ({got['scale_how']}), so nothing on it can be measured.")
         if got["scale"] != s["scale"]:
@@ -270,7 +270,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     check("each need is a line or not measured", all(any(x.item == n.met_by and x.storey == s for x in lines) or any(
         z.name == n.name and z.storey in (None, s) for z in missing) for n in needs.NEEDS for s in storeys), f"{len(needs.NEEDS)} needs, {len(missing)} not measured")
     for s in house["storeys"]:
-        piers = json.loads(Path(s["readings"][0][0]).read_text())["piers"]
+        piers = json.loads(Path(s["readings"][0][0]).read_text(encoding="utf-8"))["piers"]
         rooms = sum(r.outline_area for r in a.rooms.values() if r.storey == s["name"])
         inner = [w for w in a.walls.values() if w.storey == s["name"]]
         whole = flood(inner, piers)
@@ -316,7 +316,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
         "doors": {i: {"storey": o.storey, "kind": o.kind, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()}
         | {i: {"storey": o.storey, "kind": "door", "mark": o.mark, "at": o.middle, "clear": False} for i, o in a.lone_doors.items()},
-        "missed_marks": fault}, indent=1))
+        "missed_marks": fault}, indent=1), encoding="utf-8")
     for x in changes:
         print("      changed by", x["by"], "|", x["storey"], "|", x["item"], "|", x["what"], "|", x["before"], "->", x["after"])
     print("missed:", fault or "none", "| questions to ask now:", len(now.open), "in", sum(len(q.spots) for q in now.open), "places")
@@ -367,5 +367,5 @@ if __name__ == "__main__":
     drafted = main(*map(Path, sys.argv[1:4]))
     marked.main(Path(sys.argv[1]), Path(sys.argv[2]))
     workbook.main(Path(sys.argv[2]))
-    saved = json.loads((Path(sys.argv[2]) / "list.json").read_text())
+    saved = json.loads((Path(sys.argv[2]) / "list.json").read_text(encoding="utf-8"))
     print(take_off.write(drafted, saved["job"], Path(sys.argv[2]) / f"{saved['job']} draft take-off.xlsx", saved["notes"]))

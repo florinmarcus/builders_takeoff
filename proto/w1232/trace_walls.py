@@ -30,16 +30,16 @@ def once(run: Path, prompt: str, model: str, name: str) -> dict:
     for old in (saved, raw):                                    # an answer of an earlier run never stands in for this one
         old.unlink(missing_ok=True)
     try:
-        r = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=TIME_S, check=False)
+        r = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=TIME_S, check=False, encoding="utf-8")
     except subprocess.TimeoutExpired:
-        raw.write_text("")
+        raw.write_text("", encoding="utf-8")
         raise NotRead(f"the call failed: no answer in {TIME_S} seconds") from None
     except OSError as x:
-        raw.write_text("")
+        raw.write_text("", encoding="utf-8")
         raise NotRead(f"the call failed: it did not start ({type(x).__name__})") from None
-    raw.write_text(r.stdout)
+    raw.write_text(r.stdout, encoding="utf-8")
     got = one_object(said(r.stdout, r.returncode))
-    saved.write_text(json.dumps(got, indent=1))
+    saved.write_text(json.dumps(got, indent=1), encoding="utf-8")
     return got
 
 
@@ -94,7 +94,7 @@ def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict],
             if now.exists():
                 now.rename(old)
         if got is None:                                         # nothing to keep but why; doors.py and openings.py count the calls by this file
-            (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1))
+            (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1), encoding="utf-8")
         got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused)
         if why:
             raise SystemExit(f"{name}: the answer is refused twice: {why}")
@@ -119,9 +119,9 @@ if __name__ == "__main__":
     ap.add_argument("--model", default="opus")
     ap.add_argument("--prompt", default=NOW)
     a = ap.parse_args()
-    strips = [s["id"] for s in json.loads((a.run / "found.json").read_text())["strips"]]
-    got = ask(a.run, (PROMPTS / f"trace_walls.{a.prompt}.md").read_text(), a.model, "trace", lambda x: lacks("walls", "piers", "doubts")(x) or wrong(x["H"], strips, LABELS, every=False))
+    strips = [s["id"] for s in json.loads((a.run / "found.json").read_text(encoding="utf-8"))["strips"]]
+    got = ask(a.run, (PROMPTS / f"trace_walls.{a.prompt}.md").read_text(encoding="utf-8"), a.model, "trace", lambda x: lacks("walls", "piers", "doubts")(x) or wrong(x["H"], strips, LABELS, every=False))
     unsaid = [i for i in strips if i not in got["H"]]     # on a dense sheet ids hide under one another: no wall until said
-    (a.run / "strips_not_labelled.json").write_text(json.dumps(unsaid))
+    (a.run / "strips_not_labelled.json").write_text(json.dumps(unsaid), encoding="utf-8")
     print(f"{len(unsaid)} of {len(strips)} strips not labelled, so not offered: {unsaid}")
     print(f"{got['H']}; {len(got['walls'])} walls and {len(got['piers'])} piers traced; doubts {len(got['doubts'])}")

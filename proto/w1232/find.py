@@ -37,7 +37,7 @@ SHADES = ((0.9, 0.2, 0.7), (0.1, 0.6, 0.9), (1, 0.6, 0.1))
 
 
 def main(config: Path, out: Path) -> None:
-    cfg = json.loads(config.read_text())
+    cfg = json.loads(config.read_text(encoding="utf-8"))
     plan = Path(cfg["plan"])
     try:                                                      # W1.312: before anything is written, measured or asked of the AI
         check(plan, 0, cfg["plan_box_mm"])
@@ -65,12 +65,12 @@ def main(config: Path, out: Path) -> None:
         inside = all(x0 <= p[0] <= x1 and y0 <= p[1] <= y1 for p in (*a, *b))
         if c.finder != "fill" and inside and math.dist(*a) * k >= LONG_M and t * k >= 0.1:
             strips.append({"id": f"H{len(strips) + 1}", "finder": c.finder, "finder_id": c.id, "face_a": a, "face_b": b})
-    new = json.loads(Path(cfg["new_walls"]).read_text())["walls"]
+    new = json.loads(Path(cfg["new_walls"]).read_text(encoding="utf-8"))["walls"]
     lines = [t for t in text_lines(page) if all(lo <= v <= hi for v, lo, hi in zip(
         t["box"], (x0, y0, x0, y0), (x1, y1, x1, y1), strict=True))]
     got = {"scale": scale, "scale_how": how, "scale_looked_mm": looked, "candidates": len(found), "strips": strips, "texts": lines,
            "new_walls": [w["id"] for w in new.values() if not w["existing"]]}
-    (out / "found.json").write_text(json.dumps(got, indent=1))
+    (out / "found.json").write_text(json.dumps(got, indent=1), encoding="utf-8")
     pics = out / "pictures"
     pics.mkdir(exist_ok=True)
     tags = [(((s["face_a"][0][0] + s["face_b"][1][0]) / 2, (s["face_a"][0][1] + s["face_b"][1][1]) / 2), s["id"])

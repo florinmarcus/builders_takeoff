@@ -118,7 +118,7 @@ def find(config: dict, run: Path) -> None:
     for i, p in enumerate(found):
         out = run / f"P{i + 1}"
         out.mkdir(parents=True, exist_ok=True)
-        (out / "place.json").write_text(json.dumps({"box": p.box, "lines": {o.id: o.points for o in p.lines}}))
+        (out / "place.json").write_text(json.dumps({"box": p.box, "lines": {o.id: o.points for o in p.lines}}), encoding="utf-8")
         draw(config, p, k, out)
     print(f"{len(found)} places, lines offered {[len(p.lines) for p in found]}")
 
@@ -126,14 +126,14 @@ def find(config: dict, run: Path) -> None:
 def places(run: Path) -> list[tuple[Path, stair_lines.Place]]:
     out = []
     for f in sorted(run.glob("P*/place.json")):
-        got = json.loads(f.read_text())
+        got = json.loads(f.read_text(encoding="utf-8"))
         out.append((f.parent, stair_lines.Place(tuple(got["box"]), tuple(stair_lines.Offered(i, tuple(map(tuple, pts))) for i, pts in got["lines"].items()))))
     return out
 
 
 def label(run: Path, model: str) -> None:
     """Two blind looks at each place, each by a fresh session that sees the pictures and nothing else."""
-    prompt = (PROMPTS / f"stairs.{NOW}.md").read_text()
+    prompt = (PROMPTS / f"stairs.{NOW}.md").read_text(encoding="utf-8")
     for folder, p in places(run):
         ids = [o.id for o in p.lines]
         for look in LOOKS:
@@ -149,7 +149,7 @@ def measure(config: dict, run: Path) -> list[Found]:
     drawn, words, _, solid = read(config)
     got, cuts = [], []
     for folder, p in places(run):
-        said = [json.loads((folder / look / "said.json").read_text())["L"] for look in LOOKS]
+        said = [json.loads((folder / look / "said.json").read_text(encoding="utf-8"))["L"] for look in LOOKS]
         got.append((p, settle(p, said, drawn, words)))
         cuts += [c for o in p.lines if any(x.get(o.id) == CUT for x in said) for c in pairwise(o.points)]
         print(f"{folder.name}: {len(got[-1][1]) or 'no'} stairs")
@@ -157,7 +157,7 @@ def measure(config: dict, run: Path) -> list[Found]:
     for i, f in enumerate(out):
         size = f"{f.stair.area:.2f} m2, {len(f.stair.flights)} flights, {len(f.stair.treads)} treads" if f.stair else "nothing measured"
         print(f"stair {i + 1}: {size}; a stair: {'sure' if f.is_stair else 'a question'}; its outline: {'sure' if f.outline_sure else 'a question'}; {'; '.join(f.doubts)}")
-    (run / "stairs.json").write_text(json.dumps(saved(out, cuts, solid, words), indent=1))
+    (run / "stairs.json").write_text(json.dumps(saved(out, cuts, solid, words), indent=1), encoding="utf-8")
     return out
 
 
@@ -186,7 +186,7 @@ if __name__ == "__main__":
     ap.add_argument("step", choices=["find", "ask", "measure"])
     ap.add_argument("--model", default="opus")
     a = ap.parse_args()
-    what = json.loads(a.config.read_text())
+    what = json.loads(a.config.read_text(encoding="utf-8"))
     if a.step == "ask":
         label(a.run, a.model)
     else:

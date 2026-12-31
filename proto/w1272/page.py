@@ -182,7 +182,7 @@ _STATE: dict = {}
 
 
 def _start(path: str, said: dict) -> None:
-    house = json.loads(Path(path).read_text())
+    house = json.loads(Path(path).read_text(encoding="utf-8"))
     _STATE.update(pair=hs.pair(house), asks=hs.questions(house, {}), looks=hs.looks(house), said=said)
 
 
@@ -205,7 +205,7 @@ def needless(path: Path, w: an.Work) -> dict[str, dict[str, list[str]]]:
 
 
 def data(path: Path, answers: Path | None) -> dict:
-    house = json.loads(path.read_text())
+    house = json.loads(path.read_text(encoding="utf-8"))
     given, dates = hs.given(answers, house)
     _, steps = an.play(hs.pair(house), hs.questions(house, {}), hs.looks(house), given)
     w, plans = steps[-1].work if steps else _, Plans(house)
@@ -234,7 +234,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     got = data(path, answers)
     out.mkdir(parents=True, exist_ok=True)
     to = out / f"{got['job']} questions.html"
-    to.write_text(TEMPLATE.read_text().replace("/*DATA*/null", json.dumps(got).replace("</", "<\\/")))
+    to.write_text(TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(got).replace("</", "<\\/")), encoding="utf-8")
     print(to, f"{to.stat().st_size / 1e6:.1f} MB,", len(got["questions"]), "questions in", sum(len(q["places"]) for q in got["questions"]), "places")
 
 
