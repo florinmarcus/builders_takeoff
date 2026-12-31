@@ -9,7 +9,7 @@ from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.doubts import Doubt
 from bim.run.gates import PUT_RIGHT, YES, Page, WhatJob
-from bim.run.papers import Box, Line, Offer, speaks
+from bim.run.papers import WORDS, Box, Line, Offer, speaks
 
 NEW, IN_PLACE, BESIDE, EXTENSION, REFURBISHMENT, MIX = "new", "in place of old", "beside one that stays", "extension", "refurbishment", "mix"
 SOME_NEW = "new house"                    # which of the first three is not known, and no number changes with it
@@ -257,7 +257,8 @@ def short(words: str) -> str:
     first = next((n for n, x in enumerate(pieces) if speaks(x, "job")), 0)
     out = pieces[first].split()
     if len(out) > MOST_WORDS:
-        at = max(next((n for n, w in enumerate(out) if speaks(w, "job")), 0) - MOST_WORDS // 2, 0)
+        said = min((m.start() for w in WORDS["job"] if (m := w.search(" ".join(out)))), default=0)
+        at = max(len(" ".join(out)[:said].split()) - MOST_WORDS // 2, 0)
         return f"... {' '.join(out[at:at + MOST_WORDS])} ..."
     end = first + 1
     while end < len(pieces) and len(out) + len(pieces[end].split()) <= MOST_WORDS:

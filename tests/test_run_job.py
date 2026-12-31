@@ -124,8 +124,9 @@ def test_a_long_sentence_is_shown_short_cut_at_its_own_ends():
     assert len(long.split()) > 100 and jb.short("The bungalow comes down.") == "The bungalow comes down"
     got = jb.short(long)
     assert got.startswith("... the old bungalow is pulled down, and a new house is built; the hedge is kept") and got.endswith("the hedge is kept ...") and len(got.split()) <= jb.MOST_WORDS + 2
-    no_ends = " ".join(["word"] * 200 + ["bungalow"] + ["word"] * 200)
-    assert "bungalow" in jb.short(no_ends) and len(jb.short(no_ends).split()) == jb.MOST_WORDS + 2
+    for says in ("bungalow", "pulled down"):
+        no_ends = " ".join(["word"] * 200 + [says] + ["word"] * 200)
+        assert says in jb.short(no_ends) and len(jb.short(no_ends).split()) == jb.MOST_WORDS + 2
 
 
 def test_a_sentence_the_two_looks_differ_on_raises_the_question_where_it_would_change_the_kind():
