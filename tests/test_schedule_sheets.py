@@ -534,6 +534,22 @@ def test_every_line_under_a_row_overleaf_is_a_doubt_of_that_row(lines_):
     assert all(any(x in d for d in got.doubts) for x in lines_)
 
 
+@pytest.mark.parametrize("band", ["Glass sizes", "Sizes", "Glass"])
+@pytest.mark.parametrize("cell", [0, 1, 2])
+def test_a_band_across_the_table_overleaf_never_leaves_a_row_sure_or_lost(band, cell):
+    first, over = [["Ref", "Width", "Height"], ["Q-01", "1110", "2130"]], ["", "", ""]
+    over[cell] = band
+    got = find([page(first), page([over, ["Q-05", "1200", "900"]], number=2)], {"Q01", "Q05"})
+    row, = (s.rows["Q05"] for s in (*got.sheets, *got.doubted) if "Q05" in s.rows)
+    assert any(band in d for d in row.doubts)
+
+
+@pytest.mark.parametrize("sign", ["\u00a3457", "\u20ac457", "GBP 457", "457 GBP", "EUR457"])
+def test_an_amount_in_the_column_of_the_numbers_shuts_the_page_and_is_not_named(sign):
+    got = find([page([*PLAIN[:2], [sign, *PLAIN[2][1:]]])], {"Q01"}, {*ON_PLAN, "457"})
+    assert [(x.tags, x.numbers) for x in got.left_out] == [((), 1)] and "457" not in repr((got.said(), got))
+
+
 def test_another_schedule_s_title_between_the_rows_overleaf_puts_those_under_it_in_doubt_and_a_floor_s_name_does_not():
     rows = [["Q-06", "600 x 600"], ["Rooflight schedule", ""], ["Q-05", "900 x 900"]]
     got = find([page(ONE), page(rows, number=2)], {"Q01", "Q05", "Q06"}).sheets[1].rows

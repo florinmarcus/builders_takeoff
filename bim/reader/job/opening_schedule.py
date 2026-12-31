@@ -239,8 +239,8 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
 
 
 def _of_another(text: str) -> bool:
-    """A line that may be another table's title. "First floor" between the rows is none."""
-    return ds._strange(text) or re.search(r"\bschedule\b", text, re.IGNORECASE) is not None
+    """A line that may be another table's title, or a heading over the rows under it ("Sizes"): any but a floor's name and such plain words. "First floor" between the rows is none."""
+    return any(w in ("schedule", "schedules") or w not in ds.WORDS["title"] and not re.search(r"\d", w) for w in ds._plain(text).split())
 
 
 def _form(text: str) -> str:
