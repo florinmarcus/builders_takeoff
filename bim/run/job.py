@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.doubts import Doubt
 from bim.run.gates import PUT_RIGHT, YES, Page, WhatJob
-from bim.run.papers import Line, Offer, speaks
+from bim.run.papers import Box, Line, Offer, speaks
 
 NEW, IN_PLACE, EXTENSION, REFURBISHMENT, MIX = "new", "in place of old", "extension", "refurbishment", "mix"
 KINDS = {                                 # each as a person is told it
@@ -29,10 +29,10 @@ MOST_SHOWN = 6                            # sentences in one question
 
 @dataclass(frozen=True)
 class Said:
-    """Words of a page, copied by code."""
+    """Where a page says it. `words`: copied by code while the page is open, to show a person; no file of the run or the draft ever holds them, as papers name people."""
     page: Page
-    words: str
-    box: tuple[float, float, float, float] | None = None
+    boxes: tuple[Box, ...] = ()
+    words: str = ""
 
 
 @dataclass(frozen=True)
@@ -149,7 +149,7 @@ def _shown(lines: Mapping[str, Line], of: Collection[tuple[str, str]]) -> tuple[
         out, left = [*out, i], left - by[i]
     if (plain := [i for i in order if by.get(i) == {DOWN}]) and not set(plain) & set(out):
         out.append(plain[0])
-    return tuple(Said(lines[i].at[0][0], lines[i].words, lines[i].at[0][1]) for i in sorted(out, key=order.index))
+    return tuple(Said(*lines[i].at[0], lines[i].words) for i in sorted(out, key=order.index))
 
 
 def confirmed(x: Found, a: WhatJob) -> Job:
@@ -159,13 +159,18 @@ def confirmed(x: Found, a: WhatJob) -> Job:
     return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe, outline)
 
 
+def without_words(x: Found) -> Found:
+    """What may be kept: the file, the page and the place, never the papers' own words."""
+    return replace(x, because=tuple(replace(s, words="") for s in x.because))
+
+
 def saved(x: Found) -> dict:
-    return asdict(x)
+    return asdict(without_words(x))
 
 
 def read(x: Mapping) -> Found:
     """`saved`, out of the question's file."""
-    return Found(**{**x, "because": tuple(Said(Page(**s["page"]), s["words"], tuple(s["box"]) if s["box"] else None) for s in x["because"]), **{k: tuple(Page(**p) for p in x[k]) for k in ("old", "maybe_old", "outline")}})
+    return Found(**{**x, "because": tuple(Said(Page(**s["page"]), tuple(map(tuple, s["boxes"]))) for s in x["because"]), **{k: tuple(Page(**p) for p in x[k]) for k in ("old", "maybe_old", "outline")}})
 
 
 # ---- in words ----------------------------------------------------------------------------------------------------------------------------------
@@ -175,7 +180,7 @@ def says(x: Found) -> tuple[str, ...]:
 
 
 def text(x: Found) -> str:
-    """The question, as said to a person."""
+    """The question, as said to a person: with the papers' words where `x` has them, else with the pages alone."""
     if x.kind:
         first = f"The job is {KINDS[x.kind]}. The papers say so: {_quoted(x.because)}."
     else:
@@ -191,7 +196,7 @@ def _short(kind: str) -> str:
 
 
 def _quoted(of: Sequence[Said]) -> str:
-    return "; ".join(f"“{x.words.rstrip('.;')}” ({named(x.page)})" for x in of)
+    return "; ".join(dict.fromkeys(f"“{x.words.rstrip('.;')}” ({named(x.page)})" if x.words else named(x.page) for x in of))
 
 
 def named(p: Page) -> str:
@@ -226,13 +231,14 @@ def _not_read(x: Found) -> list[str]:
             *([f"We left out {x.priced} page{'s, as a price is printed there or they lie' if x.priced > 1 else ', as a price is printed there or it lies'} in a quotation."] if x.priced else [])]
 
 
-def notes(job: Job | None, found_: Found, floors: Mapping[str, Page]) -> list[str]:
-    """What the draft's first sheet says of it, first of all. `job` None: nobody confirmed it. `floors`: the page each was read off."""
+def notes(job: Job | None, seen: Found, floors: Mapping[str, Page]) -> list[str]:
+    """What the draft's first sheet says of it, first of all: the papers by file and page, never their words. `job` None: nobody confirmed it. `floors`: the page each was read off."""
+    found_, because = without_words(seen), _quoted(without_words(seen).because) if job and job.because else ""
     if job is None:
         seems = f"The papers seem to say: {_short(found_.kind)}. {_quoted(found_.because)}." if found_.kind else f"{found_.why}{f' {_quoted(found_.because)}.' if found_.because else ''}"
         out = [f"WHAT THE JOB IS WAS NOT CONFIRMED: nobody said whether it is a new house, an extension or a refurbishment. {seems}"]
     else:
-        out = [f"The job: {_short(job.kind)}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {_quoted(job.because)}.' if job.because else ''}"]
+        out = [f"The job: {_short(job.kind)}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {because}.' if because else ''}"]
     kind, old, maybe, outline = (job.kind, job.old, job.maybe_old, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.outline)
     out += [left_out(kind, found_.part_down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
     for word, of in (("show", old), ("may show", maybe)):
@@ -244,4 +250,4 @@ def notes(job: Job | None, found_: Found, floors: Mapping[str, Page]) -> list[st
             *(f"CHECK: {name} was read off {named(p)}, which has the outline of {as_it_was(kind)} on it: see that none of its lines was taken for a wall." for name, p in floors.items() if p in outline)]
 
 
-__all__ = ["ALL_NEW", "FACTS", "HOW", "KINDS", "OLD", "Found", "Job", "Look", "Said", "as_it_was", "confirmed", "found", "kind_of", "named", "no_answer", "notes", "read", "refused", "saved", "says", "text"]
+__all__ = ["ALL_NEW", "FACTS", "HOW", "KINDS", "OLD", "Found", "Job", "Look", "Said", "as_it_was", "confirmed", "found", "kind_of", "named", "no_answer", "notes", "read", "refused", "saved", "says", "text", "without_words"]

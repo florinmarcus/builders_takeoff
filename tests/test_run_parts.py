@@ -59,8 +59,8 @@ class Fake:
     def what_job(self, at):
         return Found(None, why="The papers are not looked at here.")
 
-    def show_job(self, x, to):
-        to.write_bytes(b"picture")
+    def show_job(self, x):
+        return "drawn"
 
     def key(self, f):
         return f"{f.scale}-{f.sure}"

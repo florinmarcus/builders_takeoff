@@ -128,9 +128,8 @@ def job(folder: Path, x: Found, to: Path) -> None:
             page.insert_image(here, stream=png)
             page.draw_rect(here, color=BLUE if note else GREY, width=3 if note else 0.6)
             page.insert_text((left, top - 8), f"{_middle_out(named(p), 60)}{f': {note}' if note else ''}", fontname="hebo", fontsize=13, color=BLUE if note else INK)
-            for s in (s for s in x.because if s.page == p and s.box):
-                b = [v * z for v in s.box]
-                page.draw_rect(pymupdf.Rect(left + b[0] - 4, top + b[1] - 3, left + b[2] + 4, top + b[3] + 3) & here, color=RED, width=2.5)
+            for b in ([v * z for v in b] for s in x.because if s.page == p for b in s.boxes):
+                page.draw_rect(pymupdf.Rect(left + b[0] - 4, top + b[1] - 2, left + b[2] + 4, top + b[3] + 2) & here, color=RED, width=2.5)
     zoom = min(2.0, MOST_PX / max(page.rect.width, page.rect.height))
     page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(to)
 

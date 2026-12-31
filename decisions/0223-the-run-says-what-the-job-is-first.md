@@ -15,6 +15,7 @@ In Florin's trial the biggest problem was that nobody said what the job was: a n
 - **A drawing may raise the question, never answer it.**
 - **A new house, with not a word of what stands there now, is asked**: "clear plot" would be a guess.
 - **With `--no-answer` the run goes on, and the draft's first sheet says first that nobody confirmed it.** Else the run waits.
+- **No word of the papers is kept** (the architect's way, so that rule 6 of AGENTS.md needs no exception): the run keeps the file, the page and the place of a sentence, reads the words off the PDF each time it shows the question, and the draft names paper and page.
 - **It is the answer to "Is all of this new work?"**, which is not asked again, for any kind: new for a new house, else "some of it is there already". It goes to the list by the way every answer goes. This takes the place of the one exception in [ADR 0219](0219-ten-questions-that-each-change-something-each-once.md).
 
 Not taken:
@@ -26,5 +27,4 @@ Not taken:
 - A person answers one question more a job. Two AI calls a job, none where no paper speaks of a house or of building work and no drawing has words that may.
 - Another file in the job's folder asks it again.
 - After an extension, a refurbishment or a mix nobody is asked which walls are old: the first sheet says that all is counted as new (#372).
-- **Open, for Florin**: the sentences copied off the papers may name a person or a place. They stay in the run's folder (`job/`) and on the draft's first sheet, in the firm's storage, never in git. Rule 6 of AGENTS.md says "no personal data in stored records".
 - A run begun before this is asked once, and keeps its readings.

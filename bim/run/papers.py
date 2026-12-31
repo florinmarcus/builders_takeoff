@@ -15,11 +15,22 @@ MOST_DRAWN = 150                          # a guess: different words on drawings
 END = re.compile(r"(?<=[.;!?])(?<!\bNo\.)(?<!\bSt\.)(?<!\bMr\.)(?<!\bDr\.)\s+(?=[A-Z0-9\"“(])")
 
 
+Box = tuple[float, float, float, float]
+
+
 @dataclass(frozen=True)
 class Text:
-    """Words that stand together on a page, and the box round them, in points of the page as it is shown."""
+    """Words that stand together on a page. `each`: for every one of them, the line it stands on and its box, in points of the page as it is shown."""
     words: str
-    box: tuple[float, float, float, float]
+    each: tuple[tuple[int, Box], ...]
+
+    @property
+    def boxes(self) -> tuple[Box, ...]:
+        """A box round them for each line, so that nothing beside them is taken in."""
+        lines: dict[int, list[Box]] = {}
+        for n, b in self.each:
+            lines.setdefault(n, []).append(b)
+        return tuple((min(b[0] for b in of), min(b[1] for b in of), max(b[2] for b in of), max(b[3] for b in of)) for of in lines.values())
 
 
 @dataclass(frozen=True)
@@ -33,10 +44,10 @@ class Seen:
 
 @dataclass(frozen=True)
 class Line:
-    """One numbered piece of words, copied off a page: S1 on a paper, D1 on a drawing. `at`: each page that prints it, with its box; the first is the one shown."""
+    """One numbered piece of words, copied off a page: S1 on a paper, D1 on a drawing. `at`: each page that prints it, with its boxes; the first is the one shown."""
     id: str
     words: str
-    at: tuple[tuple[Page, tuple[float, float, float, float] | None], ...]
+    at: tuple[tuple[Page, tuple[Box, ...]], ...]
 
     @property
     def is_drawn(self) -> bool:
@@ -53,7 +64,14 @@ class Offer:
 
 
 def sentences(texts: Sequence[Text]) -> list[Text]:
-    return [Text(s, t.box) for t in texts for s in END.split(" ".join(t.words.split())) if s]
+    out = []
+    for t in texts:
+        left = list(t.each)
+        for s in filter(None, END.split(t.words)):
+            n = len(s.split())
+            out.append(Text(s, tuple(left[:n])))
+            left = left[n:]
+    return out
 
 
 def speaks(words: str, of: str) -> bool:
@@ -70,12 +88,12 @@ def offer(every: Sequence[Seen]) -> Offer:
         if long > MOST_LETTERS:
             break
         kept.add(x.page)
-    said = [(s.words, ((x.page, s.box),)) for x in papers if x.page in kept for s in sentences(x.texts)]
+    said = [(s.words, ((x.page, s.boxes),)) for x in papers if x.page in kept for s in sentences(x.texts)]
     drawn: dict[str, list] = {}
     for x in (x for x in pages if x.is_drawing):
         name = x.page.file.rsplit("/", 1)[-1].rsplit(".", 1)[0].replace("_", " ")
-        for words, box in [*([(f"(its file is called) {name}", None)] if speaks(name, "old") else []), *((s.words, s.box) for s in sentences(x.texts) if speaks(s.words, "old") or speaks(s.words, "job"))]:
-            drawn.setdefault(words, []).append((x.page, box))
+        for words, boxes in [*([(f"(its file is called) {name}", ())] if speaks(name, "old") else []), *((s.words, s.boxes) for s in sentences(x.texts) if speaks(s.words, "old") or speaks(s.words, "job"))]:
+            drawn.setdefault(words, []).append((x.page, boxes))
     shown = list(drawn.items())[:MOST_DRAWN]
     return Offer((*(Line(f"S{n}", w, at) for n, (w, at) in enumerate(said, 1)), *(Line(f"D{n}", w, tuple(at)) for n, (w, at) in enumerate(shown, 1))),
                  len(papers) - len(kept) + len({p for _, at in list(drawn.items())[MOST_DRAWN:] for p, _ in at}), sum(not x.texts for x in pages), len(every) - len(pages))
@@ -95,4 +113,4 @@ def listed(lines: Sequence[Line]) -> str:
     return "\n".join(out).strip() + "\n"
 
 
-__all__ = ["Line", "Offer", "Seen", "Text", "listed", "offer", "sentences", "speaks"]
+__all__ = ["Box", "Line", "Offer", "Seen", "Text", "listed", "offer", "sentences", "speaks"]

@@ -47,8 +47,8 @@ class Steps(Protocol):
     def shut(self) -> int: ...                                # the files of the folder that nobody may open: they are in no list of pages
     def show_pages(self, to: Path) -> None: ...
     def mark(self) -> str: ...                                # stands on the bytes of all the job's PDFs
-    def what_job(self, at: Path) -> jb.Found: ...             # what the papers say the job is; what is saved in `at` is not asked again
-    def show_job(self, x: jb.Found, to: Path) -> None: ...
+    def what_job(self, at: Path) -> jb.Found: ...             # what the papers say the job is; what is saved in `at` is not asked again, and no word of a paper is saved there
+    def show_job(self, x: jb.Found) -> str: ...               # draws its picture outside the run's folder, and says where
     def key(self, f: Floor) -> str: ...                       # all a reading stands on
     def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read: ...              # goes on where it stopped; what is done is not done again. `tell(step, state)`: for each step it does
     def reading(self, f: Floor, at: Path) -> Reading: ...
@@ -60,9 +60,10 @@ class Steps(Protocol):
 
 @dataclass(frozen=True)
 class Stop:
-    """Where the run waits: the questions with no answer yet, each a folder."""
+    """Where the run waits: the questions with no answer yet, each a folder. `shown`: what to show a person in place of the question's file, where that may not hold it all."""
     gate: int
     folders: tuple[Path, ...]
+    shown: str = ""
 
 
 @dataclass(frozen=True)
@@ -100,7 +101,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         raise Refused("there is no PDF page in the folder")
     seems, job, wait = _job(steps, home, pages, clock, status)
     if wait and not no_answer:
-        return Stop(1, (wait,))
+        return Stop(1, (wait,), f"{jb.text(seems)}\nIts picture: {steps.show_job(seems)}")
     first = home / "gate1"
     gates.ask(first, {"gate": 1, "text": "Which page is which floor, and which of this work is yours?", "pages": [{**vars(p), "larger": f"pages/{n:02}.png"} for n, p in enumerate(pages, 1)], "kinds of work": list(work.NAMES),
                       "covered by the run": [w.name for w in work.WORKS if w.items]}, steps.show_pages)
@@ -148,7 +149,7 @@ def _job(steps: Steps, home: Path, pages: Sequence[Page], clock: Clock, status: 
     if said is None or not asked.exists():
         status.tell(PAPERS, STARTED, at=where)
         seems = steps.what_job(folder)
-        gates.ask(folder, {"gate": 1, "text": jb.text(seems), "says": list(jb.says(seems)), "how_to_answer": jb.HOW, "kinds": jb.KINDS, "found": jb.saved(seems)}, lambda to: steps.show_job(seems, to))
+        gates.ask(folder, {"gate": 1, "text": jb.text(jb.without_words(seems)), "says": list(jb.says(seems)), "how_to_answer": jb.HOW, "kinds": jb.KINDS, "found": jb.saved(seems)}, None)
         status.tell(PAPERS, DONE, at=where)
     else:
         seems = jb.read(json.loads(asked.read_text())["found"])

@@ -34,7 +34,7 @@ def test_only_these_facts_together_make_a_kind():
 
 def offered(papers_: dict[str, list], drawn: dict[str, dict] | None = None) -> tuple[Offer, dict]:
     """Lines with what a look says of each."""
-    lines = [Line(f"S{n}", w, ((LETTER, (0, 0, 1, 1)),)) for n, w in enumerate(papers_, 1)] + [Line(f"D{n}", w, ((OLD_PLAN, None),)) for n, w in enumerate(drawn or {}, 1)]
+    lines = [Line(f"S{n}", w, ((LETTER, ((0, 0, 1, 1),)),)) for n, w in enumerate(papers_, 1)] + [Line(f"D{n}", w, ((OLD_PLAN, ()),)) for n, w in enumerate(drawn or {}, 1)]
     look = {"S": {f"S{n}": f for n, f in enumerate(papers_.values(), 1) if f}, "D": {f"D{n}": {"facts": [], "old": NO, **x} for n, x in enumerate((drawn or {}).values(), 1)}}
     return Offer(tuple(lines)), look
 
@@ -144,7 +144,7 @@ def test_the_prompt_has_every_word_the_answer_may_hold():
 # ---- which words the AI is given ---------------------------------------------------------------------------------------------------------------
 
 def page(file, n, *words, drawing=False):
-    return Seen(Page(file, n), tuple(Text(w, (0, 0, 9, 9)) for w in words), drawing)
+    return Seen(Page(file, n), tuple(Text(" ".join(w.split()), tuple((k, (10 * n, 10 * k, 10 * n + 9, 10 * k + 9)) for k, line in enumerate(w.split("\n")) for n, _ in enumerate(line.split()))) for w in words), drawing)
 
 
 def test_a_paper_that_speaks_of_the_job_is_given_whole_and_a_drawing_only_its_words_on_it():
@@ -152,6 +152,7 @@ def test_a_paper_that_speaks_of_the_job_is_given_whole_and_a_drawing_only_its_wo
                         page("c.pdf", 4, "Existing floor plan", drawing=True), page("Existing_elevations.pdf", 1, drawing=True)])
     assert [(x.id, x.words) for x in got.lines] == [("S1", "To the council."), ("S2", "The bungalow at No. 3 comes down."), ("S3", "A new house goes up!"), ("D1", "Existing floor plan"), ("D2", "(its file is called) Existing elevations")]
     assert [p for p, _ in got.lines[3].at] == [Page("b.pdf", 1), Page("c.pdf", 4)] and (got.unread, got.blank) == (0, 1)
+    assert [x.at[0][1] for x in got.lines[:3]] == [((0, 0, 29, 9),), ((0, 10, 59, 19), (0, 20, 9, 29)), ((10, 20, 59, 29),)]             # a box for each line, round its own words alone
     assert papers.listed(got.lines).splitlines() == ["== PAPER: a.pdf, page 1", *(f"{x.id} {x.words}" for x in got.lines[:3]), "", "== WORDS ON THE DRAWINGS", *(f"{x.id} {x.words}" for x in got.lines[3:])]
 
 
@@ -164,7 +165,7 @@ def test_papers_too_long_for_one_look_give_the_front_of_each_file_and_say_how_mu
 
 # ---- the question, its answer and the draft ----------------------------------------------------------------------------------------------------
 
-FOUND = Found("in place of old", (Said(LETTER, "The bungalow comes down and a house goes up.", (1.0, 2.0, 3.0, 4.0)),), old=(Page("Site.pdf", 1),))
+FOUND = Found("in place of old", (Said(LETTER, ((1.0, 2.0, 3.0, 4.0),), "The bungalow comes down and a house goes up."),), old=(Page("Site.pdf", 1),))
 
 
 class Steps(parts.Fake):
@@ -199,8 +200,9 @@ def test_it_is_asked_before_any_floor_and_nothing_goes_on_before_the_answer(tmp_
     job = Job(tmp_path)
     got = job.go()
     assert (got.gate, got.folders) == (1, (job.at,)) and not (tmp_path / "gate1" / "question.json").exists() and job.steps.log == []
-    assert job.asked["text"] == ("The job is a new house in place of an old one. The old house on the plot is pulled down first. The papers say so: “The bungalow comes down and a house goes up” (letter.pdf, page 1). "
-                                 "This page shows the old house, only to compare: Site.pdf, page 1. We do not measure it. Not in the draft: demolition. The site is taken as cleared. Is that right?")
+    assert got.shown == ("The job is a new house in place of an old one. The old house on the plot is pulled down first. The papers say so: “The bungalow comes down and a house goes up” (letter.pdf, page 1). "
+                                 "This page shows the old house, only to compare: Site.pdf, page 1. We do not measure it. Not in the draft: demolition. The site is taken as cleared. Is that right?\nIts picture: drawn")
+    assert "bungalow" not in job.asked["text"] and "The papers say so: letter.pdf, page 1." in job.asked["text"] and "picture" not in job.asked
     assert job.go().folders == (job.at,)
     job.say(job.at, says="yes")
     assert job.go().gate == 2
@@ -213,7 +215,7 @@ def test_a_yes_stands_first_on_the_first_sheet_with_its_source_and_the_papers_ar
     n, job.steps.seems = job.steps.looked, Found("extension")
     got = job.end()
     assert isinstance(got, Done) and job.steps.looked == n                      # what was shown is what was answered
-    assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: “The bungalow comes down and a house goes up” (letter.pdf, page 1).",
+    assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: letter.pdf, page 1.",
                              "Not in the draft: demolition. The site is taken as cleared.", "Pages that show the old house, only to compare, not measured: Site.pdf, page 1.")
     rows = json.loads((tmp_path / "clock.json").read_text())["answers"]
     assert [x["gate"] for x in rows if x["at"] == "job/all"] == ["gate 1, sheets and scope"]
@@ -244,7 +246,7 @@ def test_a_page_that_may_show_the_old_house_still_warns_after_the_answer_till_a_
     assert not any("CHECK" in x or "Pages that" in x for x in job.end().notes)
 
 
-@pytest.mark.parametrize(("seems", "told"), [(FOUND, "The papers seem to say: a new house in place of an old one. “The bungalow"), (Found(None, why="The papers say only a part of it.", unread=2, blank=1), "The papers say only a part of it.")])
+@pytest.mark.parametrize(("seems", "told"), [(FOUND, "The papers seem to say: a new house in place of an old one. letter.pdf, page 1."), (Found(None, why="The papers say only a part of it.", unread=2, blank=1), "The papers say only a part of it.")])
 def test_with_no_answer_the_draft_says_first_that_nobody_confirmed_it(tmp_path, seems, told):
     job = Job(tmp_path, Steps(seems))
     job.go(no_answer=True)
@@ -291,7 +293,7 @@ def test_an_answer_it_cannot_use_is_refused(got, says, why):
 
 
 def test_what_was_found_comes_back_out_of_its_file_as_it_was():
-    x = Found("new", (Said(LETTER, "a"), Said(PLAN, "b", (1.0, 2.0, 3.0, 4.0))), (PLAN,), (OLD_PLAN,), (LETTER,), "", 2, 3, 1, True)
+    x = Found("new", (Said(LETTER), Said(PLAN, ((1.0, 2.0, 3.0, 4.0),))), (PLAN,), (OLD_PLAN,), (LETTER,), "", 2, 3, 1, True)
     assert jb.read(json.loads(json.dumps(jb.saved(x)))) == x
 
 
@@ -319,7 +321,7 @@ def drawn(tmp_path, says: dict, job: bool = True, words: dict | None = None) -> 
 def first(job: Drawn) -> dict:
     job.go()
     (at,) = (job.run / "job").glob("*/question.json")
-    assert job.code == 0 and not (job.run / "gate1").exists() and (at.parent / "picture.png").stat().st_size > 1000
+    assert job.code == 0 and not (job.run / "gate1").exists() and Path(job.said.split("Its picture: ")[1].splitlines()[0]).stat().st_size > 1000
     return json.loads(at.read_text())
 
 
@@ -328,7 +330,7 @@ def test_a_drawn_job_of_each_kind_says_what_it_is_with_the_sentence_the_file_and
     job = drawn(tmp_path, SAYS[kind])
     got = first(job)
     assert got["found"]["kind"] == kind and got["says"] == ["yes", "put right"]
-    assert [(x["words"], x["page"]) for x in got["found"]["because"]] == [(w, {"file": "letter.pdf", "page": 2}) for w in SAYS[kind]]
+    assert [(x["words"], x["page"]) for x in got["found"]["because"]] == [("", {"file": "letter.pdf", "page": 2})] * len(SAYS[kind])
     assert all(f"“{w.rstrip('.')}” (letter.pdf, page 2)" in job.said for w in SAYS[kind]) and PAST not in job.said
     assert sorted(job.asked) == [("look_1", "job"), ("look_2", "job")] and first(job) == got and len(job.asked) == 2                    # started again, nothing is asked twice
 
@@ -340,7 +342,7 @@ def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path
     real, how = Path.write_text, {}
     monkeypatch.setattr(Path, "write_text", lambda self, words, encoding=None, **k: (how.update({self.name: encoding}), real(self, words, encoding=encoding, **k))[1])
     monkeypatch.setattr(ask_job, "ask", lambda at, *a: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
-    ask_job._look(tmp_path / "look_1", Offer((Line("S1", "The old młyn gives way to a new house.", ((LETTER, None),)),)), "any")
+    ask_job._look(tmp_path / "look_1.json", Offer((Line("S1", "The old młyn gives way to a new house.", ((LETTER, ()),)),)), "any")
     assert how["lines.txt"] == "utf-8"
 
 
@@ -380,13 +382,40 @@ def test_a_drawn_house_in_place_of_an_old_one_from_its_papers_to_the_first_sheet
     job.doubts()
     lines = job.draft()["first"].splitlines()
     top = lines[lines.index("Read this before you use a number") + 1:]
-    assert top[0].startswith("The job: a new house in place of an old one, by the papers, confirmed (2026-03-02T09:02+00:00).") and "(letter.pdf, page 2)" in top[0]
+    assert top[0].startswith("The job: a new house in place of an old one, by the papers, confirmed (2026-03-02T09:02+00:00). The papers: letter.pdf, page 2.")
     assert top[1] == "Not in the draft: demolition. The site is taken as cleared." and "old.pdf, page 1" in top[2]
 
 
 def everything(folder) -> bytes:
     """All that a run keeps, its folder's names too."""
     return b"\n".join(p.relative_to(folder).as_posix().encode() + b"\n" + (p.read_bytes() if p.is_file() else b"") for p in sorted(folder.rglob("*")))
+
+
+def test_no_file_of_the_run_or_the_draft_holds_a_word_of_the_papers_and_the_question_as_shown_does(tmp_path):
+    says = {"The bungalow of Mrs Quillfeather is pulled down, and a new house built in its place.": [BUILT, DOWN]}
+    job = drawn(tmp_path, says)
+    first(job)
+    assert "“The bungalow of Mrs Quillfeather is pulled down, and a new house built in its place” (letter.pdf, page 2)" in job.said and len(job.asked) == 2
+    first(job)
+    assert "Quillfeather" in job.said and len(job.asked) == 2                   # read off the PDF again, and no AI asked
+    job.what_job(says="yes")
+    job.sheets()
+    job.go()
+    job.yes()
+    job.doubts()
+    assert "The papers: letter.pdf, page 2." in job.draft()["first"] and "Quillfeather" not in str(job.draft())
+    kept = everything(job.run)
+    assert not any(w in kept for w in (b"Quillfeather", b"pulled down, and", b"Dear planning"))
+
+
+def test_the_red_box_is_round_the_sentence_and_not_what_stands_beside_it(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    from proto.w1451 import ask_job
+    paper(tmp_path / "letter.pdf", ("From Mrs Quillfeather, Example Lane. A new house is to be built on this land, and it has two floors and a wide porch at its front. Yours truly, Mrs Quillfeather.",))
+    line = next(x for x in papers.offer(ask_job.seen(tmp_path, [LETTER])).lines if x.words.startswith("A new house"))
+    with pymupdf.open(tmp_path / "letter.pdf") as pdf:
+        under = " ".join(" ".join(w[4] for w in pdf[0].get_text("words") if any(pymupdf.Rect(b).contains(pymupdf.Rect(w[:4]).tl + (1, 1)) and pymupdf.Rect(b).contains(pymupdf.Rect(w[:4]).br - (1, 1)) for b in line.at[0][1])).split())
+    assert len(line.at[0][1]) == 2 and under == line.words
 
 
 def test_a_file_nobody_may_open_is_not_opened_drawn_offered_or_read_and_the_draft_says_how_many(tmp_path):

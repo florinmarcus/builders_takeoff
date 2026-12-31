@@ -17,7 +17,7 @@ flowchart LR
 
 | Gate | A person sees | A person answers | With no answer |
 |---|---|---|---|
-| 1, first. [What the job is](#what-the-job-is-w1479) | the kind of job in a sentence, with the words of the papers, their file and page; which pages show the old house; what is not in the draft. The picture: those pages, the words boxed | yes; or "put right", with the kind, and the old pages where they are wrong | the run waits; with `--no-answer` it goes on, and the draft's first sheet says "not confirmed" |
+| 1, first. [What the job is](#what-the-job-is-w1479) | the kind of job in a sentence, with the words of the papers, their file and page; which pages show the old house; what is not in the draft. The picture: those pages, a red box round the words alone, line by line | yes; or "put right", with the kind, and the old pages where they are wrong | the run waits; with `--no-answer` it goes on, and the draft's first sheet says "not confirmed" |
 | 1, then. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
 | 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
@@ -60,7 +60,7 @@ A part or an outbuilding that is pulled down changes no kind, but it speaks agai
 - **Not in the draft**: demolition. For a new house the site is taken as cleared. Said here, and on the first sheet.
 - **What is never read**: a file named in `never_open.txt` beside it, by [the schedule finder's rule](bim-reader-job.md#which-sheets-print-the-sizes). The whole run leaves it alone: it is not opened, drawn, offered as a sheet or in the job's mark, and the draft's first sheet says how many there are. And a page that prints a price, or lies in a quotation, by the same finder's rule: the question counts them.
 - **How much is read**: the pages of papers that speak of a house or of building work, the first such page of each file before the second, up to a length that one look takes in. More than that: the question says how many pages were not read.
-- **It holds words of the papers**, and those may name a person or a place. They stay in the run's folder and in the draft, which are the firm's, outside git, as the drawings do; nothing of them is in the status file or the clock. No name is asked for or picked out.
+- **No word of the papers is kept**, as papers name people ([ADR 0223](../../decisions/0223-the-run-says-what-the-job-is-first.md)). `question.json` and the AI's saved answers hold the file, the page, the place on it, ids, and words of our own lists. Each time the question is shown, the sentences are read off the PDF again, the command prints them, and its picture is drawn in the machine's folder for passing files. The draft's first sheet names the paper and the page.
 - **It is asked for these files.** Its folder, `job/<mark>/`, stands on the bytes of all PDFs: a new paper asks again. Answered, it is not worked out again, and what was shown stays what was answered. It is in no floor's mark: a changed answer reads no floor again. A run begun before this is asked once more, and keeps its readings.
 
 ### What the picture of gate 2 may claim
@@ -127,7 +127,7 @@ flowchart TD
     start["the command, each time"] --> q0{"gate 1: is the kind<br/>of job answered?"}
     q0 -- "no" --> stop
     q0 -- "yes, or --no-answer" --> q1{"gate 1: are the<br/>sheets answered?"}
-    q1 -- no --> stop["writes question.json and<br/>picture.png, and stops"]
+    q1 -- no --> stop["writes question.json and<br/>picture.png, and stops<br/>(of what the job is: no<br/>picture and no words kept)"]
     q1 -- yes --> f["each floor: is this sheet, box<br/>and scale read already?"]
     f -- "no" --> read["read it, step by step;<br/>a step done is not done again"]
     f -- "yes: 0 AI calls" --> q2

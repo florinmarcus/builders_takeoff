@@ -1,10 +1,11 @@
 """What the papers say the job is (design: architecture/design/run.md, "What the job is"): the words of every page, taken out of the PDFs, and two blind looks of the AI at those that may speak of it."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
-import shutil
 import sys
+import tempfile
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
@@ -16,7 +17,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from bim.reader.job import schedule_sheets as sheets
 from bim.run.gates import Page
 from bim.run.job import Found, found, no_answer, refused
-from bim.run.papers import Offer, Seen, Text, listed, offer
+from bim.run.papers import Box, Offer, Seen, Text, listed, offer
 from proto.w1232.trace_walls import ask
 
 PROMPT = Path(__file__).parent / "prompts" / "what_is_the_job.v1.md"          # a prompt changed is a new version, never an edit
@@ -32,48 +33,53 @@ def seen(folder: Path, pages: Sequence[Page]) -> list[Seen]:
     for file in dict.fromkeys(p.file for p in pages):
         with pymupdf.open(folder / file) as pdf:
             for p in (p for p in pages if p.file == file):
-                out.append(_seen(pdf[p.page - 1], p))
-                words.append(sheets.Page(p.file, p.page, tuple((w[4], tuple(v / PT for v in pymupdf.Rect(w[:4]) * pdf[p.page - 1].rotation_matrix)) for w in pdf[p.page - 1].get_text("words")), ()))
+                printed = [(w[4], tuple(round(v, 1) for v in pymupdf.Rect(w[:4]) * pdf[p.page - 1].rotation_matrix), w[5], w[6]) for w in pdf[p.page - 1].get_text("words")]
+                out.append(_seen(pdf[p.page - 1], p, printed))
+                words.append(sheets.Page(p.file, p.page, tuple((text, tuple(v / PT for v in box)) for text, box, *_ in printed), ()))
     priced = sheets.left_out(words)                           # the schedule finder's rule, as it stands
     return [replace(x, is_priced=(x.page.file, x.page.page) in priced) for x in out]
 
 
-def _seen(page: pymupdf.Page, p: Page) -> Seen:
-    texts = tuple(Text(words, tuple(round(v, 1) for v in pymupdf.Rect(b[:4]) * page.rotation_matrix)) for b in page.get_text("blocks", sort=False) if b[6] == 0 and (words := " ".join(b[4].split())))
+def _seen(page: pymupdf.Page, p: Page, printed: Sequence[tuple[str, Box, int, int]]) -> Seen:
+    """`printed`: each word with its box, the block it stands in and its line there."""
+    blocks: dict[int, list] = {}
+    for text, box, block, line in printed:
+        blocks.setdefault(block, []).append((text, (line, box)))
+    texts = tuple(Text(" ".join(t for t, _ in of), tuple(at for _, at in of)) for of in blocks.values())
     letters = sum(len(t.words) for t in texts)
     scale = any(SCALE.search(t.words) for t in texts)
     return Seen(p, texts, not texts or (scale and letters < PAPER_LETTERS) or sum(len(d["items"]) for d in page.get_cdrawings()) > LINES)
 
 
 def what_job(folder: Path, pages: Sequence[Page], at: Path, model: str | None = None) -> Found:
-    """`at`: where the lines given and the two answers are kept. An answer that is there is not asked for again."""
+    """`at`: where the two answers are kept, by ids alone. An answer that is there is not asked for again."""
     offered = offer(seen(folder, pages))
     if not offered.lines:
         return found(offered, ())
     at.mkdir(parents=True, exist_ok=True)
     try:
         with ThreadPoolExecutor(len(LOOKS)) as pool:
-            looks = list(pool.map(lambda name: _look(at / name, offered, model or MODEL), LOOKS))
+            looks = list(pool.map(lambda name: _look(at / f"{name}.json", offered, model or MODEL), LOOKS))
     except SystemExit as e:                                   # refused twice, or no answer: a person says it without us
         print(f"What the job is could not be read off the papers: {e}", flush=True)
         return no_answer(offered)
     return found(offered, looks)
 
 
-def _look(at: Path, offered: Offer, model: str) -> dict:
-    """One blind look, in a folder of its own that holds the lines and nothing else."""
-    lines, done = listed(offered.lines), at / "answer.json"
-    given, by, who = at / "lines.txt", at.parent / f"{at.name}_by.txt", f"{PROMPT.name}, {model}"
-    if done.exists() and by.exists() and by.read_text() == who and given.exists() and given.read_text(encoding="utf-8") == lines:
-        return json.loads(done.read_text())
-    shutil.rmtree(at, ignore_errors=True)
-    at.mkdir(parents=True)
-    given.write_text(lines, encoding="utf-8")                  # what a PDF prints may hold any letter, and Windows would write its own code page
-    got = ask(at, PROMPT.read_text(encoding="utf-8"), model, "job", lambda x: refused(x, offered.lines))
-    by.write_text(who)
-    (new := done.with_suffix(".new")).write_text(json.dumps(got, indent=1))
+def _look(done: Path, offered: Offer, model: str) -> dict:
+    """One blind look, in a passing folder that holds the lines and nothing else. What is kept in `done` is ids and words of our own lists: papers name people, so no word of theirs stays."""
+    lines = listed(offered.lines)
+    by = {"prompt": PROMPT.name, "model": model, "lines": hashlib.sha256(lines.encode()).hexdigest()}
+    if done.exists() and (had := json.loads(done.read_text()))["by"] == by:
+        return had["said"]
+    with tempfile.TemporaryDirectory() as passing:
+        (at := Path(passing) / done.stem).mkdir()
+        (at / "lines.txt").write_text(lines, encoding="utf-8")                  # what a PDF prints may hold any letter, and Windows would write its own code page
+        got = ask(at, PROMPT.read_text(encoding="utf-8"), model, "job", lambda x: refused(x, offered.lines))
+    said = {"S": {i: list(of) for i, of in got["S"].items()}, "D": {i: {"facts": list(x["facts"]), "old": x["old"]} for i, x in got["D"].items()}}              # nothing else it may have said
+    (new := done.with_suffix(".new")).write_text(json.dumps({"by": by, "said": said}, indent=1))
     new.replace(done)                                         # whole or not at all
-    return got
+    return said
 
 
 __all__ = ["seen", "what_job"]
