@@ -1,0 +1,94 @@
+"""W1.481: the reading of a floor asks one full version of the AI, and says which one answered (design: architecture/design/model-calls.md, "One version")."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from bim.reader.floor import ask as a
+
+ROOT = Path(__file__).resolve().parents[1]
+FAMILY = re.compile(r"[\"'](?:opus|sonnet|haiku|fable)[\"']")
+OTHER = "claude-made-up"
+
+
+def test_no_step_holds_a_family_name_and_all_take_the_one_constant():
+    files = [p for p in (*(ROOT / "bim").rglob("*.py"), *(p for of in ("w1228", "w1232", "w1268", "w1272", "w1332", "w1451") for p in (ROOT / "proto" / of).glob("*.py")))]
+    assert [str(p.relative_to(ROOT)) for p in files if FAMILY.search(p.read_text(encoding="utf-8"))] == []
+    takes = [p for p in files if 'add_argument("--model"' in p.read_text(encoding="utf-8")]
+    assert len(takes) == 10 and [p.name for p in takes if 'type=exact, default=AI)' not in p.read_text(encoding="utf-8")] == ["run.py"]          # the single run hands on what it is given
+    assert a.exact(a.AI) == a.AI and sum(a.AI in p.read_text(encoding="utf-8") for p in files) == 1
+
+
+@pytest.mark.parametrize("name", ["opus", "sonnet", "claude", "claude-opus", ""])
+def test_a_family_name_given_by_hand_is_refused_with_the_reason(name):
+    with pytest.raises(argparse.ArgumentTypeError, match="no full version"):
+        a.exact(name)
+    r = subprocess.run([sys.executable, str(ROOT / "proto/w1232/trace_walls.py"), "nowhere", "--model", name], capture_output=True, text=True, check=False)
+    assert r.returncode and "no full version" in r.stderr.splitlines()[-1]
+
+
+def answers(monkeypatch, *versions):
+    """The call, with made-up answers by these versions in turn; None: it names none."""
+    left = list(versions)
+
+    def run(cmd, **_):
+        v = left.pop(0)
+        return subprocess.CompletedProcess(cmd, 0, json.dumps({"result": '{"ok": 1}', **({"modelUsage": {x: {} for x in v.split("+")}} if v else {})}), "")
+    monkeypatch.setattr(a.subprocess, "run", run)
+    return left
+
+
+def test_the_record_holds_the_version_asked_for_and_the_one_that_answered(tmp_path, monkeypatch):
+    answers(monkeypatch, a.AI, a.AI)
+    (tmp_path / "steps.json").write_text("{}")
+    (tmp_path / "run" / "again").mkdir(parents=True)
+    a.ask(tmp_path / "run", "p", a.AI, "trace", lambda _: None)
+    a.ask(tmp_path / "run" / "again", "p", a.AI, "look", lambda _: None)
+    assert json.loads((tmp_path / "ai.json").read_text()) == {"asked_for": a.AI, "answered_by": {"run/trace": a.AI, "run/again/look": a.AI}}
+
+
+@pytest.mark.parametrize(("by", "why"), [(OTHER, OTHER), (f"{a.AI}+{OTHER}", OTHER), (None, "does not say which version")])
+def test_an_answer_by_another_version_or_by_none_named_is_refused_and_nothing_is_recorded(tmp_path, monkeypatch, by, why):
+    answers(monkeypatch, by, by)
+    with pytest.raises(SystemExit) as e:
+        a.ask(tmp_path, "p", a.AI, "trace", lambda _: None)
+    assert why in str(e.value) and a.AI in str(e.value) and not (tmp_path / "ai.json").exists() and not (tmp_path / "trace.json").exists()
+    answers(monkeypatch, a.AI)                                                   # and it goes on once the right one answers
+    assert a.ask(tmp_path, "p", a.AI, "trace", lambda _: None) == {"ok": 1}
+
+
+@pytest.mark.parametrize("recorded", [True, False])
+def test_a_reading_begun_by_one_version_does_not_go_on_by_another(tmp_path, monkeypatch, recorded):
+    left = answers(monkeypatch, OTHER, a.AI)
+    a.ask(tmp_path, "p", OTHER, "trace", lambda _: None)
+    if not recorded:                                                             # a reading begun before there was a record: its raw answers say it
+        (tmp_path / "ai.json").unlink()
+    with pytest.raises(SystemExit, match="begun by claude-made-up") as e:
+        a.ask(tmp_path, "p", a.AI, "names", lambda _: None)
+    assert a.AI in str(e.value) and len(left) == 1                               # nothing was asked
+
+
+def test_a_drawn_floor_has_its_record_and_another_version_stops_it_and_the_draft_says_why(tmp_path):
+    pytest.importorskip("pymupdf")
+    from tests.run_house import Job, asked
+    (tmp_path / "a").mkdir()
+    job = Job(tmp_path / "a")
+    job.go()
+    job.sheets()
+    job.go()
+    record, = (json.loads(p.read_text()) for p in job.run.rglob("ai.json"))
+    assert record["asked_for"] == a.AI and set(record["answered_by"].values()) == {a.AI} and {"run/trace", "run/name_words", "run/doors/words"} <= set(record["answered_by"])
+    assert len(record["answered_by"]) == len(asked(job.ai))                       # every question that was asked
+    (tmp_path / "b").mkdir()
+    job = Job(tmp_path / "b")
+    said = job.ai / "said.json"
+    said.write_text(json.dumps({**json.loads(said.read_text()), "version": OTHER}))
+    job.go()
+    job.sheets()
+    out = job.go("--no-answer")
+    told = " ".join(json.loads(x)["why"] for p in job.run.rglob("status.jsonl") for x in p.read_text().splitlines() if json.loads(x).get("why"))
+    assert f"answered by {OTHER}, and {a.AI} was asked for" in told and "Traceback" not in out

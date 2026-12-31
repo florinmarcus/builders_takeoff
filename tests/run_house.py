@@ -131,7 +131,8 @@ answer = {{"stairs": of_stair, "trace": lambda: said["trace"][floor["storey"]], 
           "rooms": lambda: {{"RG": {{i: {{**({{"is": "stair", "ceiling": "none"}} if i in said.get("stairs", {{}}).get(floor["storey"], ()) else {{"is": "room", "ceiling": "cannot tell"}}), "height": "", "why": ""}} for i in re.findall(r"RG\\d+(?= at)", prompt)}}}},
           "look": lambda: {{"open": {{i: {{"what": "nothing there"}} for i in ids if i[0] in "AE"}}, "H": {{}}, "drop": [], "walls": [], "piers": [], "doubts": []}},
           "doors": lambda: {{"K": {{i: {{"what": "single door", "why": ""}} for i in ids}}}}}}[step]()
-print(json.dumps({{"result": json.dumps(answer)}}))
+version = said.get("version") or sys.argv[sys.argv.index("--model") + 1]
+print(json.dumps({{"result": json.dumps(answer), "modelUsage": {{version: {{}}}}}}))
 """
 
 

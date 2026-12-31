@@ -1,6 +1,6 @@
 """Scratch (W1.232): a fresh AI session names what code cannot: what stands in a gap, a room's ceiling.
 
-    python proto/w1232/label.py CONFIG.json RUN_DIR names|gaps|rooms [--model opus] [--before RUN_DIR]
+    python proto/w1232/label.py CONFIG.json RUN_DIR names|gaps|rooms [--model VERSION] [--before RUN_DIR]
 
 `names` before the first build.py (W1.337): what each text on the plan is the name of; once a reading, into names.json. Then `gaps`, then build.py again, then `rooms`, then build.py. Ids and words only, never a number. words.json keeps,
 beside each word, the place it was given for: build.py refuses a word whose id has moved. `--before`: after a look again
@@ -18,7 +18,7 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "w1228"), str(Path(__file__).resolve().parents[2])]
-from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.pictures import tiles
 from bim.reader.floor.texts import page_texts, text_lines
 from bim.reader.job.room_names import HOME, NONE, ROOM, UNSURE, asked
@@ -95,7 +95,7 @@ def main() -> None:
     ap.add_argument("config", type=Path)
     ap.add_argument("run", type=Path)
     ap.add_argument("what", choices=["names", "gaps", "rooms"])
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     ap.add_argument("--before", type=Path)
     a = ap.parse_args()
     if a.what == "names":

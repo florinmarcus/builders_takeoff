@@ -2,7 +2,7 @@
 fresh AI session says, by id, what each is; code puts tag, place and printed size together and offers the opening to the BIM model (design: bim-reader-job.md,
 "Windows and outside doors").
 
-    python proto/w1232/openings.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model opus] [--saved]
+    python proto/w1232/openings.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model VERSION] [--saved]
     python proto/w1232/openings.py --storeys OUT_DIR OUT_DIR ...
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "found": what schedules.py wrote}, either or none. CONFIG may give "other_plans_mm":
@@ -30,7 +30,7 @@ sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that 
 
 from bim.bimmodel import Basis, OpeningIn, Source, Value
 from bim.bimmodel import geometry as g
-from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.pictures import around, tiles
 from bim.reader.job.door_offer import offset
 from bim.reader.job.door_sheet import read_door_sheet
@@ -257,7 +257,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     for n in ("config", "run", "sheets", "out"):
         ap.add_argument(n, type=Path)
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     ap.add_argument("--saved", action="store_true")
     z = ap.parse_args()
     main(z.config, z.run, z.sheets, z.out, z.model, z.saved)

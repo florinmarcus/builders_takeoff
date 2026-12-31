@@ -50,7 +50,7 @@ flowchart LR
     step["a step of the reading<br/>(proto/w1232/, one process)"] --> pics["pictures.py, texts.py:<br/>the plan in pictures, with ids"]
     pics --> ask["ask.py: ask<br/>prompt vN + the ids"]
     ask --> once["once: a new claude -p,<br/>it may read files only"]
-    once --> check{"one JSON object,<br/>and the step's own check?"}
+    once --> check{"by the version asked for,<br/>one JSON object, and the<br/>step's own check?"}
     check -- yes --> file["NAME.json, and the raw<br/>answer beside it"]
     check -- "no, the first time" --> ask
     check -- "no, again" --> stop["the step stops,<br/>and says why"]
@@ -64,3 +64,21 @@ flowchart LR
 | `texts.py` | the page's text lines, and the way from the reader's frame to the sheet as displayed |
 
 Who asks through it: the steps of `proto/w1232/` ([how they run](../../proto/w1232/README.md)), and `proto/w1332/heights.py`, `proto/w1268/count.py`, `proto/w1228/label.py`.
+
+### One version (W1.481)
+
+The reading asks **one full version** of the AI, never a family name: a family name gives another version from one day to the next, with no commit and no score ([ADR 0225](../../decisions/0225-the-reading-asks-one-full-version-of-the-ai.md)).
+
+```mermaid
+flowchart LR
+    c["AI, one constant<br/>in ask.py"] --> q["every step asks it"] --> w{"does the call say that<br/>this very version<br/>answered, and it alone?"}
+    w -- yes --> r[("ai.json of the reading:<br/>asked for, and who<br/>answered each question")]
+    w -- "no, or it says none" --> x["refused, as any wrong answer:<br/>once more, then the step stops<br/>with both names"]
+    r -. "the reading goes on<br/>by another version" .-> y["it stops before<br/>it asks"]
+```
+
+- **To change the version**: change `AI` in `bim/reader/floor/ask.py`, in a commit of its own, and evaluate it like any change of what the reader finds ([five steps](evals-standard.md)). `--model` tries another one by hand, by its full version; a family name is refused, with the reason.
+- **The record** is `ai.json` in the folder of a floor's reading, the one with `steps.json`; for a step run by hand, in the step's own folder. The raw answers beside each question say the same.
+- **A reading is never by two versions.** One begun before there was a record is told by its raw answers. The floor's mark does not hold the version, so a saved reading, and every answer given on it, stays.
+- The draft says why a floor stopped, as for any step that is refused twice. The version does not stand on the draft's first sheet yet.
+- **Not proved**: which version read the houses that our scores stand on. Their raw answers name it; they are to be counted (issue 391).
