@@ -123,6 +123,15 @@ the way along; the picture shows the last one.
 - "Seen" means a job or floor whose drawings, readings or scores the builder used or looked at before the work. Its result
   is reported as known, never as blind. The holdout is not touched ([evals](evals.md)).
 
+**Is it worth it?** Before a mend that takes over half an hour, the developer answers four questions and tells the manager (Florin, 31 Dec 2026: good enough, with the known faults written down):
+1. Was it seen on a real job? Never seen: a parking row, no more.
+2. What does it cost on the whole house: how likely it is, times the money? One door is small; an outside wall is not.
+3. Is it silent? A wrong number that says nothing goes first.
+4. Can the tool say "I did not read this" instead? Often that is the mend.
+
+Seen on a real house and not mended: it goes on the list of known faults (ticket 468). Two rounds that each bring new holes in the same part: cut the part out, or ask the architect.
+Never traded for time: no silent wrong number, no made-up quantity, private files kept private, honest scores, `main` green.
+
 **Develop.** For a miss on a real plan, the failing small case is a flavour: [testing](testing.md).
 
 **Test.** The drawing reader's PDF tests need the `bim` group (`uv sync --group bim`). Without it they skip and your own run is
