@@ -1,0 +1,93 @@
+{
+  "tree": "eeb7d9f410fbb3a04be6b5a4b31bbf8c38237cd9",
+  "head": "b0027aea7c8d6cc71e74bf17631faaa59e4f4227",
+  "base": "254a4199791dd21ebaff083346125db246107b2f",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:38:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.505.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The new triage rule says a fault never seen on a real job gets a parking row and no more. A few lines below, no silent wrong number is never traded for time. For a silent wrong number found only on a drawn case or in review, a developer cannot tell which rule wins.",
+      "fix": "Add the exception to question 1, for example: 'Never seen: a parking row, no more, unless it gives a silent wrong number or a made-up quantity.' If Florin meant otherwise, say that in the 'Never traded' line."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The table adds `bt-cloud/runs/<run>/`, `bt-cloud/score-463/`, `bt-cloud/outside-score-476/` and `bt-cloud/measure-482/`. The Mermaid map above it, which shows prefixes with their writers and readers, gets no node for them.",
+      "fix": "Add nodes and edges for these prefixes: the runner session writes `runs/` and the manager reads it; only the scoring session writes and reads the three scoring prefixes."
+    },
+    {
+      "file": "requirements/briefs/W1.505.md",
+      "kind": "remark",
+      "problem": "The brief has no 'Report' heading from TEMPLATE.md. AGENTS.md says a brief answers every heading, or the developer asks before any code, so a fresh developer would have to stop.",
+      "fix": "Add a 'Report' section saying whom to report to and what to send: commits and PR, tests, the marks by floor, what was not run and why, what is left, and questions."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The only brief for this change, W1.505 (the ring of outside walls), does not ask for the new 'Is it worth it?' rule in loop.md or the new S3 rows in data-map.md. They are mixed into this change.",
+      "fix": "Commit the loop.md and data-map.md changes under their own item IDs (tickets 464 and 468, or the item that brought the rule), each with its brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/loop.md",
+        "requirements/briefs/W1.505.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The new triage rule says a fault never seen on a real job gets a parking row and no more. A few lines below, no silent wrong number is never traded for time. For a silent wrong number found only on a drawn case or in review, a developer cannot tell which rule wins.",
+          "fix": "Add the exception to question 1, for example: 'Never seen: a parking row, no more, unless it gives a silent wrong number or a made-up quantity.' If Florin meant otherwise, say that in the 'Never traded' line."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The table adds `bt-cloud/runs/<run>/`, `bt-cloud/score-463/`, `bt-cloud/outside-score-476/` and `bt-cloud/measure-482/`. The Mermaid map above it, which shows prefixes with their writers and readers, gets no node for them.",
+          "fix": "Add nodes and edges for these prefixes: the runner session writes `runs/` and the manager reads it; only the scoring session writes and reads the three scoring prefixes."
+        },
+        {
+          "file": "requirements/briefs/W1.505.md",
+          "kind": "remark",
+          "problem": "The brief has no 'Report' heading from TEMPLATE.md. AGENTS.md says a brief answers every heading, or the developer asks before any code, so a fresh developer would have to stop.",
+          "fix": "Add a 'Report' section saying whom to report to and what to send: commits and PR, tests, the marks by floor, what was not run and why, what is left, and questions."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The only brief for this change, W1.505 (the ring of outside walls), does not ask for the new 'Is it worth it?' rule in loop.md or the new S3 rows in data-map.md. They are mixed into this change.",
+          "fix": "Commit the loop.md and data-map.md changes under their own item IDs (tickets 464 and 468, or the item that brought the rule), each with its brief."
+        }
+      ],
+      "seconds": 30.8,
+      "tokens": {
+        "input": 103728,
+        "output": 4259
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 30.8,
+  "tokens": {
+    "input": 103728,
+    "output": 4259
+  }
+}

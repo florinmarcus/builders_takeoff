@@ -393,6 +393,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1289 | later | bim | W1.498: a space that a person parted in two, by a written question of the job, takes no m2 with no floor: its parts have one lasting name. "Some of it" is written down and the floor stays in doubt. | Name the parts apart. | told, never silent; the single run writes no such question |
 | P1305 | later | bim | W1.498: two rooms with m2 that have no floor, over one ceiling, put the same mark on that ceiling twice (`no_floor.under`). | One mark a ceiling. | said twice, no number moves |
 | P1306 | later | bim | W1.498: the check in `proto/w1272/house.py` that every room is a line or a question prints "MISSED" for a room that a person said has no floor at all. | Count such a room as answered. | a false alarm in a scratch tool; the draft names the room |
+| P1327 | later | bim | W1.507: two doors drawn in front of one opening are told apart by their places. Where the two readings do not see the same two, or round a place otherwise, one door has two names and is asked about twice. | Name the second reading's doors by the first's, as for doors in walls. | asked twice, never counted twice; not seen on a real house |
 
 ## Dropped
 

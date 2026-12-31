@@ -1,0 +1,83 @@
+{
+  "tree": "525fd3bb409181ef15c3b30f377fc660a9f58ecb",
+  "head": "4750c679e60f7879b3ea777f020301fc671aa90c",
+  "base": "254a4199791dd21ebaff083346125db246107b2f",
+  "branch": "claude/bim-w1.507",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:31:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.507.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The new bullet says a door a person said is there always has a line of its own, \"By your answer\". The new section in questions.md says that beside another door with no wall and the same width that is still in question, the two share a line, and that line stays in doubt. The two docs contradict each other for that case.",
+      "fix": "Add to the draft.md bullet: \"except beside a door with no wall of the same width that is still in question: the two share a line, which stays in doubt.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/door_said.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/openings.py",
+        "bim/joblist/questions.py",
+        "tests/code_size.txt",
+        "tests/test_door_said.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 66.6,
+      "tokens": {
+        "input": 410048,
+        "output": 8940
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "requirements/briefs/W1.507.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The new bullet says a door a person said is there always has a line of its own, \"By your answer\". The new section in questions.md says that beside another door with no wall and the same width that is still in question, the two share a line, and that line stays in doubt. The two docs contradict each other for that case.",
+          "fix": "Add to the draft.md bullet: \"except beside a door with no wall of the same width that is still in question: the two share a line, which stays in doubt.\""
+        }
+      ],
+      "seconds": 21.2,
+      "tokens": {
+        "input": 134954,
+        "output": 3060
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 87.9,
+  "tokens": {
+    "input": 545002,
+    "output": 12000
+  }
+}

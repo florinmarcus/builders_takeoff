@@ -27,7 +27,7 @@ Principles 1, 2, 4 and 7. `lines.py` reads only a `BimModel` and its doubts; the
 ## Doors with no wall
 
 A door [held by itself](bim-model.md#a-door-by-itself) (W1.377) counts with the inside doors, on a line of its own that says "no wall held", assumed, with its question. It takes nothing off a wall, a skirting or a room's walls, and is not in the floor in the doorways: we know no wall's thickness there.
-"No door there" takes it out. One drawn in front of an opening we hold is in no count: a question stands on that opening (`door_in_front`, or `door_before_way` where we hold it with no door). A screen's or a shower's door is on the "not measured" page by name. A place that may be an outside door, or that the AI cannot tell, is asked about unless a lost door is asked about within 0.75 m already.
+"No door there" takes it out. One drawn in front of an opening we hold is in no count: a question stands on that opening (`door_in_front`, or `door_before_way` where we hold it with no door). A person who says that it is a door of its own [adds it](questions.md#a-door-is-there) (W1.507). A screen's or a shower's door is on the "not measured" page by name. A place that may be an outside door, or that the AI cannot tell, is asked about unless a lost door is asked about within 0.75 m already.
 Between the two readings, a door one has in a wall and the other by itself, within 0.3 m, is the same door.
 
 <a id="doubts"></a>
@@ -529,6 +529,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 | `bim/joblist/floor_said.py` | [floor that a person gave](#floor-that-a-person-gave) |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
 | `bim/joblist/stairs.py` | [a stair drawn in a room](#stair-opening) |
+| `bim/joblist/door_said.py` | [a door is there](questions.md#a-door-is-there) |
 | `bim/joblist/no_floor.py` | [no floor there: how many m2](questions.md#no-floor-there) |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |

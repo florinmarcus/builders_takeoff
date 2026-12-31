@@ -9,7 +9,8 @@
 | `ready` | the product owner, the architect and the manager agree on it: a developer may start, never before |
 | `this iteration`, `next iteration` | what we do now, and what comes after it; the board shows both |
 | `in work` | a developer is on it |
-| `to prove` | merged; the product owner has not proved it on `main` yet |
+| `dev complete` | merged into `main`, **not yet proved on a real job**; so not done (Florin's word for it, W1.509; it was "to prove") |
+| `proved on a real job`, `no house in it` | on a closed ticket: how it was proved; the second is for the board, the tests and tidying, which no house can show |
 | `waits for Florin` | only Florin can decide it or do it |
 
 ## The life of a ticket
@@ -43,7 +44,8 @@ Florin reviews on the project board of their GitHub account and moves no card (W
 ```mermaid
 flowchart LR
     l["a label changes, or a ticket<br/>opens or closes"] --> w["GitHub runs<br/>tools/board.py"] --> c{"all tickets against<br/>their cards"}
-    c -- "in work, to prove,<br/>an epic with work begun" --> d["In Progress"]
+    c -- "in work,<br/>an epic with work begun" --> d["In Progress"]
+    c -- "dev complete" --> p["Dev complete, if the board<br/>has that column;<br/>else In Progress"]
     c -- "closed" --> e["Done"]
     c -- "the rest" --> t["Todo"]
     w -- "no key, no column,<br/>two boards" --> x["says so,<br/>moves nothing"]
