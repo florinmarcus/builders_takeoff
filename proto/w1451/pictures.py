@@ -107,7 +107,7 @@ def pages(folder: Path, of: Sequence[Page], to: Path) -> None:
 
 def job(folder: Path, x: Found, to: Path) -> None:
     """The pages that say what the job is, the words boxed; then those that show the old house, or may. None: the question alone is on it."""
-    old = {**dict.fromkeys(x.old, f"shows {as_it_was(x.kind)}: not measured"), **dict.fromkeys(x.maybe_old, f"may show {as_it_was(x.kind)}")}
+    old = {**dict.fromkeys(x.old, f"shows {as_it_was(x.kind)}: not measured"), **dict.fromkeys(x.maybe_old, f"may show {as_it_was(x.kind)}"), **dict.fromkeys(x.outline, f"has the outline of {as_it_was(x.kind)} on it")}
     of = [*((p, "") for p in dict.fromkeys(s.page for s in x.because)), *old.items()][:MOST_TILES]
     doc, wide = pymupdf.open(), 2 * WIDE
     if not of:

@@ -35,6 +35,7 @@ def main() -> None:
     ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed")
     ap.add_argument("--model", help="which AI the reading asks")
     a = ap.parse_args()
+    sys.stdout.reconfigure(errors="replace")                  # a question holds words of the papers: a letter that the terminal lacks stops nothing
     folder, home = a.folder.resolve(), a.run.resolve()
     if not folder.is_dir():
         raise SystemExit(f"Stopped: there is no folder {folder}.")

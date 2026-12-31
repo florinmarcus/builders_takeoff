@@ -8,7 +8,7 @@ from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.doubts import Doubt
 from bim.run.gates import PUT_RIGHT, YES, Page, WhatJob
-from bim.run.papers import Line, Offer
+from bim.run.papers import Line, Offer, speaks
 
 NEW, IN_PLACE, EXTENSION, REFURBISHMENT, MIX = "new", "in place of old", "extension", "refurbishment", "mix"
 KINDS = {                                 # each as a person is told it
@@ -44,6 +44,7 @@ class Job:
     by: str
     answered: str                         # date, time and offset. Nothing about who
     maybe_old: tuple[Page, ...] = ()      # those that may, while the person has not named the pages
+    outline: tuple[Page, ...] = ()        # drawings of something else with the old house's outline on them; as above
 
     @property
     def is_all_new(self) -> bool:
@@ -62,6 +63,7 @@ class Found:
     because: tuple[Said, ...] = ()
     old: tuple[Page, ...] = ()
     maybe_old: tuple[Page, ...] = ()
+    outline: tuple[Page, ...] = ()        # drawings of something else, a new plan too, with the old house's outline on them
     why: str = ""
     unread: int = 0
     blank: int = 0
@@ -86,19 +88,20 @@ def refused(got: Mapping, lines: Sequence[Line]) -> str | None:
     drawn = {x.id for x in lines if x.is_drawn}
     s, d = got["S"], got["D"]
     faults = {"ids unknown": (set(s) - {x.id for x in lines if not x.is_drawn}) | (set(d) - drawn), "ids missing": drawn - set(d),
-              "facts that are not on the list": {str(f) for of in (*s.values(), *(x["facts"] for x in d.values())) for f in (of if isinstance(of, list) else [of]) if f not in FACTS},
+              "facts that are not in a list": {i for i, of in (*s.items(), *((i, x["facts"]) for i, x in d.items())) if not isinstance(of, list)},
+              "facts that are not on the list": {str(f) for of in (*s.values(), *(x["facts"] for x in d.values())) if isinstance(of, list) for f in of if f not in FACTS},
               "words for old that are not on the list": {str(x["old"]) for x in d.values() if x["old"] not in OLD}}
     return "; ".join(f"{k}: {', '.join(sorted(v))}" for k, v in faults.items() if v) or None
 
 
 def found(offered: Offer, looks: Sequence[Look]) -> Found:
-    """What two blind looks say together. Only what the papers say in both makes the kind; a drawing, or a line they differ on, can only raise the question. No looks: nothing to read, or no answer."""
+    """What two blind looks say together. Only what the papers say in both makes the kind; a drawing, or a line they differ on, can only raise the question. No looks: nothing to read."""
     lines = {x.id: x for x in offered.lines}
     each = [{(i, f) for i, of in (*look["S"].items(), *((i, x["facts"]) for i, x in look["D"].items())) for f in of} for look in looks]
     both, either = (set.intersection(*each), set.union(*each)) if each else (set(), set())
     papers, drawings, unsure = {x for x in both if not lines[x[0]].is_drawn}, {x for x in both if lines[x[0]].is_drawn}, either - both
-    old, maybe = _old(lines, looks)
-    left = {"unread": offered.unread, "blank": offered.blank, "old": old, "maybe_old": maybe, "part_down": PART in {f for _, f in papers}}
+    old, maybe, outline = _old(lines, looks)
+    left = {"unread": offered.unread, "blank": offered.blank, "old": old, "maybe_old": maybe, "outline": outline, "part_down": PART in {f for _, f in papers}}
 
     def facts(of: Iterable[tuple[str, str]]) -> set[str]:
         return {f for _, f in of}
@@ -115,20 +118,25 @@ def found(offered: Offer, looks: Sequence[Look]) -> Found:
         return why("A drawing says something else than the papers.", papers | drawings)
     if kind_of(facts(papers | unsure)) != kind:
         return why("One sentence may say something else, and we are not sure how to read it.", papers | unsure)
-    if kind == NEW and (old or maybe):
-        return why(f"The papers say that the plot is clear, but a drawing {'shows' if old else 'may show'} an old house.", papers)
+    if kind == NEW and (old or maybe or outline):
+        return why(f"The papers say that the plot is clear, but a drawing {'shows' if old or outline else 'may show'} an old house.", papers)
     return Found(kind, _shown(lines, papers), **left)
 
 
-def _old(lines: Mapping[str, Line], looks: Sequence[Look]) -> tuple[tuple[Page, ...], tuple[Page, ...]]:
-    """The pages that show the old house: those both looks are sure of, and those that may."""
-    sure: dict[Page, None] = {}
-    maybe: dict[Page, None] = {}
+def _old(lines: Mapping[str, Line], looks: Sequence[Look]) -> tuple[tuple[Page, ...], ...]:
+    """The pages that show the old house, that may, and that only have its outline on them: sure is what both looks say in the same word."""
+    of: dict[str, dict[Page, None]] = {HOUSE: {}, UNSURE: {}, OUTLINE: {}}
     for i in (i for i, x in lines.items() if x.is_drawn and looks):
         said = [look["D"][i]["old"] for look in looks]
         if set(said) != {NO}:
-            (sure if set(said) <= {HOUSE, OUTLINE} else maybe).update(dict.fromkeys(p for p, _ in lines[i].at))
-    return tuple(sure), tuple(p for p in maybe if p not in sure)
+            of[said[0] if len(set(said)) == 1 else UNSURE].update(dict.fromkeys(p for p, _ in lines[i].at))
+    return tuple(of[HOUSE]), tuple(p for p in of[UNSURE] if p not in of[HOUSE]), tuple(p for p in of[OUTLINE] if p not in of[HOUSE] and p not in of[UNSURE])
+
+
+def no_answer(offered: Offer) -> Found:
+    """The AI gave nothing we can use: nobody judged a drawing whose words speak of what is there now, so each may show it."""
+    return Found(None, maybe_old=tuple(dict.fromkeys(p for x in offered.lines if x.is_drawn and speaks(x.words, "old") for p, _ in x.at)), why="The AI gave no answer that we can use, so nothing is offered.",
+                 unread=offered.unread, blank=offered.blank)
 
 
 def _shown(lines: Mapping[str, Line], of: Collection[tuple[str, str]]) -> tuple[Said, ...]:
@@ -145,9 +153,9 @@ def _shown(lines: Mapping[str, Line], of: Collection[tuple[str, str]]) -> tuple[
 
 def confirmed(x: Found, a: WhatJob) -> Job:
     """The job by a person's answer. A kind the papers did not say has no sentence of theirs to stand on."""
-    kind, (old, maybe) = a.kind or x.kind, (x.old, x.maybe_old) if a.old is None else (a.old, ())
+    kind, (old, maybe, outline) = a.kind or x.kind, (x.old, x.maybe_old, x.outline) if a.old is None else (a.old, (), ())
     is_theirs = kind == x.kind
-    return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe)
+    return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe, outline)
 
 
 def saved(x: Found) -> dict:
@@ -156,7 +164,7 @@ def saved(x: Found) -> dict:
 
 def read(x: Mapping) -> Found:
     """`saved`, out of the question's file."""
-    return Found(**{**x, "because": tuple(Said(Page(**s["page"]), s["words"], tuple(s["box"]) if s["box"] else None) for s in x["because"]), **{k: tuple(Page(**p) for p in x[k]) for k in ("old", "maybe_old")}})
+    return Found(**{**x, "because": tuple(Said(Page(**s["page"]), s["words"], tuple(s["box"]) if s["box"] else None) for s in x["because"]), **{k: tuple(Page(**p) for p in x[k]) for k in ("old", "maybe_old", "outline")}})
 
 
 # ---- in words ----------------------------------------------------------------------------------------------------------------------------------
@@ -171,7 +179,7 @@ def text(x: Found) -> str:
         first = f"The job is {KINDS[x.kind]}. The papers say so: {_quoted(x.because)}."
     else:
         first = f"What is the job? {x.why}{f' {_quoted(x.because)}.' if x.because else ''} Is it {'; '.join(_short(k) for k in KINDS)}?"
-    return " ".join((first, _old_lines(x.kind, x.old, x.maybe_old), left_out(x.kind, x.part_down), *_not_read(x), *(["Is that right?"] if x.kind else [])))
+    return " ".join((first, _old_lines(x), left_out(x.kind, x.part_down), *_not_read(x), *(["Is that right?"] if x.kind else [])))
 
 
 HOW = ('"says": "yes", or "put right" with "kind": ' + ", ".join(f'"{k}"' for k in KINDS) + '; and where the pages of the old house are wrong, "old": a list of {"file", "page"}, empty for none.')
@@ -193,10 +201,11 @@ def _pages(of: Sequence[Page]) -> str:
     return "; ".join(map(named, of))
 
 
-def _old_lines(kind: str | None, old: Sequence[Page], maybe: Sequence[Page] = ()) -> str:
-    today = as_it_was(kind)
+def _old_lines(x: Found) -> str:
+    kind, old, maybe, outline, today = x.kind, x.old, x.maybe_old, x.outline, as_it_was(x.kind)
     out = [f"{'This page shows' if len(old) == 1 else 'These pages show'} {today}, only to compare: {_pages(old)}. We do not measure it."] if old else []
     out += [f"{'This page' if len(maybe) == 1 else 'These pages'} may show {today}: {_pages(maybe)}. If so, it is only to compare, and we do not measure it."] if maybe else []
+    out += [f"{'This drawing has' if len(outline) == 1 else 'These drawings have'} the outline of {today} on it, only to compare: {_pages(outline)}. That outline is no part of the work."] if outline else []
     return " ".join(out) or f"We found no drawing that says it shows {'an old house' if kind == NEW else today}. If one does, say which: it is only to compare, and we do not measure it."
 
 
@@ -222,12 +231,15 @@ def notes(job: Job | None, found_: Found, floors: Mapping[str, Page]) -> list[st
         out = [f"WHAT THE JOB IS WAS NOT CONFIRMED: nobody said whether it is a new house, an extension or a refurbishment. {seems}"]
     else:
         out = [f"The job: {_short(job.kind)}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {_quoted(job.because)}.' if job.because else ''}"]
-    kind, old, maybe = (job.kind, job.old, job.maybe_old) if job else (None, (), (*found_.old, *found_.maybe_old))
+    kind, old, maybe, outline = (job.kind, job.old, job.maybe_old, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.outline)
     out += [left_out(kind, found_.part_down), *([NOT_APART] if job and not job.is_all_new else [])]
     for word, of in (("show", old), ("may show", maybe)):
         if of:
             out.append(f"Pages that {word} {as_it_was(kind)}, only to compare, not measured: {_pages(of)}.")
-    return out + [f"CHECK: {name} was read off {named(p)}, a page that {'shows' if p in old else 'may show'} {as_it_was(kind)}." for name, p in floors.items() if p in (*old, *maybe)]
+    if outline:
+        out.append(f"Drawings with the outline of {as_it_was(kind)} on them, only to compare: {_pages(outline)}.")
+    return [*out, *(f"CHECK: {name} was read off {named(p)}, a page that {'shows' if p in old else 'may show'} {as_it_was(kind)}." for name, p in floors.items() if p in (*old, *maybe)),
+            *(f"CHECK: {name} was read off {named(p)}, which has the outline of {as_it_was(kind)} on it: see that none of its lines was taken for a wall." for name, p in floors.items() if p in outline)]
 
 
-__all__ = ["ALL_NEW", "FACTS", "HOW", "KINDS", "OLD", "Found", "Job", "Look", "Said", "as_it_was", "confirmed", "found", "kind_of", "named", "notes", "read", "refused", "saved", "says", "text"]
+__all__ = ["ALL_NEW", "FACTS", "HOW", "KINDS", "OLD", "Found", "Job", "Look", "Said", "as_it_was", "confirmed", "found", "kind_of", "named", "no_answer", "notes", "read", "refused", "saved", "says", "text"]

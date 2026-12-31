@@ -13,7 +13,7 @@ import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from bim.run.gates import Page
-from bim.run.job import Found, found, refused
+from bim.run.job import Found, found, no_answer, refused
 from bim.run.papers import Offer, Seen, Text, listed, offer
 from proto.w1232.trace_walls import ask
 
@@ -50,7 +50,7 @@ def what_job(folder: Path, pages: Sequence[Page], at: Path, model: str | None = 
             looks = list(pool.map(lambda name: _look(at / name, offered, model or MODEL), LOOKS))
     except SystemExit as e:                                   # refused twice, or no answer: a person says it without us
         print(f"What the job is could not be read off the papers: {e}", flush=True)
-        return Found(None, why="The AI gave no answer that we can use, so nothing is offered.", unread=offered.unread, blank=offered.blank)
+        return no_answer(offered)
     return found(offered, looks)
 
 
@@ -58,12 +58,12 @@ def _look(at: Path, offered: Offer, model: str) -> dict:
     """One blind look, in a folder of its own that holds the lines and nothing else."""
     lines, done = listed(offered.lines), at / "answer.json"
     given = at / "lines.txt"
-    if done.exists() and given.exists() and given.read_text() == lines:
+    if done.exists() and given.exists() and given.read_text(encoding="utf-8") == lines:
         return json.loads(done.read_text())
     shutil.rmtree(at, ignore_errors=True)
     at.mkdir(parents=True)
-    given.write_text(lines)
-    got = ask(at, PROMPT.read_text(), model, "job", lambda x: refused(x, offered.lines))
+    given.write_text(lines, encoding="utf-8")                  # what a PDF prints may hold any letter, and Windows would write its own code page
+    got = ask(at, PROMPT.read_text(encoding="utf-8"), model, "job", lambda x: refused(x, offered.lines))
     (new := done.with_suffix(".new")).write_text(json.dumps(got, indent=1))
     new.replace(done)                                         # whole or not at all
     return got

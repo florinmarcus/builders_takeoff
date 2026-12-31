@@ -120,7 +120,7 @@ if prompt.startswith("An estimator is about to measure"):      # what the job is
     if "job" not in said:
         sys.exit("no answer")
     known = {{**said["job"], **said.get(look, {{}})}}
-    lines = dict(re.findall(r"^([SD]\\d+) (.*)$", Path("lines.txt").read_text(), re.MULTILINE))
+    lines = dict(re.findall(r"^([SD]\\d+) (.*)$", Path("lines.txt").read_text(encoding="utf-8"), re.MULTILINE))
     none = {{"facts": [], "old": "no"}}
     got = {{"S": {{i: known[w] for i, w in lines.items() if i[0] == "S" and w in known}}, "D": {{i: known.get(w, none) for i, w in lines.items() if i[0] == "D"}}}}
     print(json.dumps({{"result": json.dumps(got)}}))

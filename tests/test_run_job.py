@@ -107,6 +107,16 @@ def test_a_drawing_may_raise_the_question_and_never_answers_it():
     assert jb.found(o, [look, look]).kind == "new"
 
 
+def test_a_new_plan_with_the_old_outline_on_it_is_not_said_to_be_an_old_plan():
+    o, look = offered(REPLACES, {"Outline of the bungalow to be pulled down": {"old": OUTLINE}})
+    got = jb.found(o, [look, look])
+    assert (got.kind, got.old, got.maybe_old, got.outline) == ("in place of old", (), (), (OLD_PLAN,))
+    assert "This drawing has the outline of the old house on it, only to compare: plans.pdf, page 2. That outline is no part of the work." in jb.text(got) and "not measure" not in jb.text(got)
+    job = jb.confirmed(got, gates.WhatJob("", None, WHEN))
+    check, = (x for x in jb.notes(job, got, {"Ground floor": OLD_PLAN, "First floor": PLAN}) if x.startswith("CHECK"))
+    assert "Ground floor" in check and "see that none of its lines was taken for a wall" in check
+
+
 def test_a_page_shows_the_old_house_for_sure_only_where_both_looks_say_so():
     o, look = offered(REPLACES, {"Existing plan": {"old": HOUSE}})
     other = {**look, "D": {"D1": {"facts": [], "old": NO}}}
@@ -117,7 +127,7 @@ def test_a_page_shows_the_old_house_for_sure_only_where_both_looks_say_so():
 
 @pytest.mark.parametrize(("change", "why"), [
     ({"S": {"S9": [BUILT]}}, "ids unknown: S9"), ({"S": {"D1": [BUILT]}}, "ids unknown: D1"), ({"S": {"S1": ["it is a new house"]}}, "not on the list: it is a new house"),
-    ({"D": {}}, "ids missing: D1"), ({"D": {"D1": {"facts": [], "old": "yes"}}}, "words for old that are not on the list: yes"),
+    ({"S": {"S1": BUILT}}, "not in a list: S1"), ({"D": {"D1": {"facts": DOWN, "old": NO}}}, "not in a list: D1"), ({"D": {}}, "ids missing: D1"), ({"D": {"D1": {"facts": [], "old": "yes"}}}, "words for old that are not on the list: yes"),
 ])
 def test_a_look_that_says_anything_but_ids_and_words_of_the_list_is_refused(change, why):
     o, look = offered(REPLACES, {"Existing plan": {"old": HOUSE}})
@@ -278,7 +288,7 @@ def test_an_answer_it_cannot_use_is_refused(got, says, why):
 
 
 def test_what_was_found_comes_back_out_of_its_file_as_it_was():
-    x = Found("new", (Said(LETTER, "a"), Said(PLAN, "b", (1.0, 2.0, 3.0, 4.0))), (PLAN,), (OLD_PLAN,), "", 2, 3)
+    x = Found("new", (Said(LETTER, "a"), Said(PLAN, "b", (1.0, 2.0, 3.0, 4.0))), (PLAN,), (OLD_PLAN,), (LETTER,), "", 2, 3, True)
     assert jb.read(json.loads(json.dumps(jb.saved(x)))) == x
 
 
@@ -320,9 +330,18 @@ def test_a_drawn_job_of_each_kind_says_what_it_is_with_the_sentence_the_file_and
     assert sorted(job.asked) == [("look_1", "job"), ("look_2", "job")] and first(job) == got and len(job.asked) == 2                    # started again, nothing is asked twice
 
 
+def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path):
+    job = drawn(tmp_path, {"The café on this plot is pulled down, and a new house is built.": [BUILT, DOWN]})
+    job.env |= {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}                # as Windows, whose own code page lacks many letters
+    assert first(job)["found"]["kind"] == "in place of old"
+
+
 def test_a_drawn_job_whose_ai_gives_no_answer_is_asked_with_nothing_offered(tmp_path):
+    from tests.run_house import sheet
     job = drawn(tmp_path, SAYS["new"], job=False)
+    sheet(tmp_path / "in" / "old.pdf", "Existing ground floor", ("Parlour", "Scullery"), "D9", number="P-001")
     got = first(job)
+    assert got["found"]["maybe_old"] == [{"file": "old.pdf", "page": 1}] and "may show the old house: old.pdf, page 1" in got["text"]
     assert got["found"]["kind"] is None and got["says"] == ["put right"] and "gave no answer that we can use" in got["text"]
 
 

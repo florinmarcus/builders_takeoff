@@ -23,7 +23,7 @@ Not taken:
 
 ## Consequences
 
-- A person answers one question more a job. Two AI calls a job, none where no paper speaks of a house or of building work.
+- A person answers one question more a job. Two AI calls a job, none where no paper speaks of a house or of building work and no drawing has words that may.
 - Another file in the job's folder asks it again.
 - After an extension, a refurbishment or a mix nobody is asked which walls are old: the first sheet says that all is counted as new (#372).
 - A run begun before this is asked once, and keeps its readings.
