@@ -174,10 +174,22 @@ def out(tmp_path_factory) -> Path:
     return tmp_path_factory.mktemp("out")
 
 
+PLAYED = {}
+
+
 def run(saved, out, tmp_path, capsys, *edits):
-    """The planted code against ours: what is printed of that comparison, and how it ends."""
-    new = code(tmp_path / "planted", *edits) if edits else ROOT
-    ended = rp.main([f"P-901={saved}", "--out", str(out), "--keep", "--new", str(new), "--against", str(ROOT), "--baseline", str(ROOT)])
+    """The planted code against ours: what is printed of that comparison, and how it ends. Ours is the same in every test here, so these tests play it once."""
+    new, once = code(tmp_path / "planted", *edits) if edits else ROOT, rp._once
+
+    def ours_once(house, run, code, version, role, to):
+        if role == "new":
+            return once(house, run, code, version, role, to)
+        if role not in PLAYED:
+            PLAYED[role] = once(house, run, code, version, role, to)
+        return PLAYED[role]
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(rp, "_once", ours_once)
+        ended = rp.main([f"P-901={saved}", "--out", str(out), "--new", str(new), "--against", str(ROOT), "--baseline", str(ROOT)])
     return ended, capsys.readouterr().out.split("**")[2]
 
 
@@ -331,4 +343,35 @@ def test_answers_given_to_other_code_prove_nothing(saved, out, tmp_path, capsys)
         got["RG"]["RG1"]["at"], got["RG"]["RG2"]["at"] = got["RG"]["RG2"]["at"], got["RG"]["RG1"]["at"]
         f.write_text(json.dumps(got))
     ended = rp.main([f"P-901={other}", "--out", str(tmp_path / "o"), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT)])
-    assert ended == 1 and "the answers were not given to" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert ended == 1 and "the answers were not given to" in said and "Nothing moved" not in said and "No house was compared." in said
+
+
+@pytest.mark.parametrize("broken", ["before", "after"])
+def test_a_house_that_was_not_compared_shows_its_fault_and_none_of_its_rooms(broken):
+    """P-901 broke off on one side; in P-902 a room is truly gone."""
+    room = rp.Room("R1", [[[0, 0], [4, 0], [4, 5], [0, 5]]], 20.0, 20.0, 20.0, True, "a" * 12, True, [])
+
+    def side(house, rooms, fault=""):
+        return rp.Replay(house, "v", "", 1, {"g": rp.Floor(G, rooms, stop="04 build" if fault else "")}, fault)
+    off = [side("P-901", [], "the run itself broke off"), side("P-901", [room])]
+    rows = [(h, a, b, rp.compare(h, a, b)) for h, a, b in (("P-901", *(off if broken == "before" else off[::-1])), ("P-902", side("P-902", [room]), side("P-902", [])))]
+    said = rp.report(21, "t", rows)
+    assert [x for x in said if "P-901" in x] == ["| P-901 | the run itself broke off | | | | | | | |"]
+    assert said[0].startswith("1 of 21 ") and sum("P-902" in x and "moved: gone" in x for x in said) == 1
+    alone = rp.report(21, "t", rows[:1])
+    assert "No house was compared." in alone and "Nothing moved." not in alone
+
+
+def test_no_replay_is_taken_from_an_earlier_run(saved, tmp_path, monkeypatch):
+    """The same command twice into the same folder: every version is played again, as a gate's answer or a floor's settings may be another one since."""
+    played = []
+    monkeypatch.setattr(rp, "replay", lambda house, run, code, version, first, work: (played.append(work.name), work.mkdir(parents=True, exist_ok=True), rp.Replay(house, version, "", 1, {}))[2])
+    monkeypatch.setattr(rp, "unlike_saved", lambda *a: [])
+    ask = [f"P-901={saved}", "--out", str(tmp_path / "o"), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT)]
+    rp.main(ask)
+    n = len(played)
+    rp.main(ask)
+    assert n == 3 and played[:n] == played[n:]
+    with pytest.raises(SystemExit):
+        rp.main([*ask, "--keep"])

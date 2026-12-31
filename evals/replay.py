@@ -393,14 +393,14 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
             continue
         n, move = Counter(x.result for x in found), [x.m2_after - x.m2_before for x in found if x.result == MOVED]
         out.append(f"| {house} | {_count(old)} | {_count(new)} | {n[SAME]} | {n[MOVED]} | {n[NOT]} | {sum(x for x in move if x > 0):.2f} | {-sum(x for x in move if x < 0):.2f} | {new.seconds:.0f} |")
-    every = [x for *_, found in houses for x in found if x.result != SAME]
-    number = {(h, f.name): n for h, old, *_ in houses if old for n, f in enumerate(old.floors.values(), 1)}
-    out += ["", "| House | Floor | Before | After | m2 before | after | What |", "|---|---|---|---|---|---|---|"] if every else ["", "Nothing moved."]
+    every = [x for *_, found in done for x in found if x.result != SAME]            # of a house with a fault nothing was compared: its row above says why
+    number = {(h, f.name): n for h, old, *_ in done for n, f in enumerate(old.floors.values(), 1)}
+    out += ["", "| House | Floor | Before | After | m2 before | after | What |", "|---|---|---|---|---|---|---|"] if every else ["", "Nothing moved." if len(done) == len(houses) else "Nothing moved in the houses compared." if done else "No house was compared."]
     for x in sorted(every, key=lambda x: (x.result == NOT, -abs(x.m2_after - x.m2_before))):
         out.append(f"| {x.house} | {shown(x.floor, number[x.house, x.floor])} | {x.before or '-'} | {x.after or '-'} | {x.m2_before:.2f} | {x.m2_after:.2f} | {x.result}: {x.what} |")
     beside = []
-    for house, old, new, _ in houses:
-        for n, (folder, a) in enumerate(old.floors.items() if old and new else (), 1):
+    for house, old, new, _ in done:
+        for n, (folder, a) in enumerate(old.floors.items(), 1):
             b = new.floors[folder]
             at = f"{house}, {shown(a.name, n)}"
             beside += [f"- {at}: stops at {x.stop} {when}{f'; the AI was called there ({x.asked})' if x.asked else ''}" for x, when in ((a, "before"), (b, "after")) if x.stop]
@@ -429,7 +429,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--read-with", help="the version whose questions the AI answered; the baseline, where nothing is said")
     ap.add_argument("--known", type=int, default=21)
     ap.add_argument("--at-once", type=int, default=2, help="houses replayed side by side; each reads two floors at a time")
-    ap.add_argument("--keep", action="store_true", help="take a replay that is under --out already, where the saved answers, the version and this tool are the same; never for the new version")
     ap.add_argument("--drawn", action="store_true", help="houses drawn by code: their rows may stand in this repo")
     a = ap.parse_args(argv)
     out = a.out.resolve()
@@ -447,7 +446,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with tree(version) as code:
             for role in (r for r, v in plays if v == version):
                 with ThreadPoolExecutor(a.at_once) as pool:
-                    done = pool.map(lambda h, role=role, version=version, code=code: _once(h, Path(houses[h]).resolve(), code, version, role, out, a.keep and role != "new"), houses)
+                    done = pool.map(lambda h, role=role, version=version, code=code: _once(h, Path(houses[h]).resolve(), code, version, role, out), houses)
                     for house, x in zip(houses, done, strict=True):
                         got[house, role] = x
                         print(f"{house}: {_short(version)} in {x.seconds:.0f} s", file=sys.stderr, flush=True)
@@ -471,22 +470,14 @@ def _short(version: str) -> str:
     return Path(version).name if "/" in version or "\\" in version else version[:8]
 
 
-def _once(house: str, run: Path, code: Path, version: str, role: str, out: Path, keep: bool) -> Replay:
+def _once(house: str, run: Path, code: Path, version: str, role: str, out: Path) -> Replay:
     """One replay; its rows and its working folder are kept under --out."""
     work = out / house / ("first" if role == "first" else f"{'new' if role == 'new' else 'was'} {_short(version)}")
-    mark = f"{version} {answers_hash(saved_floors(run))} {hashlib.sha256(b''.join(p.read_bytes() for p in (Path(__file__), Path(__file__).with_name('replay_ai.py')))).hexdigest()[:16]}"
-    if keep and (work / "mark").exists() and (work / "mark").read_text() == mark:
-        return _loaded(json.loads((work / "rows.json").read_text()))
     x = replay(house, run, code, version, None if role == "first" else out / house / "first" / "calls.json", work)
     if role == "first" and not x.fault and (unlike := unlike_saved(run, work)):
         x.fault = f"the answers were not given to {_short(version)}: {len(unlike)} floors stand elsewhere in the saved run"
     (work / "rows.json").write_text(json.dumps(asdict(x), indent=1))
-    (work / "mark").write_text(mark)
     return x
-
-
-def _loaded(x: dict) -> Replay:
-    return Replay(**{**x, "floors": {k: Floor(**{**f, "rooms": [Room(**r) for r in f["rooms"]]}) for k, f in x["floors"].items()}})
 
 
 def _commit(version: str) -> str:
