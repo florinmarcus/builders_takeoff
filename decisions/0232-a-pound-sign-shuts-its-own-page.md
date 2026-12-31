@@ -10,7 +10,7 @@ On the 2,404 pages of the 21 known jobs, 17 pages print money. All 17 have a pou
 
 ## Decision
 
-1. A page with a pound sign ("£" or "GBP") is not read, and is named, with our lettered tags on it. Its sizes stay a question. It never shuts its file.
+1. A page with a pound sign ("£" or "GBP") is not read, and is named, with our lettered tags on it, not its plain door numbers, as one may be an amount. Its sizes stay a question. It never shuts its file.
 2. A word such as "quote", "quotation" or "price" shuts nothing.
 
 ## Not chosen
@@ -20,6 +20,6 @@ On the 2,404 pages of the 21 known jobs, 17 pages print money. All 17 have a pou
 
 ## Consequences
 
-- A quotation with no pound sign on a page is looked at like any other page. Its sizes may then be taken for a schedule's.
+- A quotation with no pound sign on a page is looked at like any other page. Its sizes may then be taken for a schedule's. So is a page with euros only, as before.
 - The first question of a run, what the job is, uses the same rule: the other pages of a quotation are offered to it now.
 - A doubt that wraps over the page puts no doubt on the row before it, as before; the page is named.
