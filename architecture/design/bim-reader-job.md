@@ -226,7 +226,7 @@ A `stated` scale is the weak one: it is what failed on the work jobs. A drawing 
 - **Plans at different scales** (a ground plan at 1:50, an upper plan at 1:100) are no trouble: everything after
   this step is in sheet metres.
 
-Before the scale, `proto/w1232/find.py` asks whether the page can be read at all; if not, the run stops: [built, and not supported](bim-reader.md#not-supported) (W1.312).
+Before the scale, `bim/reader/floor/find.py` asks whether the page can be read at all; if not, the run stops: [built, and not supported](bim-reader.md#not-supported) (W1.312).
 
 <a id="page-scale"></a>
 ### A scale is a drawing's, and is proved on its lines (W1.335)
@@ -347,7 +347,7 @@ flowchart LR
 - **Where a person sees it:** what is not `checked` stands after "; " in `scale_how`; `proto/w1272/house.py` puts it on the first page of the list and of the draft, storey by storey.
 - **A page read whole** (no box) has no size to check, as its frame and title block are in it: only its doors speak, and a scale used says so (P505). `candidates_of` measures nothing on a page whose scale
   nobody proved.
-- **Who calls it:** `proto/w1232/find.py` and `proto/w1330/roof.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
+- **Who calls it:** `bim/reader/floor/find.py` and `proto/w1330/roof.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
 - **Slow** on sheets thick with hatch: up to a minute and a half, in the door finder, which the weak check runs at three scales (P502).
 
 **Result, 29 Dec 2026** (the brief allows one mend, and the work stopped after it; the manager then allowed mend 2, for the wrong scale only; Florin decides the merge), 255 drawings of 14 jobs, all known now, so it proves nothing on a new house. Scales measured by fresh sub-agents and sealed before the code ran. "Right": within 1.5%.
@@ -1832,6 +1832,32 @@ flowchart LR
 - **Not found this way**: a door with no swing (sliding, folding, shut), and one whose leaf is not drawn.
 - [Result](../results/inside.md#result-of-a-door-with-no-wall)
 
+<a id="two-doors-side-by-side"></a>
+#### Two doors side by side (built, W1.495)
+
+**Why.** Two doors in one wall, close together, become one place: from the first jamb to the last nothing reaches from face to face. It was listed as
+one door, and nothing said so ([ADR 0234](../../decisions/0234-one-door-or-two-is-asked.md)).
+
+```mermaid
+flowchart LR
+    p["a place the AI<br/>calls a door"] --> r{"all along it, on each side:<br/>which room is held there?"}
+    r -- "two rooms on one side, each<br/>as long as a narrow door" --> q["in doubt: one door,<br/>or two side by side?"]
+    r -- "one room, or<br/>none held" --> w{"a 'single door', wider<br/>than the widest leaf?"}
+    w -- yes --> q
+    w -- no --> one["one door, as before"]
+    q -- "a person: two" --> two["counts two,<br/>'By your answer'"]
+```
+
+- **All along, not at each half** (`two_doors.py`). The room on each side is looked up every 50 mm. Beside two doors may stand a cupboard's plain
+  wall, so a stretch with another room is not yet a door: code never says two, it asks.
+- **A room counts** where it stands along 0.45 m of the place in all, a narrow leaf's opening. Less is the corner of a room that the place runs past.
+  Where no room is held, or a wall ends there, is no room.
+- **Too wide for one**: over 1.4 m from jamb to jamb, the widest leaf we take, and called a "single door". A pair or a sliding door may be that wide.
+- **What is held does not change**: the one opening, as drawn. The doubt is saved with the others, and its reason as `two_doors`; [the
+  list](questions.md#one-door-or-two) asks. An earlier `doors.json` has none, and its list is as it was.
+- **Not seen**: two doors side by side between the same two rooms, called a pair; two doors into rooms we do not hold, called a pair or sliding.
+- **Asked for nothing**: a wide sliding door or a pair with two spaces of one open plan along it, as the line between them is our code's.
+
 <a id="between-two-jambs"></a>
 #### An opening between two jambs (built, W1.328)
 
@@ -1918,20 +1944,8 @@ flowchart LR
   All other doubts stay as they are: title, tag, rooms, a line with no mark, a number in a heading, two rows for one mark, a printed size that does not fit the plan.
 - **What it still cannot see.** A second size written as a plain code, in a form that two rows or more share; or "omitted" with a date on two rows. The estimator saw the form in the question; if the "no" is wrong, the doors are wrong with it. A word with no number ("omitted") is no question under the strict rule either. So the door's source names the answer, and doors sure by an answer are counted apart from doors sure by the drawings, always (P276).
 
-**What-if, the schedules of the 13 known floors. This is not a result:** nobody was asked, and it says what would follow if every answer were "no".
-
-| Job | Schedule files | Rows read | Rows that wait | Questions, one a heading | Doors on our floors sure today, reading 1 / 2 | Sure by the drawings or by a "no" to all |
-|---|---|---|---|---|---|---|
-| B-004 | 3 | 144 | 136 | **6** | 0 / 0 | 84 / 83 |
-| F-007 | 1 | 25 | 0 | 0 | 8 / 8 | 8 / 8 |
-| F-005 | 1 | 33 | 0 | 0 | 0 / 0 | 0 / 0 |
-| F-008 | 2 | 65 | 0 | 0 | 0 / 0 | 0 / 0 |
-| F-011 | 1 | 29 | 0 | 0 | 0 / 0 | 0 / 0 |
-| F-012 | 1 | 29 | 0 | 0 | 0 / 0 | 0 / 0 |
-| F-009 | none | - | - | - | 0 / 0 | 0 / 0 |
-
-- **Six questions, all on B-004,** in place of 91 door by door; kept as 18 answers, one a heading and file. The other jobs are asked nothing: every row with a column we cannot read there also waits on a column that names a size. On F-008 the leaf's size is still to follow; on F-005, F-011 and F-012 the heading of a size is not understood.
-- **The six questions show 39 forms with a number,** over the three files. No waiting row has a cell that fails a test above. So the tests cost nothing there, and are not proven by it: they need made-up tables first, as the reader had.
+**What-if on the 13 known floors, no result:** six questions, all on B-004, in place of 91 door by door; the other jobs are asked nothing.
+The tests of a cell are not proven by it: they need made-up tables first.
 
 <a id="unseen-tables"></a>
 
@@ -2280,6 +2294,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
 | `bim/reader/job/lone_doors.py` | a door drawn with no wall held, and one in front of an opening, **built** (W1.377); its look is `proto/w1232/near_look.py`; tests in `tests/test_lone_doors.py` |
 | `bim/reader/job/door_openings.py` | inside doors drawn without a usual swing: two jambs and a sign, **built** (W1.328); tests in `tests/test_door_openings.py` |
+| `bim/reader/job/two_doors.py` | one place that may be [two doors side by side](#two-doors-side-by-side), **built** (W1.495); tests in `tests/test_two_doors.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); which texts are a known room's name ([used by the list](quantities.md#walked-into), W1.462); tests in `tests/test_room_names.py` |
 | `bim/reader/job/roof_lines.py`, `roof_sides.py`, `pitches.py`, `roof_offer.py` | [roofs](#roofs): lines, corners, pitch, what is offered, **built** (W1.330); tests in `tests/test_roof_reader.py` |

@@ -1,0 +1,69 @@
+{
+  "tree": "fd6c54e5760c2961ec0ce30fe379d8630e5e12a8",
+  "head": "ac88d5fc3ebe57e977b747c8317902c5e590ea8b",
+  "base": "f7ac9de291e9ca67b9398ada1fcb5ce11ab0a0fb",
+  "branch": "claude/bim-w1.500",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T19:16:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.500.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/find.py",
+        "tests/code_size.txt",
+        "tests/test_bim_scale.py",
+        "tests/test_floor_ask.py",
+        "tests/test_floor_find.py",
+        "tests/test_not_supported.py",
+        "tests/test_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.3,
+      "tokens": {
+        "input": 105672,
+        "output": 1540
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/model-calls.md",
+        "proto/w1232/README.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.500.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.4,
+      "tokens": {
+        "input": 98838,
+        "output": 2552
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 33.8,
+  "tokens": {
+    "input": 204510,
+    "output": 4092
+  }
+}
