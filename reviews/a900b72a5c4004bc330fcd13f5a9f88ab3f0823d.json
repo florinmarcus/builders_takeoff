@@ -1,0 +1,114 @@
+{
+  "tree": "a900b72a5c4004bc330fcd13f5a9f88ab3f0823d",
+  "head": "a4ec890cd2f9b6786505da6fb94644b7b54b5f49",
+  "base": "8286a86e2ad3377d3adbd7538246cbc94a867419",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T22:57:20Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/room_names.py",
+      "kind": "wrong number",
+      "problem": "`names_no_room` cuts a name at \"below\" or \"under\" and judges only what stands before it. A note on a void that names the room beneath, such as \"Dining below\" or \"Kitchen below\", becomes \"Dining\" or \"Kitchen\", a room's name. If the reading holds it as the name of an upstairs space labelled \"void\", `walked_into._why` answers '\"Dining below\" is printed in it'. The open void's floor and ceiling then go into the totals, where before they were left out. The ASIDE rule is right for \"Store under stairs\" but not for a room name followed by a trailing \"below\". \"Void area\" also counts as a room, because \"area\" is in `room` and the last known word wins.",
+      "fix": "Treat a name that ends in \"below\" (`<room> below`) as naming another space, so it is no room's name. Do not let the generic word \"area\" override an earlier `no_floor` word. Add \"Dining below\", \"Kitchen below\" and \"Void area\" to the no-room cases in `tests/test_joblist_walked_into.py`, and keep \"Store under stairs\" as a room."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The new bullet says a `walked` doubt is \"of the second kind\", but then describes the first kind: each line says its own case. In `bim/draft/causes.py`, `SHORT[\"walked\"]` has `{0}` and `{1}`, so it is in `EACH`. It is not in `LISTED`, which excludes `EACH`. The bullet just above also calls this behaviour \"the first kind\".",
+      "fix": "Change \"is of the second kind\" to \"is of the first kind\"."
+    },
+    {
+      "file": "architecture/design/measuring.md",
+      "kind": "remark",
+      "problem": "The new table row reads as if a space labelled a lift also becomes a room through \"a door and floor beside its stair\". `walked_into._why` and ADR 0216 exclude lifts from the door sign, and use it only when no name is printed in the space.",
+      "fix": "Reword the row: \"a space the AI calls a stair, a void or a lift, with a room's name in it; or, not for a lift and with no name printed, a door and over 1 m2 beside its drawn stair\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/room_names.py",
+          "kind": "wrong number",
+          "problem": "`names_no_room` cuts a name at \"below\" or \"under\" and judges only what stands before it. A note on a void that names the room beneath, such as \"Dining below\" or \"Kitchen below\", becomes \"Dining\" or \"Kitchen\", a room's name. If the reading holds it as the name of an upstairs space labelled \"void\", `walked_into._why` answers '\"Dining below\" is printed in it'. The open void's floor and ceiling then go into the totals, where before they were left out. The ASIDE rule is right for \"Store under stairs\" but not for a room name followed by a trailing \"below\". \"Void area\" also counts as a room, because \"area\" is in `room` and the last known word wins.",
+          "fix": "Treat a name that ends in \"below\" (`<room> below`) as naming another space, so it is no room's name. Do not let the generic word \"area\" override an earlier `no_floor` word. Add \"Dining below\", \"Kitchen below\" and \"Void area\" to the no-room cases in `tests/test_joblist_walked_into.py`, and keep \"Store under stairs\" as a room."
+        }
+      ],
+      "seconds": 86.2,
+      "tokens": {
+        "input": 453129,
+        "output": 12413
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The new bullet says a `walked` doubt is \"of the second kind\", but then describes the first kind: each line says its own case. In `bim/draft/causes.py`, `SHORT[\"walked\"]` has `{0}` and `{1}`, so it is in `EACH`. It is not in `LISTED`, which excludes `EACH`. The bullet just above also calls this behaviour \"the first kind\".",
+          "fix": "Change \"is of the second kind\" to \"is of the first kind\"."
+        },
+        {
+          "file": "architecture/design/measuring.md",
+          "kind": "remark",
+          "problem": "The new table row reads as if a space labelled a lift also becomes a room through \"a door and floor beside its stair\". `walked_into._why` and ADR 0216 exclude lifts from the door sign, and use it only when no name is printed in the space.",
+          "fix": "Reword the row: \"a space the AI calls a stair, a void or a lift, with a room's name in it; or, not for a lift and with no name printed, a door and over 1 m2 beside its drawn stair\"."
+        }
+      ],
+      "seconds": 37.8,
+      "tokens": {
+        "input": 294297,
+        "output": 5776
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 124.2,
+  "tokens": {
+    "input": 747426,
+    "output": 18189
+  }
+}

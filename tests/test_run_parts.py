@@ -398,6 +398,12 @@ def test_one_size_in_two_wordings_is_one_question_and_one_answer_settles_both():
         assert len(told) == 1 and not [z for z in money.doubts(after, items) if z.question == "reader"]                                         # never a yes and a no
 
 
+def counted():
+    a = h.upper()
+    a["rooms"]["R2"] |= {"is": "stair", "ceiling": "none", "names": ["Study"]}
+    return a
+
+
 def test_the_run_puts_one_answer_on_both_wordings(tmp_path):
     job = Job(tmp_path, Fake({F: (wrong_size(), tagged(1, 1.5))}))
     job.look()
@@ -477,6 +483,15 @@ def test_one_answer_may_say_flat_below_and_sloping_in_the_loft(tmp_path):
     told = {st: {(d.answer, d.settled) for x in get(got.draft, st, li.CEILING) if x.what != li.TOTAL for d in x.doubts if d.kind == "ceiling"} for st in (G, F, S)}
     assert told == {G: {("Yes, flat", True)}, F: {("Yes, flat", True)}, S: {("No, it slopes or steps", False)}}
     assert all(x.state == "In doubt" for x in got.draft.lines if (x.line.storey, x.line.item) == (S, li.CEILING))
+
+
+def test_a_space_that_the_rule_counts_is_asked_once_and_in_no_other_words():
+    """W1.462: read as a stair, with a room's name printed in it."""
+    got = listed((F, (counted(), tagged(1, 1.5))))
+    asked = [x for x in money.doubts(got, work.kept(())) if "Study" in "".join(x.says) or x.question in ("walked", "stair_in", "no_stair")]
+    assert [(x.question, len(x.places), x.size) for x in asked] == [("walked", 1, "medium")]
+    after = listing.works([Storey(F, Reading(F, counted(), tagged(1, 1.5), 50, "P-1"))], {asked[0].places[0]: "yes"})
+    assert not [x for x in money.doubts(after, work.kept(())) if x.question == "walked"]
 
 
 def test_what_an_answer_may_take_off_is_never_one_fact_of_the_job():

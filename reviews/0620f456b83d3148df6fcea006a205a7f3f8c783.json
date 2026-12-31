@@ -1,0 +1,138 @@
+{
+  "tree": "0620f456b83d3148df6fcea006a205a7f3f8c783",
+  "head": "f7fbcb7821e18400f08b3e220948ab3c66c9318f",
+  "base": "b5e8347db1fe2b37931b121b138305a1ab615a44",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T00:05:57Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/room_names.py",
+      "kind": "wrong number",
+      "problem": "`names_a_room` splits a name at / & + , 'and' and 'with' before it reads 'over', 'below' or 'double height', so those words cover only one half. 'Void over Kitchen/Dining' splits into 'Void over Kitchen' and 'Dining', and the second returns True. 'Kitchen / Dining below' returns True on 'Kitchen', and 'Double height living/dining' on 'dining'. 'Dining below (void)' also returns True, because the bracket stops ELSEWHERE matching and ASIDE cuts the name to 'Dining'. A space labelled void or stair with such a name is then held as a room by the name alone, with no door needed. Floor, ceiling and skirting are counted over an opening, against the docstring and the brief's case that 'Void over hall' stays off.",
+      "fix": "Judge the elsewhere and upper-part words over the whole text before splitting. Everything listed after 'void/open over|above|to' belongs to that other space, and a trailing 'below' or a 'double height' covers the whole joined list. A bracketed '(void)' after 'below' must not turn the name into a room. Keep 'Landing / void' and 'Landing with void below' as rooms. Add these four names to the stays-off cases in tests/test_joblist_walked_into.py."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The new bullet calls the `walked` doubt one \"of the second kind\", then says each of its lines says its own label and sign. By this page's diagram and the bullet above, that is the first kind (`EACH`). In `causes.py`, `walked` has placeholders in `SHORT`, so it is in `EACH` and not in `LISTED`.",
+      "fix": "Change \"is of the second kind\" to \"is of the first kind (`EACH`)\"."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The bullets cite P1195 (landing nearly filled by its stair) and P1196 (crossed box not saved). `requirements/parking-lot.md` defines each of those IDs twice: the other rows are the second run's folding-leaf door and split bedroom. A reader cannot tell which row is meant.",
+      "fix": "Give the two W1.462 parking rows new free IDs (`python tools/next_id.py p`). Update the references here."
+    },
+    {
+      "file": "architecture/design/measuring.md",
+      "kind": "remark",
+      "problem": "The new table row leaves out the crossed-box condition. It says an unnamed stair or void with no other word, a door and over 1 m2 clear is a room. The code, quantities.md and ADR 0216 keep it out when a crossed box is saved for it.",
+      "fix": "Add \"and no crossed box saved for it\" to the row."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new row says \"the rule was scored on five known houses on its old branch (W1.404)\" and gives no result. The rule built here differs: it uses the stairs step's stair and new word rules. The brief and ADR 0216 say the tester's score is still to come, so the row reads as if this rule had been scored.",
+      "fix": "Write \"drawn cases only; this rule is not yet scored (an earlier form was tried on five known houses, W1.404)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/room_names.py",
+          "kind": "wrong number",
+          "problem": "`names_a_room` splits a name at / & + , 'and' and 'with' before it reads 'over', 'below' or 'double height', so those words cover only one half. 'Void over Kitchen/Dining' splits into 'Void over Kitchen' and 'Dining', and the second returns True. 'Kitchen / Dining below' returns True on 'Kitchen', and 'Double height living/dining' on 'dining'. 'Dining below (void)' also returns True, because the bracket stops ELSEWHERE matching and ASIDE cuts the name to 'Dining'. A space labelled void or stair with such a name is then held as a room by the name alone, with no door needed. Floor, ceiling and skirting are counted over an opening, against the docstring and the brief's case that 'Void over hall' stays off.",
+          "fix": "Judge the elsewhere and upper-part words over the whole text before splitting. Everything listed after 'void/open over|above|to' belongs to that other space, and a trailing 'below' or a 'double height' covers the whole joined list. A bracketed '(void)' after 'below' must not turn the name into a room. Keep 'Landing / void' and 'Landing with void below' as rooms. Add these four names to the stays-off cases in tests/test_joblist_walked_into.py."
+        }
+      ],
+      "seconds": 91.5,
+      "tokens": {
+        "input": 548959,
+        "output": 13084
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The new bullet calls the `walked` doubt one \"of the second kind\", then says each of its lines says its own label and sign. By this page's diagram and the bullet above, that is the first kind (`EACH`). In `causes.py`, `walked` has placeholders in `SHORT`, so it is in `EACH` and not in `LISTED`.",
+          "fix": "Change \"is of the second kind\" to \"is of the first kind (`EACH`)\"."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The bullets cite P1195 (landing nearly filled by its stair) and P1196 (crossed box not saved). `requirements/parking-lot.md` defines each of those IDs twice: the other rows are the second run's folding-leaf door and split bedroom. A reader cannot tell which row is meant.",
+          "fix": "Give the two W1.462 parking rows new free IDs (`python tools/next_id.py p`). Update the references here."
+        },
+        {
+          "file": "architecture/design/measuring.md",
+          "kind": "remark",
+          "problem": "The new table row leaves out the crossed-box condition. It says an unnamed stair or void with no other word, a door and over 1 m2 clear is a room. The code, quantities.md and ADR 0216 keep it out when a crossed box is saved for it.",
+          "fix": "Add \"and no crossed box saved for it\" to the row."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new row says \"the rule was scored on five known houses on its old branch (W1.404)\" and gives no result. The rule built here differs: it uses the stairs step's stair and new word rules. The brief and ADR 0216 say the tester's score is still to come, so the row reads as if this rule had been scored.",
+          "fix": "Write \"drawn cases only; this rule is not yet scored (an earlier form was tried on five known houses, W1.404)\"."
+        }
+      ],
+      "seconds": 41.1,
+      "tokens": {
+        "input": 260307,
+        "output": 6446
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 132.7,
+  "tokens": {
+    "input": 809266,
+    "output": 19530
+  }
+}
