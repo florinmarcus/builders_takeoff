@@ -52,6 +52,8 @@ def turned(x):
     ({"L1": strip(1), "L2": strip(1)}, {"L1": strip(1), "L2": strip(1)}, {}),
     # one more than before, close by: only that one was never shown
     ({"H1": strip(1), "H2": strip(1.02), "H3": strip(1.03)}, {"H1": strip(1), "H2": strip(1.02)}, {"H1": "H1", "H2": "H2"}),
+    # a second one beside the first: the first keeps its word
+    ({"H1": strip(1), "H2": strip(1.02)}, {"H1": strip(1)}, {"H1": "H1"}),
     # both moved by 1.5 cm: which is which is not known
     ({"H1": strip(1.015), "H2": strip(1.045)}, {"H1": strip(1), "H2": strip(1.03)}, {}),
     # alone, a strip may move by 1.5 cm, or be drawn from its other end
@@ -60,7 +62,7 @@ def test_of_things_close_together_each_gets_the_word_of_the_one_at_its_very_poin
     assert ai.carried(now, then) == same
 
 
-@pytest.mark.parametrize("now", [{"H1": strip(1.2)}, {"H1": strip(1), "H2": strip(1.02)}])               # it moved; or two stand where one stood
+@pytest.mark.parametrize("now", [{"H1": strip(1.2)}, {"H1": strip(1.01), "H2": strip(1.03)}])               # it moved; or two stand near where one stood
 def test_a_thing_that_moved_or_is_two_now_was_never_shown(now):
     assert ai.carried(now, {"H1": strip(1)}) == {}
 
