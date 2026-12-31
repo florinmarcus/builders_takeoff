@@ -423,14 +423,15 @@ def run(saved, out, tmp_path, capsys, *edits):
     new, once = code(tmp_path / "planted", *edits) if edits else ROOT, rp._once
 
     def ours_once(house, run, code, version, role, to):
-        if role == "new":
-            return once(house, run, code, version, role, to)
-        if role not in PLAYED:
-            PLAYED[role] = once(house, run, code, version, role, to)
-        return PLAYED[role]
+        if role not in PLAYED and role != "new":
+            PLAYED[role] = once(house, run, code, version, role, out)
+        if role == "first":
+            (to / house / "first").mkdir(parents=True)
+            shutil.copy(out / house / "first" / "calls.json", to / house / "first")
+        return once(house, run, code, version, role, to) if role == "new" else PLAYED[role]
     with pytest.MonkeyPatch.context() as m:
         m.setattr(rp, "_once", ours_once)
-        ended = rp.main([f"P-901={saved}", "--out", str(out), "--new", str(new), "--against", str(ROOT), "--baseline", str(ROOT)])
+        ended = rp.main([f"P-901={saved}", "--out", str(tmp_path / "rows"), "--new", str(new), "--against", str(ROOT), "--baseline", str(ROOT)])
     return ended, capsys.readouterr().out.split("**")[2]
 
 
@@ -648,20 +649,38 @@ def test_a_house_whose_every_floor_stops_is_not_counted_as_compared():
     assert "- P-901, Ground floor: stops at the scale before" in said and "- P-901, Ground floor: stops at the scale after" in said
 
 
-def test_no_replay_is_taken_from_an_earlier_run(saved, tmp_path, monkeypatch):
-    """The same command twice into the same folder: every version is played again, as a gate's answer or a floor's settings may be another one since."""
+def test_an_earlier_run_is_never_taken_from_and_never_deleted(tmp_path, monkeypatch, capsys):
+    """The same command twice into one folder: the second stops before it plays or writes anything. Another house beside the first is no trouble."""
     played = []
 
     def play(house, run, code, version, first, work):
-        played.append(work.name)
-        work.mkdir(parents=True, exist_ok=True)
+        played.append(work)
+        work.mkdir(parents=True)
         return rp.Replay(house, version, "", 1, {})
     monkeypatch.setattr(rp, "replay", play)
     monkeypatch.setattr(rp, "unlike_saved", lambda *a: [])
-    ask = [f"P-901={saved}", "--out", str(tmp_path / "o"), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT)]
-    rp.main(ask)
-    n = len(played)
-    rp.main(ask)
-    assert n == 3 and played[:n] == played[n:]
+    monkeypatch.setattr(rp.sys, "platform", "linux")
+    out = tmp_path / "o"
+
+    def ask(*houses, more=()):
+        return rp.main([*(f"{h}=x" for h in houses), "--out", str(out), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT), *more])
+    ask("P-901")
+    kept = {p: p.read_bytes() for p in out.rglob("*") if p.is_file()}
+    assert len(played) == 3 and len(kept) == 3
+    with pytest.raises(SystemExit, match="P-901 is there already.*Nothing was changed. Give a new folder"):
+        ask("P-902", "P-901")
+    assert len(played) == 3 and {p: p.read_bytes() for p in out.rglob("*") if p.is_file()} == kept and not (out / "P-902").exists()
+    ask("P-902")
+    assert len(played) == 6 and all(p.read_bytes() == x for p, x in kept.items())
     with pytest.raises(SystemExit):
-        rp.main([*ask, "--keep"])
+        ask("P-903", more=["--keep"])
+
+
+@replays
+def test_a_folder_that_is_there_is_not_played_into(tmp_path):
+    """As two versions given as folders of one name would be: the second would take the place of the first."""
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work" / "rows.json").write_text("kept")
+    with pytest.raises(FileExistsError):
+        rp.replay("P-901", tmp_path, ROOT, "v", None, tmp_path / "work")
+    assert (tmp_path / "work" / "rows.json").read_text() == "kept"

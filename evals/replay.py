@@ -158,8 +158,7 @@ def tree(version: str) -> Iterator[Path]:
 def replay(house: str, run: Path, code: Path, version: str, first: Path | None, work: Path) -> Replay:
     """Every step of this version, from the first to the list, on the saved answers. `first`: the calls of the version the answers were given to; None: this is that one."""
     began, floors = time.monotonic(), saved_floors(run)
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
+    work.mkdir(parents=True)                                  # never into one that is there: every run is kept
     given = job(house, run, floors, work / "in")
     home, log = work / "run", work / "calls"
     (home / "gate1").mkdir(parents=True)
@@ -508,6 +507,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     houses = dict(x.split("=", 1) for x in a.houses)
     if bad := [h for h in houses if not re.fullmatch(r"[A-Z]-\d{3}", h)]:
         raise SystemExit(f"Stopped: {len(bad)} houses have no id like P-014. An id is printed, so it is never a name.")
+    if there := [h for h in houses if (out / h).exists()]:
+        raise SystemExit(f"Stopped: a replay of {', '.join(there)} is there already under --out, and every run is kept. Nothing was changed. "
+                         "Give a new folder.")
     names = {k: _commit(v) for k, v in (("first", a.read_with or a.baseline), ("baseline", a.baseline), ("against", a.against), ("new", a.new))}
     _all_committed(names["new"])
     # first the version the AI answered, with its own numbers, to see that the answers are its own; then every version alike, by place. The new one is always played by itself,

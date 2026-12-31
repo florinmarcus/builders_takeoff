@@ -331,7 +331,7 @@ flowchart LR
 uv run python -m evals.replay P-014=RUN [P-0xx=RUN ...] --out FOLDER [--new HEAD] [--against origin/main] [--baseline dcd6f546] [--read-with COMMIT] [--at-once 2]
 ```
 
-It ends with 0 only where every room is the same. Every version is played again each time: nothing is taken from an earlier run, as an answer or a setting may have changed since. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`. **Tests:** `tests/test_replay.py`: the same code twice, and one planted fault for each kind of move.
+It ends with 0 only where every room is the same. Each run gets a new `--out`: where the house's folder is there already the tool stops and changes nothing, as every run is kept. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`. **Tests:** `tests/test_replay.py`: the same code twice, and one planted fault for each kind of move.
 
 <a id="how-far-we-trust-the-count"></a>
 ## How far we trust the count
