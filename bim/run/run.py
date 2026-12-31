@@ -9,7 +9,7 @@ import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Protocol
 
@@ -193,11 +193,11 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         folder = home / "gate2" / f"{slug(f.name)}-{key}"
         known = got.scale is not None
         says = (gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)
-        text = _right(got.seen.get("not_counted", ())) if known else f"What is the scale of this drawing? {got.how}"
+        text = _right(got.seen.get("not_counted", ()), got.seen.get("spaces", ())) if known else f"What is the scale of this drawing? {got.how}"
         gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says)}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
             return out("Nobody answered whether its scale and outline are right." if known else f"Nobody knows its scale: {got.how}", waits=folder)
-        a = gates.look(said_, f.name, says)
+        a = gates.look(said_, f.name, says, got.seen.get("spaces", ()))
         clock.add(GATES[1], f.name, folder.name, said_)
         if a.says == gates.OUT:
             return out("A person left this floor out at gate 2.")
@@ -206,6 +206,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         if a.says == gates.YES:
             by = f"scale 1:{f.scale:g} given by a person at gate {f.scale_gate}" if f.scale else ""
             short = " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
+            f = replace(f, said=a.said)
+            short += "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
             return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{short}")
         tried.add((f.scale, f.sure))
         f = f.at(a.scale, a.sure, 2)
@@ -213,9 +215,16 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
             raise Refused(f"gate 2, {f.name}: 1:{f.scale:g} was given before, and another scale after it. Change one of the answers in {home / 'gate2'}")
 
 
-def _right(not_counted: Sequence[str]) -> str:
+def _right(not_counted: Sequence[str], spaces: Sequence[Mapping]) -> str:
+    """`spaces`: those of them that a person may say more of, each with its letter on the picture."""
     asked = "Is the scale right, and does the outline follow the walls?"
-    return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {ADD}' if not_counted else asked
+    return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {_say(spaces, len(not_counted) > len(spaces)) if spaces else ADD}' if not_counted else asked
+
+
+def _say(spaces: Sequence[Mapping], others: bool) -> str:
+    each = "; ".join(f"{x['letter']} is {x['called']}, at most {x['most_m2']:.2f} m2" + (f"; the stair drawn in it measures {x['stair_m2']:.2f} m2" if "stair_m2" in x else "") for x in spaces)
+    return (f'How much of each space with a letter is floor ({each})? With "yes" you may say, under "spaces", by its "space" in the question: "floor": "none", "all" or a number of m2; and "ceiling": true or false, whether that floor '
+            f"has a ceiling. Nothing said: it stays out.{f' Of the others: {ADD[0].lower()}{ADD[1:]}' if others else ''}")
 
 
 def _how(f: Floor, got: Read) -> str:

@@ -75,8 +75,8 @@ def differ_place(x: Line, name: Callable[[str], str]) -> str:
 def pair_rooms(a: BimModel, b: BimModel, listed: bool = True) -> dict[str, str]:
     """The second reading's rooms and doors: the first reading's in the same place. Not only the `listed` ones: stairs and scraps too."""
     out = {}
-    for s in (r for r in b.rooms.values() if is_listed(r) or not listed):
-        for r in (r for r in a.rooms.values() if r.storey == s.storey and (is_listed(r) or not listed)):
+    for s in (r for r in b.rooms.values() if is_listed(r) or r.id in b.floor_said or not listed):
+        for r in (r for r in a.rooms.values() if r.storey == s.storey and (is_listed(r) or r.id in a.floor_said or not listed)):
             shared = g.shared_area(r.points, s.points)
             if shared > SHARED * r.outline_area and shared > SHARED * s.outline_area:
                 out[s.id] = r.id

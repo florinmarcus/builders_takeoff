@@ -1,0 +1,100 @@
+{
+  "tree": "49f54fae220f10428d43f350cfd337d1f059775c",
+  "head": "2c76554884479736ca516e5c8a93cbcaf245575e",
+  "base": "600943ad6faf5c6ee33ad2ffe5a3a1212ae84227",
+  "branch": "claude/bim-w1.470",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T00:27:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.470.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The diagram under 'A space that is not counted' says that with a ceiling, the ceiling line has \"the same m2\" as the floor line, less what is open above. This contradicts quantities.md and `said_ceiling_area` in bim/bimmodel/quantities.py. For \"all\", the ceiling is the space less what other rooms cover, and a hole in the space's own floor stays in. So the ceiling can be larger than the floor line, for example where a stair read by eye cuts part of the space's floor. For a number with an opening above, the ceiling is only capped at what is not open, not reduced by the whole opening.",
+      "fix": "Change the `cy` node to say: \"all: the space less other rooms and what is open above, so it may exceed the floor line; a number: that m2, but no more than is not open above\". Alternatively, point the node to the table in quantities.md, 'Floor that a person gave'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/floor_said.py",
+        "bim/bimmodel/quantities.py",
+        "bim/draft/causes.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/floor_said.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/not_counted.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "tests/run_house.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_floor_said.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 75.6,
+      "tokens": {
+        "input": 424829,
+        "output": 10659
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0217-a-person-says-how-much-of-a-space-is-floor.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The diagram under 'A space that is not counted' says that with a ceiling, the ceiling line has \"the same m2\" as the floor line, less what is open above. This contradicts quantities.md and `said_ceiling_area` in bim/bimmodel/quantities.py. For \"all\", the ceiling is the space less what other rooms cover, and a hole in the space's own floor stays in. So the ceiling can be larger than the floor line, for example where a stair read by eye cuts part of the space's floor. For a number with an opening above, the ceiling is only capped at what is not open, not reduced by the whole opening.",
+          "fix": "Change the `cy` node to say: \"all: the space less other rooms and what is open above, so it may exceed the floor line; a number: that m2, but no more than is not open above\". Alternatively, point the node to the table in quantities.md, 'Floor that a person gave'."
+        }
+      ],
+      "seconds": 72.4,
+      "tokens": {
+        "input": 541210,
+        "output": 10673
+      },
+      "turns": 24
+    }
+  ],
+  "seconds": 148.1,
+  "tokens": {
+    "input": 966039,
+    "output": 21332
+  }
+}
