@@ -289,8 +289,6 @@ def _row(mark: str, cells: Sequence[str], columns: Sequence[ds._Column], at: int
     aside: list[Said] = []
     for i, (cell, c) in enumerate(zip(cells, columns, strict=True)):
         text, heading = " ".join(cell.split()), " ".join(c.heading.split())
-        if ds.TAKEN_OUT in text and i != at:
-            doubts.append(ds.taken_out(heading))
         if i == at or not text or c.kind in ("thick", "count", "fire"):
             continue
         of = c.kind if c.kind in ("hole", "frame", "leaf", "clear") else ""
@@ -373,8 +371,6 @@ def _cards(words: Sequence[ds.Word], rules: Sequence[Line]) -> list[Row]:
         for t in body:
             pairs = _pairs(t)
             sizes += [_said(*p) for p in pairs]
-            if ds.TAKEN_OUT in t:
-                doubts.append("a number in its card is taken out, as it may be an amount")
             if _doubtful(t) and (pairs or _of_size(t)):
                 doubts.append(f'the sheet prints "{t}" in its card')
         if sizes or doubts or status or any(_of_size(t) for t in body):                   # a size not read is asked about, not left out
@@ -389,12 +385,7 @@ def _no_status(text: str) -> str:
 
 
 def _lines(words: Sequence[ds.Word]) -> list[tuple[tuple[float, float], str]]:
-    """The page's lines of words, each with where it starts (x) and its middle (y)."""
-    return sorted((((ln[0][1][0], ds._mid(ln[0])[1]), " ".join(w[0] for w in ln)) for ln in word_lines(words)), key=lambda x: (x[0][1], x[0][0]))
-
-
-def word_lines(words: Sequence[ds.Word]) -> list[list[ds.Word]]:
-    """The words of each line; a wide gap ends a line."""
+    """The page's lines of words, each with where it starts (x) and its middle (y); a wide gap ends a line."""
     out: list[list[ds.Word]] = []
     rows: dict[int, list[list[ds.Word]]] = {}
     for w in sorted(words, key=lambda w: (w[1][0], w[1][1])):
@@ -405,7 +396,7 @@ def word_lines(words: Sequence[ds.Word]) -> list[list[ds.Word]]:
         else:
             out.append([w])
             rows.setdefault(round(mid / 3), []).append(out[-1])
-    return out
+    return sorted((((ln[0][1][0], ds._mid(ln[0])[1]), " ".join(w[0] for w in ln)) for ln in out), key=lambda x: (x[0][1], x[0][0]))
 
 
 def read_lines(words: Sequence[ds.Word]) -> list[str]:
@@ -474,4 +465,4 @@ def _of_size(text: str) -> bool:
     return not here or bool(here & {*ds.WORDS["size"], "opening"} - {"x", "by"}) or bool(ds._kinds(plain)) or bool(re.search(r"\b\d{3,4}\b", plain))
 
 
-__all__ = ["HOLE", "Going", "Row", "Said", "Size", "read_lines", "read_page", "read_rows", "settle", "unsure", "values", "word_lines"]
+__all__ = ["HOLE", "Going", "Row", "Said", "Size", "read_lines", "read_page", "read_rows", "settle", "unsure", "values"]

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 import sys
 from dataclasses import replace
@@ -232,13 +231,10 @@ def test_a_quotation_inside_a_joined_set_is_left_out_alone(offer):
 
 @pytest.mark.parametrize(("head", "shut"), [("Total", True), ("Total (ex VAT)", True), ("Price", True), ("Total area", False), ("Sheet", False)])
 def test_a_column_of_money_in_a_quotation_is_told_by_its_heading_whatever_side_its_amounts_stand_on(head, shut):
-    from bim.reader.job.schedule_sheets import without_amounts
     words, rules = table([[*HEAD, head], *ONE[1:]])
     words += [("450.00", (82, 8, 89, 10)), ("1,450", (82, 14, 89, 16)), ("Our", (0, 40, 4, 43)), ("quote", (5, 40, 12, 43)), ("Elevations", (0, -20, 30, -17))]
     p = Page("a.pdf", 2, tuple(words), tuple(rules))
     assert bool(find([page(says="Elevations"), p], {"Q01"}).left_out) is shut
-    if shut:
-        assert not any("450" in w[0] for w in without_amounts(p).words) and any(w[0] == "1110" for w in without_amounts(p).words)
 
 
 def an_offer(head, value, line, number=2):
@@ -269,129 +265,35 @@ def test_a_schedule_right_after_a_quotation_is_still_looked_at(head, value):
     assert [s.page for s in got.sheets] == [3] and [x.page for x in got.left_out] == [2]
 
 
+@pytest.mark.parametrize("amount", ["450.00", "450.00ea", "450.50+VAT"])
+def test_an_amount_alone_under_the_heading_of_the_sizes_shuts_a_quotation_and_a_size_in_metres_does_not(amount):
+    rows = [["Ref", "Size", "Qty"], ["Q-01", "1110 x 2130", "Oak"], ["", amount, ""]]
+    got = find([page(says="Elevations"), replace(under(rows, "Quotation 77"), number=2), page(ONE, number=3)], {"Q01"})
+    assert [x.page for x in got.left_out] == [2] and [s.page for s in got.sheets] == [3]
+    metres = replace(under([["Ref", "Width", "Height"], ["Q-01", "1.11", "2.13"]], "Quotation 77"), number=2)
+    assert not find([page(says="Elevations"), metres], {"Q01"}).left_out
+
+
 def test_levels_and_dates_after_a_quotation_shut_no_drawing():
     drawing = lines(("Elevations", 0, 0, 3), ("45.30", 0, 60, 3), ("Date 12.03", 40, 60, 3), number=3, rows=ONE)
     assert [s.page for s in find([page(says="Elevations"), an_offer("Supply", "450.00", ""), drawing], {"Q01"}).sheets] == [3]
 
 
 def test_a_width_is_no_amount_whatever_else_its_heading_says():
-    from bim.reader.job.schedule_sheets import without_amounts
-    p = page([["Ref", "Width of each leaf", "Net height", "Gross size", "Price"], ["D1", "826", "2040", "926 x 2140", "450"]], says="Our quote")
-    assert [w[0] for w in without_amounts(p).words if w[0][0].isdigit()] == ["826", "2040", "926", "2140"] and "450" not in repr(without_amounts(p))
     assert not find([page(says="Elevations"), page([["Ref", "Width of each leaf", "Net height"], ["D1", "826", "2040"]], number=2, says="Acme quote")], {"D1"}).left_out
 
 
-@pytest.mark.parametrize("head", ["Price", "Total", "£", "Each"])
-def test_the_amounts_of_a_table_that_goes_on_overleaf_go_by_the_headings_of_the_page_before(head):
-    from bim.reader.job.schedule_sheets import open_and_shut, overleaf, without_amounts
-    one = page([[*HEAD, head], [*ONE[1], "£450"]])
-    two = page([["Q-05", "1210 x 2130", "300"], ["", "Delivery", "150"]], number=2)
-    p = without_amounts(open_and_shut(list(overleaf([one, two])), {2})[0][1])
-    s = read_sheet(p)
-    assert s.rows["Q05"].sizes[0].width == 1.21 and any("taken out" in d or "(an amount)" in d for d in s.rows["Q05"].doubts)
-    assert not any(n in repr((p.words, s)) for n in ("300", "150"))
-
-
 def test_a_total_with_words_before_its_whole_amount_is_an_amount():
-    from bim.reader.job.schedule_sheets import without_amounts
     p = page([*ONE, ["", "Total including delivery 450"]], number=2, says="Our quote")
     assert [x.page for x in find([page(says="Elevations"), p], {"Q01"}).left_out] == [2]
-    q = without_amounts(p)
-    assert "450" not in repr((q.words, read_sheet(q))) and read_sheet(q).rows["Q01"].sizes[0].width == 1.11
-    kept = without_amounts(page([["Ref", "Notes", "Width", "Height"], ["Q-01", "Price to follow", "1110", "2130"]]))
-    assert read_sheet(kept).rows["Q01"].sizes[0].width == 1.11
     sizes = page([*ONE, ["", "Total size 1110 x 2130"]], number=2, says="Our quote")
     assert not find([page(says="Elevations"), sizes], {"Q01"}).left_out
-
-
-@pytest.mark.parametrize("amount", ["457 GBP", "457 £", "£ 457", "£4 457", "GBP 457"])
-def test_an_amount_beside_a_pound_sign_goes_whatever_side_it_stands(amount):
-    from bim.reader.job.schedule_sheets import without_amounts
-    p = without_amounts(page([*ONE, ["Delivery", amount]]))
-    assert "457" not in repr((p.words, read_sheet(p))) and read_sheet(p).rows["Q01"].sizes[0].width == 1.11
 
 
 def test_a_title_in_the_table_overleaf_is_no_doubt_of_the_row_before():
     got = find([page(ONE), page([["Window schedule continued", ""], HEAD, ["Q-05", "1210 x 2130"]], number=2)], {"Q01", "Q05"})
     assert not got.sheets[0].rows["Q01"].doubts and not got.doubted
     assert got.sheets[1].rows["Q05"].sizes[0].width == 1.21 and all(not r.doubts for r in got.sheets[1].rows.values())
-
-
-LEAKS = ["Carriage 452", "Rate 454.00 m2", "450.00ea", "450.00+VAT", "\u20ac450", "1,450", "4 @ 450", "450", "450 ea", "EUR 450", "450/-", "@450", "Fit 450 TBC", "VAT450", "TBC 1450.5", "\u00a31 450", "4500.00", "4 @ 4500", "4500ea"]
-
-
-@pytest.mark.parametrize("leak", LEAKS)
-@pytest.mark.parametrize("on", [False, True])
-def test_no_number_but_a_tag_s_or_a_size_s_is_ever_quoted_from_an_opened_page(leak, on):
-    """Whatever way an amount is written: beside a size, under a row with no tag, in a column, in a heading, under a card."""
-    head = ["Ref", "Structural opening", "Notes", f"Extra {leak}"]
-    rows = [["Q-01", f"1110 x 2130 {leak}", leak, leak], ["", leak, "", ""], ["", "", leak, f"to be confirmed {leak}"], ["Q-02", "900 x 1200", f"Size TBC {leak}", leak], [leak, "900 x 1200" if leak != "450" else "", "", ""]]
-    first, p = page([head, ["Q-09", "800 x 800", "", ""]]), page(rows if on else [head, *rows], number=2)
-    p = replace(p, words=(*p.words, *lines(("Reference: Q-03", 0, 200, 3), ("Structural opening 600 x 700", 0, 206, 3), (f"Size to be confirmed {leak}", 0, 212, 3), (f"Existing {leak}", 0, 218, 3), rows=None).words))
-    from bim.reader.job.schedule_sheets import open_and_shut, without_amounts
-    whole = open_and_shut([first, p], {1, 2})[0]
-    p = without_amounts(whole[1])
-    got = read_sheet(p)
-    digits = {n for n in re.findall(r"\d+", leak) if len(n) > 1}
-    said = repr({k: (r.doubts, r.status, [x.words for x in (*r.sizes, *r.aside)]) for k, r in got.rows.items()}) + repr(read_doors_of(p))
-    assert not [n for n in digits if n in said], said
-    assert (got.rows["Q02"].sizes[0].width, got.rows["Q03"].sizes[0].width) == (0.9, 0.6)
-
-
-@pytest.mark.parametrize("number", ["101", "101-1-A", "1_01", "12AB", "101.01"])
-def test_an_opened_page_keeps_a_door_s_number_where_the_heading_says_it_is_one_and_counts_the_rows_it_cannot_read(number):
-    from bim.reader.job import door_schedule as ds
-    from bim.reader.job.schedule_sheets import without_amounts
-    rows = lambda head: [[head, *PLAIN[0][1:]], [number, *PLAIN[1][1:]]]
-    p = without_amounts(page(rows("Door no")))
-    assert set(ds.read_pages([(p.words, p.rules)])) == {number} and p.unread == 0
-    assert without_amounts(page([["Ref", *PLAIN[0][1:]], ["450.00", *PLAIN[1][1:]], ["Q-01", *PLAIN[1][1:]]])).unread == 1
-
-
-@pytest.mark.parametrize(("head", "cell", "asked"), [("Notes", "reduced to 800", True), ("Notes", "now 1000", True), ("Notes", "make 1000 wide", True), ("Extra", "450", True), ("Structural opening", "by 1000", True), ("Glass notes", "now 1000", True), ("Finish", "RAL 7016", False), ("Glass", "4/16/4", False),
-    ("Price", "450", False), ("Rate each", "450.00", False), ("U-value", "1.40", False), ("Notes", "Oak", False), ("Fire rating", "FD30", False), ("Notes", "\u00a3450", False)])
-def test_a_number_taken_out_of_a_row_keeps_it_in_doubt_unless_its_heading_says_money_or_a_measure(head, cell, asked):
-    """What is not understood is never passed over: the size stays, and is asked about."""
-    from bim.reader.job import door_schedule as ds
-    from bim.reader.job.schedule_sheets import without_amounts
-    p = without_amounts(page([["Door ref", "Leaf size", head], ["D1", "826 x 2040", cell], ["D2", "726 x 2040", ""]]))
-    s, d = read_sheet(p).rows, ds.read_pages([(p.words, p.rules)], choose=False)
-    assert s["D1"].sizes[0].width == d["D1"].leaves[0][0] == 0.826
-    assert (bool(s["D1"].doubts), any("taken out" in x for x in (d["D1"].unread, *d["D1"].notes))) == (asked, asked) and not s["D2"].doubts
-
-
-def test_an_amount_under_door_no_in_a_row_with_no_size_is_no_door_s_number():
-    from bim.reader.job.schedule_sheets import without_amounts
-    p = without_amounts(page([["Door no", "Leaf size", "Notes"], ["7731ea", "", "Oak"], ["2 x 7731", "", "Oak"], ["101", "826 x 2040", ""], ["102", "TBC", ""]]))
-    assert not any("7731" in w[0] for w in p.words) and {"101", "102"} <= {w[0] for w in p.words}
-
-
-def test_two_numbers_in_a_cell_of_one_side_and_a_card_s_number_are_doubts_too():
-    from bim.reader.job.schedule_sheets import without_amounts
-    p = page([["Ref", "Width", "Height"], ["Q-01", "900 now 1000", "2100"]])
-    p = replace(p, words=(*p.words, *lines(("Reference: Q-03", 0, 200, 3), ("Structural opening 600 x 700", 0, 206, 3), ("Make 800 wide", 0, 212, 3), ("Reference: Q-04", 90, 200, 3), ("Structural opening 600 x 700", 90, 206, 3), ("Price 450", 90, 212, 3), rows=None).words))
-    rows = read_sheet(without_amounts(p)).rows
-    assert rows["Q01"].doubts and rows["Q03"].doubts and rows["Q03"].sizes and not rows["Q04"].doubts
-
-
-def test_a_room_written_like_a_tag_makes_no_column_of_tags_on_an_opened_page():
-    from bim.reader.job.schedule_sheets import without_amounts
-    p = without_amounts(page([["", "", "x", ""], ["Q-01", "900 x 1200", "77.31", "Bed 1"], ["Q-02", "900 x 1200", "Bed 1", "77.31"]]))
-    assert not any("77" in w[0] for w in p.words)
-
-
-def read_doors_of(p):
-    from bim.reader.job import door_schedule as ds
-    asked = {}
-    rows = ds.read_pages([(p.words, p.rules)], asked=asked, choose=False)
-    return [(r.unread, r.notes, r.rooms, r.fire) for r in rows.values()], asked
-
-
-def test_the_amounts_under_a_pound_sign_go_from_an_opened_page():
-    from bim.reader.job.schedule_sheets import without_amounts
-    p = page([["Ref", "Width", "Height", "£"], ["Q-01", "1110", "2130", "450"], ["", "Delivery", "", "150.00"]])
-    s = read_sheet(without_amounts(p))
-    assert s.rows["Q01"].sizes[0].width == 1.11 and "150" not in repr(s) and "450" not in repr(s) and any("(an amount)" in d or "taken out" in d for d in s.rows["Q01"].doubts)
 
 
 def test_a_quotation_over_several_pages_of_a_joined_set_is_left_out_whole_and_the_page_after_it_is_not():
@@ -409,7 +311,7 @@ def test_a_real_quotation_with_amounts_and_no_pound_is_left_out_and_the_tags_it_
     got = find([page(says="Elevations"), replace(under(offer, "Quotation 77"), number=2), page(ONE, "b.pdf")], {"Q01"})
     assert names(got) == ["b.pdf, page 1"] and [(x.name, x.tags) for x in got.left_out] == [("a.pdf, page 2", ("Q-01",))]
     (said,) = [x for x in got.said() if "Q-01" in x]
-    assert "a.pdf, page 2" in said and "quotation" in said and "to be read" in said and "450" not in " ".join(got.said())
+    assert "a.pdf, page 2" in said and "quotation" in said and "we do not read it; its sizes stay a question" in said and "450" not in " ".join(got.said())
 
 
 def test_a_price_under_its_heading_with_no_pound_is_a_price_and_a_unit_makes_a_number_none():
@@ -506,11 +408,12 @@ ON_PLAN = {"101", "102", "103", "104", "900", "2100", "1", "2"}                 
 
 
 @pytest.mark.parametrize("first", [PLAIN, [["Door no", "Leaf width", "Leaf height"], ["101", "826", "2040"]]])
-def test_plain_door_numbers_that_go_on_from_a_priced_page_are_named(first):
+def test_plain_door_numbers_that_go_on_from_a_priced_page_are_counted_and_the_page_named(first):
+    """Counted, not named: on a page with prices a plain number may be an amount."""
     more = OVER if len(first) == 3 else [["103", "726", "2040"], ["104", "726", "2040"]]
     got = find([page(first, says="Total \u00a3450"), page(more, number=2), page([["2", *more[0][1:]]], number=3)], {"Q01"}, ON_PLAN)
-    assert not got.doors and [(x.page, x.tags) for x in got.left_out] == [(1, tuple(r[0] for r in first[1:])), (2, ("103", "104")), (3, ("2",))]
-    assert any("page 2" in x and "103, 104" in x and "to be read" in x for x in got.said()) and "450" not in " ".join(got.said())
+    assert not got.doors and [(x.page, x.tags, x.numbers) for x in got.left_out] == [(1, (), len(first) - 1), (2, (), 2), (3, (), 1)]
+    assert any("page 2" in x and "2 of the plain numbers on the plans" in x and "we do not read it; its sizes stay a question" in x for x in got.said()) and "450" not in " ".join(got.said())
 
 
 def test_a_door_schedule_with_plain_numbers_is_found_and_read_overleaf():
@@ -527,7 +430,7 @@ def test_plain_door_numbers_whose_sizes_are_not_read_yet_are_not_lost(rows):
     shut = under(rows, says)
     priced = replace(shut, words=(*shut.words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))))
     got = find([priced, page([["103", *rows[1][1:]]], number=2)], {"Q01"}, ON_PLAN)
-    assert not got.doors and [(x.page, x.tags) for x in got.left_out] == [(1, ("101", "102")), (2, ("103",))]
+    assert not got.doors and [(x.page, x.numbers) for x in got.left_out] == [(1, 2), (2, 1)]
 
 
 @pytest.mark.parametrize("sign", [".", "/", "-"])
@@ -575,24 +478,18 @@ def test_plain_numbers_under_a_bare_no_are_named_and_not_taken():
     assert any("101, 102" in x and "are these the doors' numbers?" in x for x in got.said())
 
 
-def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the_page_overleaf(tmp_path, capsys):
+def test_the_step_hears_of_the_plain_numbers_on_a_plan(tmp_path):
     pytest.importorskip("pymupdf")
     sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
     from bim.reader.job.schedule_sheets import read_doors
-    from schedules import door_files, main, sheets_of
+    from schedules import door_files, main
     head, price = [*PLAIN[0], "Price"], ("Total \u00a3450", (22, 150))
     book = joined(tmp_path / "set.pdf", ([head, [*PLAIN[1], "451"]], [("Door schedule", (22, 15)), price]), ([[*OVER[0], "452"]], []))
     cfg, out = tmp_path / "floor.json", tmp_path / "found.json"
     cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("101", (60, 60)), ("103", (60, 90)), ("01.02.03", (60, 120)), ("101.1", (60, 150)), ("204/2", (60, 180)), ("999", (300, 260))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
     main(out, [cfg], [book])
     got = json.loads(out.read_text())
-    assert [(x["page"], x["tags"]) for x in got["left_out"]] == [(1, ["101"]), (2, ["103"])] and got["doors"] == got["numbered"] == []
-    files, _, _ = door_files({"found": str(out), "open": [[book, 2]]})
-    rows = read_doors(files, {})[0]["set.pdf"]
-    assert {m: r.leaves[0][0] for m, r in rows.items()} == {"103": 0.726}
-    bare = joined(tmp_path / "bare.pdf", ([["Ref", "Structural opening"], ["450.00", "900 x 1200"], ["Q-01", "900 x 1200"]], [price]))
-    assert [set(s.rows) for s in sheets_of({"found": str(out), "open": [[bare, 1]]})] == [{"Q01"}] and "page 1: 1 row not read" in capsys.readouterr().out
-    assert not any(re.search("45[0-2]", w[0]) for words, _ in files["set.pdf"] for w in words)
+    assert [(x["page"], x["tags"], x["numbers"]) for x in got["left_out"]] == [(1, [], 1), (2, [], 1)] and got["doors"] == got["numbered"] == []
     long = joined(tmp_path / "long.pdf", ([PLAIN[0], *([n, *PLAIN[1][1:]] for n in ("01.02.03", "101.1", "204/2"))], []))
     main(out, [cfg], [long])
     assert json.loads(out.read_text())["numbered"] == [[long, 1, ["01.02.03", "101.1", "204/2"]]]
@@ -645,14 +542,14 @@ def test_another_schedule_s_title_between_the_rows_overleaf_puts_those_under_it_
     assert not find([page(ONE), page(rows, number=2)], {"Q01", "Q05", "Q06"}).sheets[1].rows["Q05"].doubts
 
 
-@pytest.mark.parametrize(("rows", "tags"), [([["Item", "Size", "Price"], ["", "900 x 2100", "450"]], ()), ([["", "900 x 2100", "450"]], ()), ([["450", "900 x 2100", "101"]], ("450",)), ([["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]], ()),
-    ([["Quotation 77", "", ""], ["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]], ())])
-def test_an_amount_on_a_page_left_out_is_never_named_as_a_door_number(rows, tags):
-    """450 is on the plan too, as a dimension. Where nothing says what a column is, the first number of the row stands for its door."""
+@pytest.mark.parametrize("rows", [[["Item", "Size", "Price"], ["", "900 x 2100", "450"]], [["", "900 x 2100", "450"]], [["450", "900 x 2100", "101"]], [["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]],
+    [["Quotation 77", "", ""], ["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]], [["Door no", "Leaf size", "Notes"], ["450", "826 x 2040", ""]], [["Ref", "Size"], ["Fit 450", "900 x 2100"]]])
+def test_an_amount_on_a_page_left_out_is_never_named(rows):
+    """450 is on the plan too, as a dimension."""
     words, rules = table(rows, wide=41.0)
     p = Page("a.pdf", 2, (*words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))), tuple(rules))
     got = find([page(PLAIN), p], {"Q01"}, {*ON_PLAN, "450"})
-    assert [x.tags for x in got.left_out] == [tags]
+    assert [x.tags for x in got.left_out] == [()] and "450" not in " ".join(got.said())
 
 
 @pytest.mark.parametrize("number", ["10101", "00102", "101A", "101 A", "101-A", "101/A", "101.A", "101.1A", "101-1-A", "1_01", "2-101-03", "1", "12AB"])
@@ -673,12 +570,13 @@ def test_plain_door_numbers_overleaf_in_other_columns_are_named_whatever_stands_
     assert find([page(PLAIN), p], {"Q01"}, ON_PLAN).headless == (("a.pdf, page 2", ("103", "104")),)
 
 
-@pytest.mark.parametrize(("first", "rows", "tags"), [(PLAIN, OVER, ("103", "104")), (ONE, [["Q-05", "900 x 900"]], ("Q-05",))])
-def test_a_page_left_out_for_its_own_price_names_its_tags_in_other_columns_too(first, rows, tags):
+@pytest.mark.parametrize(("first", "rows", "tags", "numbers"), [(PLAIN, OVER, (), 2), (ONE, [["Q-05", "900 x 900"]], ("Q-05",), 0)])
+def test_a_page_left_out_for_its_own_price_tells_of_its_tags_in_other_columns_too(first, rows, tags, numbers):
     words, rules = table(rows, wide=41.0)
     p = Page("a.pdf", 2, (*words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))), tuple(rules))
     for says in ("", "Total \u00a35"):
-        assert find([page(first, says=says), p], {"Q01", "Q05"}, ON_PLAN).left_out[-1].tags == tags
+        gone = find([page(first, says=says), p], {"Q01", "Q05"}, ON_PLAN).left_out[-1]
+        assert (gone.tags, gone.numbers) == (tags, numbers)
 
 
 def test_a_tag_written_another_way_overleaf_is_in_doubt():
@@ -930,7 +828,7 @@ def joined(path, *pages):
     return str(path)
 
 
-def test_the_steps_after_it_read_the_page_overleaf_too_and_a_page_left_out_only_when_a_person_opens_it(tmp_path):
+def test_the_steps_after_it_read_the_page_overleaf_too_and_never_a_page_left_out(tmp_path):
     pytest.importorskip("pymupdf")
     sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
     from schedules import besides, door_files, main, sheets_of
@@ -946,50 +844,8 @@ def test_the_steps_after_it_read_the_page_overleaf_too_and_a_page_left_out_only_
     from bim.reader.job.schedule_sheets import read_doors
     rows, bands = read_doors(files, {})
     assert set(rows["set.pdf"]) == {"D1", "D5"} and besides(more, {(where[f], n): b for (f, n), b in bands.items()}) == []          # the doors' reader has them all
-    opened = {**more, "open": [[book, 4]]}
-    assert {(s.page, *s.rows) for s in sheets_of(opened)} == {(1, "D1"), (2, "D5"), (4, "Q01")}
-    assert sheets_of({**more, "open": [[book, 2]]}) == sheets_of(more)                     # one the finder lists needs no opening
-    total = joined(tmp_path / "total.pdf", ([["Ref", "Structural opening", "Price", "Notes"], ["Q-01", "1110 x 2130 £457", "458 TBC", "Price 459"], ["Q-02", "900 x 1200", "1,456", "GBP 455"], ["", "Total: 454", "", "£ 453"]], []))
-    (s,) = sheets_of({"found": str(tmp_path / "none.json"), "open": [[total, 1]]}) if (tmp_path / "none.json").write_text("{}") else ()
-    assert any("(an amount)" in d or "taken out" in d for d in s.rows["Q02"].doubts) and not any(str(n) in repr(s) for n in range(453, 460)) and s.rows["Q02"].sizes[0].width == 0.9
-    assert not any(re.search("45[3-9]", w[0]) for w in door_files({"found": str(tmp_path / "none.json"), "open": [[total, 1]]})[0]["total.pdf"][0][0])
-    alone = joined(tmp_path / "offer.pdf", (ONE, [("Total £450", (22, 150))]), (ONE, [("Total £99", (22, 150))]))
-    assert [s.name for s in sheets_of({"found": str(out), "open": [[alone, 2]]})] == ["offer.pdf, page 2", "set.pdf, page 1", "set.pdf, page 2"]          # that page, and not the other
-
-
-def test_a_page_opened_keeps_the_headings_over_two_pages_left_out_and_loses_no_page_that_was_found(tmp_path):
-    pytest.importorskip("pymupdf")
-    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
-    from bim.reader.job.schedule_sheets import read_doors
-    from schedules import door_files, main, sheets_of
-    price, cfg, out = ("Total £450", (22, 150)), tmp_path / "floor.json", tmp_path / "found.json"
-    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("D1", (60, 60)), ("D5", (60, 90)), ("D6", (60, 120))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
-    head, two, three = (DOORS, [("Door schedule", (22, 15))]), [["D5", "926", "2040"]], [["D6", "726", "2040"]]
-    offer = joined(tmp_path / "offer.pdf", (head[0], [*head[1], price]), (two, []), (three, []))
-    main(out, [cfg], [offer])
-    more = {"found": str(out), "open": [[offer, 3]]}
-    assert [(s.page, set(s.rows)) for s in sheets_of(more)] == [(3, {"D6"})]
-    rows = read_doors(door_files(more)[0], {})[0]["offer.pdf"]
-    assert {m: r.leaves[0][0] for m, r in rows.items()} == {"D6": 0.726}
-    mixed = joined(tmp_path / "mixed.pdf", head, (two, [price]), ([], [("Elevations", (22, 15))]))
-    main(out, [cfg], [mixed])
-    assert [(s.page, set(s.rows)) for s in sheets_of({"found": str(out)})] == [(1, {"D1"})]
-    assert {(s.page, *s.rows) for s in sheets_of({"found": str(out), "open": [[mixed, 2]]})} == {(1, "D1"), (2, "D5")}
-
-
-@pytest.mark.parametrize("listed", [False, True])
-def test_a_page_opened_that_goes_on_from_one_left_out_keeps_its_headings(tmp_path, capsys, listed):
-    pytest.importorskip("pymupdf")
-    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
-    from bim.reader.job.schedule_sheets import read_doors
-    from schedules import door_files, sheets_of
-    offer = joined(tmp_path / "set.pdf", (DOORS, [("Door schedule", (22, 15)), ("Total £450", (22, 150))]), ([["D5", "926", "2040"]], []), ([], [("Elevations", (22, 15))]))
-    (tmp_path / "found.json").write_text("{}")
-    assert not read_sheet(replace(page(ONE), shut=True)).rows
-    more = {"found": str(tmp_path / "found.json"), "open": [[offer, 2], [offer, 3]], **({"schedules": [offer]} if listed else {})}
-    assert [(s.page, set(s.rows)) for s in sheets_of(more)] == [(2, {"D5"})] and "page 3: a person had it read, and it gives no row" in capsys.readouterr().out
-    rows, _ = read_doors(door_files(more)[0], {})
-    assert set(rows["set.pdf"]) == {"D5"} and rows["set.pdf"]["D5"].leaves[0][0] == 0.926
+    assert sheets_of({**more, "schedules": [book]}) == sheets_of(more)                     # listed by hand beside the search, the priced page gives nothing either
+    assert not any("1110" in w[0] for words, _ in door_files({**more, "schedules": [book]})[0]["set.pdf"] for w in words)
 
 
 def test_the_step_finds_a_schedule_beside_the_plan_and_says_so_when_there_is_none(tmp_path):

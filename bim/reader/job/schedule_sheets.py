@@ -17,9 +17,7 @@ from bim.reader.job import door_schedule as ds
 from bim.reader.job.door_tags import HOLE_M, ROOM_M, printed_size
 from bim.reader.job.opening_schedule import (
     HOLE,
-    LABEL,
     OFF,
-    PAIR,
     SIDES,
     TWICE,
     Going,
@@ -27,14 +25,10 @@ from bim.reader.job.opening_schedule import (
     Said,
     _doubtful,
     _lines,
-    _marks,
-    _named,
-    _no_status,
     its_own,
     read_lines,
     read_page,
     unsure,
-    word_lines,
 )
 from bim.reader.job.opening_tags import MARK, WORDS, key
 
@@ -45,11 +39,9 @@ OTHER, OURS = (re.compile(rf"\b(?:{'|'.join(WORDS[n])})\b", re.IGNORECASE) for n
 LIST = re.compile(r"\b(?:schedules?|lists?|tables?|sizes?)\b", re.IGNORECASE)
 TITLE = re.compile(rf"(?=.*\b(?:{'|'.join(WORDS['plain'])})\b).*\bschedules?\b", re.IGNORECASE)
 NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": "clear opening", "": ""}
-MEASURE, NO_MONEY, FREE = (re.compile(rf"(?<!\w)(?:{'|'.join(w for n in names for w in WORDS[n])})(?!\w)", re.IGNORECASE) for names in (["measure"], ["measure", "no_money", "free"], ["free"]))
+MEASURE, NO_MONEY = (re.compile(rf"(?<!\w)(?:{'|'.join(w for n in names for w in WORDS[n])})(?!\w)", re.IGNORECASE) for names in (["measure"], ["measure", "no_money"]))
 PENCE, POUNDS = re.compile(r"\D?(\d[\d,]*\.\d\d)(?!\d)(\D.*)?"), re.compile(r"\d{1,3}(?:,\d{3})+|\d{2,}")          # as an amount is written: "450.00ea", "1,450"
-NOT_QUOTED = "a line with a number, not quoted"
 PLAIN_NO = re.compile(r"\d[\dA-Za-z]{0,7}(?:[ ./_-]{1,3}[\dA-Za-z]{1,4}){0,4}")          # a door number with no letter before it, in any way of writing one: "101", "1.01", "101-A"
-SURE_NO = re.compile(r"\d{1,6}(?:[ ./-]?[A-Za-z])?|\d{1,2}(?:[./-]\d{1,3}){1,3}[A-Za-z]?|\d{3,4}(?:[/-]\d{1,3}|\.\d)[A-Za-z]?")          # one that is written like no amount: "7731ea", "450.00" are none
 LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
@@ -65,7 +57,7 @@ A_PRICE, AN_OFFER, MORE_OF_IT, OF_AN_OFFER, OVERLEAF = "a price is printed there
 @dataclass(frozen=True)
 class On:
     """What the pages before leave for the first table of a page that goes on from them. `pages`: theirs, in order; `title`: as `Sheet.title`."""
-    going: Going | ds._Going              # as the reader of openings, or the doors', leaves it
+    going: Going
     pages: tuple[int, ...]
     title: str = ""
     other: bool = False                   # it is a table of something else
@@ -79,10 +71,7 @@ class Page:
     words: tuple[ds.Word, ...]
     rules: tuple[Line, ...]
     on: On | None = None                  # only where its first table goes on from the page before (`overleaf`)
-    doors: On | None = None               # the same for the doors' reader, which knows door numbers with no letter
-    shut: bool = False                    # left out: what it still holds is the headings for the next page (`headings`)
-    unread: int = 0                       # of an opened page: rows with a size whose tag may be an amount, so it is not read
-    opened: bool = False                  # left out, and read all the same as a person says: no line of it that holds a number is quoted
+    shut: bool = False                    # left out, or with no words: nothing on it is read
 
 
 @dataclass(frozen=True)
@@ -106,11 +95,13 @@ class Sheet:
 
 @dataclass(frozen=True)
 class Out:
-    """A page left out, and why. `tags`: ours, that it prints a size for, or that stand in a door schedule there."""
+    """A page left out, and why. `tags`: ours, that it prints a size for, or that stand in a door schedule there. `numbers`: how many door numbers with no letter stand there that a plan
+    prints too: they are counted and not named, for one may be an amount."""
     file: str
     page: int
     why: str
     tags: tuple[str, ...] = ()
+    numbers: int = 0
 
     @property
     def name(self) -> str:
@@ -155,7 +146,7 @@ class Found:
         for why in dict.fromkeys(x.why for x in self.left_out):
             of = [(x.file, x.page) for x in self.left_out if x.why == why]
             out.append(f"{len(of)} page{'' if len(of) == 1 else 's'} left out, as {why}: {_pages(of)}")
-        return out + [f"{x.name}: left out, as {x.why}, and it prints sizes, or rows of a door schedule, for {', '.join(x.tags)}: if it is a schedule of this job, say that it is to be read" for x in self.left_out if x.tags]
+        return out + [f"{x.name}: left out, as {x.why}, and it prints sizes, or rows of a door schedule, for {' and '.join(filter(None, (', '.join(x.tags), x.numbers and f'{x.numbers} of the plain numbers on the plans')))}: we do not read it; its sizes stay a question" for x in self.left_out if x.tags or x.numbers]
 
 
 @dataclass(frozen=True)
@@ -255,7 +246,7 @@ def _bare_amount(page: Page, own: bool) -> bool:
             for xa, xb, cell, c in zip(xs, xs[1:], cells, columns, strict=False):
                 here = any(xa <= x < xb and ya <= y < yb for (x, y), _, _ in inside)
                 if c.side:
-                    if here and re.search("[a-z]", PENCE.sub("", cell.lower())):          # "Delivery 150.00" under "Size"
+                    if here and (sum(map(bool, cells)) == 1 or re.search("[a-z]", PENCE.sub("", cell.lower()))):          # alone in its row, or "Delivery 150.00" under "Size"
                         return True
                 elif here and not _all_of(c.heading, MEASURE) and (own or not (c.sure or _all_of(c.heading, NO_MONEY))):
                     return True
@@ -289,16 +280,12 @@ def _placed_lines(words: Sequence[ds.Word]) -> list[tuple[tuple[float, float], f
 
 
 def _amount(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> bool:
-    return next(_amounts(page, beside, over, offer), None) is not None
-
-
-def _amounts(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> Iterator[ds.Word]:
-    """Each amount of money with no pound sign: after a word of `beside` on its line, or under one of `over`; a unit behind it says that it is none. `offer`: the page calls itself
+    """It prints an amount of money with no pound sign: after a word of `beside` on its line, or under one of `over`; a unit behind it says that it is none. `offer`: the page calls itself
     a quotation, so a whole number may be one too, right behind the word or under it, and a column headed "Total" holds amounts; else it must be written as money, and stand
     near the word or in its column. Under: in one column of a ruled table, whatever side each stands on; with no rules, right below."""
     plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
     if not any(beside.fullmatch(t) or over.fullmatch(t) for t, _, _ in plain):
-        return
+        return False
     tables = [(sorted({min(f[1] for f in t.flat), *t.xs, max(f[2] for f in t.flat)}), t.ys) for t in ds._tables(page.rules)]
 
     def cell(w: ds.Word) -> tuple[int, int, int] | None:
@@ -321,11 +308,10 @@ def _amounts(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> I
         for c, v, its, is_over, total in said:
             if abs(v - y) < high / 2 and c[2] <= b[0]:
                 if written and (offer or b[0] - c[2] <= NEXT * high) or not written and (total and not of_a_size(b, y) and (its == at or not at or at[:2] not in {x[:2] for x in sizes}) or not any(abs(z - y) < high / 2 and c[2] <= d[0] < b[0] for _, d, z in plain)):
-                    yield w
-                    break
+                    return True
             elif is_over and v < y and (its[:2] == at[:2] if its and at else offer and c[0] - high <= (b[0] + b[2]) / 2 <= c[2] + high):
-                yield w
-                break
+                return True
+    return False
 
 
 def _has_unit(b: ds.Box, y: float, plain: Sequence[tuple[str, ds.Box, float]]) -> bool:
@@ -336,110 +322,6 @@ def _has_unit(b: ds.Box, y: float, plain: Sequence[tuple[str, ds.Box, float]]) -
 def _of_money(c: ds._Column) -> bool:
     words = [w.strip("():*") for w in c.heading.split()]
     return any(COST.fullmatch(w) for w in words) or bool(PRICE.search(c.heading)) or "£" in c.heading or not c.side and any(SUM.fullmatch(w) or CHARGE.fullmatch(w) for w in words)
-
-
-def without_amounts(page: Page) -> Page:
-    """A page that was left out and that a person has read all the same. No list of ways to write an amount is long enough, so it goes the other way round: only what the
-    readers take as a tag, a size, or a cell of a kind we know keeps its number. Every other number is taken out, and puts its row in doubt (`ds.TAKEN_OUT`), but where the heading
-    says money, or a measure, a finish and such; and `read_sheet` quotes no line that holds one."""
-    keep, known, titles, unread = _tags_and_sizes(page)
-    out = []
-    for n, w in enumerate(page.words):
-        if n in keep or not (ds._number_in(w[0]) or PRICE.search(w[0])):
-            out.append(w)
-        elif n in titles:
-            out.append((re.sub(r"\d", "0", w[0]) if not PRICE.search(w[0]) else "(an amount)", w[1]))
-        else:
-            out.append(("(an amount)" if n in known or PRICE.search(w[0]) else ds.TAKEN_OUT, w[1]))
-    return replace(page, words=tuple(out), opened=True, unread=unread)
-
-
-def _tags_and_sizes(page: Page) -> tuple[set[int], set[int], set[int], int]:
-    """Which words keep their numbers on an opened page, by place; which of the others stand under a heading we understand, that changes no size; which in lines of no table and no card; and how many rows of a size have none for a tag. Kept: in a table, the tag of a row, its sizes under a heading of a size, and a cell that is wholly what its heading
-    says it is (a fire mark, a thickness, a count, a room); elsewhere, the tags and the sizes of a card, and a plain title ("Sheet 1 of 2")."""
-    at = {id(w): n for n, w in enumerate(page.words)}
-    keep: set[int] = set()
-    known: set[int] = set()
-    titles: set[int] = set()
-    in_table: set[int] = set()
-    unread = 0
-
-    def sizes(words: Sequence[ds.Word]) -> None:
-        """The words that make a width by height, where nothing else is written on to them."""
-        text, spans = "", []
-        for w in words:
-            spans.append((len(text), len(text) + len(w[0]), w))
-            text += w[0] + " "
-        for m in (*PAIR.finditer(text), *ds.SIZE.finditer(text)):
-            keep.update(at[id(w)] for a, b, w in spans if a < m.end() and b > m.start() and not ds._number_in(text[a:max(a, m.start())] + text[min(b, m.end()):b]))
-    for n_table, (xs, rows) in enumerate(_grids(page)):
-        before = [on.going for on in (page.on, page.doors) if on] if n_table == 0 else []
-        columns = [list(b.columns) for b in before]
-        marks = {b.mark for b in before}
-        of_doors = {b.mark for b in before if ds._says("doors", ds._plain(b.columns[b.mark].heading))}          # "Door no": what stands there is a door's number, however it is written
-        for ya, yb, cells in rows:
-            mine = [[w for w in page.words if xa <= ds._mid(w)[0] < xb and ya <= ds._mid(w)[1] < yb] for xa, xb in pairwise(xs)]
-            now = [ds._column(c) for c in cells]
-            tagged = [i for i in marks if i < len(cells) and (_marks(cells[i]) or (SURE_NO.fullmatch(cells[i]) or i in of_doors and _plain_no(cells[i]) and not re.search(r"\D\d{3,}", cells[i])) and any(j != i and (PAIR.search(c) or ds.NUMBER.fullmatch(c) or _doubtful(c)) for j, c in enumerate(cells))) and not _of_money_itself(cells[i])]
-            if not tagged and not any(PAIR.search(c) or ds.NUMBER.fullmatch(c) for c in cells) and any((c.side or c.kind == HOLE) and not re.search(r"\d{3}", c.heading) for c in now):
-                columns = [now]
-                marks = {i for i, c in enumerate(now) if c.kind == "mark" and c.sure} or set(_first_of_tags([r for y, _, r in rows if y >= yb - 1e-6]))
-                of_doors = {i for i in marks if ds._says("doors", ds._plain(cells[i]))}
-            elif not tagged and any(ds._number_in(cells[i]) for i in marks if i < len(cells)) and any(PAIR.search(c) or ds.NUMBER.fullmatch(c) for i, c in enumerate(cells) if i not in marks):
-                unread += 1
-            if columns:
-                in_table.update(at[id(w)] for ws in mine for w in ws)
-            known.update(at[id(w)] for i, ws in enumerate(mine) for c in (of[i] for of in columns if i < len(of)) if _of_money(c) or _all_of(c.heading, NO_MONEY) and not FREE.search(c.heading) for w in ws)
-            for i in tagged:
-                keep.update(at[id(w)] for w in mine[i])
-            for i, (cell, ws) in enumerate(zip(cells, mine, strict=True)) if tagged else ():
-                for c in (of[i] for of in columns if i < len(of) and i not in marks):
-                    if _of_money(c):
-                        continue
-                    if c.side or c.kind in ds.SIZED and c.kind != "thick":
-                        sizes(ws)
-                        if c.side in SIDES and ds.NUMBER.fullmatch(cell):
-                            keep.update(at[id(w)] for w in ws)
-                    elif c.sure and (ds._names(cell, ds.WORDS["room_words"]) if c.kind == "room" else c.kind in ds.FORMS and ds.FORMS[c.kind].fullmatch(cell)):
-                        keep.update(at[id(w)] for w in ws)
-    rest = word_lines([w for n, w in enumerate(page.words) if n not in in_table])
-    first = min((ds._mid(line[0])[1] for line in rest if LABEL.match(" ".join(w[0] for w in line))), default=float("inf"))          # where the cards start
-    for line in rest:
-        text = " ".join(w[0] for w in line)
-        if ds._mid(line[0])[1] < first:
-            titles.update(at[id(w)] for w in line)
-        if any(COST.fullmatch(x) or CHARGE.fullmatch(x) or SUM.fullmatch(x) for x in (w[0].strip("():*") for w in line)):
-            known.update(at[id(w)] for w in line)
-        if (m := LABEL.match(text)) and _named(tags := _no_status(text[m.end():])):
-            keep.update(at[id(w)] for w in line[len(text[:m.end()].split()):][:len(tags.split())])
-        elif set(ds._plain(text).split()) & set(ds.WORDS["title"]) and not ds._strange(text) and all(re.fullmatch(r"\d{1,3}[a-z]?|\D+", x) for x in text.lower().split()):
-            keep.update(at[id(w)] for w in line)
-        else:
-            sizes(line)
-    return keep, known, titles, unread
-
-
-def _first_of_tags(rows: Sequence[Sequence[str]]) -> list[int]:
-    """Where no heading names it, the first column that holds tags for the most part, as the reader of openings takes it; "Bed 1" is written like one."""
-    for i, column in enumerate(zip(*rows, strict=True)):
-        has = [c for c in column if c]
-        if has and sum(bool(MARK.fullmatch(key(c))) for c in has) > len(has) / 2:
-            return [i]
-    return []
-
-
-def _of_money_itself(cell: str) -> bool:
-    """"VAT450" is written like a tag."""
-    word = re.sub(r"[^a-z]", "", cell.lower())
-    return bool(PRICE.search(cell) or SUM.fullmatch(word) or CHARGE.fullmatch(word))
-
-
-def _unquoted(r: Row) -> Row:
-    """The row of an opened page: what it quotes holds no number."""
-    def words(x: Said) -> Said:
-        return replace(x, words=NOT_QUOTED) if ds._number_in(x.words) else x
-    return replace(r, sizes=tuple(map(words, r.sizes)), aside=tuple(map(words, r.aside)), status=tuple(" ".join(w for w in x.split() if not ds._number_in(w)) for x in r.status),
-                   doubts=tuple(re.sub(r'"(.*)"', lambda m: NOT_QUOTED if ds._number_in(m[1]) else m[0], d) for d in r.doubts))
 
 
 def overleaf(pages: Iterable[Page]) -> Iterator[Page]:
@@ -453,23 +335,17 @@ def overleaf(pages: Iterable[Page]) -> Iterator[Page]:
         last = left and On(left, (*(p.on.pages if p.on else ()), p.number), _titled(p), any(abs(b[3] - left.low) < 1e-6 for b in _something_else(p)))
 
 
-def open_and_shut(pages: Sequence[Page], said: Collection[int] = ()) -> tuple[list[Page], dict[tuple[str, int], str], list[ds.OnPage]]:
-    """The pages of one file, each with what it goes on from, by either reader; those left out with why: also one that goes on from a page left out; and what the doors'
-    reader reads on each page, none left out. `said`: pages a person has read all the same."""
+def open_and_shut(pages: Sequence[Page]) -> tuple[list[Page], dict[tuple[str, int], str], list[ds.OnPage]]:
+    """The pages of one file, each with what it goes on from; those left out with why: also one that goes on, for either reader, from a page left out; and what the doors'
+    reader reads on each page, none left out."""
     out = left_out(pages)
     doors = _doors_on(pages)
     whole = {p.number: p for p in overleaf(p for p in pages if p.words)}
-    last: Page | None = None
-    ready = []
-    for p, d in zip(pages, doors, strict=True):
-        p = whole.get(p.number, p)
-        if d.before and last:
-            p = replace(p, doors=On(d.before, (*(last.doors.pages if last.doors else ()), last.number)))
-        if any(on and (p.file, on.pages[-1]) in out for on in (p.on, p.doors)):
+    ready = [whole.get(p.number, p) for p in pages]
+    for p, d in zip(ready, doors, strict=True):
+        if (p.on or d.before) and (p.file, p.number - 1) in out:
             out.setdefault((p.file, p.number), OVERLEAF)
-        ready.append(p)
-        last = p
-    return ready, {k: why for k, why in out.items() if k[1] not in said}, doors
+    return ready, out, doors
 
 
 def _doors_on(pages: Sequence[Page]) -> list[ds.OnPage]:
@@ -481,17 +357,6 @@ def _doors_on(pages: Sequence[Page]) -> list[ds.OnPage]:
 
 def empty(page: Page) -> Page:
     return replace(page, words=(), rules=(), on=None, shut=True)
-
-
-def headings(page: Page) -> Page:
-    """Of a page left out, only the headings of the door schedule at its foot, for the page that goes on from it."""
-    taken: list[list[ds.Box]] = []
-    ds.read_pages([(page.words, page.rules)], taken=taken, choose=False)
-    held = [(t, rows) for t in ds._tables(page.rules) if (rows := [b[1] for b in taken[0] if b[0] == t.xs[0] and t.ys[0] <= b[1] <= t.ys[-1]])]
-    if not held:
-        return empty(page)
-    t, rows = max(held, key=lambda x: x[0].ys[-1])
-    return replace(_words_in(page, [(t.xs[0], t.ys[0] - ds.HEAD_MM, t.xs[-1], min(rows))], True), shut=True)
 
 
 def after(pages: Mapping[int, Page], number: int, before: Sequence[int]) -> Page:
@@ -523,9 +388,9 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
             if p.shut:
                 if (file, p.number) in out:
                     has = read_found(whole_p).rows
-                    tagged = [*((k, r.mark) for k, r in has.items() if _sized(r) and k in tags), *((key(r.mark), r.mark) for r in every.rows if key(r.mark) in tags or _plain_no(r.mark) and key(r.mark) in numbers),
-                              *((key(m), m) for m in _headless(whole_p, {k for k in tags if k not in has}, every.boxes, near, True))]
-                    shut.append(Out(file, p.number, out[file, p.number], tuple(dict(tagged).values())))
+                    ours = [r.mark for r in every.rows if key(r.mark) in tags or _plain_no(r.mark) and key(r.mark) in numbers] + [*_headless(whole_p, {k for k in tags if k not in has}, every.boxes, near)]
+                    tagged = {k: r.mark for k, r in has.items() if _sized(r) and k in tags} | {key(m): m for m in ours if not _plain_no(m)}
+                    shut.append(Out(file, p.number, out[file, p.number], tuple(tagged.values()), len({key(m) for m in ours if _plain_no(m)})))
                 continue
             s = read_found(p)
             nos = [r for r in d.rows if _plain_no(r.mark)]                      # its size read or not: the AI may still say what a heading means
@@ -577,9 +442,9 @@ def _pages(of: Iterable[tuple[str, int]]) -> str:
     return "; ".join(out)
 
 
-def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers: Collection[str] = (), priced: bool = False) -> tuple[str, ...]:
+def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers: Collection[str] = ()) -> tuple[str, ...]:
     """The tags among these that a table row prints beside a size, where neither reader took the row: nothing says what its columns are. One of the plain `numbers` too,
-    beside a size, one side of it or a word of doubt; not in a column of rooms or of money. `priced`: the page is left out, so only the first thing in a row may be a door's number; another may be an amount."""
+    beside a size, one side of it or a word of doubt; not in a column of rooms or of money."""
     out: dict[str, str] = {}
     aside = _something_else(page)
     for t in ds._tables(page.rules) if tags or numbers else ():
@@ -592,8 +457,8 @@ def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers
                 cells = [" ".join(ds._cell(page.words, xa, ya, xb, yb).split()) for xa, xb in pairwise(xs)]
                 if any(ds.SIZE.search(c) or ds._number(c) for c in cells):
                     out |= {key(c): c for c in cells if MARK.fullmatch(key(c)) and key(c) in tags}
-                n = next((i for i, c in enumerate(cells) if (c if priced else _plain_no(c) and key(c) in numbers)), None)
-                if n is not None and _plain_no(cells[n]) and key(cells[n]) in numbers and n not in no_door and any(ds.SIZE.search(c) or ds._number(c) is not None or _doubtful(c) for i, c in enumerate(cells) if i != n):
+                n = next((i for i, c in enumerate(cells) if _plain_no(c) and key(c) in numbers and i not in no_door), None)
+                if n is not None and any(ds.SIZE.search(c) or ds._number(c) is not None or _doubtful(c) for i, c in enumerate(cells) if i != n):
                     out[key(cells[n])] = cells[n]
                 no_door |= {i for i, c in enumerate(cells) if OTHER.search(c) or _of_money(ds._column(c))}
     return tuple(out.values())
@@ -603,8 +468,6 @@ def read_sheet(page: Page) -> Sheet:
     if page.shut:
         return Sheet(page.file, page.number, {})
     rows, _, _ = read_page(page.words, page.rules, page.on.going if page.on else None)
-    if page.opened:
-        rows = {k: _unquoted(r) for k, r in rows.items()}
     return Sheet(page.file, page.number, rows, _titled(page), after=page.on.pages if page.on else ())
 
 
