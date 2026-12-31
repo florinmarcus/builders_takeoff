@@ -1,0 +1,128 @@
+{
+  "tree": "d74c291566d583ee6a74417cbc5502d62924c201",
+  "head": "36c5ce6cd8ceb0f5feb52a50660deefa9459daaa",
+  "base": "f8c07df14ef27ab9b248fb5d3e8f165239f735d9",
+  "branch": "claude/docs-second-blind-test",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T04:24:59Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.475.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "The scorer must say which verdict the old rule gives. That rule counts a room as right only if its name is right and its area is within 5%. But the measurer hands over only \"rooms with id and m2\", and names are out of scope (\"not scored, no claim\"). With the sealed file of any new house, the scorer has no true name to judge against. The old-rule verdict would have to be made up, or names judged after the results are seen. The brief also does not say whether the old rule's \"known houses\" are the five F houses it used before or the eight known P houses.",
+      "fix": "Have the measurer seal each room's name too, and say that names are used only for the old-rule line. State which known set the old rule is compared with. The other way is to drop the old-rule line."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "Gross is the sum of over and under, room by room. The sealed truth holds only each room's \"id and m2\", with no outline or place. The measurer's ids are made before the runs, so they cannot match the tool's room ids, and names are not scored. For any new house the scorer must guess which tool room is which true room. Gross, silent m2 and so the verdict then depend on a choice made after the results are seen.",
+      "fix": "Have the measurer seal each room's outline with its page (kept in private storage). Fix in the score script how a tool room is matched to a true room, for example by largest overlap, with unmatched area counted as over or missed."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The known side is scored \"from saved readings\" set up by hand, but the brief does not say how many readings or which one counts. Each fresh house takes the worse of two runs. A known house scored from one reading, or from its better one, would widen the gap that decides \"fitted to the houses we know\".",
+      "fix": "Say that each known house takes the worse by gross of two saved readings, and name the readings. Where a house has only one, say so beside the verdict."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "\"The middle one of those P houses\" and \"the middle one of the eight known P houses\" have no single meaning: eight houses have two middle values. A new house whose gross falls between them flips whether it counts as \"worse\".",
+      "fix": "Say \"the median: the mean of the fourth and fifth values\"."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "--no-answer acts on gate 2 as well as gate 3: a floor nobody looked at is not measured. A runner who passes it from the first start, or before every gate 2 \"yes\" is written, would mark floors as all missed.",
+      "fix": "Add to the stop table: run without --no-answer until every floor's gate 2 is answered or left with no answer, and only then add --no-answer."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The sealed truth file and the run folders must pass between three separate sessions. The drawings and outlines may be kept in private storage only, and saving results to S3 needs Florin's word. The brief names no place or way for the hand-over, so a fresh measurer cannot tell where to put the sealed file.",
+      "fix": "Name the private location for the sealed file and the run folders, and record Florin's word for writing there as a condition of the start."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "\"Floor area on the list\" does not say whether the list's separate \"Floor in the doorways\" line counts. The truth is each room measured wall to wall, which has no doorway strips. Counting that line would add over-area to every house.",
+      "fix": "Say that only the room floor lines are scored, and that the doorway line is left out on both the known and the new side."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/blind-test.md",
+        "requirements/briefs/W1.475.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "The scorer must say which verdict the old rule gives. That rule counts a room as right only if its name is right and its area is within 5%. But the measurer hands over only \"rooms with id and m2\", and names are out of scope (\"not scored, no claim\"). With the sealed file of any new house, the scorer has no true name to judge against. The old-rule verdict would have to be made up, or names judged after the results are seen. The brief also does not say whether the old rule's \"known houses\" are the five F houses it used before or the eight known P houses.",
+          "fix": "Have the measurer seal each room's name too, and say that names are used only for the old-rule line. State which known set the old rule is compared with. The other way is to drop the old-rule line."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "Gross is the sum of over and under, room by room. The sealed truth holds only each room's \"id and m2\", with no outline or place. The measurer's ids are made before the runs, so they cannot match the tool's room ids, and names are not scored. For any new house the scorer must guess which tool room is which true room. Gross, silent m2 and so the verdict then depend on a choice made after the results are seen.",
+          "fix": "Have the measurer seal each room's outline with its page (kept in private storage). Fix in the score script how a tool room is matched to a true room, for example by largest overlap, with unmatched area counted as over or missed."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The known side is scored \"from saved readings\" set up by hand, but the brief does not say how many readings or which one counts. Each fresh house takes the worse of two runs. A known house scored from one reading, or from its better one, would widen the gap that decides \"fitted to the houses we know\".",
+          "fix": "Say that each known house takes the worse by gross of two saved readings, and name the readings. Where a house has only one, say so beside the verdict."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "\"The middle one of those P houses\" and \"the middle one of the eight known P houses\" have no single meaning: eight houses have two middle values. A new house whose gross falls between them flips whether it counts as \"worse\".",
+          "fix": "Say \"the median: the mean of the fourth and fifth values\"."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "--no-answer acts on gate 2 as well as gate 3: a floor nobody looked at is not measured. A runner who passes it from the first start, or before every gate 2 \"yes\" is written, would mark floors as all missed.",
+          "fix": "Add to the stop table: run without --no-answer until every floor's gate 2 is answered or left with no answer, and only then add --no-answer."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The sealed truth file and the run folders must pass between three separate sessions. The drawings and outlines may be kept in private storage only, and saving results to S3 needs Florin's word. The brief names no place or way for the hand-over, so a fresh measurer cannot tell where to put the sealed file.",
+          "fix": "Name the private location for the sealed file and the run folders, and record Florin's word for writing there as a condition of the start."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "\"Floor area on the list\" does not say whether the list's separate \"Floor in the doorways\" line counts. The truth is each room measured wall to wall, which has no doorway strips. Counting that line would add over-area to every house.",
+          "fix": "Say that only the room floor lines are scored, and that the doorway line is left out on both the known and the new side."
+        }
+      ],
+      "seconds": 42.7,
+      "tokens": {
+        "input": 184325,
+        "output": 6363
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 42.8,
+  "tokens": {
+    "input": 184325,
+    "output": 6363
+  }
+}
