@@ -1,0 +1,102 @@
+{
+  "tree": "9dd87d42a31016065001cd64efc170f233c0b8ba",
+  "head": "b4667969750301871a4905594984d72d6d0af68b",
+  "base": "a6bf593c5c913c7a382867c811cdaccccf2a4d6a",
+  "branch": "claude/gates-w1.483",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:07:28Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.483.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/board.py",
+      "kind": "crash",
+      "problem": "Input: a ticket whose card has been archived on the board, by hand or by the board's auto-archive, for example an old closed ticket. ISSUES asks with includeArchived:false, so sync() takes it for a ticket with no card and calls ADD. GitHub hands back the existing archived item without unarchiving it (from my knowledge of the API, not checked here). The MOVE on that item is then refused, BoardError ends the run, and every later ticket is left unmoved. Each following run stops at the same ticket, and older tickets come first.",
+      "fix": "Ask with includeArchived:true and add isArchived to the card nodes. In sync(), skip a ticket whose card on the chosen board is archived, with no ADD and no MOVE. Add a test in tests/test_board.py with an archived card followed by a ticket that must still move."
+    },
+    {
+      "file": "tools/board.py",
+      "kind": "crash",
+      "problem": "Input: a ticket whose card has been archived, which is normal tidying of Done cards. The query uses `includeArchived:false`, so the script sees no card and calls `addProjectV2ItemById`. GitHub hands back the same archived item with no option set, and the MOVE on it is refused because archived items cannot be updated. `ask` then raises `BoardError`, so the run goes red and every ticket after that one is left unmoved. Each later run stops at the same place.",
+      "fix": "Query `projectItems(first:10,includeArchived:true)` with `isArchived` on each node. In `sync`, skip a ticket whose card on the chosen board is archived, with no ADD and no MOVE. Add that case to tests/test_board.py."
+    },
+    {
+      "file": ".github/workflows/board.yml",
+      "kind": "leak",
+      "problem": "The header and gates.md say the job runs main's code, and ADR 0221 says the key runs main's code only. That is not true for `workflow_dispatch`. Run on a `claude/*` branch, it uses that branch's workflow file and `actions/checkout` takes that branch's `tools/board.py`. Unreviewed code then gets `BOARD_TOKEN`, a key that can change all of the owner's boards.",
+      "fix": "Keep `BOARD_TOKEN` in a GitHub environment whose deployment branches are `main` only, and set `environment:` on the job. An `if:` in the workflow file is not enough, because a branch can remove it. Say in epics.md that the key is saved in that environment, and correct the wording in ADR 0221 (still proposed) and gates.md to match. Alternatively, drop `workflow_dispatch` and state that the repository secret is readable by workflows on any pushed branch."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_board.py",
+        "tools/board.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/board.py",
+          "kind": "crash",
+          "problem": "Input: a ticket whose card has been archived on the board, by hand or by the board's auto-archive, for example an old closed ticket. ISSUES asks with includeArchived:false, so sync() takes it for a ticket with no card and calls ADD. GitHub hands back the existing archived item without unarchiving it (from my knowledge of the API, not checked here). The MOVE on that item is then refused, BoardError ends the run, and every later ticket is left unmoved. Each following run stops at the same ticket, and older tickets come first.",
+          "fix": "Ask with includeArchived:true and add isArchived to the card nodes. In sync(), skip a ticket whose card on the chosen board is archived, with no ADD and no MOVE. Add a test in tests/test_board.py with an archived card followed by a ticket that must still move."
+        }
+      ],
+      "seconds": 22.1,
+      "tokens": {
+        "input": 31159,
+        "output": 2922
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/board.yml",
+        "architecture/design/gates.md",
+        "architecture/flows.md",
+        "decisions/0221-the-board-follows-the-labels.md",
+        "requirements/briefs/W1.483.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/board.py",
+          "kind": "crash",
+          "problem": "Input: a ticket whose card has been archived, which is normal tidying of Done cards. The query uses `includeArchived:false`, so the script sees no card and calls `addProjectV2ItemById`. GitHub hands back the same archived item with no option set, and the MOVE on it is refused because archived items cannot be updated. `ask` then raises `BoardError`, so the run goes red and every ticket after that one is left unmoved. Each later run stops at the same place.",
+          "fix": "Query `projectItems(first:10,includeArchived:true)` with `isArchived` on each node. In `sync`, skip a ticket whose card on the chosen board is archived, with no ADD and no MOVE. Add that case to tests/test_board.py."
+        },
+        {
+          "file": ".github/workflows/board.yml",
+          "kind": "leak",
+          "problem": "The header and gates.md say the job runs main's code, and ADR 0221 says the key runs main's code only. That is not true for `workflow_dispatch`. Run on a `claude/*` branch, it uses that branch's workflow file and `actions/checkout` takes that branch's `tools/board.py`. Unreviewed code then gets `BOARD_TOKEN`, a key that can change all of the owner's boards.",
+          "fix": "Keep `BOARD_TOKEN` in a GitHub environment whose deployment branches are `main` only, and set `environment:` on the job. An `if:` in the workflow file is not enough, because a branch can remove it. Say in epics.md that the key is saved in that environment, and correct the wording in ADR 0221 (still proposed) and gates.md to match. Alternatively, drop `workflow_dispatch` and state that the repository secret is readable by workflows on any pushed branch."
+        }
+      ],
+      "seconds": 21.0,
+      "tokens": {
+        "input": 36294,
+        "output": 2877
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 43.1,
+  "tokens": {
+    "input": 67453,
+    "output": 5799
+  }
+}
