@@ -34,8 +34,9 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     calls = len(job.asked)
     job.yes()
     asked = job.doubts()
-    assert asked[0]["text"] == "Is all of this new work?" and any(q["text"].startswith("Is the ceiling flat here?") for q in asked)
+    assert asked[0]["text"].startswith("Is the ceiling flat here?")
     got = job.draft()
+    assert "To confirm: all of this is taken as new work" in got["first"]
     assert {(r[2], round(r[3], 2)) for r in got["lines"]} >= {("Floor, area to finish: Kitchen", 30.0), ("Floor, area to finish: Study", 17.4), ("Ceiling, area: total of the storey", 47.4), ("Inside walls, length: 60 to 120 mm thick", 6.0)}
     assert sum(r[3] for r in got["lines"] if r[2].startswith("Inside door")) == 1
     assert len(job.asked) == calls                            # every stop, and going on, asked the AI nothing
@@ -260,7 +261,8 @@ def test_a_box_past_the_edge_of_the_page_leaves_the_plan_under_its_outline(tmp_p
     assert min(pix.samples) < 200
 
 
-def test_a_doubt_of_the_whole_job_open_above_a_gap_only_is_shown_on_a_floor_there(tmp_path):
+def test_a_doubt_on_more_floors_shows_each_and_one_above_a_gap_only_the_floor_there(tmp_path):
+    import pymupdf
     from bim.joblist.held import Reading
     from bim.run import listing, money, work
     from bim.run.gates import Floor, Page
@@ -269,10 +271,14 @@ def test_a_doubt_of_the_whole_job_open_above_a_gap_only_is_shown_on_a_floor_ther
     names = ("Ground floor", "First floor", "Second floor")
     h.sheet(tmp_path / "a.pdf", names[0], ROOMS["Ground floor"], "D1")
     of = [listing.Storey(n, None if n == names[1] else Reading(n, j.upper(), j.doors(), 50, "P")) for n in names]
-    _, above = listing.works(of, {})
-    x = next(x for x in money.doubts([above], work.kept(())) if x.question == "status")
-    pictures.doubt(tmp_path, x, {s.name: (Floor(s.name, Page("a.pdf", 1), tuple(h.BOX), "P"), s.reading) for s in of if s.reading}, tmp_path / "p.png")
-    assert (tmp_path / "p.png").stat().st_size > 1000
+    below, above = listing.works(of, {})
+    floors = {s.name: (Floor(s.name, Page("a.pdf", 1), tuple(h.BOX), "P"), s.reading) for s in of if s.reading}
+    high = []
+    for some in ([above], [below, above]):
+        x = next(x for x in money.doubts(some, work.kept(())) if x.question == "ceiling")
+        pictures.doubt(tmp_path, x, floors, tmp_path / "p.png")
+        high.append(pymupdf.Pixmap(tmp_path / "p.png").height)
+    assert x.storeys == (names[0], names[2]) and high[1] > 2 * high[0]
 
 
 # ---- what the first real run found (W1.460) -----------------------------------------------------------------------------------------------------

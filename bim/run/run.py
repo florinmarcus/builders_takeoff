@@ -253,9 +253,13 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             continue
         for of, a in zip(answers, on, strict=True):
             of += [an.Answer(q["question"], a)] if a else []
+        for of, more in zip(answers, money.follow(works, choice | given), strict=True):          # the same fact in other words
+            of += [an.Answer("reader", more)] if more else []
+            choice = choice | more
         given |= choice
         works = listing.works(storeys, given)
     left = money.doubts(works, items)
+    notes += money.to_confirm(works, items)
     if (x := money.to_ask(left, n)) and not no_answer:
         folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())
         gates.ask(folder, {"gate": 3, "text": x.text, "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),

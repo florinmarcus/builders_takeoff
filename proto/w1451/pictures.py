@@ -203,17 +203,29 @@ def _outline(s: Sheet, model, storey: str, scale: float, fill: bool, letters: Ma
 
 
 def doubt(folder: Path, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
-    """The floor a doubt is about, its places marked and numbered in their order. One of the whole job: the lowest floor it is open on, as it was read."""
-    held_in = {s: w.both[0].model for w, _ in x.on for s in w.both[0].model.storeys}                 # with a floor out in the middle a doubt may be open above the gap only
-    name = next(s for s in (x.storeys or floors) if s in held_in)
-    f, reading = floors[name]
+    """Each floor a doubt is about, its places marked and numbered in their order; more floors than one stand under each other, each with its name."""
+    of = [(name, _doubted(folder, x, name, *floors[name])) for name in x.storeys]
+    if len(of) == 1:
+        of[0][1].save(to)
+        return
+    wide, high = max(s.on.rect.width for _, s in of), sum(s.on.rect.height + 2 * HEAD for _, s in of)
+    page, y = pymupdf.open().new_page(width=wide, height=high), 0.0
+    for name, s in of:
+        page.insert_text((8, y + 1.5 * HEAD), name, fontname="hebo", fontsize=HEAD)
+        y += 2 * HEAD
+        page.insert_image(pymupdf.Rect(0, y, s.on.rect.width, y + s.on.rect.height), stream=s.on.get_pixmap(alpha=False).tobytes("png"))
+        y += s.on.rect.height
+    page.get_pixmap(alpha=False).save(to)
+
+
+def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> Sheet:
     s = Sheet(folder / f.plan.file, f.plan.page - 1, f.box_mm)
 
     def at(p: Sequence[float]) -> pymupdf.Point:
         return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
-    model = held_in[name]
-    _outline(s, model, name, reading.scale, fill=not x.storeys)
-    for place, spots in {k: [y for y in x.spots if y.place == k] for k in x.places}.items() if x.storeys else ():
+    model = next(w.both[0].model for w, y in x.on if y.storey == name)
+    _outline(s, model, name, reading.scale, fill=False)
+    for place, spots in {k: [y for y in x.spots if y.place == k and y.storey == name] for k in x.places}.items():
         middles = []
         for i in dict.fromkeys(i for y in spots for i in y.about[0]):
             if r := model.rooms.get(i):
@@ -233,7 +245,7 @@ def doubt(folder: Path, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], t
             s.on.draw_circle(middles[-1], 34, color=ORANGE, width=4)
         for m in middles:
             s.words(m + (0, 34), str(x.places.index(place) + 1), ORANGE, 24)
-    s.save(to)
+    return s
 
 
 def _middle(r, at) -> pymupdf.Point:

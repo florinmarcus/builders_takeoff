@@ -172,9 +172,22 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 ## Which doubts
 
-`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. The whole-job ones (all new? which finishes? which wall type?) come first; then, inside one size, the share of the measured work it can change. A stair taken off a floor (`stair_off`, `stair_more`) is medium, as one that was not.
+`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. Inside one size, a question with an answer the code can use comes before one whose answers are only written down; then goes the share of the measured work it can change. A stair taken off a floor (`stair_off`, `stair_more`) is medium, as one that was not.
 
-- **Only what bears on this draft**: a doubt that can change no line of a kind we measure and that is the person's work is not asked. What is asked of the whole job (all new? which finishes? which wall type?) is, though no number moves yet.
+```mermaid
+flowchart TD
+    d["an open doubt"] --> m{"does it make a number of<br/>this draft a guess?"}
+    m -- "no" --> c["'To confirm', on the<br/>first sheet, once;<br/>none of the ten"]
+    m -- "yes" --> s{"does another question<br/>ask the same fact?"}
+    s -- "yes" --> f["not asked: it takes<br/>the other one's answer"]
+    s -- "no" --> t{"small?"}
+    t -- "yes" --> mark["a mark on its line"]
+    t -- "no" --> ten["one of the ten,<br/>biggest money first"]
+```
+
+- **Only what can change a number of this draft** (W1.471, [ADR 0218](../../decisions/0218-ten-questions-that-each-change-something-each-once.md)): at one of its places at least, it stands on a line or a total whose number it makes a guess (`Spot.moves`), of a kind we measure and that is the person's work. The code finds this from the list, never from a list of question names. It counts also where our code cannot work the true answer in yet: the line then stays in doubt.
+- **What moves none is "To confirm"** (`money.to_confirm`): what we take for granted, in plain words, each once a job, on the draft's first sheet, such as "all of this is taken as new work". Its question stays on the sheet "Questions".
+- **One fact is asked once** ([how it is known](questions.md#one-fact)). A question that sets the same two sizes of the same room side by side in other words takes the answer of the one asked, so no line says yes and no. The flat ceiling is one question for all floors, floor by floor on one picture, with an answer for all or for each room. A stair is asked on each floor.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
 - **A medium doubt about cupboards alone is small**: rooms under 2 m2 (a guess, [rules register](rules-register.md#the-single-run)).
 

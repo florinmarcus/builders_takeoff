@@ -287,12 +287,15 @@ def test_every_need_of_a_house_is_in_one_kind_of_work_and_every_doubt_has_a_size
     assert sorted(money.SIZE) == sorted(asked) and sum(map(len, money.SIZES.values())) == len(money.SIZE)
 
 
-def ask_of(kind, item, quantity, room_m2, places=1):
+YES = qs.C("yes", "Yes", qs.SETTLES)
+
+
+def ask_of(kind, item, quantity, room_m2, places=1, choices=(YES,)):
     """A made-up list with one line and one open doubt that can change it."""
     about = tuple(f"R{n}" for n in range(1, places + 1))
-    spots = tuple(SimpleNamespace(place=f"{kind}|{r}", storey=G, text="", choices=(), about=((r,), ()), moves=(1,)) for r in about)
-    model = SimpleNamespace(rooms={r: SimpleNamespace(outline_area=room_m2) for r in about})
-    return SimpleNamespace(both=[SimpleNamespace(model=model)], lines=[SimpleNamespace(item=item, quantity=quantity, what="x")], open=[SimpleNamespace(id=kind, text=kind, spots=spots)])
+    spots = tuple(SimpleNamespace(place=f"{kind}|{r}", storey=G, text="", choices=choices, about=((r,), ()), moves=(1,)) for r in about)
+    model = SimpleNamespace(storeys=(G,), rooms={r: SimpleNamespace(outline_area=room_m2) for r in about})
+    return SimpleNamespace(both=[SimpleNamespace(model=model)], lines=[SimpleNamespace(item=item, quantity=quantity, what="x")], open=[q := SimpleNamespace(id=kind, text=kind, spots=spots)], questions=[q])
 
 
 def test_a_doubt_is_put_in_words_a_person_can_act_on():
@@ -308,8 +311,8 @@ def test_the_biggest_money_is_asked_first_and_a_small_doubt_never():
     works = [ask_of("open_plan", li.FLOOR, 90, 90), ask_of("joined", li.FLOOR, 10, 10), ask_of("side", li.FLOOR, 1, 1.5), ask_of("outside_wall_lost", li.CEILING, 1, 9), ask_of("ceiling", li.CEILING, 99, 40),
              ask_of("status", li.FLOOR, 1, 9), ask_of("at_hole", li.PERIMETER, 50, 50)]
     found = money.doubts(works, items)
-    assert [(x.question, x.size) for x in found] == [("status", "big"), ("outside_wall_lost", "big"), ("ceiling", "medium"), ("joined", "medium"), ("open_plan", "small"), ("side", "small")]     # skirting alone: not here
-    assert money.to_ask(found, 0).question == "status" and money.to_ask(found, money.MOST) is None
+    assert [(x.question, x.size) for x in found] == [("outside_wall_lost", "big"), ("status", "big"), ("ceiling", "medium"), ("joined", "medium"), ("open_plan", "small"), ("side", "small")]     # skirting alone: not here
+    assert money.to_ask(found, 0).question == "outside_wall_lost" and money.to_ask(found, money.MOST) is None
     assert money.to_ask(found[4:], 0) is None                 # never to fill up the ten
 
 
@@ -318,10 +321,118 @@ def test_ten_doubts_a_job_are_put_to_a_person_and_the_rest_are_marks_and_said(tm
     job = Job(tmp_path, Fake(many))
     job.look()
     asked, done = job.doubts()
-    assert len(asked) == 10 and [q["question"] for q in asked[:3]] == ["status", "finish", "type"] and {q["size"] for q in asked} == {"big", "medium"}
+    assert len(asked) == 10 and [q["question"] for q in asked[:1]] == ["ceiling"] and {q["size"] for q in asked} == {"medium"}
     assert any("not put to a person (10 a job is the most)" in x for x in done.notes)
     assert sum("door" in w for x in done.draft.lines if x.line.item == li.INSIDE_DOOR for w in x.words) >= 3
     assert (job.go().path.parent.parent / "earlier").exists() and not list((tmp_path / "gate3").glob("11"))
+
+
+# ---- ten questions that each change something, and each once (W1.471) -----------------------------------------------------------------------------
+
+def listed(*floors):
+    return listing.works([Storey(n, Reading(n, a, d, 50, f"P-{k}")) for k, (n, (a, d)) in enumerate(floors, 1)], {})
+
+
+def wrong_size(**more):
+    """The Landing, 30.00 m2, is printed 25.00: the validator's own words and the floor check's, of one room and one size. `more`: other questions, by id."""
+    a = h.upper()
+    a["questions"] = [{"id": "Q1", "cause": "outline 30.00 m2, the sheet gives 25 m2 (printed: beside its name)", "elements": ["RG1"]},
+                      {"id": "Q2", "cause": "R1 is 30.00 m2 between its walls and 25.00 m2 printed: an inside wall missed?", "elements": ["R1", "S", "P", "N", "W"]},
+                      *({"id": k, **x} for k, x in more.items())]
+    return a
+
+
+def test_a_question_that_moves_no_number_is_none_of_the_ten_and_stands_in_the_draft(tmp_path):
+    job = Job(tmp_path, Fake(house()))
+    job.look()
+    asked, done = job.doubts()
+    assert not {"status", "finish", "type"} & {q["question"] for q in asked} and len(asked) >= 3
+    said = [x for x in done.notes if x.startswith("To confirm: ")]
+    assert [next(w for w in ("new work", "finish", "type of wall") if w in x) for x in said] == ["new work", "finish", "type of wall"]          # each once, over three floors
+    kinds = {c.short for c in done.draft.causes}
+    assert {"all new work or not", "which finishes", "which wall type"} <= kinds                                                                # and still a question there
+
+
+def test_every_question_asked_makes_some_number_a_guess():
+    got = listed((G, (h.ground(), tagged(1, 1.5, doubt="two tags at one door"))), (F, (wrong_size(), tagged(11, 1.5))))
+    items = work.kept(())
+    for x in money.doubts(got, items):
+        assert any(w.lines[n - 1].item in items for w, s in x.on for n in s.moves), x.question
+
+
+def test_an_answer_the_code_can_use_comes_before_one_only_written_down():
+    used, only = ask_of("ceiling", li.CEILING, 1, 9), ask_of("wall_wait", li.CEILING, 99, 90, choices=(qs.C("yes", "Yes"), qs.C("no", "No")))
+    assert [x.question for x in money.doubts([only, used], work.kept(()))] == ["ceiling", "wall_wait"]
+
+
+def test_one_size_in_two_wordings_is_one_question_and_one_answer_settles_both():
+    got = listed((F, (wrong_size(), tagged(1, 1.5))))
+    items = work.kept(())
+    x, = (x for x in money.doubts(got, items) if x.question == "reader")
+    assert x.says == ("Landing is 30.00 m2 between its walls and 25.00 m2 printed: an inside wall missed?",)
+    both = {s.place for q in got[0].open if q.id == "reader" for s in q.spots}
+    for key in ("yes", "no", "unknown"):
+        more, = money.follow(got, said := {x.places[0]: key})
+        assert more == {next(iter(both - set(x.places))): key}
+        after = listing.works([Storey(F, Reading(F, wrong_size(), tagged(1, 1.5), 50, "P-1"))], said | more)
+        floor = next(y for y in after[0].lines if y.item == li.FLOOR and y.what == "Landing")
+        told = {d.answer for d in floor.doubts if d.kind == "reader"}
+        assert len(told) == 1 and not [z for z in money.doubts(after, items) if z.question == "reader"]                                         # never a yes and a no
+
+
+def test_the_run_puts_one_answer_on_both_wordings(tmp_path):
+    job = Job(tmp_path, Fake({F: (wrong_size(), tagged(1, 1.5))}))
+    job.look()
+    asked = []
+    while isinstance(got := job.go(), Stop):
+        q = json.loads((got.folders[0] / "question.json").read_text())
+        asked.append(q)
+        job.say(got.folders[0], choice="yes" if q["question"] == "reader" else "unknown")
+    assert [q["question"] for q in asked].count("reader") == 1
+    floor, = get(got.draft, F, li.FLOOR, "Landing")
+    assert all(d.settled for d in floor.doubts if d.kind == "reader") and floor.how.count("you said: yes, it looks right") >= 1
+
+
+def test_a_question_over_more_rooms_follows_theirs_and_two_rooms_with_the_same_sizes_stay_two():
+    wide = {"cause": "the sheet gives more area than the space has: which is right? RG1 40 m2 (printed: beside its name), the space is 30.00 m2; RG2 20 m2 (printed: beside its name), the space is 17.40 m2", "elements": ["RG1", "RG2"]}
+    a = h.upper()
+    a["questions"] = [{"id": "Q1", **wide}, {"id": "Q2", "cause": "R1 is 30.00 m2 between its walls and 40.00 m2 printed: a wall that is none, or in the wrong place?", "elements": ["R1", "S"]},
+                      {"id": "Q3", "cause": "R2 is 17.40 m2 between its walls and 20.00 m2 printed: a wall that is none, or in the wrong place?", "elements": ["R2", "S"]}]
+    got = listed((F, (a, tagged(1, 1.5))))
+    asked = [x for x in money.doubts(got, work.kept(())) if x.question == "reader"]
+    assert len(asked) == 2
+    one, two = (x.places[0] for x in asked)
+    assert money.follow(got, {one: "yes"}) == [{}]            # one of its rooms is open still
+    assert [list(money.follow(got, {one: "yes", two: x})[0].values()) for x in ("yes", "no", "unknown")] == [["yes"], ["no"], ["unknown"]]
+    a["questions"] = a["questions"][:1]                       # nobody else asks it: it is asked itself
+    assert len([x for x in money.doubts(listed((F, (a, tagged(1, 1.5)))), work.kept(())) if x.question == "reader"]) == 1
+
+
+def test_a_room_that_is_as_large_as_another_is_no_other_wording_of_it():
+    a, b = wrong_size(), wrong_size()
+    del a["questions"][1], b["questions"][0]
+    got = listed((F, (a, tagged(1, 1.5))), (S, (b, tagged(11, 1.5))))                                                                           # the same two sizes, a floor apart
+    assert len([x for x in money.doubts(got, work.kept(())) if x.question == "reader"]) == 2 and money.follow(got, {}) == [{}]
+
+
+def test_the_flat_ceiling_is_asked_once_for_the_job_and_a_stair_on_each_floor():
+    def stair(a, i):
+        a["rooms"][i]["names"] = ["Stair Hall"]
+        a["names_read"].append({"name": "Stair", "at": h.at(1.0, 1.0)})
+        return a
+    got = listed((G, (stair(h.upper(), "R1"), tagged(1, 1.5))), (F, (stair(h.upper(), "R1"), tagged(11, 1.5))), (S, (h.upper(), tagged(21, 1.5))))
+    asked = money.doubts(got, work.kept(()))
+    ceiling, = (x for x in asked if x.question == "ceiling")
+    assert ceiling.storeys == (G, F, S) and len(ceiling.places) == len(set(ceiling.places)) >= 5
+    stairs = [x for x in asked if x.question.startswith("stair")]
+    assert [len(x.storeys) for x in stairs] == [1] * len(stairs) and {x.storeys[0] for x in stairs} >= {G, F}
+    one = next(x for x in stairs if x.storeys == (G,))
+    after = listing.works([Storey(n, Reading(n, stair(h.upper(), "R1"), tagged(k, 1.5), 50, f"P-{k}")) for k, n in ((1, G), (11, F))] + [Storey(S, Reading(S, h.upper(), tagged(21, 1.5), 50, "P-21"))], dict.fromkeys(one.places, "none"))
+    assert {x.storeys[0] for x in money.doubts(after, work.kept(())) if x.question == one.question} == {x.storeys[0] for x in stairs if x.question == one.question} - {G}
+
+
+def test_what_an_answer_may_take_off_is_never_one_fact_of_the_job():
+    assert [k for k, x in KINDS.items() if x.one_fact] == ["ceiling"] and not any(qs.touches(k) for k, x in KINDS.items() if x.one_fact)
 
 
 def test_no_word_and_no_colour_of_the_draft_says_that_two_readings_agree(tmp_path):
