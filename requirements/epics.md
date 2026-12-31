@@ -24,8 +24,8 @@ flowchart LR
 **Merged is not closed.** The report says: the commit on `main`, each mark of the brief with its number, what was not run, what is left. The product owner closes a ticket only when all of these hold:
 
 1. It is on `main`, and `main` is green.
-2. Each mark is proved on `main`, by a result the product owner made or opened there. A report or a score page that was only read is not proof. A missed mark is said, and only Florin or the brief's own rule lets it pass.
-3. What a person sees was looked at: the picture, the question or the draft of a real or a drawn house.
+2. Each mark is proved on `main`, by a result the product owner made or opened there. The product owner's session may have no login to the real houses: then the clear report of another session that did not write the code is proof, and the ticket says that it was read, not seen (Florin, 31 Dec 2026). A missed mark is said, and only Florin or the brief's own rule lets it pass.
+3. **It is proved on real jobs** (Florin, 31 Dec 2026): real houses that have the case, named in the proof, as many as the case needs; never a holdout. What a person sees was looked at there: the picture, the question, the draft. No real house has the case: a drawn one, and the ticket says so. Drawn houses are the developers' tests.
 4. What is left over has a ticket of its own, or a parking row.
 
 **When: after the merge, in groups** (Florin, 30 Dec). The product owner tests what is on `main` at least once a day, not at every merge: all the merges since the last time together, one run of the tests and of a house, then ticket by ticket. Until a ticket is proved it stays open.
