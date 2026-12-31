@@ -26,6 +26,7 @@ SIDE = 1400                               # points: the longest side of a plan's
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
 WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a file name: "FirstFloor_02" holds three
 PROVED = re.compile(r"\bby (\d+ printed dimensions(?: alone)?)")            # in the scale finder's words: a scale that printed dimensions prove
+OFF = re.compile(r"the sheet prints 1:.+? (\d+ printed \w+) say 1:[\d.]+, so we measure at 1:\d+(?:\.\d+)?", re.IGNORECASE)            # the same: they prove another scale than the sheet prints
 WIDE, HEAD, MARGIN = 420, 22, 24          # one page on the picture of all of them, points
 MOST_PX = 6000
 MOST_TILES = 9                            # pages on the picture of what the job is; the question names them all
@@ -59,6 +60,16 @@ class Sheet:
         x, y = min(max(p.x - wide / 2, 2), self.on.rect.width - wide - 2), min(max(p.y - size * 0.7, 2), self.on.rect.height - size * 1.4 - 2)
         self.on.draw_rect(pymupdf.Rect(x, y, x + wide, y + size * 1.4), color=colour, fill=(1, 1, 1), width=1)
         self.on.insert_text((x + 4, y + size * 1.05), text, fontname="hebo", fontsize=size, color=colour)
+
+    def lines(self, text: str, size: float = 20) -> list[str]:
+        """The words in lines that this picture is wide enough for."""
+        out: list[str] = []
+        for word in text.split():
+            if out and pymupdf.get_text_length(f"{out[-1]} {word}", "hebo", size) + 12 <= self.on.rect.width:
+                out[-1] += f" {word}"
+            else:
+                out.append(word)
+        return out
 
     def letter(self, loops: Sequence[Sequence[pymupdf.Point]], text: str) -> None:
         """Large, where the space is widest, and seen through: it marks the whole space, and what is printed under it can still be read."""
@@ -199,33 +210,38 @@ def _grid(pdf: Path, page: int, r: pymupdf.Rect) -> Sheet:
 def longest(plan: Path, box: Sequence[float], scale: float, how: str) -> dict:
     """The longest printed size that the scale finder took as proof of this scale, in metres, what we measure for it, and its line in paper mm. `how`: the finder's own words.
     Any other number by a line may be a note, a level or a step: it is never set beside a measurement of ours."""
-    none = {"printed_m": None, "measured_m": None, "line_mm": None}
-    if not (by := PROVED.search(how)):
+    off = OFF.search(how)
+    none = {"printed_m": None, "measured_m": None, "line_mm": None, **({"scale_off": f"{off[0][0].upper()}{off[0][1:]}."} if off else {})}
+    if not (by := off or PROVED.search(how)):
         return {**none, "scale_check": "No printed size checks this scale."}
     near = finder._cut_to(read_level_sheet(plan, 0, None, None, ""), tuple(box))
     marks = [(m.metres, axis, m) for of in finder._lengths(near) for axis, m in of if finder._fits(m, [scale])]
     if not marks:
         return {**none, "scale_check": f"The scale fits {by[1]}, but none of them can be marked here."}
     _, axis, m = max(marks, key=lambda x: x[:2])
-    off = m.text.centre[1 - axis]
-    line = [[m.lo, off], [m.hi, off]] if axis == ACROSS else [[off, m.lo], [off, m.hi]]
-    return {"printed_m": m.metres, "measured_m": round((m.hi - m.lo) * scale / 1000, 3), "line_mm": line, "scale_check": f"The scale fits {by[1]}; the longest we could read is marked."}
+    side = m.text.centre[1 - axis]
+    line = [[m.lo, side], [m.hi, side]] if axis == ACROSS else [[side, m.lo], [side, m.hi]]
+    return {**none, "printed_m": m.metres, "measured_m": round((m.hi - m.lo) * scale / 1000, 3), "line_mm": line, "scale_check": f"The scale fits {by[1]}; the longest we could read is marked."}
 
 
 def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path) -> None:
     """The outline over the plan, and the longest printed size beside what we measure. No reading: the plan alone, for its scale."""
     s = Sheet(plan, 0, f.box_mm)
     if reading:
+        top = s.at(*f.box_mm[:2])
+        lines = s.lines(seen.get("scale_off", ""))
         _outline(s, held.hold([reading]).model, f.name, reading.scale, fill=True, letters={x["space"]: x["letter"] for x in seen.get("spaces", ())})
         if seen.get("spaces"):
             s.words(s.at(f.box_mm[0], f.box_mm[3]), "grey with a letter: not counted", GREY, 16)
+        for n, line in enumerate(lines):
+            s.words(top + (0, n * 32), line, RED)
         if seen.get("line_mm"):
             a, b = (s.at(*p) for p in seen["line_mm"])
             # the printed number itself must stay in sight: the line lets it through, and our words stand below
             s.on.draw_line(a, b, color=RED, width=5, stroke_opacity=0.35)
             s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
         else:
-            s.words(s.at(*f.box_mm[:2]), seen["scale_check"], RED)
+            s.words(top + (0, len(lines) * 32), seen["scale_check"], RED)
     s.save(to)
 
 
