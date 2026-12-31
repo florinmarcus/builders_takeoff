@@ -1,0 +1,53 @@
+{
+  "tree": "0b4cb6d6c608327f1c8f65366266c5e8a11b6441",
+  "head": "ddfb2de41b804f7f348b7980082f8dd066dd11d6",
+  "base": "9535e9e43c7a08fe20a96b71553270da7ec9ac24",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:04:17Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "E1.19 is a ticket in E1 with state \"later\". E1 is done when no saved branch holds work we want, and E8.1 removes the branches left after E1. A reader cannot tell whether E1.19 (`w1.304`, `w1.402`, `w1.413`) must be in before E1 is done, or is wanted work that comes after E1.",
+      "fix": "Say which in the E1.19 state, for example \"part of E1, last\" or \"after E1; its branches are kept by E8.1\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "E1.19 is a ticket in E1 with state \"later\". E1 is done when no saved branch holds work we want, and E8.1 removes the branches left after E1. A reader cannot tell whether E1.19 (`w1.304`, `w1.402`, `w1.413`) must be in before E1 is done, or is wanted work that comes after E1.",
+          "fix": "Say which in the E1.19 state, for example \"part of E1, last\" or \"after E1; its branches are kept by E8.1\"."
+        }
+      ],
+      "seconds": 16.8,
+      "tokens": {
+        "input": 48968,
+        "output": 2329
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 16.8,
+  "tokens": {
+    "input": 48968,
+    "output": 2329
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "tree": "7710fec1a3f6f6105d34021440ca8cc454fe053d",
+  "head": "872768fb4aeba48ab3c7e594786ebc71436af11f",
+  "base": "868a8a459a07489b2f926ff7797866eb72e9df6a",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:49:14Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}

@@ -1,0 +1,77 @@
+{
+  "tree": "ee46425fe7ffb582c85fcccd4a705f39c2a1f6f7",
+  "head": "de772d262fb3aeaf740ac26817167a5e9fd38ec9",
+  "base": "e42bc3646ab277ce5cfa3c76a81042b6a3f7ae20",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:04:04Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The table \"Where the views differ, for Florin\" leaves out order changes that a yes would make. The work plan's W1.452 brings in heights, windows and doors before the test, and W1.452 here is only rooms and stairs. Windows and outside doors move to E5.4, after the proof. W1.458 (prototype middle into product code) also moves from before the single run and the test to E7, after them. Florin could say yes without seeing these moves.",
+      "fix": "Add rows to the table for \"Windows and outside doors: before the test today, after it here\" and \"Prototype middle into product code (W1.458): before the single run and the test today, after the proof here\". Say in the W1.452 row that heights, windows and doors are taken out of its current scope."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "E5 is headed \"biggest money first\", and the page is titled \"the work that is left\". It omits drains, outside works and alterations (11%) and heating, water, waste and electrics (10%), both larger than floor build-ups (9%) in architecture/results/money.md. It also omits fittings, the rest, and foundations. A reader could think E5 covers the remaining money.",
+      "fix": "Add E5 rows for these steps with their shares and state, or add a line saying which shares are left out of the plan on purpose and why."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The proposal changes the order accepted in ADR 0213 (measurements before the joining, and the second measurement before the next new work). The steps given for after a yes are only to move the order into the work plan, number the tickets and write briefs. No new ADR is named, so the accepted ADR would still state the old order.",
+      "fix": "Add to the \"After a yes\" sentence that the manager records the new order in a new ADR that changes ADR 0213's order, without editing 0213."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The table \"Where the views differ, for Florin\" leaves out order changes that a yes would make. The work plan's W1.452 brings in heights, windows and doors before the test, and W1.452 here is only rooms and stairs. Windows and outside doors move to E5.4, after the proof. W1.458 (prototype middle into product code) also moves from before the single run and the test to E7, after them. Florin could say yes without seeing these moves.",
+          "fix": "Add rows to the table for \"Windows and outside doors: before the test today, after it here\" and \"Prototype middle into product code (W1.458): before the single run and the test today, after the proof here\". Say in the W1.452 row that heights, windows and doors are taken out of its current scope."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "E5 is headed \"biggest money first\", and the page is titled \"the work that is left\". It omits drains, outside works and alterations (11%) and heating, water, waste and electrics (10%), both larger than floor build-ups (9%) in architecture/results/money.md. It also omits fittings, the rest, and foundations. A reader could think E5 covers the remaining money.",
+          "fix": "Add E5 rows for these steps with their shares and state, or add a line saying which shares are left out of the plan on purpose and why."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The proposal changes the order accepted in ADR 0213 (measurements before the joining, and the second measurement before the next new work). The steps given for after a yes are only to move the order into the work plan, number the tickets and write briefs. No new ADR is named, so the accepted ADR would still state the old order.",
+          "fix": "Add to the \"After a yes\" sentence that the manager records the new order in a new ADR that changes ADR 0213's order, without editing 0213."
+        }
+      ],
+      "seconds": 25.0,
+      "tokens": {
+        "input": 86162,
+        "output": 3658
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 25.0,
+  "tokens": {
+    "input": 86162,
+    "output": 3658
+  }
+}

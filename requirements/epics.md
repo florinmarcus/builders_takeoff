@@ -1,0 +1,54 @@
+# Epics and tickets: how they work
+
+**The tickets are [GitHub issues](https://github.com/florinmarcus/builders_takeoff/issues), and nowhere else** (Florin, 30 Dec 2026; [ADR 0216](../decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md)). Eight [epics](https://github.com/florinmarcus/builders_takeoff/issues?q=is%3Aissue+label%3Aepic), each with its tickets under it. State, order and proof are kept in the issue; this page holds the rules and an index of the numbers.
+**The priority is Florin's:** first everything in one `main` that looks like a product and can grow, all of it round the BIM model; the second measurement right after.
+
+| Label | Means |
+|---|---|
+| `order 1` to `order 6` | what comes first, by the product owner |
+| `in work` | a developer is on it |
+| `to prove` | merged; the product owner has not proved it on `main` yet |
+| `waits for Florin` | only Florin can decide it or do it |
+
+## The life of a ticket
+
+```mermaid
+flowchart LR
+    p["proposed<br/>anyone"] --> o["ordered<br/>product owner"] --> w["in work<br/>manager: number, brief,<br/>developer"] --> m["merged<br/>manager"] --> d["reported done<br/>manager: proof"] --> v{"product owner<br/>checks it on main"}
+    v -- "holds" --> c["closed"]
+    v -- "does not: the reason" --> w
+```
+
+**Merged is not closed.** The report says: the commit on `main`, each mark of the brief with its number, what was not run, what is left. The product owner closes a ticket only when all of these hold:
+
+1. It is on `main`, and `main` is green.
+2. Each mark is proved on `main`, by a result the product owner made or opened there. A report or a score page that was only read is not proof. A missed mark is said, and only Florin or the brief's own rule lets it pass.
+3. What a person sees was looked at: the picture, the question or the draft of a real or a drawn house.
+4. What is left over has a ticket of its own, or a parking row.
+
+**When: after the merge, in groups** (Florin, 30 Dec). The product owner tests what is on `main` at least once a day, not at every merge: all the merges since the last time together, one run of the tests and of a house, then ticket by ticket. Until a ticket is proved it stays open.
+
+A ticket named `E1.2` has no `W` number yet: the manager gives it one with its brief, puts it in the issue's title, and adds it to the index below, where `tools/next_id.py` finds it.
+
+The proof is written in the issue when it is closed. The repo is public: no firm's name, drawing or price in an issue.
+
+## The epics
+
+```mermaid
+flowchart LR
+    e1["E1 one main:<br/>every piece round<br/>the BIM model"] --> e2["E2 the second<br/>measurement"] --> e3["E3 the user journey,<br/>asking as it goes"] --> e5["E5 proof with<br/>an estimator"] --> e6["E6 more of<br/>the job"] --> e7["E7 a pilot firm"]
+    e2 --> e4["E4 know where<br/>we are wrong"] --> e5
+```
+
+E8, clean lists, runs beside all of them. What the person sees and does: [the user journey](user-journey.md).
+
+## Index of the numbers
+
+- **[E1: One main](https://github.com/florinmarcus/builders_takeoff/issues/305)**: [W1.452](https://github.com/florinmarcus/builders_takeoff/issues/313), [W1.463](https://github.com/florinmarcus/builders_takeoff/issues/314), [W1.468](https://github.com/florinmarcus/builders_takeoff/issues/315), [E1.2](https://github.com/florinmarcus/builders_takeoff/issues/316), [E1.3](https://github.com/florinmarcus/builders_takeoff/issues/317), [E1.4](https://github.com/florinmarcus/builders_takeoff/issues/318), [W1.437](https://github.com/florinmarcus/builders_takeoff/issues/319), [W1.447](https://github.com/florinmarcus/builders_takeoff/issues/320), [W1.446](https://github.com/florinmarcus/builders_takeoff/issues/321), [W1.469](https://github.com/florinmarcus/builders_takeoff/issues/322), [W1.424](https://github.com/florinmarcus/builders_takeoff/issues/323), [E1.9](https://github.com/florinmarcus/builders_takeoff/issues/324), [E1.10](https://github.com/florinmarcus/builders_takeoff/issues/325), [E1.11](https://github.com/florinmarcus/builders_takeoff/issues/326), [E1.12](https://github.com/florinmarcus/builders_takeoff/issues/327), [W1.462](https://github.com/florinmarcus/builders_takeoff/issues/328), [E1.15](https://github.com/florinmarcus/builders_takeoff/issues/329), [E1.16](https://github.com/florinmarcus/builders_takeoff/issues/330), [E1.17](https://github.com/florinmarcus/builders_takeoff/issues/331), [E1.18](https://github.com/florinmarcus/builders_takeoff/issues/332), [E1.19](https://github.com/florinmarcus/builders_takeoff/issues/333), [E1.14](https://github.com/florinmarcus/builders_takeoff/issues/334), [W1.458](https://github.com/florinmarcus/builders_takeoff/issues/335), [W1.457](https://github.com/florinmarcus/builders_takeoff/issues/336), [W1.451](https://github.com/florinmarcus/builders_takeoff/issues/373)
+- **[E2: The second measurement](https://github.com/florinmarcus/builders_takeoff/issues/306)**: [W1.456](https://github.com/florinmarcus/builders_takeoff/issues/337), [E2.1](https://github.com/florinmarcus/builders_takeoff/issues/338), [W1.466](https://github.com/florinmarcus/builders_takeoff/issues/339)
+- **[E3: The user journey](https://github.com/florinmarcus/builders_takeoff/issues/307)**: [E3.1](https://github.com/florinmarcus/builders_takeoff/issues/340), [E3.2](https://github.com/florinmarcus/builders_takeoff/issues/341), [E3.3](https://github.com/florinmarcus/builders_takeoff/issues/342), [E3.4](https://github.com/florinmarcus/builders_takeoff/issues/343), [E3.5](https://github.com/florinmarcus/builders_takeoff/issues/344), [W1.464](https://github.com/florinmarcus/builders_takeoff/issues/345)
+- **[E4: Know where we are wrong](https://github.com/florinmarcus/builders_takeoff/issues/308)**: [E4.1](https://github.com/florinmarcus/builders_takeoff/issues/346), [E4.2](https://github.com/florinmarcus/builders_takeoff/issues/347), [E4.3](https://github.com/florinmarcus/builders_takeoff/issues/348), [W1.467](https://github.com/florinmarcus/builders_takeoff/issues/349), [W1.470](https://github.com/florinmarcus/builders_takeoff/issues/350), [W1.471](https://github.com/florinmarcus/builders_takeoff/issues/351), [W1.472](https://github.com/florinmarcus/builders_takeoff/issues/352), [E4.4](https://github.com/florinmarcus/builders_takeoff/issues/353), [W1.461](https://github.com/florinmarcus/builders_takeoff/issues/374), [W1.460](https://github.com/florinmarcus/builders_takeoff/issues/375), [W1.465](https://github.com/florinmarcus/builders_takeoff/issues/376)
+- **[E5: Proof](https://github.com/florinmarcus/builders_takeoff/issues/309)**: [E5.1](https://github.com/florinmarcus/builders_takeoff/issues/354), [E5.2](https://github.com/florinmarcus/builders_takeoff/issues/355), [W1.453](https://github.com/florinmarcus/builders_takeoff/issues/356), [W1.454](https://github.com/florinmarcus/builders_takeoff/issues/357)
+- **[E6: More of the job, biggest money first](https://github.com/florinmarcus/builders_takeoff/issues/310)**: [E6.1](https://github.com/florinmarcus/builders_takeoff/issues/369), [E6.2](https://github.com/florinmarcus/builders_takeoff/issues/370), [E6.3](https://github.com/florinmarcus/builders_takeoff/issues/371), [E6.4](https://github.com/florinmarcus/builders_takeoff/issues/372)
+- **[E7: A pilot firm](https://github.com/florinmarcus/builders_takeoff/issues/311)**: [E7.1](https://github.com/florinmarcus/builders_takeoff/issues/358), [E7.2](https://github.com/florinmarcus/builders_takeoff/issues/359), [E7.3](https://github.com/florinmarcus/builders_takeoff/issues/360), [E7.4](https://github.com/florinmarcus/builders_takeoff/issues/361), [E7.5](https://github.com/florinmarcus/builders_takeoff/issues/362)
+- **[E8: Clean lists](https://github.com/florinmarcus/builders_takeoff/issues/312)**: [W1.459](https://github.com/florinmarcus/builders_takeoff/issues/363), [E8.1](https://github.com/florinmarcus/builders_takeoff/issues/364), [E8.2](https://github.com/florinmarcus/builders_takeoff/issues/365), [E8.3](https://github.com/florinmarcus/builders_takeoff/issues/366), [E8.4](https://github.com/florinmarcus/builders_takeoff/issues/367), [PR 121](https://github.com/florinmarcus/builders_takeoff/issues/368)

@@ -1,0 +1,67 @@
+{
+  "tree": "3eeb46c56ca2c546ab9b2cd3a87301facc356796",
+  "head": "4d28be55d8223f7a5377186df2d1a802fd6fe673",
+  "base": "8cecf01c604f0bb9d32c799ac7af414324a98e60",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:07:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.17.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The W1.467 row's two-number rule ends \"how much right floor is doubted, which must\". The verb is left out, so a fresh session must infer that this number must fall. It could also read it as \"must not fall\". The rule also does not count floor that is on no line. The linked table leaves 60.0 m2 out of all its numbers, so a change that drops doubted floor off the list would not lower the \"caught\" share.",
+      "fix": "Write \"how much right floor is doubted, which must fall\". Add that floor on no line at all (60.0 m2 at W1.452) is reported beside the two numbers and must not grow."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The page says a ticket is closed only when all its conditions hold, including that the picture, question or draft of a real or drawn house was looked at. The W1.452 closed row records only that a score table was read and not re-run. It names no commit on main and no picture, question or draft that was looked at.",
+      "fix": "In the W1.452 closed row, add the main commit and what was looked at on a drawn or real house. If nothing was looked at, keep the ticket open until it has been."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The W1.467 row's two-number rule ends \"how much right floor is doubted, which must\". The verb is left out, so a fresh session must infer that this number must fall. It could also read it as \"must not fall\". The rule also does not count floor that is on no line. The linked table leaves 60.0 m2 out of all its numbers, so a change that drops doubted floor off the list would not lower the \"caught\" share.",
+          "fix": "Write \"how much right floor is doubted, which must fall\". Add that floor on no line at all (60.0 m2 at W1.452) is reported beside the two numbers and must not grow."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The page says a ticket is closed only when all its conditions hold, including that the picture, question or draft of a real or drawn house was looked at. The W1.452 closed row records only that a score table was read and not re-run. It names no commit on main and no picture, question or draft that was looked at.",
+          "fix": "In the W1.452 closed row, add the main commit and what was looked at on a drawn or real house. If nothing was looked at, keep the ticket open until it has been."
+        }
+      ],
+      "seconds": 22.3,
+      "tokens": {
+        "input": 105051,
+        "output": 3123
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 22.3,
+  "tokens": {
+    "input": 105051,
+    "output": 3123
+  }
+}

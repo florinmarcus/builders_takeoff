@@ -1,0 +1,69 @@
+{
+  "tree": "b72c41a335af4741e6d7be9027cb26537a79128a",
+  "head": "86be2e775b99d661b8f9b7089de4a0aa5d14343e",
+  "base": "b9ad31bc435f48e8d8ebaf799877f44b881a386a",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:15:46Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.17.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The W1.452 row says it closes once one known house has gone through on `main` and its result was opened. Closing rule 2 says each mark is proved on `main` by a result the product owner made or opened there. The W1.452 marks cover 13 houses: gross error falls, no house is more than 2 points worse, and no more wrong m2 goes without a question. One house cannot prove them, so a fresh product owner could close the ticket too early. The group check, 'one run of the tests and of a house', invites the same reading.",
+      "fix": "In the W1.452 row, say it closes when all three marks of its brief, over the 13 known houses, are proved by a score the product owner ran or whose output they opened on `main`, plus one known house looked at. In the 'When' paragraph, add that the one house run does not replace the proof of each ticket's marks."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The W1.463 row says what is still owed is for the product owner to 'read the report of the real houses'. The new closing rule 2 says a report that was only read is not proof. A session following the row could close the ticket on a read report.",
+      "fix": "Change the W1.463 row to say the product owner still has to make or open the real-house results on `main` and check each mark there."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The W1.452 row says it closes once one known house has gone through on `main` and its result was opened. Closing rule 2 says each mark is proved on `main` by a result the product owner made or opened there. The W1.452 marks cover 13 houses: gross error falls, no house is more than 2 points worse, and no more wrong m2 goes without a question. One house cannot prove them, so a fresh product owner could close the ticket too early. The group check, 'one run of the tests and of a house', invites the same reading.",
+          "fix": "In the W1.452 row, say it closes when all three marks of its brief, over the 13 known houses, are proved by a score the product owner ran or whose output they opened on `main`, plus one known house looked at. In the 'When' paragraph, add that the one house run does not replace the proof of each ticket's marks."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The W1.463 row says what is still owed is for the product owner to 'read the report of the real houses'. The new closing rule 2 says a report that was only read is not proof. A session following the row could close the ticket on a read report.",
+          "fix": "Change the W1.463 row to say the product owner still has to make or open the real-house results on `main` and check each mark there."
+        }
+      ],
+      "seconds": 29.5,
+      "tokens": {
+        "input": 132428,
+        "output": 4405
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 29.5,
+  "tokens": {
+    "input": 132428,
+    "output": 4405
+  }
+}

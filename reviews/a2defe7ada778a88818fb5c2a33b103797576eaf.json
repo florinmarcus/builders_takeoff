@@ -1,0 +1,53 @@
+{
+  "tree": "a2defe7ada778a88818fb5c2a33b103797576eaf",
+  "head": "394f7d2b4a551237d7d443892168b259fca173bb",
+  "base": "82235a0b78da3546864b635a60bd10bd89c3f3ac",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T20:41:48Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The new E4.7 row does not say what its figures and its two measures are counted in. 'Wrong = more than 5% off' does not say whether that is per room, per line or per house. 'About half of the listed floor' is a share of floor, but 'three in four doubts are for nothing' looks like a count of doubts. The second measure is then defined as 'how much right floor is doubted', which is a different quantity. Someone measuring the baseline would have to guess, and could not compare it with the first figures.",
+      "fix": "In the E4.7 row, state the unit of 'wrong' (for example, a room whose area is more than 5% off our blind measure). Define both measures as shares of floor area: wrong floor with a doubt \u00f7 all wrong floor, and right floor with a doubt \u00f7 all right floor. Also say what 'three in four doubts' counts, or restate it as floor area."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The new E4.7 row does not say what its figures and its two measures are counted in. 'Wrong = more than 5% off' does not say whether that is per room, per line or per house. 'About half of the listed floor' is a share of floor, but 'three in four doubts are for nothing' looks like a count of doubts. The second measure is then defined as 'how much right floor is doubted', which is a different quantity. Someone measuring the baseline would have to guess, and could not compare it with the first figures.",
+          "fix": "In the E4.7 row, state the unit of 'wrong' (for example, a room whose area is more than 5% off our blind measure). Define both measures as shares of floor area: wrong floor with a doubt \u00f7 all wrong floor, and right floor with a doubt \u00f7 all right floor. Also say what 'three in four doubts' counts, or restate it as floor area."
+        }
+      ],
+      "seconds": 14.6,
+      "tokens": {
+        "input": 66433,
+        "output": 1932
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 14.6,
+  "tokens": {
+    "input": 66433,
+    "output": 1932
+  }
+}

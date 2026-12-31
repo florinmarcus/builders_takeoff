@@ -1,0 +1,78 @@
+{
+  "tree": "3f7e240b89aa37c8acc206947c5fdf876596dfe1",
+  "head": "2fefdc9fd04709b22293eaa863b435ddd4533da8",
+  "base": "690f52c30697c309fd33af6460d58dd06b090fda",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:19:41Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The new order contradicts accepted ADR 0213. ADR 0213 says to bring in the finished measurements, measure all known houses on that version both ways, turn the prototype into product code, and only then take new measurements. Its single run waits until the measurements are in. Here the single run (W1.451) is the spine and comes first, and unfinished pieces may come in. W1.458 comes before W1.457, W1.457 is one score with no second measurement, and W1.456 comes after E1. The page cites Florin's priority but no ADR records the change.",
+      "fix": "Add a new ADR for Florin's 30 Dec priority that says which parts of ADR 0213's order it changes, leaving 0213 unedited. Link it from the top of epics.md."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "workplan.md now points to these epics, but its \"Now\" table just below still gives the old order: W1.452, W1.456, W1.457, W1.458, then W1.451. It only says \"The manager brings the table below in line\". A fresh session gets two different next pieces (W1.451 here, W1.452 there) and cannot tell which to follow.",
+      "fix": "Reorder the work plan's \"Now\" table to match E1 and E2 in the same change. Or state in both places which order holds until the manager has updated it."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "E6 is headed \"biggest money first\" on a page titled \"the work that is left\", but names only the roof (12%) and floor build-ups (9%). architecture/results/money.md also has drains, outside works and alterations (11%) and heating, water, waste and electrics (10%), both larger than floor build-ups. Inside wall areas and finishes (14%) and the smaller groups are not placed either. A reader could think E6 covers the biggest money that is left.",
+      "fix": "Add these groups to E6 with their shares and state, or say which are left out on purpose and why."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md",
+        "requirements/user-journey.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The new order contradicts accepted ADR 0213. ADR 0213 says to bring in the finished measurements, measure all known houses on that version both ways, turn the prototype into product code, and only then take new measurements. Its single run waits until the measurements are in. Here the single run (W1.451) is the spine and comes first, and unfinished pieces may come in. W1.458 comes before W1.457, W1.457 is one score with no second measurement, and W1.456 comes after E1. The page cites Florin's priority but no ADR records the change.",
+          "fix": "Add a new ADR for Florin's 30 Dec priority that says which parts of ADR 0213's order it changes, leaving 0213 unedited. Link it from the top of epics.md."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "workplan.md now points to these epics, but its \"Now\" table just below still gives the old order: W1.452, W1.456, W1.457, W1.458, then W1.451. It only says \"The manager brings the table below in line\". A fresh session gets two different next pieces (W1.451 here, W1.452 there) and cannot tell which to follow.",
+          "fix": "Reorder the work plan's \"Now\" table to match E1 and E2 in the same change. Or state in both places which order holds until the manager has updated it."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "E6 is headed \"biggest money first\" on a page titled \"the work that is left\", but names only the roof (12%) and floor build-ups (9%). architecture/results/money.md also has drains, outside works and alterations (11%) and heating, water, waste and electrics (10%), both larger than floor build-ups. Inside wall areas and finishes (14%) and the smaller groups are not placed either. A reader could think E6 covers the biggest money that is left.",
+          "fix": "Add these groups to E6 with their shares and state, or say which are left out on purpose and why."
+        }
+      ],
+      "seconds": 33.7,
+      "tokens": {
+        "input": 177120,
+        "output": 5177
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 33.7,
+  "tokens": {
+    "input": 177120,
+    "output": 5177
+  }
+}

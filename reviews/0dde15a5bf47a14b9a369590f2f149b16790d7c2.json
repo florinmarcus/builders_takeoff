@@ -1,0 +1,55 @@
+{
+  "tree": "0dde15a5bf47a14b9a369590f2f149b16790d7c2",
+  "head": "8d62497317019a90d47854ac9649fdd25ba82124",
+  "base": "86eb90a702b08153157b5ce4dc5872c14fa14238",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:02:30Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.17.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The page gives two places in the order for W1.467. 'The order now' puts it 6th, after W1.462, W1.471, the rest of E1 and W1.456. Its E4 row still says 'first after tonight's musts, next to W1.461', and this change marks W1.461 as merged. A manager reading the two cannot tell when to start it.",
+      "fix": "In the W1.467 row, replace 'first after tonight's musts, next to W1.461' with 'order: see The order now (6)'. Keep the note that it is judged once Florin has labelled rooms."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The page gives two places in the order for W1.467. 'The order now' puts it 6th, after W1.462, W1.471, the rest of E1 and W1.456. Its E4 row still says 'first after tonight's musts, next to W1.461', and this change marks W1.461 as merged. A manager reading the two cannot tell when to start it.",
+          "fix": "In the W1.467 row, replace 'first after tonight's musts, next to W1.461' with 'order: see The order now (6)'. Keep the note that it is judged once Florin has labelled rooms."
+        }
+      ],
+      "seconds": 20.6,
+      "tokens": {
+        "input": 83473,
+        "output": 2784
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 20.6,
+  "tokens": {
+    "input": 83473,
+    "output": 2784
+  }
+}
