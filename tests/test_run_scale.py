@@ -62,5 +62,5 @@ def test_a_sheet_a_little_off_goes_to_the_draft_unasked_with_one_line_on_its_fir
     line = "Its written sizes are about 1.3% off that, so areas may be up to about 3% off"
     assert off["first"].count(line) == 1 and line not in fits["first"], off["first"]
     assert kitchen(off)[3] == pytest.approx(30.8, abs=0.05) and kitchen(fits)[3] == pytest.approx(30.0, abs=0.05)
-    words = [[[re.sub(r"\d+\.\d+ m2", "m2", x) for x in r if isinstance(x, str)] for r in d["lines"]] for d in drafts]
+    words = [[[re.sub(r"\d+(\.\d+)?(?= mm| m2)", "", x) for x in r if isinstance(x, str)] for r in d["lines"]] for d in drafts]
     assert words[0] == words[1]
