@@ -1,0 +1,56 @@
+{
+  "tree": "53813b1c765d5a38d508d97e8c6db590adf48d89",
+  "head": "cd7cdc9fc9326d0e4d33b7b1610cb283fa02aa56",
+  "base": "da9e52757374502069894ab704a07e1512aada0b",
+  "branch": "claude/bim-w1.484",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:25:25Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/why_stairs.py",
+      "kind": "wrong number",
+      "problem": "`every_why` can miss the \"nearly all of this room\" reason. `why_not` returns at the more-than-one-room check, and the tool then asks again with only the room that shares the most area. Example: a stair of 2.7 m2 has 1.8 m2 in a 10 m2 hall and 0.9 m2 in a 1 m2 cupboard under it. `most` is the hall, which gives no reason, although the stair covers 90% of the cupboard. The row then shows \"over more than one room\" as the only reason, so its m2 goes into `alone_m2`. The brief's decision rule picks the mend by that column.",
+      "fix": "Ask `sr.why_not(s, {i: rooms[i]}, lowest, top)` for every room in `rooms`, not only `most`. Add each distinct reason that differs from `first`, with numbers normalised before de-duplication. Add a drawn case in tests/test_why_stairs.py where the nearly-filled room is not the one holding most of the stair."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_why_stairs.py",
+        "tools/why_stairs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/why_stairs.py",
+          "kind": "wrong number",
+          "problem": "`every_why` can miss the \"nearly all of this room\" reason. `why_not` returns at the more-than-one-room check, and the tool then asks again with only the room that shares the most area. Example: a stair of 2.7 m2 has 1.8 m2 in a 10 m2 hall and 0.9 m2 in a 1 m2 cupboard under it. `most` is the hall, which gives no reason, although the stair covers 90% of the cupboard. The row then shows \"over more than one room\" as the only reason, so its m2 goes into `alone_m2`. The brief's decision rule picks the mend by that column.",
+          "fix": "Ask `sr.why_not(s, {i: rooms[i]}, lowest, top)` for every room in `rooms`, not only `most`. Add each distinct reason that differs from `first`, with numbers normalised before de-duplication. Add a drawn case in tests/test_why_stairs.py where the nearly-filled room is not the one holding most of the stair."
+        }
+      ],
+      "seconds": 71.5,
+      "tokens": {
+        "input": 566981,
+        "output": 9681
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 71.6,
+  "tokens": {
+    "input": 566981,
+    "output": 9681
+  }
+}
