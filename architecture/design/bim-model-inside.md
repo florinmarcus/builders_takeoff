@@ -285,7 +285,7 @@ A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.32
 
 ### An inside wall that looks out (W1.511)
 
-`seen_through.looks_out`, on the same look through a wall as [is it inside](quantities.md#is-it-inside). Counted on known floors only: no list asks yet. An outside wall that was taken for an inside wall has a room behind one side, and the open air before the other:
+`seen_through.looks_out`, on the same look through a wall as [is it inside](quantities.md#is-it-inside). `bim/joblist/looks_out.py` gives them storey by storey. No list asks yet. An outside wall that was taken for an inside wall has a room behind one side, and the open air before the other:
 
 ```mermaid
 flowchart LR

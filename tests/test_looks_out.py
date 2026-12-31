@@ -2,13 +2,12 @@
 the metres are worked out by hand."""
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.seen_through import looks_out
 from bim.joblist import held as h
+from bim.joblist.looks_out import rows
 from tests import joblist_house as d
 from tests.test_joblist_not_counted import G
 from tests.test_seen_through import box, court, strip, wings, without
@@ -77,22 +76,7 @@ def test_a_line_with_no_room_beside_it_is_not_named():
 
 
 def test_the_count_for_the_known_floors_tells_each_storey_once():
-    from proto.w1511.count import rows
     one, = rows(h.hold([h.Reading(G, taken(d.upper(), "S"), d.doors(), 50, "P-1")]))
     wall, = one["walls"]
     assert (wall["wall"], [x["long_m"] for x in wall["parts"]], wall["roof_behind"]) == ("S", [8.0], False) and one["ring_open"]
     assert {tuple(wall["parts"][0][k]) for k in ("from", "to")} == {(0.0, -0.15), (8.0, -0.15)}
-
-
-def test_the_count_reads_a_house_as_its_file_holds_it(tmp_path, capsys):
-    pytest.importorskip("pymupdf")
-    from proto.w1511.count import main
-    files = {"walls.json": taken(d.upper(), "S"), "doors.json": d.doors()}
-    for name, x in files.items():
-        (tmp_path / name).write_text(json.dumps(x), encoding="utf-8")
-    both = [[str(tmp_path / name) for name in files]] * 2
-    (tmp_path / "HOUSE.json").write_text(json.dumps({"job": "drawn", "sheet": "P-1", "page": 1, "storeys": [
-        {"name": G, "plan": "none.pdf", "box_mm": [0, 0, 200, 200], "scale": 50, "readings": both}]}), encoding="utf-8")
-    main([str(tmp_path / "HOUSE.json")])
-    row = json.loads(capsys.readouterr().out)
-    assert row["house"] == "drawn" and [(x["wall"], len(x["parts"])) for x in row["walls"]] == [("S", 1)]
