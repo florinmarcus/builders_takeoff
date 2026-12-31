@@ -74,10 +74,7 @@ def job(tmp_path: Path):
     def saved(name, x):
         (tmp_path / name).write_text(json.dumps(x))
         return tmp_path / name
-    first, second = lower(d.ground()), lower(d.ground())
-    for a in (first, second):
-        a["questions"] = [{"id": "Q1", "cause": "G1, an open line: where does it stand?", "elements": ["RG1", "RG2"]}]
-        a["rooms"]["R2"]["names"], a["names_read"] = [], [x for x in a["names_read"] if x["name"] != "Utility"]
+    first, second = lower(d.open_utility()), lower(d.open_utility())
     for e, x in zip(second["rooms"]["R3"]["loops"][0], ((5.1, 0), (8.0, 0), (8.0, 5.0), (5.1, 5.0)), strict=True):       # a garage 1 m short
         e["from"] = [x[0], x[1] - DOWN]
     loop = second["rooms"]["R3"]["loops"][0]
@@ -154,11 +151,13 @@ def test_the_page_skips_what_an_answer_has_settled_until_that_answer_is_changed(
     pick = firsts(data)
     joined = next(k for k in pick if k.startswith("joined"))
     names = {k for k in pick if k.startswith("no_name")}
+    gone = {x for q in data["questions"] for p in q["places"] if p["place"] == joined for c in p["choices"] if c["key"] == "one" for x in c["gone"]}
     got = pressed(text, pick | {joined: "one"})
-    assert names and set(pick) - set(got["asked"]) == names and not names & set(in_file(got))
+    assert names and names < gone and all("R1" in x or "R2" in x for x in gone)             # what was asked of the two, as they are one now
+    assert set(pick) - set(got["asked"]) == gone - set(got["asked"]) and not names & set(in_file(got))
     got = pressed(text, pick, f"""press("Start"); while (place() !== {json.dumps(joined)}) answer(); choose("one"); out.after = live().length;
         all.back.onclick(); out.back = place(); on(); out.all = live().length;""")
-    assert got["back"] == joined and got["all"] - got["after"] == len(names) and in_file(got) == pick
+    assert got["back"] == joined and got["all"] - got["after"] == len(gone) and in_file(got) == pick
 
 
 def test_back_goes_one_place_back_and_a_new_answer_there_counts(job, tmp_path: Path):

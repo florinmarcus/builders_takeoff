@@ -460,7 +460,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         h.doubts += [d for place, (c, asks_, _, x) in of_rooms.items() if (d := _room_told(h, names[n], place, c, asks_, x[n]))]
     for place, (c, *_) in of_rooms.items():                   # one that changed nothing: it is written down
         if not any(d.place == place and d.answer for h in both for d in h.doubts):
-            chosen[place] = replace(c, does=qs.KEPT, did=NO_LINE)
+            chosen[place] = replace(c, does=qs.KEPT, did=NO_LINE, settles=())
     if gone[0] or gone[1] or of_rooms:
         both[0].doubts += _needless(both, said, asked)
     _settle(both, names, chosen, said)

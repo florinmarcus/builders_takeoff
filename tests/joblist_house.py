@@ -59,6 +59,18 @@ def ground():
     return storey(walls, {"R1": big, "R2": small, "R3": east("RG3", "Garage")}, [("Kitchen", (1.0, 2.0)), ("Dining Room", (4.0, 2.0)), ("Utility", (1.0, 5.0)), ("Garage", (6.5, 3.0))])
 
 
+def open_utility():
+    """The ground floor with no wall round the utility: a line of ours, G1, parts it from the big space, 26.00 + 4.00 m2, and that is asked about. No name is read in it."""
+    a = ground()
+    del a["walls"]["U"], a["walls"]["V"]
+    a["rooms"]["R1"] = room("RG1", ["Kitchen", "Dining Room"], loop(((0, 0), "wall", "S", "b"), ((P, 0), "wall", "P", "a"), ((P, IN_Y), "wall", "N", "b"), ((2.0, IN_Y), "open", "G1", None),
+                                                                      ((2.0, 4.0), "open", "G1", None), ((0, 4.0), "wall", "W", "b")), 26.0)
+    a["rooms"]["R2"] = room("RG2", [], loop(((0, 4.0), "open", "G1", None), ((2.0, 4.0), "open", "G1", None), ((2.0, IN_Y), "wall", "N", "b"), ((0, IN_Y), "wall", "W", "b")), 4.0, "corridor")
+    a["names_read"] = [x for x in a["names_read"] if x["name"] != "Utility"]
+    a["questions"] = [{"id": "Q1", "cause": "G1, an open line: where does it stand?", "elements": ["RG1", "RG2"]}]
+    return a
+
+
 def thick_east(thick):
     """The ground floor, its outside wall by the garage `thick` metres thick."""
     a = ground()

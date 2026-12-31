@@ -202,7 +202,7 @@ The questions this was built on. A test gives each of their choices once, on a d
 | `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
 
 **What was answered of the parts holds for the whole** (`questions.asked_before`, `answers._carried`). Two rooms that became one, by `one space` or `no wall`, have new names, and so every question on them would be new. An earlier answer stands for it only where it names a part of each thing the new question names, and nothing else.
-Of a ceiling or its names, every part must have been answered; if the answers differ, the one that settles least goes first: one part slopes, so the whole does. A wall that starts to wait for a height asks whether walls stop at the ceiling in other words (`wall_wait` for `wall_head`): it takes the answer given.
+It holds where every part that was asked has an answer: a line of ours on the side of one part was asked of that part alone, and that is enough. **Of a ceiling, or the names in a space, every part must have one**, else the whole is asked. If the answers differ, the one that settles least goes first. **A slope said of any part makes the whole slope**, also where nobody spoke of the other. A wall that starts to wait for a height asks whether walls stop at the ceiling in other words (`wall_wait` for `wall_head`): it takes the answer given.
 
 <a id="one-space"></a>
 
@@ -238,7 +238,7 @@ flowchart TD
     v --> list["the whole list again"]
 ```
 
-- **What two rooms agree on stays; the rest is open again**: one flat and one not said is not said. An area printed for one of two names says nothing of both. An answer about one part is not about the whole; [one about every part is](#what-each-answer-does).
+- **What two rooms agree on stays; the rest is open again**: one flat and one not said is not said. An area printed for one of two names says nothing of both. An answer about one part is not about the whole; [when it is](#what-each-answer-does).
 - **A printed area is checked against the new outline**, 5% as for any room. A side that was a guess only because the size did not fit, or because of a line between two rooms that are now one, is a guess no more.
 - **A stair or a void that runs into the space** makes the whole space a question: it is counted as floor, and how much is stair is not known. A false wall inside a stair changes no floor.
 - **Doors in it** are not counted, and are asked about: they stand in what is no wall.

@@ -267,6 +267,19 @@ def test_where_no_line_of_ours_parts_them_nothing_is_joined_and_the_line_says_so
     assert "(written down" in get(now.lines, G, li.FLOOR, "Utility").how and [x.did for x in draft_of(now).replies] == [an.NO_LINE]
 
 
+def test_an_answer_that_joined_nothing_closes_no_other_question_of_these_rooms():
+    a = d.ground()
+    a["rooms"]["R2"]["names"], a["names_read"] = [], [x for x in a["names_read"] if x["name"] != "Utility"]
+    a["questions"] = asked("G1, an open line: where does it stand?", "RG1", "RG2")
+    now = run(read(a), said={f"joined|{G}|R1,R2": "one"})
+    assert "no_name" in {q.id for q in now.open} and get(now.lines, G, li.FLOOR, "Room with no name read").basis is Basis.ASSUMED
+
+
+def test_a_slope_said_of_one_part_is_one_of_the_whole_though_nobody_spoke_of_the_other():
+    w = run(read(parted()), said={f"ceiling|{G}|R1": "slopes", JOINED: "one"})
+    assert ceilings(w) == {f"ceiling|{G}|R2"} and not any(x.item == li.CEILING and x.what.startswith("Bedroom") for x in w.lines)
+
+
 def test_two_readings_of_which_one_alone_parts_the_space_agree_once_it_is_one():
     pair = read(parted("Landing", "")), read(d.upper())
     now = an.work(pair, said={JOINED: "one"})

@@ -20,7 +20,7 @@ In Florin's trial three answers were taken and lost ("they are one space", "all 
 2. **"They are one space"** takes our line between the two out of the saved reading, and the BIM model is built again, as for a wall that is none.
 3. **"It slopes"** gives no ceiling area while nobody has read how steep it is. A flat area in doubt was a guess on the low side that a person had just said is wrong. So also for "no, the ceiling slopes" where a height is printed (was: written down, ADR 0178), and for "sloping" in a question written by hand.
 4. **An answer the code cannot work in is written down**, its line says so, the number stays in doubt, and the question is no longer open. The draft lists every answer with what became of it.
-5. **What was answered of every part of a space holds for the whole** once they are one (ADR 0142 had it asked again). Of one part only, it is still asked.
+5. **Once spaces are one, an answer holds for the whole where every part that was asked has one** (ADR 0142 had it asked again). For a ceiling, and for the names in a space, every part must have its answer, asked or not; else the whole is asked. A slope said of any part makes the whole slope, with no area.
 
 ## Not taken
 
