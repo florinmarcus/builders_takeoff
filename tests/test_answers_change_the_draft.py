@@ -294,6 +294,27 @@ def test_a_yes_on_the_walls_of_one_part_is_none_on_those_of_the_other():
     assert len(walls) == 2 and get(now.lines, G, li.OUTSIDE_WALL, "all").basis is Basis.ASSUMED
 
 
+def told_needless(w):
+    return [x.said for x in draft_of(w).replies if x.did == an.NEEDLESS]
+
+
+def test_what_was_said_of_the_walls_after_a_look_is_not_told_as_unused_when_two_spaces_elsewhere_are_one():
+    look = an.Seen(G, "Is this drawn right?", (li.FLOOR, li.INSIDE_WALL), ("R2", "P"))
+    said = {look.place: "yes", f"size_walls|{look.place}": "no", JOINED: "one"}
+    now = run(read(parted()), said=said, seen=[look])
+    assert "something is wrong" in get(now.lines, G, li.INSIDE_WALL, WALL_P).how and told_needless(now) == []
+
+
+def test_what_was_said_of_walls_that_only_the_second_reading_asks_about_is_not_told_as_unused():
+    a = parted()
+    a["questions"].append({"id": "Q9", "cause": "R2 is 17.40 m2 between its walls and 25.00 m2 printed: a wall that is none, or in the wrong place?", "elements": ["R2", "P"]})
+    pair = read(parted()), read(a)
+    size, = (s.place for q in run(*pair).open if q.id == "reader" for s in q.spots)
+    walls, = (s.place for q in run(*pair, said={size: "yes"}).open if q.id == "size_walls" for s in q.spots)
+    now = run(*pair, said={size: "yes", walls: "no", JOINED: "one"})
+    assert walls in {d.place for d in now.both[1].doubts} and told_needless(now) == []
+
+
 def three():
     """The landing in three: 0 to 2, 2 to 3.5, 3.5 to 5 m; a line of ours at each step."""
     a = parted()

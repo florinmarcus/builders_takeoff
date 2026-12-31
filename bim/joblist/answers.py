@@ -237,13 +237,13 @@ def _needless(both: Sequence[Held], said: Mapping[str, str], asked: Mapping[str,
     return out
 
 
-def _walls_needless(h: Held, names: Mapping[str, Name], said: Mapping[str, str]) -> list[Doubt]:
-    """What was said of the walls beside a part of a space that is one now, where no question on them is left that took it over."""
-    now = {d.place: d for d in h.doubts if d.kind == "size_walls"}
+def _walls_needless(both: Sequence[Held], names: Mapping[str, Name], said: Mapping[str, str]) -> list[Doubt]:
+    """What was said of the walls beside a part of a space that is one now, where no question on them is left, in either reading, that took it over. A look at the marked plans has walls of its own (`_looked`)."""
+    now = {d.place: d for h in both for d in h.doubts if d.kind == "size_walls"}
     used = {x for p, d in now.items() if d.answer for x in qs.asked_before(p, said) if qs.pick(qs.ASKED["size_walls"][1], said[x]).words == d.answer}
     out = []
     for place, key in said.items():
-        if place.startswith("size_walls|") and place not in now and place not in used and (c := qs.pick(qs.ASKED["size_walls"][1], key)).then:
+        if place.startswith("size_walls|") and not place.startswith("size_walls|looked|") and place not in now and place not in used and (c := qs.pick(qs.ASKED["size_walls"][1], key)).then:
             st = place.split("|")[1]
             out.append(told(Doubt("no_effect", st, text("size_walls"), _held(names, st, place.split("|")[2].split(",")), of="size_walls", place=place), c.words, True, NEEDLESS))
     return out
@@ -494,7 +494,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         both[0].doubts += _needless(both, said, asked)
     _settle(both, names, chosen, said)
     if gone[0] or gone[1] or of_rooms:
-        both[0].doubts += _walls_needless(both[0], names[0], said)
+        both[0].doubts += _walls_needless(both, names[0], said)
 
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)

@@ -244,7 +244,7 @@ flowchart TD
 ```
 
 - **What two rooms agree on stays; the rest is open again**: one flat and one not said is not said. An area printed for one of two names says nothing of both. An answer about one part is not about the whole; [when it is](#what-each-answer-does).
-- **A printed area is checked against the new outline**, 5% as for any room. A side that was a guess only because the size did not fit, or because of a line between two rooms that are now one, is a guess no more.
+- **A printed area is checked against the new outline**, 5% as for any room. A side that was a guess only because the size did not fit is a guess no more [where the whole is held against the prints](#one-space); so is one that was a guess only because of a line between two rooms that are now one.
 - **A stair or a void that runs into the space** makes the whole space a question: it is counted as floor, and how much is stair is not known. A false wall inside a stair changes no floor.
 - **Doors in it** are not counted, and are asked about: they stand in what is no wall.
 - **Questions follow**: those on the wall, on a line that ended on it, on a size it spoiled or on a space it hid are gone. A wall that ended on it has an open end now, and that is asked.
