@@ -26,7 +26,7 @@ def _gid(*parts: object) -> str:
 
 def write_walls(walls: list[Wall], out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    (out / "walls.json").write_text(json.dumps([w.as_dict() for w in walls], indent=1) + "\n")
+    (out / "walls.json").write_text(json.dumps([w.as_dict() for w in walls], indent=1) + "\n", encoding="utf-8")
     f = ifcopenshell.file(schema="IFC4")
     person = f.createIfcPerson(None, None, "bim.reader")
     org = f.createIfcOrganization(None, "builders-takeoff")
@@ -69,4 +69,4 @@ def write_walls(walls: list[Wall], out: Path) -> None:
     lines = [ln if not ln.startswith("FILE_NAME(") else
              "FILE_NAME('walls.ifc','2026-12-16T00:00:00',(''),(''),'IfcOpenShell','bim.reader','');"
              for ln in text.splitlines()]
-    (out / "walls.ifc").write_text("\n".join(lines) + "\n")
+    (out / "walls.ifc").write_text("\n".join(lines) + "\n", encoding="utf-8")

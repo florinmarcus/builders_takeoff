@@ -19,21 +19,21 @@ class NotRead(Exception):
 def once(run: Path, prompt: str, model: str, name: str) -> dict:
     """One call, for `ask` alone: any other caller would stop with a traceback where the answer cannot be read."""
     cmd = ["claude", "-p", "--settings", '{"disableAllHooks": true}', "--setting-sources", "", "--tools", "Read",
-           "--model", model, "--output-format", "json", prompt]
+           "--no-session-persistence", "--model", model, "--output-format", "json", prompt]
     saved, raw = run / f"{name}.json", run / f"{name}_raw.json"
     for old in (saved, raw):                                    # an answer of an earlier run never stands in for this one
         old.unlink(missing_ok=True)
     try:
-        r = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=TIME_S, check=False)
+        r = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=TIME_S, check=False, encoding="utf-8")
     except subprocess.TimeoutExpired:
-        raw.write_text("")
+        raw.write_text("", encoding="utf-8")
         raise NotRead(f"the call failed: no answer in {TIME_S} seconds") from None
     except OSError as x:
-        raw.write_text("")
+        raw.write_text("", encoding="utf-8")
         raise NotRead(f"the call failed: it did not start ({type(x).__name__})") from None
-    raw.write_text(r.stdout)
+    raw.write_text(r.stdout, encoding="utf-8")
     got = one_object(said(r.stdout, r.returncode))
-    saved.write_text(json.dumps(got, indent=1))
+    saved.write_text(json.dumps(got, indent=1), encoding="utf-8")
     return got
 
 
@@ -88,7 +88,7 @@ def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict],
             if now.exists():
                 now.rename(old)
         if got is None:                                         # nothing to keep but why; doors.py and openings.py count the calls by this file
-            (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1))
+            (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1), encoding="utf-8")
         got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused)
         if why:
             raise SystemExit(f"{name}: the answer is refused twice: {why}")

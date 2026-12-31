@@ -70,6 +70,12 @@ flowchart LR
 - **No silent defaults:** a state the code does not know (a group with no route, an outcome off the list) raises.
   `x or "svc"` hides a gap; `route_of(x)` that raises shows it.
 
+## 4a. Text files
+
+Every read and write of a text file names its encoding, `encoding="utf-8"`, and so does a call that reads what `claude` prints (W1.487). With none, Windows takes its own: the pound
+sign of `opening_words.json` is then misread, and a page that prints a price is not left out, with nothing said. A script of ours started by another prints as the machine does, and is read
+so. `tests/test_text_encoding.py` finds a new one in `bim/` and in the prototypes that the single run starts.
+
 ## 4b. Domain model (DDD, ADR 0068 accepted)
 
 The [domain model](domain-model.md) names the contexts (Drawings, BIM model, quantities, draft, review file,

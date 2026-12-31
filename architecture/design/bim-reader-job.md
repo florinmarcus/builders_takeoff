@@ -211,7 +211,7 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
+| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
 | `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
@@ -240,19 +240,27 @@ flowchart TD
     tw -- yes --> id
     tw -- no --> ex["the box; where it proves nothing,<br/>the drawing's own extent"]
     ex -. "two scales in the extent" .-> id
+    ok1{"do other lengths on the<br/>page, or a bar on its marks,<br/>say that something is off<br/>its printed scale?"}
+    q["no scale: one question,<br/>naming both"]
     ex --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
-    d -- "yes, against the voices" --> q["no scale: one question,<br/>naming both"]
+    d -- "yes, and over 1% off<br/>every voice" --> q
     d -- no --> p{"a pasted picture?"}
     p -- yes --> qp["one question: its scale,<br/>given in the settings"]
-    p -- no --> b{"a scale bar?"}
+    p -- no --> b{"a scale bar, measured<br/>on its drawn marks?"}
     b -- "in the drawing<br/>or just under it" --> ok
-    b -- "away from it, one scale<br/>on the sheet" --> bo["used: by the bar only,<br/>said so"]
+    b -- "away from it, one scale<br/>on the sheet" --> ok1
+    ok1 -- yes --> q
+    ok1 -- "no, by the bar" --> bo["used: by the bar only,<br/>said so"]
     b -- "against the voices" --> q
+    b -- "only by its numbers" --> bn{"do they say about<br/>the printed scale?"}
+    bn -- "yes: it proves nothing" --> n
+    bn -- "no, or none is printed" --> q
     b -- no --> n{"one scale left?"}
     n -- "several" --> id["one question: which id?<br/>scale_id in the settings"]
-    n -- "one, and a house's size" --> st["used: not checked, said so"]
-    n -- "one, no house's size,<br/>or no person's doors" --> q
+    n -- "one, and a house's size" --> ok1
+    ok1 -- "no, by the print" --> st["used: not checked, said so"]
+    n -- "one, no house's size, no person's<br/>doors, or only round furniture" --> q
     q & qp & id --> a["a person answers:<br/>scale or scale_id"]
     a -- "nothing against it,<br/>or only its doors" --> g["used: given,<br/>the doubt beside it"]
     a -- "more against it:<br/>the table below" --> o["asked once more"]
@@ -266,14 +274,55 @@ flowchart TD
   A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
   where three so measured prove nothing, the lines are measured as they are drawn, as before.
   The level finders do neither (W1.360).
+- **A sheet a little off its printed scale is never taken in silence** (W1.480, [ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)). Two scales are one within 1%, not 1.5%, and the scale the lengths give is kept as measured: 1:98.7 is not
+  rounded to 1:100. A length near a usual scale votes for that scale and for its own; the usual one wins where as many fit it.
+
+| The drawing's own lengths, where the printed scale is over 1% off them | The run |
+|---|---|
+| 3 or more that agree, of 2 sizes or more, however many; or a bar on its marks | stops and asks, and offers both scales, "(98.7, or 100)", so that one word answers it. It names what says so, and those of the drawing's own lengths, in its box or within 30 mm of it, that fit the printed scale alone |
+| one or two lengths, or none that agree, and no bar | they prove nothing: it goes on at the printed scale, "not checked", as before W1.480 (P1228) |
+
+- **A scale the sheet does not print is never used unasked.** Taking it where eight lengths or more and a bar on its marks agree was built, tried and taken out ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)): a detail in the floor's box looks like the
+  floor's own, and doors of 0.6 to 1.0 m fit 1:97 as well as 1:100. The way back: P1229.
+- **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So with 8 lengths or more the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks
+  alike does not change. Where that is over 1% off a usual scale, the usual one is not said to be proved: it asks.
+- **Lengths that merely stand within 30 mm of the box** may be the next drawing's: they may prove the printed scale, as before, never another one.
+- **Another drawing may stop a floor, never give it its scale** (the architect, 31 Dec 2026). Code cannot tell "the page is off" from "that drawing is off". So where nothing in a drawing measures its scale:
+
+| The rest of the page | The run |
+|---|---|
+| 3 or more of its lengths, of 2 sizes or more, agree on a scale over 1% off the printed one, all together or in one drawing; or a bar on its marks does | asks, naming both scales, what says so and where, and the drawing's own one or two lengths that fit the printed scale |
+| all of it fits the printed scale, or says nothing | the printed scale, "not checked", as before |
+
+  On a page of several printed scales each length is laid beside the one it is nearest, within 10%. A scale off the printed one is never "checked" by what another drawing's lengths say.
+- **The question gives both scales and what says so. One answer ends it**: the scale we measured, or the printed one (against the drawing's own dimensions with `scale_sure`; the question says how).
 - **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
   length, short ones too, fitting another alone. One never picks. The drawing's own box speaks first. Up to 15 mm outside it a length may be the next drawing's, so there the two must run one each way. It says "by 2 printed dimensions alone" (ADR 0165).
+- **A scale bar is measured on its drawn marks** (W1.480), not between the middles of its numbers: 53.8 mm between the numbers and 50.0 on the bar was a false 1:92.9.
+
+```mermaid
+flowchart LR
+    n["numbers in a row<br/>from 0"] --> m["drawn marks within 5 mm:<br/>ticks, sides of blocks,<br/>ends of strokes"]
+    m --> f{"one mark for each number,<br/>as far along as it says,<br/>and as near as a number<br/>beside its mark?"}
+    f -- "yes, one scale" --> s["the bar's own length:<br/>held to 1%"]
+    f -- "no, or two scales fit,<br/>as in hatching" --> o["the middles of its numbers:<br/>may stop, never prove"]
+```
+
+- **The middles of the numbers may stop the run, never prove a scale** (the architect, [#420](https://github.com/florinmarcus/builders_takeoff/issues/420)). The marks are looked for near the numbers, never at the printed scale.
+
+| The bar | Agrees with the printed scale | Speaks against it | No scale printed |
+|---|---|---|---|
+| its marks found | `checked` | stops and asks | used, if a usual scale |
+| only the middles of its numbers | used, but `stated`, "not checked" (within 3.5%) | stops and asks | asks, and names what they say |
+
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
   A bar against the printed scale is a question.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
   say nothing of its size. On a page read whole, as the pixel
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
 - **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
+- **Round furniture is no door** (W1.480): straight sides run on from both ends of its curve, and no line runs from the curve's middle to one of its ends. It tells no scale. Where the drawing's lengths, or its own bar on its marks, prove the scale, it
+  raises no doubt. Where nothing does, the sheet still asks, as it did when such curves counted as doors, and says why: "nothing in the drawing proves it". Judged in `_leaves`; `swings`, which finds the doors for the rooms, is not touched.
 - **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one, and so is "1:100FALLS" with no space, a gradient, a slope, a crossfall or a ramp: never offered, never counted
   as one of several scales (W1.350). "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
@@ -1625,7 +1674,7 @@ flowchart TD
 - **A doubt is asked once.** An inside door's schedule page is read twice, by the doors' reader and by the reader of cards. The doors' reader says where on each page the rows it read stand, reading a file's pages in order (`read_doors`): a second page may not say "door", or have no headings, and read alone it is no door schedule. The reader of cards then reads the page without those rows (`rest_of`), so a card beside the table keeps its own doubt. The same page issued alone in another file counts as that page. A file is told by its whole path: two folders may each have a "schedule.pdf".
 - **Known limits.** Pages that are pictures are counted, not read. A new layout of table is not seen: "no schedule found" says how many pages were looked at. Where a schedule's heading names a leaf and words we do not know, the [doors' own question on headings](#inside-doors) is asked for a found sheet as for a listed one.
 
-Run by `proto/w1232/schedules.py`, once a job, before `doors.py` and `openings.py`; tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py`.
+The words files are read as [UTF-8 on every machine](code-guidelines.md#4a-text-files) (W1.487): read another way, a pound sign is not known and a price shuts nothing. Run by `proto/w1232/schedules.py`, once a job, before `doors.py` and `openings.py`; tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py`.
 
 #### When a printed size is unsure
 

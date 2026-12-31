@@ -1,0 +1,100 @@
+{
+  "tree": "22e630151dd13c9d280e3ac03118626844d842b1",
+  "head": "9a9e31336917a095e657de89591378b6138fa346",
+  "base": "062235c8cbb0b8799dade23b8442ddb8fe6bb167",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:25:14Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "crash",
+      "problem": "`drawing_scale` raises ValueError on a sheet that prints no scale but has many dimensions and a scale bar with drawn marks. The input is 8 or more agreeing lengths of 4 or more sizes, some running each way, plus an agreeing bar. `proof_of` sets `proof.many` whether or not a scale is printed. `proof.against` is empty, so the `if proof.many or proof.page` block calls `_bar_allows(bar, at, may_be)` with `may_be` empty. `min(may_be, ...)` then fails on an empty set. The gate-2 run and `proved()` crash instead of using or asking for the scale. No test has many lengths and a marked bar with no printed scale.",
+      "fix": "In `_bar_allows`, return True when `may_be` is empty, because there is no printed scale to be off from. A bar that disagrees with the drawing's own lengths already sets `proof.against`. Add a drawn case to tests/test_bim_scale.py: `many(100, said=())` with a marked bar at 1:100 reads 100, checked."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The bullet \"A scale bar proves only the drawing it stands in or under\" still says a bar elsewhere on the sheet \"says nothing where the sheet prints several scales, or where the drawing has dimensions\". This change makes that false for a bar measured on its marks. `_off` in scale_check.py reads every bar on the sheet, even with several printed scales, and can stop a drawing that has nothing of its own to measure. The `on_marks` bars can also veto a measured-scale result on a drawing that has dimensions. It contradicts the new \"It holds for the whole page\" bullet.",
+      "fix": "Say that such a bar proves nothing there, but that one measured on its marks may still stop the run or veto a measured scale."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "Two older statements are now too broad. The `by the bar only` row says any agreeing bar away from the drawing gives that mark. The person's-answer bullet says \"Dimensions or a bar that agree with it make it `checked` or `by the bar only`\". A bar read only by the middles of its numbers now gives `stated` (`_not_proved`) or `given` (`_by_numbers`).",
+      "fix": "In both places write \"a scale bar measured on its drawn marks\", as the `checked` row does."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "crash",
+          "problem": "`drawing_scale` raises ValueError on a sheet that prints no scale but has many dimensions and a scale bar with drawn marks. The input is 8 or more agreeing lengths of 4 or more sizes, some running each way, plus an agreeing bar. `proof_of` sets `proof.many` whether or not a scale is printed. `proof.against` is empty, so the `if proof.many or proof.page` block calls `_bar_allows(bar, at, may_be)` with `may_be` empty. `min(may_be, ...)` then fails on an empty set. The gate-2 run and `proved()` crash instead of using or asking for the scale. No test has many lengths and a marked bar with no printed scale.",
+          "fix": "In `_bar_allows`, return True when `may_be` is empty, because there is no printed scale to be off from. A bar that disagrees with the drawing's own lengths already sets `proof.against`. Add a drawn case to tests/test_bim_scale.py: `many(100, said=())` with a marked bar at 1:100 reads 100, checked."
+        }
+      ],
+      "seconds": 71.7,
+      "tokens": {
+        "input": 307669,
+        "output": 9575
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The bullet \"A scale bar proves only the drawing it stands in or under\" still says a bar elsewhere on the sheet \"says nothing where the sheet prints several scales, or where the drawing has dimensions\". This change makes that false for a bar measured on its marks. `_off` in scale_check.py reads every bar on the sheet, even with several printed scales, and can stop a drawing that has nothing of its own to measure. The `on_marks` bars can also veto a measured-scale result on a drawing that has dimensions. It contradicts the new \"It holds for the whole page\" bullet.",
+          "fix": "Say that such a bar proves nothing there, but that one measured on its marks may still stop the run or veto a measured scale."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "Two older statements are now too broad. The `by the bar only` row says any agreeing bar away from the drawing gives that mark. The person's-answer bullet says \"Dimensions or a bar that agree with it make it `checked` or `by the bar only`\". A bar read only by the middles of its numbers now gives `stated` (`_not_proved`) or `given` (`_by_numbers`).",
+          "fix": "In both places write \"a scale bar measured on its drawn marks\", as the `checked` row does."
+        }
+      ],
+      "seconds": 46.1,
+      "tokens": {
+        "input": 114238,
+        "output": 6652
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 117.9,
+  "tokens": {
+    "input": 421907,
+    "output": 16227
+  }
+}

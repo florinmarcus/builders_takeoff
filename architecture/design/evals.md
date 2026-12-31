@@ -72,6 +72,10 @@ flowchart LR
 | locked holdout | F-003, F-006, F-010, B-001, B-003 | the whole take-off beside the firm's own, on jobs no rule was made on | anything, once it is looked at to mend something |
 | blind (W1.321: [38% against 68%](../results/blind-test.md); W1.475: [not decided](../results/blind-test-2.md)) | `P-0xx`, as they come. Spent, so known now: P-001 (the rehearsal), P-003, P-009 to P-012, P-014, P-015, P-017, P-019 to P-026. Next: P-027 on; only three are left (P-027 to P-029), too few for a third test, which needs six | whether the drawing reader is fitted to the jobs we know: rooms and floor areas | a whole take-off: there is no firm's take-off, and a planning drawing holds about a third of the detail of a building drawing |
 
+**New jobs** ([ADR 0231](../../decisions/0231-half-of-each-new-batch-is-shut.md)): of each new batch, half is for practice and half stays shut. The draw is by a fixed seed, by kind of job, and stands on its ticket
+before anybody opens a job. A shut one is used once, in a blind test; then it is known, and joins the regression.
+Our own measures of the known houses are opened by one session apart, which writes no code, only to score: it gives out sums by house, and the id, floor and size of each lost room, never a room's name.
+
 How each set is built, checked and changed: [the golden set](golden-set.md), for the answer-key builder and the manager. In short:
 
 | Set | What it holds | Who scores against it |

@@ -182,7 +182,7 @@ def run(saved, out, tmp_path, capsys, *edits):
 
 
 BUILD, STEPS, LABEL = "proto/w1232/build.py", "proto/w1451/steps.py", "proto/w1232/label.py"
-LAST = '        return json.loads((to / "list.json").read_text())["missed_marks"]'
+LAST = '        return json.loads((to / "list.json").read_text(encoding="utf-8"))["missed_marks"]'
 
 
 def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
@@ -197,7 +197,7 @@ LARGER = BUILD, "        return (p[0] * k, -p[1] * k)", "        return (p[0] * 
 
 @pytest.mark.parametrize("edit, says", [
     (LARGER, r"the AI was called there \(near\)"),
-    ((BUILD, "    cfg = json.loads(config.read_text())\n    found, trace", '    raise ValueError("broken on purpose")\n    found, trace'), "stops at 04 build after")])
+    ((BUILD, '    cfg = json.loads(config.read_text(encoding="utf-8"))\n    found, trace', '    raise ValueError("broken on purpose")\n    found, trace'), "stops at 04 build after")])
 def test_a_fault_in_the_steps_is_caught(saved, out, tmp_path, capsys, edit, says):
     ended, said = run(saved, out, tmp_path, capsys, edit)
     assert ended == 1 and re.search(says, said), said

@@ -1,0 +1,100 @@
+{
+  "tree": "1c13bff8f3709d713a491ff568b4bca520f42ed4",
+  "head": "b832c6247b00f909edc951119cbc00283c5d1d99",
+  "base": "7a9a8ea88c441abc89945deeae1c8a2bc717f16f",
+  "branch": "claude/bim-w1.474",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:02:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/answers.py",
+      "kind": "remark",
+      "problem": "`_walls_left_open` builds the place as `size_walls|storey|<rooms>`. When a settled question names no held room (for example the storey-wide \"the homes or the storey print 60 m2 ...\" one, or a size question left with only walls), `rooms` is empty. All such questions on a storey then fold into one `size_walls` doubt with the union of their elements. One yes settles all of them, although its text asks about \"this room\". No test covers two such questions on one storey.",
+      "fix": "When `rooms` is empty, key the place on the sorted lasting names in `d.about`, or on the original doubt's place, so that unrelated questions stay apart. Add a test with two room-less questions on one storey."
+    },
+    {
+      "file": "requirements/briefs/W1.481.md",
+      "kind": "remark",
+      "problem": "This brief gives its developer `proto/w1232/`, `proto/w1272/` and the schedule files. The W1.474, W1.479 and W1.480 briefs give those same files to W1.446, and the W1.446 addition says PR 386 is still going on. W1.481 does not mention W1.446, so a fresh session could edit the same files in parallel without knowing.",
+      "fix": "In W1.481, say how it relates to W1.446: either the same developer takes it after PR 386, or it waits for that PR to merge, or it names which files each of the two owns."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/answers.py",
+          "kind": "remark",
+          "problem": "`_walls_left_open` builds the place as `size_walls|storey|<rooms>`. When a settled question names no held room (for example the storey-wide \"the homes or the storey print 60 m2 ...\" one, or a size question left with only walls), `rooms` is empty. All such questions on a storey then fold into one `size_walls` doubt with the union of their elements. One yes settles all of them, although its text asks about \"this room\". No test covers two such questions on one storey.",
+          "fix": "When `rooms` is empty, key the place on the sorted lasting names in `d.about`, or on the original doubt's place, so that unrelated questions stay apart. Add a test with two room-less questions on one storey."
+        }
+      ],
+      "seconds": 80.7,
+      "tokens": {
+        "input": 472788,
+        "output": 11121
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "requirements/briefs/W1.446.md",
+        "requirements/briefs/W1.474.md",
+        "requirements/briefs/W1.479.md",
+        "requirements/briefs/W1.480.md",
+        "requirements/briefs/W1.481.md",
+        "requirements/epics.md",
+        "requirements/start.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.481.md",
+          "kind": "remark",
+          "problem": "This brief gives its developer `proto/w1232/`, `proto/w1272/` and the schedule files. The W1.474, W1.479 and W1.480 briefs give those same files to W1.446, and the W1.446 addition says PR 386 is still going on. W1.481 does not mention W1.446, so a fresh session could edit the same files in parallel without knowing.",
+          "fix": "In W1.481, say how it relates to W1.446: either the same developer takes it after PR 386, or it waits for that PR to merge, or it names which files each of the two owns."
+        }
+      ],
+      "seconds": 24.7,
+      "tokens": {
+        "input": 139545,
+        "output": 3272
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 105.5,
+  "tokens": {
+    "input": 612333,
+    "output": 14393
+  }
+}

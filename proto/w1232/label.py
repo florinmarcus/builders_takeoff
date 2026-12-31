@@ -23,7 +23,7 @@ from bim.reader.floor.pictures import tiles
 from bim.reader.floor.texts import page_texts, text_lines
 from bim.reader.job.room_names import HOME, NONE, ROOM, UNSURE, asked
 
-GAPS = (PROMPTS / "gaps.v2.md").read_text()             # v1: up to W1.246, worded for one plan of B-002; v2: W1.249
+GAPS = (PROMPTS / "gaps.v2.md").read_text(encoding="utf-8")             # v1: up to W1.246, worded for one plan of B-002; v2: W1.249
 
 ROOMS = """You label a building plan for an estimator. In ./pictures2: plan_r*_c*.png are overlapping tiles of one floor
 plan; purple boxed ids RG1, RG2 ... mark its spaces (ignore the other ids). In ./pictures: ceilings.png is the same
@@ -64,7 +64,7 @@ def kept(run: Path | None, now: list[dict], what: str) -> dict:
     """The words of the round before for what has not moved: a gap with both its ends, a space with its middle and area."""
     if run is None:
         return {}
-    old, words = [json.loads((run / f"{n}.json").read_text()) for n in ("gaps", "words")]
+    old, words = [json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("gaps", "words")]
 
     def near(p, q):
         return p == q if p is None or q is None else math.dist(p, q) <= SAME_M
@@ -84,9 +84,9 @@ def name_texts(cfg: dict, run: Path, model: str) -> None:
     texts = asked(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
     styles = {s: f"S{i}" for i, s in enumerate(dict.fromkeys(t.style for _, t in texts), 1)}
     listed = "\n".join(f"- {i} {json.dumps(t.text, ensure_ascii=False)} at ({(t.box[0] + t.box[2]) * 5:.0f}, {(t.box[1] + t.box[3]) * 5:.0f}), {styles[t.style]}" for i, t in texts)
-    got = ask(run, (PROMPTS / "room_text.v1.md").read_text() + listed, model, "name_words",
+    got = ask(run, (PROMPTS / "room_text.v1.md").read_text(encoding="utf-8") + listed, model, "name_words",
               lambda y: wrong(y.get("T", {}), (i for i, _ in texts), {ROOM, HOME, NONE, UNSURE}))["T"] if texts else {}
-    (run / "names.json").write_text(json.dumps([{"id": i, "text": t.text, "box": t.box, "said": got[i]} for i, t in texts], indent=1))
+    (run / "names.json").write_text(json.dumps([{"id": i, "text": t.text, "box": t.box, "said": got[i]} for i, t in texts], indent=1), encoding="utf-8")
     print(f"{len(texts)} texts asked about: { {w: list(got.values()).count(w) for w in (ROOM, HOME, NONE, UNSURE)} }")
 
 
@@ -99,11 +99,11 @@ def main() -> None:
     ap.add_argument("--before", type=Path)
     a = ap.parse_args()
     if a.what == "names":
-        return name_texts(json.loads(a.config.read_text()), a.run, a.model)
-    left = json.loads((a.run / "gaps.json").read_text())
-    k = json.loads((a.run / "found.json").read_text())["scale"] / 1000
+        return name_texts(json.loads(a.config.read_text(encoding="utf-8")), a.run, a.model)
+    left = json.loads((a.run / "gaps.json").read_text(encoding="utf-8"))
+    k = json.loads((a.run / "found.json").read_text(encoding="utf-8"))["scale"] / 1000
     path = a.run / "words.json"
-    words = json.loads(path.read_text()) if path.exists() else {"G": {}, "RG": {}}
+    words = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"G": {}, "RG": {}}
     had = kept(a.before, left["gaps" if a.what == "gaps" else "regions"], "gaps" if a.what == "gaps" else "regions")
     if a.what == "gaps":
         new = [x for x in left["gaps"] if x["id"] not in had]
@@ -114,7 +114,7 @@ def main() -> None:
         words["G"] = {x["id"]: {**got[x["id"]], "at": x["start"]} for x in left["gaps"]}
     else:
         new = [x for x in left["regions"] if x["id"] not in had]
-        vs = heights(json.loads(a.config.read_text())["ceilings"])
+        vs = heights(json.loads(a.config.read_text(encoding="utf-8"))["ceilings"])
         listed = "Spaces: " + ", ".join(f"{x['id']} at {units(x['at'], k)}" for x in new) + \
             "\nHeights on ceilings.png (place in % of the sheet from its top left): " + ", ".join(
                 f"{v['id']} +{v['mm']} at {v['at_percent']}" for v in vs)
@@ -122,7 +122,7 @@ def main() -> None:
         got |= had
         words["RG"] = {x["id"]: {**got[x["id"]], "at": x["at"]} for x in left["regions"]}
         words["heights_mm"] = {v["id"]: v["mm"] for v in vs}
-    path.write_text(json.dumps(words, indent=1))
+    path.write_text(json.dumps(words, indent=1), encoding="utf-8")
     print(f"{len(had)} kept from the round before, {len(new)} asked")
     print(json.dumps(got, indent=0))
 

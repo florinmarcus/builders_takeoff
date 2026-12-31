@@ -1,0 +1,61 @@
+{
+  "tree": "fa412ba21cefdc3dab6dd6673aba408e04b7345a",
+  "head": "3bc88e54bcebb781b961cd785b4277183bde7fab",
+  "base": "4639dbd495e86c898d3a8556b02657f289f32a07",
+  "branch": "claude/bim-w1.491",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:23:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.491.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/seen_through.py",
+        "bim/joblist/not_counted.py",
+        "tests/test_seen_through.py",
+        "tests/test_space_in_no_room.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.3,
+      "tokens": {
+        "input": 56008,
+        "output": 1197
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.8,
+      "tokens": {
+        "input": 95780,
+        "output": 2813
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 30.1,
+  "tokens": {
+    "input": 151788,
+    "output": 4010
+  }
+}

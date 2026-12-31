@@ -88,14 +88,14 @@ def look(cfg: dict, a: dict, new: Path, model: str, k: float, at: dict, hosts: d
 
     def refused(y: dict) -> str | None:
         return wrong({i: x.get("what") for i, x in y.get("K", {}).items()}, at, K_WORDS) or wrong({i: x.get("what") for i, x in y.get("T", {}).items()}, tags, T_WORDS)
-    got = ask(new, (PROMPTS / "openings.v1.md").read_text() + "\n".join(listed), model, "openings_said", refused)
-    (new / "openings_said.json").write_text(json.dumps(got, indent=1))
+    got = ask(new, (PROMPTS / "openings.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "openings_said", refused)
+    (new / "openings_said.json").write_text(json.dumps(got, indent=1), encoding="utf-8")
     return 1 + (new / "openings_said_refused.json").exists()
 
 
 def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bool) -> None:
-    cfg, more = json.loads(config.read_text()), json.loads(sheets.read_text())
-    a, found = [json.loads((run / f"{n}.json").read_text()) for n in ("answers", "found")]
+    cfg, more = json.loads(config.read_text(encoding="utf-8")), json.loads(sheets.read_text(encoding="utf-8"))
+    a, found = [json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("answers", "found")]
     scale, st = found["scale"], cfg["storey"]
     k = scale / 1000
     plan = Path(cfg["plan"])
@@ -121,7 +121,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         return pick(tag, sheets, wide, "outside" if wide else "") if listed is None else Picked(rows.get(tag))
     new.mkdir(parents=True, exist_ok=True)
     calls = 0 if saved else look(cfg, a, new, model, k, at, hosts, tags)
-    said = json.loads((new / "openings_said.json").read_text())
+    said = json.loads((new / "openings_said.json").read_text(encoding="utf-8"))
     kinds, names = ({i: x["what"] for i, x in said[n].items()} for n in ("K", "T"))
     if why := wrong(kinds, at, K_WORDS) or wrong(names, tags, T_WORDS):
         raise SystemExit(f"the answer is refused: {why}")
@@ -227,7 +227,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
               "tags_not_told": sorted(tags[n].mark for n, w in names.items() if w == "cannot tell"), "rows_seen_on_no_plan_here": sorted(rows[x].mark for x in set(rows) - seen), "marks_seen": sorted(seen),
               "second_prints": [{"mark": tags[n].mark, "at": tags[n].at, "of": i} for n, i in given.again.items()],
               "questions": len(m.questions), "places": len(at), "tags": len(tags), "ai_calls": calls}
-    (new / "openings.json").write_text(json.dumps(result, indent=1))
+    (new / "openings.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     print(f"{st}: {len(at)} places, {len(tags)} tags; held {len(out)}, asked and not held {len(not_held)}, tags at no opening {len(loose)}, roof lights {len(roof)}; "
           f"with a question of their own {sum(bool(x['why']) for x in (*out, *not_held))}")
 
@@ -235,7 +235,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
 def storeys(folders: list[Path]) -> None:
     """A tag on the plans of two storeys: a question on each opening that has it. A schedule row on none of the plans: one question of the job, by name.
     Written into each openings.json, once."""
-    every = [json.loads((f / "openings.json").read_text()) for f in folders]
+    every = [json.loads((f / "openings.json").read_text(encoding="utf-8")) for f in folders]
     marks = {str(n): [x["mark"] for x in (*r["openings"], *r["not_held"], *r["loose_tags"]) if x["mark"]] for n, r in enumerate(every)}
     both = on_two_storeys(marks)
     none = on_no_plan([r["rows_seen_on_no_plan_here"] for r in every], [r["marks_seen"] for r in every])
@@ -246,7 +246,7 @@ def storeys(folders: list[Path]) -> None:
                 why = f"tag {x['mark']} is on the plans of more than one storey: which is it?"
                 if why not in x["why"]:
                     x["why"].append(why)
-        (f / "openings.json").write_text(json.dumps({**r, "rows_on_no_plan": none, "job_questions": asked}, indent=1))
+        (f / "openings.json").write_text(json.dumps({**r, "rows_on_no_plan": none, "job_questions": asked}, indent=1), encoding="utf-8")
     print(f"{len(both)} tags on more than one storey, {len(none)} rows of the schedule on no plan read")
 
 

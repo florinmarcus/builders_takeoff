@@ -5,10 +5,11 @@ so a new session finds every file through this page and `evals/s3paths.py`, neve
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page** (level 2: data, not a part).
 > Code: `evals/s3paths.py` (the bucket, region and every prefix, as one constant). Rules: no firm's files in git
-> (AGENTS.md rule 1); cloud sessions read only under `takeoff/`, never the firm's own lines there (ADR 0042, 0104); writes need Florin's own words (one standing yes, 22 Dec 2026: a red-team-passed change into `bt-cloud/calibrated/`, told to him after).
+> (AGENTS.md rule 1); cloud sessions read only under `takeoff/`, never the firm's own lines there (ADR 0042, 0104); writes need Florin's own words, but for a new folder (ADR 0231, below; and one standing yes, 22 Dec 2026: a red-team-passed change into `bt-cloud/calibrated/`, told to him after).
 
 Bucket `builders-estimate-jobs-090536882862`, region `eu-west-2`. A session logs in with
-`aws login --remote --region eu-west-2`. Read only unless Florin says. No firm names here: a job's folder is its id
+`aws login --remote --region eu-west-2`. Read only unless Florin says; for a new folder
+worth keeping the architect may say yes, never for deleting, moving or overwriting (ADR 0231). No firm names here: a job's folder is its id
 (`F-0xx`, `B-0xx`), written as `<job>`.
 
 ## The map

@@ -1,0 +1,88 @@
+{
+  "tree": "2e3bd3b4d5eb411fd92b4b69dc0bed251f754878",
+  "head": "ec7402e16441bd6fc7a008f66efab3d1e8427578",
+  "base": "37373e8bf1fed950efc8d12b6d4f4dfb3794f167",
+  "branch": "claude/bim-w1.480",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:45:37Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "wrong number",
+      "problem": "A floor that proves nothing still goes through unasked beside a floor that is off, when more of the page's other lengths fit the printed scale. This is the brief's mark (k).\n\nInput: one printed scale, 1:100. Floor A has 4 dimensions at 1:98.7, other drawings have 8 that fit 1:100, and floor B has none.\n\nIn `_off`, the sheet-wide `_agreed` picks ratio 1.0 with 8 votes against 4. The rival 0.987 is only 1.3% away, inside `APART` (4.5%), so `rest` ignores it. `_off` then returns None at once. The page's `_many` gives either nothing (8 of 12 is under 80%) or 1:100. So B is used at 1:100 as `stated`, with no question. If B is off like A, its areas are 2.6% wrong. No test covers this mix: the two-floor tests give only the off floor dimensions, or a rival at a quite different scale.",
+      "fix": "In `_off`, do not stop at the majority answer of ratio 1. Also look at the lengths that do not fit it. If 3 or more of them, of 2 sizes or more, agree on a ratio more than `SAME` from 1, return that ratio as `off`, so a floor that proves nothing asks. Better still, judge each drawing group's lengths on its own. Add the drawn case for mark (k): floor A at 98.7 with 4 lengths, others at 100 with 8, and B must ask."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "wrong number",
+      "problem": "Under \"It holds for the whole page\", the doc lets a floor with no lengths of its own stay at the printed scale, \"not checked\", whenever the page's lengths agree with that scale. It does not except a sheet where another floor is off. Brief W1.480 point 7 and mark (k) require that floor to ask. Input: sheet prints 1:100, floor A has 4 lengths at 1:98.7, floor B has none, and the other drawings have 12 or more lengths at 1:100. `_off` (bim/reader/job/scale_check.py) pools all the lengths, gets ratio 1 and returns None. B is then measured at 1:100 with no question, about 2.6% wrong in m2 if it was drawn like A. I found no test of case (k). ADR 0224 point 3 and its consequences do not record this gap.",
+      "fix": "Make the code ask for floor B when any other drawing on the sheet is off its printed scale (3 or more agreeing lengths, or a bar on its marks), even when the pooled page lengths fit the printed scale. Add the mark (k) case as a test. Then state that rule in this section and in ADR 0224 point 3."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "wrong number",
+          "problem": "A floor that proves nothing still goes through unasked beside a floor that is off, when more of the page's other lengths fit the printed scale. This is the brief's mark (k).\n\nInput: one printed scale, 1:100. Floor A has 4 dimensions at 1:98.7, other drawings have 8 that fit 1:100, and floor B has none.\n\nIn `_off`, the sheet-wide `_agreed` picks ratio 1.0 with 8 votes against 4. The rival 0.987 is only 1.3% away, inside `APART` (4.5%), so `rest` ignores it. `_off` then returns None at once. The page's `_many` gives either nothing (8 of 12 is under 80%) or 1:100. So B is used at 1:100 as `stated`, with no question. If B is off like A, its areas are 2.6% wrong. No test covers this mix: the two-floor tests give only the off floor dimensions, or a rival at a quite different scale.",
+          "fix": "In `_off`, do not stop at the majority answer of ratio 1. Also look at the lengths that do not fit it. If 3 or more of them, of 2 sizes or more, agree on a ratio more than `SAME` from 1, return that ratio as `off`, so a floor that proves nothing asks. Better still, judge each drawing group's lengths on its own. Add the drawn case for mark (k): floor A at 98.7 with 4 lengths, others at 100 with 8, and B must ask."
+        }
+      ],
+      "seconds": 100.8,
+      "tokens": {
+        "input": 561857,
+        "output": 13118
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "wrong number",
+          "problem": "Under \"It holds for the whole page\", the doc lets a floor with no lengths of its own stay at the printed scale, \"not checked\", whenever the page's lengths agree with that scale. It does not except a sheet where another floor is off. Brief W1.480 point 7 and mark (k) require that floor to ask. Input: sheet prints 1:100, floor A has 4 lengths at 1:98.7, floor B has none, and the other drawings have 12 or more lengths at 1:100. `_off` (bim/reader/job/scale_check.py) pools all the lengths, gets ratio 1 and returns None. B is then measured at 1:100 with no question, about 2.6% wrong in m2 if it was drawn like A. I found no test of case (k). ADR 0224 point 3 and its consequences do not record this gap.",
+          "fix": "Make the code ask for floor B when any other drawing on the sheet is off its printed scale (3 or more agreeing lengths, or a bar on its marks), even when the pooled page lengths fit the printed scale. Add the mark (k) case as a test. Then state that rule in this section and in ADR 0224 point 3."
+        }
+      ],
+      "seconds": 43.4,
+      "tokens": {
+        "input": 164990,
+        "output": 6059
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 144.2,
+  "tokens": {
+    "input": 726847,
+    "output": 19177
+  }
+}

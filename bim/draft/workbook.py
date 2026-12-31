@@ -34,6 +34,8 @@ NOT_CHECKED = "NOBODY HAS CHECKED THESE NUMBERS. It is a draft for an estimator 
 
 QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16), ("Lines it can change", 11), ("Of them, with nothing else in doubt", 14), ("How much those lines hold", 20),
              ("Which lines", 42), ("Also named on, and changes no number there", 34))
+REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("What we did with it", 60), ("Storey", 16), ("Which lines", 42))
+ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 
 
@@ -43,6 +45,8 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
     _first(book.active, d, job, notes)
     _takeoff(book.create_sheet("Draft take-off"), d, job)
     _table(book.create_sheet("Questions"), "Questions", HOW_MUCH, QUESTIONS, [_question(x) for x in d.causes])
+    if d.replies:
+        _table(book.create_sheet("Your answers"), "Your answers", ANSWERED, REPLIES, [(x.name, x.about, x.said, x.did, ", ".join(x.storeys), runs(x.refs) or "None") for x in d.replies])
     _table(book.create_sheet("Not measured"), "Not measured", "What a house needs and this draft does not hold, the kinds of work that cost most first. Nothing here is a zero: it is not known.",
            (("Ref", 8), ("What", 58), ("Storey", 16), ("Why not", 64), ("Where to look", 60)), [(x.ref, x.name, x.storey or "Whole house", "\n".join((*([x.why] if x.why else []), *x.words)), x.where) for x in d.not_measured])
     book.save(path)
@@ -161,6 +165,7 @@ def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str]) -> None:
             *([(10, f"{unsettled} lines stand under 'Section not settled': the drawings, as read, do not say which section they belong to. Each item says what decides.")] if unsettled else []),
             (10, f"{len(d.not_measured)} things are not measured. They have a sheet of their own, and none of them is a zero."),
             (10, f"{len(d.causes)} questions are open. Each stands once, in full, on the sheet 'Questions': who can answer it, and every line that hangs on it. A line names its questions by number, Q1, Q2 and on."),
+            *([(10, f"{len(d.replies)} answer{' of yours is' if len(d.replies) == 1 else 's of yours are'} on the sheet 'Your answers', with what we did with each. A line in doubt may name one, A1 and on: it is written down, and the number does not have it yet.")] if d.replies else []),
             *([(12, "What most hangs on"), *((10, f"{x.name}, {x.short}: it can change {len(x.refs)} line{'' if len(x.refs) == 1 else 's'}; {x.alone} with nothing else in doubt.") for x in top)] if top else []),
             (12, "How to read a line"), (10, "Lengths in m, areas in m2, nr is a count. Areas and lengths are shown to two decimals; the cell holds the number unrounded."),
             (10, "Totals are in bold and add up the lines above them. Do not add a total to its lines."),

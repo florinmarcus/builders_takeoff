@@ -181,6 +181,7 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line], 
         said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in all_ if x.apart]
         aside = tuple(left) if item in (FLOOR, CEILING) else ()
         said += [f"not in it: {added_up(aside)}, named under 'Not measured'"] if aside else []
+        said += [d.found for x in of for d in x.own if d.kind == "slope_said" and d.found]                    # a whole house's total says too which rooms it is without
         said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
         late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
         out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any((Basis.SAID if x.basis is Basis.SAID else x.known) is b for x in parts)), Basis.CALCULATED),
@@ -197,6 +198,11 @@ def called(h: Held, r: Room) -> str:
         return " + ".join(r.names) + (" (one open space)" if len(r.names) > 1 else "")
     prints = m.questions[r.names_question].cause.partition('The sheet prints "')[2].rpartition('" there.')[0]
     return "Room with no name read" + (f' (sheet prints "{prints.replace(chr(34), "")}")' if prints else "")
+
+
+def is_said_to_slope(r: Room) -> bool:
+    """Whether a person said that its ceiling slopes or steps. How steep it is is on no sheet we read."""
+    return r.ceiling not in FLAT and r.ceiling_told is not None and r.ceiling_told.basis is Basis.SAID
 
 
 def no_skirting(h: Held, room: str) -> ak.Ask | None:
@@ -219,6 +225,8 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
         for item, v, holes, where, shape in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it", "outline"), (CEILING, qty.ceiling_area(m, r.id), {**over, **lights}, "the hole in the floor above", "below")):
             stays = {i: off for i, off in holes.items() if rule and rule.stays(r, of[i].outline if i in lights else getattr(of[i], shape))}
             v = replace(v, number=v.number + sum(stays.values())) if stays else v
+            if item == CEILING and is_said_to_slope(r):
+                continue                                      # how steep it is nobody has read: no flat area stands in for it (W1.478)
             if v.number < SCRAP_M2:
                 continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
             why = {i: "the roof light in it" if i in lights else "the stair drawn in it" if item == FLOOR and m.holes[i].source.how == DRAWN else where for i in holes}
@@ -422,5 +430,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "is_said_to_slope", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]
