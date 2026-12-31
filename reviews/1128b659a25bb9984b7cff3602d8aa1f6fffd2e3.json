@@ -1,0 +1,61 @@
+{
+  "tree": "1128b659a25bb9984b7cff3602d8aa1f6fffd2e3",
+  "head": "d746847838371652de3567ceb3affc141d529eb3",
+  "base": "efe236eb9f27dbfba83a456bca0819b142700760",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T10:37:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.482.md",
+      "kind": "remark",
+      "problem": "In scope point 3 names four callers outside the run, but other scripts also import from the files the code moves out of. `proto/w1232/cases.py` imports `around` from `find`, and `proto/w1228/build.py` imports `displayed` from `measure`. Point 2 removes the old copy, so these imports would break if those two helpers are among the ones moved.",
+      "fix": "Add `proto/w1232/cases.py` and `proto/w1228/build.py` to point 3, or say that every importer of a moved name gets the new import and the four listed are examples."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.446.md",
+        "requirements/briefs/W1.474.md",
+        "requirements/briefs/W1.479.md",
+        "requirements/briefs/W1.480.md",
+        "requirements/briefs/W1.481.md",
+        "requirements/briefs/W1.482.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.482.md",
+          "kind": "remark",
+          "problem": "In scope point 3 names four callers outside the run, but other scripts also import from the files the code moves out of. `proto/w1232/cases.py` imports `around` from `find`, and `proto/w1228/build.py` imports `displayed` from `measure`. Point 2 removes the old copy, so these imports would break if those two helpers are among the ones moved.",
+          "fix": "Add `proto/w1232/cases.py` and `proto/w1228/build.py` to point 3, or say that every importer of a moved name gets the new import and the four listed are examples."
+        }
+      ],
+      "seconds": 29.9,
+      "tokens": {
+        "input": 97382,
+        "output": 4421
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 29.9,
+  "tokens": {
+    "input": 97382,
+    "output": 4421
+  }
+}
