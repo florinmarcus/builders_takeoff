@@ -275,7 +275,8 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
     out.pictures = sum(bool(c.get("other_pictures")) for c in mine)
     nowhere = [c for c in mine if c.get("new_heights") or any(not _places(c["items"][i]) for i in c.get("never_shown", ()))]
     out.nowhere = sorted({c["call"].rsplit("/", 1)[-1] for c in nowhere})
-    out.never_shown = [p for c in mine for i in c.get("never_shown", ()) for p in _places(c["items"][i])]
+    unshown = [x for c in mine for x in (*(c["items"][i] for i in c.get("never_shown", ())), *c.get("unsure", ()))]
+    out.never_shown = [p for x in unshown for p in _places(x)]
     return out
 
 

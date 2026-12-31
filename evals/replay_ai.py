@@ -12,10 +12,12 @@ import math
 import os
 import re
 import sys
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
 NEAR_M = 0.05                             # the same place, in the building
+VERY_M = 0.005                            # the very same place, where several stand so near
 SHARE = 0.8                               # and the same space: so much of each lies in the other
 WHO = "the stand-in of a replay"          # what it says of itself, and no AI does: `evals/replay.py` asks before it starts
 ASIDE = "never shown to the AI"           # said of a gap: no such word is known to any step, so it closes nothing
@@ -111,7 +113,9 @@ def _up(at: Path, name: str) -> Path:
 
 
 def strips(at: Path, k: float) -> dict[str, dict]:
-    return {s["id"]: {"points": [[x * k, -y * k] for f in ("face_a", "face_b") for x, y in s[f]]} for s in _read(at / "found.json")["strips"]}
+    """`finder`: a hatched wall is found by its hatching and by its two lines, so two strips may stand at one place."""
+    return {s["id"]: {"points": [[x * k, -y * k] for f in ("face_a", "face_b") for x, y in s[f]], "finder": s.get("finder", "")}
+            for s in _read(at / "found.json")["strips"]}
 
 
 def heights(prompt: str) -> dict[str, dict]:
@@ -121,17 +125,17 @@ def heights(prompt: str) -> dict[str, dict]:
 
 # ---- the same thing, by place -----------------------------------------------------------------------------------------------------------------------
 
-def alike(a: dict, b: dict) -> bool:
+def alike(a: dict, b: dict, near: float = NEAR_M, share: float = SHARE) -> bool:
     if a.get("words", "") != b.get("words", ""):
         return False
     if "shape" in a and "shape" in b:
-        return overlap(a["shape"], b["shape"]) >= SHARE
+        return overlap(a["shape"], b["shape"]) >= share
     p, q = a["points"], b["points"]
     if len(p) != len(q):
         return False
     # a line may be handed over from either end; the four points of a strip are its two faces
     turned = [q, q[::-1]] + ([[q[2], q[3], q[0], q[1]], [q[1], q[0], q[3], q[2]]] if len(q) == 4 else [])
-    return any(all(math.dist(x, y) <= NEAR_M + 1e-6 for x, y in zip(p, t, strict=True)) for t in turned)
+    return any(all(math.dist(x, y) <= near + 1e-6 for x, y in zip(p, t, strict=True)) for t in turned)
 
 
 def overlap(a: list, b: list) -> float:
@@ -141,11 +145,62 @@ def overlap(a: list, b: list) -> float:
     return g.shared_area(a, b) / max(g.shared_area(a, a), g.shared_area(b, b))
 
 
-def carried(now: dict[str, dict], then: dict[str, dict]) -> dict[str, str]:
-    """For each thing asked about now, the one that stood there when the AI answered. None, or two on either side: it is left out."""
-    fits = {i: [j for j, y in then.items() if alike(x, y)] for i, x in now.items()}
-    taken = [j for js in fits.values() for j in js]
-    return {i: js[0] for i, js in fits.items() if len(js) == 1 and taken.count(js[0]) == 1}
+def carried(now: dict[str, dict], then: dict[str, dict], said: dict | None = None) -> dict[str, str]:
+    """For each thing asked about now, the one that stood there when the AI answered. `said`: what it said of each then. Where several stand close
+    together, and more or fewer than before, none is known."""
+    out: dict[str, str] = {}
+    for mine, theirs in _together(now, then):
+        if len(mine) == len(theirs) == 1:
+            out[mine[0]] = theirs[0]
+        elif len(mine) == len(theirs):
+            out |= _each_its_own(mine, theirs, now, then, {j: _word((said or {}).get(j)) for j in theirs})
+    return {i: out[i] for i in now if i in out}
+
+
+def _together(now: dict[str, dict], then: dict[str, dict]) -> list[tuple[list[str], list[str]]]:
+    """The things that stand at one place, now and then."""
+    left, out = {i: {j for j, y in then.items() if alike(x, y)} for i, x in now.items()}, []
+    while left:
+        i, theirs = left.popitem()
+        mine = {i}
+        while more := {k for k, of in left.items() if of & theirs}:
+            mine |= more
+            theirs = theirs.union(*(left.pop(k) for k in more))
+        out.append(([k for k in now if k in mine], [k for k in then if k in theirs]))
+    return out
+
+
+def _word(said: object) -> str:
+    """What was said, but for its reason in free words."""
+    return json.dumps({k: v for k, v in said.items() if k != "why"} if isinstance(said, dict) else said, sort_keys=True)
+
+
+def _each_its_own(mine: list[str], theirs: list[str], now: dict[str, dict], then: dict[str, dict], word: dict[str, str]) -> dict[str, str]:
+    """As many close together as before. The same was said of all: no matter which is which. Else each takes the word of the one at its very place; of
+    two at one place, of the one that the same finder found. What nothing tells apart is left out: two words are never swapped unseen."""
+    if len(set(word.values())) == 1:
+        return dict(zip(mine, theirs, strict=True))
+    out: dict[str, str] = {}
+    groups = defaultdict(list)
+    for i in mine:
+        at = [j for j in theirs if alike(now[i], then[j], VERY_M, 1 - VERY_M)]
+        if len({word[j] for j in at}) > 1:
+            at = [j for j in at if now[i].get("finder") and now[i]["finder"] == then[j].get("finder")]
+        groups[tuple(at)].append(i)
+    taken = Counter(j for at in groups for j in at)
+    for at, of in groups.items():
+        if len(at) == len(of) and len({word[j] for j in at}) == 1 and all(taken[j] == 1 for j in at):
+            out |= dict(zip(of, at, strict=True))
+    return out
+
+
+def unsure_strips(now: dict[str, dict], then: dict[str, dict], said: dict) -> tuple[dict[str, str], list[dict]]:
+    """The strips that a second look may speak of, carried by what it says of each; and those now of which it is not known whether it speaks."""
+    drop, over = said.get("drop") or [], [x.get("replaces") for x in said.get("walls") or []]
+    word = {j: [(said.get("H") or {}).get(j), j in drop, j in over] for j in then}
+    same = carried(now, then, word)
+    spoken = [then[j] for j, w in word.items() if any(w)]
+    return same, [x for i, x in now.items() if i not in same and any(alike(x, y) for y in spoken)]
 
 
 def answer(kind: Kind, saved: dict, same: dict[str, str], now: dict, more: dict[str, dict[str, str]]) -> dict:
@@ -215,12 +270,15 @@ def reply(settings: dict, prompt: str, at: Path, log: dict) -> str:
         raise Unasked("a question the AI was never asked")
     log["changed"] = first["frame"] != log["frame"]
     log["other_pictures"] = first["pictures"] != log["pictures"]
-    same = carried(now, first["items"])
+    same = carried(now, first["items"], said.get(kind.part))
     log["never_shown"] = [i for i in now if i not in same]
     if kind.name == "columns" and log["never_shown"]:          # no word is safe for a heading nobody read: it says what every size below it is of
         raise Unasked("a heading of a schedule that the AI was never shown")
     then = {what: first["others"].get(what, {}) for what in log["others"]}
-    more = {what: {j: i for i, j in carried(mine, then[what]).items()} for what, mine in log["others"].items() if what != "V"}
+    more = {}
+    if kind.name == "look":
+        ours, log["unsure"] = unsure_strips(log["others"]["H"], then["H"], said)
+        more["H"] = {j: i for i, j in ours.items()}
     if kind.name == "room_words":                             # a height printed twice at one place is the same one, whichever number it has
         ours = {x["words"]: i for i, x in reversed(log["others"]["V"].items())}
         more["V"] = {j: ours[x["words"]] for j, x in then["V"].items() if x["words"] in ours}

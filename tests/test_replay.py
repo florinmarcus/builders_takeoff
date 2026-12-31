@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,8 @@ from evals import replay_ai as ai
 
 ROOT = Path(__file__).resolve().parents[1]
 G = "Ground floor"
+WINDOWS = "a replay does not run on Windows"                       # that it stops there is tested everywhere
+replays = pytest.mark.skipif(sys.platform == "win32", reason=WINDOWS)
 
 
 # ---- the stand-in, piece by piece --------------------------------------------------------------------------------------------------------------------
@@ -38,6 +41,39 @@ def test_two_things_at_one_place_before_and_after_keep_each_its_own_word(gap):
     same = {"H1": strip(1), "H2": strip(1 + gap), "H3": strip(5)}
     assert ai.carried(same, same) == {"H1": "H1", "H2": "H2", "H3": "H3"}
     assert ai.carried({"H4": strip(1), "H7": strip(1 + gap)}, same) == {"H4": "H1", "H7": "H2"}
+
+
+WALL, NONE = "inside wall", "not a wall"
+
+
+def by(x, finder):
+    return {**strip(x), "finder": finder}
+
+
+@pytest.mark.parametrize("now, then, said, same", [
+    # at the very same place, listed the other way round now: the finder tells them apart
+    ({"H1": by(1, "two-line"), "H2": by(1, "hatch")}, {"H1": by(1, "hatch"), "H2": by(1, "two-line")}, {"H1": WALL, "H2": NONE}, {"H1": "H2", "H2": "H1"}),
+    # nothing tells them apart, and the AI said two things of them: never a swap unseen
+    ({"L1": strip(1), "L2": strip(1)}, {"L1": strip(1), "L2": strip(1)}, {"L1": "tread", "L2": "side"}, {}),
+    # nothing tells them apart, and it said the same of both, for another reason
+    ({"L1": strip(1), "L2": strip(1)}, {"L1": strip(1), "L2": strip(1)}, {"L1": {"what": "tread", "why": "a"}, "L2": {"what": "tread", "why": "b"}},
+     {"L1": "L1", "L2": "L2"}),
+    # 3 cm apart and other words: each stands where it stood, in whatever order
+    ({"L1": strip(1.03), "L2": strip(1)}, {"L1": strip(1), "L2": strip(1.03)}, {"L1": "tread", "L2": "side"}, {"L1": "L2", "L2": "L1"}),
+    # both moved by 1.5 cm: which is which is not known, unless the words are the same
+    ({"L1": strip(1.015), "L2": strip(1.045)}, {"L1": strip(1), "L2": strip(1.03)}, {"L1": "tread", "L2": "side"}, {}),
+    ({"L1": strip(1.015), "L2": strip(1.045)}, {"L1": strip(1), "L2": strip(1.03)}, {"L1": "tread", "L2": "tread"}, {"L1": "L1", "L2": "L2"})])
+def test_of_two_things_close_together_each_gets_its_own_word_or_none(now, then, said, same):
+    assert ai.carried(now, then, said) == same
+
+
+def test_a_strip_the_second_look_speaks_of_is_told_where_its_twin_cannot_be_told_from_it():
+    """The look drops one of two strips at one place: which of the two, nobody can say."""
+    twins = {"H1": strip(1), "H2": strip(1), "H3": strip(5)}
+    assert ai.unsure_strips(twins, twins, {"H": {}, "drop": ["H1"]}) == ({"H3": "H3"}, [strip(1), strip(1)])
+    assert ai.unsure_strips(twins, twins, {"H": {"H3": WALL}, "drop": ["H1", "H2"]}) == ({"H1": "H1", "H2": "H2", "H3": "H3"}, [])
+    f = rp._floor(G, Path("none"), "g", [{"floor": "g", "call": "run/look", "failed": "", "items": {}, "unsure": [strip(1)]}], True)
+    assert {x.result for x in moved([A], [A], never_shown=f.never_shown)} == {rp.NOT}
 
 
 @pytest.mark.parametrize("then, now", [((1, 1.02), (1,)), ((1, 1.02), (1, 1.02, 1.03))])
@@ -267,6 +303,7 @@ def test_a_change_that_is_not_committed_stops_the_replay_of_its_commit(monkeypat
     rp._all_committed("0" * 40), rp._all_committed(str(tmp_path))                               # another commit; or a folder, played as it stands
 
 
+@replays
 @pytest.mark.parametrize("name, ended", [("a:b", False), ("plain", True)])
 def test_a_stand_in_that_would_not_be_run_stops_the_replay(tmp_path, name, ended):
     """The next `claude` on the PATH would be: a folder with a colon in it is two folders there, and a script whose Python is gone is passed over."""
@@ -285,8 +322,9 @@ def test_a_stand_in_that_would_not_be_run_stops_the_replay(tmp_path, name, ended
 
 
 @pytest.mark.parametrize("git", ["file", "folder"])
-def test_rows_in_any_checkout_are_refused(tmp_path, git):
+def test_rows_in_any_checkout_are_refused(tmp_path, monkeypatch, git):
     """Also in another one than the tool runs from: a worktree has a file .git, a clone a folder."""
+    monkeypatch.setattr(rp.sys, "platform", "linux")
     at = tmp_path / "clone"
     at.mkdir()
     (at / ".git").mkdir() if git == "folder" else (at / ".git").write_text("gitdir: x")
@@ -300,6 +338,8 @@ def test_rows_in_any_checkout_are_refused(tmp_path, git):
 @pytest.fixture(scope="module")
 def saved(tmp_path_factory) -> Path:
     """One drawn floor, read once: its west room is labelled a room, the east one a stair, so that a label on the wrong one shows."""
+    if sys.platform == "win32":
+        pytest.skip(WINDOWS)
     pytest.importorskip("pymupdf")
     pytest.importorskip("openpyxl")
     from tests.run_house import Job
@@ -333,20 +373,29 @@ def hatch(pdf: Path) -> None:
     of.saveIncr()
 
 
-def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_path, capsys):
-    """The same code twice: 0 moved, 0 not comparable. Two finders see the wall, so two or three strips stand within 5 cm, before and after alike."""
+@replays
+@pytest.mark.parametrize("other_numbers", [False, True])
+def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_path, capsys, other_numbers):
+    """The same code twice, or code that numbers its strips the other way round: 0 moved, 0 not comparable. Two finders see the wall, so two or three
+    strips stand within 5 cm; the AI said of the one that has its two lines that it is a wall, and of all the others that they are none."""
     pytest.importorskip("openpyxl")
     from tests.run_house import Job
     job = Job(tmp_path)
     hatch(tmp_path / "in" / "ground.pdf")
+    said = json.loads((job.ai / "said.json").read_text())
+    said["trace"][G]["H"] = {f"H{n}": WALL if n == 9 else NONE for n in range(1, 11)}
+    (job.ai / "said.json").write_text(json.dumps(said))
     job.sheets()
     job.go()
     job.yes()
     job.go("--no-answer")
     found = json.loads(next(job.run.glob("floors/*/*/run/found.json")).read_text())
     walls = [{"points": [[x / 20, -y / 20] for f in ("face_a", "face_b") for x, y in s[f]]} for s in found["strips"]]
-    assert sum(ai.alike(a, b) for a in walls for b in walls) > len(walls)                      # the case is there: some have a twin
-    ended = rp.main([f"P-901={job.run}", "--out", str(tmp_path / "out"), *(x for k in ("new", "against", "baseline") for x in (f"--{k}", str(ROOT)))])
+    assert len(walls) == 10 and [i for i, x in enumerate(walls) if ai.alike(x, walls[8])] == [0, 1, 8]          # the case is there: H9 has two twins
+    after = "    new = json.loads(Path(cfg["
+    turned = "    strips = [{**s, 'id': f'H{n}'} for n, s in enumerate(strips[::-1], 1)]\n"
+    new = code(tmp_path / "planted", ("proto/w1232/find.py", after, turned + after)) if other_numbers else ROOT
+    ended = rp.main([f"P-901={job.run}", "--out", str(tmp_path / "out"), "--new", str(new), "--against", str(ROOT), "--baseline", str(ROOT)])
     said = capsys.readouterr().out
     assert ended == 0 and "not comparable:" not in said and "Nothing moved." in said, said
 
@@ -553,7 +602,8 @@ def test_a_floor_named_by_a_person_is_printed_by_its_number_unless_the_name_is_p
 @pytest.mark.parametrize("args, why", [
     (["P-901=x", "--out", str(ROOT / "rows")], "outside this repo"),
     (["12 Zanzibar Road=x", "--out", "/tmp/rows"], "no id like P-014")])
-def test_rows_in_the_repo_and_a_house_called_by_its_address_are_refused(args, why):
+def test_rows_in_the_repo_and_a_house_called_by_its_address_are_refused(monkeypatch, args, why):
+    monkeypatch.setattr(rp.sys, "platform", "linux")
     with pytest.raises(SystemExit, match=why):
         rp.main(args)
 

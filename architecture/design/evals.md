@@ -298,13 +298,14 @@ flowchart LR
 ```mermaid
 flowchart LR
     sv[("a saved run,<br/>only read")] --> st
-    step["a step asks the AI<br/>about H1, G2, RG3 ..."] --> st{"the stand-in: does one<br/>saved thing, and only one,<br/>stand at that place?"}
+    step["a step asks the AI<br/>about H1, G2, RG3 ..."] --> st{"the stand-in: is it clear<br/>which saved thing stood<br/>at that place?"}
     st -- yes --> w["its saved answer,<br/>under today's number"]
-    st -- "no, or two" --> n["a word that closes and<br/>names nothing; the place<br/>is written down"]
+    st -- "no" --> n["a word that closes and<br/>names nothing; the place<br/>is written down"]
     st -- "a call that was<br/>never made" --> f["the step fails,<br/>and is named"]
 ```
 
 - **By place, not by number.** The answers are tied to numbers that our code gives out. A new strip shifts them all, and `build.py` looks a word up by its number alone. So each word goes to the thing that stands within 5 cm of where the first one stood; a space, where the two share 80%; a text, by its words too.
+- **Several things at one place** are usual: a hatched wall is found by its hatching and by its two lines, and a stair's lines lie close. As many as before: each takes the word of the one at its very place (5 mm); of two there, the one that the same finder found; where the same was said of all, it does not matter which. More or fewer than before, or two words that nothing tells apart: nothing is handed over. Two words are never swapped unseen.
 - **First the version that the AI answered** (`--read-with`; the baseline, where nothing is said) is played with its own numbers. If it puts things elsewhere than the saved run did, the answers are not its own: that house is not compared.
 
 | A room is | When |
