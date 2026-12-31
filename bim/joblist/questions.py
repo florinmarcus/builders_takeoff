@@ -18,6 +18,7 @@ HOW_MUCH = "How many m2 of this room have no floor? Leave it out if you do not k
 HOW_MUCH_MORE = "How many m2 have no floor beside the {:.2f} m2 already taken off? Do not count those again. Leave it out if you do not know."
 HOW_MUCH_IN_ALL = "We took all {:.2f} m2 of this floor off. How many m2 have no floor in truth? Leave it out if you do not know."
 TWO = "two"
+ADDS = "adds"                             # a door drawn in front of an opening is a door of its own (W1.507)
 THEN = {                                  # what the code does with an answer, as the person reads it
     SETTLES: "The number stands, on your word.",
     KEPT: "We write it down. We cannot work it into the numbers yet, so a number it is about stays in doubt. You are not asked again.",
@@ -29,13 +30,14 @@ THEN = {                                  # what the code does with an answer, a
     NO_WALL: "The wall comes out of every number, and the rooms beside it are found again without it.",
     ONE_SPACE: "They become one line, with the m2 of both once.",
     TWO: "Two doors are counted there. How wide each is nobody has read, so what they take off the skirting and the walls stays in doubt.",
+    ADDS: "The door is counted, once. How wide it is was read off the drawing alone, and it comes off no wall and no skirting.",
     SLOPES: "The ceiling is not counted flat any more. How steep it is nobody has read, so it gets no area, and the draft says so.",
     NO_FLOOR: "It comes off the floor. Where it lies nobody said, so the skirting, the walls and the ceilings there stay in doubt.",
 }
 
 
 # what an answer takes off or changes: given for one thing (W1.388)
-TOUCHES = {DROPS: "openings", TWO: "openings", NO_WALL: "walls", SHORTER: "rooms", NAMES: "rooms"}
+TOUCHES = {DROPS: "openings", TWO: "openings", ADDS: "openings", NO_WALL: "walls", SHORTER: "rooms", NAMES: "rooms"}
 
 
 @dataclass(frozen=True)
@@ -131,8 +133,8 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "door_lost": ("Is there a door that we do not list?", LOST_DOOR),
     "lone_door": ("A door is drawn here and we hold no wall. What is there?", (
         C("yes", "A door, in a screen or a thin partition", SETTLES), C("wall", "A door, in a wall you do not list"), C("no", "No door there", DROPS))),
-    "door_in_front": ("A door is drawn in front of one we list. Is it the same door?", (C("same", "Yes, it is one door", SETTLES), C("second", "No, there are two doors"))),
-    "door_before_way": ("A door is drawn in front of an opening we list with no door. Is there a door?", (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))),
+    "door_in_front": ("A door is drawn in front of one we list. Is it the same door?", (C("same", "Yes, it is one door", SETTLES), C("second", "No, there are two doors", ADDS))),
+    "door_before_way": ("A door is drawn in front of an opening we list with no door. Is there a door?", (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one", ADDS))),
     "lift_door": ("Is the lift, with its doors, in your price?", (C("no", "No", SETTLES), C("yes", "Yes, it is"))),
     "differ": ("Our two readings are a little apart here. Which one follows the plan?", (C("first", "The first, in blue", SETTLES), C("second", "The second, in red", OTHER), C("neither", "Neither"))),
     "second": ("Only our second reading doubts this. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
@@ -229,5 +231,5 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
     raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
 
 
-__all__ = ["ASKED", "DROPS", "HOW_MUCH", "HOW_MUCH_IN_ALL", "HOW_MUCH_MORE", "KEPT", "LESS", "NAMES", "NO_FLOOR",
+__all__ = ["ADDS", "ASKED", "DROPS", "HOW_MUCH", "HOW_MUCH_IN_ALL", "HOW_MUCH_MORE", "KEPT", "LESS", "NAMES", "NO_FLOOR",
            "NO_WALL", "ONE_SPACE", "OTHER", "SETTLES", "SHORTER", "SLOPES", "THEN", "TOUCHES", "UNKNOWN", "Choice", "asked_before", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]

@@ -27,7 +27,7 @@ Principles 1, 2, 4 and 7. `lines.py` reads only a `BimModel` and its doubts; the
 ## Doors with no wall
 
 A door [held by itself](bim-model.md#a-door-by-itself) (W1.377) counts with the inside doors, on a line of its own that says "no wall held", assumed, with its question. It takes nothing off a wall, a skirting or a room's walls, and is not in the floor in the doorways: we know no wall's thickness there.
-"No door there" takes it out. One drawn in front of an opening we hold is in no count: a question stands on that opening (`door_in_front`, or `door_before_way` where we hold it with no door). A screen's or a shower's door is on the "not measured" page by name. A place that may be an outside door, or that the AI cannot tell, is asked about unless a lost door is asked about within 0.75 m already.
+"No door there" takes it out. One drawn in front of an opening we hold is in no count: a question stands on that opening (`door_in_front`, or `door_before_way` where we hold it with no door). A person who says that it is a door of its own [adds it](questions.md#a-door-is-there) (W1.507). A screen's or a shower's door is on the "not measured" page by name. A place that may be an outside door, or that the AI cannot tell, is asked about unless a lost door is asked about within 0.75 m already.
 Between the two readings, a door one has in a wall and the other by itself, within 0.3 m, is the same door.
 
 <a id="doubts"></a>
@@ -156,18 +156,18 @@ flowchart LR
 
 - **No quantity changes.** The totals say what they leave out and stand in doubt because of it (the doubts `stair`, `scrap`, `room_lost`). `stair` is never asked at the third stop: a person may answer it [at the second](#floor-that-a-person-gave).
 - **Why** says whether a word printed in the space calls it a stair, or only the AI's label does: then it may be a hall or a landing with floor.
-- **What a person can do** is one sentence, the same in both places. Of a stair, a lift or a void (`not_counted.SAY`): say how much is floor at gate 2, or add it by hand. Of a scrap or a refused room (`ADD`): add it by hand, less what another room covers, as a refused room may lie over one we hold.
-- Floor a stair was [taken off](#stair-opening) is on its hall's line and is not said here. A scrap or a refused room that a person said is nothing is no longer named.
-- **A space between walls that is in no room** (W1.491): no room is held there, no refused room stands for it, only the floor check saw it (the doubt `space`), and [the walls show that it is inside](#is-it-inside). It is named "about 18.0 m2 between walls, in no room": the size is rough, and the doubt's question asks what it is. It has no outline, so it carries its place (`Space.at`) for [a mark on the picture](run.md#what-the-picture-of-gate-2-may-claim), and no answer in m2 can put it in yet.
+- **What a person can do.** Of a stair, a lift or a void (`not_counted.SAY`): say how much is floor at gate 2, or add it by hand. Of the others (`ADD`): add it by hand, less what another room covers, as a refused room may lie over one we hold.
+- Not said here: floor a stair was [taken off](#stair-opening), as its hall's line says it; a scrap or a refused room that a person said is nothing.
+- **A space between walls that is in no room** (W1.491): only the floor check saw it (the doubt `space`), and [the walls show that it is inside](#is-it-inside). It is named "about 18.0 m2 between walls, in no room": the size is rough, and the doubt's question asks what it is. It has no outline, so it carries its place (`Space.at`) for [a mark on the picture](run.md#what-the-picture-of-gate-2-may-claim), and no answer in m2 can put it in yet.
   - **Where the walls do not show it, one of 4 m2 or more is named too** (W1.492, `Space.is_inside`, [ADR 0240](../../decisions/0240-a-large-space-is-named-though-it-may-be-outside.md)): "about 16.0 m2 between walls, in no room (we cannot tell if it is a room or outside)". The stop and the totals join several.
   - **A rough size is never added to a measured one**: "2 spaces, 24.36 m2, and about 18.0 m2 between walls, in no room".
-  - Not named: one that a person said is outside or a shaft; one under 0.25 m2; one where a room is held after all; one that the refused rooms in the same empty space fill, to 10% of its rough size: they are named themselves, and their sizes were read. Where they do not fill it, or a refused room has no known place, both are named: "about 30.0 m2 between walls, in no room, which may hold Den, 16.00 m2 as read".
+  - Not named: one that a person said is outside or a shaft; one under 0.25 m2; one where a room is held after all; one that the refused rooms in the same empty space fill, to 10% of its rough size: they are named themselves. Where they do not fill it, or a refused room has no known place, both are named: "about 30.0 m2 between walls, in no room, which may hold Den, 16.00 m2 as read".
   - **Said once**: the total counts it, and under "Not measured" its question stands for it, with no second why.
 - A space that a person walks into is no longer among them: it is [a room](#walked-into) (W1.462).
 
 <a id="is-it-inside"></a>
 
-**Is it inside?** (`bim/bimmodel/seen_through.py`). Most such spaces on real houses are the open air between two parts of a house. An outside wall has a held room behind one face, so its other face is in the open; an inside wall stands in the open only where we held a garden or screen wall as one. So code walks round the space and looks through each wall, stretch by stretch:
+**Is it inside?** (`bim/bimmodel/seen_through.py`). Most such spaces on real houses are open air between two parts of a house. An outside wall with a held room behind one face has its other face in the open; an inside wall stands there only where a garden or screen wall is held as one. So code looks through each wall round the space, stretch by stretch:
 
 | The stretch is | It says |
 |---|---|
@@ -529,6 +529,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 | `bim/joblist/floor_said.py` | [floor that a person gave](#floor-that-a-person-gave) |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
 | `bim/joblist/stairs.py` | [a stair drawn in a room](#stair-opening) |
+| `bim/joblist/door_said.py` | [a door is there](questions.md#a-door-is-there) |
 | `bim/joblist/no_floor.py` | [no floor there: how many m2](questions.md#no-floor-there) |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
