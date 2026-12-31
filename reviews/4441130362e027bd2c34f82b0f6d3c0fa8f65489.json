@@ -1,0 +1,106 @@
+{
+  "tree": "4441130362e027bd2c34f82b0f6d3c0fa8f65489",
+  "head": "31458025681d957c572fb1e6f44130af4dc99e0a",
+  "base": "06a44c8ef3a150d16c39f56b164327d93b9b5460",
+  "branch": "claude/docs-start-other-account",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T07:26:49Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/start.md",
+      "kind": "leak",
+      "problem": "\"Before: Florin\", step 2, says to put `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in the cloud environment, but not whose keys. If Florin pastes their own or a broader login's keys, every session on the account, developers included, gets them with no login step. The AWS deny on the firm's own take-offs, ideal sets and `jobs/` binds `bt-session`, so those keys can get past it (AGENTS.md rule 5). ADR 0104 says to approve every session login as `bt-session`, never as yourself. The page's own check of four accesses would still pass.",
+      "fix": "Say the keys must belong to the AWS user `bt-session` (`tools/aws/everyday-policy.json`), never Florin's own login or the `bt-answer-key` role. Make the manager's first check confirm the caller is `user/bt-session` (`sts get-caller-identity`) and stop if it is not. Record the move from `aws login` to stored access keys in a new ADR and on the data map, which also has to fit AGENTS.md rule 7."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "The first message to the product owner and the architect carries Florin's prompt word for word, which says \"I am Florin. You are the technical manager\", and then says \"Florin's word makes you the <role>\". The new session gets two roles, one of which may merge. The prompt is also printed in a public file, so under AGENTS.md \"the first message that quotes that prompt\" lets any session's message confer these roles by copying it.",
+      "fix": "Tell the manager to introduce the quote as \"Florin said this to me, the manager; you are not the manager\", followed by the one role given. In AGENTS.md, limit the exception to the first message from the manager session that Florin started."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "A fifth role (architect) and a new way to make a session product owner or architect (the manager relaying Florin's prompt) are decisions with no new ADR. ADR 0117 names three roles and ADR 0216 adds only the product owner. AGENTS.md says a decision made or changed is a new ADR. The \"Who does what\" diagram on this page also does not show the architect.",
+      "fix": "Add a new ADR for the architect role and the relayed role rule, pointing to 0117 and 0216. Add the architect to the diagram."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "The product owner's \"Never\" cell says it never \"judges scores once it has read a firm's own take-off\". This implies a session may read one, which AGENTS.md rule 5 forbids for every Claude session.",
+      "fix": "Replace it with \"never reads a firm's own take-off (AGENTS.md rule 5)\". If some past session did read one, say that it judges no scores, as a named exception with its source."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "The manager is told to list `takeoff/` \"names only\" and to stop and start nobody if that fails. The everyday policy allows listing `takeoff/` only with `Delimiter=\"/\"`, so a plain boto3 listing is denied and a correct setup looks broken.",
+      "fix": "Say: `list_objects_v2(Bucket=..., Prefix=\"takeoff/\", Delimiter=\"/\")`, top folder names only."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "architecture/design/run.md",
+        "requirements/handover.md",
+        "requirements/saved-branches.md",
+        "requirements/start.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/start.md",
+          "kind": "leak",
+          "problem": "\"Before: Florin\", step 2, says to put `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in the cloud environment, but not whose keys. If Florin pastes their own or a broader login's keys, every session on the account, developers included, gets them with no login step. The AWS deny on the firm's own take-offs, ideal sets and `jobs/` binds `bt-session`, so those keys can get past it (AGENTS.md rule 5). ADR 0104 says to approve every session login as `bt-session`, never as yourself. The page's own check of four accesses would still pass.",
+          "fix": "Say the keys must belong to the AWS user `bt-session` (`tools/aws/everyday-policy.json`), never Florin's own login or the `bt-answer-key` role. Make the manager's first check confirm the caller is `user/bt-session` (`sts get-caller-identity`) and stop if it is not. Record the move from `aws login` to stored access keys in a new ADR and on the data map, which also has to fit AGENTS.md rule 7."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "The first message to the product owner and the architect carries Florin's prompt word for word, which says \"I am Florin. You are the technical manager\", and then says \"Florin's word makes you the <role>\". The new session gets two roles, one of which may merge. The prompt is also printed in a public file, so under AGENTS.md \"the first message that quotes that prompt\" lets any session's message confer these roles by copying it.",
+          "fix": "Tell the manager to introduce the quote as \"Florin said this to me, the manager; you are not the manager\", followed by the one role given. In AGENTS.md, limit the exception to the first message from the manager session that Florin started."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "A fifth role (architect) and a new way to make a session product owner or architect (the manager relaying Florin's prompt) are decisions with no new ADR. ADR 0117 names three roles and ADR 0216 adds only the product owner. AGENTS.md says a decision made or changed is a new ADR. The \"Who does what\" diagram on this page also does not show the architect.",
+          "fix": "Add a new ADR for the architect role and the relayed role rule, pointing to 0117 and 0216. Add the architect to the diagram."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "The product owner's \"Never\" cell says it never \"judges scores once it has read a firm's own take-off\". This implies a session may read one, which AGENTS.md rule 5 forbids for every Claude session.",
+          "fix": "Replace it with \"never reads a firm's own take-off (AGENTS.md rule 5)\". If some past session did read one, say that it judges no scores, as a named exception with its source."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "The manager is told to list `takeoff/` \"names only\" and to stop and start nobody if that fails. The everyday policy allows listing `takeoff/` only with `Delimiter=\"/\"`, so a plain boto3 listing is denied and a correct setup looks broken.",
+          "fix": "Say: `list_objects_v2(Bucket=..., Prefix=\"takeoff/\", Delimiter=\"/\")`, top folder names only."
+        }
+      ],
+      "seconds": 44.8,
+      "tokens": {
+        "input": 269263,
+        "output": 6972
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 44.8,
+  "tokens": {
+    "input": 269263,
+    "output": 6972
+  }
+}
