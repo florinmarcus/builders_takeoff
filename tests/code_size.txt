@@ -2,7 +2,6 @@ architecture/design/bim-model.md: 11500 words
 architecture/design/bim-reader-job.md: 45400 words
 architecture/design/bim-reader.md: 16100 words
 architecture/design/quantities.md: 10100 words
-architecture/design/rules-register.md: 13900 words
 bim/bimmodel/__init__.py: 2 wide lines
 bim/bimmodel/bimmodel.py: 1 wide lines
 bim/bimmodel/ceiling_cut.py: 3 wide lines, _cut 35 branches, _far_apart 27 branches

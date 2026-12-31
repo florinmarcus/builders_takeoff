@@ -4,7 +4,7 @@ Date: 2026-12-31. Status: **proposed**; accepted when its pull request is merged
 
 ## Context
 
-On `main` at 5b81f681, 16 functions are over 60 lines, 74 have over 25 branches, 908 lines are over 160 characters, and five design pages are over 10,000 words, the longest 45,300. Nothing stopped them from growing.
+On `main` at 5b81f681, 16 functions are over 60 lines, 74 have over 25 branches, 908 lines are over 160 characters, and four design pages, besides the rules register, are over 10,000 words, the longest 45,300. Nothing stopped them from growing.
 
 ## Decision
 

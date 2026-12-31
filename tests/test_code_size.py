@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LIST = Path(__file__).with_name("code_size.txt")
 CODE = ("bim", "proto/w1232", "proto/w1272", "proto/w1451")          # the product, and what the single run starts
 PAGES = "architecture/design"
+LOOKED_UP = "rules-register.md"                                      # a table: each rule needs its row there, and its evidence is never cut to fit
 WIDE, STEP = 160, 100                                                # a line's characters; a page's words are counted up to the next hundred
 LIMITS = {"lines": 60, "branches": 25, "wide lines": 0, "words": 10000}
 BRANCH = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp, ast.BoolOp, ast.comprehension, ast.ExceptHandler)
@@ -41,7 +42,7 @@ def of_page(text):
 
 def today():
     found = {p: of_code(p.read_text(encoding="utf-8")) for folder in CODE for p in (ROOT / folder).rglob("*.py")}
-    found |= {p: of_page(p.read_text(encoding="utf-8")) for p in (ROOT / PAGES).rglob("*.md")}
+    found |= {p: of_page(p.read_text(encoding="utf-8")) for p in (ROOT / PAGES).rglob("*.md") if p.name != LOOKED_UP}
     return {p.relative_to(ROOT).as_posix(): its for p, its in found.items() if its}
 
 

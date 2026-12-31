@@ -135,8 +135,8 @@ flowchart LR
 | A function's lines | 60 | from its `def` to its end |
 | A function's branches | 25 | 1, and 1 for each `if`, loop, inline `if`, chain of `and` or `or`, comprehension and `except`; an inner function's count in the outer one too |
 | A file's lines over 160 characters | 0 | |
-| A design page's words | 10,000 | up to the next hundred, so that a small edit does not touch the list |
+| A design page's words | 10,000 | up to the next hundred, so that a small edit does not touch the list; not the [rules register](rules-register.md), a table to look things up in, whose evidence is never cut to fit |
 
-- **`tests/code_size.txt` holds what is over today**, a sorted line for each file, and no total: two branches seldom change the same line. A number there only goes down.
+- **`tests/code_size.txt` holds what is over today**, a sorted line for each file, and no total: two branches seldom change the same line. A number there only goes down; a line that goes up needs its reason in the commit.
 - **A part that is moved, renamed or cut in two takes its numbers along**: the test sees that other parts lost as many, and gives the line to write. It cannot tell a moved part from a new one of that size, and a part already in the list that grows is always refused.
 - **Known limit**: a hand that raises a number in the list passes the test. The review of the diff looks at each line of the list that is new or higher.
