@@ -23,39 +23,44 @@ flowchart LR
 ```
 
 - **One command goes from drawings to a draft**, with three stops for a person: [the single run](../architecture/design/run.md). Two real houses, P-012 and P-011, [went through it](../architecture/results/first-real-run.md).
-- **How right it is, on 13 houses it was worked on:** floors 0.8% over net, 4.7% wrong gross; before the joined rooms work 3.2% under and 10.5% ([house by house](../architecture/results/fresh-measure.md)). Against our own measure, not against an estimator, and not proven on new houses.
+- **How right it is, on 13 houses it was worked on:** floors 1.7% over net, 4.6% wrong gross; before the joined rooms work 3.2% under and 10.5% ([house by house](../architecture/results/fresh-measure.md)). Against our own measure, not against an estimator, and not proven on new houses.
 - **Not covered yet:** outside walls, outside doors and windows in the draft, roofs, heights off the drawing.
 
 ## Open on GitHub
 
-`main` was at `15543583` when this was written; trust GitHub, not this table. The tickets are GitHub issues: eight epics, one list, its rules in [epics.md](epics.md).
+`main` is at `dcd6f546`, **the trial commit**; only pages may merge until Florin's trial is over. Trust GitHub, not this table. The tickets are GitHub issues: eight epics, one list, its rules in [epics.md](epics.md).
 
 | PR or branch | What | State |
 |---|---|---|
-| `claude/bim-w1.462` | landings and halls taken for a stair are counted, and asked | PR 380, scored, agreed; it brings W1.470 in, then merges |
-| `claude/bim-w1.471` | no question wasted: one that can move no number becomes an assumption in the draft | in work |
-| `claude/bim-w1.446-misses` | the schedule finder: two misses of 13 on five known houses, being mended; the run does not use the finder | in work |
-| `claude/bim-w1.469` | stop 1 proposes the schedules found | waits for the mend and its count |
+| 384, `claude/bim-w1.462` | one more test for landings and halls, from the drawings to the draft | green, merges after the trial |
+| 386, `claude/bim-w1.446-misses` | the schedule finder's two misses mended, and much faster; the run does not use it yet | one gap to mend (door numbers with no letter), then the tester counts, then it merges |
+| `claude/saved-w1.469-stop1` | stop 1 proposes the schedules found | built; waits for 386 and its count |
+| `claude/saved-w1.472-rest` | the rest of the plain words at stops 2 and 3 | built; its whole suite and a review still to run |
+| `claude/saved-w1.447-outside-doors` | outside doors on the list | next piece; four files clash with `main` |
+| W1.473, issue 383 | GitHub runs the tests of the whole run | built, **not on GitHub**: its session may not push its branch until Florin allows it there |
 | 293, `claude/gates-w1.459` | at most four measuring pieces open | **Florin merges it**, a gate file |
 | 121, 271, 272, 288 | older work | nothing is closed before Florin has looked: [saved branches](saved-branches.md) |
 
+**A green tick on GitHub does not say that the run works.** Its test job lacks the bim tools, so about 200 tests skip themselves, those from PDF to draft among them. Until W1.473 is in: no merge without the whole suite run with `--group bim` on the exact head joined with `main`, its passed, skipped and commit named in the PR.
+
 ## Next, in this order
 
-1. Done on 30 Dec: PR 291 to 304 but 293, then 377 and 379 (W1.470). **`8286a86e` is the safe commit to go back to**: both houses went through on it.
-2. Until 05:00 UTC on 31 Dec: W1.462, then W1.471 if it is ready. A piece that breaks the run is taken back by a PR.
-3. Both houses run once more on the last `main`, their door and window lines beside the second run's; then both wait at stop 1. If P-011 has run with W1.470 in by 06:00 UTC, Florin may try either; if not, P-012 first.
-4. **Florin tries the run on that commit**, and `main` stands still until the trial is over. The product owner runs both houses too, and closes tickets.
-5. Florin labels 38 rooms by eye, not knowing which outline is ours (part 1), then the whole of F-012 (part 2). Part 1 before part 2, and only after the trial. Then the reference is mended, all houses are scored again, and a decision record puts Florin's eye above our AI measure.
-6. Beside all this, one session each, never two in `bim/joblist/held.py` at once: W1.471 (no question wasted), W1.447. W1.458 comes before any new rule in `main()` of `proto/w1232/build.py`.
+1. Done in the night: W1.446, W1.470, W1.462, W1.471 and the first part of W1.472. `8286a86e` stays the older safe commit to go back to.
+2. Both houses ran once more on `dcd6f546`, each through its three stops to a draft, with no crash and no floor lost; P-011 took 8.4 minutes from start to draft, an AI answering. **A fresh folder of each waits at stop 1** in the trial session.
+3. **Florin tries the run on that commit**, P-011 first, then P-012, with the [trial guide](trial-guide.md) beside it. `main` stands still until it is over.
+4. First after it, W1.474: a yes about a room's size settles only the room, not the walls beside it, and one question never joins two facts. Until then the helper says so.
+5. Only after the trial, part 1 before part 2: Florin labels 39 rooms by eye, not knowing which outline is ours (part 1; pictures 3 and 39 are counted apart), then the whole of F-012 (part 2). Then the reference is mended, all houses are scored again, and a decision record puts Florin's eye above our AI measure.
+6. Then the pieces of the table, W1.447 first. W1.458 comes before any new rule in `main()` of `proto/w1232/build.py`.
 
 The rest is in the tickets.
 
 ## Waiting for Florin
 
-1. The trial, the labels, and PR 293.
-2. The saved branches: what may be dropped; and `claude/saved-bim-w1.254-finder`, an older copy, to delete.
-3. A word on ADR 0215 (the single run) and on W1.398 with ADR 0187.
-4. A new job from a firm, **opened by nobody** before the blind test; an estimator for half a day, for the timed test.
+1. The trial, the labels, PR 293, and the yes to push W1.473's branch, in that session.
+2. A word on saving to S3: the last two runs of the trial session, the trial itself, and the tester's newest 12 MB. Until then they are only on those machines.
+3. The saved branches: what may be dropped; and `claude/saved-bim-w1.254-finder`, an older copy, to delete.
+4. A word on ADR 0215 (the single run) and on W1.398 with ADR 0187.
+5. A new job from a firm, **opened by nobody** before the blind test; an estimator for half a day, for the timed test.
 
 ## Where things are
 

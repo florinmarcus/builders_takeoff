@@ -1,0 +1,66 @@
+{
+  "tree": "baf533984a80ba2e754d131790858236753dbb8d",
+  "head": "c188564ec0338e83822b40fe13c6b7f2b80a39d9",
+  "base": "341110ffa02573d2a51365f3633f0ff2af4d049f",
+  "branch": "claude/docs-trial-morning",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T02:57:27Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "The new note-taking bullet says Florin's words never go in the answer file because it refuses them. At stop 2, \"outline wrong\" requires `where`, the place in words (`bim/run/gates.py:134`, and run.md \"An answer\"). A session that follows the bullet and leaves `where` out has its answer refused with \"where the outline is wrong is missing\".",
+      "fix": "Reword to: \"Never as an extra word in the answer file: it refuses unknown words. The one exception is `where`, which 'outline wrong' needs: the place, as Florin said it, with no name.\""
+    },
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "The added step 3 says \"`main` stands still until it is over\". Under \"Open on GitHub\", the same page says only pages may merge until the trial is over. A fresh manager session cannot tell whether a page-only change may merge.",
+      "fix": "In step 3 write: \"Until it is over, only pages merge into `main`; the run is tried on `dcd6f546`.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md",
+        "requirements/trial-guide.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "The new note-taking bullet says Florin's words never go in the answer file because it refuses them. At stop 2, \"outline wrong\" requires `where`, the place in words (`bim/run/gates.py:134`, and run.md \"An answer\"). A session that follows the bullet and leaves `where` out has its answer refused with \"where the outline is wrong is missing\".",
+          "fix": "Reword to: \"Never as an extra word in the answer file: it refuses unknown words. The one exception is `where`, which 'outline wrong' needs: the place, as Florin said it, with no name.\""
+        },
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "The added step 3 says \"`main` stands still until it is over\". Under \"Open on GitHub\", the same page says only pages may merge until the trial is over. A fresh manager session cannot tell whether a page-only change may merge.",
+          "fix": "In step 3 write: \"Until it is over, only pages merge into `main`; the run is tried on `dcd6f546`.\""
+        }
+      ],
+      "seconds": 26.1,
+      "tokens": {
+        "input": 224757,
+        "output": 3748
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 26.2,
+  "tokens": {
+    "input": 224757,
+    "output": 3748
+  }
+}
