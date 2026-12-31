@@ -147,6 +147,41 @@ House by house, net / gross %:
 
 **The marks, fixed before, all met:** gross goes down; no house worse by more than 2 points gross (only P-009 is, by 1.3); no more m2 wrong with no question (21.3 to 4.3).
 
+<a id="landings-31-dec"></a>
+## Landings and halls counted, W1.462 beside main (31 Dec 2026)
+
+By the tester, the same way: 13 known houses, saved readings with their stairs, no new AI look, the worse of two readings, against 3724.2 m2, the reference d312c0d00b8e161c, our own AI measure and no person's.
+
+| The list | Net | Gross |
+|---|---|---|
+| `main` at 600943ad (every figure as W1.452's above) | +0.8% | 4.7% |
+| W1.462 at 208ec2ce | **+1.7%** | **4.6%** |
+
+**The net got worse: we lean further to too much.** The gross is hardly better, because one house swaps floor that was missing for floor that is too much. Three houses move; the other ten have the same lines. Net / gross %:
+
+| House | `main` 600943ad | W1.462 | | House | `main` 600943ad | W1.462 |
+|---|---|---|---|---|---|---|
+| F-005 | +4.6 / 4.7 | the same | | P-009 | +2.4 / 2.5 | the same |
+| **F-007** | +3.7 / 4.3 | +4.4 / 4.4 | | P-010 | -2.5 / 8.4 | the same |
+| **F-009** | +1.3 / 2.3 | +1.9 / 2.1 | | P-011 | -13.9 / 14.0 | the same |
+| **F-011** | -1.1 / 8.1 | +5.2 / 7.5 | | P-012 | +2.2 / 2.2 | the same |
+| F-012 | +1.8 / 2.2 | the same | | P-014 | 0.0 / 0.0 | the same |
+| P-003 | +4.3 / 4.4 | the same | | P-015 | +3.3 / 3.5 | the same |
+| the five F | +1.9 / 4.0 | +3.3 / 3.8 | | P-017 | +0.3 / 0.3 | the same |
+| the eight P | -1.5 / 6.2 | the same | | | | |
+
+| | `main` | W1.462 |
+|---|---|---|
+| Real floor on no line at all | 60.0 m2 | 40.6 m2 |
+| Counted where our measure has no floor, in the newly counted spaces | | 13.3 m2, every line with a question |
+| Floor wrong with no question | 4.3 m2 | 4.3 m2 |
+| Questions, all houses | 234 | 235 |
+
+- **What is newly counted:** three spaces. F-009's is all floor. F-007's cupboard is about a third floor. F-011's landing is counted with its open stairwell: 27.5 m2, of which 12.4 is no floor.
+- **The marks, fixed before, both met:** gross over all houses not worse; no house worse by more than 1 point (only F-007 is, by 0.1).
+- **Not settled:** Florin's eye judges F-011's landing (W1.466), and this table with it. The question on such a space cannot yet take "how much of it" as an answer (E4.7).
+- **Not run:** the reading steps again, and ceilings, which these three spaces now have too. No fresh house, so nothing here is proven on new ones.
+
 <a id="doubts-30-dec"></a>
 ## Are the doubts well aimed? (30 Dec 2026)
 

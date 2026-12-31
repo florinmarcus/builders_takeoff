@@ -1,4 +1,4 @@
-# Handover: manager state, 30 Dec 2026, night
+# Handover: manager state, 31 Dec 2026, early
 
 For the next manager session, one page, overwritten at each handover (git keeps the old ones). It is written so that a session on **another
 account** can go on from GitHub and S3 alone. Open [ARCHITECTURE.md](../architecture/ARCHITECTURE.md),
@@ -28,28 +28,27 @@ flowchart LR
 
 ## Open on GitHub
 
-`main` was at `8286a86e` when this was written; trust GitHub, not this table.
+`main` was at `eacfca12` when this was written; trust GitHub, not this table. The tickets are GitHub issues: eight epics, one list, its rules in [epics.md](epics.md).
 
 | PR or branch | What | State |
 |---|---|---|
-| 299, `claude/docs-night-30-dec` | these pages | after the first run of both houses |
-| 301, `claude/bim-w1.437` | ceilings cut by their lines, window heights; nothing on the list uses them yet | ready; after the first run of both houses |
-| `claude/bim-w1.462` | landings and halls taken for a stair are counted, and asked | in work |
-| `claude/bim-w1.446` | code finds the door and window schedules | in work |
-| `claude/bim-w1.468` | a floor whose stairs step fails is listed all the same | in work |
+| `claude/bim-w1.462` | landings and halls taken for a stair are counted, and asked | scored, agreed; its PR merges when its checks are green |
+| `claude/bim-w1.470` (saved: `claude/saved-w1.470-step`) | a person says how much of a space not counted is floor | in work |
+| `claude/bim-w1.446-misses` | the schedule finder: two misses of 13 on five known houses, being mended; the run does not use the finder | in work |
+| `claude/bim-w1.469` | stop 1 proposes the schedules found | waits for the mend and its count |
 | 293, `claude/gates-w1.459` | at most four measuring pieces open | **Florin merges it**, a gate file |
 | 121, 271, 272, 288 | older work | nothing is closed before Florin has looked: [saved branches](saved-branches.md) |
 
 ## Next, in this order
 
-1. Done: the stairs step (PR 300). **Its merge, `8286a86e`, is the safe commit to go back to.**
-2. The trial session runs P-012, then P-011, once each on that commit. Nothing moves `main` until both are done.
-3. Then the ready pieces go in one at a time, until 05:00 UTC on 31 Dec: 299, 301, W1.468, W1.462, W1.446, W1.447. A piece that breaks the run is taken back by a PR.
-4. Both houses run once more on the last `main`, and P-011 waits at stop 1. **Florin tries the run on that commit**, and `main` stands still until the trial is over.
+1. Done on 30 Dec: PR 291 to 304 but 293, then 377. **`8286a86e` is the safe commit to go back to**: both houses went through on it.
+2. In until 05:00 UTC on 31 Dec, whichever is ready first: W1.462, W1.470. The second brings the first in. A piece that breaks the run is taken back by a PR.
+3. Both houses run once more on the last `main`, their door and window lines beside the second run's; then both wait at stop 1. If W1.470 is in and P-011 has run on it by 06:00 UTC, Florin may try either; if not, P-012 first.
+4. **Florin tries the run on that commit**, and `main` stands still until the trial is over. The product owner runs both houses too, and closes tickets.
 5. Florin labels 38 rooms by eye, not knowing which outline is ours (part 1), then the whole of F-012 (part 2). Part 1 before part 2, and only after the trial. Then the reference is mended, all houses are scored again, and a decision record puts Florin's eye above our AI measure.
-6. Beside all this, one session each, never two in `bim/joblist/held.py` at once: W1.462, W1.447, W1.446. W1.458 comes before any new rule in `main()` of `proto/w1232/build.py`.
+6. Beside all this, one session each, never two in `bim/joblist/held.py` at once: W1.471 (no question wasted), W1.447. W1.458 comes before any new rule in `main()` of `proto/w1232/build.py`.
 
-The rest is in the [work plan](workplan.md).
+The rest is in the tickets.
 
 ## Waiting for Florin
 
@@ -67,9 +66,9 @@ All in S3, under `takeoff/bt-cloud/` ([data map](../architecture/design/data-map
 | Our calibrated take-offs, the only ones to score from | `calibrated/` |
 | What stood on the sessions' machines, up to 30 Dec morning | `backup-2026-12-28/`, `backup-2026-12-30/` |
 | Tonight's readings and scores by house, the labels and, apart, their key | `backup-2026-12-30-night/tester/` |
-| The run folders of P-012 and P-011, and the note for Florin | `backup-2026-12-30-night/trial/` |
+| The run folders of P-012 and P-011, and the note for Florin: first runs, then the second ones, on `8286a86e` | `backup-2026-12-30-night/trial/`, `trial-2/` |
 
-Both are there and were checked after the upload (30 Dec, 22:20 UTC); start with each README. The trial folder holds the first runs, not those on `8286a86e`. **No developer opens a `reference/`, `key/`, `log/` or `scores_SHUT_to_developers/` folder.**
+All three are there and were checked after the upload; start with each README. **No developer opens a `reference/`, `key/`, `log/` or `scores_SHUT_to_developers/` folder.**
 
 ## Rules to have in mind
 
@@ -78,7 +77,7 @@ Both are there and were checked after the upload (30 Dec, 22:20 UTC); start with
 - Both measurements stay: the known houses, and the full blind one ([ADR 0213](../decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md)).
 - Holdout, never tuned on or read: F-003, F-006, F-010, B-001, B-003. Unseen planning houses: nobody opens any P-0xx but 003, 009, 010, 011, 012, 014, 015 and 017 before the second blind test.
 - Push at each whole step, at least every hour. A branch behind `main` takes `main` in before its push; after one timeout of the review, run it by hand with `--time-limit 570` (P1145).
-- A developer's session may push to its own branch only: a new piece is a new session, with its branch named at the start.
+- A developer's session can take a second piece on a new branch, once the manager says so.
 - The account's weekly use: at 90% nothing new starts, at 95% all stop and the work moves to the other account (Florin, 30 Dec).
 
 ## How we work with Florin (from their own words)
