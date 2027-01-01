@@ -123,6 +123,17 @@ the way along; the picture shows the last one.
 - "Seen" means a job or floor whose drawings, readings or scores the builder used or looked at before the work. Its result
   is reported as known, never as blind. The holdout is not touched ([evals](evals.md)).
 
+<a id="what-a-missed-mark-means"></a>
+**What a missed mark means is said before the run** (1 Jan 2027: four marks were missed by a hair in one night, each let through for a fair reason, and several of their numbers were set by feel). Each mark [in the brief](../../requirements/briefs/TEMPLATE.md) is one of two kinds:
+
+| Kind | For what | Missed |
+|---|---|---|
+| **STOPS**, at most three a brief | a silent wrong number; something lost; a room or a wall that moved and was not meant to; private data; a red test | no merge. Florin alone lets it through |
+| **TOLD** | the rest, such as how many questions a house gets or how handy a tool is; and every number that is a guess | it merges, the miss stays written as missed, with its ticket |
+
+- After the run neither the number nor the kind changes.
+- The product owner counts the misses that were told. Three of one kind: the thing itself is looked at, not the mark.
+
 **Is it worth it?** Before a mend that takes over half an hour, the developer answers four questions and tells the manager (Florin, 31 Dec 2026: good enough, with the known faults written down):
 1. Was it seen on a real job? Never seen: a parking row, no more, unless a usual drawing would give a silent wrong number.
 2. What does it cost on the whole house: how likely it is, times the money? One door is small; an outside wall is not.

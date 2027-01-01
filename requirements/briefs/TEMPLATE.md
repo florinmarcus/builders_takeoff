@@ -56,6 +56,10 @@ line: "No score can change, because ...".
 - **Eval**: <which steps, and with what command>.
 - **Decision rule**: <what result means keep, drop, or stop>.
 - **Marks**, as numbers (an amount: [net and gross](../../architecture/design/evals-standard.md#what-we-measure)): <what, how much, on which floors>.
+- **Each mark says, before the run** ([why](../../architecture/design/loop.md#what-a-missed-mark-means)):
+  1. where its number comes from: a count on real jobs, what it costs in money, or "a guess";
+  2. what a miss means: **STOPS** the merge, or **TOLD**, and the ticket that follows;
+  3. for a count under about 30 things: what a miss by one means, as one house moves it.
 - **Compared on**: <jobs and floors>, before and after, two readings a side.
 - **Known**: <jobs and floors this was built on, or that the builder has seen>. **Fresh**: <the rest, or none>.
 
