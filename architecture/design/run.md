@@ -194,6 +194,10 @@ flowchart LR
 - **Which one stands** is the person's word, and the draft's first sheet says that the floor was read twice and which reading it stands on. Where the second did not end, the first stands and the draft says why.
 - A space's name in the middle of a question's few words is written out on the first sheet, never as three dots.
 
+### A wall far off the plan (W1.554)
+
+One wall line read as running far away makes a floor that no check can lay out: one asked for 59.5 GB, and the whole job broke off. So after a "yes" at the second stop a floor whose walls span over 10,000 m2 of ground ([a guess](rules-register.md#the-single-run)) is not measured. The draft says why, and names the wall: its kind, its length, the room beside it (`far_off.why_not`). Not before the "yes": a wrong scale makes it as wide.
+
 ### The stairs step (W1.463)
 
 ```mermaid
@@ -455,6 +459,7 @@ flowchart LR
 | `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
+| `bim/run/far_off.py` | gate 2: a floor too wide to measure |
 | `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |
 | `bim/run/shared.py`, `bim/joblist/sides.py` | gate 2: which sides join a neighbour's house, asked and taken; the sides, and a length in its two parts |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |

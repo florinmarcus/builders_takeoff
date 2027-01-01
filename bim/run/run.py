@@ -16,9 +16,9 @@ from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.height_said import DoorSaid
-from bim.joblist.held import Reading
+from bim.joblist.held import Reading, hold
 from bim.joblist.not_counted import ADD
-from bim.run import gates, how_high, how_many, large_gap, listing, money, shared, work, worked
+from bim.run import far_off, gates, how_high, how_many, large_gap, listing, money, shared, work, worked
 from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused, slug
@@ -288,6 +288,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         if a.says == gates.WRONG:
             return out("A person said at the second stop that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
         if a.says == gates.YES:
+            if why := far_off.why_not(hold([steps.reading(f, at)]), f.name):
+                return out(f"{why}. {_once_more(f)}")
             by = f"scale 1:{f.scale:g} typed by you at {gates.STOP[f.scale_gate]}" if f.scale else ""
             short += " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
             f = replace(f, said=a.said, height=how_high.with_doors(height, house), shared=joins)
@@ -299,6 +301,11 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         if (f.scale, f.sure) in tried:
             raise Refused(f"the second stop, {f.name}: 1:{f.scale:g} was given before, and another scale after it. "
                           f"Change one of the answers in {home / 'gate2'}")
+
+
+def _once_more(f: Floor) -> str:
+    """The way on for a floor whose reading cannot be used."""
+    return "It was read twice." if f.again else f"It can be read once more: start the same run again with --read-again '{f.name}'."
 
 
 def _first_asked(f: Floor, high: Mapping, house: tuple[str, DoorSaid | None] | None, door: DoorSaid | None = None) -> tuple[str, DoorSaid | None] | None:
