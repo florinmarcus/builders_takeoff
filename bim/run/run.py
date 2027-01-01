@@ -5,6 +5,7 @@ asks no AI, and the tests run with neither.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -201,7 +202,8 @@ def _aside(home: Path) -> None:
         if (old := home / name).exists():
             n = 1 + max((int(p.name) for p in (home / "earlier").glob("*") if p.name.isdigit() and (p / name).exists()), default=0)
             (home / "earlier" / str(n)).mkdir(parents=True, exist_ok=True)
-            old.rename(home / "earlier" / str(n) / name)
+            with contextlib.suppress(FileNotFoundError):      # another start, at the same moment, moved it
+                old.rename(home / "earlier" / str(n) / name)
 
 
 def _scope(not_yours: Sequence[str]) -> list[str]:

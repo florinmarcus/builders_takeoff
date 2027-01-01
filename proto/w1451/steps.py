@@ -31,7 +31,7 @@ from bim.joblist.stairs import Seen
 from bim.reader.job.plan_lines import of_sheet
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
-from bim.run import ask_job, by_type, large_gap, old_plans
+from bim.run import ask_job, by_type, large_gap, old_plans, whole
 from bim.run import floor_questions as fq
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
@@ -267,8 +267,7 @@ class Scripts:
             to.parent.mkdir(parents=True, exist_ok=True)
             with pymupdf.open(self.folder / p.file) as pdf:
                 pdf.select([p.page - 1])
-                pdf.save(new := to.with_suffix(".new"))
-            new.replace(to)                                   # whole or not at all, as `_save`
+                whole.by_way_of(to, pdf.save)
         return to
 
     def _steps(self, f: Floor, at: Path, plan: Path, scale: float) -> list[list[str]]:
@@ -352,6 +351,4 @@ def _env() -> dict[str, str]:
 
 def _save(path: Path, what: object) -> None:
     """Whole or not at all: a run stopped halfway through writing finds the file it had."""
-    new = path.with_suffix(".new")
-    new.write_text(json.dumps(what, indent=1), encoding="utf-8")
-    new.replace(path)
+    whole.write(path, json.dumps(what, indent=1))
