@@ -403,7 +403,7 @@ uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the p
 
 ## The table by house (W1.551)
 
-How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, and the verdict.** Lengths of walls and the number of doors come next.
+How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, the length of [inside walls](#inside-walls-metre-by-metre), and the verdict.** Outside walls and the number of doors come next.
 
 ```mermaid
 flowchart TD
@@ -436,7 +436,35 @@ uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--o
 - **Who runs it.** The scoring session: the measure stays shut to the builders. The tool opens the files it is given, and no storage. It prints house ids and m2, no name and no place.
 - **A vague warning.** A question of the reading that we have no kind for is `reader`, whatever it asks: one about a room's name alone counts as one about the room. It is kept as a warning, and a column says how many m2 rest on it alone (P1462).
 
-**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
+### Inside walls, metre by metre
+
+```
+uv run python -m evals.net_gross_walls MEASURE.json --new OURS.json [OURS_2.json] [--old ...] [--saved]
+```
+
+OURS.json is the same file. The rules are the scorer's, fixed by hash on [#482](https://github.com/florinmarcus/builders_takeoff/issues/482) before the fresh run.
+
+```mermaid
+flowchart LR
+    t["a metre of<br/>a true wall"] --> n{"one of ours beside it:<br/>300 mm or less off,<br/>turned 5 degrees or less?"}
+    n -- "yes, the nearest" --> h["held: counts<br/>once on both sides"]
+    n -- no --> m["MISSED"]
+    o["a metre of ours<br/>that holds none"] --> v["OVER"]
+    m --> a{"near a wall that a<br/>question names, or a wall<br/>read and not held?"}
+    v --> b{"does a question<br/>name this wall?"}
+    a & b -- yes --> w["warned of"]
+    a & b -- no --> s["SILENT"]
+```
+
+- **Metres, not walls**: into how many pieces either side cuts a wall does not matter. So there is no "under": a wall too short is missed for the rest.
+- **Two parts, no "small"**: a wall 20 mm too long is silent by 20 mm. What lies in pieces under 0.15 m is added up beside the table.
+- **What warns**: a question that can change the length of inside walls and names that wall, for every metre of it that is over; for what is missed, such a question on a wall of ours within 0.5 m of it, an outside wall too. A wall read and not held warns of one missed wall: the one at its place, or with no place the one with the least missed.
+- **Boxing, or "either way" in the measure**: no wall and no mistake. Ours there come out of the count, but a true wall nearer by takes them first.
+- **Beside the table**: metres held 100 to 300 mm off; missed here and held as outside wall; held rightly and asked about; silent stretches over 1 m, each by the id of its wall.
+- **A floor whose walls nobody measured** has `walls: null`: no score, and never a 0.
+- **Known limit.** Of two pairs the nearer goes first by the middle of the stretch they share, not metre by metre: it differs only where two walls of ours cross beside one true wall.
+
+**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py`, its tests `tests/test_net_gross_walls.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
 
 ## Old or new: a try (W1.521)
 

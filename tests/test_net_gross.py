@@ -292,7 +292,8 @@ def test_a_floor_of_the_list_with_no_scale_stops_it():
 def test_the_names_it_looks_for_are_those_of_the_list():
     from bim.joblist import lines as li
     from bim.joblist.doubts import KINDS
-    assert (ng.FLOOR, ng.TOTAL) == (li.FLOOR, li.TOTAL) and set(ng.SAYS_NOTHING) <= set(KINDS)
+    assert (ng.FLOOR, ng.TOTAL, ng.INSIDE_WALL) == (li.FLOOR, li.TOTAL, li.INSIDE_WALL) and set(ng.LOST_WALLS) <= set(KINDS)
+    assert set(ng.SAYS_NOTHING) <= set(KINDS)
 
 
 def test_the_lines_must_add_up_to_the_lists_own_total():
@@ -304,7 +305,7 @@ def test_the_lines_must_add_up_to_the_lists_own_total():
 
 def test_a_floor_with_no_line_says_why_it_is_missed():
     floor = ng.plain(listed(), {F: 50, "First floor": 50}, told={"First floor": "step 05 rooms"})[1]
-    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "ran": False, "told": "step 05 rooms"}
+    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "walls": [], "lost_walls": [], "ran": False, "told": "step 05 rooms"}
 
 
 def test_a_list_that_the_product_wrote_becomes_the_plain_file_and_is_scored(tmp_path):
