@@ -80,7 +80,10 @@ def alone(out: Path) -> Iterator[None]:
 
 
 def may_begin(out: Path, by: dict, houses: Sequence[str]) -> None:
-    """A folder holds the plays of one pair of versions. Another pair, or a folder whose plays say nothing of it, is refused; nothing is written."""
+    """A folder holds the plays of one pair of versions. Another pair, or a folder whose plays say nothing of it, is refused; nothing is written. So is one in use."""
+    if (out / BUSY).exists():
+        with alone(out):
+            pass
     was = _read(out / PLAY)
     if there := [h for h in houses if (out / h).exists()] if was is None else [] if was["by"] == by else ["another version, or one made by another tool,"]:
         raise SystemExit(f"Stopped: a replay of {', '.join(there)} is there already under --out, and every run is kept. Nothing was changed. Give a new folder.")
@@ -92,17 +95,23 @@ def begin(out: Path, by: dict, names: Mapping[str, str], houses: Sequence[str], 
     _save(out / PLAY, {"by": by, "names": dict(names), "roles": list(roles), "houses": list(dict.fromkeys((*(was["houses"] if was else ()), *houses)))})
 
 
-def once(out: Path, work: Path, stands_on: Mapping, play: Callable[[], object], back: Callable[[dict], object]) -> object:
-    """A play taken up where it is whole, sound and stands on the same; else what is there is put aside, and it is played. Both ways it is read off the disk."""
-    done = _whole(work)
-    if done is None or done["stands_on"] != stands_on or done["fault"]:
-        if work.exists():
+def put_aside(out: Path, works: Iterable[tuple[Path, Callable[[], dict]]]) -> None:
+    """Before anything is played: every play that is half written, ended in a fault or stands on something else goes aside, so that no old one is taken for this
+    command's. In the order they are played, and each mark is made when its turn comes: without its first play no other fits."""
+    for work, mark in works:
+        done = _whole(work)
+        if work.exists() and (done is None or done["fault"] or done["stands_on"] != mark()):
             n = sum(1 for _ in (out / ASIDE).glob("*")) + 1
             (out / ASIDE).mkdir(exist_ok=True)
             shutil.move(work, out / ASIDE / f"{n} {work.parent.name} {work.name}")
+
+
+def once(work: Path, mark: Callable[[], dict], play: Callable[[], object], back: Callable[[dict], object]) -> object:
+    """A play that is there, or played now. Both ways it is read off the disk."""
+    if not work.exists():
         x = play()
         _save(work / ROWS, asdict(x))
-        _save(work / DONE, {"stands_on": dict(stands_on), "fault": bool(x.fault), "rows": _hash([(ROWS, work / ROWS)])})
+        _save(work / DONE, {"stands_on": mark(), "fault": bool(x.fault), "rows": _hash([(ROWS, work / ROWS)])})
     return back(_read(work / ROWS))
 
 
@@ -113,22 +122,24 @@ def joined(folders: Sequence[Path], where: Callable[[Path, str, str, str], Path]
         raise SystemExit(f"Stopped: {', '.join(none)} holds no replay with a {PLAY}.")
     if any(x["by"] != plays[0]["by"] or x["roles"] != plays[0]["roles"] for x in plays):
         raise SystemExit("Stopped: the parts are of other versions, or were made by another version of this tool, of Python or of the PDF library. They make no one page.")
-    got, houses = {}, []
+    got, houses, first = {}, [], None
     for f, x in zip(folders, plays, strict=True):
         for h in x["houses"]:
             if h in houses:
                 raise SystemExit(f"Stopped: {h} is in two parts.")
             houses.append(h)
             for role in x["roles"]:
-                if not _whole(work := where(f, h, role, x["names"]["new"])):
+                done = _whole(work := where(f, h, role, x["names"]["new"]))
+                first = done if role == "first" else first
+                if not done or not first or done["stands_on"] != mark(h, role, x["by"], first["stands_on"]["saved"], where(f, h, "first", "")):
                     raise SystemExit(f"Stopped: {h} is not done. Start its part again with the command it was begun with.")
                 got[h, role] = back(_read(work / ROWS))
     return plays[0]["names"], houses, got
 
 
-def calls_mark(first: Path) -> str:
-    """Of the calls of the first play, by which the others find each answer."""
-    return _hash([(at.name, at)]) if (at := first / "calls.json").exists() else ""
+def mark(house: str, role: str, by: dict, saved: str, first: Path) -> dict:
+    """All that one play stands on; the others find each answer by the calls of the first."""
+    return {"house": house, "role": role, "by": by, "saved": saved, "calls": _hash([(at.name, at)]) if role != "first" and (at := first / "calls.json").exists() else ""}
 
 
-__all__ = ["alone", "begin", "calls_mark", "joined", "made_by", "may_begin", "once", "saved_mark"]
+__all__ = ["alone", "begin", "joined", "made_by", "mark", "may_begin", "once", "put_aside", "saved_mark"]

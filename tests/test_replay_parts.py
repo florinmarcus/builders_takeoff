@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -104,7 +105,7 @@ def test_what_was_played_from_something_else_is_never_taken_up(tmp_path, monkeyp
         assert plays.made == []
         return
     ask(runs, out)
-    assert plays.made[0] == "P-901 first" and len(plays.made) == (1 if what in ("rows", "no mark") else 3)
+    assert plays.made[0] == "P-901 first" and len(plays.made) == 3              # the others found their answers by the calls of a first play that is gone
 
 
 def test_a_play_that_ended_in_a_fault_is_played_again(tmp_path, monkeypatch, capsys):
@@ -127,7 +128,7 @@ def test_two_machines_share_one_play(tmp_path, monkeypatch, capsys):
     assert rp.main(["--parts", str(tmp_path / "P-901"), str(tmp_path / "P-902")]) == 1 and page(capsys) == whole and plays.made == []
 
 
-@pytest.mark.parametrize("wrong", ["version", "not done", "two of one house"])
+@pytest.mark.parametrize("wrong", ["version", "not done", "two of one house", "older answers", "another first play"])
 def test_parts_that_do_not_belong_together_are_refused(tmp_path, monkeypatch, capsys, wrong):
     runs, _ = houses(tmp_path, "P-901", "P-902"), Plays(monkeypatch)
     for h in runs:
@@ -139,6 +140,15 @@ def test_parts_that_do_not_belong_together_are_refused(tmp_path, monkeypatch, ca
         says = "of other versions"
     elif wrong == "not done":
         next((at / "P-902").glob("new */done.json")).unlink()
+        says = "P-902 is not done"
+    elif wrong == "older answers":                                                # the first play is of the new ones, the others of those before
+        (runs["P-902"] / "gate1/answer.json").write_text('{"floors": []}')
+        ask({"P-902": runs["P-902"]}, tmp_path / "again")
+        shutil.rmtree(at / "P-902" / "first")
+        shutil.copytree(tmp_path / "again" / "P-902" / "first", at / "P-902" / "first")
+        says = "P-902 is not done"
+    elif wrong == "another first play":
+        (at / "P-902" / "first" / "calls.json").write_text('{"another": 1}')
         says = "P-902 is not done"
     else:
         at, says = tmp_path / "P-901", "P-901 is in two parts"
@@ -175,3 +185,23 @@ def test_to_ask_whether_a_folder_may_be_played_into_writes_nothing(tmp_path, mon
 def test_the_geometry_by_which_the_stand_in_finds_an_answer_is_part_of_the_tool(monkeypatch):
     here = set(parts._below(ROOT, parts.TOOL))
     assert {"bim/bimmodel/geometry.py", "evals/replay_ai.py", "evals/replay.py", "evals/replay_parts.py"} <= here
+
+
+def test_what_no_longer_fits_goes_aside_before_anything_is_played(tmp_path, monkeypatch):
+    """Else a replay that stops early leaves the older play of a later house, and it is kept as this one's."""
+    runs, plays = houses(tmp_path, "P-901", "P-902"), Plays(monkeypatch)
+    ask(runs, tmp_path / "out")
+    for h in runs:
+        (runs[h] / "gate1/answer.json").write_text('{"floors": []}')
+    plays.stops = "P-901 first"
+    with pytest.raises(KeyboardInterrupt):
+        ask(runs, tmp_path / "out")
+    assert sorted(p.name.split()[1] for p in (tmp_path / "out" / "broken").iterdir()) == ["P-901"] * 3 + ["P-902"] * 3
+
+
+def test_two_folders_of_one_name_are_refused(tmp_path, monkeypatch):
+    Plays(monkeypatch)
+    for x in "ab":
+        (tmp_path / x / "code").mkdir(parents=True)
+    with pytest.raises(SystemExit, match="folders of the same name"):
+        rp.main([f"P-901={houses(tmp_path, 'P-901')['P-901']}", "--out", str(tmp_path / "out"), "--new", str(ROOT), "--against", str(tmp_path / "a/code"), "--baseline", str(tmp_path / "b/code")])

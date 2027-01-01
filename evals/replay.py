@@ -574,21 +574,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     # first the version the AI answered, with its own numbers, to see that the answers are its own; then every version alike, by place. The new one is always played by itself,
     # also where it is the same code as another: what then moves is the replay's own fault
     plays = [("first", names["first"]), *dict.fromkeys((BY_PLACE + names[k], names[k]) for k in ("baseline", "against")), ("new", names["new"])]
+    if len({_work(out, "", r, names["new"]) for r, _ in plays}) < len(plays):
+        raise SystemExit("Stopped: two versions are given as folders of the same name, and their plays would stand in one place. Rename one.")
     by, n = parts.made_by(names), itertools.count(1)
     parts.may_begin(out, by, list(houses))
     if a.may_begin:
         return 0
+    runs = {h: Path(x).resolve() for h, x in houses.items()}
+    saved = {h: parts.saved_mark(x) for h, x in runs.items()}
+
+    def mark(house: str, role: str) -> dict:
+        return parts.mark(house, role, by, saved[house], out / house / "first")
     with parts.alone(out), contextlib.ExitStack() as trees, ThreadPoolExecutor(a.at_once) as pool:
         parts.begin(out, by, names, list(houses), [r for r, _ in plays])
+        parts.put_aside(out, [(_work(out, h, r, names["new"]), lambda h=h, r=r: mark(h, r)) for h in houses for r, _ in plays])
         code = {v: trees.enter_context(tree(v)) for v in dict.fromkeys(names.values())}
 
         def played(house: str) -> dict[tuple[str, str], Replay]:
             """All versions of one house, `first` before the others, as they need its calls."""
-            began, run, its = time.monotonic(), Path(houses[house]).resolve(), {}
-            mark = {"house": house, "saved": parts.saved_mark(run)}
+            began, its = time.monotonic(), {}
             for role, version in plays:
-                on = mark | {"role": role, "by": by, "calls": "" if role == "first" else parts.calls_mark(out / house / "first")}
-                its[house, role] = parts.once(out, _work(out, house, role, names["new"]), on, lambda role=role, version=version: _once(house, run, code[version], version, role, out), _back)
+                its[house, role] = parts.once(_work(out, house, role, names["new"]), lambda role=role: mark(house, role),
+                                              lambda role=role, version=version: _once(house, runs[house], code[version], version, role, out), _back)
             print(f"{house}: done in {time.monotonic() - began:.0f} s, {next(n)} of {len(houses)} houses", file=sys.stderr, flush=True)
             return its
         got = {k: x for its in pool.map(played, houses) for k, x in its.items()}

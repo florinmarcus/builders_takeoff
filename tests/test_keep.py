@@ -513,6 +513,14 @@ def test_a_replay_goes_on_in_a_folder_only_where_the_replay_says_so(desk, monkey
         assert not desk.kept
 
 
+def test_a_replay_that_was_killed_is_not_kept_as_finished(desk, monkeypatch):
+    """W1.557: whole rows beside it may be an older play's."""
+    (desk.home / "script" / "replay.py").write_text(REPLAY.replace("sys.exit(1)", "import os, signal; os.kill(os.getpid(), signal.SIGKILL)"))
+    monkeypatch.setattr(keep, "REPLAY", [str(desk.home / "script" / "replay.py")])
+    keep.main(["replay", f"P-901={desk.home / 'elsewhere'}", "--of", "P-901=2026-01-02-0304-abcdef12-reading-2", "--out", str(desk.home / "out")])
+    assert {p.name for x in desk.kept for p in x.glob("record-*.json")} == {"record-failed.json"}
+
+
 def test_a_replay_of_a_reading_nobody_names_does_not_begin(desk, monkeypatch):
     monkeypatch.setattr(keep, "REPLAY", ["no.py"])
     with pytest.raises(SystemExit, match="--of"):

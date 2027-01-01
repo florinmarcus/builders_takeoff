@@ -344,7 +344,7 @@ def pack(folder: Path, home: Path, ended: int | None, broken: bool) -> None:
     (folder / "run").mkdir(exist_ok=True)
     if "versions_of" in begun:
         roots, shut = {p.name: p for p in sorted(home.glob("*")) if p.is_dir()}, set()
-        state = "finished" if _whole(roots.values()) and not broken else "failed"
+        state = "finished" if _whole(roots.values()) and not broken and (ended or 0) >= 0 else "failed"         # below 0: it was killed, with an older play beside it, maybe
         its = {"versions": list(roots)}
         found = {f"{n}/{k}": p for n, r in roots.items() for k, p in _files(r).items()
                  if k in OF_REPLAY or k.startswith("in/") or k.startswith("run/") and k.split("/")[1] in PARTS}
