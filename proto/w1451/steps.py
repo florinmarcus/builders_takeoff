@@ -49,6 +49,7 @@ ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)         
 
 FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
 PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
+EDGE = "beyond the edge of this picture"
 ANEW = "-again"                            # ends the mark of a floor's second reading
 ONCE = "Each floor stands on one reading, and that one is laid beside itself here. Where this says that two readings agree, it proves nothing."
 
@@ -64,7 +65,7 @@ def left_out(held: Held, stairs: Sequence[Seen], box_mm: Sequence[float], scale:
     def is_shown(s: Space) -> bool:
         x, y = (v * 1000 / scale for v in s.at or (0.0, 0.0))
         return not s.at or box_mm[0] <= x <= box_mm[2] and box_mm[1] <= -y <= box_mm[3]
-    of = [s if is_shown(s) else replace(s, called=f"{s.called}, beyond the edge of this picture") for s in not_counted(held)]
+    of = [s if is_shown(s) else replace(s, called=f"{s.called}, {EDGE}") for s in not_counted(held)]
     in_no_room = marks([s for s in of if is_shown(s)])
     return {"not_counted": named(of), "spaces": asked(held, stairs), **({"in_no_room": in_no_room} if in_no_room else {})}
 
@@ -205,12 +206,13 @@ class Scripts:
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
             seen["height"] = {"rooms": rooms_of(held)}
-            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen | self._gap(f, at, held, no_stairs))
+            seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
+            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
-    def _gap(self, f: Floor, at: Path, held: Held, no_stairs: str) -> dict:
+    def _gap(self, f: Floor, at: Path, held: Held, no_stairs: str, on_picture: bool) -> dict:
         """What `large_gap` has to say of this reading, beside the first one where there are two. Where the stairs failed, they come first."""
         first = hold([self.reading(f, at.parent / at.name.removesuffix(ANEW))]) if f.again else None
-        return large_gap.seen(held, f.name, first, not (f.again or no_stairs or at.name in read_anew(at.parent)))
+        return large_gap.seen(held, f.name, first, not (f.again or no_stairs or at.name in read_anew(at.parent)), on_picture)
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole is read anew, once,

@@ -13,6 +13,7 @@ from bim.run.gates import Floor
 
 LARGE = 0.25                              # of what the floor lists (a guess: rules-register.md)
 WAY_ON = " If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it."
+MAY_BE_OUT = " These may be rooms, or outside the house: look at the {}."
 
 
 def _sums(lines: Sequence[li.Line], spaces: Iterable[Space], st: str) -> tuple[float, list[float], bool]:
@@ -22,12 +23,13 @@ def _sums(lines: Sequence[li.Line], spaces: Iterable[Space], st: str) -> tuple[f
     return listed, [s.m2 for s in there], all(s.is_inside for s in there)
 
 
-def _said(listed: float, rough: Sequence[float], is_inside: bool, st: str) -> str:
-    """The sentence on one floor; empty: what is in no room there is no large part of it. Sizes that are rough are named one by one, never as a sum."""
+def _said(listed: float, rough: Sequence[float], is_inside: bool, st: str, look_at: str = "plan") -> str:
+    """The sentence on one floor; empty: what is in no room there is no large part of it. Sizes that are rough are named one by one, never as a sum.
+    `look_at`: what shows where they are, for when the walls do not say that they are inside."""
     if sum(rough) <= LARGE * listed:
         return ""
     has = f"{listed:.2f} m2 of" if listed else "no"
-    outside = "" if is_inside else " We cannot tell if all of that is rooms, or some of it outside."
+    outside = "" if is_inside else MAY_BE_OUT.format(look_at)
     return f"{st}: {' and '.join(map(about, rough))} is in no room, and the list has {has} floor there. It is in no number.{outside}"
 
 
@@ -40,10 +42,10 @@ def _of(h: Held, floor: str) -> tuple[float, list[float], bool]:
     return _sums(li.lines(h, nrm.HOLES), not_counted(h), floor)
 
 
-def seen(h: Held, floor: str, first: Held | None = None, offer: bool = True) -> dict:
+def seen(h: Held, floor: str, first: Held | None = None, offer: bool = True, on_picture: bool = False) -> dict:
     """What the second stop's question holds of it, for a floor just read; nothing where no large part is missing and it was read once. `first`: the first
-    reading, where this is the second; `offer`: it can be read anew."""
-    said = _said(*_of(h, floor), floor)
+    reading, where this is the second; `offer`: it can be read anew; `on_picture`: the stop's picture marks each of them."""
+    said = _said(*_of(h, floor), floor, "picture" if on_picture else "plan")
     out = {"large_gap": said} if said else {}
     if said and offer:
         out["read_again"] = f"start the same run again with --read-again '{floor}'"
@@ -59,7 +61,10 @@ def _both(first: tuple[float, list[float], bool], now: tuple[float, list[float],
 
 def words(at_stop: dict) -> str:
     """The same as the second stop says it."""
-    said = [at_stop.get("read_twice", ""), at_stop.get("large_gap", "") + (WAY_ON if "read_again" in at_stop else "")]
+    gap = at_stop.get("large_gap", "")
+    to_look = gap.endswith(tuple(map(MAY_BE_OUT.format, ("picture", "plan"))))             # comes first
+    way = WAY_ON.replace(" If a", " Only if a") if to_look else WAY_ON
+    said = [at_stop.get("read_twice", ""), gap + (way if "read_again" in at_stop else "")]
     return "".join(f" {x}" for x in said if x)
 
 

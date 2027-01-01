@@ -184,7 +184,7 @@ flowchart LR
     w -- "the first reading" --> one["the first, with all<br/>that was said of it"]
 ```
 
-- **The words**: "Ground floor: about 80.0 m2 is in no room, and the list has 9.60 m2 of floor there. It is in no number." Where the walls do not show that it is inside: "We cannot tell if all of that is rooms, or some of it outside." First of all notes on the draft's first sheet. Two such spaces are named by their two sizes, never as a sum, as both are rough. No number of the draft moves. The quarter is [a guess](rules-register.md#the-single-run).
+- **The words**: "Ground floor: about 80.0 m2 is in no room, and the list has 9.60 m2 of floor there. It is in no number." Where the walls do not show that it is inside: "These may be rooms, or outside the house: look at the picture", and only then the way on. Where the stop's picture does not mark each of them, and on the draft, which has no picture, it says "the plan". First of all notes on the draft's first sheet. Two such spaces are named by their two sizes, never as a sum, as both are rough. No number of the draft moves. The quarter is [a guess](rules-register.md#the-single-run).
 - **It is the same space that [is named as in no room](quantities.md#spaces-left-out)**: what is not named there is not weighed here.
 - **The person decides, not the run.** Stop 2 says that the floor can be read again: "it may or may not find it". The question file says how (`read_again`).
 - **Only that floor is read anew**, under a mark of its own and at the scale a person gave for the first; the other floors and their answers stay. Its stop 2 is asked again. An answer of gate 3 that stood on the first reading is not used for the second, and one given for several floors at once stands on the others; the draft names it, and says that what is still in doubt was asked again or is marked in the list.
@@ -214,7 +214,7 @@ flowchart LR
     s -- "done" --> ok["the list with its stairs,<br/>the doubt gone"]
 ```
 
-- The floor and the ceiling of each room there and those two totals say "the stairs could not be read, no stair is taken off this floor"; the house's totals say that the floor's total "is a question of its own" (W1.512): any of the rooms may hold the stair and be too big. It is one doubt, a mark: gate 3 does not ask it. Not on a space given as floor at gate 2, nor on the floor of a room whose m2 with no floor a person said. A room answered "no stair here" keeps it (P1352). Walls, doors and skirting do not get it.
+- The floor and the ceiling of each room there and those two totals say "the stairs could not be read, no stair is taken off this floor"; the house's totals say that the floor's total "is a question of its own" (W1.512): any of the rooms may hold the stair and be too big. It is one doubt, a mark: gate 3 does not ask it. Not on a space given as floor at gate 2, nor on the floor of a room where a person said how many m2 are stair; the m2 of a lift, a void or another hole say nothing of a stair, so there it stays (W1.511). A room answered "no stair here" keeps it (P1352). Walls, doors and skirting do not get it.
 - `--read-again` does the stairs alone. Gate 2 is not asked again, and an answer of gate 3 counts where its question is still asked in the same words.
 
 ## The status file

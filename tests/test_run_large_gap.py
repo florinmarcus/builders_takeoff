@@ -38,14 +38,14 @@ def done(tmp_path, ground):
     return questions, j.doubts()[1]
 
 
-OUTSIDE = " We cannot tell if all of that is rooms, or some of it outside."
+OUTSIDE, WAY = " These may be rooms, or outside the house: look at the plan.", "a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it."
 
 
 @pytest.mark.parametrize(("ground", "more"), [(missing(), ""), (beside(), OUTSIDE), (open_ring(missing()), "")], ids=["inside", "we cannot tell", "an open ring"])
 def test_it_stands_first_of_all_notes_and_at_the_second_stop_with_the_way_on(tmp_path, ground, more):
     questions, got = done(tmp_path, ground)
     assert got.notes[0] == SAYS + more and sum(SAYS in x for x in got.notes) == 1
-    assert f"{SAYS}{more} If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it." in questions[G]["text"]
+    assert f"{SAYS}{more} {'Only if' if more else 'If'} {WAY}" in questions[G]["text"]
     assert questions[G]["read_again"] == f"start the same run again with --read-again '{G}'" and not {"read_again", "large_gap"} & set(questions[F])
 
 
@@ -54,6 +54,19 @@ def test_under_a_quarter_of_what_the_floor_lists_says_nothing_new(m2, said):
     """A quarter of 29.59 is 7.40."""
     held = hold([Fake({G: (missing(f"an empty space of {m2:.2f} m2 at (6.50, 3.00) is no room: a room or a shaft not held?"), d.doors())}).reading(type("f", (), {"name": G, "number": "P-1"}), None)])
     assert bool(large_gap.seen(held, G)) is said and len(nc.not_counted(held)) == 1
+
+
+def test_the_second_stop_sends_to_its_picture_only_where_that_marks_every_space(tmp_path):
+    """`marks` holds each space that is weighed here; one beyond the picture's edge has none, and then it is the plan."""
+    steps = pytest.importorskip("proto.w1451.steps")
+    held = hold([Fake({G: (beside(), d.doors())}).reading(type("f", (), {"name": G, "number": "P-1"}), None)])
+    weighed = [s for s in nc.not_counted(held) if s.at and s.m2]
+    for box, word in (((0, -400, 400, 0), "picture"), ((0, -1, 1, 0), "plan")):
+        seen = steps.left_out(held, (), (box[0], box[1], box[2], box[3]), 50)
+        on_it = not any(steps.EDGE in x for x in seen["not_counted"])
+        assert on_it is (word == "picture") and len(seen.get("in_no_room", ())) == (len(weighed) if on_it else 0)
+        text = large_gap.words(large_gap.seen(held, G, on_picture=on_it))
+        assert f"look at the {word}. Only if {WAY}" in text
 
 
 def test_no_number_of_the_draft_moves_and_a_plain_house_says_nothing(tmp_path):

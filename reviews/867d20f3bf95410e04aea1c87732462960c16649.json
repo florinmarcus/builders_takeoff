@@ -1,0 +1,157 @@
+{
+  "tree": "867d20f3bf95410e04aea1c87732462960c16649",
+  "head": "06df4ee5018b0f1b9eb2a0e54272c068493934d0",
+  "base": "a33c0f5bcd400958e468833403e1f2937ad538ae",
+  "branch": "claude/bim-w1.511",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:17:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.511.md",
+    "requirements/briefs/W1.516.md",
+    "requirements/briefs/W1.517.md",
+    "requirements/briefs/W1.510.md",
+    "requirements/briefs/W1.508.md",
+    "requirements/briefs/W1.512.md",
+    "requirements/briefs/W1.504.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.516.md",
+      "kind": "remark",
+      "problem": "The brief's decision rule is \"all hold\", but its own results table says mark (f) was missed (3 closed floors keep a question, the mark is 2). It also says the (e) count was not made again after the change that followed it. \"The rule was not bent (the architect)\" does not say whether the miss was accepted for merging, so a fresh session cannot tell whether done is met.",
+      "fix": "Add one line saying who accepted the (f) miss and that the piece may merge with it (or that it may not). Say the same for (e): either count it again or record that the uncounted result was accepted."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/bimmodel/seen_through.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/looks_out.py",
+        "bim/joblist/no_floor.py",
+        "bim/joblist/questions.py",
+        "bim/reader/floor/gaps.py",
+        "bim/reader/floor/lines.py",
+        "bim/run/gates.py",
+        "bim/run/how_many.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_floor_ask.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_looks_out.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 97.4,
+      "tokens": {
+        "input": 826363,
+        "output": 14007
+      },
+      "turns": 31
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_outside_in_draft.py",
+        "tests/test_run.py",
+        "tests/test_run_no_floor.py",
+        "tests/test_run_parts.py",
+        "tests/test_run_scale.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.6,
+      "tokens": {
+        "input": 45955,
+        "output": 1128
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/look_again.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.504.md",
+        "requirements/briefs/W1.508.md",
+        "requirements/briefs/W1.510.md",
+        "requirements/briefs/W1.511.md",
+        "requirements/briefs/W1.512.md",
+        "requirements/briefs/W1.516.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.516.md",
+          "kind": "remark",
+          "problem": "The brief's decision rule is \"all hold\", but its own results table says mark (f) was missed (3 closed floors keep a question, the mark is 2). It also says the (e) count was not made again after the change that followed it. \"The rule was not bent (the architect)\" does not say whether the miss was accepted for merging, so a fresh session cannot tell whether done is met.",
+          "fix": "Add one line saying who accepted the (f) miss and that the piece may merge with it (or that it may not). Say the same for (e): either count it again or record that the uncounted result was accepted."
+        }
+      ],
+      "seconds": 48.9,
+      "tokens": {
+        "input": 458463,
+        "output": 7124
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.517.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.9,
+      "tokens": {
+        "input": 73515,
+        "output": 1416
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 167.0,
+  "tokens": {
+    "input": 1404296,
+    "output": 23675
+  }
+}

@@ -103,9 +103,9 @@ uv run python -m evals.keep list           # every run in storage
 uv run python -m evals.keep try            # one harmless file: does the storage refuse a second write to its name?
 ```
 
-**A folder** is `<YYYY-MM-DD-hhmm>-<commit, 8 letters>-<what>`, the time in UTC when it began. `<what>` is `reading-1`, `reading-2`, or `replay-of-<the kept folder whose answers it played>`.
+**A folder** is `<YYYY-MM-DD-hhmmss>-<commit, 8 letters>-<what>`, the time in UTC when it began (to the minute only in those kept before W1.524, which are read as ever). `<what>` is `reading-1`, `reading-2`, or `replay-of-<the kept folder whose answers it played>`.
 
-- **One start, one folder.** A run stops at a question and is started again; each start is kept, and its record names the one it goes on from. A folder that is there already is never shared: the start waits for the next minute.
+- **One start, one folder.** A run stops at a question and is started again; each start is kept, and its record names the one it goes on from. A folder that is there already is never shared: the start waits for the next second. The one that holds a run whole, to its draft, is the last one `finished`.
 - **A replay** is one folder a house, with a part for each version it played; the commit in its name is the new version's. The answers are those of the reading it names, not copied again.
 
 | In the folder | What |
@@ -117,7 +117,7 @@ uv run python -m evals.keep try            # one harmless file: does the storage
 | `changes.diff`, `changes/` | what stood beside the commit, where something did |
 | `record-<finished, waiting or failed>.json` | **written last**, so that a folder with one is whole: what the run command ended with, the AI's version by answer, the `claude` program's version, the effort, the versions of Python and the PDF library, a hash of each drawing and each prompt, the pages, who answered at each stop |
 
-- **What is not told is said to be not told.** The AI's version stands in its own answers. The effort does not: kept is what the machine set for it, or "not told". Who answered (`person`, `test`) is said by whoever starts the run: with a new answer and no `--answered-by` nothing begins. A question with no answer: nobody.
+- **What is not told is said to be not told.** The AI's version stands in its own answers, and in those on "what is the job" beside each (W1.524). The effort does not: kept is what the machine set for it, or "not told". Who answered (`person`, `test`) is said by whoever starts the run: with a new answer and no `--answered-by` nothing begins. A question with no answer: nobody.
 - **Pictures** are kept by hash alone: those of a drawn house of two floors are 11 MB. The same code on the same drawings and answers draws them again, byte for byte, and asks the same questions (a test holds that); so the record names the commit, each drawing's hash, and the versions of Python and of the PDF library. A picture whose hash is another one later is "another picture", never the same.
 - **Only what the run itself wrote.** A file in another place of RUN is not sent, and is named on the screen: a score or a reference never goes along. What the screen said of a reading is not kept, as a question there may hold words of the job's papers. Of code from before W1.503 the answers to "what is the job" are left out for the same reason, hashes only; of a replay always, as nobody answers that there.
 - **Paths** stand in the run's own files as it wrote them, so a run is made on our cloud machines, where no path holds a person's name.

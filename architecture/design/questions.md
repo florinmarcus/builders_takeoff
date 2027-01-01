@@ -187,6 +187,21 @@ flowchart TD
 - **Words nobody thought of** stay on the length where they name an outside wall, or nothing at all.
 - **After a yes about a room** the question on the walls beside it leaves these lengths alone (`size_inside`), as they were in no doubt. "No, something is wrong" is a person's word on those walls, and stands on them.
 
+<a id="walls-that-look-out"></a>
+**Walls that look out, in the question on an open ring** (W1.511). Where the outside walls do not all meet, one of them may be held as an inside wall. So that question, `no_ring`, also names each part of 0.5 m or more of an inside wall that [looks out of the house](bim-model-inside.md#it-looks-out), by its length and the rooms beside it, marks its middle, and asks if it is outside wall.
+
+```mermaid
+flowchart LR
+    c{"the outside walls<br/>close as one ring?"} -- yes --> n["nothing is said:<br/>the look is not asked"]
+    c -- no --> l{"a part of an inside wall,<br/>0.5 m or more, looks out?"}
+    l -- no --> q["the question as it was"]
+    l -- yes --> w["the same question names it;<br/>the lines of inside walls that<br/>hold it are in doubt (faces_out)"]
+```
+
+- **No new question, no number moved, no wall turned.** Each answer is only written down; one of them is "yes, but you hold some of them as inside walls".
+- **Only the lines that hold a named wall** are in doubt: the length and the areas of its thickness on that storey.
+- The single run asks it once for the house, and says which walls of which floor. On the draft's sheet "Questions" floors with other words are rows of their own.
+
 **An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
 added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and
 counts in the words do not make them other words: they move with the answers. The page says so where a door's size is held as a guess. Known limits: P326.
