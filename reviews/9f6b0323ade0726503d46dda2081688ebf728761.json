@@ -1,0 +1,119 @@
+{
+  "tree": "9f6b0323ade0726503d46dda2081688ebf728761",
+  "head": "df4eac2caad969a1370c040cff325ba4dacc0033",
+  "base": "2c8dfbb045d02f98394bf4876fa7b1d3145e10f1",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:40:43Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/listing.py",
+      "kind": "wrong number",
+      "problem": "`draft` calls `work.not_measured([*lines, *apart], ...)`, so lines of rooms that are not theirs count as meeting a need for their part. Input: a floor where none of their rooms has a height or flat ceiling, but a room that is not theirs has one. Their rooms get no ROOM_WALLS line (`_rooms` adds one only `if walls`), and `needs.left_out` does not name rooms with no height. The apart ROOM_WALLS line then suppresses the 'Walls of the rooms, area' entry for that floor. Their wall area is missing from the draft and 'Not measured' does not say so. The same happens for any other need that only the rest's lines meet.",
+      "fix": "Decide what is missing from `lines` (their part) alone. Where a need has no line in their part on a floor, list it under 'Not measured', with wording that says none is in your part if rooms that are not yours have it. Add a drawn case: their room has no ceiling height and the other room on the floor has one."
+    },
+    {
+      "file": "bim/draft/takeoff.py",
+      "kind": "remark",
+      "problem": "`not_theirs` says its lines name no question, but `causes.short` returns 'see the question' for a doubt with no short words, such as the STAIR_ABOVE 'reader' doubt that `_under_a_gap` puts on a ceiling of a room that is not theirs. `_asked` drops that doubt from the questions, so the 'Not your work' sheet can point to a question that does not exist.",
+      "fix": "In `not_theirs`, replace the 'see the question' fallback with the doubt's own `found` words or a plain 'in doubt, not asked here', and test it with a floor above that is not theirs."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/scope.py",
+        "bim/run/gates.py",
+        "bim/run/large_gap.py",
+        "bim/run/listing.py",
+        "bim/run/part.py",
+        "bim/run/run.py",
+        "tests/code_size.txt"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/listing.py",
+          "kind": "wrong number",
+          "problem": "`draft` calls `work.not_measured([*lines, *apart], ...)`, so lines of rooms that are not theirs count as meeting a need for their part. Input: a floor where none of their rooms has a height or flat ceiling, but a room that is not theirs has one. Their rooms get no ROOM_WALLS line (`_rooms` adds one only `if walls`), and `needs.left_out` does not name rooms with no height. The apart ROOM_WALLS line then suppresses the 'Walls of the rooms, area' entry for that floor. Their wall area is missing from the draft and 'Not measured' does not say so. The same happens for any other need that only the rest's lines meet.",
+          "fix": "Decide what is missing from `lines` (their part) alone. Where a need has no line in their part on a floor, list it under 'Not measured', with wording that says none is in your part if rooms that are not yours have it. Add a drawn case: their room has no ceiling height and the other room on the floor has one."
+        },
+        {
+          "file": "bim/draft/takeoff.py",
+          "kind": "remark",
+          "problem": "`not_theirs` says its lines name no question, but `causes.short` returns 'see the question' for a doubt with no short words, such as the STAIR_ABOVE 'reader' doubt that `_under_a_gap` puts on a ceiling of a room that is not theirs. `_asked` drops that doubt from the questions, so the 'Not your work' sheet can point to a question that does not exist.",
+          "fix": "In `not_theirs`, replace the 'see the question' fallback with the doubt's own `found` words or a plain 'in doubt, not asked here', and test it with a floor above that is not theirs."
+        }
+      ],
+      "seconds": 129.4,
+      "tokens": {
+        "input": 725805,
+        "output": 18119
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_part_at_the_stops.py",
+        "tests/test_part_of_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.0,
+      "tokens": {
+        "input": 73414,
+        "output": 900
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 55.9,
+      "tokens": {
+        "input": 473960,
+        "output": 8085
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 193.4,
+  "tokens": {
+    "input": 1273179,
+    "output": 27104
+  }
+}
