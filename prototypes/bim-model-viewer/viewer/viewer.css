@@ -39,3 +39,4 @@ nav{display:flex;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}nav
 .nogap{border:2px dashed var(--ink);border-radius:6px;padding:7px 10px;background:#fff}#flag{display:none;margin:0;padding:5px 10px;font-weight:600;pointer-events:none}.gapless #flag{display:block}
 td small,#side li small{display:block;font-weight:400;color:var(--soft)}th{text-align:left;padding:6px 0 2px;font-size:14px}.nope{display:grid;place-items:center;height:100%;padding:24px}.nope div{max-width:460px;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:22px 24px;font-size:18px}body.nope{grid-template:none;overflow:auto}
 @media(max-width:760px){#flag{padding:3px 7px;font-size:13px}}
+.ask{border-top:2px solid var(--ink);padding:8px 0 4px}.ask p{margin:0 0 4px}

@@ -24,9 +24,9 @@ function stair(e) { // the staircase from above: its place is all we hold
   return `<figure><svg viewBox="0 0 300 ${w + 44}" role="img" aria-label="The staircase from above"><rect x="60" y="8" width="${r}" height="${w}" fill="#b18bc9" stroke="#20262a"/><text x="${60 + r / 2}" y="${w + 30}" text-anchor="middle">${m(b, 2)} m</text><text x="54" y="${w / 2 + 13}" text-anchor="end">${m(a, 2)} m</text></svg><figcaption>The staircase from above. We hold only its place</figcaption></figure>`;
 }
 function sure(e) { // how sure, and each question about it
-  if (!e.sure) return ''; const calm = e.sure === 'no doubt found' || e.sure === 'by your answer';
+  if (!e.sure && !e.asks.length) return ''; const calm = e.sure === 'no doubt found' || e.sure === 'by your answer';
   const qs = e.asks.map((q) => `<br>${q.text}${q.answer == null ? '' : ` <b>You said: ${q.answer}</b>`}`).join('');
-  return `<p class="sure ${calm ? 'ok' : 'q'}"><b>${e.sure.charAt(0).toUpperCase() + e.sure.slice(1)}.</b>${qs}</p>`;
+  return `<p class="sure ${calm ? 'ok' : 'q'}">${e.sure ? `<b>${e.sure.charAt(0).toUpperCase() + e.sure.slice(1)}.</b>` : '<b>We ask you:</b>'}${qs}</p>`;
 }
 const SEE = '<button class="see" data-see>Show the drawing under it</button>';
 function card(e) {
@@ -46,6 +46,7 @@ function heights(f) {
     const w = f.els.filter((e) => e.kind === k); if (!w.length) return ''; const known = w.filter((e) => e.top), one = new Set(known.map((e) => `${height(e)}`));
     if (!known.length) return `${name}: height not known, so drawn 1 m high.`;
     if (known.length === w.length && one.size === 1) return `${name}: ${m(known[0].top.m - (known[0].foot ? known[0].foot.m : 0), 2)} m high${known[0].top.from ? ` (${known[0].top.from})` : ''}.`;
+    if (known.length === w.length) return `${name}: each height is known, and they are not all the same. Click a wall to see its own.`;
     return `${name}: some heights are known, some not. One that is not known is drawn 1 m high.`;
   };
   return [say('in', 'Inside walls'), say('out', 'Outside walls')].filter(Boolean).join(' ');
