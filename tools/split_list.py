@@ -1,6 +1,6 @@
 """The move of W1.550: `bim/joblist/held.py` and `answers.py` become a package each, one file for one job. Run it on a clean checkout of any `main`; run again, it
 makes the same files. It cuts at top-level statements and writes each, letter for letter, into the file the table below names; only imports are made anew.
-It stops, and writes nothing, where a name is in no file of the table, where the files would import each other in a ring, or where a statement is lost.
+It stops, and writes nothing, where a file it would change is not committed, where a name is in no file of the table, where the files would import each other in a ring, or where a statement is lost.
 
     uv run python tools/split_list.py [--check]      # --check: the files there now are the ones it would make of the old file at --of COMMIT"""
 from __future__ import annotations
@@ -181,29 +181,49 @@ def _sizes() -> None:
         sys.exit("Stopped: " + "; ".join(bad))
 
 
+def finished(package: str, files: dict[str, str]) -> dict[str, str]:
+    """The same with their imports in order, and none that is not used, by our own settings."""
+    return {name: subprocess.run(["uv", "run", "ruff", "check", "--quiet", "--select", "I,F401", "--fix", "--config", "lint.isort.known-first-party=[\"bim\"]",
+                                  "--stdin-filename", str(LIST / package / name), "-"],
+                                 cwd=ROOT, input=text, capture_output=True, text=True, check=True).stdout for name, text in files.items()}
+
+
+def other(package: str, files: dict[str, str]) -> list[str]:
+    """Where the files there now are not the very ones that the script makes."""
+    there = {p.name: p.read_text(encoding="utf-8") for p in (LIST / package).glob("*.py")}
+    return [f"{package}/{k}" for k in sorted(there.keys() | files.keys()) if there.get(k) != files.get(k)]
+
+
+def not_committed() -> list[str]:
+    paths = [f"bim/joblist/{x}" for p in FILES for x in (p, f"{p}.py")] + [f"tests/{x}" for x in (*TESTS, "code_size.txt")]
+    return subprocess.run(["git", "status", "--porcelain", "--", *paths], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--of", default="HEAD", help="the commit that has the old files, or a folder that holds them")
     a = ap.parse_args()
+    if not a.check and (rows := not_committed()):
+        sys.exit(f"Stopped: {len(rows)} files that the move would change are not committed, and nothing could bring them back: {'; '.join(rows)}")
     got = {}
     for package in FILES:
         source = (Path(a.of) / f"{package}.py").read_text(encoding="utf-8") if Path(a.of).is_dir() else subprocess.run(
             ["git", "show", f"{a.of}:bim/joblist/{package}.py"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-        got[package] = source, made(package, source)
-    for package, (source, files) in got.items():
-        at = LIST / package
-        if not a.check:
-            (LIST / f"{package}.py").unlink(missing_ok=True)
-            at.mkdir(exist_ok=True)
-            for name, text in files.items():
-                (at / name).write_text(text, encoding="utf-8")
-            subprocess.run(["uv", "run", "ruff", "check", "--quiet", "--select", "I,F401", "--fix", *(str(at / x) for x in files)], cwd=ROOT, check=True)
-        if not a.check:
-            _tests()
-        proved(package, source, {x: (at / x).read_text(encoding="utf-8") for x in files})
-    if not a.check:
-        _sizes()
+        got[package] = finished(package, made(package, source))
+        proved(package, source, got[package])
+    if a.check:
+        if bad := [x for package, files in got.items() for x in other(package, files)]:
+            sys.exit(f"Stopped: not as the script makes them: {', '.join(bad)}")
+        print("the files there are the very ones that the script makes")
+        return
+    for package, files in got.items():
+        (LIST / f"{package}.py").unlink(missing_ok=True)
+        (LIST / package).mkdir(exist_ok=True)
+        for name, text in files.items():
+            (LIST / package / name).write_text(text, encoding="utf-8")
+    _tests()
+    _sizes()
 
 
 if __name__ == "__main__":
