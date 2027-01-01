@@ -1,6 +1,6 @@
 # 0233. A person says how much of a room has no floor
 
-Date: 2026-12-31. Status: **proposed** (the shape is the architect's, on ticket 378).
+Date: 2026-12-31. Status: **accepted** (built and merged; the shape is the architect's, on ticket 378).
 Brief: [W1.498](../requirements/briefs/W1.498.md). Design: [no floor there](../architecture/design/questions.md#no-floor-there). It widens [ADR 0217](0217-a-person-says-how-much-of-a-space-is-floor.md) to rooms that have a floor.
 
 ## Context
