@@ -49,7 +49,7 @@ HEADINGS = {"what a thing is, not how much of it there is", "the rooms", "the wa
 FIELDS = '''
     # what a question of this kind is asked, and answered with, in `answer.py`; none: it is never asked by itself
     ask: tuple[str, tuple[Choice, ...]] | None = None
-    look: str = ""                        # its words where the picture shows less than it asks
+    look: str = ""                        # the question in other words, where the picture shows less than it asks
     money: str = ""                       # BIG, MEDIUM or SMALL: what a wrong answer costs. Of two alike the one that stands first is asked first
     of_whole: str = ""                    # HOUSE or STOREY: it is asked once of all of it, and not of a place
     same_as: str = ""                     # the kind that asks the same fact in other words
@@ -62,7 +62,7 @@ FIELDS = '''
     two_sizes: bool = False               # two places of one size are two sizes, never one
     # what it does to a line
     any_thing: bool = False               # it may be about anything: we have no words of our own for it, or a wall may be missed there
-    only_more: bool = False               # a doubt on a ceiling whose answer can only add to it
+    only_more: bool = False               # one of the doubts on a ceiling whose answer can only add to it
     too_large: bool = False               # what makes an area of walls too large
     is_stair: bool = False                # the m2 said to it are a stair's (`doubts.SAYS_THE_STAIR`)'''
 RECORD_HEAD = '''"""What is known of a kind of doubt, all in one record (design: architecture/design/questions.md). To add a kind: one record in the file of its
@@ -121,6 +121,16 @@ def comments(text: str, n: ast.stmt) -> list[tuple[int, int, str]]:
     """Each comment in a statement, and after it on its last line: its line, its column, its words."""
     return [(t.start[0], t.start[1], t.string.lstrip("# ").strip()) for t in tokenize.generate_tokens(io.StringIO(text).readline)
             if t.type == tokenize.COMMENT and n.lineno <= t.start[0] <= n.end_lineno]
+
+
+def plain(text: str) -> str:
+    """Words with no mark of where a line of a comment ends."""
+    return re.sub(r"\s*\n\s*# |\s+", " ", text)
+
+
+def lost(old: dict[str, str], new: str) -> list[str]:
+    """The comments in and behind each table that is made anew, which stand in no new file."""
+    return [words for p, ts in REPLACED.items() for t in ts for _, _, words in comments(old[p], table(old[p], t)) if words not in HEADINGS and plain(words) not in plain(new)]
 
 
 def said_of(text: str, name: str) -> dict[str, list[str]]:
@@ -233,6 +243,8 @@ def fields_of(old: dict[str, str]) -> dict[str, dict[str, ast.expr]]:
     return got
 
 
+REPLACED = {DOUBTS: ("KINDS", "SAYS_THE_STAIR"), QUESTIONS: ("ASKED", "ONCE", "WHOLE", "SAME_FACT", "OF_EACH_PART"), CAUSES: ("SHORT", "STILL_IN", "HEAD", "SIZES"), MONEY: ("SIZES", "TEXT", "TAKEN"),
+            LINES: ("ANYTHING", "ONLY_MORE"), NEEDS: ("GONE", "SAID", "OURS")}
 COMMENTED = ((DOUBTS, "KINDS"), (QUESTIONS, "ASKED"), (CAUSES, "SHORT"), (CAUSES, "HEAD"), (MONEY, "SIZES"))             # the tables of more than a line: each comment in them goes with its kind
 STILL_IN = ("doors_in", "windows_in")                         # `causes.py` takes their short words out of `SHORT`
 
@@ -296,7 +308,10 @@ def make(old: dict[str, str]) -> dict[str, str]:
         new[f"{PACKAGE}/{s}.py"] = f'"""Kinds of doubt: {about}."""\nfrom __future__ import annotations\n\n{head}\n{body}'
     new[f"{PACKAGE}/__init__.py"] = INIT.format(imports("bim.joblist.kinds", list(SUBJECTS)), "".join(f"    {s},\n" for s in SUBJECTS))
     new["tests/test_one_kind_one_record.py"] = TEST
-    return new | change(old, defined(items), defined(answer))
+    new |= change(old, defined(items), defined(answer))
+    if gone := lost(old, "\n".join(new.values())):
+        stop(f"a comment would be lost: {gone[0]}")
+    return new
 
 
 ORDER = ("text", "changes", "adds", "named_on", "guess", "who", "one_fact", "warns", "ask", "look", "money", "of_whole", "same_as", "each_part", "short", "head", "taken", "left_out", "two_sizes", "any_thing",
@@ -348,7 +363,7 @@ def change(old: dict[str, str], items: list[str], answer: list[str]) -> dict[str
     line(QUESTIONS, "ASKED", "ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {k: x.ask for k, x in KINDS.items() if x.ask}")
     line(QUESTIONS, "ONCE", 'ONCE = tuple(k for k, x in KINDS.items() if x.of_whole == HOUSE)        # asked of the whole house')
     line(QUESTIONS, "WHOLE", "WHOLE = tuple(k for k, x in KINDS.items() if x.of_whole)                # or of a storey")
-    line(QUESTIONS, "SAME_FACT", "SAME_FACT = {k: x.same_as for k, x in KINDS.items() if x.same_as}")
+    line(QUESTIONS, "SAME_FACT", "SAME_FACT = {k: x.same_as for k, x in KINDS.items() if x.same_as}      # one question in other words, as a wall of the storey waits for a height or none does")
     line(QUESTIONS, "OF_EACH_PART", "OF_EACH_PART = tuple(k for k, x in KINDS.items() if x.each_part)")
     swap(QUESTIONS, "from bim.joblist.doubts import KINDS, US, Doubt\n", "from bim.joblist.doubts import KINDS, US, Doubt\n" + imports("bim.joblist.kinds.answer", answer) + "from bim.joblist.kinds.record import HOUSE\n")
     line(CAUSES, "SHORT", "SHORT = {k: x.short for k, x in KINDS.items()}                # each kind in few words, as a line says it. {0}, {1}: what the case adds, see `EACH`")
@@ -470,11 +485,13 @@ def check(commit: str) -> None:
     same = lambda a, b, t: a == b if t in IN_ORDER or not isinstance(a, list) else sorted(map(str, a)) == sorted(map(str, b))
     if bad := [t for t in was if not same(was[t], now.get(t), t)]:
         sys.exit(f"Not the same: {', '.join(bad)}")
-    new = re.sub(r"\s*\n\s*# |\s+", " ", " ".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / PACKAGE).glob("*.py"))))
-    held = [w for of in (said_of(old[p], t) for p, t in COMMENTED) for ws in of.values() for w in ws]
-    if lost := [w for w in held if re.sub(r"\s+", " ", w) not in new]:
-        sys.exit(f"A comment is lost: {lost[0]}")
-    print(f"{len(was['KINDS'])} kinds; {len(was)} tables and orders as at {commit}; {len(held)} comments there.")
+    if gone := lost(old, "\n".join(p.read_text(encoding="utf-8") for p in (*(ROOT / PACKAGE).glob("*.py"), *(ROOT / p for p in OLD)))):
+        sys.exit(f"A comment is lost: {gone[0]}")
+    print(f"{len(was['KINDS'])} kinds; {len(was)} tables and orders as at {commit}; every comment there.")
+
+
+def not_committed(paths: list[str]) -> str:
+    return subprocess.run(["git", "status", "--porcelain", "--", *paths], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
 def main() -> None:
@@ -484,9 +501,9 @@ def main() -> None:
     a = ap.parse_args()
     if a.check:
         return check(a.of)
-    if said := subprocess.run(["git", "status", "--porcelain", "--", *OLD, PACKAGE, SIZES], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip():
-        stop(f"these are not committed:\n{said}")
     new = make({p: (ROOT / p).read_text(encoding="utf-8") for p in OLD})
+    if said := not_committed([*new, PACKAGE, SIZES]):
+        stop(f"these are not committed:\n{said}")
     for p, text in new.items():
         ast.parse(text)
     for p, text in new.items():

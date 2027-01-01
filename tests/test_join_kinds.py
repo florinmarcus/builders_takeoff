@@ -38,3 +38,21 @@ def test_a_long_line_is_broken_and_says_the_same():
     words = "a word " * 60
     text = jk.put(ast.Constant(words), 8)
     assert max(map(len, text.splitlines())) <= jk.WIDE and ast.literal_eval(f"({text})") == words
+
+
+def test_it_writes_over_nothing_that_is_not_committed(monkeypatch, tmp_path):
+    """Also the test it makes, where somebody may have put a name on its list."""
+    asked = []
+    monkeypatch.setattr(jk, "not_committed", lambda paths: asked.extend(paths) or "?? a file")
+    monkeypatch.setattr("sys.argv", ["join_kinds.py"])
+    monkeypatch.setattr(jk.Path, "write_text", lambda *a, **k: pytest.fail("it wrote"))
+    with pytest.raises(SystemExit, match="not committed"):
+        jk.main()
+    assert {"tests/test_one_kind_one_record.py", jk.SIZES, *jk.OLD} <= set(asked)
+
+
+def test_a_comment_in_a_small_table_stops_it_too(old):
+    was = 'OF_EACH_PART = ("ceiling", "open_plan")'
+    assert old[jk.QUESTIONS].count(was) == 1
+    with pytest.raises(SystemExit, match="a comment would be lost: a new reason"):
+        jk.make({**old, jk.QUESTIONS: old[jk.QUESTIONS].replace(was, 'OF_EACH_PART = (  # a new reason\n    "ceiling", "open_plan")')})
