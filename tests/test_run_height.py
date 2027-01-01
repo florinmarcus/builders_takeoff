@@ -92,6 +92,14 @@ def test_not_known_whether_they_stop_there_leaves_the_areas_in_doubt_and_takes_n
     assert not [q for q in j.put if q.startswith("wall_")]
 
 
+@pytest.mark.parametrize(("given", "left"), [({}, [(G, F)]), ({"Ground": {"ceiling_m": 2.4}}, [(F,)]), ({"Ground": {"ceiling_m": 2.4}, "First": {"ceiling_m": 2.3}}, []),
+                                            ({"Ground": {"ceiling_m": 2.4, "rooms": {"Utility": "unknown"}}, "First": {"ceiling_m": 2.3}}, [(G,)])])
+def test_a_floor_whose_height_was_given_is_not_asked_for_it_on_the_sheet_of_questions(tmp_path, given, left):
+    """Nobody is asked twice. A room that was named with no height still is: that one is not known."""
+    got = job(tmp_path).height(**given).end()
+    assert [c.storeys for c in got.draft.causes if c.text.startswith("What heights does this storey have?")] == left
+
+
 def test_walls_that_go_on_have_no_area_and_the_draft_says_why(tmp_path):
     j = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "no"})
     got = j.end()
