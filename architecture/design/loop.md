@@ -120,6 +120,7 @@ the way along; the picture shows the last one.
 - The brief says how many jobs and floors have the problem (step 1 of evaluate), so nobody builds for one drawing without
   knowing it.
 - The eval, the marks and the decision rule come first, in a pushed commit, so the public order shows they were not fitted to the result.
+- **Work over an hour old is pushed**, ready or not: to a branch `claude/saved-<item ID>`, which is never merged and never reviewed. A container can go at any time, and takes with it what was not pushed.
 - "Seen" means a job or floor whose drawings, readings or scores the builder used or looked at before the work. Its result
   is reported as known, never as blind. The holdout is not touched ([evals](evals.md)).
 

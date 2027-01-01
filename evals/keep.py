@@ -39,7 +39,7 @@ PARTS = {"job", "gate1", "gate2", "gate3", "floors", "list", "draft", "earlier",
 OF_REPLAY = {"rows.json", "calls.json", "said.txt"}
 KINDS = {".json", ".jsonl", ".txt", ".xlsx"}          # the rest, pages and pictures, by hash alone
 PASSING = "shown.txt"                     # only says where a picture of the papers passed through
-CODE = ("bim", "proto", "takeoff")
+CODE = ("ai", "bim", "proto", "takeoff")
 HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)(\d\d)?-([0-9a-f]{8})-([\w-]+)")
 # no run here opens one of these. This is the one list; architecture/design/evals.md shows it, and a test holds the two together. A blind test opens a
 # house by a commit that takes it off. Of P-016 and P-018 nobody knows what they are: shut until somebody does

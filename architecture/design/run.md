@@ -246,6 +246,20 @@ flowchart LR
 - A line that is no fact is one cut short when a run was stopped: a reader passes over it.
 - It names a job's floors and files, so it stays outside git with the rest.
 
+## Minutes and calls (W1.514)
+
+```mermaid
+flowchart LR
+    c[("clock.json: each start<br/>of the run, its begin<br/>and its end")] --> h["the house took<br/>52 minutes, waiting at<br/>the stops left out"]
+    l[("ai.jsonl of each<br/>reading")] --> f["the AI worked 47 minutes<br/>on this floor, and was<br/>asked 12 times"]
+    h & f --> s["the draft's<br/>first sheet"]
+```
+
+- **Two times, each with its name.** The AI's on a floor is the seconds of its calls, at every scale the floor was read at, without the waits for a busy AI. The house's is the time that passed from each start of the run to its stop, the waits in it. Floors are read side by side, so the two never add up.
+- **A person's minutes are never in either**: the stops fall between two starts. They stay in the clock, in lines of their own.
+- **The house counts every question put**, also on a floor that had another name then or is left out now, and on earlier papers. Such a floor has no line of its own.
+- **Not kept is said, never a zero.** A start that was killed has a begin and no end: "at least". So a run or a floor begun before this was kept. Files: `bim/run/worked.py`, `clock.py`, [`asked.py`](model-calls.md#the-record).
+
 ## An answer
 
 One JSON file, `answer.json`, beside its question. The question says what it may hold. All have `shown` and `answered` (date, time and offset) and `pauses` (`[{"from", "to"}]`). An answer that cannot be used stops the run with the reason; a word it does not know, a name of a person among them, is refused.
@@ -253,7 +267,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | Gate | It holds |
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
-| 1, the sheets | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
 | 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](#how-high-the-ceiling-is-w1518), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
 
@@ -403,11 +417,13 @@ flowchart LR
     n -- no --> m["'not measured', by name:<br/>never 0"]
     n -- yes --> c{"do they close<br/>as one ring?"}
     c -- yes --> two["two lines: along the middle,<br/>and round the outside"]
+    c -- "only by touching" --> by["the same two lines, assumed, and<br/>one question with the places marked"]
     c -- no --> one["one line: added up as read,<br/>IN DOUBT, how many ends meet<br/>no other, and the widest distance"]
     one --> q["one question for the house, a place<br/>a floor, every such end marked"]
 ```
 
 - **One question for the house** (`Kind.one_fact`): its open floors are the places, under each other on one picture, with one answer for all or one each.
+- **Closed only by touching** (W1.505): in doubt until a person says that the walls [meet at the places marked](questions.md#outside-walls-that-only-touch).
 - **Too short or too long, never "at least"**: a wall may be missing, and a yard's wall may be among them. The ends are called ends that meet no other, never gaps: which belongs to which nobody has read (`rules.loose_ends`).
 - **No answer makes an open ring sure.** "There is a real gap" and "they meet all round" are both written down, and the line stays "In doubt": neither says how long the walls are.
 - **Each says** the thickness as drawn, that openings are not taken off, and that what the wall is made of was not read, so [its section is not settled](draft.md#which-section).
@@ -434,7 +450,8 @@ flowchart LR
 | `bim/run/job.py` | what the job is: the facts, the kinds, the question in words, what the draft says of it |
 | `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
 | `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks, by [the one version of the AI](model-calls.md#one-version-w1481) that every step asks (`--model` takes a full version only) |
-| `bim/run/clock.py` | the minutes, by gate and floor |
+| `bim/run/clock.py` | a person's minutes, by gate and floor; and apart, each start of the run with its begin and end |
+| `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
 | `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |

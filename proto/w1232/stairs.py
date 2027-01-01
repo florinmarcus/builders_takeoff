@@ -141,7 +141,7 @@ def label(run: Path, model: str) -> None:
             own.mkdir(exist_ok=True)
             for f in folder.glob("*.png"):
                 shutil.copy(f, own)
-            ask(own, prompt + ", ".join(ids), model, "said", lambda x, ids=ids: wrong(x["L"], ids, set(LABELS)))
+            ask(own, prompt + ", ".join(ids), model, "said", lambda x, ids=ids: wrong(x["L"], ids, set(LABELS)), f"stairs.{NOW}.md")
 
 
 def measure(config: dict, run: Path) -> list[Found]:

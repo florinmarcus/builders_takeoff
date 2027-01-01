@@ -1,0 +1,92 @@
+{
+  "tree": "9aa46b585e31c004a3f8ade6be00a6b4f0ee3695",
+  "head": "d71c38cc89b83e9d637e5aa3f0dca7784879abad",
+  "base": "8f4c19c40b49dd03e0af9403ea415cacd21da402",
+  "branch": "claude/bim-w1.505",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:44:44Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.505.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_body_ring.py",
+      "kind": "remark",
+      "problem": "No test checks two new behaviours on a floor closed by bodies. The first is `footprint_area`, which now comes from `BodyRing.area`, the mean of the outer outline's area and the inside space. The second is `floor_check`, which now gets a `loop` with its corners on the outer faces. A change that broke either number would pass the tests.",
+      "fix": "On the drawn 10 x 8 m box closed by bodies, assert `m.footprint_area(\"00\")`, the mean of 80 and 9.4 x 7.4. Then run `floor_check(m, \"00\")` and assert its `space` is about 69.56 m2, with no \"outside\" ask."
+    },
+    {
+      "file": "requirements/briefs/W1.505.md",
+      "kind": "remark",
+      "problem": "The brief puts `rings_apart` (two readings over 1% apart round the outside) out of scope as \"a parking row, under #476\", and ADR 0187 point 6 calls it a later step. I found no such row in requirements/parking-lot.md. The W1.505 row found there, P1350, is about the gates job.",
+      "fix": "Add a parking row with a new P id to requirements/parking-lot.md for the `rings_apart` question under ticket 476: two readings over 1% apart round the outside get one question naming both lengths and where they part."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/regions.py",
+        "tests/test_body_ring.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_body_ring.py",
+          "kind": "remark",
+          "problem": "No test checks two new behaviours on a floor closed by bodies. The first is `footprint_area`, which now comes from `BodyRing.area`, the mean of the outer outline's area and the inside space. The second is `floor_check`, which now gets a `loop` with its corners on the outer faces. A change that broke either number would pass the tests.",
+          "fix": "On the drawn 10 x 8 m box closed by bodies, assert `m.footprint_area(\"00\")`, the mean of 80 and 9.4 x 7.4. Then run `floor_check(m, \"00\")` and assert its `space` is about 69.56 m2, with no \"outside\" ask."
+        }
+      ],
+      "seconds": 66.6,
+      "tokens": {
+        "input": 178637,
+        "output": 8811
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/rules-register.md",
+        "decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md",
+        "requirements/briefs/W1.505.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.505.md",
+          "kind": "remark",
+          "problem": "The brief puts `rings_apart` (two readings over 1% apart round the outside) out of scope as \"a parking row, under #476\", and ADR 0187 point 6 calls it a later step. I found no such row in requirements/parking-lot.md. The W1.505 row found there, P1350, is about the gates job.",
+          "fix": "Add a parking row with a new P id to requirements/parking-lot.md for the `rings_apart` question under ticket 476: two readings over 1% apart round the outside get one question naming both lengths and where they part."
+        }
+      ],
+      "seconds": 40.7,
+      "tokens": {
+        "input": 305830,
+        "output": 5715
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 107.3,
+  "tokens": {
+    "input": 484467,
+    "output": 14526
+  }
+}
