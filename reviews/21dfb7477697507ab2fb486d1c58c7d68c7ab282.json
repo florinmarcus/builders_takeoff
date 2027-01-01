@@ -1,0 +1,124 @@
+{
+  "tree": "21dfb7477697507ab2fb486d1c58c7d68c7ab282",
+  "head": "add11531e65774dda1d81c5cb8b79477765a8965",
+  "base": "160e62bea595f8bd4c49ab21a44dd00e4441b61a",
+  "branch": "claude/evals-w1.551",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T12:36:44Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`_plain` takes every `says` of a `space`, `unfilled` or `room_lost` entry whenever the floor is among its `storeys`. `list.json` holds one entry per kind for the whole house (`proto/w1272/house.py:298-299`), with `storeys` and `says` each merged over all floors. Input: `space` open on the ground floor (About 5.0 m2) and on the first floor (About 8.0 m2). Each floor then gets both as points or amounts, and `unfilled` on one floor also takes the other floor's gap. Missed m2 are counted as warned that the draft never warned of on that floor, so SILENT comes out too low and the verdict can flip. Identical texts are also de-duplicated, so two same-sized spaces give only one amount. Every `_plain` test has one floor.",
+      "fix": "Have the list write each spot's storey with its own text (for example `spots: [{place, storey, says}]`) and have `_plain` read only this floor's spots. Until then, raise `Stopped` when one of these kinds spans more than one storey. Add a two-floor drawn case with different amounts on each floor, covering `unfilled` and `room_lost` as well as `space`."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`_floor` takes only `kind == \"floor\"` as true rooms and `not_measured` as excluded ground, and ignores any other kind without a word. Input: a measure with a misspelt or new kind on a room, such as `\"Floor\"` or `\"room\"`. Its m2 leaves True, our space on it counts as over, and `_closes` still passes because it sums the same filtered set. This contradicts `Stopped`'s own promise to stop on what the tool does not know.",
+      "fix": "List the space kinds the truth form allows (`floor`, `no_floor`, `not_measured`, and any other the scorer uses), raise `Stopped` on any other, and add a test for it."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`plain` builds floors only from the keys of `scales` and never checks that they cover the floors in `list.json`. Input: a `scales` dict that leaves out \"First floor\" while the list has first-floor lines. Those lines are dropped, and `score` counts that floor as missed whole and silent, with no stop.",
+      "fix": "In `plain`, raise `Stopped` when any `storey` in `got[\"lines\"]` or `got[\"rooms\"]` is not in `scales`, and add a test."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The section does not say how OURS.json is made. The shown command takes OURS.json, but `plain()` has no command line: `main` never calls it, and it needs `scales`, `asked_at` and `told`, which the section does not explain. evals-standard.md says the scoring session writes no code, so a fresh scoring session cannot get from `list.json` to the table without guessing.",
+      "fix": "In 'The table by house', say how OURS.json is made from `list.json`: the exact call to `plain()`, where `scales`, `asked_at` (`floor_check.asks` of the saved reading) and `told` come from, and the wrapper `{\"form\": \"w1551-ours-1\", \"houses\": {id: {\"floors\": [...]}}}`. If no command does this yet, say so and name it as the next step."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "'Done means' asks for rows P531 and P1461 to be told as done for what is built. P531 is updated, but P1461 in requirements/parking-lot.md still says the scoring session has a script for rooms and to start there. It does not mention `evals/net_gross.py`.",
+      "fix": "Update row P1461 to say that `evals/net_gross.py` prints net, gross and the silent part by house, old beside new, with the verdict, for the floor of rooms. Keep what is left: the older tools still print shares and McNemar."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`_plain` takes every `says` of a `space`, `unfilled` or `room_lost` entry whenever the floor is among its `storeys`. `list.json` holds one entry per kind for the whole house (`proto/w1272/house.py:298-299`), with `storeys` and `says` each merged over all floors. Input: `space` open on the ground floor (About 5.0 m2) and on the first floor (About 8.0 m2). Each floor then gets both as points or amounts, and `unfilled` on one floor also takes the other floor's gap. Missed m2 are counted as warned that the draft never warned of on that floor, so SILENT comes out too low and the verdict can flip. Identical texts are also de-duplicated, so two same-sized spaces give only one amount. Every `_plain` test has one floor.",
+          "fix": "Have the list write each spot's storey with its own text (for example `spots: [{place, storey, says}]`) and have `_plain` read only this floor's spots. Until then, raise `Stopped` when one of these kinds spans more than one storey. Add a two-floor drawn case with different amounts on each floor, covering `unfilled` and `room_lost` as well as `space`."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`_floor` takes only `kind == \"floor\"` as true rooms and `not_measured` as excluded ground, and ignores any other kind without a word. Input: a measure with a misspelt or new kind on a room, such as `\"Floor\"` or `\"room\"`. Its m2 leaves True, our space on it counts as over, and `_closes` still passes because it sums the same filtered set. This contradicts `Stopped`'s own promise to stop on what the tool does not know.",
+          "fix": "List the space kinds the truth form allows (`floor`, `no_floor`, `not_measured`, and any other the scorer uses), raise `Stopped` on any other, and add a test for it."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`plain` builds floors only from the keys of `scales` and never checks that they cover the floors in `list.json`. Input: a `scales` dict that leaves out \"First floor\" while the list has first-floor lines. Those lines are dropped, and `score` counts that floor as missed whole and silent, with no stop.",
+          "fix": "In `plain`, raise `Stopped` when any `storey` in `got[\"lines\"]` or `got[\"rooms\"]` is not in `scales`, and add a test."
+        }
+      ],
+      "seconds": 72.4,
+      "tokens": {
+        "input": 492057,
+        "output": 9945
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The section does not say how OURS.json is made. The shown command takes OURS.json, but `plain()` has no command line: `main` never calls it, and it needs `scales`, `asked_at` and `told`, which the section does not explain. evals-standard.md says the scoring session writes no code, so a fresh scoring session cannot get from `list.json` to the table without guessing.",
+          "fix": "In 'The table by house', say how OURS.json is made from `list.json`: the exact call to `plain()`, where `scales`, `asked_at` (`floor_check.asks` of the saved reading) and `told` come from, and the wrapper `{\"form\": \"w1551-ours-1\", \"houses\": {id: {\"floors\": [...]}}}`. If no command does this yet, say so and name it as the next step."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "'Done means' asks for rows P531 and P1461 to be told as done for what is built. P531 is updated, but P1461 in requirements/parking-lot.md still says the scoring session has a script for rooms and to start there. It does not mention `evals/net_gross.py`.",
+          "fix": "Update row P1461 to say that `evals/net_gross.py` prints net, gross and the silent part by house, old beside new, with the verdict, for the floor of rooms. Keep what is left: the older tools still print shares and McNemar."
+        }
+      ],
+      "seconds": 25.6,
+      "tokens": {
+        "input": 100776,
+        "output": 3703
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 98.2,
+  "tokens": {
+    "input": 592833,
+    "output": 13648
+  }
+}
