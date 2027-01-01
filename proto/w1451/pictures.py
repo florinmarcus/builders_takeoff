@@ -18,6 +18,7 @@ from bim.joblist.held import Reading
 from bim.reader.job import scale_check as finder
 from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
+from bim.run.also import Beside
 from bim.run.by_type import MANY
 from bim.run.gates import Floor, Page
 from bim.run.job import Found, as_it_was
@@ -339,34 +340,59 @@ def only_rings(question: str, model: BimModel, name: str, wall: str, rings: bool
     return not ring or wall not in ring[0].left_out
 
 
-def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> Sheet:
-    s = Sheet(folder / f.plan.file, f.plan.page - 1, f.box_mm)
+def still_open(folder: Path, name: str, on: Sequence[Beside], f: Floor, reading: Reading, to: Path) -> None:
+    """One floor with the places of the other open questions, each marked with its id (W1.523)."""
+    s = _plan(folder, on[0].of, name, f, reading)
+    ids: dict[tuple[int, int], list[str]] = {}
+    for b in on:
+        for m in _mark(s, b.of, name, reading.scale, b.place):
+            ids.setdefault((round(m.x), round(m.y)), []).append(b.id)
+    for m, of in ids.items():                                 # several questions on one room: their ids side by side
+        s.words(pymupdf.Point(m) + (0, 34), " ".join(of), ORANGE, 24)
+    s.save(to)
 
-    def at(p: Sequence[float]) -> pymupdf.Point:
-        return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
-    model = next(w.both[0].model for w, _ in x.on if name in w.both[0].model.storeys)
-    _outline(s, model, name, reading.scale, fill=False)
-    for place, spots in {k: [y for y in x.spots if y.place == k and y.storey == name] for k in x.places}.items():
-        middles = []
-        for i in dict.fromkeys(i for y in spots for i in y.about[0]):
-            if r := model.rooms.get(i):
-                s.shape([[at(p) for p in loop] for loop in r.points], ORANGE, 3, 0.3)
-                middles.append(_middle(r, at))
-            elif (w := model.walls.get(i)) and not only_rings(x.question, model, name, i, any(y.at for y in spots)):
-                s.on.draw_line(at(w.start), at(w.end), color=ORANGE, width=7, stroke_opacity=0.7)
-                middles.append((at(w.start) + at(w.end)) / 2)
-            elif h := model.holes.get(i):
-                s.shape([[at(p) for p in h.outline]], ORANGE, 3, 0.3)
-                middles.append(at(h.outline[0]))
-            elif (o := model.openings.get(i)) or i in model.lone_doors:
-                middles.append(at(pl.middle(model, o) if o else model.lone_doors[i].middle))
-                s.on.draw_circle(middles[-1], 34, color=ORANGE, width=4)
-        for p in dict.fromkeys(p for y in spots for p in y.at):
-            middles.append(at(p))
-            s.on.draw_circle(middles[-1], 34, color=ORANGE, width=4)
-        for m in middles:
-            s.words(m + (0, 34), str(x.places.index(place) + 1), ORANGE, 24)
+
+def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> Sheet:
+    s = _plan(folder, x, name, f, reading)
+    for n, place in enumerate(x.places, 1):
+        for m in _mark(s, x, name, reading.scale, place):
+            s.words(m + (0, 34), str(n), ORANGE, 24)
     return s
+
+
+def _model(x: Asked, name: str) -> BimModel:
+    return next(w.both[0].model for w, _ in x.on if name in w.both[0].model.storeys)
+
+
+def _plan(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> Sheet:
+    s = Sheet(folder / f.plan.file, f.plan.page - 1, f.box_mm)
+    _outline(s, _model(x, name), name, reading.scale, fill=False)
+    return s
+
+
+def _mark(s: Sheet, x: Asked, name: str, scale: float, place: str) -> list[pymupdf.Point]:
+    """One place of a question on a floor's plan; gives where its name goes."""
+    def at(p: Sequence[float]) -> pymupdf.Point:
+        return s.at(p[0] * 1000 / scale, -p[1] * 1000 / scale)
+    model = _model(x, name)
+    spots, middles = [y for y in x.spots if y.place == place and y.storey == name], []
+    for i in dict.fromkeys(i for y in spots for i in y.about[0]):
+        if r := model.rooms.get(i):
+            s.shape([[at(p) for p in loop] for loop in r.points], ORANGE, 3, 0.3)
+            middles.append(_middle(r, at))
+        elif (w := model.walls.get(i)) and not only_rings(x.question, model, name, i, any(y.at for y in spots)):
+            s.on.draw_line(at(w.start), at(w.end), color=ORANGE, width=7, stroke_opacity=0.7)
+            middles.append((at(w.start) + at(w.end)) / 2)
+        elif h := model.holes.get(i):
+            s.shape([[at(p) for p in h.outline]], ORANGE, 3, 0.3)
+            middles.append(at(h.outline[0]))
+        elif (o := model.openings.get(i)) or i in model.lone_doors:
+            middles.append(at(pl.middle(model, o) if o else model.lone_doors[i].middle))
+            s.on.draw_circle(middles[-1], 34, color=ORANGE, width=4)
+    for p in dict.fromkeys(p for y in spots for p in y.at):
+        middles.append(at(p))
+        s.on.draw_circle(middles[-1], 34, color=ORANGE, width=4)
+    return middles
 
 
 def _widest(loops: Sequence[Sequence[pymupdf.Point]], n: int = 24) -> tuple[pymupdf.Point, float]:

@@ -88,6 +88,9 @@ class Fake:
     def show_doubt(self, x, floors, to):
         to.write_bytes(b"picture")
 
+    def show_open(self, name, on, floors, to):
+        to.write_bytes(" ".join(x.id for x in on).encode())
+
     def check(self, floors, answers, to):
         self.given = [*getattr(self, "given", ()), list(answers)]
         self.checked = [*getattr(self, "checked", ()), [f.name for f, *_ in floors]]

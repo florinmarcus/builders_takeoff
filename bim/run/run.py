@@ -20,6 +20,7 @@ from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
 from bim.joblist.old_walls import OldWalls
 from bim.run import (
+    also,
     by_type,
     gates,
     how_high,
@@ -71,6 +72,7 @@ class Steps(Protocol):
     def reading(self, f: Floor, at: Path) -> Reading: ...
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None: ...
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
+    def show_open(self, name: str, on: Sequence[also.Beside], floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
     def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
 
@@ -401,8 +403,13 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
     notes += [*([] if job else money.not_all_new(works, given)), *money.to_confirm(works, items), *money.said_too(works, given)]
     if (x := money.to_ask(left, n)) and not no_answer:
         folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())
+        beside = also.still_open(left, x)
+
+        def drawn(to: Path) -> None:
+            also.draw(beside, list(readings), lambda name, on, at: steps.show_open(name, on, readings, at), to.parent)
+            steps.show_doubt(x, readings, to)
         gates.ask(folder, {"gate": 3, "text": x.text + how_many.words(x), "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),
-                           "choices": how_many.choices(x), "stands_on": {s: keys[s] for s in x.storeys}, **how_many.asked(x)}, lambda to: steps.show_doubt(x, readings, to))
+                           "choices": how_many.choices(x), "stands_on": {s: keys[s] for s in x.storeys}, **how_many.asked(x), **also.asked(beside, keys)}, drawn)
         return Stop(3, (folder,))
     if more := sum(y.size != money.SMALL for y in left):
         notes.append(f"{more} big or medium doubt{'s were' if more > 1 else ' was'} not put to a person ({'the run was told not to wait' if no_answer else f'{money.MOST} a job is the most'}). They are marked on their lines.")
