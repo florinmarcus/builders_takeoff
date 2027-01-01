@@ -428,6 +428,28 @@ uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the p
 
 Net and gross by house, and how much of it the draft warned of, for the floor of rooms, the lengths of walls and the number of doors: [a page of its own](evals-by-house.md).
 
+## Lines that would close a ring (W1.564)
+
+A count, no product code ([#581](https://github.com/florinmarcus/builders_takeoff/issues/581)): before a reading rule for an outside wall drawn as one line, or as glass, is built, how often does one stand where a ring is open?
+
+```mermaid
+flowchart LR
+    r["a run that is done: its held<br/>walls and its sheet"] --> o{"does the floor's list<br/>have a way round?"}
+    o -- yes --> n["closed: is a room's name<br/>printed outside it?"]
+    o -- no --> e["each end of an outside wall<br/>that touches no other"]
+    e --> l{"do one to three drawn lines<br/>join it to another end?"}
+    l -- yes --> p["the picture, each line<br/>with an id: L1"]
+    l -- no --> q["the end with an id: E1"]
+    p & q --> s["a person who may open the<br/>sheet says what stands there"] --> c["the count, by kind"]
+```
+
+- **Lines**: pieces in one line, 150 mm apart or less, are one; it starts 100 mm or less from a wall's end. Together they are 2.5 times the straight way at most. A held wall's own lines are none. All four numbers are guesses, for a count and no rule.
+- **What stands beside a line** is told, as it may be another fault: with a second line 120 to 600 mm off it may be a wall with both faces drawn that we did not take.
+- **Code says where, a person says what.** Nothing is concluded from a line alone.
+- It asks no AI and only reads. What is printed holds ids, floors and counts; the pictures and `rows.json` stay outside every checkout.
+
+**Code:** `evals/single_lines.py`. **Tests:** `tests/test_single_lines.py`.
+
 ## Old or new: a try (W1.521)
 
 Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0253](../../decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).
