@@ -70,11 +70,11 @@ class Again:
         return cls(b, read_walls(b, trace, step and step * b.k), trace)
 
     def stages(self, wid: str) -> list[tuple[str, tuple[Line, Line]]]:
-        """One wall as it was after each step, the first as it was found or traced; of one held in parts that is left out, as each part is shorter than the whole."""
+        """One wall as it was after each step, the first as it was found or traced; of a part, or one held in parts, that is left out: each is shorter than the whole."""
         from bim.reader.floor.lines import rough, stem
         up = self.b.up
         first = next(((*[tuple(map(up, f)) for f in rough(t)],) for t in self.trace["walls"] if t["id"] == stem(wid)), None) or self.w.as_found.get(stem(wid))
-        first = first if sum(stem(h["id"]) == stem(wid) for h in self.b.held.values()) < 2 else None
+        first = first if wid == stem(wid) and sum(stem(h["id"]) == stem(wid) for h in self.b.held.values()) < 2 else None
         sets = ((s, {x.id: (x.face_a, x.face_b) for x in of}) for s, of in (
             ("when it was measured and set beside the others", self.w.settled), ("when its ends were run on", self.w.ends.run.walls)))
         held = next(((x.face_a, x.face_b) for i, x in self.b.model.walls.items() if self.b.held[i]["id"] == wid), None)
@@ -241,7 +241,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if gone := sorted({h for h, _ in asked} - set(runs)):
         raise SystemExit(f"Stopped: no run is given for {', '.join(gone)}, where a person saw such a wall")
     both = [count(h, Path(run), asked) for h, run in runs.items()]
-    print("\n".join(report([r for rows, _ in both for r in rows], [x for _, more in both for x in more])))
+    rows = [r for its, _ in both for r in its]
+    if lost := sorted({x.id for its in asked.values() for x in its} ^ {r[2] for r in rows}):                  # whatever the cause: no place leaves the count with no word
+        raise SystemExit(f"Stopped: {len(lost)} places have no row, {lost[0]} first. Has that run as many floors as the one that was looked at?")
+    print("\n".join(report(rows, [x for _, more in both for x in more])))
     return 0
 
 

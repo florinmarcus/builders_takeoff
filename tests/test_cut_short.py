@@ -87,6 +87,10 @@ def test_a_wall_held_in_parts_is_not_told_as_cut_where_its_parts_meet(made, tmp_
     assert [s for s, _ in x.stages("T3")][0] == ""
     x.b.held["W99"] = {"id": "T3/2"}
     assert "" not in [s for s, _ in x.stages("T3")]
+    del x.b.held["W99"]                                       # one part held, the other refused: the part is still shorter than the whole
+    for h in x.b.held.values():
+        h["id"] = {"T3": "T3.1"}.get(h["id"], h["id"])
+    assert "" not in [s for s, _ in x.stages("T3.1")]
 
 
 @pytest.mark.parametrize("held", ["S3", "S3/1", "S3.2", "S9", "S3+S4"])
@@ -164,5 +168,9 @@ def test_the_command_goes_from_the_answers_to_the_two_tables(made, tmp_path, cap
     assert cs.main([str(folder), f"P-901={made}", f"P-902={other}"]) == 0
     said = capsys.readouterr().out
     assert "0 of them lack nothing that their list shows but the warning, and of 1 nobody can tell" in said and "P-901 floor 1 closes, and was not checked for names outside its ring" in said
+    gate = other / "gate1" / "answer.json"
+    gate.write_text(json.dumps({**json.loads(gate.read_text()), "floors": []}))
+    with pytest.raises(SystemExit, match="1 places have no row, P-902/1/E1 first"):
+        cs.main([str(folder), f"P-901={made}", f"P-902={other}"])
     with pytest.raises(SystemExit, match="no run is given for P-902"):
         cs.main([str(folder), f"P-901={made}"])
