@@ -1,0 +1,143 @@
+{
+  "tree": "4463f4fc02ddf8fd3eb584ca10b8724cca184319",
+  "head": "fe78cdb3721ee5d1e1373cb8ade2c78bd9ef614c",
+  "base": "6012fe7038fe168b0ac9bc14ebda241360b9d388",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:42:38Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/viewer/examples/house.json",
+      "kind": "remark",
+      "problem": "Line l46 (first floor, inside walls, area of one face) says 85.6 m2, \"length by the 2.40 m you typed\". Line l45 gives that length as 35.6 m, and 35.6 x 2.4 is 85.4 m2. The 85.6 matches adding up each wall's area after rounding it to one decimal. It comes from data/house-3.json through make.mjs, and the house is invented.",
+      "fix": "Round only after adding: set the value to 85.4 in data/house-3.json (and the same line in house-1.json and house-2.json if it has the same error), then run make.mjs again."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/page.html",
+      "kind": "wrong number",
+      "problem": "The floor stops count rooms and doors from `f.els` only. A counted room or door with no outline and no `at` goes to `f.lost` in read.js, so it is left out. In hard.json the Ground floor has five counted rooms (t1 to t4, and t16 Larder with no place), but the \"the rooms\" stop says \"4 rooms\" while asking \"Is every room here\". The \"N on this floor\" door count drops a door with no place in the same way.",
+      "fix": "Count over `[...f.els, ...f.lost]` for both rooms and doors. Where some have no place, say so, for example \"5 rooms, 1 with no place to show\"."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/house.js",
+      "kind": "crash",
+      "problem": "Take a thing with an outline or `at` whose `floor` is null or names no floor. read.js keeps it in `things` with no `f`, and page.html and ui.js expect this (`!e.f`, `e.f ? ... : ''`). It is never added to a floor, so it is not in `byId`. Clicking its row under \"Whole house\", or opening its stop (not counted, thrown out, biggest doubt), runs `pick` then `look`, where `const e = this.byId[id], f = e.f` throws a TypeError. The biggest-doubt text also reads `e.f.name` and throws when that thing has a main number. A floorless thing that is not a room or space, and has a place, is also neither drawn nor listed.",
+      "fix": "In `look`, return early when `!this.byId[id]`. In page.html use `e.f ? e.f.name : ''` in the doubt stop. Treat a thing with no floor as having no place to show (put it in the lost list with its reason), so it is always listed."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/page.html",
+      "kind": "remark",
+      "problem": "A line's `sure` value is never shown in \"All the numbers\" or on the floor card (ui.js `floorCard`). A total marked \"in doubt\" or \"read by eye\" looks the same as a sure one.",
+      "fix": "Show `l.sure` beside `l.how` on each line row and floor-card row when it is not \"no doubt found\"."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/page.html",
+      "kind": "remark",
+      "problem": "Search compares what the user types with HTML-escaped strings from read.js. A room such as \"Child's room\" or \"Bed & bath\" is not found by typing its name, and the page says it may be a room that was missed.",
+      "fix": "In `hit`, pass the typed text through the same escaping as read.js `safe` before matching."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/LOOK.md",
+        "prototypes/bim-model-viewer/README.md",
+        "prototypes/bim-model-viewer/build.mjs",
+        "prototypes/bim-model-viewer/viewer/base.css",
+        "prototypes/bim-model-viewer/viewer/check.cjs",
+        "prototypes/bim-model-viewer/viewer/examples/hard.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.0,
+      "tokens": {
+        "input": 327764,
+        "output": 4742
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/house.json"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/viewer/examples/house.json",
+          "kind": "remark",
+          "problem": "Line l46 (first floor, inside walls, area of one face) says 85.6 m2, \"length by the 2.40 m you typed\". Line l45 gives that length as 35.6 m, and 35.6 x 2.4 is 85.4 m2. The 85.6 matches adding up each wall's area after rounding it to one decimal. It comes from data/house-3.json through make.mjs, and the house is invented.",
+          "fix": "Round only after adding: set the value to 85.4 in data/house-3.json (and the same line in house-1.json and house-2.json if it has the same error), then run make.mjs again."
+        }
+      ],
+      "seconds": 27.3,
+      "tokens": {
+        "input": 258907,
+        "output": 4124
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/make.mjs",
+        "prototypes/bim-model-viewer/viewer/examples/newer.json",
+        "prototypes/bim-model-viewer/viewer/house.js",
+        "prototypes/bim-model-viewer/viewer/page.html",
+        "prototypes/bim-model-viewer/viewer/palettes.js",
+        "prototypes/bim-model-viewer/viewer/read.js",
+        "prototypes/bim-model-viewer/viewer/ui.js"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/viewer/page.html",
+          "kind": "wrong number",
+          "problem": "The floor stops count rooms and doors from `f.els` only. A counted room or door with no outline and no `at` goes to `f.lost` in read.js, so it is left out. In hard.json the Ground floor has five counted rooms (t1 to t4, and t16 Larder with no place), but the \"the rooms\" stop says \"4 rooms\" while asking \"Is every room here\". The \"N on this floor\" door count drops a door with no place in the same way.",
+          "fix": "Count over `[...f.els, ...f.lost]` for both rooms and doors. Where some have no place, say so, for example \"5 rooms, 1 with no place to show\"."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/viewer/house.js",
+          "kind": "crash",
+          "problem": "Take a thing with an outline or `at` whose `floor` is null or names no floor. read.js keeps it in `things` with no `f`, and page.html and ui.js expect this (`!e.f`, `e.f ? ... : ''`). It is never added to a floor, so it is not in `byId`. Clicking its row under \"Whole house\", or opening its stop (not counted, thrown out, biggest doubt), runs `pick` then `look`, where `const e = this.byId[id], f = e.f` throws a TypeError. The biggest-doubt text also reads `e.f.name` and throws when that thing has a main number. A floorless thing that is not a room or space, and has a place, is also neither drawn nor listed.",
+          "fix": "In `look`, return early when `!this.byId[id]`. In page.html use `e.f ? e.f.name : ''` in the doubt stop. Treat a thing with no floor as having no place to show (put it in the lost list with its reason), so it is always listed."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/viewer/page.html",
+          "kind": "remark",
+          "problem": "A line's `sure` value is never shown in \"All the numbers\" or on the floor card (ui.js `floorCard`). A total marked \"in doubt\" or \"read by eye\" looks the same as a sure one.",
+          "fix": "Show `l.sure` beside `l.how` on each line row and floor-card row when it is not \"no doubt found\"."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/viewer/page.html",
+          "kind": "remark",
+          "problem": "Search compares what the user types with HTML-escaped strings from read.js. A room such as \"Child's room\" or \"Bed & bath\" is not found by typing its name, and the page says it may be a room that was missed.",
+          "fix": "In `hit`, pass the typed text through the same escaping as read.js `safe` before matching."
+        }
+      ],
+      "seconds": 59.6,
+      "tokens": {
+        "input": 181875,
+        "output": 8274
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 119.9,
+  "tokens": {
+    "input": 768546,
+    "output": 17140
+  }
+}
