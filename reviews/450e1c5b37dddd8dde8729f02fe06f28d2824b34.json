@@ -1,0 +1,86 @@
+{
+  "tree": "450e1c5b37dddd8dde8729f02fe06f28d2824b34",
+  "head": "afb618c8ac257f83a202758cb83ab5f055c27966",
+  "base": "5b797fbef7e77e11594bc7c61a570281ce5dfb9d",
+  "branch": "claude/bim-w1.564",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:39:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.564.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/single_lines.py",
+      "kind": "remark",
+      "problem": "`said` prints a wrong answer from say.json word for word (`{bad[0]!r} is no answer`). The module says that what is printed holds no name and no place. A note typed into say.json by the person reading the drawings, such as a street or firm name, would appear in the terminal output.",
+      "fix": "Name the id or ids whose answer is not in SAYS, not the text typed, and keep the list of allowed answers in the message. Change the test's `match` if needed."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "The brief does not answer every heading of requirements/briefs/TEMPLATE.md: \"Design first\" and \"Report\" are missing. AGENTS.md (task contract, part 1) requires every heading.",
+      "fix": "Add \"## Design first\", naming the evals.md section \"Lines that would close a ring\". Add \"## Report\", saying what goes to the manager: the runner's table, the answers by id as counts, what was not run and why, and the questions."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/single_lines.py",
+        "tests/test_single_lines.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/single_lines.py",
+          "kind": "remark",
+          "problem": "`said` prints a wrong answer from say.json word for word (`{bad[0]!r} is no answer`). The module says that what is printed holds no name and no place. A note typed into say.json by the person reading the drawings, such as a street or firm name, would appear in the terminal output.",
+          "fix": "Name the id or ids whose answer is not in SAYS, not the text typed, and keep the list of allowed answers in the message. Change the test's `match` if needed."
+        }
+      ],
+      "seconds": 60.9,
+      "tokens": {
+        "input": 376704,
+        "output": 8611
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.564.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "The brief does not answer every heading of requirements/briefs/TEMPLATE.md: \"Design first\" and \"Report\" are missing. AGENTS.md (task contract, part 1) requires every heading.",
+          "fix": "Add \"## Design first\", naming the evals.md section \"Lines that would close a ring\". Add \"## Report\", saying what goes to the manager: the runner's table, the answers by id as counts, what was not run and why, and the questions."
+        }
+      ],
+      "seconds": 21.0,
+      "tokens": {
+        "input": 121109,
+        "output": 3050
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 82.0,
+  "tokens": {
+    "input": 497813,
+    "output": 11661
+  }
+}
