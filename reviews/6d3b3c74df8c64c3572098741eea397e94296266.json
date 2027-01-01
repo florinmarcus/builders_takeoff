@@ -1,0 +1,176 @@
+{
+  "tree": "6d3b3c74df8c64c3572098741eea397e94296266",
+  "head": "ddbbcb25bb1eb539ee9353ceb8d6b2a0b071cbc1",
+  "base": "26eacdf970e6514fc06480d2e2e895d08364c2da",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T22:38:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "`main` builds `houses` with `dict(x.split(\"=\", 1) for x in a.houses)`. If an id is typed twice with two saved runs, the first run is dropped without a word and is never replayed. The command can still end with 0.",
+      "fix": "Before building the dict, stop with a message naming any id that is given more than once. Add a test for it."
+    },
+    {
+      "file": "evals/replay_ai.py",
+      "kind": "remark",
+      "problem": "`main` catches only Unasked, KeyError, ValueError, OSError, TypeError, IndexError and StopIteration. Any other error, such as ZeroDivisionError in `overlap` or a pymupdf RuntimeError in `_cutting`, ends the stand-in before the call is written to the log. The floor then has no `asked` mark, so its rooms can show as moved or gone instead of not comparable.",
+      "fix": "Catch Exception in `main`, record the error type as the call's failure in the log, then exit non-zero. Add a test with a planted unexpected error."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "`_places` samples segments only between point pairs (0-1, 2-3, ...) when there is no shape. A stair line with more than two points is a curve (`Offered.points`), so the segments between pairs are skipped. A room beside such a segment of a never-shown line may not be marked not comparable.",
+      "fix": "Sample every consecutive pair for stair lines (kind `said`), and keep the pairwise faces only for strips. Add a three-point line test."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "The brief says of the known houses that missing ones are named. `report` prints only \"N of 21 known houses compared\" and never says which houses are missing.",
+      "fix": "Take the list of known ids (or a `--missing` list) and print the ids that were not given or not compared, or have the runner session add that line to the table on issue 438."
+    },
+    {
+      "file": "tests/test_replay.py",
+      "kind": "remark",
+      "problem": "The test for brief mark (g), test_what_is_printed_holds_no_place_no_name_and_no_address, searches only what run() returns: `capsys.readouterr().out.split(\"**\")[2]`, the body of the first comparison. The header, the titles, the baseline comparison and stderr are printed too and are never searched. A room name, place or path that got into those parts would still pass the test.",
+      "fix": "In that test, search the whole of captured stdout and stderr for the forbidden words. For example, have run() also return the full output, or call rp.main there directly and check `out + err`."
+    },
+    {
+      "file": "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+      "kind": "remark",
+      "problem": "Decision 2 says a saved answer with no match, or two, is \"not comparable\". The replay design page and `carried` in evals/replay_ai.py do something else when two saved things are near: the one at the very same points (within 1 mm) wins. The ADR is still proposed and cannot be edited once accepted.",
+      "fix": "Before acceptance, reword decision 2: \"A word goes first to the thing at the very same points, then to one that is near, only where no other fits on either side. What is left is 'not comparable', and that is never green.\""
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"It needs replaying: `bim/`, `proto/` that the run uses, prompts\" leaves out `takeoff/`. proto/w1228/sheet.py imports from it, and `_all_committed` in evals/replay.py treats uncommitted changes in `takeoff/` as ones a replay would miss. A reader could merge a `takeoff/` change without a replay.",
+      "fix": "Write \"`bim/`, `takeoff/`, `proto/` that the run uses, prompts\", or drop `takeoff` from `_all_committed` if it cannot move a measurement."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"It ends with 0 only where every room is the same\" does not say which comparison counts. `main` in evals/replay.py sets the exit code from the `--against` table alone, so it can end with 0 while rooms moved against the fixed baseline. It also ends with 1 on a fault or a stopped floor.",
+      "fix": "Write: \"It ends with 0 only where, against `main`, every room is the same, no house has a fault and no floor stops. The baseline table does not change the exit code.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "`main` builds `houses` with `dict(x.split(\"=\", 1) for x in a.houses)`. If an id is typed twice with two saved runs, the first run is dropped without a word and is never replayed. The command can still end with 0.",
+          "fix": "Before building the dict, stop with a message naming any id that is given more than once. Add a test for it."
+        },
+        {
+          "file": "evals/replay_ai.py",
+          "kind": "remark",
+          "problem": "`main` catches only Unasked, KeyError, ValueError, OSError, TypeError, IndexError and StopIteration. Any other error, such as ZeroDivisionError in `overlap` or a pymupdf RuntimeError in `_cutting`, ends the stand-in before the call is written to the log. The floor then has no `asked` mark, so its rooms can show as moved or gone instead of not comparable.",
+          "fix": "Catch Exception in `main`, record the error type as the call's failure in the log, then exit non-zero. Add a test with a planted unexpected error."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "`_places` samples segments only between point pairs (0-1, 2-3, ...) when there is no shape. A stair line with more than two points is a curve (`Offered.points`), so the segments between pairs are skipped. A room beside such a segment of a never-shown line may not be marked not comparable.",
+          "fix": "Sample every consecutive pair for stair lines (kind `said`), and keep the pairwise faces only for strips. Add a three-point line test."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "The brief says of the known houses that missing ones are named. `report` prints only \"N of 21 known houses compared\" and never says which houses are missing.",
+          "fix": "Take the list of known ids (or a `--missing` list) and print the ids that were not given or not compared, or have the runner session add that line to the table on issue 438."
+        }
+      ],
+      "seconds": 102.2,
+      "tokens": {
+        "input": 872698,
+        "output": 13437
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_replay.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_replay.py",
+          "kind": "remark",
+          "problem": "The test for brief mark (g), test_what_is_printed_holds_no_place_no_name_and_no_address, searches only what run() returns: `capsys.readouterr().out.split(\"**\")[2]`, the body of the first comparison. The header, the titles, the baseline comparison and stderr are printed too and are never searched. A room name, place or path that got into those parts would still pass the test.",
+          "fix": "In that test, search the whole of captured stdout and stderr for the forbidden words. For example, have run() also return the full output, or call rp.main there directly and check `out + err`."
+        }
+      ],
+      "seconds": 24.7,
+      "tokens": {
+        "input": 132912,
+        "output": 3170
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+        "requirements/briefs/W1.486.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+          "kind": "remark",
+          "problem": "Decision 2 says a saved answer with no match, or two, is \"not comparable\". The replay design page and `carried` in evals/replay_ai.py do something else when two saved things are near: the one at the very same points (within 1 mm) wins. The ADR is still proposed and cannot be edited once accepted.",
+          "fix": "Before acceptance, reword decision 2: \"A word goes first to the thing at the very same points, then to one that is near, only where no other fits on either side. What is left is 'not comparable', and that is never green.\""
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"It needs replaying: `bim/`, `proto/` that the run uses, prompts\" leaves out `takeoff/`. proto/w1228/sheet.py imports from it, and `_all_committed` in evals/replay.py treats uncommitted changes in `takeoff/` as ones a replay would miss. A reader could merge a `takeoff/` change without a replay.",
+          "fix": "Write \"`bim/`, `takeoff/`, `proto/` that the run uses, prompts\", or drop `takeoff` from `_all_committed` if it cannot move a measurement."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"It ends with 0 only where every room is the same\" does not say which comparison counts. `main` in evals/replay.py sets the exit code from the `--against` table alone, so it can end with 0 while rooms moved against the fixed baseline. It also ends with 1 on a fault or a stopped floor.",
+          "fix": "Write: \"It ends with 0 only where, against `main`, every room is the same, no house has a fault and no floor stops. The baseline table does not change the exit code.\""
+        }
+      ],
+      "seconds": 37.0,
+      "tokens": {
+        "input": 194245,
+        "output": 5090
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 164.0,
+  "tokens": {
+    "input": 1199855,
+    "output": 21697
+  }
+}

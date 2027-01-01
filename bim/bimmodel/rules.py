@@ -676,6 +676,14 @@ def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | lis
     return corners
 
 
+def loose_ends(walls: Sequence[Wall]) -> list[tuple[Pt, float | None]]:
+    """The ends of these walls that meet no other wall's end, by the join of `walls_close`, each with how far the nearest other such end is; None: there is
+    none. It refuses nothing: it says what an open ring lacks. Which end belongs to which it does not say, as a wall may be missing between them."""
+    ends = [(i, p) for i, w in enumerate(walls) for p in (w.start, w.end)]
+    loose = [(i, p) for i, p in ends if all(j == i or math.dist(p, q) > JOIN_M + EPS for j, q in ends)]
+    return [(p, min((math.dist(p, q) for j, q in loose if j != i), default=None)) for i, p in loose]
+
+
 def each_part_in_loop(group: Sequence[str], loop: Sequence[tuple[Pt, Wall]]) -> Refused | None:
     """(1) Every storey named in one close has an external wall in the floor's loop: a part that adds no wall to
     the loop is not part of that floor's outline, and must not close on another part's walls."""
