@@ -2283,7 +2283,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246), or through an opening by its label (W1.356); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
 | `bim/reader/job/ring.py` | step 3: an open ring cut another way at its corners and thicker stretches, kept only when `walls-close` accepts it, **built** (W1.331); tests in `tests/test_ring_shut.py` |
-| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245, W1.336); tests in `tests/test_open_lines.py` |
+| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245, W1.336), called by `floor/spaces.py`; tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320); tests in `tests/test_stairs.py` |
@@ -2295,7 +2295,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/door_openings.py` | inside doors drawn without a usual swing: two jambs and a sign, **built** (W1.328); tests in `tests/test_door_openings.py` |
 | `bim/reader/job/two_doors.py` | one place that may be [two doors side by side](#two-doors-side-by-side), **built** (W1.495); tests in `tests/test_two_doors.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
-| `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); which texts are a known room's name ([used by the list](quantities.md#walked-into), W1.462); tests in `tests/test_room_names.py` |
+| `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241), called by `floor/names.py`; which texts are a known room's name ([used by the list](quantities.md#walked-into), W1.462); tests in `tests/test_room_names.py` |
 | `bim/reader/job/roof_lines.py`, `roof_sides.py`, `pitches.py`, `roof_offer.py` | [roofs](#roofs): lines, corners, pitch, what is offered, **built** (W1.330); tests in `tests/test_roof_reader.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
