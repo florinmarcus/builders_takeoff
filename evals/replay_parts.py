@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import importlib.util
 import json
 import shutil
 import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict
+from importlib import metadata
 from pathlib import Path
 
 PLAY, DONE, ROWS, ASIDE, BUSY = "play.json", "done.json", "rows.json", "broken", "playing"
 TOOL = ("evals/replay*.py", "bim/bimmodel/**/*.py")           # this checkout's own: the stand-in for the AI lays spaces over each other by the geometry of it
 CODE = ("ai", "bim", "proto", "takeoff")                      # what a version is, where it is given as a folder
+LIBRARIES = ("pymupdf", "numpy", "ifcopenshell", "openpyxl")                     # of this checkout: every version is played with them
 STANDS_ON = ("gate1/answer.json", "gate2/*/*.json", "list/**/house.json", "floors/**/*.json", "floors/**/*.pdf", "floors/**/*_raw.json")           # of a saved run
 
 
@@ -36,13 +39,9 @@ def saved_mark(run: Path) -> str:
 def made_by(versions: Mapping[str, str]) -> dict:
     """All that the plays of one command have in common. `versions`: a commit each, or a folder, whose files speak for it."""
     folders = {v: _hash(_below(Path(v), (f"{part}/**/*" for part in CODE)).items()) for v in set(versions.values()) if Path(v).is_dir()}
-    try:
-        import pymupdf
-        library = [pymupdf.VersionBind, pymupdf.VersionFitz]
-    except ImportError:
-        library = []
+    library = {x: metadata.version(x) for x in LIBRARIES if importlib.util.find_spec(x.lower())}
     return {"versions": {k: folders.get(v, v) for k, v in versions.items()}, "tool": _hash(_below(Path(__file__).resolve().parents[1], TOOL).items()),
-            "with": [sys.version.split()[0], *library]}
+            "with": {"python": sys.version.split()[0], **library}}
 
 
 def _save(at: Path, what: object) -> None:
