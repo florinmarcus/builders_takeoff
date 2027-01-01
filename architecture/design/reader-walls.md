@@ -327,6 +327,20 @@ flowchart TD
 - **Limits.** A layer no finder finds, or the AI does not call an outside wall, is not in the wall: a lining, a render line. A wall in layers with only one layer found is held by that one. Layers of a curved wall are not joined. A question about layers marks no room: the rooms beside are as sure as the strips they rest on, as before (P304).
 
 <a id="pieces-and-traces-settled"></a>
+### A wall our code cannot finish (W1.558: the search built, nothing calls it yet)
+
+A fault of ours at one wall must not lose the floor. Step 04 is made from files alone, so it is done again from the same files with fewer walls, till the fewest are found that have to go.
+
+```mermaid
+flowchart LR
+    s["step 04"] -->|"a fault of ours"| one["without the wall<br/>the fault had in hand"]
+    one -->|"no"| half["by halves, the<br/>cheapest to lose first"]
+    one & half -->|"it ends"| few["the fewest that must go:<br/>not held, as read, and told"]
+    half -->|"nothing helps, or<br/>no time is left"| no["the floor is refused,<br/>with the first fault"]
+```
+
+No try is made twice. Of 64 walls one cause is found in 10 tries on average (13 at most), two in 17 (22). Code: `bim/reader/floor/fewest.py`. The rest: [the brief](../../requirements/briefs/W1.558.md).
+
 ### Pieces and traces settled (built, W1.237)
 
 Where the AI traces a wall that code found in part, the two are one wall read twice. Offered one after the other, the second is
