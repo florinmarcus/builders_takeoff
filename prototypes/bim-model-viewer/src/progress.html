@@ -3,14 +3,14 @@
 <meta name="claude:search" content="A prototype page with made-up content: put in the drawings of a house, see which floor is being read now, what waits for you, and open the house when it is ready.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{color-scheme:light;--ink:#16191b;--soft:#5b6265;--line:#cfd1cc;--go:#1f4fd8;--haz:#ffd21f}
-*{box-sizing:border-box;min-width:0}body{margin:0;background:#e3e4e0;color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root{color-scheme:light;--ink:#16191b;--soft:#5b5a50;--line:#ddd3b5;--go:#7f4aa3;--haz:#ffd21f}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fbf2da;color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 main{max-width:980px;margin:0 auto;padding:28px 18px 50px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px 40px}
 header,#wait,#up{grid-column:1/-1}h1{font-size:36px;line-height:1.08;margin:0 0 6px}h2{font-size:18px;margin:0 0 8px}p{margin:0 0 8px}.soft{color:var(--soft);font-size:14px}
 button,.b{font:inherit;font-weight:600;min-height:46px;padding:9px 16px;border:1px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}.dark{background:var(--ink);color:#fff}
 :focus-visible{outline:3px solid var(--go);outline-offset:2px}
 #wait{background:var(--ink);color:#fff;border-radius:8px;padding:16px 20px;display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap}#wait>div{flex:1 1 300px}#wait h2{color:var(--haz);margin:0 0 2px}#wait p{margin:0}#wait.calm{background:#fff;color:var(--ink)}#wait.calm h2{color:var(--ink)}#wait nav{display:flex;gap:8px;flex-wrap:wrap}
-ol{list-style:none;margin:0;padding:0}li{border-top:1px solid #b9bbb6;padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px}li b{font-size:17px}li span:last-of-type{color:var(--soft);text-align:right}
+ol{list-style:none;margin:0;padding:0}li{border-top:1px solid #d9cda8;padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px}li b{font-size:17px}li span:last-of-type{color:var(--soft);text-align:right}
 .bar{grid-column:1/-1;height:10px;background:#fff;border:1px solid var(--ink);border-radius:5px;overflow:hidden;display:flex}.bar i{flex:1;border-right:1px solid var(--ink)}.bar i:last-child{border:0}.bar .d{background:var(--ink)}.bar .n{background:var(--go);animation:p 1.4s ease-in-out infinite alternate}@keyframes p{to{opacity:.35}}@media(prefers-reduced-motion:reduce){.bar .n,.now{animation:none!important}}
 li.todo{color:var(--soft)}svg{width:100%;display:block}svg text{font-size:13px;fill:var(--ink)}.now{animation:p 1.4s ease-in-out infinite alternate}
 #up{border:2px dashed #85898a;border-radius:8px;padding:14px 18px;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}#up p{margin:0;flex:1 1 260px}#up input{position:absolute;opacity:0;width:1px;height:1px}#up.over{background:#fff}#up input:focus-visible+.b{outline:3px solid var(--go)}
@@ -25,7 +25,7 @@ li.todo{color:var(--soft)}svg{width:100%;display:block}svg text{font-size:13px;f
 {
 const LINKS = ['1-turn-it.html', '2-over-the-drawing.html', '3-take-me-round.html'], $ = (q) => document.querySelector(q);
 const S = [['Drawings received', 6, 'sheets'], ['Floors found', 4, 'floors'], ['Walls and rooms', 4, 'floors', ['Ground floor', 'First floor', 'Loft', 'Cellar']], ['Ceiling heights', 3, 'floors', ['Ground floor', 'First floor', 'Loft']], ['Numbers added up', 3, 'floors', ['Ground floor', 'First floor', 'Loft']], ['You look over the house', 1, ''], ['Excel', 1, '']];
-const F = [['Loft', '#b7a2d8', 2], ['First floor', '#8cb0dc', 1], ['Ground floor', '#7fb5a0', 0], ['Cellar', '', 3]];
+const F = [['Loft', '#d3c0ff', 2], ['First floor', '#a6e2a4', 1], ['Ground floor', '#ffd665', 0], ['Cellar', '', 3]];
 let step = 2, part = 1, asked = false; // opens in the middle of the work
 function draw() {
   const ready = step === 5, ask = step === 3 && part === 1 && !asked;
