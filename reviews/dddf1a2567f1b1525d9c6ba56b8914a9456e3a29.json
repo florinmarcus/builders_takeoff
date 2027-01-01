@@ -1,0 +1,170 @@
+{
+  "tree": "dddf1a2567f1b1525d9c6ba56b8914a9456e3a29",
+  "head": "caf45c0ea09994505fa085a88a31fe9ad94f8342",
+  "base": "a33c0f5bcd400958e468833403e1f2937ad538ae",
+  "branch": "claude/bim-w1.511",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:06:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.511.md",
+    "requirements/briefs/W1.516.md",
+    "requirements/briefs/W1.517.md",
+    "requirements/briefs/W1.510.md",
+    "requirements/briefs/W1.508.md",
+    "requirements/briefs/W1.512.md",
+    "requirements/briefs/W1.504.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/listing.py",
+      "kind": "wrong number",
+      "problem": "`_given` counts every room in `model.floor_said` as a floor a person gave, whatever question the m2 answered. W1.508 now lets gate 3 take m2 for lift, void and other holes too. Input: the stairs step failed on a floor, and a hall has a printed LIFT. The person answers `lift_in` with \"some\" and 1.5 m2 (or 0). The hall's floor line then loses the \"stairs could not be read\" mark and can show \"By your answer\", though nobody said anything about a stair. Its area may still include the stair, so it can be too big without saying so. This is the silent mistake W1.512 is meant to close, and its mark (b) lifts the doubt only where a person said the room is all floor.",
+      "fix": "Lift the mark only where the person's answer speaks of the stair, or gives the floor itself at gate 2. For a listed room, check the question that took the m2 (`h.less[i][0]`) is a stair one, such as `stair_in`, `stair_more`, `stair_beside` or `no_stair`. Keep the mark after a lift, void or other hole answer. Add a case in `tests/test_run_parts.py`: stairs unread, m2 given to `lift_in`, and the room's floor line still carries `UNREAD`."
+    },
+    {
+      "file": "requirements/briefs/W1.516.md",
+      "kind": "remark",
+      "problem": "The decision rule says all marks hold, but the count table records mark (f) as missed: 3 of 14 closed floors keep a question against a mark of 2. The note only says the rule was not bent. It does not say that the manager, who fixed the marks, accepted the miss, so a fresh session cannot tell whether the brief is met.",
+      "fix": "Add one dated line under the table: who accepted the miss of (f) and whether the piece may merge with it. If nobody has, ask the manager before the merge."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/bimmodel/seen_through.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/looks_out.py",
+        "bim/joblist/no_floor.py",
+        "bim/joblist/questions.py",
+        "bim/reader/floor/gaps.py",
+        "bim/reader/floor/lines.py",
+        "bim/run/gates.py",
+        "bim/run/how_many.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_floor_ask.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_looks_out.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/listing.py",
+          "kind": "wrong number",
+          "problem": "`_given` counts every room in `model.floor_said` as a floor a person gave, whatever question the m2 answered. W1.508 now lets gate 3 take m2 for lift, void and other holes too. Input: the stairs step failed on a floor, and a hall has a printed LIFT. The person answers `lift_in` with \"some\" and 1.5 m2 (or 0). The hall's floor line then loses the \"stairs could not be read\" mark and can show \"By your answer\", though nobody said anything about a stair. Its area may still include the stair, so it can be too big without saying so. This is the silent mistake W1.512 is meant to close, and its mark (b) lifts the doubt only where a person said the room is all floor.",
+          "fix": "Lift the mark only where the person's answer speaks of the stair, or gives the floor itself at gate 2. For a listed room, check the question that took the m2 (`h.less[i][0]`) is a stair one, such as `stair_in`, `stair_more`, `stair_beside` or `no_stair`. Keep the mark after a lift, void or other hole answer. Add a case in `tests/test_run_parts.py`: stairs unread, m2 given to `lift_in`, and the room's floor line still carries `UNREAD`."
+        }
+      ],
+      "seconds": 93.4,
+      "tokens": {
+        "input": 822296,
+        "output": 13095
+      },
+      "turns": 27
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_outside_in_draft.py",
+        "tests/test_run.py",
+        "tests/test_run_no_floor.py",
+        "tests/test_run_parts.py",
+        "tests/test_run_scale.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.8,
+      "tokens": {
+        "input": 44868,
+        "output": 1315
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/look_again.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.504.md",
+        "requirements/briefs/W1.508.md",
+        "requirements/briefs/W1.510.md",
+        "requirements/briefs/W1.511.md",
+        "requirements/briefs/W1.512.md",
+        "requirements/briefs/W1.516.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.516.md",
+          "kind": "remark",
+          "problem": "The decision rule says all marks hold, but the count table records mark (f) as missed: 3 of 14 closed floors keep a question against a mark of 2. The note only says the rule was not bent. It does not say that the manager, who fixed the marks, accepted the miss, so a fresh session cannot tell whether the brief is met.",
+          "fix": "Add one dated line under the table: who accepted the miss of (f) and whether the piece may merge with it. If nobody has, ask the manager before the merge."
+        }
+      ],
+      "seconds": 54.9,
+      "tokens": {
+        "input": 464137,
+        "output": 8184
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.517.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.0,
+      "tokens": {
+        "input": 148795,
+        "output": 2574
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 179.4,
+  "tokens": {
+    "input": 1480096,
+    "output": 25168
+  }
+}
