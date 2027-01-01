@@ -4,11 +4,12 @@ Every size is invented."""
 
 import pytest
 
-from bim.bimmodel import Source
+from bim.bimmodel import Basis, Source
 from bim.joblist import by_eye as eye
 from bim.joblist.held import Reading
 from bim.joblist.held import doors as do
 from bim.joblist.held import heights as hi
+from bim.joblist.held import rooms as ro
 from bim.joblist.held import storey as so
 from bim.joblist.held import walls as wa
 from bim.joblist.held.state import Held
@@ -160,3 +161,57 @@ def test_what_may_be_a_door_is_told_by_what_was_seen_of_it():
                        "said": {"P1": "lift door", "P2": "outside door or window", "P3": "inside door"}, "tags_with_no_door": ["Z7"], "loose_swings": [{"at": [50, 50]}]})
     do.tell_doors_lost(h, r)
     assert [len(said(h, k)) for k in ("outside_door_lost", "lift_door", "door_lost", "inside_door_lost")] == [1, 1, 2, 1]
+
+
+# ---- the rooms -----------------------------------------------------------------------------------------------------------------------------------------
+
+def space(**more):
+    return {"names": ["Kitchen"], "outline_m2": 12.0, "ceiling": "flat", "loops": [[{"kind": "wall", "id": "W1"}]], "outline_basis": "scaled", "region": "S1", "is": "room", "printed_m2": None, **more}
+
+
+@pytest.mark.parametrize(("x", "is_split", "kind"), [
+    (space(), False, None), (space(names=[]), False, "no_name"), (space(names=["A", "B"]), False, "open_plan"), (space(names=["A", "B"]), True, None),
+    (space(ceiling="none"), False, "stair"), (space(ceiling="none", outline_m2=0.1), False, "scrap")])
+def test_what_is_asked_of_a_space_by_what_it_is(x, is_split, kind):
+    got = ro.what_is_it(x, ["Pantry"], is_split)
+    assert (got and got[0]) == kind and (kind != "no_name" or '"Pantry"' in got[1])
+
+
+def of(**more):
+    return ro.AsRead(**{"asks": {}, "rooms_of": {}, "region": {"R1": "S1"}, "voids": set(), "labels": [], "asked": [], **more})
+
+
+def test_an_outline_is_as_sure_as_its_sides_and_an_assumed_one_always_has_its_question():
+    drawn = [[{"kind": "assumed", "id": "L1"}]]
+    assert ro.outline_of(G, of(), "R1", space(), None, None)[1:] == (None, [])
+    known, unsure, about = ro.outline_of(G, of(), "R1", space(loops=drawn), None, None)
+    assert known is Basis.ASSUMED and about == [("side", unsure)]
+    assert ro.outline_of(G, of(), "R1", space(outline_basis="assumed"), None, None)[2][0][0] == "side"
+    assert ro.outline_of(G, of(voids={"S1"}), "R1", space(outline_basis="assumed"), None, None)[1:] == (ro.NOT_SURE, [("reader", ro.NOT_SURE)])
+    asked = ro.Asked("reader", "Is it so?", ["S1"], None, None)
+    assert ro.outline_of(G, of(asked=[asked]), "R1", space(outline_basis="assumed"), None, None)[1:] == ("Is it so?", [])
+
+
+def test_a_printed_size_far_off_the_two_parts_is_asked_about():
+    near, far = (ro.outline_of(G, of(), "R1", space(printed_whole=(20.0, x)), None, None)[2] for x in (20.1, 30.0))
+    assert near == [] and far[0][0] == "two_parts" and "30.00" in far[0][1]
+
+
+def test_a_drop_seen_in_a_flat_ceiling_of_known_height_is_asked_and_nothing_else_is():
+    h, r, *_ = begun()
+    high = eye.Height(2.4, SHEET)
+    i, x = next((i, x) for i, x in r.answers["rooms"].items() if x["ceiling"] != "none")
+    assert ro.ceiling_of(h, r, i, x, high)[1:] == (None, None)
+    word, told, drop = ro.ceiling_of(h, r, i, {**x, "drop": True}, high)
+    assert word == "flat" and told.basis is Basis.ASSUMED and "2.400" in drop and ro.ceiling_of(h, r, i, {**x, "drop": True}, None)[2] is None
+
+
+def test_every_room_is_held_and_a_space_by_an_outside_wall_not_held_is_told():
+    h, r, none, _ = walled(d.doors())
+    ro._rooms(h, r, {}, none)
+    assert len(h.model.rooms) == len(r.answers["rooms"])
+    x = next(x for x in r.answers["rooms"].values() if any(r.answers["walls"][w]["external"] for w in ro._sides(x)))
+    assert not ro.may_be_outside(h, r, {**x, "names": []})
+    for w in [w for w in r.answers["walls"] if r.answers["walls"][w]["external"]]:
+        del h.ids[G, w]
+    assert ro.may_be_outside(h, r, {**x, "names": []}) and not ro.may_be_outside(h, r, x)
