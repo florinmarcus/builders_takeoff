@@ -135,7 +135,7 @@ flowchart TD
     g -- "no" --> t
 ```
 
-None of it where none can be missing: the room is a stair or a void or has no skirting by an answer, or a line of the same family holds the thing, as a door of the other kind.
+An item that is not in the kind's `adds` gets none of it where none can be missing: the room is a stair or a void or has no skirting by an answer, or a line of the same family holds the thing, as a door of the other kind.
 
 **`adds` is what this may be missing from**: the number may be too large or too small by something that we do not hold. Only such a thing can sit in a line of walls or doors that does not name it.
 
