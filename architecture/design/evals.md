@@ -279,7 +279,7 @@ verdict, report, command), `evals/reader_rules_sim.py` (the two rules). Written 
 
 ## Old or new: a try (W1.521)
 
-Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0250](../../decisions/0250-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).
+Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0253](../../decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).
 
 ```mermaid
 flowchart LR
@@ -298,7 +298,10 @@ flowchart LR
 | new | no such line within 50 mm of either face |
 | not clear | one face only; or between the two distances; or six or more other lines run along it within half a metre, as boards and tiles do; or its floor does not fit |
 
-- **An opening** in the new plan goes with the wall on both its sides. A doorway closed up is new, in its own length. A piece under 0.3 m between two of one kind goes with them.
+- **An opening** in the new plan takes the state of the wall on both its sides, where they say the same; else it is not clear. So does a drawn piece under 0.3 m, or it keeps its own. A doorway closed up is new, in its own length.
+- **The end of a wall**: under 0.3 m it takes the state of the wall before it, as a held wall runs on into the corner. Longer, it is judged by its own faces; where the new plan draws none there, it is not clear. A whole wall under 0.3 m is not clear.
+- **What took its state from a neighbour is a default, so its metres are told** by floor; a floor where it is over 5% of what is called is named.
+- **Over fewer floors no mark is worked out.** A house whose run holds no list stops, and is named; a floor with no old sheet was not tried. The report says how many of the floors were.
 - **It fits** where both faces of at least a third of the held wall lie on the old plan, no other place more than 0.3 m away or turned comes within 90% of it, and four in five of the lines that answer one another lie within 50 mm. The old plan may be turned by right angles and a little more; it must be at the same scale, or at one that is named.
 - **Taken out, not proved**: metres of what the finders take for a wall on the old plan, where the new one draws nothing. Nobody was asked whether each is a wall; and on a sheet drawn in one line weight the finders find few or none, so this number may be far too small.
 - **It cannot tell** a wall rebuilt in the same place, a wall only plastered or lined where one face moved, or anything where the old plan is a picture.

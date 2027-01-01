@@ -92,6 +92,40 @@ def test_a_doorway_closed_up_is_new_there_alone_and_one_made_now_is_part_of_the_
     assert states(lay(drawn(ALL), moved(drawn(ALL, {})), ALL))["P"] == {"stands": 6.7}
 
 
+def with_end(new_from, drawn_to, top=6.85):
+    """P stands up to `new_from`, goes on as new work to `drawn_to`, and is held to its top, where nothing is drawn."""
+    def faces(y):
+        return [((a[0], 0.15), (a[0], y)) for a, _ in INSIDE[0].faces]
+    one = on.Wall("P", tuple(((a[0], 0.15), (a[0], top)) for a, _ in INSIDE[0].faces))
+    rest = [*OUT, INSIDE[1]]
+    return lay(drawn(rest) + faces(drawn_to), moved(drawn(rest) + faces(new_from)), [*rest, one])
+
+
+@pytest.mark.parametrize("new_from, drawn_to, says, lent", [
+    (6.6, 6.85, {"stands": 6.7}, 0.3),                       # new for less than 0.3 m at its end: with the wall it ends
+    (6.85, 6.6, {"stands": 6.7}, 0.3),                       # nothing drawn there, as in a corner
+    (6.0, 6.85, {"stands": 5.8, "new": 0.9}, 0.0),           # longer, and drawn: judged by its own faces
+    (6.0, 6.0, {"stands": 5.9, "not clear": 0.8}, 0.0)])     # longer, and nothing drawn: nobody can tell
+def test_the_end_of_a_wall(new_from, drawn_to, says, lent):
+    x = with_end(new_from, drawn_to)
+    got = states(x)["P"]
+    assert set(got) == set(says) and all(got[k] == pytest.approx(v, abs=0.11) for k, v in says.items())
+    assert sum(p.lent for p in x.pieces if p.wall == "P") == pytest.approx(lent, abs=0.11)
+
+
+def test_a_wall_shorter_than_a_piece_has_no_neighbour_and_is_not_clear():
+    stub = wall("s", (7.0, 2.0), (7.25, 2.0), 0.1)
+    assert states(lay(drawn([*ALL, stub]), moved(drawn([*ALL, stub])), [*ALL, stub]))["s"] == {"not clear": pytest.approx(0.25, abs=0.06)}
+
+
+def test_the_metres_that_took_their_state_from_a_neighbour_are_told_and_a_floor_with_many_is_named():
+    few, many = lay(drawn(ALL), moved(drawn(ALL)), ALL), lay(drawn(ALL, {"P": (1.0, 4.0)}), moved(drawn(ALL)), ALL)
+    for x, m, named in ((few, 0.9, False), (many, 3.0, True)):
+        said = "\n".join(on.report([x]))
+        assert x.lent == pytest.approx(m, abs=0.11) and f"| {x.lent:.1f} |" in said
+        assert ("More than 5% of what is called took its state from a neighbour: P-901 floor 1" in said) is named
+
+
 def test_an_extension_is_new_and_the_wall_it_goes_on_from_stands_in_its_old_part():
     wide = [wall("N", (0, 7.0), (15.0, 7.0), 0.3, True), wall("S", (0, 0), (15.0, 0), 0.3, True), OUT[2], wall("E", (15.0, 0), (15.0, 7.0), 0.3, True), *INSIDE]
     x = lay(drawn(wide), moved(drawn(ALL)), wide)
@@ -249,6 +283,27 @@ def test_an_old_plan_on_a_later_page_is_read_from_that_page_alone(tmp_path, monk
     one, two = (on.sheet(tmp_path / f, n, [0, 0, 420, 297], 50) for f, n in (("old.pdf", 1), ("two.pdf", 2)))
     assert seen == [(1, 0), (1, 0)]
     assert one[0].all == two[0].all and [w.faces for w in one[1]] == [w.faces for w in two[1]]
+
+
+def test_a_run_with_no_list_stops_its_house_and_no_mark_is_worked_out_over_fewer_floors(tmp_path, capsys):
+    run, old = made(tmp_path)
+    (tmp_path / "two").mkdir()
+    other, _ = made(tmp_path / "two")
+    (other / "list" / "list.json").unlink()
+    old.write_text(json.dumps({h: json.loads(old.read_text())["P-901"] for h in ("P-901", "P-902")}))
+    assert on.main([f"P-901={run}", f"P-902={other}", "--old", str(old), "--out", str(tmp_path / "out")]) == 1
+    said = capsys.readouterr().out
+    assert said.count("stopped: P-902's run holds no list") == 2 and "2 of 4 floors tried." in said
+    assert "no mark is worked out" in said and "(mark:" not in said and "53.5" in said
+    with pytest.raises(SystemExit, match="named twice"):
+        on.main([f"P-901={run}", f"P-901={other}", "--old", str(old), "--out", str(tmp_path / "o")])
+
+
+def test_a_floor_whose_old_sheet_nobody_named_was_not_tried(tmp_path, capsys):
+    run, old = made(tmp_path)
+    old.write_text("{}")
+    assert on.main([f"P-901={run}", "--old", str(old), "--out", str(tmp_path / "out")]) == 1
+    assert "1 of 2 floors tried." in capsys.readouterr().out
 
 
 def test_rows_in_a_checkout_an_address_for_a_house_and_a_floor_of_no_run_are_refused(tmp_path):

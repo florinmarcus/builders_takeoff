@@ -30,7 +30,8 @@ WIDE_M = 0.15                             # how far a line is looked for when it
 TURNED = 3.0                              # degrees: lines within this run the same way
 LONG_M = 0.5                              # a shorter line does not vote on where the old plan lies
 LEAST, RIVAL = 1 / 3, 0.9                 # it fits where so much of the held walls lies on it by both faces, and no other place comes so near to the best
-GRAIN_M = 0.3                             # a shorter piece between two of one kind is a junction or a line's end, not a state of its own
+GRAIN_M = 0.3                             # a shorter piece is a junction or a line's end, not a state of its own
+MANY = 0.05                               # a floor is named where more of its called metres took their state from a neighbour
 PEAKS = 12
 STANDS, NEW, UNCLEAR = "stands", "new", "not clear"
 
@@ -238,12 +239,13 @@ class Piece:
     external: bool
     state: str
     metres: float
+    lent: float                           # of them, those that took the state from a neighbour
     line: Line                            # along its middle, on the new plan, metres
 
 
 def judge(wall: Wall, at: Fit, new: Lines, old: Lines) -> list[Piece]:
-    """Piece by piece along the wall. A face counts where the new plan draws it: both on the old plan too, at the very place, it stands; none near, it is new; else nobody can tell.
-    Where the new plan draws neither face there is an opening: it goes with the wall on both its sides."""
+    """Piece by piece along the wall. A face counts where the new plan draws it: both on the old plan too, at the very place, it stands; none near, it is new;
+    else nobody can tell. Where the new plan draws neither face there is an opening, or the wall's end in a corner."""
     got: list[list] = []
     sure = min(NEAR_M, max(SURE_M, 2 * at.off_mm / 1000))     # an old plan drawn by another hand lies less close everywhere
     for n, pts in wall.places():
@@ -253,23 +255,32 @@ def judge(wall: Wall, at: Fit, new: Lines, old: Lines) -> list[Piece]:
         if state == STANDS and old.crowd(at(mid), way(*wall.faces[0]) + at.turn, math.dist(*pts) / 2 + NEAR_M) >= CROWD:
             state = UNCLEAR
         if got and got[-1][0] == state:
-            got[-1][1] += n
-            got[-1][3] = mid
+            got[-1][1:4] = [got[-1][1] + n, got[-1][2], mid]
         else:
             got.append([state, n, mid, mid])
-    for short in (lambda x: not x[0], lambda x: x[1] < GRAIN_M):          # first the openings, then what is too short to be anything
-        for i, x in enumerate(got):
-            beside = {got[j][0] for j in (i - 1, i + 1) if 0 <= j < len(got)} - {""}
-            if short(x) and len(beside) == 1:
-                x[0] = next(iter(beside))
     out: list[list] = []
-    for x in got:
-        x[0] = x[0] or UNCLEAR
-        if out and out[-1][0] == x[0]:
-            out[-1][1], out[-1][3] = out[-1][1] + x[1], x[3]
+    for state, lent, n, a, b in _settled(got):
+        if out and out[-1][0] == state:
+            out[-1][1:5] = [out[-1][1] + lent, out[-1][2] + n, out[-1][3], b]
         else:
-            out.append(x)
-    return [Piece(wall.id, wall.external, s, round(n, 3), (a, b)) for s, n, a, b in out]
+            out.append([state, lent, n, a, b])
+    return [Piece(wall.id, wall.external, s, round(n, 3), round(lent, 3), (a, b)) for s, lent, n, a, b in out]
+
+
+def _settled(got: Sequence[Sequence]) -> Iterator[tuple]:
+    """Each piece with its state, and how many of its metres took it from a neighbour: the nearest pieces on either side that are drawn and long enough.
+    An opening, or a piece too short, takes what both sides say; at a wall's end only what is under 0.3 m in all takes what its one side says."""
+    firm = [bool(s) and n >= GRAIN_M - 1e-6 for s, n, *_ in got]
+    for i, (state, n, a, b) in enumerate(got):
+        if firm[i]:
+            yield state, 0.0, n, a, b
+            continue
+        left, right = next((j for j in range(i - 1, -1, -1) if firm[j]), None), next((j for j in range(i + 1, len(got)) if firm[j]), None)
+        beside = {got[j][0] for j in (left, right) if j is not None}
+        end = got[left + 1:] if right is None and left is not None else got[:right] if left is None and right is not None else []
+        takes = len(beside) == 1 and sum(x[1] for x in end) < GRAIN_M + 1e-6
+        # none beside it: the whole wall is shorter than a piece, or is drawn nowhere long enough
+        yield (next(iter(beside)), n, n, a, b) if takes else (state if beside and state else UNCLEAR, 0.0, n, a, b)
 
 
 def taken_out(strips: Sequence[Wall], at: Fit, new: Lines, old: Lines) -> float:
@@ -303,7 +314,12 @@ class Floor:
     fit: Fit | None = None
     held_m: float = 0.0
     out_m: float = 0.0
+    tried: bool = True
     pieces: list[Piece] = field(default_factory=list)
+
+    @property
+    def lent(self) -> float:
+        return sum(p.lent for p in self.pieces)
 
     def metres(self, state: str) -> float:
         return sum(p.metres for p in self.pieces if p.state == state) if not self.why_not else self.held_m if state == UNCLEAR else 0.0
@@ -345,11 +361,16 @@ def held(run: Path, floor: str) -> list[Wall]:
 
 
 def lay(house: str, run: Path, floor: str, old: dict | None) -> Floor:
-    out, walls = Floor(house, floor), held(run, floor)
+    out = Floor(house, floor)
+    if not list((run / "list").rglob("list.json")):
+        out.why_not, out.tried = f"stopped: {house}'s run holds no list", False
+        return out
+    walls = held(run, floor)
     out.held_m = sum(w.length for w in walls)
     readings = [p.parent for p in (run / "floors" / slug(floor)).glob("*/config.json")]
     out.why_not = "no wall is held on it" if not walls else "no old sheet was named for it" if not old else f"{len(readings)} readings of it stand in the run" if len(readings) != 1 else ""
     if out.why_not:
+        out.tried = not walls
         return out
     cfg, scale = json.loads((readings[0] / "config.json").read_text(encoding="utf-8")), json.loads((readings[0] / "steps.json").read_text(encoding="utf-8"))["scale"]
     new, _ = sheet(readings[0] / "plan.pdf", 1, cfg["plan_box_mm"], scale)
@@ -374,17 +395,26 @@ def laid(out: Floor, walls: Sequence[Wall], new: Lines, was: Lines, strips: Sequ
 
 def report(floors: Sequence[Floor]) -> list[str]:
     """Ids, floors, counts and metres, no place. A floor that does not fit has all its metres "not clear"."""
-    out = ["| House | Floor | Fits | Walls on it | Off, mm | Held, m | Stands | New | Not clear | Taken out, not proved |", "|---|---|---|---|---|---|---|---|---|---|"]
+    out = ["| House | Floor | Fits | Walls on it | Off, mm | Held, m | Stands | New | Not clear | From a neighbour | Taken out, not proved |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     number: dict[str, int] = defaultdict(int)
+    many = []
     for x in floors:
         number[x.house] += 1
         told = f"{x.fit.share:.0%} | {x.fit.off_mm:.0f}" if x.fit else "- | -"
         out.append(f"| {x.house} | floor {number[x.house]} | {'no: ' + x.why_not if x.why_not else 'yes'} | {told} | {x.held_m:.1f} | {x.metres(STANDS):.1f} | {x.metres(NEW):.1f} | {x.metres(UNCLEAR):.1f} | "
-                   f"{'-' if x.why_not else f'{x.out_m:.1f}'} |")
-    every, unclear = sum(x.held_m for x in floors), sum(x.metres(UNCLEAR) for x in floors)
-    return [*out, "", f"The old plan fits on {sum(not x.why_not for x in floors)} of {len(floors)} floors (mark: 9 of 11).",
-            f"Not clear: {unclear:.1f} of {every:.1f} m held, {unclear / every if every else 1:.0%} (mark: 25% at most).",
-            "Whether what it calls \"stands\" or \"new\" is right, the scorer says (mark: 90%). It proves nothing for a new job."]
+                   f"{x.lent:.1f} | {'-' if x.why_not else f'{x.out_m:.1f}'} |")
+        if x.lent > MANY * (x.metres(STANDS) + x.metres(NEW)):
+            many.append(f"{x.house} floor {number[x.house]}")
+    tried = [x for x in floors if x.tried]
+    every, unclear, fits = sum(x.held_m for x in tried), sum(x.metres(UNCLEAR) for x in tried), sum(not x.why_not for x in tried)
+    share = f"{unclear:.1f} of {every:.1f} m held, {unclear / every if every else 1:.0%}"
+    out += ["", f"{len(tried)} of {len(floors)} floors tried."]
+    if len(tried) == len(floors):
+        out += [f"The old plan fits on {fits} of {len(floors)} floors (mark: 9 of 11).", f"Not clear: {share} (mark: 25% at most).",
+                "Whether what it calls \"stands\" or \"new\" is right, the scorer says (mark: 90%)."]
+    else:
+        out.append(f"Over fewer floors no mark is worked out. Of those tried it fits on {fits}, and not clear are {share}.")
+    return out + ([f"More than {MANY:.0%} of what is called took its state from a neighbour: {', '.join(many)}."] if many else []) + ["It proves nothing for a new job."]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -399,6 +429,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if (out / "rows.json").exists():
         raise SystemExit("Stopped: there are rows in --out already, and every run is kept. Give a new folder.")
     houses, old = dict(x.partition("=")[::2] for x in a.houses), json.loads(a.old.read_text(encoding="utf-8"))
+    if len(houses) < len(a.houses):
+        raise SystemExit("Stopped: a house is named twice, and only one of the two would be tried.")
     if bad := [h for h in houses if not re.fullmatch(r"[A-Z]-\d{3}", h)]:
         raise SystemExit(f"Stopped: {len(bad)} houses have no id like P-036. An id is printed, so it is never a name.")
     floors = []
@@ -410,7 +442,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "rows.json").write_text(json.dumps([asdict(x) for x in floors], indent=1), encoding="utf-8")
     print("\n".join(report(floors)))
-    return 0
+    return int(not all(x.tried for x in floors))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# 0250. Old walls from new: first a try, by laying the old plan over the new one
+# 0253. Old walls from new: first a try, by laying the old plan over the new one
 
 Date: 2027-01-01. Status: **proposed**; accepted when its pull request is merged. Brief: [W1.521](../requirements/briefs/W1.521.md). Design: [old or new, a try](../architecture/design/evals.md#old-or-new-a-try-w1521).
 
