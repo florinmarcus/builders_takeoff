@@ -370,7 +370,7 @@ Purpose: on an altered house, tell the walls that stand from the new ones before
 
 ```mermaid
 flowchart LR
-    n["the new plan, and<br/>the walls held on it"] --> f{"code looks for the one place<br/>where both faces of most walls<br/>lie on lines of the old plan"}
+    n["the new plan, and<br/>the walls held on it"] --> f{"code looks for the one place<br/>where both faces of a third of the<br/>walls or more lie on lines of the old plan"}
     o["the old plan of the floor,<br/>named by a person"] --> f
     f -- "none, or two alike,<br/>or over 50 mm off" --> q["does not fit:<br/>all its metres not clear"]
     f -- "one" --> j["each wall, every 0.1 m,<br/>by its two faces"]
