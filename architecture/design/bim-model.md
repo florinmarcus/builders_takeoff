@@ -407,7 +407,7 @@ flowchart LR
 
 Not built: the drawing reader does not name parts yet (`bim/reader/offer.py` adds one storey, no part).
 
-Quantities ([what stands](bim-model-old-walls.md)), `bim/bimmodel/quantities.py`: plain code, read only, each answer a `Value`.
+Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `Value`, but for [what stands](bim-model-old-walls.md).
 
 | Quantity | How | Basis of the answer |
 |---|---|---|

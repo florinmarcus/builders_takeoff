@@ -30,7 +30,7 @@ from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
-from bim.joblist import held, needs, nrm
+from bim.joblist import held, needs, nrm, old_walls
 from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
@@ -69,7 +69,8 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
         found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
         out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
-                                seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ()))))
+                                seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
+                                old=old_walls.read(json.loads(Path(s["old_walls"]).read_text(encoding="utf-8"))) if "old_walls" in s else None))
     return out
 
 
@@ -241,7 +242,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     open_asks, read, looked = questions(house, {}), pair(house), looks(house)
     first, steps = an.play(read, open_asks, looked, told)
     now = steps[-1].work if steps else first
-    asks, both, (lines, rows, extra) = now.asks, now.both, (now.lines, now.rows, now.extra)
+    asks, both, (lines, rows, extra) = now.asks, now.both, (_by_old_plan(now), now.rows, now.extra)
     a = both[0].model
     changes = []
     for name, was, after in (("read by eye from the other sheets", an.work(pair(house, False), open_asks, looked), first), ("your answers", first, now)):
@@ -317,7 +318,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     (out / "list.json").write_text(json.dumps({
         "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": [*house.get("notes", []), *(f"{x}, page {page} ({', '.join(on)}), scale {how}" for (x, page, how), on in scales.items())],
         "lines": [{"n": n, "storey": x.storey, "item": x.item, "what": x.what, "quantity": x.quantity, "unit": x.unit, "status": status(x), "waits": x.waits, "apart": x.apart, "basis": x.basis.value, "elements": x.elements,
-                   "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "asked": asked_on[n], "nrm1": nrm.section(x)} for n, x in enumerate(lines, 1)],
+                   "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "asked": asked_on[n], "nrm1": nrm.section(x), **_of_it(x)} for n, x in enumerate(lines, 1)],
         "asks": [{"number": x.number, "text": x.text, "says": dict(x.says), "meanwhile": x.says[x.meanwhile], "answer": x.answer, "said": x.said,
                   "date": dates.get(f"{an.ASK}{x.number}"),
                   "elements": [e for q in a.questions.values() if q.cause == x.text for e in q.elements if e in known],
@@ -339,6 +340,15 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         print("      stopped after", x.after, "|", x)
     second = [Doubt("only_second", x.storey, only_second(x)) for x in extra if any(q["id"] == only_second(x) for q in causes)]      # on no line, so said of the whole job
     return dr.draft(lines, missing, (*both[0].doubts, *second))
+
+
+def _by_old_plan(w: an.Work) -> list[li.Line]:
+    return old_walls.on_lines(w.lines, {st: (w.both[0].model, old) for st, old in w.both[0].old.items()})
+
+
+def _of_it(x: li.Line) -> dict:
+    """Of a length of walls with an old plan: how much of it stands, is new, is not clear (W1.529). No other line has a word of it."""
+    return {"of_it": {"stands": x.of_it.stands, "new": x.of_it.new, "not clear": x.of_it.unclear}} if x.of_it else {}
 
 
 def _step(x: an.Step) -> dict:

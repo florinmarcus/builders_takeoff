@@ -336,7 +336,7 @@ def _not_read(x: Found) -> list[str]:
             *([f"We left out {x.priced} page{'s' if x.priced > 1 else ''}, as a price is printed there."] if x.priced else [])]
 
 
-def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = ()) -> list[str]:
+def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = (), not_apart: str = NOT_APART) -> list[str]:
     """What the draft's first sheet says of it, first of all: the papers by file and page, never their words. `job` None: nobody confirmed it. `floors`: the page each was read off; `beside`: the other
     pages it was read with, each by what it was given as. A page that was used is told as used, once, with all it was used for, and is in no list of pages not measured."""
     found_, because = without_words(seen), _quoted(without_words(seen).because) if job and job.because else ""
@@ -348,7 +348,7 @@ def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iter
         out = [(f"The job: {row.words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered})."
                 f"{f' The papers: {because}.' if because else ''}{'' if row.is_tried else ' This kind of job was tried on drawn papers only: please check.'}{_not_known(job.kind, found_)}")]
     kind, old, maybe, both_, outline = (job.kind, job.old, job.maybe_old, job.both, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.both, found_.outline)
-    out += [left_out(kind, found_.down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
+    out += [left_out(kind, found_.down), *([not_apart] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
     used: dict[Page, dict[str, list[str]]] = {}
     for what, floor, p in (*(("plan", name, p) for name, p in floors.items()), *beside):
         used.setdefault(p, {}).setdefault(what, []).append(floor)

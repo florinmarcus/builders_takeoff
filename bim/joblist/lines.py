@@ -27,6 +27,7 @@ from bim.joblist import asks as ak
 from bim.joblist import floor_said as fs
 from bim.joblist import height_said as hs
 from bim.joblist import no_floor as nf
+from bim.joblist import old_walls as ow
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist.doubts import (
@@ -89,6 +90,7 @@ class Line:
     left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
     without: tuple[str, ...] = ()         # a house total: the floors that have nothing in it
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
+    of_it: ow.OfIt | None = None          # a length of walls: how much of it stands, is new, is not clear (`old_walls.on_lines`, once no length moves any more)
 
     @property
     def is_least(self) -> bool:

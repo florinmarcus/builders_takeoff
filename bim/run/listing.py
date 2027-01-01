@@ -9,7 +9,7 @@ from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import doubts as db
-from bim.joblist import held, needs, sides
+from bim.joblist import held, needs, old_walls, sides
 from bim.joblist import lines as li
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
@@ -76,9 +76,10 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     lines = li.with_totals([*lines, *own.values()], [s for w in done for s in not_counted(w.both[0])])
     if unread := [s for s in storeys if s.no_stairs]:
         lines = _stairs_unread(lines, {s.name for s in unread}, done)
+    lines = _shared(lines, storeys, done)                     # both parts take every doubt and word of the whole
+    lines = _by_old_plan(lines, storeys, done)                # and no length moves any more
     if not all_new:
         lines = _some_stays(lines, doubts)
-    lines = _shared(lines, storeys, done)                     # last: both parts take every doubt and word of the whole
     lines = _without(lines, out, done)
     missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out] + [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in unread] + work.not_measured(lines, names, left, not_yours)
     return dr.draft(lines, missing, [d for d in doubts if work.bears(d, items)])
@@ -88,6 +89,12 @@ def _shared(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.W
     """Each length of the outside walls of a floor whose shared sides a person gave, in its two parts (W1.531)."""
     said, of = {s.name: s.shared for s in storeys if s.reading and s.shared}, {st: w.both[0].model for w in done for st in w.both[0].model.storeys}
     return [y for x in lines for y in (sides.parted(x, of[x.storey], said[x.storey]) if x.item in li.PARTED and x.storey in said else [x])]
+
+
+def _by_old_plan(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
+    """What of each length of walls stands by the old plan of its floor (W1.529)."""
+    part = {s.name: n for s in storeys if s.shared for _, n, metres in s.shared.sides if metres is not None}
+    return old_walls.on_lines(lines, {st: (h.model, old) for w in done for h in w.both[:1] for st, old in h.old.items()}, part)
 
 
 def _without(lines: list[li.Line], out: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
@@ -164,9 +171,13 @@ def _stairs_unread(lines: list[li.Line], of: Collection[str], done: Sequence[an.
 
 
 def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt]) -> list[li.Line]:
-    """A job that is not all new, and nothing tells the old from the new: every line and every total says so. It is the open question "Is all of this new work?" itself, now on what it bears on, so it stands on "Questions" once."""
+    """A job that is not all new, and nothing tells the old from the new: every line and every total says so. It is the open question "Is all of this new work?" itself, now on what it bears on, so it stands on "Questions" once.
+    A length of walls that the old plan parts says how much of it is not clear; where nothing of it is, and the floor has a new wall,
+    this one doubt does not reach it (W1.529)."""
     new = [replace(d, kind="some_there", of=d.asks, found=SOME_STAYS) for d in doubts if d.asks == "status"][:1]
-    return li.doubted(lines, lambda _: new)
+    def found(x: li.Line) -> list[db.Doubt]:
+        return new if not x.of_it else [replace(d, found=x.of_it.doubt) for d in new if x.of_it.doubt]
+    return li.doubted(lines, found)
 
 
 def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:
