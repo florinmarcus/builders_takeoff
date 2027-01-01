@@ -595,7 +595,7 @@ def test_a_call_that_was_never_made_fails_the_replay_and_its_step_is_named(saved
 
 def test_what_is_printed_holds_no_place_no_name_and_no_address(saved, out, tmp_path, capsys):
     ended, said = run(saved, out, tmp_path, capsys, LARGER)
-    rows = json.loads(next((out / "P-901").glob("was */rows.json")).read_text())["floors"]["ground-floor"]["rooms"]
+    rows = json.loads(next((tmp_path / "rows" / "P-901").glob("was */rows.json")).read_text())["floors"]["ground-floor"]["rooms"]
     assert ended == 1 and rows and all(len(r["name"]) == 12 for r in rows)
     said = said.replace("Kitchen, bathroom and other fittings; built-in cupboards", "")          # our own words for a kind of work, not the room's name
     for word in ("Kitchen", "Study", "P-101", str(saved), "4.0,", "-10.0", "[["):
@@ -731,7 +731,8 @@ def test_a_floor_whose_answers_do_not_fit_their_own_code_says_so(saved, tmp_path
 
 
 def test_an_earlier_run_is_never_taken_from_and_never_deleted(tmp_path, monkeypatch, capsys):
-    """The same command twice into one folder: the second stops before it plays or writes anything. Another house beside the first is no trouble."""
+    """Another house beside the first is no trouble, and what is done is taken up (tests/test_replay_parts.py). A folder that does not say what it holds stops the command before
+    it plays or writes anything."""
     played = []
 
     def play(house, run, code, version, first, work):
@@ -746,13 +747,16 @@ def test_an_earlier_run_is_never_taken_from_and_never_deleted(tmp_path, monkeypa
     def ask(*houses, more=()):
         return rp.main([*(f"{h}=x" for h in houses), "--out", str(out), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT), *more])
     ask("P-901")
-    kept = {p: p.read_bytes() for p in out.rglob("*") if p.is_file()}
-    assert len(played) == 3 and len(kept) == 3
+    def files():
+        return {p: p.read_bytes() for p in (out / "P-901").rglob("*") if p.is_file()}
+    kept = files()
+    assert len(played) == 3 and len(kept) == 6                # of each play its rows and its mark
+    ask("P-902", "P-901")
+    assert len(played) == 6 and files() == kept and (out / "P-902").exists()
+    (out / "play.json").rename(tmp_path / "play.json")        # as a folder of before W1.557
     with pytest.raises(SystemExit, match="P-901 is there already.*Nothing was changed. Give a new folder"):
-        ask("P-902", "P-901")
-    assert len(played) == 3 and {p: p.read_bytes() for p in out.rglob("*") if p.is_file()} == kept and not (out / "P-902").exists()
-    ask("P-902")
-    assert len(played) == 6 and all(p.read_bytes() == x for p, x in kept.items())
+        ask("P-903", "P-901")
+    assert len(played) == 6 and files() == kept and not (out / "P-903").exists() and not (out / "play.json").exists()
     with pytest.raises(SystemExit):
         ask("P-903", more=["--keep"])
 
