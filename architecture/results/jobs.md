@@ -9,28 +9,31 @@ kind of job. Ids, kinds and counts only: no name, no address, no quantity of a f
 ## The big picture, 1 Jan 2027
 
 **Net** says which way we lean: plus is too much. **Gross** is all that is off, too much and too little added up. Look at gross: a net near 0 can be two faults that cancel.
+**With no word** is the part of the gross that the draft did not warn of.
 
 **Floor area of the rooms**
 
-| Set | Did it run? | Where it ran: net, gross | All, what did not run counted as missed: net, gross | Since then |
-|---|---|---|---|---|
-| **Blind test 1**, 29 Dec 2026, eight new houses | 4 of 8 houses | -4%, 10% | -42%, 46% | all eight run; they are in the row of known houses |
-| **Blind test 2**, 31 Dec 2026, eight new houses | 6 of 8 houses | +2.5%, 3.1% | -13.6%, 18.3% | all eight run, 1 Jan 2027; of the two that had failed P-020 is at gross 9% and 11%, P-022 at 23% to 34% |
-| **Blind set 3**, 1 Jan 2027, five harder jobs: refurbishment, flats, fit-out, extension; reading 1 | 5 of 14 floors, 9% of the m2 | -9%, 47% | -92%, 95% | the floors that fell are not read again yet |
-| The same, reading 2, not the same five floors | 5 of 14 floors, 28% of the m2 | 0%, 31% | -72%, 81% | the same |
-| B-002, refurbishment of the second firm, partly known; reading 1, reading 2 | 6 of 6 floors, twice | -4%, 9%; -10%, 17% | the same | reading 1 played again on version 5b797fbe, 1 Jan 2027: the same |
-| Known new houses, public, 14 | all | +2.0%, 3.5% | the same | version 5b81f681, 31 Dec 2026 |
-| Known new houses, first firm, 5 | all | +3.1%, 3.7% | the same | an older version, 31 Dec 2026 |
+| Set | Did it run? | Where it ran: net, gross | With no word | All, what did not run counted as missed: net, gross | Since then |
+|---|---|---|---|---|---|
+| **Blind test 1**, 29 Dec 2026, eight new houses | 4 of 8 houses | -4%, 10% | not known | -42%, 46% | all eight run; they are in the row of known houses |
+| **Blind test 2**, 31 Dec 2026, eight new houses | 6 of 8 houses | +2.5%, 3.1% | 0.1% | -13.6%, 18.3% | all eight run, 1 Jan 2027; of the two that had failed P-020 is at gross 9% and 11%, P-022 at 23% to 34% |
+| **Blind set 3**, 1 Jan 2027, five harder jobs: refurbishment, flats, fit-out, extension; reading 1 | 5 of 14 floors, 9% of the m2 | -9%, 47% | **7%** | -92%, 95% | the floors that fell are not read again yet |
+| The same, reading 2, not the same five floors | 5 of 14 floors, 28% of the m2 | 0%, 31% | **6%** | -72%, 81% | the same |
+| B-002, refurbishment of the second firm, partly known; reading 1, reading 2 | 6 of 6 floors, twice | -4%, 9%; -10%, 17% | 1%; 2% | the same | reading 1 played again on version 5b797fbe, 1 Jan 2027: the same |
+| Known new houses, public, 14 | all | +2.0%, 3.5% | 0.1% | the same | version 5b81f681, 31 Dec 2026 |
+| Known new houses, first firm, 5 | all | +3.1%, 3.7% | not told there | the same | an older version, 31 Dec 2026 |
 
-**Walls and doors, where it ran:** net, gross. Neither blind test 1 nor 2 was scored for them.
+**With no word in blind set 3:** most of it is one cause on P-046. The cause is told when part 1 of ticket 339 is done.
+
+**Walls and doors, where it ran:** net, gross; then with no word, where it is told. Neither blind test 1 nor 2 was scored for them.
 
 | Set | Outside walls, m | Inside walls, m | Inside doors, number |
 |---|---|---|---|
-| Blind set 3, reading 1 | +9%, 83% | +4%, 8% | +2 and 2 wrong, of 61 |
-| Blind set 3, reading 2 | +2%, 61% | +4%, 8% | +1 and 1 wrong, of 55 |
-| B-002, reading 1 | +1%, 11% | +23%, 27%; without what lies past the edge of the job +7%, 11% | +9 and 9 wrong, of 41; 8 lie past the edge |
-| B-002, reading 2 | +1%, 11% | +21%, 26%; without what lies past the edge of the job +5%, 10% | +8 and 8 wrong, of 41; all lie past the edge |
-| Known new houses, first firm | +2.1%, 4.2% | -2.4%, 3.1%, 27 Dec 2026, six houses | not scored by net and gross |
+| Blind set 3, reading 1 | +9%, 83%; **37%** | +4%, 8%; 2% | +2 and 2 wrong, of 61; 2 |
+| Blind set 3, reading 2 | +2%, 61%; **22%** | +4%, 8%; 3% | +1 and 1 wrong, of 55; 1 |
+| B-002, reading 1 | +1%, 11%; 2% | +23%, 27%; 9%; without what lies past the edge of the job +7%, 11% | +9 and 9 wrong, of 41; 9. 8 lie past the edge |
+| B-002, reading 2 | +1%, 11%; 2% | +21%, 26%; 6%; without what lies past the edge of the job +5%, 10% | +8 and 8 wrong, of 41; 8. All lie past the edge |
+| Known new houses, first firm | +2.1%, 4.2%; 0.6% | -2.4%, 3.1%, 27 Dec 2026, six houses | not scored by net and gross |
 
 **What it says:** on new houses we got better from test to test. On altered buildings and flats most floors do not run yet, mostly by faults of our own program. Inside walls hold best. Blind set 3 is a harder
 kind of job than tests 1 and 2, so the three rows are no one line of progress. In it, inside walls are without P-049 and the mezzanine of P-046, doors without P-049: not measured.
@@ -106,7 +109,7 @@ part of it that the draft did not warn of.
 | Fit-out | P-039 | -6.5% | 12.2% | 2.25 m2 | the same |
 | Refurbishment, never seen before | P-031, one floor of two | -82% | 88% | 0 | 1 Jan 2027, version 3bf17167, two readings, first and second; here only the first ran |
 | A flat in a block, never seen before | P-032 | -5%, -4% | 9%, 9% | 0, 0 | the same |
-| Flats, never seen before | P-046 | -3%, -4% | 53%, 56% | not told here yet | the same; the job's own rooms. In the big picture it stands on another base, the whole floor |
+| Flats, never seen before | P-046 | -3%, -4% | 53%, 56% | 1%, 1% | the same; the job's own rooms. In the big picture it stands on another base, the whole floor |
 | Fit-out, never seen before | P-049, one floor of six | 0% | 26% | 5% | the same; only the second reading ran |
 | Extension, never seen before | P-038 | not run | not run | | the same: its lettering is drawn as lines |
 | Refurbishment of the second firm, parts of it known | B-002 | -4%, -10% | 9%, 17% | 1%, 2% | the same. What the draft lists past the edge of the job counts as wrong, as somebody would price it |
