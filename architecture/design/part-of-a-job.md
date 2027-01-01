@@ -49,7 +49,7 @@ Made after the cut: a kind of work with no line in their part is named, with a w
 
 ## The sheet "Not your work"
 
-Only where a room is not theirs: the lines of the rest, floor by floor, with totals called "total of these rooms", each with its state and its doubts in few words, and no question's number. None of it is in the draft. A total of the whole never stands beside the part without its name.
+Only where a room is not theirs: the lines of the rest, by kind of work and then by floor, with totals called "total of these rooms", each with its state and its doubts in few words, and no question's number. None of it is in the draft. A total of the whole never stands beside the part without its name.
 
 ## Next: the questions at the stops (designed)
 
