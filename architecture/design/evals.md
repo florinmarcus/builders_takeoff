@@ -446,6 +446,7 @@ flowchart LR
 - **Lines**: pieces in one line, 150 mm apart or less, are one; it starts 100 mm or less from a wall's end. Together they are 2.5 times the straight way at most. A held wall's own lines are none. All four numbers are guesses, for a count and no rule.
 - **What stands beside a line** is told, as it may be another fault: with a second line 120 to 600 mm off it may be a wall with both faces drawn that we did not take.
 - **Code says where, a person says what.** Nothing is concluded from a line alone.
+- **An open ring says why**, in the words of the rule that closes a floor by its walls' bodies, with no id and no size. Where no end is loose, no line can close it: those floors are counted by that reason.
 - **A check not made is told**: a closed ring with no names read or no ring on its list is "not checked", and a sheet with no drawn line "not looked", never nought. Both tables end with the floors they do not cover.
 - It asks no AI and only reads. What is printed holds ids, floors and counts; the pictures and `rows.json` stay outside every checkout.
 

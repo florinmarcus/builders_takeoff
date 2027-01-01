@@ -66,6 +66,7 @@ class Floor:
     alone: list[tuple[str, Pt]] = field(default_factory=list)             # those of them that no drawn line joins to another, each with an id
     gaps: list[list[Found]] = field(default_factory=list)                 # each gap that lines would close
     names_outside: int | None = None      # of a closed ring: room names printed outside it; None: not checked
+    why: str = ""                         # of an open ring: why the walls make none, in the words of the rule that closes a floor by their bodies
     no_lines: bool = False                # the sheet holds no drawn line (a picture): none could be looked for
 
     @property
@@ -235,6 +236,19 @@ def sheet_lines(pdf: Path, box: Sequence[float], scale: float) -> list[tuple[Pt,
         return [((x[0][0] * k, -x[0][1] * k), (x[1][0] * k, -x[1][1] * k), mass) for a, b, mass in edges if (x := inside(show(a), show(b), box))]
 
 
+def why_open(walls: Sequence[dict]) -> str:
+    """Why the product's own rule makes no ring of these walls, with no wall's id and no size."""
+    from bim.bimmodel import Basis, Source, Wall
+    from bim.bimmodel import geometry as g
+    from bim.bimmodel.body_ring import body_ring
+    of = [Wall(f"W{n}", "", tuple(w["start"]), tuple(w["end"]), g.distance_to_line(tuple(w["faces"][0][0]), tuple(map(tuple, w["faces"][1]))), w["external"], Source("list", 1, "saved"), Basis.SCALED, None,
+               face_a=tuple(map(tuple, w["faces"][0])), face_b=tuple(map(tuple, w["faces"][1]))) for n, w in enumerate(walls, 1)]
+    got = body_ring([w for w in of if w.external], [w for w in of if not w.external])
+    if not isinstance(got, str):
+        return "they do make one now: an answer or an older rule left it open"
+    return re.sub(r"^they shut two spaces.*", "they shut two spaces", re.sub(r"\bW\d+\b", "a wall", got))
+
+
 def look(house: str, number: int, run: Path, name: str, out: Path) -> Floor:
     from bim.bimmodel import geometry as g
     floor, at = Floor(house, number), saved_floors(run).get(slug(name))
@@ -257,7 +271,7 @@ def look(house: str, number: int, run: Path, name: str, out: Path) -> Floor:
         return floor
     floor.ring = "open"
     every = strokes(sheet_lines(at / "plan.pdf", cfg["plan_box_mm"], scale))
-    floor.no_lines = not every
+    floor.no_lines, floor.why = not every, why_open(walls)
     ends, gaps, alone = closing(walls, every)
     floor.ends, n = [g.midpoint(*e) for e in ends], 0
     floor.alone = [(f"{house}/{number}/E{k}", g.midpoint(*e)) for k, e in enumerate(alone, 1)]
@@ -306,18 +320,19 @@ def unseen(rows: Sequence[dict]) -> str:
 
 
 def report(floors: Sequence[Floor]) -> list[str]:
-    out = ["| House | Floor | Ring | Loose ends | Gaps that drawn lines would close | Would it close whole? | One line | Lines close beside | As a wall's other face | Edge of a mass | Names outside a closed ring |",
-           "|" + "---|" * 11]
+    out = ["| House | Floor | Ring | Loose ends | Gaps that drawn lines would close | Would it close whole? | One line | Lines close beside | As a wall's other face | Edge of a mass | Names outside a closed ring | Why the walls make no ring |",
+           "|" + "---|" * 12]
     for x in floors:
         of = [f for gap in x.gaps for f in gap]
         by = Counter(f.beside for f in of)
         cells = (len(x.gaps), "yes" if x.would_close else "no", by["one line"], by["lines close beside it"], by["another line as a wall's other face"], sum(f.mass for f in of))
         cells = ("-",) * 7 if x.ring != "open" else (len(x.ends), *(("not looked",) * 6 if x.no_lines else cells))
         outside = "-" if x.ring != "closed" else "not checked" if x.names_outside is None else x.names_outside
-        out.append(f"| {x.house} | {x.number} | {x.ring} | {' | '.join(map(str, cells))} | {outside} |")
+        out.append(f"| {x.house} | {x.number} | {x.ring} | {' | '.join(map(str, cells))} | {outside} | {x.why or '-'} |")
     open_ = [x for x in floors if x.ring == "open"]
     counted = [x for x in floors if x.ring in ("open", "closed")]
-    return [*out, "", f"{len(open_)} of {len(counted)} floors stand open, on {len({x.house for x in open_})} houses. On {sum(bool(x.gaps) for x in open_)} of them drawn lines would close a gap, and on "
+    whys = Counter(x.why + ("" if x.ends else ", and no end is loose") for x in open_)
+    return [*out, "", *(f"Open, as {why}: {n} floors" for why, n in whys.most_common()), "", f"{len(open_)} of {len(counted)} floors stand open, on {len({x.house for x in open_})} houses. On {sum(bool(x.gaps) for x in open_)} of them drawn lines would close a gap, and on "
             f"{sum(x.would_close for x in open_)} the whole ring. {sum(bool(x.names_outside) for x in counted)} closed rings have a room's name outside.", unseen([asdict(x) for x in floors])]
 
 

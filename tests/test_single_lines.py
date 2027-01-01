@@ -15,7 +15,7 @@ T = 0.3
 def wall(x0, y0, x1, y1, external=True, storey="Ground floor"):
     """By its two corners, as a strip along its longer side."""
     faces = [[[x0, y0], [x1, y0]], [[x0, y1], [x1, y1]]] if x1 - x0 > y1 - y0 else [[[x0, y0], [x0, y1]], [[x1, y0], [x1, y1]]]
-    return {"storey": storey, "external": external, "faces": faces, "start": [0, 0], "end": [0, 0]}
+    return {"storey": storey, "external": external, "faces": faces, **{k: [sum(f[n][c] for f in faces) / 2 for c in (0, 1)] for n, k in enumerate(("start", "end"))}}
 
 
 SOUTH, NORTH = wall(0, 0, 10, T), wall(0, 8 - T, 10, 8)
@@ -84,7 +84,7 @@ def a_run(at, walls, lines, closed=False, house="P-901", names=(), box=(0, 0, 15
     for a, b, _ in [*faces(*walls), *((a, b, False) for a, b in lines)]:
         page.draw_line(up(a), up(b), width=0.5)
     pdf.save(read / "plan.pdf")
-    moved = [{**w, "faces": [[[x + 1, y - 11] for x, y in f] for f in w["faces"]]} for w in walls]
+    moved = [{**w, "faces": [[[x + 1, y - 11] for x, y in f] for f in w["faces"]], **{k: [w[k][0] + 1, w[k][1] - 11] for k in ("start", "end")}} for w in walls]
     rows = [{"storey": "Ground floor", "item": sl.ROUND[0]}] if closed else []
     ring = [(0, 0), (10, 0), (10, 8), (0, 8)]
     (run / "gate1" / "answer.json").write_text(json.dumps({"floors": [{"name": "Ground floor "}]}))
@@ -184,3 +184,23 @@ def test_a_kind_seen_only_where_no_line_joins_still_counts_its_houses(tmp_path, 
     assert sl.main(["--said", str(tmp_path / "out")]) == 0
     got = capsys.readouterr().out
     assert "| glass wall | 2 | 2 | 0 | 0 | 0 | 4 | 0 |" in got and "Not covered: 1 floors not counted" in got
+
+
+@pytest.mark.parametrize(("walls", "want"), [
+    (U, "they shut no space"),
+    ([*U, {**EAST, "external": False}], "an inside wall stands where an outside wall should be"),
+    ([*U, EAST, wall(20, 0, 30, T)], "an outside wall stands apart from the others"),
+    ([*U, EAST, wall(5, T, 5 + T, 8 - T)], "they shut two spaces"),                           # its own words hold their sizes
+    ([*U, EAST, wall(5, 8, 5 + T, 12)], "a wall stands out of the ring"),                     # and here a wall's id
+    ([*U, EAST], "they do make one now: an answer or an older rule left it open"),
+])
+def test_an_open_ring_says_why_in_the_rules_own_words_with_no_id_and_no_size(walls, want):
+    assert sl.why_open(walls) == want
+
+
+def test_an_open_floor_with_no_loose_end_is_told_apart(tmp_path, capsys):
+    """Nothing can be asked of it by a line: so it is counted by its reason, and not as a floor that lines do not close."""
+    houses = [a_run(tmp_path, U, []), a_run(tmp_path, [*U, {**EAST, "external": False}, EAST], [], house="P-902"), a_run(tmp_path, [*U, EAST, wall(5, T, 5 + T, 8 - T)], [], house="P-903")]
+    assert sl.main([*houses, "--out", str(tmp_path / "out")]) == 0
+    got = capsys.readouterr().out
+    assert "Open, as they shut no space: 1 floors" in got and "Open, as they shut two spaces, and no end is loose: 1 floors" in got
