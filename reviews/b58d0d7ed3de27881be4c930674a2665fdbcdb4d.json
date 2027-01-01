@@ -1,0 +1,80 @@
+{
+  "tree": "b58d0d7ed3de27881be4c930674a2665fdbcdb4d",
+  "head": "478e108ecedf0735cfe19c4f4b94efa01151542a",
+  "base": "b8e594b36be5c3d5be39233241c3cff68f6c12ce",
+  "branch": "claude/bim-w1.532",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T05:26:43Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.532.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/questions.md",
+      "kind": "remark",
+      "problem": "The new section \"A door as drawn is no question\" says the walls beside such a door are in no doubt for it. It does not say that a wall area which still holds the door stays in doubt. That is what happens to a door with no height read: `_doors_left_in` in `bim/run/listing.py` adds \"doors_in\". W1.532's marks table makes this a STOPS mark. A later session reading only the design page could take that doubt for a bug and remove it.",
+      "fix": "Add one bullet to the section: \"A wall area that still holds the door, because its height is not read, stays in doubt with that reason (`_doors_left_in` in `bim/run/listing.py`). Only the doubt about its width goes.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 78.6,
+      "tokens": {
+        "input": 734135,
+        "output": 10455
+      },
+      "turns": 24
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "requirements/briefs/W1.532.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/questions.md",
+          "kind": "remark",
+          "problem": "The new section \"A door as drawn is no question\" says the walls beside such a door are in no doubt for it. It does not say that a wall area which still holds the door stays in doubt. That is what happens to a door with no height read: `_doors_left_in` in `bim/run/listing.py` adds \"doors_in\". W1.532's marks table makes this a STOPS mark. A later session reading only the design page could take that doubt for a bug and remove it.",
+          "fix": "Add one bullet to the section: \"A wall area that still holds the door, because its height is not read, stays in doubt with that reason (`_doors_left_in` in `bim/run/listing.py`). Only the doubt about its width goes.\""
+        }
+      ],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 225816,
+        "output": 4734
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 113.1,
+  "tokens": {
+    "input": 959951,
+    "output": 15189
+  }
+}
