@@ -1,0 +1,167 @@
+{
+  "tree": "b2fbf5a31580e04d7fc7617eb2062e1e6b8593ca",
+  "head": "3edfc3e68b3be11e5788221ba9b74fda903a170e",
+  "base": "b3f40a8f56edbbcb26b60ddf5047e3f7ac4e2421",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:08:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.546.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "Out of scope. The change also wires in part-of-a-job (W1.543): `Reading.part`, `Held.others` and `Held.rest` in held.py, and `_as_in_the_whole`, `_of_part` and the scope filters on rooms, doors, windows and walls in lines.py. The W1.546 brief does not ask for any of it, and nothing in `bim/run` or `proto` that I searched sets `Reading.part`.",
+      "fix": "Move the part-of-a-job wiring to the W1.543 PR, or name it in the W1.546 brief and commit messages with its own item ID."
+    },
+    {
+      "file": "bim/run/by_type.py",
+      "kind": "remark",
+      "problem": "`taken` keys the runs by place (`runs = {w[\"place\"]: w ...}`), and `runs.named` builds a place from only the length and middle. Two runs with the same length and middle to the cm, such as a symmetric cross of partitions, collapse to one entry. One of the two numbers can then not be typed, and giving both is refused as already typed.",
+      "fix": "When the question is built, make each place unique (for example add the run's direction where two places are equal), or refuse to build a question with duplicate places. Add a crossed-partition case to the tests."
+    },
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "`by_type.asked({**got.seen, **sides}, ...)` still counts `got.seen[\"sides\"]` when the shared-sides question is not asked (`sides` is {}). The inside walls are then numbered from N+1, although no outside side is shown or numbered on the picture.",
+      "fix": "Pass `{**got.seen, \"sides\": sides.get(\"sides\", ())}` to `by_type.asked`, and test it with sides present in `seen` but not asked."
+    },
+    {
+      "file": "tests/test_by_type.py",
+      "kind": "remark",
+      "problem": "The brief's \"Done means\" item 1 and scope item 7 name \"a floor read again\": no type given before may be used for it. None of the changed tests reads a typed floor anew, so a change that carried old types onto a new reading would not be caught.",
+      "fix": "Add a case that gives types at the second stop, has that floor read again, and asserts that the new question asks for types again and the draft lines of that floor carry no earlier type."
+    },
+    {
+      "file": "tests/test_lines_by_type.py",
+      "kind": "remark",
+      "problem": "The brief's \"Done means\" item 1 names \"a wall in two parts, old and new\", and the scope says a typed line does not split by old and new but its words say how much stands. No changed test gives a type to a wall that has wall parts.",
+      "fix": "Add a case with a typed wall told apart into old and new parts. Assert that the lines by type add up to the untyped lines and that their words still say how much of the wall stands."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/type_said.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/runs.py",
+        "bim/joblist/sides.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/by_type.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "tests/code_size.txt"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "Out of scope. The change also wires in part-of-a-job (W1.543): `Reading.part`, `Held.others` and `Held.rest` in held.py, and `_as_in_the_whole`, `_of_part` and the scope filters on rooms, doors, windows and walls in lines.py. The W1.546 brief does not ask for any of it, and nothing in `bim/run` or `proto` that I searched sets `Reading.part`.",
+          "fix": "Move the part-of-a-job wiring to the W1.543 PR, or name it in the W1.546 brief and commit messages with its own item ID."
+        },
+        {
+          "file": "bim/run/by_type.py",
+          "kind": "remark",
+          "problem": "`taken` keys the runs by place (`runs = {w[\"place\"]: w ...}`), and `runs.named` builds a place from only the length and middle. Two runs with the same length and middle to the cm, such as a symmetric cross of partitions, collapse to one entry. One of the two numbers can then not be typed, and giving both is refused as already typed.",
+          "fix": "When the question is built, make each place unique (for example add the run's direction where two places are equal), or refuse to build a question with duplicate places. Add a crossed-partition case to the tests."
+        },
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "`by_type.asked({**got.seen, **sides}, ...)` still counts `got.seen[\"sides\"]` when the shared-sides question is not asked (`sides` is {}). The inside walls are then numbered from N+1, although no outside side is shown or numbered on the picture.",
+          "fix": "Pass `{**got.seen, \"sides\": sides.get(\"sides\", ())}` to `by_type.asked`, and test it with sides present in `seen` but not asked."
+        }
+      ],
+      "seconds": 94.4,
+      "tokens": {
+        "input": 604919,
+        "output": 12641
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_by_type.py",
+        "tests/test_lines_by_type.py",
+        "tests/test_part_of_job.py",
+        "tests/test_type_said.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_by_type.py",
+          "kind": "remark",
+          "problem": "The brief's \"Done means\" item 1 and scope item 7 name \"a floor read again\": no type given before may be used for it. None of the changed tests reads a typed floor anew, so a change that carried old types onto a new reading would not be caught.",
+          "fix": "Add a case that gives types at the second stop, has that floor read again, and asserts that the new question asks for types again and the draft lines of that floor carry no earlier type."
+        },
+        {
+          "file": "tests/test_lines_by_type.py",
+          "kind": "remark",
+          "problem": "The brief's \"Done means\" item 1 names \"a wall in two parts, old and new\", and the scope says a typed line does not split by old and new but its words say how much stands. No changed test gives a type to a wall that has wall parts.",
+          "fix": "Add a case with a typed wall told apart into old and new parts. Assert that the lines by type add up to the untyped lines and that their words still say how much of the wall stands."
+        }
+      ],
+      "seconds": 16.3,
+      "tokens": {
+        "input": 112537,
+        "output": 2047
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "decisions/0261-a-person-gives-the-type-of-an-inside-wall.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.546.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 54.4,
+      "tokens": {
+        "input": 347793,
+        "output": 7540
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 165.3,
+  "tokens": {
+    "input": 1065249,
+    "output": 22228
+  }
+}
