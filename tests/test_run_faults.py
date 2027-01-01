@@ -86,6 +86,23 @@ def test_a_floor_that_cannot_be_laid_down_is_out_before_the_floors_are_put_toget
     assert lines(got.draft, G) and not lines(got.draft, F) and {x["error"] for x in logged(tmp_path)} == {"ZeroDivisionError"}
 
 
+def test_a_fault_in_the_sums_of_floors_that_are_right_alone_stops_the_run_and_leaves_no_draft(tmp_path, monkeypatch):
+    real = listing.works
+
+    def works(storeys, *more):
+        if sum(s.reading is not None for s in storeys) > 1:
+            raise ZeroDivisionError("only together")
+        return real(storeys, *more)
+    job = Job(tmp_path, Fake(house()))
+    job.look()
+    monkeypatch.setattr(listing, "works", works)
+    with pytest.raises(ZeroDivisionError):
+        job.go()
+    (one,) = logged(tmp_path)
+    assert (one["top"], one["floor"]) == (faults.RUN, "") and one["line"].startswith(f"tests/{HERE}:") and one["line"].endswith(" works")
+    assert not (tmp_path / "draft").exists() and not (tmp_path / "list").exists()
+
+
 def test_two_floors_that_trip_at_once_are_both_told(tmp_path):
     job = Job(tmp_path, Trips(house(), "read", (G, F)))
     job.go()
