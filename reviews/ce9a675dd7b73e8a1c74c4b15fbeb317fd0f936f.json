@@ -1,0 +1,74 @@
+{
+  "tree": "ce9a675dd7b73e8a1c74c4b15fbeb317fd0f936f",
+  "head": "78fbdaca34baccb97ad4f9b2e993f30377564da7",
+  "base": "b1b8f2e4efb5b60fe7eaf7650f5c7923fcec7b61",
+  "branch": "claude/bim-w1.494",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T00:05:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.494.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new text says a blind test opens a house by a commit that takes it off \"both\" the page line and `SHUT` in `evals/keep.py`. `tests/test_keep.py` holds a third copy of the list, and the test asserts the page, that copy and `keep.SHUT` are equal. A commit that follows the doc fails the test.",
+      "fix": "Say the commit takes the house off the page line, `SHUT` in `evals/keep.py` and the list in `tests/test_keep.py`. Or drop the test's own copy and compare the page with `keep.SHUT` only."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "tests/test_keep.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.7,
+      "tokens": {
+        "input": 223971,
+        "output": 2968
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "decisions/0241-every-run-keeps-itself.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new text says a blind test opens a house by a commit that takes it off \"both\" the page line and `SHUT` in `evals/keep.py`. `tests/test_keep.py` holds a third copy of the list, and the test asserts the page, that copy and `keep.SHUT` are equal. A commit that follows the doc fails the test.",
+          "fix": "Say the commit takes the house off the page line, `SHUT` in `evals/keep.py` and the list in `tests/test_keep.py`. Or drop the test's own copy and compare the page with `keep.SHUT` only."
+        }
+      ],
+      "seconds": 17.3,
+      "tokens": {
+        "input": 85359,
+        "output": 2360
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 41.0,
+  "tokens": {
+    "input": 309330,
+    "output": 5328
+  }
+}

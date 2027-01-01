@@ -52,7 +52,7 @@ flowchart LR
     step --> pics["pictures.py, texts.py:<br/>the plan in pictures, with ids"]
     pics --> ask["ask.py: ask<br/>prompt vN + the ids"]
     ask --> once["once: a new claude -p,<br/>it may read files only"]
-    once --> check{"one JSON object,<br/>and the step's own check?"}
+    once --> check{"by the version asked for,<br/>one JSON object, and the<br/>step's own check?"}
     check -- yes --> file["NAME.json, and the raw<br/>answer beside it"]
     check -- "no, the first time" --> ask
     check -- "no, again" --> stop["the step stops,<br/>and says why"]
@@ -62,6 +62,8 @@ flowchart LR
 |---|---|
 | `ask.py` | `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](bim-reader-job.md#two-looks)); `wrong`, `lacks`: the common checks |
 | `find.py` | the first step of the run ("01 find"): is the page supported, its scale, the long strips the finders found (H1 ...), its texts, the pictures; writes `found.json`. Run with `python -m bim.reader.floor.find` |
+| `lines.py` | one wall measured on the page's own drawn lines: `traced` a trace, `square_cut` a strip that runs into a wall, `boxed` a pier (W1.504; [the rules](bim-reader-job.md)) |
+| `gaps.py` | the gaps at the free ends of the walls held, and the AI's word for each |
 | `prompts/` | every prompt of the floor's reading, `*.vN.md`, never edited once used |
 | `pictures.py` | `tiles`: the plan cut into overlapping pictures with a grid and ids; `around`: the corners round two faces |
 | `texts.py` | the page's text lines, and the way from the reader's frame to the sheet as displayed |
@@ -69,3 +71,23 @@ flowchart LR
 A call leaves no record on the machine (`--no-session-persistence`): without the flag `claude -p` keeps all it read, a firm's papers too, under `~/.claude/projects/`.
 
 Who asks through it: the steps of `proto/w1232/` ([how they run](../../proto/w1232/README.md)), and `proto/w1332/heights.py`, `proto/w1268/count.py`, `proto/w1228/label.py`, and `bim/run/ask_job.py` ([what the job is](run.md#what-the-job-is-w1479)).
+
+### One version (W1.481)
+
+The reading asks **one full version** of the AI, never a family name: a family name gives another version from one day to the next, with no commit and no score ([ADR 0225](../../decisions/0225-the-reading-asks-one-full-version-of-the-ai.md)).
+
+```mermaid
+flowchart LR
+    c["AI, one constant<br/>in ask.py"] --> q["every step asks it"] --> w{"does the call say that<br/>this very version<br/>answered, and it alone?"}
+    w -- yes --> r[("ai.json of the reading:<br/>asked for, and who<br/>answered each question")]
+    w -- "no, or it says none" --> x["refused, as any wrong answer:<br/>once more, then the step stops<br/>with both names"]
+    r -. "the reading goes on<br/>by another version" .-> y["it stops before<br/>it asks"]
+```
+
+- **To change the version**: change `AI` in `bim/reader/floor/ask.py`, in a commit of its own, and evaluate it like any change of what the reader finds ([five steps](evals-standard.md)). `--model` tries another one by hand, by its full version; a family name is refused, with the reason.
+- **The record** is `ai.json` in the folder of a floor's reading, the one with `steps.json`; for a step run by hand, in the step's own folder. The raw answers beside each question say the same.
+- **A reading is never by two versions**, in the single run. By hand this holds within one step's own folder: nobody checks an answer kept by an earlier step. One begun before there was a record is told by its raw answers. The floor's mark does not hold the version, so a saved reading, and every answer given on it, stays.
+- The draft says why a floor stopped, as for any step that is refused twice. The version does not stand on the draft's first sheet yet.
+- **What the job is** ([`ask_job.py`](../../bim/run/ask_job.py)) asks the same version by the same `ask`. Answered by another one, nothing is offered and a person says it, as for any answer that is refused. One kept from before, under a family name, does not say who gave it: it is asked afresh, unless a person has answered the question already.
+- **The scores stand on this version**: 617 of 617 saved answers looked at, of the second blind test, name it alone (31 Dec 2026). They are not all the saved answers there are.
+- **A new caller**: `tests/test_ai_version.py` finds every file that starts the AI, and every one that asks through `ask`, and fails until it takes the constant.

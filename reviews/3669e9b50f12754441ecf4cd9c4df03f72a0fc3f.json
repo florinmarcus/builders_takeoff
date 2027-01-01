@@ -1,0 +1,90 @@
+{
+  "tree": "3669e9b50f12754441ecf4cd9c4df03f72a0fc3f",
+  "head": "85e53db97eba448c6be930a27b13cc181146be4a",
+  "base": "2eecee447daf9877a261776398402c6f744ea73c",
+  "branch": "claude/bim-w1.503",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T19:58:12Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.503.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "`short()` cuts a sentence of more than 40 words from the first piece that holds any job word, whatever fact the line was labelled with. Take a long sentence that mentions 'the house' early and says 'is pulled down' or 'is extended' more than 40 words later. The quote shown under 'The papers say so' then lacks the words that support the offer, or the conflict, the person is asked to judge.",
+      "fix": "Start the cut at the piece that holds the words for the line's facts, or show both that piece and the first job piece. Add a test where the fact stands more than 40 words after the first job word."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "A SOME_NEW offer can carry DOWN from the papers, for example when the papers say a new house is built, the old house is pulled down and the plot is empty. The question then says 'Not known: whether an old house stands on the plot and, if so, whether it goes or stays' and also 'By the papers the old house is pulled down'. The two statements contradict each other.",
+      "fix": "Where DOWN is in `down` and the kind is SOME_NEW, use a `not_known` line that says the papers disagree or are unsure about the old house, and test that case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/ask_job.py",
+        "bim/run/job.py",
+        "bim/run/prompts/what_is_the_job.v3.md",
+        "tests/code_size.txt",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "`short()` cuts a sentence of more than 40 words from the first piece that holds any job word, whatever fact the line was labelled with. Take a long sentence that mentions 'the house' early and says 'is pulled down' or 'is extended' more than 40 words later. The quote shown under 'The papers say so' then lacks the words that support the offer, or the conflict, the person is asked to judge.",
+          "fix": "Start the cut at the piece that holds the words for the line's facts, or show both that piece and the first job piece. Add a test where the fact stands more than 40 words after the first job word."
+        },
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "A SOME_NEW offer can carry DOWN from the papers, for example when the papers say a new house is built, the old house is pulled down and the plot is empty. The question then says 'Not known: whether an old house stands on the plot and, if so, whether it goes or stays' and also 'By the papers the old house is pulled down'. The two statements contradict each other.",
+          "fix": "Where DOWN is in `down` and the kind is SOME_NEW, use a `not_known` line that says the papers disagree or are unsure about the old house, and test that case."
+        }
+      ],
+      "seconds": 49.2,
+      "tokens": {
+        "input": 157716,
+        "output": 6907
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0239-which-kind-of-new-house-is-no-question.md",
+        "requirements/briefs/W1.503.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.7,
+      "tokens": {
+        "input": 182384,
+        "output": 5032
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 85.0,
+  "tokens": {
+    "input": 340100,
+    "output": 11939
+  }
+}

@@ -16,7 +16,7 @@ from bim.reader.job import scale_check as finder
 from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.run.gates import Floor, Page
-from bim.run.job import Found, as_it_was, named
+from bim.run.job import Found, as_it_was
 from bim.run.money import Asked
 
 PT = 72 / 25.4
@@ -26,8 +26,11 @@ SIDE = 1400                               # points: the longest side of a plan's
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
 WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a file name: "FirstFloor_02" holds three
 PROVED = re.compile(r"\bby (\d+ printed dimensions(?: alone)?)")            # in the scale finder's words: a scale that printed dimensions prove
+# in the same words: what was read is a little off the scale that is used (W1.502)
+OFF = re.compile(r"\bby what we could measure (.+?) about [\d.]+% off\b")
 WIDE, HEAD, MARGIN = 420, 22, 24          # one page on the picture of all of them, points
 MOST_PX = 6000
+RING = 12                                 # points: the mark of a space that has no outline
 MOST_TILES = 9                            # pages on the picture of what the job is; the question names them all
 
 
@@ -40,6 +43,7 @@ class Sheet:
         with pymupdf.open(pdf) as doc:
             here = pymupdf.Rect(x0, y0, x1, y1) & doc[page].rect                             # a box may go past the edge of the page
             pix = doc[page].get_pixmap(matrix=pymupdf.Matrix(self.zoom, self.zoom), clip=here)
+        self.taken: list[pymupdf.Rect] = []                   # where words and marks stand already
         self.doc = pymupdf.open()
         self.on = self.doc.new_page(width=(x1 - x0) * self.zoom, height=(y1 - y0) * self.zoom)
         self.on.insert_image(pymupdf.Rect(self.at(here.x0 / PT, here.y0 / PT), self.at(here.x1 / PT, here.y1 / PT)), stream=pix.tobytes("png"))
@@ -59,12 +63,26 @@ class Sheet:
         x, y = min(max(p.x - wide / 2, 2), self.on.rect.width - wide - 2), min(max(p.y - size * 0.7, 2), self.on.rect.height - size * 1.4 - 2)
         self.on.draw_rect(pymupdf.Rect(x, y, x + wide, y + size * 1.4), color=colour, fill=(1, 1, 1), width=1)
         self.on.insert_text((x + 4, y + size * 1.05), text, fontname="hebo", fontsize=size, color=colour)
+        self.taken.append(pymupdf.Rect(x, y, x + wide, y + size * 1.4))
+
+    def marks(self, of: Sequence[tuple[pymupdf.Point, str]]) -> None:
+        """A ring at each place that has no outline; then the words of each, below or above its ring, where no other words or ring stand."""
+        for p, _ in of:
+            self.on.draw_circle(p, RING, color=ORANGE, width=4)
+            self.taken.append(pymupdf.Rect(p - (RING, RING), p + (RING, RING)))
+        for p, text in of:
+            wide, high = pymupdf.get_text_length(text, "hebo", 16) + 8, 16 * 1.4
+            x, below, above = min(max(p.x - wide / 2, 2), self.on.rect.width - wide - 2), p.y + RING + 4, p.y - RING - 4 - high
+            tops = [y for n in range(20) for y in (below + n * (high + 2), above - n * (high + 2)) if 2 <= y <= self.on.rect.height - high - 2]
+            free = (y for y in tops if not any(pymupdf.Rect(x, y, x + wide, y + high).intersects(r) for r in self.taken))
+            self.words(pymupdf.Point(p.x, next(free, below) + 16 * 0.7), text, ORANGE, 16)
 
     def letter(self, loops: Sequence[Sequence[pymupdf.Point]], text: str) -> None:
         """Large, where the space is widest, and seen through: it marks the whole space, and what is printed under it can still be read."""
         p, room = _widest(loops)
         size = min(max(1.5 * room, 30), 170) / (1 if len(text) == 1 else 1.6)
         self.on.insert_text(p + (-pymupdf.get_text_length(text, "hebo", size) / 2, size * 0.36), text, fontname="hebo", fontsize=size, color=INK, fill_opacity=0.4)
+        self.taken.append(pymupdf.Rect(p, p) + (-size * 0.36, -size * 0.36, size * 0.36, size * 0.36))
 
     def save(self, to: Path) -> None:
         self.on.get_pixmap(alpha=False).save(to)
@@ -127,22 +145,18 @@ def job(folder: Path, x: Found, to: Path) -> None:
             here = pymupdf.Rect(left, top, left + wide, top + high)
             page.insert_image(here, stream=png)
             page.draw_rect(here, color=BLUE if note else GREY, width=3 if note else 0.6)
-            page.insert_text((left, top - 8), f"{_middle_out(named(p), 60)}{f': {note}' if note else ''}", fontname="hebo", fontsize=13, color=BLUE if note else INK)
+            page.insert_text((left, top - 8), _short("", p.file, f", page {p.page}{note and f': {note}'}", {q.file for q, _ in of}, 13, wide), fontname="hebo", fontsize=13, color=BLUE if note else INK)
             for b in ([v * z for v in b] for s in x.because if s.page == p for b in s.boxes):
                 page.draw_rect(pymupdf.Rect(left + b[0] - 4, top + b[1] - 2, left + b[2] + 4, top + b[3] + 2) & here, color=RED, width=2.5)
     zoom = min(2.0, MOST_PX / max(page.rect.width, page.rect.height))
     page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(to)
 
 
-def _middle_out(name: str, most: int) -> str:
-    return name if len(name) <= most else f"{name[:most // 2 - 2]}...{name[-(most // 2 - 1):]}"
-
-
-def _short(before: str, name: str, after: str, names: Collection[str]) -> str:
+def _short(before: str, name: str, after: str, names: Collection[str], size: float = 9, wide: float = WIDE) -> str:
     """A long file name, cut so that it stays over its own page. The words that all of the job's files (`names`) hold go first and together, then those that most of them hold: what is left tells two sheets apart.
     No word goes that would leave only what another file's name holds too."""
     def fits(x: str) -> bool:
-        return pymupdf.get_text_length(before + x + after, "hebo", 9) <= WIDE
+        return pymupdf.get_text_length(before + x + after, "hebo", size) <= wide
     at = list(WORD.finditer(name))
     words, others = _words(name), [_words(x) for x in set(names) - {name}]
     rivals = [x for x in others if not _in_order(words, x)]
@@ -200,6 +214,9 @@ def longest(plan: Path, box: Sequence[float], scale: float, how: str) -> dict:
     """The longest printed size that the scale finder took as proof of this scale, in metres, what we measure for it, and its line in paper mm. `how`: the finder's own words.
     Any other number by a line may be a note, a level or a step: it is never set beside a measurement of ours."""
     none = {"printed_m": None, "measured_m": None, "line_mm": None}
+    if off := OFF.search(how):
+        what = "The printed sizes are" if "sizes" in off[1] else "A scale bar is"
+        return {**none, "scale_check": f"{what} a little off this scale; how much stands in the question."}
     if not (by := PROVED.search(how)):
         return {**none, "scale_check": "No printed size checks this scale."}
     near = finder._cut_to(read_level_sheet(plan, 0, None, None, ""), tuple(box))
@@ -226,6 +243,8 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
             s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
         else:
             s.words(s.at(*f.box_mm[:2]), seen["scale_check"], RED)
+        # last: their words give way to those that stand there
+        s.marks([(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), x["words"]) for x in seen.get("in_no_room", ())])
     s.save(to)
 
 

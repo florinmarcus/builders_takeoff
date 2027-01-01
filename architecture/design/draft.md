@@ -48,7 +48,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Room walls, less their doors | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
-| Outside walls: both lengths | not settled: 14 | whether they are brick or block |
+| Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
 | Skirting | not settled: 22 or 28 | timber or not |
 
 An item the table does not know goes there too, and says that the table has no section for it. The list and the BIM model never import this step; a test checks it.
@@ -148,6 +148,9 @@ flowchart LR
 ## The workbook
 
 Four sheets: read me first; the draft take-off; questions; not measured; and, where a person answered, [your answers](#your-answers). No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+
+**The scale, where a sheet is a little off** (W1.502, [the rule](bim-reader-job.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
+
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 
 ## Not built

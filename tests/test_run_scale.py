@@ -3,6 +3,7 @@ architecture/design/bim-reader-job.md, "The scale of every drawing"). The sheets
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -14,63 +15,54 @@ pytest.importorskip("openpyxl")
 G = "Ground floor"
 
 
-@pytest.mark.parametrize("answer, area", [({"scale": 98.7}, 30.0), ({"scale": 100, "sure": True}, 30.8)])
-def test_a_sheet_a_little_off_its_scale_stops_at_gate_2_and_one_answer_reads_it(tmp_path, answer, area):
-    job = Job(tmp_path, **{G: {"scale": 98.69, "printed": "1:100"}})
-    job.ai = tmp_path / "as drawn"                             # an AI that traces the walls where this sheet has them
-    job.env = stand_in(job.ai, {G: traced(98.69)}, list(ROOMS[G]))
+def drawn_at(tmp_path, true) -> Job:
+    """A house printed 1:100 and drawn at another scale, with an AI that traces the walls where this sheet has them."""
+    job = Job(tmp_path, **{G: {"scale": true, "printed": "1:100"}})
+    job.ai = tmp_path / "as drawn"
+    job.env = stand_in(job.ai, {G: traced(true)}, list(ROOMS[G]))
     job.sheets()
     job.go()
+    return job
+
+
+def kitchen(draft) -> list:
+    return next(r for r in draft["lines"] if r[2] == "Floor, area to finish: Kitchen")
+
+
+@pytest.mark.parametrize("answer, area", [({"scale": 97}, 30.0), ({"scale": 100}, 31.9), ({"scale": 100, "sure": True}, 31.9)])
+def test_a_sheet_three_in_a_hundred_off_asks_what_a_builder_can_answer_and_one_word_goes_on(tmp_path, answer, area):
+    job = drawn_at(tmp_path, 97)
     at = job.open(2)[G]
     asked = json.loads((at / "question.json").read_text())
     assert asked["scale"] is None and job.asked == []                                          # nothing was read, and no AI was asked
-    assert "printed 1:100" in asked["text"] and "3 printed dimensions say 1:98.7" in asked["text"] and '"sure": true' in asked["text"], asked["text"]
-    assert "settings" not in asked["text"] and "scale_sure" not in asked["text"]
+    assert "about 3.0% off 1:100. Is there a better copy of this sheet, or shall we go on with 1:100?" in asked["text"], asked["text"]
+    assert not any(x in asked["text"] for x in ("settings", "sure", "1:97"))
     job.answer(at, says="another scale", **answer)
     job.go()
     read = json.loads((job.open(2)[G] / "question.json").read_text())
-    assert read["scale"] == answer["scale"] and "1:98.7" in read["scale_how"]                   # read: the next question is on its outline
+    assert read["scale"] == answer["scale"], read["scale_how"]                                  # read: the next question is on its outline
     job.yes()
     job.doubts()
-    kitchen = next(r for r in job.draft()["lines"] if r[2] == "Floor, area to finish: Kitchen")
-    assert kitchen[3] == pytest.approx(area, abs=0.05)
+    assert kitchen(job.draft())[3] == pytest.approx(area, abs=0.05)
 
 
-def test_many_sizes_that_agree_and_a_bar_ask_and_the_scale_a_person_gives_is_in_the_draft(tmp_path):
-    import pymupdf
-
-    from tests.run_house import PT
-    job = Job(tmp_path, **{G: {"scale": 98.69, "printed": "1:100"}})
-    job.ai = tmp_path / "as drawn"
-    job.env = stand_in(job.ai, {G: traced(98.69)}, list(ROOMS[G]))
-    pdf = pymupdf.open(tmp_path / "in" / "ground.pdf")
-    for i, n in enumerate((2100, 2650, 3150, 2400, 3300, 2050, 2950, 3600, 1750, 2250)):         # sizes in the white beside the house, six along and four up
-        long = n / 98.69
-        ends = [(185 + 45 * (i % 2), 60 + 10 * (i // 2))] if i < 6 else [(190 + 15 * (i - 6), 110)]
-        x, y = ends[0]
-        a, b = ((x, y), (x + long, y)) if i < 6 else ((x, y), (x, y + long))
-        for p, q in ((a, b), *(((px - 1, py + 1), (px + 1, py - 1)) for px, py in (a, b))):
-            pdf[0].draw_line([v * PT for v in p], [v * PT for v in q], width=0.3)
-        at = (x + long / 2 - 3, y - 1) if i < 6 else (x + 1, y + long / 2)
-        pdf[0].insert_text([v * PT for v in at], str(n), fontsize=6)
-    for m in range(6):                                                                          # and a scale bar, its marks and numbers
-        x = 185 + m * 1000 / 98.69
-        pdf[0].draw_line((x * PT, 170 * PT), (x * PT, 172 * PT), width=0.3)
-        pdf[0].insert_text(((x - 0.6) * PT, 168 * PT), str(m), fontsize=5)
-    pdf[0].draw_line((185 * PT, 172 * PT), (x * PT, 172 * PT), width=0.3)
-    pdf.saveIncr()
-    job.sheets()
-    job.go()
-    at = job.open(2)[G]
-    asked = json.loads((at / "question.json").read_text())
-    assert asked["scale"] is None and job.asked == [] and "13 printed dimensions" in asked["text"] and "(98.7, or 100)" in asked["text"], asked["text"]
-    job.answer(at, says="another scale", scale=98.7)
-    job.go()
-    said = "the sheet has printed 1:100"
-    read = json.loads((job.open(2)[G] / "question.json").read_text())
-    assert read["scale"] == 98.7 and said in read["scale_how"], read["scale_how"]
-    job.yes()
-    job.doubts()
-    draft = job.draft()
-    assert said in draft["first"]
-    assert next(r for r in draft["lines"] if r[2] == "Floor, area to finish: Kitchen")[3] == pytest.approx(30.0, abs=0.05)
+def test_a_sheet_a_little_off_goes_to_the_draft_unasked_with_one_line_on_its_first_page(tmp_path):
+    """The same house twice, true at 1:98.69 and at 1:100: no question on the scale, one line more on the first page, and no other line in doubt."""
+    drafts = []
+    for true in (98.69, 100):
+        (home := tmp_path / f"{true:g}").mkdir()
+        job = drawn_at(home, true)
+        asked = json.loads((job.open(2)[G] / "question.json").read_text())
+        assert asked["scale"] == 100 and "98" not in asked["scale_how"], asked["scale_how"]
+        assert "none of them" not in asked["scale_check"] and asked["text"].startswith("Is the scale right"), asked["scale_check"]
+        says = "The printed sizes are a little off this scale; how much stands in the question." if true < 100 else "The scale fits"
+        assert asked["scale_check"].startswith(says) and (asked["printed_m"] is None) is (true < 100)              # the picture says what the words say (W1.510)
+        job.yes()
+        job.doubts()
+        drafts.append(job.draft())
+    off, fits = drafts
+    line = "the sheet says 1:100, and by what we could measure its written sizes are about 1.3% off that, so areas may be up to about 3% off"
+    assert off["first"].count(line) == 1 and line not in fits["first"], off["first"]
+    assert kitchen(off)[3] == pytest.approx(30.8, abs=0.05) and kitchen(fits)[3] == pytest.approx(30.0, abs=0.05)
+    words = [[[re.sub(r"\d+(\.\d+)?(?= mm| m2)", "", x) for x in r if isinstance(x, str)] for r in d["lines"]] for d in drafts]
+    assert words[0] == words[1]

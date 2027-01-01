@@ -211,10 +211,10 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
+| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof over 2% off every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
-| `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
+| `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it; or what does is up to 2% off | `scaled` | none; the list's first page says so |
 | `from the plan` | no scale is printed that code can read (lettering drawn as outlines, a picture). The building's overall width on this drawing, in paper mm, against the same width on a plan whose scale is `checked` or `given`. Accepted only when the ratio lands on a standard scale (1:20, 1:25, 1:50, 1:100, 1:200) within 2% | `scaled` | one: "scale taken from the plan's width" |
 | `none` | none of the above | nothing: what the drawing would give is `missing` | one |
 
@@ -244,15 +244,18 @@ flowchart TD
     q["no scale: one question,<br/>naming both"]
     ex --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
-    d -- "yes, and over 1% off<br/>every voice" --> q
+    d -- "yes, over 1% off<br/>every voice" --> far{"how far off the<br/>one printed scale?"}
+    far -- "up to 2%, and no door<br/>or size against it" --> near["used: not checked,<br/>and how far off is said"]
+    far -- "up to 10%" --> copy["one question: a better copy,<br/>or go on with it?"]
+    far -- "more" --> q
     d -- no --> p{"a pasted picture?"}
     p -- yes --> qp["one question: its scale,<br/>given in the settings"]
     p -- no --> b{"a scale bar, measured<br/>on its drawn marks?"}
     b -- "in the drawing<br/>or just under it" --> ok
     b -- "away from it, one scale<br/>on the sheet" --> ok1
-    ok1 -- yes --> q
+    ok1 -- yes --> far
     ok1 -- "no, by the bar" --> bo["used: by the bar only,<br/>said so"]
-    b -- "against the voices" --> q
+    b -- "against the voices" --> far
     b -- "only by its numbers" --> bn{"do they say about<br/>the printed scale?"}
     bn -- "yes: it proves nothing" --> n
     bn -- "no, or none is printed" --> q
@@ -261,7 +264,7 @@ flowchart TD
     n -- "one, and a house's size" --> ok1
     ok1 -- "no, by the print" --> st["used: not checked, said so"]
     n -- "one, no house's size, no person's<br/>doors, or only round furniture" --> q
-    q & qp & id --> a["a person answers:<br/>scale or scale_id"]
+    q & qp & id & copy --> a["a person answers:<br/>scale or scale_id"]
     a -- "nothing against it,<br/>or only its doors" --> g["used: given,<br/>the doubt beside it"]
     a -- "more against it:<br/>the table below" --> o["asked once more"]
     o -- "scale_sure" --> g2["used: given, with all<br/>that speaks against it"]
@@ -274,31 +277,26 @@ flowchart TD
   A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
   where three so measured prove nothing, the lines are measured as they are drawn, as before.
   The level finders do neither (W1.360).
-- **A sheet a little off its printed scale is never taken in silence** (W1.480, [ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)). Two scales are one within 1%, not 1.5%, and the scale the lengths give is kept as measured: 1:98.7 is not
+- **A sheet a little off its printed scale is never taken in silence** (W1.480, [ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)). Two scales are one within 1%, and the scale the lengths give is kept: 1:98.7 is not
   rounded to 1:100. A length near a usual scale votes for that scale and for its own; the usual one wins where as many fit it.
 
-| The drawing's own lengths, where the printed scale is over 1% off them | The run |
+| How far what is measured lies from the printed scale | The run (W1.502, [ADR 0238](../../decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md)) |
 |---|---|
-| 3 or more that agree, of 2 sizes or more, however many; or a bar on its marks | stops and asks, and offers both scales, "(98.7, or 100)", so that one word answers it. It names what says so, and those of the drawing's own lengths, in its box or within 30 mm of it, that fit the printed scale alone |
-| one or two lengths, or none that agree, and no bar | they prove nothing: it goes on at the printed scale, "not checked", as before W1.480 (P1228) |
+| up to 1% | the printed scale: `checked`, where the drawing itself proves it |
+| over 1%, up to 2% | the printed scale, `stated`, and one sentence on the draft's first page: "the sheet says 1:100, and by what we could measure its written sizes are about 1.3% off that, so areas may be up to about 3% off" |
+| over 2%, up to 10% | asks what a builder can answer: is there a better copy of this sheet, or shall we go on with 1:100? No odd scale is named, and the printed one, given once, is enough |
+| further off, half or twice | asks, naming both |
 
-- **A scale the sheet does not print is never used unasked.** Taking it where eight lengths or more and a bar on its marks agree was built, tried and taken out ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)): a detail in the floor's box looks like the
-  floor's own, and doors of 0.6 to 1.0 m fit 1:97 as well as 1:100. The way back: P1229.
+- **Measured by any of them**: the drawing's own lengths, its bar, both where they do not agree, or, where nothing in the drawing proves its scale, the rest of the page. The worst counts, and is named.
+- **What is a little off never counts for more than what fits exactly** (`_a_little_off`). A floor that proves nothing itself says so. Doors or a house's size against it: it asks; round furniture only where nothing of the drawing's own proves the scale.
+- **A scale the sheet does not print is never used unasked** ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)); a person may give it. Two printed scales may be meant: asked. None printed: "Its written sizes are close to 1:100. What is its scale?".
 - **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So with 8 lengths or more the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks
-  alike does not change. Where that is over 1% off a usual scale, the usual one is not said to be proved: it asks.
-- **Lengths that merely stand within 30 mm of the box** may be the next drawing's: they may prove the printed scale, as before, never another one.
-- **Another drawing may stop a floor, never give it its scale** (the architect, 31 Dec 2026). Code cannot tell "the page is off" from "that drawing is off". So where nothing in a drawing measures its scale:
-
-| The rest of the page | The run |
-|---|---|
-| 3 or more of its lengths, of 2 sizes or more, agree on a scale over 1% off the printed one, all together or in one drawing; or a bar on its marks does | asks, naming both scales, what says so and where, and the drawing's own one or two lengths that fit the printed scale |
-| all of it fits the printed scale, or says nothing | the printed scale, "not checked", as before |
-
-  On a page of several printed scales each length is laid beside the one it is nearest, within 10%. A scale off the printed one is never "checked" by what another drawing's lengths say.
-- **The question gives both scales and what says so. One answer ends it**: the scale we measured, or the printed one (against the drawing's own dimensions with `scale_sure`; the question says how).
+  alike does not change. Where that is over 1% off a usual scale, the usual one is not called `checked`: the table above applies.
+- **Another drawing never gives a floor another scale than the printed one** (the architect, 31 Dec 2026): code cannot tell "the page is off" from "that drawing is off". Where nothing in a drawing measures its scale, the rest of the page speaks by the table above: 3 or more of its lengths that agree, of 2 sizes or more, all together or in one drawing, or a bar on its marks.
+  On a page of several printed scales each length is laid beside the one it is nearest, within 10%.
 - **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
   length, short ones too, fitting another alone. One never picks. The drawing's own box speaks first. Up to 15 mm outside it a length may be the next drawing's, so there the two must run one each way. It says "by 2 printed dimensions alone" (ADR 0165).
-- **A scale bar is measured on its drawn marks** (W1.480), not between the middles of its numbers: 53.8 mm between the numbers and 50.0 on the bar was a false 1:92.9.
+- **A scale bar is measured on its drawn marks** (W1.480), not between the middles of its numbers.
 
 ```mermaid
 flowchart LR
@@ -312,17 +310,16 @@ flowchart LR
 
 | The bar | Agrees with the printed scale | Speaks against it | No scale printed |
 |---|---|---|---|
-| its marks found | `checked` | stops and asks | used, if a usual scale |
-| only the middles of its numbers | used, but `stated`, "not checked" (within 3.5%) | stops and asks | asks, and names what they say |
+| its marks found | `checked` | the table above | used, if a usual scale |
+| only the middles of its numbers | used, but `stated`, "not checked" (within 3.5%) | the table above | asks, naming them |
 
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
-  A bar against the printed scale is a question.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
   say nothing of its size. On a page read whole, as the pixel
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
 - **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
 - **Round furniture is no door** (W1.480): straight sides run on from both ends of its curve, and no line runs from the curve's middle to one of its ends. It tells no scale. Where the drawing's lengths, or its own bar on its marks, prove the scale, it
-  raises no doubt. Where nothing does, the sheet still asks, as it did when such curves counted as doors, and says why: "nothing in the drawing proves it". Judged in `_leaves`; `swings`, which finds the doors for the rooms, is not touched.
+  raises no doubt. Where nothing does, the sheet still asks, and says why: "nothing in the drawing proves it".
 - **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one, and so is "1:100FALLS" with no space, a gradient, a slope, a crossfall or a ramp: never offered, never counted
   as one of several scales (W1.350). "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
@@ -337,7 +334,9 @@ flowchart LR
 |---|---|
 | its doors only | used, the doubt beside it |
 | a size no house has, on a floor, a roof, a section or an elevation | asked once more |
-| printed dimensions | asked once more, whatever else backs it |
+| the drawing's own dimensions over 10% off it, and no bar of its own for it | asked once more |
+| sizes elsewhere on the page over 10% off it | used, the doubt beside it |
+| anything measured, up to 10% off it | used, how far off beside it |
 | dimensions and a bar that disagree, one of them for it | used, the disagreement beside it |
 | a bar away from the drawing, on a sheet of several scales | used, the doubt beside it: such a bar is no proof, and may be another drawing's |
 | a lone scale bar that the drawing's size or doors deny, and nothing doubts the person's | used, with why the bar is denied beside it |
@@ -540,7 +539,7 @@ flowchart TD
 - **The AI says which wall, the arcs say where.** No number of the trace is kept, its ends neither: a wall ends where one of its two arcs does, or at the wall it meets there.
 - **Two walls on one circle.** A round landing may have a wall on its left and one on its right, with one centre. An opening wider than two door leaves (`DOORS_M`, 2 m) is a way through between
   them, and no wall is held over it. One trace may run over such an opening: it is then the wall on both sides of it (W1.452).
-- **At its ends** (`run_together`, and `at_faces` in `build.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall, for a straight stub goes on from it. Every face stays on its
+- **At its ends** (`run_together`, and `at_faces` in `bim/reader/floor/lines.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall, for a straight stub goes on from it. Every face stays on its
   own drawn line; a corner moves by 1.6 mm on paper at most (`END_MM`). A stub shorter than that reach is no longer cut to nothing at its other end.
 - **No check and no tolerance of the BIM model changed.** The two faces of a piece are cut at the same angles, so they are parallel and the pieces share their corners. 5 mm is half a join (`JOIN_M`): on
   a curve 2.5 m round that is a piece about 0.3 m long. A room beside the wall is out by less than 0.2% for it.
@@ -574,7 +573,7 @@ flowchart TD
 - **Where the wall stops.** The AI's stretches, end to end along one side of the box, are one wall. An end runs on to the next held wall for as long as line and arc are both drawn, to the further of the two corners of that wall's end,
   or to its side, so that no slit is left. Where the AI traced the solid corner of the box as a pier, the pieces may run into it.
 - **Thickness 50 mm to 1 m,** the range of an existing wall (`THICK_EXISTING_M`), as what is behind the arc may be boxing. Hence the question.
-- **A pier's side** that ends beside many short pieces is run just into the nearest of them (`boxed` in `build.py`); before, each piece pushed it further.
+- **A pier's side** that ends beside many short pieces is run just into the nearest of them (`boxed` in `bim/reader/floor/lines.py`); before, each piece pushed it further.
 - **Limits.** Seen on one house. An arc that meets a wall square, or whose wall is not held, stays not measured, and is said. One side of the box is 11 to 27 pieces; they are one wall to a builder (P513).
 
 Code: `bim/reader/job/boxed.py` (`boxed_in`), called by `proto/w1232/build.py`.
@@ -606,7 +605,7 @@ flowchart TD
 - **Thickness 50 mm to 1 m,** the range of an existing wall (`THICK_EXISTING_M`). For a trace as thick as a wall, the edge lies within 1.2 mm on paper of where the AI put that face (`FACE_MM`).
 - **Limits.** Seen on one house. A lining with no hatch behind it stays not measured, and is said. A hatch drawn in dashes, or as one picture, gives no strokes from side to side. Where two lines give the wall, none of this runs.
 
-Code: `bim/reader/job/hatched.py` (`hatched`), called by `traced` in `proto/w1232/build.py`.
+Code: `bim/reader/job/hatched.py` (`hatched`), called by `traced` in `bim/reader/floor/lines.py`.
 
 <a id="slanted-walls-meet"></a>
 ### Slanted walls meet (built, W1.367)
@@ -1174,7 +1173,7 @@ flowchart LR
   `NAME_refused.json` says why (`not_read`). `once` is for `ask` alone.
 
 - **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
-- **The prompts** are files with a version: `bim/reader/floor/prompts/`. The first look is v2; v1 is the wording used up to W1.241.
+- **The prompts** are files with a version: `bim/reader/floor/prompts/`. The first look is v2 (v1: up to W1.241). All ask [one version of the AI](model-calls.md#one-version-w1481).
 
 Result on nine floors, three of them jobs never run before: [rooms](../results/inside.md#result-of-two-looks).
 

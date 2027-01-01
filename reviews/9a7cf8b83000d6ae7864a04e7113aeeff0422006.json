@@ -1,0 +1,72 @@
+{
+  "tree": "9a7cf8b83000d6ae7864a04e7113aeeff0422006",
+  "head": "a061b13d6a11924a0e9c5dfb4ebf91ff82a8ce1f",
+  "base": "05497a6fbde0f05944a3fbfa460960ba10ea040e",
+  "branch": "claude/bim-w1.503",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:12:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.503.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "`_not_known` picks BUT_DOWN from the chosen kind and `down` alone, so `notes` can report a conflict that was never read. Input: both looks say only BUILT and DOWN, so \"in place of old\" is offered, and the person puts it right to \"new house\". The same happens when the papers say only DOWN, nothing is offered, and the person picks \"new house\". In both cases the draft's first sheet says that something else we read does not go with the demolition: that the plot is clear, or that a house stays. Nothing read says either.",
+      "fix": "In `notes`, use BUT_DOWN only when the conflict was found (`found_.kind == SOME_NEW and DOWN in found_.down`). When the person chose \"new house\" and DOWN is in `down` without that conflict, add no not-known sentence, so it does not say an old house may or may not stand there. Add a test for a person putting \"in place of old\" right to \"new house\" that asserts neither sentence appears."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/job.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "`_not_known` picks BUT_DOWN from the chosen kind and `down` alone, so `notes` can report a conflict that was never read. Input: both looks say only BUILT and DOWN, so \"in place of old\" is offered, and the person puts it right to \"new house\". The same happens when the papers say only DOWN, nothing is offered, and the person picks \"new house\". In both cases the draft's first sheet says that something else we read does not go with the demolition: that the plot is clear, or that a house stays. Nothing read says either.",
+          "fix": "In `notes`, use BUT_DOWN only when the conflict was found (`found_.kind == SOME_NEW and DOWN in found_.down`). When the person chose \"new house\" and DOWN is in `down` without that conflict, add no not-known sentence, so it does not say an old house may or may not stand there. Add a test for a person putting \"in place of old\" right to \"new house\" that asserts neither sentence appears."
+        }
+      ],
+      "seconds": 19.6,
+      "tokens": {
+        "input": 61556,
+        "output": 2659
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.2,
+      "tokens": {
+        "input": 129319,
+        "output": 2308
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 37.8,
+  "tokens": {
+    "input": 190875,
+    "output": 4967
+  }
+}

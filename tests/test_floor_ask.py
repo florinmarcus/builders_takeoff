@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FLOOR = ROOT / "bim" / "reader" / "floor"
-MOVED = {"once", "said", "one_object", "wrong", "lacks", "ask", "_tried", "displayed", "text_lines", "page_texts", "around", "tiles"}
+MOVED = {"once", "said", "one_object", "wrong", "lacks", "ask", "_tried", "displayed", "text_lines", "page_texts", "around", "tiles",
+         "fitted", "stem", "rough", "traced", "at_faces", "square_cut", "boxed", "gaps_of", "ends_of", "word_at"}
 
 
 def functions(path):
@@ -34,7 +35,7 @@ def test_the_call_leaves_no_record_on_the_machine_and_the_prompt_is_its_last_wor
     """Without the flag `claude -p` keeps all it read under ~/.claude/projects/."""
     from bim.reader.floor import ask
     seen = []
-    monkeypatch.setattr(ask.subprocess, "run", lambda cmd, **_: seen.append(cmd) or subprocess.CompletedProcess(cmd, 0, '{"result": "{}"}', ""))
+    monkeypatch.setattr(ask.subprocess, "run", lambda cmd, **_: seen.append(cmd) or subprocess.CompletedProcess(cmd, 0, '{"result": "{}", "modelUsage": {"a version": {}}}', ""))
     assert ask.once(tmp_path, "the prompt", "a version", "said") == {}
     cmd, = seen
     assert cmd[:2] == ["claude", "-p"] and "--no-session-persistence" in cmd and cmd[-1] == "the prompt" and cmd[cmd.index("--model") + 1] == "a version"
