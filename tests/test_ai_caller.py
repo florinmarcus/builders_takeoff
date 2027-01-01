@@ -2,6 +2,8 @@
 import ast
 import json
 import subprocess
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -88,6 +90,24 @@ def test_busy_at_the_second_try_is_busy_too(tmp_path, says):
     with pytest.raises(SystemExit, match="busy"):
         a.ask(tmp_path, "p", a.AI, "trace", a.lacks("ok"), "a.v1.md")
     assert [(x["how"], x["second"]) for x in asked.questions(tmp_path)] == [(asked.REFUSED, False), (asked.BUSY, True)]
+
+
+def test_standing_in_line_for_a_slot_is_no_time_of_the_ai(tmp_path, says, monkeypatch):
+    monkeypatch.setenv(slots.ENV_N, "1")
+    monkeypatch.setenv(slots.ENV_DIR, str(tmp_path / "slots"))
+    says(good())
+    began, off = threading.Event(), []
+
+    def first():
+        with slots.slot():
+            began.set()
+            time.sleep(1.2)
+            off.append(time.monotonic())
+    (t := threading.Thread(target=first)).start()
+    began.wait(5)
+    took = caller.call(tmp_path, "p", a.AI).seconds
+    assert off and took < 0.5                                                    # it waited for the first one, and says none of it
+    t.join()
 
 
 def test_the_waits_are_those_it_says(monkeypatch):
@@ -235,6 +255,15 @@ def test_a_question_in_a_passing_folder_is_told_at_once_where_it_stays(tmp_path,
     with pytest.raises(KeyboardInterrupt):
         a.ask(tmp_path / "passing", "p", a.AI, "job", lambda _: None, "a.v1.md", tmp_path / "job" / "look_1" / "job")
     assert len(asked.questions(tmp_path / "job")) == 1 and not list((tmp_path / "passing").iterdir())
+
+
+def test_a_short_time_that_is_not_all_is_never_at_least_less_than_a_minute(tmp_path):
+    line(tmp_path / "g", 0, how="")
+    line(tmp_path / "f", 5)
+    line(tmp_path / "f", 0, how="")
+    got = worked.said(clock(tmp_path, ("09:00", None), ("10:00", "10:00")), tmp_path / "job", {"Ground": [tmp_path / "g"], "First": [tmp_path / "f"]})
+    assert got == ["Ground: the AI worked a time that was not kept on this floor, and was asked once.", "First: the AI worked a time that was not kept in full on this floor, and was asked 2 times.",
+                   "The house took a time that was not kept in full, waiting at the stops left out. The AI was asked 3 times."]
 
 
 def test_each_start_is_written_when_it_begins_and_a_run_begun_before_that_was_not_timed(tmp_path):

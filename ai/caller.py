@@ -4,7 +4,6 @@ answer is, is the asker's business."""
 from __future__ import annotations
 
 import subprocess
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,17 +39,14 @@ def command(question: str, version: str, tools: str = "Read") -> list[str]:
 def call(folder: Path, question: str, version: str, tools: str = "Read", time_s: float = TIME_S) -> Call:
     """`folder`: where the session stands, and all it may look at by a short name."""
     waits: list[float] = []
-    began = time.monotonic()
-
-    def took() -> float:
-        return round(time.monotonic() - began - sum(waits), 1)
+    worked: list[float] = []
     try:
-        r = slots.run(command(question, version, tools), None, time_s, folder, waited=waits.append)
+        r = slots.run(command(question, version, tools), None, time_s, folder, waited=waits.append, worked=worked.append)
     except subprocess.TimeoutExpired:
-        return Call("", 1, took(), tuple(waits), fault=f"no answer in {time_s:g} seconds")
+        return Call("", 1, round(sum(worked), 1), tuple(waits), fault=f"no answer in {time_s:g} seconds")
     except OSError as x:
-        return Call("", 1, took(), tuple(waits), fault=f"it did not start ({type(x).__name__})")
-    return Call(r.stdout, r.returncode, took(), tuple(waits), busy=slots.limited(r))
+        return Call("", 1, round(sum(worked), 1), tuple(waits), fault=f"it did not start ({type(x).__name__})")
+    return Call(r.stdout, r.returncode, round(sum(worked), 1), tuple(waits), busy=slots.limited(r))
 
 
 __all__ = ["TIME_S", "Call", "call", "command"]

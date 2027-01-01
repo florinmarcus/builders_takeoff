@@ -16,7 +16,7 @@ def said(clock: Clock, job: Path, floors: Mapping[str, Sequence[Path]]) -> list[
     out = [_floor(name, its, name in untold) for name, its in of.items() if its or name in untold]
     took, whole = clock.worked()
     calls = [x for its in (*of.values(), asked.questions(job)) for x in its]
-    return [*out, f"The house took {_least(took is not None and not whole)}{_minutes(took)}, waiting at the stops left out. "
+    return [*out, f"The house took {_minutes(took, not whole)}, waiting at the stops left out. "
             f"The AI was asked {_least(bool(untold) or asked.is_short(job))}{_times(len(calls))}."]
 
 
@@ -24,16 +24,21 @@ def _floor(name: str, its: Sequence[Mapping], untold: bool) -> str:
     if untold and not its:
         return f"{name}: how long the AI worked on this floor was not kept."
     short = untold or any("how" not in x for x in its)        # put when a run was stopped: nobody knows how long it took
-    worked = _minutes(sum(x.get("seconds", 0) for x in its) / 60)
-    return f"{name}: the AI worked {_least(short)}{worked} on this floor, and was asked {_least(untold)}{_times(len(its))}."
+    known = [x["seconds"] for x in its if "seconds" in x]
+    return f"{name}: the AI worked {_minutes(sum(known) / 60 if known else None, short)} on this floor, and was asked {_least(untold)}{_times(len(its))}."
 
 
 def _least(short: bool) -> str:
     return "at least " if short else ""
 
 
-def _minutes(x: float | None) -> str:
-    return "a time that was not kept" if x is None else "less than a minute" if x < 0.5 else "1 minute" if round(x) == 1 else f"{x:.0f} minutes"
+def _minutes(x: float | None, short: bool) -> str:
+    """`short`: more time passed than is known."""
+    if x is None:
+        return "a time that was not kept"
+    if x < 0.5:
+        return "a time that was not kept in full" if short else "less than a minute"
+    return f"{_least(short)}{'1 minute' if round(x) == 1 else f'{x:.0f} minutes'}"
 
 
 def _times(n: int) -> str:
