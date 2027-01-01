@@ -1,0 +1,88 @@
+{
+  "tree": "4e33b2f9b4a8ae9a9b22f07dc7a8a37f7136fe0a",
+  "head": "9b27ce00d9ef85ac2b328772f2ed9d23f56bdce6",
+  "base": "66277d664df9b7db628891fdb831447ba2386132",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:00:24Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "wrong number",
+      "problem": "The inside-wall row says that for one or two rooms \"a fifth to a third\" of the metres stand beside other rooms only, on 22 floors. The only recorded count (brief W1.543, \"The count\") is 9 to 45% for one room and 4 to 32% for two rooms side by side. A reader would take a floor at 4% or 45% to be impossible, and \"a fifth to a third\" has no source in the repo.",
+      "fix": "State the recorded ranges: one room 9 to 45%, two rooms side by side 4 to 32%, on 22 floors of 10 known houses. If \"a fifth to a third\" is a median or middle band, first record that figure and what it is in the brief's count, then say so here."
+    },
+    {
+      "file": "decisions/0260-the-list-is-made-twice-for-a-part-of-a-job.md",
+      "kind": "wrong number",
+      "problem": "The Why section says a wall counted whole for one or two rooms has \"a fifth to a third of its metres, and on some floors more\" beside other rooms only. The source count is 9 to 45% for one room and 4 to 32% for two, so some floors are also well under a fifth. The figure is also a share of all such walls on a floor together, not of \"a wall\". Once merged, the accepted ADR cannot be edited.",
+      "fix": "Before merge, write: \"of the inside walls with a room of theirs beside them, all together on a floor, the metres beside other rooms only are 9 to 45% for one room and 4 to 32% for two rooms side by side (0 to 9% for all rooms but one)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/scope.py",
+        "tests/test_part_of_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.5,
+      "tokens": {
+        "input": 122424,
+        "output": 2941
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run.md",
+        "decisions/0260-the-list-is-made-twice-for-a-part-of-a-job.md",
+        "requirements/briefs/W1.543.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "wrong number",
+          "problem": "The inside-wall row says that for one or two rooms \"a fifth to a third\" of the metres stand beside other rooms only, on 22 floors. The only recorded count (brief W1.543, \"The count\") is 9 to 45% for one room and 4 to 32% for two rooms side by side. A reader would take a floor at 4% or 45% to be impossible, and \"a fifth to a third\" has no source in the repo.",
+          "fix": "State the recorded ranges: one room 9 to 45%, two rooms side by side 4 to 32%, on 22 floors of 10 known houses. If \"a fifth to a third\" is a median or middle band, first record that figure and what it is in the brief's count, then say so here."
+        },
+        {
+          "file": "decisions/0260-the-list-is-made-twice-for-a-part-of-a-job.md",
+          "kind": "wrong number",
+          "problem": "The Why section says a wall counted whole for one or two rooms has \"a fifth to a third of its metres, and on some floors more\" beside other rooms only. The source count is 9 to 45% for one room and 4 to 32% for two, so some floors are also well under a fifth. The figure is also a share of all such walls on a floor together, not of \"a wall\". Once merged, the accepted ADR cannot be edited.",
+          "fix": "Before merge, write: \"of the inside walls with a room of theirs beside them, all together on a floor, the metres beside other rooms only are 9 to 45% for one room and 4 to 32% for two rooms side by side (0 to 9% for all rooms but one)\"."
+        }
+      ],
+      "seconds": 17.0,
+      "tokens": {
+        "input": 55202,
+        "output": 2364
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 40.5,
+  "tokens": {
+    "input": 177626,
+    "output": 5305
+  }
+}
