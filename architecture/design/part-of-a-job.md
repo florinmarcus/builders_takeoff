@@ -1,0 +1,77 @@
+# Only a part of the job is theirs (W1.543)
+
+**What this page is for:** how a person says that only some floors or rooms are their work, and what the draft then holds. The dry lining firm often prices a part ([ADR 0260](../../decisions/0260-a-part-of-a-job-is-cut-from-the-finished-list.md)). **Built: the cut, and the sheet of the rest. Designed: the questions at the stops, which come next; till then nobody is asked, and no draft changes.**
+
+> Where am I: [architecture](../ARCHITECTURE.md) → [the route](bim.md) → [the single run](run.md) → **this page**. Kinds of work are ruled out [at the first stop](run.md#what-each-gate-shows-and-takes) already.
+
+## One cut, at the end
+
+```mermaid
+flowchart LR
+    m[("BIM model of<br/>the whole floor")] --> l["the list, answers,<br/>doubts, questions, a<br/>large gap: all of the<br/>whole floor; none<br/>knows of a part"]
+    l --> s["listing.draft:<br/>its passes, to the<br/>shared sides"]
+    p["what a person said<br/>of each floor<br/>(PartSaid)"] --> c
+    s --> c{"scope.parted:<br/>the one cut"}
+    c -- theirs --> t["totals, 'without',<br/>'not measured'"] --> d["the draft"]
+    c -- "the rest" --> r["the sheet<br/>'Not your work'"]
+```
+
+**Everything before the cut works on the whole floor and knows nothing of a part. What comes after it may read the part** (`Cut.floors`). A first build made the list for a part from the start, and five pieces of code that read the list took their part for the whole floor; `tests/test_part_in_draft.py` has a test for each.
+
+| A finished line | Goes |
+|---|---|
+| of a room | whole, to one list: a place well inside the room says whose it is, so that a room found again is still known |
+| of doors, or of windows | by its elements: theirs where one of their rooms is on one of the two sides, or where no room is held |
+| the floor in the doorways | door by door, as the doors |
+| of inside walls, by [type](wall-types.md) and thickness: metres, both areas | for the stretches where one of their rooms stands on either side. An opening comes off in the list that has the stretch it stands in. Where two walls stand back to back that may be the other list than the one that counts the door |
+| of outside walls, and a neighbour's side | theirs, not cut: it says that it is of the whole floor |
+| a total | added up again for each list; of theirs it is called "total of your part of the house", or of the storey |
+
+- **Where nothing is said, or every room is theirs, the list is handed on as it is.**
+- **A line that is cut keeps the words of how the whole was measured**, then says what is here: "of your part: 4.00 m of these 13.00 m of wall, less 1.89 m2 for 1 opening(s)".
+- **A wall between a room of theirs and one that is not** is in their part alone. The sheet of the rest says so, as another firm would miss it there. Counted on 22 floors of 10 known houses: the metres beside other rooms only are 9 to 45% of such walls for one room, 4 to 32% for two side by side. So they are not counted whole.
+- **A stretch with no room held on either side** is theirs, and the line says how many metres. Spaces on no floor line, as a stair, are nobody's rooms here. A wall that stands among other rooms alone goes with them whole.
+- **No wall of the BIM model is cut**: only its metres are told in two.
+
+## The doubts
+
+- **Laid on the whole list, and cut with it.** A cut line keeps the doubts of the line it comes from, but for one that names things of that line and none of them here.
+- **Totals** of both lists take all that the whole's had of their own. Where a part has nothing on a floor, the total of the house takes them.
+- **A doubt is a question of the draft**, unless it names only rooms, walls or doors that are not theirs, and the sheet of the rest says it. One that names the floor, or nothing we hold, may be about their part: it is a question though no line of theirs has it.
+- **Rather one too many than one too few.** So a line may have a doubt that is about a far room.
+
+## What is not measured
+
+Made after the cut: a kind of work with no line in their part is named, with a word that the other rooms have some, as we can not tell "there is none" from "we could not measure it". What the whole floor leaves out by name, as walls that wait for a height, is named whole. A floor where no room is theirs asks for nothing.
+
+<a id="the-sheet"></a>
+
+## The sheet "Not your work"
+
+Only where a room is not theirs: the lines of the rest, floor by floor, with totals called "total of these rooms", each with its state and its doubts in few words, and no question's number. None of it is in the draft. A total of the whole never stands beside the part without its name.
+
+## Next: the questions at the stops (designed)
+
+```mermaid
+flowchart TD
+    q["the first stop: is the whole<br/>job yours, or only a part?"] --> w{"which?"}
+    w -- "whole, or<br/>not answered" --> all["as ever: nothing<br/>more is asked"]
+    w -- "these floors<br/>are not" --> f["not read; 'not your work'<br/>on the first sheet"]
+    w -- "some rooms<br/>are not" --> r["the second stop, a floor at<br/>a time: which, by number?"] --> p["PartSaid"]
+```
+
+- **Asked once.** The second stop speaks of rooms only after "only a part", and then each room on the picture has its number, as "room 3". An answer names a room by its place.
+- **A floor that is not theirs** is not read and asks no AI. It is never called "not measured".
+- **The third stop** does not put a question that bears on lines of the rest alone.
+
+## Code map
+
+| File | What |
+|---|---|
+| `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, whose a room, a door or a stretch of wall is |
+| `bim/run/listing.py` | `Storey.part`; `_cut` in `draft`, and what follows it |
+| `bim/draft/takeoff.py`, `workbook.py` | `not_theirs`, and its sheet |
+
+## Tests
+
+`tests/test_part_of_job.py`, the cut on drawn houses: how much of a wall is beside whom; both lists add up to the whole **line by line**, for six parts of one house and random parts of 40; which list a doubt stands on. `tests/test_part_in_draft.py`: the draft and the sheet against the draft of the whole house; the words of the totals; two rooms of one name and one with none, each by itself; each reader that must see the whole floor.

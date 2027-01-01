@@ -330,6 +330,10 @@ flowchart TD
 - It is not asked where the outside walls are not the person's work, and then the picture has no such numbers.
 - **Not built**: the wall between two houses of one job, which still stands among the inside walls; a wall that is none of the house (both #515); the words of the papers beside the question (P1451).
 
+### Only a part is theirs (W1.543)
+
+Some floors, or some rooms: [its own page](part-of-a-job.md). `listing.draft` cuts the finished list; nobody is asked yet.
+
 ### How many m2 have no floor (W1.508)
 
 A stair or a hole counted as floor was in 10 of the 16 houses of the blind test, 44 m2. The list takes the number ([no floor there](questions.md#no-floor-there)); here the third stop asks for it.

@@ -35,6 +35,8 @@ NOT_CHECKED = "NOBODY HAS CHECKED THESE NUMBERS. It is a draft for an estimator 
 QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16), ("Lines it can change", 11), ("Of them, with nothing else in doubt", 14), ("How much those lines hold", 20),
              ("Which lines", 42), ("Also named on, and changes no number there", 34))
 REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("What we did with it", 60), ("Storey", 16), ("Which lines", 42))
+NOT_YOURS = ("The rooms you said are not yours, as measured. None of this is in the draft take-off, and nothing in doubt here is asked about. "
+             "A wall between one of these rooms and a room of yours is in your part.")
 ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 
@@ -44,6 +46,8 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
     book = Workbook()
     _first(book.active, d, job, notes)
     _takeoff(book.create_sheet("Draft take-off"), d, job)
+    if d.not_theirs:
+        _apart(book.create_sheet("Not your work"), d.not_theirs)
     _table(book.create_sheet("Questions"), "Questions", HOW_MUCH, QUESTIONS, [_question(x) for x in d.causes])
     if d.replies:
         _table(book.create_sheet("Your answers"), "Your answers", ANSWERED, REPLIES, [(x.name, x.about, x.said, x.did, ", ".join(x.storeys), runs(x.refs) or "None") for x in d.replies])
@@ -51,6 +55,14 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
            (("Ref", 8), ("What", 58), ("Storey", 16), ("Why not", 64), ("Where to look", 60)), [(x.ref, x.name, x.storey or "Whole house", "\n".join((*([x.why] if x.why else []), *x.words)), x.where) for x in d.not_measured])
     book.save(path)
     return path
+
+
+def _apart(ws: Worksheet, lines: Sequence[DraftLine]) -> None:
+    """What a person said is not their work, as it was measured."""
+    _page(ws, "Not your work", NOT_YOURS, COLUMNS)
+    n = 4
+    for x in lines:
+        n = _line(ws, n, x)
 
 
 def _question(x: Cause) -> tuple[str | int, ...]:
