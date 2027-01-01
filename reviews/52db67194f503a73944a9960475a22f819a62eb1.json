@@ -1,0 +1,55 @@
+{
+  "tree": "52db67194f503a73944a9960475a22f819a62eb1",
+  "head": "6f8d0cac5127455959509b367f5de261ec738f9b",
+  "base": "7eab1c648c23fbd6fd4ca251860e7a643c85f594",
+  "branch": "claude/bim-w1.546",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:37:36Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.546.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.546.md",
+      "kind": "remark",
+      "problem": "The brief says a type belongs to its floor (scope diagram, principle 4, the STOPS mark), and that the validator already has a place for it. That place does not work that way. `type_twice` (bim/bimmodel/rules.py:556) holds one wall type per mark and use for the whole building, ignoring case and outer spaces, and each type has one `frame`. So the same name on two floors is one type, or the second `add_wall_type` is refused. `s1` and `S1` cannot both be kept as typed. The `made` proposal (open point 2) cannot differ by floor, though the brief cites B-002 as one tag with two build-ups. A developer has to guess how to store it.",
+      "fix": "Say in the brief how a person's type is held in the BIM model: for example one type per name for the building, with the lines and `made` kept by floor in the run, or a mark that includes the floor (which means a design change). Also say what happens to names that differ only in case or outer spaces."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.546.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.546.md",
+          "kind": "remark",
+          "problem": "The brief says a type belongs to its floor (scope diagram, principle 4, the STOPS mark), and that the validator already has a place for it. That place does not work that way. `type_twice` (bim/bimmodel/rules.py:556) holds one wall type per mark and use for the whole building, ignoring case and outer spaces, and each type has one `frame`. So the same name on two floors is one type, or the second `add_wall_type` is refused. `s1` and `S1` cannot both be kept as typed. The `made` proposal (open point 2) cannot differ by floor, though the brief cites B-002 as one tag with two build-ups. A developer has to guess how to store it.",
+          "fix": "Say in the brief how a person's type is held in the BIM model: for example one type per name for the building, with the lines and `made` kept by floor in the run, or a mark that includes the floor (which means a design change). Also say what happens to names that differ only in case or outer spaces."
+        }
+      ],
+      "seconds": 28.7,
+      "tokens": {
+        "input": 128694,
+        "output": 4146
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 28.7,
+  "tokens": {
+    "input": 128694,
+    "output": 4146
+  }
+}
