@@ -1,0 +1,119 @@
+{
+  "tree": "0ca0ffd7aab22fc7d084b091e8e79b82ff868148",
+  "head": "e11fc53b450384eada4a070ff4336c2088593815",
+  "base": "8e7587925c3db035f98dad9eb802c93e49c00a05",
+  "branch": "claude/bim-w1.518",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T03:00:34Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.518.md",
+    "requirements/briefs/W1.519.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "`again()` clears the `failed` flag in every `floors/<floor>/*/steps.json`, including a reading the run no longer uses, and returns early when it cleared any. Example: the stairs fail at 1:50, a person gives 1:100, and that reading is read whole. The first `--read-again` then only retries the abandoned 1:50 stairs (a paid AI step). It writes no `read again` mark and reads nothing anew, though the command looks accepted. A second `--read-again` is needed.",
+      "fix": "Clear `failed` only in the reading named by `STANDS` and its `-again` folder, and fall back to all logs only when there is no `STANDS` file. Add a test with a failed log at an abandoned scale."
+    },
+    {
+      "file": "bim/run/large_gap.py",
+      "kind": "remark",
+      "problem": "When the second reading's stairs cannot be read, the second stop still compares the two readings by listed floor m2 and asks which stands. The second figure has no stair taken off, and the question does not say so. The person learns it only from the draft's note, after choosing.",
+      "fix": "Pass `no_stairs` for each reading into `seen` and `_both`, and say in `read_twice` that a reading's floor figure has no stair taken off."
+    },
+    {
+      "file": "requirements/briefs/W1.519.md",
+      "kind": "remark",
+      "problem": "The marks disagree on how many floors the count covers. The \"Known\" mark says 36 floors, but the count under it, the rules register and the result (3 floors) say 39 known floors. A reader cannot tell which set the mark was fixed on.",
+      "fix": "Give one number in both lines. If the set grew from 36 to 39 after the mark was set, say so in one sentence."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/not_counted.py",
+        "bim/run/gates.py",
+        "bim/run/how_high.py",
+        "bim/run/large_gap.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_run.py",
+        "tests/test_run_height.py",
+        "tests/test_run_large_gap.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "`again()` clears the `failed` flag in every `floors/<floor>/*/steps.json`, including a reading the run no longer uses, and returns early when it cleared any. Example: the stairs fail at 1:50, a person gives 1:100, and that reading is read whole. The first `--read-again` then only retries the abandoned 1:50 stairs (a paid AI step). It writes no `read again` mark and reads nothing anew, though the command looks accepted. A second `--read-again` is needed.",
+          "fix": "Clear `failed` only in the reading named by `STANDS` and its `-again` folder, and fall back to all logs only when there is no `STANDS` file. Add a test with a failed log at an abandoned scale."
+        },
+        {
+          "file": "bim/run/large_gap.py",
+          "kind": "remark",
+          "problem": "When the second reading's stairs cannot be read, the second stop still compares the two readings by listed floor m2 and asks which stands. The second figure has no stair taken off, and the question does not say so. The person learns it only from the draft's note, after choosing.",
+          "fix": "Pass `no_stairs` for each reading into `seen` and `_both`, and say in `read_twice` that a reading's floor figure has no stair taken off."
+        }
+      ],
+      "seconds": 135.6,
+      "tokens": {
+        "input": 941051,
+        "output": 18562
+      },
+      "turns": 28
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0248-a-floor-with-a-large-part-missing-may-be-read-again.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.518.md",
+        "requirements/briefs/W1.519.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.519.md",
+          "kind": "remark",
+          "problem": "The marks disagree on how many floors the count covers. The \"Known\" mark says 36 floors, but the count under it, the rules register and the result (3 floors) say 39 known floors. A reader cannot tell which set the mark was fixed on.",
+          "fix": "Give one number in both lines. If the set grew from 36 to 39 after the mark was set, say so in one sentence."
+        }
+      ],
+      "seconds": 27.1,
+      "tokens": {
+        "input": 78175,
+        "output": 3682
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 163.1,
+  "tokens": {
+    "input": 1019226,
+    "output": 22244
+  }
+}

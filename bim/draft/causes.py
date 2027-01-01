@@ -26,9 +26,11 @@ SHORT = {                                 # each kind in few words, as a line sa
     "hole_lost": "the sheet prints {0} where we hold no room", "floor_hole": "a hole in the floor is not taken off", "open_above": "the floor above may be open", "ceiling_hole": "a hole in the ceiling is not taken off",
     "all_hole": "its floor is all hole", "all_open": "the floor above is all open", "ceiling": "the ceiling is taken as flat", "slopes": "the ceiling slopes", "drop": "{0} m is printed to the ceiling, and a drop or a slope is seen",
     "two_parts": "the sheet prints {0} m2 for this open space, and its two parts measure {1} m2 together", "at_hole": "about {0} m of it is beside a hole in the floor",
-    "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",
+    "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "windows_in": "windows are not taken off, so it is too large", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",
     "space": "about {0} m2 between walls is in no room", "unfilled": "rooms and walls are not shown to fill the storey",
     "no_ring": "the outside walls do not all meet", "faces_out": "a part of these inside walls may be outside wall", "roof_behind": "some side walls may have the roof space behind them", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
+    "doors_in": "doors or open ways of no known size are still in it: too large",
+    "walls_go_on": "the inside walls do not stop at the ceiling, by your answer",
     "wall_wait": "some inside walls wait for a height", "wall_side": "a height on one side of a wall only", "wall_two": "an inside wall beside two ceiling heights or a slope", "wall_door": "a door taller than the ceiling beside its wall", "inside_wall_lost": "a wall was found and could not be held", "outside_wall_lost": "an outside wall was found and could not be held",
     "reader": "our reading was not sure here", "room_right": "our reading was not sure of the room", "size_walls": "you were asked about something else here, and not about the wall",
     "size_inside": "you were asked about something else here, and not about the wall",
@@ -176,18 +178,19 @@ def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Se
     return out
 
 
-SIZES = ("space", "stair_off", "stair_more", "two_parts", "at_hole", "at_screen")           # two places of one size are two sizes, never one
+SIZES = ("space", "stair_off", "stair_more", "at_hole", "at_screen")           # two places of one size are two sizes, never one
 
 
 def _name(of: Sequence[Doubt]) -> str:
     """Its few words. A case at their end is left out, as it may be long; one in the middle is a number or a name: each different one
     stands there, and a size that is left out once for each place (`SIZES`)."""
     words = re.sub(r"[ :.,]*\{\d\}\.?$", "", SHORT.get(of[0].asks, "see the question"))
-    cases = [c for d in dict.fromkeys(of) if (c := _fits(d))]
+    cases, by_space = [c for d in dict.fromkeys(of) if (c := _fits(d))], of[0].asks == "two_parts"
+    cases = list(dict.fromkeys(cases)) if by_space else cases                # both parts of one space say the same of it
 
     def said(m: re.Match) -> str:
         each = [c[int(m[1])] for c in cases]
-        return " and ".join(each if of[0].asks in SIZES else dict.fromkeys(each)) or "some"
+        return " and ".join(each if by_space or of[0].asks in SIZES else dict.fromkeys(each)) or "some"
     return re.sub(r"\{(\d)\}", said, words)
 
 

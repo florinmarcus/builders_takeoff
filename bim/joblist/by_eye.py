@@ -41,6 +41,8 @@ class Height:
     rooms: tuple[Ref, ...] = ()
     of_walls: bool = False
     printed: tuple[Ref, ...] = ()
+    basis: Basis = Basis.BY_EYE           # or said by the estimator (`height_said.py`)
+    goes_on: bool = False                 # said with it: the inside walls do not stop at this ceiling
 
 
 @dataclass(frozen=True)
