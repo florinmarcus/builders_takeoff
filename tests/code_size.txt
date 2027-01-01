@@ -31,7 +31,7 @@ bim/joblist/compare.py: 16 wide lines, compare 33 branches
 bim/joblist/doubts.py: 48 wide lines
 bim/joblist/floor_said.py: 7 wide lines
 bim/joblist/held/doors.py: 15 wide lines, _doors 73 branches, _doors 84 lines
-bim/joblist/held/heights.py: 11 wide lines, _wall_heights 64 branches
+bim/joblist/held/heights.py: 7 wide lines
 bim/joblist/held/holes.py: 9 wide lines, _stairs 37 branches
 bim/joblist/held/reading.py: 3 wide lines
 bim/joblist/held/rooms.py: 15 wide lines, _printed 50 branches, _rooms 115 branches, _rooms 96 lines
