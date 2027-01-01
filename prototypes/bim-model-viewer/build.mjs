@@ -16,3 +16,13 @@ for (const [n, name] of Object.entries(NAMES)) {
   fs.writeFileSync(path.join(out, `${name}.html`), page); console.log(name, Math.round(page.length / 1024), 'KB');
 }
 if (fs.existsSync(at('src/progress.html'))) fs.copyFileSync(at('src/progress.html'), path.join(out, 'progress.html'));
+// The viewer itself (#549): the page, then one call of house({...}) with the file. HOUSEFILE: any file of the contract
+const shell = async () => {
+  const src = fs.readFileSync(at('viewer/page.html'), 'utf8'), [, title, style, body, code] = src.match(/<title>([\s\S]*?)<\/title>\s*<style>([\s\S]*?)<\/style>([\s\S]*?)<script type="module">([\s\S]*)<\/script>/);
+  const js = (await build({ stdin: { contents: code, resolveDir: at('viewer'), loader: 'js' }, bundle: true, write: false, minify: true, format: 'iife', target: 'es2022', legalComments: 'none' })).outputFiles[0].text.replaceAll('</script', '<\\/script');
+  return (json, note) => `<!DOCTYPE html>\n<html lang="en-GB"><head><meta charset="utf-8"><title>${title}</title><meta name="claude:search" content="A house in 3D and from above, stop by stop, for an estimator to see what was read from the drawings, what was not counted and what is in doubt."><meta name="viewport" content="width=device-width,initial-scale=1"><style>${fs.readFileSync(at('viewer/base.css'), 'utf8')}${style}</style></head><body>${body}\n<!--\nthree.js 0.188.0\n\n${licence}\n-->\n<script>window.NOTE=${JSON.stringify(note)}</script>\n<script>${js}</script>\n<script>${json == null ? '' : `house(${json.replaceAll('<', '\\u003c').trim()})`}</script></body></html>\n`;
+};
+const page = await shell(), put = (name, file, note) => { const t = page(file && fs.readFileSync(file, 'utf8'), note); fs.writeFileSync(path.join(out, name), t); console.log(name, Math.round(t.length / 1024), 'KB'); };
+for (const n of ['house', 'hard', 'newer']) put(`viewer-${n}.html`, at(`viewer/examples/${n}.json`), 'A made-up house, to try the page');
+put('viewer-none.html', null, '');
+if (process.env.HOUSEFILE) put('viewer.html', process.env.HOUSEFILE, '');

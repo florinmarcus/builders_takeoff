@@ -1,0 +1,74 @@
+// The card of one thing, the card of a floor, and the box that says what to show.
+import { LAYERS } from './house.js';
+export const $ = (s, r = document) => r.querySelector(s);
+const m = (v, d = 1) => v.toFixed(d), row = (a, b) => `<tr><td>${a}<td>${b}`;
+const from = (x) => (x.from ? `<small>${x.from}</small>` : '');
+export const num = (l) => (l.n == null ? 'not known' : `${Number.isInteger(l.n) && !/^m/.test(l.unit) ? l.n : m(l.n)} ${l.unit}`.trim());
+const size = (e, what) => { const s = e.sizes.find((q) => q.what.includes(what)); return s ? s.m : null; };
+const height = (e) => (e.top ? `${m(e.top.m - (e.foot ? e.foot.m : 0), 2)} m${from(e.top)}` : 'not known');
+
+function front(e) { // one wall, seen from the front: its middle line rolled out flat, and its doors where they stand along it
+  const len = size(e, 'length'); if (len == null) return '';
+  const known = e.h != null, h = known ? e.h - e.y0 : 1, full = known ? h : 2.2, W = 300, k = (W - 20) / Math.max(len, 2.5), H = Math.min(full * k, 190), ky = H / full, x = (v) => 10 + v * k, Y = (v) => H + 16 - v * ky, wide = len * k > 120;
+  const ds = (e.doors || []).filter((d) => d.along && d.held === 'counted');
+  const doors = ds.map((d) => { const [a, b] = d.along, t = d.h != null ? d.h - d.y0 : Math.min(h, 1); return `<rect x="${x(a)}" y="${Y(t)}" width="${(b - a) * k}" height="${t * ky}" style="fill:var(--door)"/>`; }).join('');
+  return `<figure><svg viewBox="0 0 ${W} ${H + 42}" role="img" aria-label="This wall from the front">${known
+    ? `<rect x="10" y="${Y(h)}" width="${len * k}" height="${h * ky}" fill="#cdbba6" stroke="#20262a"/>`
+    : `<rect x="10" y="${Y(1)}" width="${len * k}" height="${ky}" fill="#e6ddd0"/><path d="M10 ${Y(1)}V${Y(0)}H${x(len)}V${Y(1)}" fill="none" stroke="#20262a"/><path d="M10 ${Y(1)}V${Y(2.1)}H${x(len)}V${Y(1)}" fill="none" stroke="#20262a" stroke-dasharray="5 5"/><text x="${wide ? x(len / 2) : x(len) + 8}" y="${Y(1.5)}" text-anchor="${wide ? 'middle' : 'start'}">height not known</text>`}
+    ${doors}<path d="M10 ${H + 24}H${x(len)}M10 ${H + 20}v8M${x(len)} ${H + 20}v8" stroke="#20262a"/><text x="${x(len / 2)}" y="${H + 39}" text-anchor="middle">${m(len, 2)} m</text></svg><figcaption>${e.line && e.line.length > 2 ? 'This wall from the front, rolled out flat' : 'This wall from the front'}${ds.length ? `. Coloured: ${ds.length === 1 ? 'its door' : 'its doors'}${ds.some((d) => d.h == null) ? '; drawn low, the height is not known' : ''}` : ''}${e.kind === 'out' ? '. Windows and outside doors are not measured' : ''}</figcaption></figure>`;
+}
+function stair(e) { // the staircase from above: its place is all we hold
+  const a = size(e, 'width'), b = size(e, 'length'); if (a == null || b == null) return ''; const k = Math.min(34, 200 / b), w = a * k, r = b * k;
+  return `<figure><svg viewBox="0 0 300 ${w + 44}" role="img" aria-label="The staircase from above"><rect x="60" y="8" width="${r}" height="${w}" fill="#b18bc9" stroke="#20262a"/><text x="${60 + r / 2}" y="${w + 30}" text-anchor="middle">${m(b, 2)} m</text><text x="54" y="${w / 2 + 13}" text-anchor="end">${m(a, 2)} m</text></svg><figcaption>The staircase from above. We hold only its place</figcaption></figure>`;
+}
+function sure(e) { // how sure, and each question about it
+  if (!e.sure) return ''; const calm = e.sure === 'no doubt found' || e.sure === 'by your answer';
+  const qs = e.asks.map((q) => `<br>${q.text}${q.answer == null ? '' : ` <b>You said: ${q.answer}</b>`}`).join('');
+  return `<p class="sure ${calm ? 'ok' : 'q'}"><b>${e.sure.charAt(0).toUpperCase() + e.sure.slice(1)}.</b>${qs}</p>`;
+}
+const SEE = '<button class="see" data-see>Show the drawing under it</button>';
+export function card(e) {
+  const where = `<p class="where">${e.f ? e.f.name : ''}${e.kind !== 'gap' && e.what.toLowerCase() !== e.name.toLowerCase() ? `${e.f ? ', ' : ''}${e.what.toLowerCase()}` : ''}</p><h2>${e.name}</h2>`;
+  if (e.kind === 'gap') return `${where}<p class="gone">We have no room, no wall and no stairs at this spot. It is in none of the numbers.</p><p>Look at the drawing under it: what should be here?</p>${SEE}`;
+  const big = e.main ? `<p class="num">${e.main.n == null ? 'not known' : m(e.main.n)} <small>${e.main.n == null ? '' : e.main.unit} floor</small></p>` : e.known === 'door' && size(e, 'width') != null ? `<p class="num">${m(size(e, 'width'), 2)} <small>m wide</small></p>` : '';
+  const mine = e.own.filter((l) => l !== e.main).map((l) => row(l.item, num(l))).join(''), sizes = e.sizes.map((s) => row(`${s.what.charAt(0).toUpperCase() + s.what.slice(1)}`, `${m(s.m, 2)} m${from(s)}`)).join('');
+  const tall = e.known === 'room' ? row('Ceiling height', height(e)) : e.held === 'thrown out' || e.kind === 'nc' ? '' : row('Height', e.top ? height(e) : e.known === 'out' || e.known === 'in' ? 'not known, so drawn 1 m high' : 'not known');
+  const lost = e.poly || e.pin ? '' : `<p class="why"><b>No place to show.</b> ${e.no_place || 'No reason is given.'}</p>`;
+  const state = e.held === 'not counted' ? `<p class="why"><b>Not counted.</b> ${e.why || 'No reason is given.'}</p>` : e.held === 'thrown out' ? `<p class="why"><b>Thrown out by our checks.</b> ${e.why || 'No reason is given.'}</p>` : '';
+  const none = e.held === 'counted' ? '' : row('In the numbers', 'no');
+  return `${where}${state}${lost}${big}${e.known === 'out' || e.known === 'in' ? front(e) : ''}${e.known === 'stairs' ? stair(e) : ''}<table>${mine}${tall}${none}</table>${sizes ? `<table class="sz"><tr><th colspan="2">Size of this one</th>${sizes}</table>` : ''}${e.held === 'counted' && e.why ? `<p>${e.why}</p>` : ''}${sure(e)}${e.held === 'thrown out' && !lost ? `<p>Were we wrong? Look at the drawing under it.</p>${SEE}` : ''}`;
+}
+// what is known of the heights of one floor, in words
+export function heights(f) {
+  const say = (k, name) => {
+    const w = f.els.filter((e) => e.kind === k); if (!w.length) return ''; const known = w.filter((e) => e.top), one = new Set(known.map((e) => `${height(e)}`));
+    if (!known.length) return `${name}: height not known, so drawn 1 m high.`;
+    if (known.length === w.length && one.size === 1) return `${name}: ${m(known[0].top.m - (known[0].foot ? known[0].foot.m : 0), 2)} m high${known[0].top.from ? ` (${known[0].top.from})` : ''}.`;
+    return `${name}: some heights are known, some not. One that is not known is drawn 1 m high.`;
+  };
+  return [say('in', 'Inside walls'), say('out', 'Outside walls')].filter(Boolean).join(' ');
+}
+export const noGaps = (v) => `<p class="nogap"><b>We have not worked out what is missing.</b> So there is no red here, and no red does not mean that all is there. ${v.data.gaps}</p>`;
+export function floorCard(f, v) {
+  return `<h2>${f.name}</h2>${f.notMeasured ? `<p class="why"><b>Not measured.</b> ${f.notMeasured} You see the drawing alone.</p>` : ''}${f.beside ? `<p>Stands beside the house. ${f.beside}</p>` : ''}${f.notMeasured ? '' : `${v.data.gaps ? noGaps(v) : ''}<p>${heights(f)}</p><table>${f.lines.map((l) => row(`${l.item}<small>${l.text}</small>`, num(l))).join('')}</table>`}`;
+}
+// what to show: floors, ticks, what is not measured
+export function showBox(el, v, after = () => {}) {
+  const sw = (c) => `<span class="sw${c === 'stripes' ? ' hz' : c === 'crosses' ? ' cr' : ''}" style="background-color:${c}"></span>`, tint = (c) => (typeof c === 'string' ? c : c(v.pal));
+  const has = new Set(v.floors.flatMap((f) => f.els.map((e) => e.kind))), layers = LAYERS.filter(([k]) => k !== 'other' || has.has(k)), order = v.floors.map((f, i) => [f, i]).reverse();
+  el.innerHTML = `<fieldset class="fls"><legend>Floors</legend>${order.map(([f, i]) => `<label><input type="checkbox" data-f="${i}"> ${f.name}${f.notMeasured ? '<em>not measured</em>' : f.beside ? '<em>beside</em>' : ''}</label>`).join('')}<label class="sl">Lift apart <input type="range" data-gap min="2.8" max="14" step=".1" aria-label="Lift the floors apart"></label></fieldset>
+  <fieldset><legend>Show</legend>${v.data.gaps ? '<p class="nogap"><b>No red:</b> we have not worked out what is missing</p>' : `<p class="red">${sw('#e0122f')}Red: we have nothing here</p>`}${layers.map(([k, t]) => `<label><input type="checkbox" data-l="${k}"> ${sw('')}${t}</label>`).join('')}<p class="two"><button data-all>All</button><button data-none>None</button></p></fieldset>
+  <fieldset class="off"><legend>Not measured</legend>${v.data.notMeasured.map(([t]) => `<label><input type="checkbox" disabled> ${t}</label>`).join('')}</fieldset>
+  <label class="sl">Fade our colours <input type="range" data-ours min=".12" max="1" step=".01" aria-label="Fade our colours to see the drawing"><span class="ends"><small>drawing</small><small>solid</small></span></label>`;
+  const sync = () => {
+    el.querySelectorAll('[data-l]').forEach((i) => { const k = i.dataset.l, c = tint(LAYERS.find((l) => l[0] === k)[2]); i.checked = v.show[k]; i.nextElementSibling.outerHTML = sw(c); });
+    el.querySelectorAll('[data-f]').forEach((i) => { i.checked = v.on[i.dataset.f]; }); $('[data-ours]', el).value = v.ours; $('[data-gap]', el).value = v.gap;
+  };
+  el.addEventListener('input', (e) => {
+    const t = e.target, d = t.dataset;
+    if (d.l) { v.show[d.l] = t.checked; v.paint(); } else if (d.f) { v.on[d.f] = t.checked; v.paint(); } else if ('gap' in d) v.setGap(+t.value); else if ('ours' in d) { v.ours = +t.value; v.paint(); }
+    after(d);
+  });
+  el.addEventListener('click', (e) => { const d = e.target.dataset; if ('all' in d || 'none' in d) { for (const [k] of LAYERS) v.show[k] = 'all' in d && k !== 'ceil'; v.paint(); sync(); after(d); } });
+  sync(); return sync;
+}

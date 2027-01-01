@@ -1,0 +1,53 @@
+// The one door into the page: takes the contract's file (ticket #549) and lays it out for drawing.
+// It works nothing out: no sum, no size, no gap. It turns y round (up the sheet in the file, down on the screen),
+// makes every word safe to show, and gives a thing of an unknown kind a place of its own, so that nothing is lost.
+export const READS = 1; // the first number of the contract that this page can read
+
+const safe = (x) => (typeof x === 'string' ? x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) : Array.isArray(x) ? x.map(safe) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'picture' ? v : safe(v)])) : x);
+const turn = ([x, y]) => [x, -y];
+const KINDS = { room: 'room', 'outside wall': 'out', 'inside wall': 'in', 'inside door': 'door', stairs: 'stairs' };
+const USES = ['living', 'kitchen', 'sleeping', 'wet', 'hall', 'storage'];
+const first = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const inside = (r, [x, y]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [d, e] = r[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
+function pieces(rings) { // a ring inside another is a hole in it; else it is a piece of its own
+  const out = [];
+  for (const r of rings.map((q) => q.map(turn))) { const o = out.find((p) => p !== r && inside(p[0], r[0])); o ? o.push(r) : out.push([r]); }
+  return out;
+}
+
+class NotOurs extends Error { constructor(words) { super(words); this.ours = words; } }
+
+export function read(file) {
+  if (!file || typeof file !== 'object' || typeof file.contract !== 'string') throw new NotOurs('This is not a house that this page can read.');
+  const version = parseInt(file.contract, 10);
+  if (version > READS) throw new NotOurs('This house was made by a newer version of the tool. This page is too old for it, so it shows nothing rather than half of it.');
+  if (version !== READS || !Array.isArray(file.floors) || !Array.isArray(file.things)) throw new NotOurs('This is not a house that this page can read.');
+  const d = safe(file), list = (x) => x || [];
+  const questions = list(d.questions).map((q, i) => ({ ...q, rank: i + 1 })), asked = Object.fromEntries(questions.map((q) => [q.id, q]));
+  const open = questions.filter((q) => q.answer == null), big = new Set(open.slice(0, 5).map((q) => q.id));
+  const floors = [...d.floors].sort((a, b) => a.order - b.order).map((f) => {
+    const b = f.drawing && f.drawing.box;
+    return { id: f.id, name: f.name, order: f.order, notMeasured: f.measured ? null : f.why_not || 'No reason is given.', beside: f.why_beside, over: f.over, picture: f.drawing && f.drawing.picture, box: b && [b[0], -b[3], b[2], -b[1]], els: [], lost: [], lines: [] };
+  });
+  const at = Object.fromEntries(floors.map((f) => [f.id, f])), things = {};
+  for (const t of d.things) {
+    const known = KINDS[t.kind], held = t.held, f = at[t.floor];
+    const kind = held === 'thrown out' ? 'no' : held === 'not counted' ? (known === 'stairs' ? 'stairs' : 'nc') : known || 'other';
+    const what = first(t.kind), name = !t.name ? (t.kind === 'room' || t.kind === 'space' ? `${what} with no name` : what) : known === 'door' || !known && t.kind !== 'space' ? `${what} ${t.name}` : t.name;
+    const e = things[t.id] = { ...t, kind, what, name, known, type: USES.includes(t.use) ? t.use : null, poly: t.outline && t.outline.length ? pieces(t.outline) : null, pin: t.at && turn(t.at),
+      h: t.top ? t.top.m : null, y0: t.foot ? t.foot.m : 0, flat: known !== 'out' && known !== 'in' && known !== 'door', line: t.middle && t.middle.map(turn), asks: list(t.questions).map((q) => asked[q]).filter(Boolean), own: [], sizes: list(t.sizes) };
+    e.rank = e.asks.some((q) => big.has(q.id));
+    if (f) { e.f = f; (e.poly || e.pin ? f.els : f.lost).push(e); }
+  }
+  for (const e of Object.values(things)) if (e.in_wall && things[e.in_wall]) (things[e.in_wall].doors ||= []).push(e);
+  const rest = []; // the draft's lines of no one floor
+  for (const l of list(d.lines)) {
+    const row = { ...l, n: l.number, unit: l.unit === 'm2' ? 'm²' : l.unit || '', els: list(l.things).filter((id) => things[id] && (things[id].poly || things[id].pin)) };
+    if (l.of && things[l.of]) things[l.of].own.push(row); else (at[l.floor] ? at[l.floor].lines : rest).push(row);
+  }
+  // the number that stands on a room: its floor area, as the draft says it
+  for (const e of Object.values(things)) e.main = e.own.find((l) => l.item === 'Floor area') || null;
+  if (d.gaps) d.gaps.forEach((g, i) => { const f = at[g.floor]; if (f) { const e = { id: `gap ${i}`, kind: 'gap', name: 'Nothing here', poly: pieces(g.outline), f, asks: [], own: [], sizes: [] }; f.els.push(e); things[e.id] = e; } });
+  return { floors, things, questions, open, rest, gaps: d.gaps ? null : d.why_no_gaps || 'No reason is given.', notMeasured: list(d.not_measured).map((x) => [x.what, x.why]), edition: d.edition };
+}

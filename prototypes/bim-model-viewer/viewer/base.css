@@ -1,0 +1,22 @@
+:root{color-scheme:light;--ink:#16191b;--soft:#5b6265;--line:#cfd1cc;--back:#e3e4e0;--pick:#1f4fd8;--haz:#ffd21f}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}body>*{min-height:0}
+body{margin:0;background:var(--back);color:var(--ink);font:15px/1.45 "Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+h1{font-size:17px;margin:0;line-height:1.2}h2{font-size:22px;line-height:1.15;margin:0 0 6px}p{margin:0 0 10px}
+button{font:inherit;color:inherit;background:#fff;border:1px solid var(--ink);border-radius:6px;min-height:40px;padding:0 14px;cursor:pointer;font-weight:600;touch-action:manipulation}
+button:hover{background:#f1f1ee}button.on,button[aria-pressed=true]{background:var(--ink);color:#fff}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px;white-space:nowrap}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}
+#v{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}#v>canvas{position:absolute;inset:0}
+.tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}.tags>div{position:absolute;left:0;top:0;font-size:13px;line-height:1.15;text-align:center;white-space:nowrap;padding:1px 4px;border-radius:4px}
+.rm,.st{background:rgba(255,255,255,.78)}.rm i{font-style:normal;font-weight:700;color:var(--soft);margin-left:3px}.rm.big i{display:inline-block;background:var(--ink);color:#fff;border-radius:9px;width:17px;line-height:17px;font-size:13px}
+.tags .nc{background:var(--ink);color:var(--haz);font-weight:600}.tags .no{background:#fff;border:1.5px dashed var(--ink)}.tags .gp{background:#fff;color:#c00d27;font-weight:700;border:2px solid #e0122f}.tags .fl{font-size:14px;background:var(--ink);color:#fff;padding:3px 8px}.tags .on{background:var(--pick);color:#fff}.tags .on i{color:#fff;background:none}
+.card .where{color:var(--soft);margin:0}.num{font-size:34px;font-weight:700;line-height:1.1;margin:4px 0 10px}.num small{font-size:15px;font-weight:400}
+table{border-collapse:collapse;width:100%;margin:0 0 12px}td{border-top:1px solid var(--line);padding:5px 0;vertical-align:top}td+td{text-align:right;font-weight:600;padding-left:12px}
+.sure{padding:8px 10px;background:#ececea;border-radius:6px}.sure.ok{background:none;padding:0;color:var(--soft)}.why{background:var(--ink);color:#fff;border-radius:6px;padding:9px 11px}.why b{color:var(--haz)}.gone{border:2px solid #e0122f;border-radius:6px;padding:8px 10px;font-weight:600}
+figure{margin:6px 0 12px}svg{display:block;width:100%}svg text{font-size:13px;fill:var(--ink)}svg text[fill="#fff"]{fill:#fff}figcaption{font-size:13px;color:var(--soft)}
+fieldset{border:0;padding:0;margin:0 0 9px}legend{font-weight:700;padding:0;margin-bottom:2px}fieldset label{display:flex;align-items:center;gap:8px;min-height:25px;cursor:pointer}fieldset label em{font-style:normal;font-size:13px;color:var(--soft);margin-left:auto}
+input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--ink);flex:none}input[type=range]{width:100%;accent-color:var(--ink);height:22px;margin:0}
+.sl{display:block!important;margin-bottom:8px}.ends{display:flex;justify-content:space-between;color:var(--soft)}.sw{width:16px;height:16px;border:1px solid rgba(0,0,0,.45);border-radius:3px;flex:none;display:inline-block}.hz{background:repeating-linear-gradient(135deg,#1b1b1b 0 4px,#ffd21f 4px 8px)}
+.cr{background:#fff;position:relative}.cr::after{content:"×";position:absolute;inset:0;font:700 17px/13px Arial;text-align:center}.red{font-weight:600;display:flex;gap:8px;align-items:center;margin:4px 0}.two{display:flex;gap:8px;margin:6px 0 0}.two button{min-height:30px;flex:1}.off{color:var(--soft)}.off{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.off legend{color:var(--ink)}.off label{cursor:default;min-height:24px;font-size:14px;line-height:1.1}.off label:last-of-type{grid-column:1/-1}.off input{background:#ccc;opacity:.5}
+.x{position:absolute;right:8px;top:8px;border:0;width:40px;padding:0;font-size:22px;background:none}.made{font-size:13px;color:var(--soft);margin:0}
+@media(max-width:760px){fieldset label,.off label{min-height:40px}.two button{min-height:42px}}

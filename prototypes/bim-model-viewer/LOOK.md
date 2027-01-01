@@ -32,12 +32,14 @@ flowchart LR
 | **Yellow and black stripes** `#ffd21f` `#1b1b1b` | we saw it, and did not count it; the reason is on its card |
 | **Small crosses on white**, dashed label | we read it, and our own checks threw it out; the reason is on its card |
 | **Small "?"** | in doubt. Most things are, so it is quiet. A black "?" is one of the biggest doubts |
+| **Dashed box: "We have not worked out what is missing"** | the gaps were not worked out, so no red does not mean that all is there |
 | **Low wall, 1 m** | its height is not known |
 | **Pale house, a few things in colour** | the things that one number is made of |
 | **White sheet with black lines** | the architect's drawing. Black lines outside our colours: we missed something |
 
 Rules: a thin dark edge round each room, and its name on it, as pastels lie close together for a colour-blind eye. Text is dark on a
-near-white plate. 3D and from above have the same colours. A kind of room that we do not know needs a plain colour: not chosen yet.
+near-white plate. 3D and from above have the same colours. A room whose kind is not known is
+stone grey, `#d8d0c0`; a thing of a kind that the page does not know is grey, `#a9a9a4`, with its name.
 
 ## Layers, in this order
 
