@@ -965,6 +965,14 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
 
 
+def _noted(h: Held, st: str, kind: str, held: str, why: Sequence[str], more: bool) -> None:
+    """Each question at a door or an open way held. None, and `more` was said of it: its width is as drawn, and no size is printed."""
+    if more and not why:
+        h.as_drawn.add(held)
+    for x in why:
+        h.note(st, kind, about=(held, *pl.doorway(h.model, h.model.openings[held])), said=x)
+
+
 def _added(h: Held, r: Reading, d: dict, door: OpeningIn):
     """A door into the BIM model, with the height a person gave where none was read and it fits (`Held.door_by`)."""
     if given := hs.door_value(h, r.storey, r.seen, d, h.model.walls[door.wall]):
@@ -972,14 +980,6 @@ def _added(h: Held, r: Reading, d: dict, door: OpeningIn):
             h.door_by[got.id] = given[1]
             return got
     return h.model.add_opening(door)
-
-
-def _noted(h: Held, st: str, kind: str, held: str, why: Sequence[str], more: bool) -> None:
-    """Each question at a door or an open way held. None, and `more` was said of it: its width is as drawn, and no size is printed."""
-    if more and not why:
-        h.as_drawn.add(held)
-    for x in why:
-        h.note(st, kind, about=(held, *pl.doorway(h.model, h.model.openings[held])), said=x)
 
 
 def _not_sure(d: dict, kind: str, cause: Sequence[str], sizes: Sequence, inside: bool, *more: str) -> tuple[str, list[str]]:

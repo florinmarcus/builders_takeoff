@@ -1,0 +1,82 @@
+{
+  "tree": "998d24a8f9bb60584c0fb3a50fd77ad782b6f027",
+  "head": "6d5088ffae3948b526e6499dbef56f719fd3c936",
+  "base": "1cfdbedb0b39c87e14228b97129b8bf58233bb95",
+  "branch": "claude/w1.542-jobs-page",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:55:09Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "wrong number",
+      "problem": "The by-kind table counts all eight open F jobs as new houses (\"25: eight F, P-001, ...\"). `architecture/results/first-lists.md:146` says \"F-008 is a block of flats with a workshop\". F-008 is therefore in the wrong row: New house reads 25 and Flats reads 2 (only P-046 and B-004). A reader gets the wrong number of jobs for both kinds.",
+      "fix": "Move F-008 to Flats: New house may be opened 24 (seven F), Flats 3 (F-008, P-046, B-004), with the total still 37. Also correct the \"whole houses (F)\" label in the first table and the diagram or text wherever they depend on it."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "wrong number",
+      "problem": "F-002 is also counted as a new house. `requirements/briefs/W1.268.md:25` records F-002's outside walls as \"an extension only\". `architecture/design/drawing-survey.md` says its picture pages include existing plans, which points to work on an existing building. If so, the New house count is too high and the Extension count (3: P-030, P-034, P-038) too low.",
+      "fix": "Confirm F-002's kind from its record. If it is an extension, move it to the Extension row. If its kind is not recorded, show it as \"not known\", not as a new house, and do the same for any other F job with no recorded kind."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The page says it holds \"no quantity of a firm\", and the brief's done-means says the same. The outside-walls row gives a length in metres measured on five of the first firm's houses (\"98% right on 712 m\"), so the page contradicts itself.",
+      "fix": "Drop \"on 712 m\" and keep the percentages, or reword the purpose line to say that only eval totals allowed by AGENTS.md rule 1 appear."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals.md",
+        "architecture/results/jobs.md",
+        "requirements/briefs/W1.542.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "wrong number",
+          "problem": "The by-kind table counts all eight open F jobs as new houses (\"25: eight F, P-001, ...\"). `architecture/results/first-lists.md:146` says \"F-008 is a block of flats with a workshop\". F-008 is therefore in the wrong row: New house reads 25 and Flats reads 2 (only P-046 and B-004). A reader gets the wrong number of jobs for both kinds.",
+          "fix": "Move F-008 to Flats: New house may be opened 24 (seven F), Flats 3 (F-008, P-046, B-004), with the total still 37. Also correct the \"whole houses (F)\" label in the first table and the diagram or text wherever they depend on it."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "wrong number",
+          "problem": "F-002 is also counted as a new house. `requirements/briefs/W1.268.md:25` records F-002's outside walls as \"an extension only\". `architecture/design/drawing-survey.md` says its picture pages include existing plans, which points to work on an existing building. If so, the New house count is too high and the Extension count (3: P-030, P-034, P-038) too low.",
+          "fix": "Confirm F-002's kind from its record. If it is an extension, move it to the Extension row. If its kind is not recorded, show it as \"not known\", not as a new house, and do the same for any other F job with no recorded kind."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The page says it holds \"no quantity of a firm\", and the brief's done-means says the same. The outside-walls row gives a length in metres measured on five of the first firm's houses (\"98% right on 712 m\"), so the page contradicts itself.",
+          "fix": "Drop \"on 712 m\" and keep the percentages, or reword the purpose line to say that only eval totals allowed by AGENTS.md rule 1 appear."
+        }
+      ],
+      "seconds": 40.0,
+      "tokens": {
+        "input": 220492,
+        "output": 5953
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 40.0,
+  "tokens": {
+    "input": 220492,
+    "output": 5953
+  }
+}

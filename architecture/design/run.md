@@ -268,7 +268,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
 | 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
-| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](#how-high-the-ceiling-is-w1518), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](#how-high-the-ceiling-is-w1518) and [`shared`](#a-wall-shared-with-a-neighbour-w1531), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
 
 ### How high the ceiling is (W1.518)
@@ -305,30 +305,29 @@ flowchart TD
 
 ### How high the doors are (W1.534)
 
-On most drawings no height of an inside door is read: 0 of 255 on 20 known houses. So the same question takes one line more, once for the house ([ADR 0255](../../decisions/0255-a-person-gives-one-door-height-for-the-house.md)):
-"How high are the inside doors, in metres: the door itself, or the hole in the wall? If you do not know, say so."
+The same question takes one line more, once for the house: how high the inside doors are, as no sheet gives it for most. The rule, its words and what takes no such height: [the height of the doors](run-door-height.md).
+
+### A wall shared with a neighbour (W1.531)
+
+In a semi or a terrace the wall to the neighbour is held as outside wall, and no drawing we read says whose it is. So the second stop asks, on each floor by itself ([ADR 0256](../../decisions/0256-a-person-says-which-sides-join-a-neighbour.md)):
+"Does a side of this house join a neighbour's? Give the numbers on the picture, or say none. If only a part of a side joins, say how many metres of it."
 
 ```mermaid
 flowchart TD
-    q["asked on the first floor<br/>that asks a ceiling height"] -- "the door itself" --> l["+ 50 mm for its frame<br/>(bim/bimmodel/leaf.py)"]
-    q -- "the hole in the wall" --> h["as given"]
-    q -- "not known" --> n["no such door comes off:<br/>'still in it: too large'"]
-    l --> t["the next floors show it and<br/>take it; a number changed<br/>there is that floor's alone"]
-    h --> t
-    t --> d{"an inside door:<br/>does a sheet print<br/>its height?"}
-    d -- "yes" --> r["its own, as before"]
-    d -- "no" --> g["the given one, into the BIM<br/>model, 'said by the estimator';<br/>never above its wall"]
-    g --> a["it comes off the walls,<br/>and the line says how many,<br/>and at what height"]
+    p["the picture: each straight run<br/>of outside wall has a number"] --> q{"which join<br/>a neighbour's?"}
+    q -- "no answer" --> n["both lengths as before:<br/>'a wall shared with a neighbour<br/>is counted in, if this floor has one'"]
+    q -- "none" --> z["the same lengths,<br/>without that warning"]
+    q -- "side 2, or<br/>3.5 m of side 2" --> s["two lines for each length:<br/>outside walls, and<br/>wall shared with a neighbour"]
+    s --> e["together the length<br/>as it was"]
 ```
 
-- **The answer file**: in `height`, `"doors": {"m": 2.0, "of": "door"}` or `"of": "hole"`, or `"unknown"`. 1.8 to 3.0 m ([a guess](rules-register.md#the-single-run)); anything else is refused in a plain sentence.
-- **The words**: "5 at 2.050 m, as you gave it; 2 at the height read", and of a door itself "at 2.030 m, the door of 1.980 m you gave and 50 mm for its frame". Two known houses print both: 49, 50 and once 70 mm. The area is "By your answer" where nothing else is in doubt.
-- In a room whose ceiling is lower than the door it comes off up to that ceiling, and the line says "up to this ceiling".
-- **The door's own line stays as it is**: a given height is no reading of that door.
-- **A printed height that cannot be** is a question about that door: the given one does not hide it, and the door stays in.
-- **The first sheet** says it by floor, also where it was given for another: "Its inside doors with no height read are taken as 2.050 m, as you gave it for the Ground floor." It speaks of a ceiling only where one was typed.
-- Outside doors, open ways and windows do not take it.
-- A floor that was answered before the height was given takes it at the next start, and is not asked again.
+- **The outline does not change**, and no question does: only a length is told in two parts, last of all (`listing._shared`, `sides.parted`). So both parts take every doubt and word of the whole. An open floor has one length, and that one is parted; the shared part may be too short there too.
+- **A side** (`sides.sides_of`) is a straight run of outside walls that go on from one another. It is cut where it turns or where its thickness changes, never at an inside wall: that would give a number for each room. Its part of each length is the BIM model's (`quantities.ring_parts`). Where walls only touch, the ends that show belong to the side they stand on.
+- **The answer file** (`shared.HOW`): `"shared": "none"`, or `"shared": {"6.30 m at 8.15;3.00": "all"}`, or a number of metres of it. A side goes by its place, never by its number, so an answer never moves to another side. The metres of a part are the person's own, and the line says so. They are fewer than the side has in either length: a wall that goes on in its line and is no part of the way round, as of a porch, is not counted (`Side.long`). Where later less of the side is left, the line says what was given and what was used.
+- **On each floor by itself**: nothing is carried to another floor, as an extension may join on the ground floor only.
+- **A side that is not held any more**, as after an answer that a wall is none, moves nothing, and the line says that the answer is not used.
+- It is not asked where the outside walls are not the person's work, and then the picture has no such numbers.
+- **Not built**: the wall between two houses of one job, which still stands among the inside walls; a wall that is none of the house (both #515); the words of the papers beside the question (P1451).
 
 ### How many m2 have no floor (W1.508)
 
@@ -430,7 +429,7 @@ flowchart LR
 - **Each says** the thickness as drawn, that openings are not taken off, and that what the wall is made of was not read, so [its section is not settled](draft.md#which-section).
 - **Still "not covered"**: the area, and with it the openings in these walls and what they are made of. A kind of work may be covered in part: a need that no item of the list meets stays named (`work.not_measured`).
 - **In doubt** also where the job is not all new, where the roof space may be behind a wall, and by [any doubt about an outside wall](questions.md#the-length-round-the-house). A question about a room is none.
-- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479. A wall shared with a neighbour, as in a terrace, is counted as outside wall where it is read so, and as inside wall where it is read so; nothing tells it apart, so each of these lengths says that it may hold one (W1.530; the count and the mend: #515).
+- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479. A wall shared with a neighbour, as in a terrace, is counted as outside wall where it is read so, and as inside wall where it is read so; nothing tells it apart, so each of these lengths says that it may hold one (W1.530), until a person [says which side](#a-wall-shared-with-a-neighbour-w1531) is shared.
 
 ## Tests
 
@@ -456,6 +455,7 @@ flowchart LR
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
 | `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |
+| `bim/run/shared.py`, `bim/joblist/sides.py` | gate 2: which sides join a neighbour's house, asked and taken; the sides, and a length in its two parts |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |

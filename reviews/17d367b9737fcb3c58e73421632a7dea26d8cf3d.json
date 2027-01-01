@@ -1,0 +1,67 @@
+{
+  "tree": "17d367b9737fcb3c58e73421632a7dea26d8cf3d",
+  "head": "e5c58e9eba6b281aab69ddd0fa87d6510822e2a9",
+  "base": "11dcd6b19e5ed3cfcf85fd8fb2f0d34a735eec43",
+  "branch": "claude/w1.542-jobs-page",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:54:33Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "wrong number",
+      "problem": "The page says \"Two known new houses are not in the 14\" and names only P-020 and P-022. The same page counts 21 new houses as run and replayable, so 7 are outside the 14, not 2. The 16 listed P houses minus those two make the 14, which leaves out F-005, F-007, F-009, F-011 and F-012 (and one more of the 21). A reader takes the \"New house, known to us\" row (+2.0%, 3.5%) to cover every known new house but two. `blind-test-2.md` gives the five F houses net +3.1%, gross 3.7%, which is worse than the row shown.",
+      "fix": "Label the row as the 14 public P houses. State every new house left out of it, including the five F houses and the remaining one. Give the F houses their own row with net, gross, with no word and the run, or say \"not scored on this version\"."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The room-area rows for the 14 known houses, P-030, P-036, P-039 and P-040, and the P-020/P-022 table, give only a date and a version. They link to no result page or ticket, so a reader cannot trace or check the scores. The brief names tickets 463, 476, 482 and 372 as the inputs.",
+      "fix": "In the \"Which run\" column, add the ticket or result-page link that holds each score."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "wrong number",
+          "problem": "The page says \"Two known new houses are not in the 14\" and names only P-020 and P-022. The same page counts 21 new houses as run and replayable, so 7 are outside the 14, not 2. The 16 listed P houses minus those two make the 14, which leaves out F-005, F-007, F-009, F-011 and F-012 (and one more of the 21). A reader takes the \"New house, known to us\" row (+2.0%, 3.5%) to cover every known new house but two. `blind-test-2.md` gives the five F houses net +3.1%, gross 3.7%, which is worse than the row shown.",
+          "fix": "Label the row as the 14 public P houses. State every new house left out of it, including the five F houses and the remaining one. Give the F houses their own row with net, gross, with no word and the run, or say \"not scored on this version\"."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The room-area rows for the 14 known houses, P-030, P-036, P-039 and P-040, and the P-020/P-022 table, give only a date and a version. They link to no result page or ticket, so a reader cannot trace or check the scores. The brief names tickets 463, 476, 482 and 372 as the inputs.",
+          "fix": "In the \"Which run\" column, add the ticket or result-page link that holds each score."
+        }
+      ],
+      "seconds": 38.7,
+      "tokens": {
+        "input": 113483,
+        "output": 5447
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 38.7,
+  "tokens": {
+    "input": 113483,
+    "output": 5447
+  }
+}

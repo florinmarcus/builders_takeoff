@@ -26,7 +26,7 @@ WORKS = (
     Work("Inside doors", ("Inside doors",), (li.INSIDE_DOOR,)),
     Work("Skirting", ("Skirting length",), (), ("Skirting: ", "Kitchen units along")),
     Work("Outside walls", ("Outside walls, length", "Outside walls, length round the outside face", "Storey heights, and the area of the outside walls (brick, block, cladding)"),
-         (li.OUTSIDE_WALL, li.ROUND)),
+         (li.OUTSIDE_WALL, li.ROUND, li.SHARED_WALL, li.SHARED_ROUND)),
     Work("Outside doors", ("Outside doors",), (), ("Outside doors and open ways",)),
     Work("Windows", ("Windows: count, size, sills, lintels",), (), ("Window sills",)),
     Work("Wall finishes", ("Walls of the rooms, area (plaster, tiling, paint)",), (li.ROOM_WALLS,)),

@@ -1,0 +1,67 @@
+{
+  "tree": "c3b210f6414698f08d93c6d0d480efa19f26c379",
+  "head": "618488136d1c142488ead7a4871aa35d3e5db31f",
+  "base": "bca052b6fa6ff780893967b2dd87c409265b2a9a",
+  "branch": "claude/bim-w1.531",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:14:58Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.531.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.531.md",
+      "kind": "remark",
+      "problem": "The \"none\" row of the PR 1 table says \"as today, without the words that one may be counted in\", but does not say which lines lose words. W1.530 puts one sentence on the outside lengths (a wall shared with a neighbour) and another on the inside lengths (a wall between two houses of the same job). PR 1 asks only about a neighbour. Read as dropping both, a two-house job answered \"none\" would lose the inside warning before PR 2 asks about that wall.",
+      "fix": "Say that \"none\" drops only the neighbour sentence on the outside lengths. The sentence on the inside lengths stays until PR 2's question is answered. Also say what happens to a neighbour's wall that was read as inside wall, which run.md says can happen."
+    },
+    {
+      "file": "requirements/briefs/W1.531.md",
+      "kind": "remark",
+      "problem": "The goal gives 57.8 m of neighbour wall on two known houses. The PR 1 mark asks for the shared metres on P-030 and P-040, also two houses, to be within 5% of 60.3 m. The brief does not say whether these are the same two houses or why the totals differ (4% apart, most of the 5% allowed).",
+      "fix": "Say whether 57.8 m and 60.3 m cover the same houses. If they do, say what the extra 2.5 m is, for example shared wall now read as inside wall or not held, so a miss on the mark can be read."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.531.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.531.md",
+          "kind": "remark",
+          "problem": "The \"none\" row of the PR 1 table says \"as today, without the words that one may be counted in\", but does not say which lines lose words. W1.530 puts one sentence on the outside lengths (a wall shared with a neighbour) and another on the inside lengths (a wall between two houses of the same job). PR 1 asks only about a neighbour. Read as dropping both, a two-house job answered \"none\" would lose the inside warning before PR 2 asks about that wall.",
+          "fix": "Say that \"none\" drops only the neighbour sentence on the outside lengths. The sentence on the inside lengths stays until PR 2's question is answered. Also say what happens to a neighbour's wall that was read as inside wall, which run.md says can happen."
+        },
+        {
+          "file": "requirements/briefs/W1.531.md",
+          "kind": "remark",
+          "problem": "The goal gives 57.8 m of neighbour wall on two known houses. The PR 1 mark asks for the shared metres on P-030 and P-040, also two houses, to be within 5% of 60.3 m. The brief does not say whether these are the same two houses or why the totals differ (4% apart, most of the 5% allowed).",
+          "fix": "Say whether 57.8 m and 60.3 m cover the same houses. If they do, say what the extra 2.5 m is, for example shared wall now read as inside wall or not held, so a miss on the mark can be read."
+        }
+      ],
+      "seconds": 36.9,
+      "tokens": {
+        "input": 105296,
+        "output": 5062
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 36.9,
+  "tokens": {
+    "input": 105296,
+    "output": 5062
+  }
+}

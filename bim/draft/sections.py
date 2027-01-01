@@ -24,6 +24,7 @@ class Place:
 
 MADE_OF = "14 if it is brick or block, 20 if it is a framed partition: what each wall is made of was not read."
 OUTSIDE = "14 if it is brick or block: what the outside wall is made of was not read."
+SHARED = "14 if it is brick or block: what it is made of was not read. Who pays for a shared wall is for you to say."
 SAME_WALLS = " Two lines measure the same walls, one with the openings left in and one less them: use one of the two."
 # a framed wall is one item with its boards, and this area holds both faces of each inside wall (W1.538)
 BOARDS = ("For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: "
@@ -42,6 +43,8 @@ ITEMS = {                                 # in the order they stand inside a sec
     li.INSIDE_WALL: Place("Inside walls, length", None, MADE_OF),
     li.OUTSIDE_WALL: Place("Outside walls, length along the middle", None, OUTSIDE),
     li.ROUND: Place("Outside walls, length round the outside", None, OUTSIDE),
+    li.SHARED_WALL: Place("Wall shared with a neighbour, length along the middle", None, SHARED),
+    li.SHARED_ROUND: Place("Wall shared with a neighbour, length round the outside", None, SHARED),
     li.PERIMETER: Place("Skirting, length, less the doors", None, "22 if it is timber, else 28: what it is made of was not read."),
 }
 
