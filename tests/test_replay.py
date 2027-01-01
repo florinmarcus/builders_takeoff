@@ -283,7 +283,8 @@ def test_two_floors_whose_readings_share_a_folder_stop_the_replay(tmp_path):
     assert "Zanzibar" not in str(e.value)
 
 
-def test_a_change_that_is_not_committed_stops_the_replay_of_its_commit(monkeypatch, tmp_path):
+@pytest.mark.parametrize("folder", ["ai", "bim", "proto", "takeoff"])
+def test_a_change_that_is_not_committed_stops_the_replay_of_its_commit(monkeypatch, tmp_path, folder):
     def git(*words):
         cmd = ["git", "-c", "user.name=a", "-c", "user.email=a@b", *words]
         return subprocess.run(cmd, cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
@@ -294,7 +295,8 @@ def test_a_change_that_is_not_committed_stops_the_replay_of_its_commit(monkeypat
     monkeypatch.setattr(rp, "ROOT", tmp_path)
     head = git("rev-parse", "HEAD")
     rp._all_committed(head)
-    (tmp_path / "bim" / "b.py").write_text("2")
+    (tmp_path / folder).mkdir(exist_ok=True)
+    (tmp_path / folder / "b.py").write_text("2")
     with pytest.raises(SystemExit, match="not committed"):
         rp._all_committed(head)
     rp._all_committed("0" * 40), rp._all_committed(str(tmp_path))                               # another commit; or a folder, played as it stands

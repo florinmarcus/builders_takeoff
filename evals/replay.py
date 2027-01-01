@@ -569,8 +569,8 @@ def _all_committed(new: str) -> None:
     """A commit is played as it was committed: a change that only stands in the files here would be missed, and nothing said."""
     if Path(new).is_dir() or new != _commit("HEAD"):
         return
-    if subprocess.run(["git", "status", "--porcelain", "--", "bim", "proto", "takeoff"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip():
-        raise SystemExit("Stopped: changes in bim/, proto/ or takeoff/ are not committed, so a replay of HEAD would not see them. Commit them, or "
+    if subprocess.run(["git", "status", "--porcelain", "--", "ai", "bim", "proto", "takeoff"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip():
+        raise SystemExit("Stopped: changes in ai/, bim/, proto/ or takeoff/ are not committed, so a replay of HEAD would not see them. Commit them, or "
                          "give --new FOLDER.")
 
 
