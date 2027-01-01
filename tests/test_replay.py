@@ -417,7 +417,7 @@ def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_pa
 
 def code(to: Path, *edits: tuple[str, str, str]) -> Path:
     """A copy of the code with something planted in it: (file, words, other words)."""
-    for part in ("bim", "proto", "takeoff"):
+    for part in ("ai", "bim", "proto", "takeoff"):
         shutil.copytree(ROOT / part, to / part, ignore=shutil.ignore_patterns("__pycache__"))
     for file, was, now in edits:
         text = (to / file).read_text()
@@ -539,7 +539,7 @@ def test_another_question_to_the_ai_is_never_green(saved, out, tmp_path, capsys)
 
 
 def test_a_call_that_was_never_made_fails_the_replay_and_its_step_is_named(saved, out, tmp_path, capsys):
-    ended, said = run(saved, out, tmp_path, capsys, (LABEL, "        got = ask(a.run, ROOMS + listed", '        ask(a.run, "Is this a house?", a.model, "house", lambda y: None)\n        got = ask(a.run, ROOMS + listed'))
+    ended, said = run(saved, out, tmp_path, capsys, (LABEL, "        got = ask(a.run, ROOMS + listed", '        ask(a.run, "Is this a house?", a.model, "house", lambda y: None, "planted.v1.md")\n        got = ask(a.run, ROOMS + listed'))
     assert ended == 1 and re.search(r"stops at 07 label after; the AI was called there", said) and "not comparable: the AI was called" in said, said
 
 
