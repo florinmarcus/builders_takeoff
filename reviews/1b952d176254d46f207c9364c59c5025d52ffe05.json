@@ -1,0 +1,72 @@
+{
+  "tree": "1b952d176254d46f207c9364c59c5025d52ffe05",
+  "head": "c9ab2bdbbae1e9afdcceca2c78a60f791dfc56a5",
+  "base": "8cf60cdb0270c33caa5de745b6e60f12fa71f1c6",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:53:33Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/README.md",
+      "kind": "remark",
+      "problem": "Lines 25-28 say each `data/house-N.json` is a reading with five planted mistakes. The new `data/house-0.json` is the reading that `make.mjs` turns into `whole.json`, described as read right, so the statement is now false for N=0. With it in git, comparing it with `house-1.json` to `house-3.json` also shows their planted mistakes, which the README says are not written here.",
+      "fix": "Say that `house-1.json` to `house-3.json` hold the planted mistakes and that `house-0.json` is the same house read right, used to make `viewer/examples/whole.json`. Add that comparing them reveals the planted mistakes, so testers must not be given the repo."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/README.md",
+        "prototypes/bim-model-viewer/build.mjs",
+        "prototypes/bim-model-viewer/data/house-0.json",
+        "prototypes/bim-model-viewer/viewer/check.cjs",
+        "prototypes/bim-model-viewer/viewer/examples/make.mjs"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/README.md",
+          "kind": "remark",
+          "problem": "Lines 25-28 say each `data/house-N.json` is a reading with five planted mistakes. The new `data/house-0.json` is the reading that `make.mjs` turns into `whole.json`, described as read right, so the statement is now false for N=0. With it in git, comparing it with `house-1.json` to `house-3.json` also shows their planted mistakes, which the README says are not written here.",
+          "fix": "Say that `house-1.json` to `house-3.json` hold the planted mistakes and that `house-0.json` is the same house read right, used to make `viewer/examples/whole.json`. Add that comparing them reveals the planted mistakes, so testers must not be given the repo."
+        }
+      ],
+      "seconds": 29.7,
+      "tokens": {
+        "input": 147741,
+        "output": 4520
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/whole.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.6,
+      "tokens": {
+        "input": 170958,
+        "output": 1790
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 43.4,
+  "tokens": {
+    "input": 318699,
+    "output": 6310
+  }
+}
