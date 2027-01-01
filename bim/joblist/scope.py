@@ -16,6 +16,7 @@ from bim.joblist.held import Held
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
 WHOLE_FLOOR = "; of the whole floor, rooms that are not yours too"
+NO_ROOM = "; no room of this floor is yours: take it only where its outside walls are your work"
 NOT_HERE = "; a wall with a room of yours on one side is not here but in your part, and another firm may count it for its own side"
 INSIDE = (li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET)
 
@@ -129,12 +130,24 @@ class Cut:
     floors: Mapping[str, Part] = field(default_factory=dict)
 
 
-def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Mapping[str, PartSaid]) -> Cut:
-    """`of`: the floors as held; `said`: what a person said of them. Every line goes to one list or is cut between the two; every total is added up again."""
+def floors_of(of: Mapping[str, Held], said: Mapping[str, PartSaid]) -> dict[str, Part]:
+    """Each floor that has a room which is not theirs, as their part has it."""
     def not_theirs(st: str, h: Held) -> frozenset[str]:
         return others([r for r in h.model.rooms.values() if r.storey == st and h.is_listed(r.id)], said[st])
-    floors = {st: Part(h, out) for st, h in of.items() if st in said and (out := not_theirs(st, h))}
-    if not floors:
+    return {st: Part(h, out) for st, h in of.items() if st in said and (out := not_theirs(st, h))}
+
+
+def are_in_theirs(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> bool:
+    """Whether any of these lines of the whole floor has something in their list. A total says so only where no other line is among them: it has every room."""
+    def is_(x: li.Line) -> bool:
+        p = floors.get(x.storey)
+        return p is None or (not p.is_none if x.what == li.TOTAL else _cut(x, p) is not None)
+    return bool(lines) and (not floors or any(map(is_, [x for x in lines if x.what != li.TOTAL] or lines)))
+
+
+def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Mapping[str, PartSaid]) -> Cut:
+    """`of`: the floors as held; `said`: what a person said of them. Every line goes to one list or is cut between the two; every total is added up again."""
+    if not (floors := floors_of(of, said)):
         return Cut(list(lines))
     return Cut(_list(lines, floors), _list(lines, {st: replace(p, rest=True) for st, p in floors.items()}), floors)
 
@@ -157,7 +170,7 @@ def _cut(x: li.Line, p: Part) -> li.Line | None:
         return _walls(x, p)
     if x.unit == "nr" or x.item == li.DOORWAY:
         return _doors(x, p)
-    return None if p.rest else replace(x, how=x.how + WHOLE_FLOOR)
+    return None if p.rest else replace(x, how=x.how + (NO_ROOM if p.is_none else WHOLE_FLOOR))
 
 
 def _doors(x: li.Line, p: Part) -> li.Line | None:
@@ -219,4 +232,5 @@ def is_the_rests(p: Part, about: Collection[str]) -> bool:
     return bool(about) and all((i in m.rooms or i in m.walls or i in m.openings or i in m.lone_doors) and not p.has(i) for i in about)
 
 
-__all__ = ["NOT_HERE", "WHOLE_FLOOR", "Cut", "Part", "PartSaid", "Stretch", "beside", "is_the_rests", "others", "parted", "place"]
+__all__ = ["NOT_HERE", "NO_ROOM", "WHOLE_FLOOR", "Cut", "Part", "PartSaid", "Stretch", "are_in_theirs", "beside", "floors_of", "is_the_rests", "others",
+           "parted", "place"]

@@ -24,7 +24,7 @@ flowchart LR
 | of doors, or of windows | by its elements: theirs where one of their rooms is on one of the two sides, or where no room is held |
 | the floor in the doorways | door by door, as the doors |
 | of inside walls, by [type](wall-types.md) and thickness: metres, both areas | for the stretches where one of their rooms stands on either side. An opening comes off in the list that has the stretch it stands in. Where two walls stand back to back that may be the other list than the one that counts the door |
-| of outside walls, and a neighbour's side | theirs, not cut: it says that it is of the whole floor |
+| of outside walls, and a neighbour's side | theirs, not cut: it says that it is of the whole floor; and where no room of the floor is theirs, to take it only where its outside walls are their work |
 | a total | added up again for each list; of theirs it is called "total of your part of the house", or of the storey |
 
 - **Where nothing is said, or every room is theirs, the list is handed on as it is.**
@@ -71,6 +71,9 @@ flowchart TD
 |---|---|
 | `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, whose a room, a door or a stretch of wall is |
 | `bim/run/listing.py` | `Storey.part`; `_cut` in `draft`, and what follows it |
+| `bim/run/theirs.py` | what follows the cut: the words of the totals, what is asked, what is not measured |
+| `bim/run/part.py` | what the two stops ask of a part, and what they take; not in the run yet |
+| `bim/run/money.py` | `doubts`: no place that bears on lines of the rest alone |
 | `bim/draft/takeoff.py`, `workbook.py` | `not_theirs`, and its sheet |
 
 ## Tests

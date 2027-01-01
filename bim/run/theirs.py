@@ -1,0 +1,60 @@
+"""What follows the cut of the list into their work and the rest: the words of the totals, what is asked, what is not measured, and a floor that is not theirs
+at all (W1.543; design: architecture/design/part-of-a-job.md). The cut itself is `scope.parted`, called in `listing.draft`."""
+from __future__ import annotations
+
+from collections.abc import Collection, Iterable, Sequence
+from dataclasses import replace
+from typing import Protocol
+
+from bim.draft import takeoff as dr
+from bim.joblist import doubts as db
+from bim.joblist import lines as li
+from bim.joblist import needs, scope
+from bim.joblist.needs import NotMeasured
+
+SOME_THERE = "That is of your part: rooms that are not yours have some, on the sheet 'Not your work'."
+WHOLE = "of the whole floor, rooms that are not yours too"
+
+
+def sheet(cut: scope.Cut) -> tuple[dr.DraftLine, ...]:
+    """The sheet "Not your work"."""
+    return dr.not_theirs([x for x in cut.rest if x.storey != li.HOUSE])
+
+
+def floors(storeys: Sequence[str], cut: scope.Cut) -> list[str]:
+    """Not a floor where no room is their work: that is no gap of their draft."""
+    return [st for st in storeys if st not in cut.floors or not cut.floors[st].is_none]
+
+
+class Floor(Protocol):
+    """A floor of the job, as `listing.Storey`."""
+    name: str
+    is_theirs: bool
+
+
+def not_read(storeys: Iterable[Floor]) -> list[str]:
+    """The floors that are not their work at all."""
+    return [s.name for s in storeys if not s.is_theirs]
+
+
+def totals(cut: scope.Cut, left_out: Sequence[str] = ()) -> list[li.Line]:
+    """Their lines. No total of a part passes for that of the whole house, or of the whole floor. `left_out`: the floors of `not_read`."""
+    of = {*cut.floors, *([li.HOUSE] if cut.floors or left_out else [])}
+    told = "".join(f"; the {st} is not in it: it is not your work" for st in left_out)
+    return [replace(x, of_part=True, how=x.how + told * (x.storey == li.HOUSE)) if x.what == li.TOTAL and x.storey in of else x for x in cut.theirs]
+
+
+def asked(doubts: Sequence[db.Doubt], lines: Sequence[li.Line], cut: scope.Cut) -> list[db.Doubt]:
+    """The doubts that are questions of this draft: not one that names nothing but what is not their work, where the sheet of that says it. One that may be
+    about their part stays a question, though no line of theirs has it."""
+    gone, mine = ({d for x in of for d in (*x.doubts, *x.own)} for of in (cut.rest, lines))
+    return [d for d in doubts if d.settled or d in mine or d not in gone or d.storey not in cut.floors or not scope.is_the_rests(cut.floors[d.storey], d.about)]
+
+
+def there_too(missing: Sequence[NotMeasured], rest: Sequence[li.Line], storeys: Collection[str]) -> list[NotMeasured]:
+    """What their part has none of, as far as we could measure, while the rooms that are not theirs have some: that is said, and hides no gap of theirs."""
+    has = {(n.name, x.storey) for x in rest for n in needs.NEEDS if x.item == n.met_by}
+    return [replace(x, why=f"{x.why} {SOME_THERE}") if any((x.name, st) in has for st in ([x.storey] if x.storey else storeys)) else x for x in missing]
+
+
+__all__ = ["SOME_THERE", "WHOLE", "asked", "floors", "not_read", "sheet", "there_too", "totals"]

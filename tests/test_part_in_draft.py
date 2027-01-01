@@ -14,9 +14,10 @@ from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.joblist import old_walls as ow
 from bim.joblist import questions as qs
+from bim.joblist import scope
 from bim.joblist.scope import PartSaid, place
 from bim.joblist.wall_types import TypesSaid
-from bim.run import large_gap, listing
+from bim.run import large_gap, listing, money, theirs, work
 from tests import joblist_house as d
 from tests.test_draft import HIGH
 from tests.test_joblist_answers import random_house
@@ -95,6 +96,8 @@ def test_no_total_of_their_part_passes_for_the_houses():
 def test_a_floor_where_no_room_is_theirs_is_no_gap_of_the_draft():
     got = drafted(storey(three_on_the_right(), None, ("Kitchen", "Utility", "Store", "Garage")), storey(d.upper(), None, (), F), storey(d.upper(), None, (), SECOND))
     assert not any(x.storey == G and x.name in ("Floor area", "Ceiling area", "Inside doors") for x in got.not_measured)
+    its = [x for x in got.lines if x.line.storey == G]
+    assert {x.line.item for x in its} == {*OF_THE_FLOOR} and all("no room of this floor is yours: take it only where its outside walls are your work" in x.how for x in its)
     x, = (x for x in got.lines if x.line.storey == li.HOUSE and x.line.item == li.FLOOR)
     assert "Ground floor" not in x.how and not x.line.without
 
@@ -165,7 +168,7 @@ def test_what_their_part_has_no_line_of_is_named_though_the_rest_has_one():
     """A height is known for the store alone, and the one door is beyond: their walls have no area, and no door is theirs."""
     got = drafted(storey(three_on_the_right(), d.doors(d.door(2, "Q", (6.5, 2.05))), ("Store", "Garage"), seen=(high(2.4, "Store"),)))
     assert any(x.line.item == li.ROOM_WALLS for x in got.not_theirs) and not any(x.line.item == li.ROOM_WALLS for x in got.lines)
-    assert {x.name for x in got.not_measured if listing.SOME_THERE in x.why} >= {"Walls of the rooms, area (plaster, tiling, paint)", "Inside doors"}
+    assert {x.name for x in got.not_measured if theirs.SOME_THERE in x.why} >= {"Walls of the rooms, area (plaster, tiling, paint)", "Inside doors"}
 
 
 def test_the_doors_told_as_drawn_are_those_of_the_whole_floor():
@@ -191,3 +194,37 @@ def test_what_stands_by_the_old_plan_makes_up_each_length_of_either_list_or_is_n
     assert [(round(x["type S1"].quantity, 1), x["type S1"].of_it) for x in (mine, rest)] == [(2.0, None), (4.0, None)]
     assert mine["type not given"].of_it.stands == pytest.approx(0.5) and rest["type not given"].of_it.stands == pytest.approx(1.0)
     assert all("counted as new" in x.how for x in (mine["type not given"], rest["type not given"]))
+
+
+# ---- a floor that is not theirs, and what a person is asked -------------------------------------------------------------------------------------
+
+def not_theirs(st=F):
+    return listing.Storey(st, None, "You said so.", "P-2, page 1", is_theirs=False)
+
+
+def test_a_floor_that_is_not_theirs_is_named_as_that_and_never_as_not_measured():
+    got = drafted(storey(d.ground()), not_theirs(), storey(d.upper(), st=SECOND))
+    assert not any(x.storey == F for x in got.not_measured) and {x.line.storey for x in got.lines} == {G, SECOND, li.HOUSE}
+    x, = (x for x in got.lines if x.line.storey == li.HOUSE and x.line.item == li.FLOOR)
+    assert x.description == "Floor, area to finish: total of your part of the house" and "the First floor is not in it: it is not your work" in x.how
+    ceilings = [x for x in got.lines if (x.line.storey, x.line.item) == (G, li.CEILING) and not x.is_total]
+    assert ceilings and all("the floor above is not your work, and was not read" in x.how and "not measured" not in x.how for x in ceilings)
+
+
+def test_the_third_stop_puts_no_place_that_bears_on_the_rest_alone():
+    """Of the ceilings that of the store is not asked about. Nothing else goes, and where all of it is theirs all is asked."""
+    of = [storey(three_on_the_right(), None, out) for out in (None, ("Store",))]
+    works = listing.works(of[:1], {})
+    floors = scope.floors_of({G: works[0].both[0]}, {G: of[1].part})
+    whole, mine = (money.doubts(works, work.kept(()), x) for x in (None, floors))
+    ceiling, its = (next(x for x in found if x.question == "ceiling") for found in (whole, mine))
+    assert set(ceiling.places) - set(its.places) == {f"ceiling|{G}|R3"} and not set(its.places) - set(ceiling.places)
+    assert money.doubts(works, work.kept(()), {}) == whole
+
+
+def test_two_notes_that_are_of_the_whole_floor_say_so():
+    a = missing("an empty space of 17.40 m2 at (6.50, 3.00) is no room: a room or a shaft not held?")
+    was, now = (large_gap.notes(listing.works([storey(a)], {}), x) for x in ((), (G,)))
+    assert "m2 of floor there." in was[0] and "m2 of floor there, of the whole floor, rooms that are not yours too." in now[0]
+    done = listing.works([storey(three_on_the_right(), d.doors(drawn(1, 1.0, NOT_PRINTED)))], {})
+    assert listing.as_drawn(done)[0].endswith("is as drawn.") and listing.as_drawn(done, in_part=True)[0].endswith("is as drawn, of the whole floor, rooms that are not yours too.")
