@@ -41,7 +41,8 @@ class Beside:
 class BodyRing:
     """The way round the house. `edges`: along the outer faces, in order, each with its outside wall. `inside`: the length round the space
     within. `joins`: each place on the way round where one wall goes over into the next and no two of their ends meet, so that it is the bodies that join
-    there. `left_out`: outside walls that are no part of the ring; `corners`: inside walls that stand in a corner of it."""
+    there. `left_out`: outside walls that are no part of the ring; `corners`: inside walls that stand in a corner of it.
+    `runs_in`: the outside walls of the ring that run on into the house past it, each with how far: that stretch is an inside wall's, and in no length here."""
     edges: tuple[Edge, ...]
     inside: float
     space: float
@@ -49,6 +50,7 @@ class BodyRing:
     beside: tuple[Beside, ...] = ()
     left_out: tuple[str, ...] = ()
     corners: tuple[str, ...] = ()
+    runs_in: tuple[tuple[str, float], ...] = ()
 
     @property
     def outer(self) -> float:
@@ -88,10 +90,10 @@ def body_ring(walls: Sequence[Wall], inside: Sequence[Wall]) -> BodyRing | str:
         return "an inside wall stands where an outside wall should be"
     if fault := _only_a_point([*shut.walls, *stubs], (shut.ways[0], house.loops[0])):
         return fault
-    within = sum(math.dist(e.start, e.end) for e in house.loops[0]) - 2 * runs_in
+    within = sum(math.dist(e.start, e.end) for e in house.loops[0]) - 2 * sum(m for _, m in runs_in)
     edges = _plain(_owned(shut.ways[0], names))
     joins, corners = _joins(edges, {w.id: w for w in walls}), tuple(dict.fromkeys(x.id for x in stubs))
-    return BodyRing(tuple(edges), within, house.area, joins, shut.beside, shut.left_out, corners)
+    return BodyRing(tuple(edges), within, house.area, joins, shut.beside, shut.left_out, corners, runs_in)
 
 
 def _house(now: list[Wall], stubs: Sequence[Wall]) -> _Shut | str:
@@ -129,17 +131,17 @@ def _house(now: list[Wall], stubs: Sequence[Wall]) -> _Shut | str:
     return _Shut(house, ways, now, tuple(beside), tuple(left_out))
 
 
-def _runs_in(shut: _Shut) -> float | str:
+def _runs_in(shut: _Shut) -> tuple[tuple[str, float], ...] | str:
     """How far walls of the ring run on into the house past a corner of it: that stretch is an inside wall's. Or which wall stands out of the ring."""
-    far = 0.0
+    out = []
     for w in shut.walls:
         if _both_sides(w, shut.ways) > NIB_M:
             return f"{w.id} stands out of the ring"
         if (in_house := _both_sides(w, shut.house.loops)) > NIB_M:
             if _along(shut.ways, w.id) <= JOIN_M:
                 return f"{w.id} stands in the house"
-            far += in_house
-    return far
+            out.append((w.id, in_house))
+    return tuple(out)
 
 
 def _only_a_point(walls: Sequence[Wall], loops: Sequence[Sequence[Edge]]) -> str | None:

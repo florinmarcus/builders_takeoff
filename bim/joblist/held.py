@@ -381,6 +381,8 @@ def _closed(h: Held, st: str) -> bool:
         del h.doubts[had:]
         _open_ring(h, st)
         return False
+    for i, far in ring.runs_in:
+        h.note(st, "runs_in", f"{far:.2f} m", about=(i,), at=g.midpoint(m.walls[i].start, m.walls[i].end))
     for x in ring.beside:
         rooms = [r for r in m.rooms.values() if r.storey == st and h.is_listed(r.id) and g.point_in(x.at, r.points)]
         said = COUNTED.format(x.area, " and ".join(fs.called(r) for r in rooms)) if rooms else None

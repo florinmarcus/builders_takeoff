@@ -140,6 +140,18 @@ def test_a_step_of_one_face_at_a_window_is_no_gap():
     assert outer(m) == pytest.approx(36.2, abs=0.003)
 
 
+def spine(far=4):
+    """The south wall in two pieces, and between them a wall called outside that shows 0.3 m on the way round and runs on into the house to y = `far`."""
+    return model((across(0, 5, 0, 0.3), across(5.3, 10, 0, 0.3), EAST, NORTH, WEST, upright(0, far, 5, 5.3)))
+
+
+def test_an_outside_wall_that_runs_on_into_the_house_is_named_with_how_far():
+    m = closed(spine())
+    (wall, far), = m.body_ring("00")[0].runs_in
+    assert outer(m) == pytest.approx(36, abs=0.003) and (wall, round(far, 2)) == ("W6", 3.7) and qty.centre_line(m, "00").number == pytest.approx(34.8, abs=0.01)
+    assert closed(model(BOX)).body_ring("00")[0].runs_in == ()
+
+
 def test_a_gap_stays_open():
     for gap in (0.02, 0.2, 2.0):
         m = model((across(0, 5, 0, 0.3), across(5 + gap, 10, 0, 0.3), EAST, NORTH, WEST))

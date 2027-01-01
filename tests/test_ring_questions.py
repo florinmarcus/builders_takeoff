@@ -150,6 +150,23 @@ def test_the_picture_rings_the_places_and_marks_only_the_walls_that_the_question
     assert not any(pictures.only_rings("no_ring", m, G, i, rings=False) for i in m.walls)            # two rings have no loose end: nothing to ring, so the walls are marked
 
 
+@pytest.mark.parametrize("said", [{}, {"ring_bodies": "yes"}])
+def test_the_stretch_of_an_outside_wall_inside_the_house_is_told_and_keeps_the_inside_lengths_in_doubt(said):
+    """The south wall in two pieces; between them a wall read as outside, 0.3 m of it on the way round and the rest inside. No answer puts that stretch in a length."""
+    a = butted()
+    a["rooms"] = {}
+    for f in ("face_a", "face_b"):
+        y = a["walls"]["S"][f][0][1]
+        a["walls"]["S"][f] = [[-d.T, y], [3.0, y]]
+    y0, y1 = sorted({a["walls"]["S"]["face_a"][0][1], a["walls"]["S"]["face_b"][0][1]})
+    add(a, S2=(((3.3, y0), (d.IN_X + d.T, y0)), ((3.3, y1), (d.IN_X + d.T, y1))), X=(((3.0, y0), (3.0, 2.0)), ((3.3, y0), (3.3, 2.0))))
+    w = run(a, **said)
+    d_, = (x for x in w.both[0].doubts if x.kind == "runs_in")
+    assert w.both[0].model.is_closed(G) and "for 2.00 m" in d_.text and not asked(w, "runs_in")
+    inside = [x for x in w.lines if x.item == li.INSIDE_WALL]
+    assert inside and {x.basis for x in inside} == {Basis.ASSUMED}
+
+
 def test_a_porch_is_asked_about_and_in_no_length():
     w = run(porch(1.8))
     spot, = asked(w, "beside")
