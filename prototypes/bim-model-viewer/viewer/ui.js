@@ -43,9 +43,9 @@ function card(e) {
 // what is known of the heights of one floor, in words
 function heights(f) {
   const say = (k, name) => {
-    const w = f.els.filter((e) => e.kind === k); if (!w.length) return ''; const known = w.filter((e) => e.top), one = new Set(known.map((e) => `${height(e)}`));
+    const w = f.els.filter((e) => e.kind === k); if (!w.length) return ''; const known = w.filter((e) => e.top), tall = (e) => m(e.top.m - (e.foot ? e.foot.m : 0), 2), one = new Set(known.map(tall)), src = [...new Set(known.map((e) => e.top.from).filter(Boolean))].join('; ');
     if (!known.length) return `${name}: height not known, so drawn 1 m high.`;
-    if (known.length === w.length && one.size === 1) return `${name}: ${m(known[0].top.m - (known[0].foot ? known[0].foot.m : 0), 2)} m high${known[0].top.from ? ` (${known[0].top.from})` : ''}.`;
+    if (known.length === w.length && one.size === 1) return `${name}: ${tall(known[0])} m high${src ? ` (${src})` : ''}.`;
     if (known.length === w.length) return `${name}: each height is known, and they are not all the same. Click a wall to see its own.`;
     return `${name}: some heights are known, some not. One that is not known is drawn 1 m high.`;
   };

@@ -31,7 +31,7 @@ function read(file) {
   const open = questions.filter((q) => q.answer == null), big = new Set(open.slice(0, 5).map((q) => q.id));
   const floors = [...d.floors].sort((a, b) => a.order - b.order).map((f) => {
     const b = f.drawing && f.drawing.box;
-    return { id: f.id, name: f.name, order: f.order, notMeasured: f.measured ? null : f.why_not || 'No reason is given.', beside: f.why_beside, over: f.over, picture: f.drawing && f.drawing.picture, box: b && [b[0], -b[3], b[2], -b[1]], els: [], lost: [], lines: [] };
+    return { id: f.id, name: f.name, order: f.order, notMeasured: f.measured ? null : f.why_not || 'No reason is given.', beside: f.why_beside, over: f.over, picture: f.drawing && f.drawing.picture, box: b && [b[0], -b[3], b[2], -b[1]], main_line: f.main_line, els: [], lost: [], lines: [] };
   });
   const at = Object.fromEntries(floors.map((f) => [f.id, f])), things = {};
   for (const t of d.things) {
@@ -49,6 +49,7 @@ function read(file) {
     const row = { ...l, n: l.number, unit: unit(l.unit), els: list(l.things).filter((id) => things[id] && (things[id].poly || things[id].pin)) };
     if (l.of && things[l.of]) things[l.of].own.push(row); else (at[l.floor] ? at[l.floor].lines : rest).push(row);
   }
+  for (const f of floors) f.main = (f.main_line && f.lines.find((l) => l.id === f.main_line)) || null;
   // the number that stands on a room: the line that the file names
   for (const e of Object.values(things)) e.main = (e.main_line && e.own.find((l) => l.id === e.main_line)) || null;
   if (d.gaps) d.gaps.forEach((g, i) => { const f = at[g.floor]; if (f) { const e = { id: `gap ${i}`, kind: 'gap', name: 'Nothing here', poly: pieces(g.outline), f, asks: [], own: [], sizes: [] }; f.els.push(e); things[e.id] = e; } });
