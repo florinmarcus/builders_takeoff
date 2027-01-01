@@ -141,7 +141,7 @@ def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_windows(h, st), *_doorways(h, st), *_walls(h, st))], () if h.rest else not_counted(h))
     keyed(out)                                                # no two may share a key
     on: dict[tuple, list[Doubt]] = {}
-    for d in (d for d in h.doubts if scope.has_doubt(h, d)):
+    for d in h.doubts:
         for x in _reached(h, out, d):
             on.setdefault(x.key, []).append(d)
     return doubted(out, lambda x: on.get(x.key, ()))
@@ -151,8 +151,8 @@ def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
     """The lines a doubt reaches: those on its elements; and where it finds none, or more may be there, the storey's total, or every line of an item with none."""
     out, k = [], KINDS[d.kind]
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
-        if item in (OUTSIDE_WALL, ROUND) and not on_the_outside(d, h.model.walls):
-            continue                                          # W1.516: a question about a room is no doubt of the length round the house
+        if not scope.reaches(h, d, item) or item in (OUTSIDE_WALL, ROUND) and not on_the_outside(d, h.model.walls):
+            continue                                          # not of this part; or about a room: no doubt of the length round the house
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
         hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
         family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
@@ -488,7 +488,7 @@ def _inside(h: Held, st: str, what: str) -> list[Line]:
     of = {w.id: scope.of_wall(h, w) for w in group}
     if not (band := [w for w in group if of[w.id].long]):
         return []
-    long, told = {w.id: of[w.id].long for w in band}, _of_part(h, [(w.length, of[w.id]) for w in band])
+    long, told = {w.id: of[w.id].long for w in band}, _of_part(h, [(w.length, of[w.id]) for w in group])
     out = [_length(st, INSIDE_WALL, what, band, sum(long.values()), f"each wall along its middle, added up{told}")]
     return [*out, *_inside_areas(h, st, what, [w for w in band if w.height.number is not None], long, told)]
 
@@ -523,7 +523,7 @@ def _of_part(h: Held, of: Sequence[tuple[float, scope.Stretch]]) -> str:
     if h.rest:
         return scope.NOT_HERE
     out, bare = sum(whole - x.long for whole, x in of), sum(x.bare for _, x in of)
-    return (f"; {out:.2f} m more of them stand beside rooms that are not yours alone, and are not in it" if out else "") + (f"; {bare:.2f} m with no room held beside it are in it" if bare else "")
+    return (f"; {out:.2f} m more as thick stand beside rooms that are not yours alone, and are not in it" if out else "") + (f"; {bare:.2f} m with no room held beside it are in it" if bare else "")
 
 
 def _outside(h: Held, st: str) -> list[Line]:

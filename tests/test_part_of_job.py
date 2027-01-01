@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 
+from bim.joblist import doubts as db
 from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.joblist import scope
@@ -90,8 +91,8 @@ def test_the_part_and_the_rest_add_up_to_the_whole_item_by_item(others):
     assert {k: part.get(k, 0.0) + rest.get(k, 0.0) for k in whole} == pytest.approx(whole, abs=1e-6)
 
 
-@pytest.mark.parametrize("seed", range(8))
-def test_so_do_random_parts_of_random_houses_floor_by_floor(seed):
+def parted(seed):
+    """Of a random house with a random part of its rooms theirs: the lists of the whole, of the part and of the rest."""
     by = random.Random(seed)
     (readings, _), asks = random_house(by)
     whole, said = hh.hold(readings, asks), {}
@@ -99,14 +100,29 @@ def test_so_do_random_parts_of_random_houses_floor_by_floor(seed):
         rooms = [x for x in whole.model.rooms.values() if x.storey == r.storey and hh.is_listed(x)]
         out = [x for x in rooms if by.random() < 0.4]
         said[r.storey] = scope.PartSaid(tuple(map(scope.place, out)), tuple(scope.place(x) for x in rooms if x not in out))
+    return [li.lines(whole), *(li.lines(hh.hold([replace(r, part=replace(said[r.storey], rest=rest)) for r in readings], asks)) for rest in (False, True))]
 
-    def sums(rest=None):
-        h, got = whole if rest is None else hh.hold([replace(r, part=replace(said[r.storey], rest=rest)) for r in readings], asks), Counter()
-        for x in li.lines(h):
+
+@pytest.mark.parametrize("seed", range(8))
+def test_so_do_random_parts_of_random_houses_floor_by_floor(seed):
+    def sums(lines):
+        got = Counter()
+        for x in lines:
             got[x.storey, x.item] += x.quantity if x.what != li.TOTAL and x.item not in OF_THE_FLOOR else 0.0
         return got
-    part, rest = sums(False), sums(True)
-    assert {k: part[k] + rest[k] for k in sums()} == pytest.approx(dict(sums()), abs=1e-6)
+    whole, part, rest = map(sums, parted(seed))
+    assert {k: part[k] + rest[k] for k in whole} == pytest.approx(dict(whole), abs=1e-6)
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_no_doubt_of_the_whole_list_is_lost_between_the_two(seed):
+    """The line of a room has the very doubts it has in the whole list; of walls and doors, which stand in groups, each doubt is on the one list or the other."""
+    whole, part, rest = parted(seed)
+    here, there = ({x.key: x for x in of if x.what != li.TOTAL} for of in (part, rest))
+    for x in (x for x in whole if x.what != li.TOTAL):
+        on = [set(of[x.key].doubts) for of in (here, there) if x.key in of]
+        assert on and set().union(*on) == set(x.doubts) and (not x.room or len(on) == 1)
+        assert x.item not in OF_THE_FLOOR or x.key in here
 
 
 def test_each_room_is_in_one_list_with_its_own_line():
@@ -162,6 +178,49 @@ def test_a_doubt_of_the_rest_stands_on_no_line_of_theirs():
     store = rooms(whole, "Store")
     of = [x for x in whole.doubts if set(x.about) <= store and x.about]
     assert of and not any(x in y.doubts or x in y.own for x in of for y in li.lines(part)) and any(x in y.doubts for x in of for y in li.lines(rest))
+
+
+def doubted(h, kind, *about):
+    """The items whose lines hold such a doubt, and of the totals those that hold it as their own."""
+    h.doubts.append(x := db.Doubt(kind, G, "drawn for the test", about))
+    return {y.item for y in li.lines(h) if x in (y.own if y.what == li.TOTAL else y.doubts)}
+
+
+def test_a_doubt_on_a_room_that_is_not_theirs_stays_on_the_wall_between_and_on_nothing_else_of_theirs():
+    """Q stands between the Garage, theirs, and the Store. P stands between the Store and the Kitchen, theirs too."""
+    whole, part, rest = three(three_on_the_right(), "Store", seen=(HIGH,))
+    store, = rooms(whole, "Store")
+    everywhere = doubted(whole, "size_walls", store)
+    assert everywhere >= {li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET}
+    assert doubted(part, "size_walls", store) == everywhere - set(li.ROOM) and doubted(rest, "size_walls", store) == everywhere & set(li.ROOM)
+
+
+def test_a_doubt_on_a_room_far_from_theirs_is_on_the_lengths_of_the_whole_floor_alone():
+    """Theirs is the Utility, with U and V round it: no inside wall of the Garage is among them, and two outside walls stand round the Garage."""
+    _, part, _ = three(three_on_the_right(), "Kitchen", "Store", "Garage", seen=(HIGH,))
+    assert doubted(part, "size_walls", *rooms(part, "Garage")) == set(OF_THE_FLOOR)
+
+
+def test_a_doubt_on_the_wall_between_is_on_the_rooms_of_either_side():
+    whole, part, rest = three(three_on_the_right(), "Store", seen=(HIGH,))
+    q = wall(whole, "Q").id
+    everywhere = doubted(whole, "not_new", q)
+    assert doubted(part, "not_new", q) == everywhere and doubted(rest, "not_new", q) == everywhere & set(li.ROOM)
+
+
+def test_a_door_in_doubt_between_the_two_is_in_doubt_on_either_list_where_it_comes_off():
+    door = d.door(2, "Q", (6.5, 2.05))
+    whole, part, rest = three(three_on_the_right(), "Store", doors=(door,), seen=(HIGH,))
+    o, = whole.model.openings
+    everywhere = doubted(whole, "reader", o)
+    assert doubted(part, "reader", o) == everywhere and doubted(rest, "reader", o) == everywhere & set(li.ROOM)
+
+
+def test_the_line_says_every_metre_of_the_group_that_is_left_out():
+    """Theirs is the Utility: 2.0 m each of U and V. Left out are 0.05 m of each, at their corner, and P and Q, as thick, among the others alone: 6.0 + 2.9 m."""
+    _, part, _ = three(three_on_the_right(), "Kitchen", "Store", "Garage")
+    x, = (x for x in li.lines(part) if x.item == li.INSIDE_WALL)
+    assert round(x.quantity, 2) == 4.0 and "9.00 m more as thick stand beside rooms that are not yours alone" in x.how
 
 
 def test_with_nothing_said_every_line_is_as_it_was():

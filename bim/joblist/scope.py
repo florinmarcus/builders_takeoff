@@ -11,11 +11,12 @@ from bim.bimmodel import BimModel, Opening, Room, Wall
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Pt
 from bim.joblist import places as pl
-from bim.joblist.doubts import Doubt
+from bim.joblist.doubts import ROOM, WALLS, Doubt
 
 if TYPE_CHECKING:
     from bim.joblist.held import Held
 
+_, OUTSIDE_WALL, ROUND = WALLS
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
 WHOLE_FLOOR = "; of the whole floor, rooms that are not yours too"
 NOT_HERE = "; a wall with a room of yours on one side is not here but in your part, and another firm may count it for its own side"
@@ -96,14 +97,30 @@ def is_cut_from(h: Held, o: Opening, long: float) -> bool:
     return h.model.walls[o.wall].length - long <= CRUMB_M or has_opening(h, o)
 
 
-def has_doubt(h: Held, d: Doubt) -> bool:
-    """Whether a doubt can bear on this list: one on rooms, walls and doors that are all of the other is none of it. One on anything else is on both."""
+def reaches(h: Held, d: Doubt, item: str) -> bool:
+    """Whether a doubt can bear on the lines of this item in this list: by a room, a wall or a door of the list that it names, or by one that stands beside what
+    it names, as a doubt on a room of the one part may move the wall to the other. One that names nothing of these is on both."""
     m = h.model
-    if not (h.others or h.rest) or not d.about or d.storey in d.about:
+    if not (h.others or h.rest) or not d.about or d.storey in d.about or not all(i in m.rooms or i in m.walls or i in m.openings for i in d.about):
         return True
-    return any(has_room(h, i) if i in m.rooms and h.is_listed(i) else has_opening(h, m.openings[i]) if i in m.openings
-               else m.walls[i].external or of_wall(h, m.walls[i]).long > 0 if i in m.walls else True for i in d.about)
+    if item in (OUTSIDE_WALL, ROUND):
+        return not h.rest
+
+    def near(i: str) -> bool:
+        if i in m.rooms:
+            walls = [] if item in ROOM else [m.walls[w] for w in _round(m.rooms[i])]
+            return not h.is_listed(i) or has_room(h, i) or any(of_wall(h, w).long for w in walls if not w.external)
+        on = pl.doorway(m, m.openings[i]) if i in m.openings else [r.id for r in m.rooms.values() if i in _round(r)]
+        if item in ROOM:
+            return not on or any(h.is_listed(r) and has_room(h, r) for r in on)
+        w = m.walls[m.openings[i].wall if i in m.openings else i]
+        return (i in m.openings and has_opening(h, m.openings[i])) or (has_rooms(h, on) if w.external else of_wall(h, w).long > 0)
+    return any(map(near, d.about))
 
 
-__all__ = ["NOT_HERE", "WHOLE_FLOOR", "PartSaid", "Stretch", "beside", "has_doubt", "has_opening", "has_room", "has_rooms", "is_cut_from", "of_wall", "others",
+def _round(r: Room) -> set[str]:
+    return {e.id for loop in r.loops for e in loop if e.kind in ("wall", "end")}
+
+
+__all__ = ["NOT_HERE", "WHOLE_FLOOR", "PartSaid", "Stretch", "beside", "has_opening", "has_room", "has_rooms", "is_cut_from", "reaches", "of_wall", "others",
            "place"]

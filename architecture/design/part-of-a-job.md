@@ -18,7 +18,8 @@ flowchart TD
 ```
 
 - **Asked once.** The second stop speaks of rooms only after a yes at the first, and then each room on the picture has its number, as "room 3". An answer names a room by its place.
-- **The list is made twice** from one BIM model, by the same code, for their rooms and for the rest. Neither is found by taking one from the other, so that they add up to the whole proves both. A wall between a room of theirs and one that is not is in their part alone; the sheet of the rest says so, as another firm would miss it there. A doubt on rooms, walls or doors of one part alone stands in that list only.
+- **The list is made twice** from one BIM model, by the same code, for their rooms and for the rest. Neither is found by taking one from the other, so that they add up to the whole proves both. A wall between a room of theirs and one that is not is in their part alone; the sheet of the rest says so, as another firm would miss it there. 
+- **A doubt is never lost between the two** (`scope.reaches`). It stands on a list where it names a room, a wall or a door of it, or one right beside: a doubt on a room that is not theirs may move the wall to theirs, so it stands on that wall, and not on their floor.
 
 | What | Is theirs |
 |---|---|
@@ -41,4 +42,4 @@ flowchart TD
 
 ## Tests
 
-`tests/test_part_of_job.py`, on drawn houses: how much of a wall is beside whom; the two lists add up to the whole, item by item, for six parts of one house and a random part of eight; each room in one list with the line it has in the whole; a wall between the two; a stretch beside no room; a door through two walls back to back; the outside walls; a doubt of the rest; with nothing said, every line as it was.
+`tests/test_part_of_job.py`, on drawn houses: how much of a wall is beside whom; the two lists add up to the whole, item by item, for six parts of one house and a random part of eight; each room in one list with the line it has in the whole; a wall between the two; a stretch beside no room; a door through two walls back to back; the outside walls; which list a doubt on a room, a wall or a door stands on, and that none of the whole list's is on neither, in random parts of eight houses; with nothing said, every line as it was.
