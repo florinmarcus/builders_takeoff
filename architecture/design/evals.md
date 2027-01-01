@@ -336,7 +336,7 @@ flowchart LR
 
 | They are | When |
 |---|---|
-| moved | on a total of an item, a kind of doubt less or more, a line of it that waits for an answer or waits no more, or the total itself gone or new; under "Not measured", one name less or more, or another name of the same kind. New wording of a doubt or of a reason is no move, nor is the size in the name of a space |
+| moved | on a total of an item, a kind of doubt less or more, a line of it that waits for an answer or waits no more, its state (a question, read by eye, said by a person) gone or new, or the total itself gone or new; under "Not measured", one name less or more, or another name of the same kind. New wording of a doubt or of a reason is no move, nor is the size in the name of a space |
 | not comparable | what makes a whole floor not comparable; for the whole house, one such floor |
 
 A house in blocks has a list for each, and the totals of each stay apart: what one block loses is told though another still has it.

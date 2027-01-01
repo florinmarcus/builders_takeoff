@@ -17,6 +17,7 @@ NEAR_M = 0.3                              # a wall or a door this near a thing t
 HELD, ROUND, DOORS = "Outside wall, length along the middle", "Outside wall, length round the outside", {"inside doors": "Inside door", "outside doors": "Outside door"}
 OUTSIDE = "outside walls"
 TOTALS, MISSING, WHOLE, TOTAL = "doubts on totals", "not measured", "whole house", "All rooms listed"
+AGREE = "readings agree"                  # the one state of a line that says nothing against it
 SAME, MOVED, NOT = "same", "moved", "not comparable"
 MAKES_A_WALL = ("trace", "look")          # the calls whose things may be, or may become, an outside wall
 MAKES_A_DOOR = ("words", "near")          # and a door
@@ -38,7 +39,7 @@ class Outside:
 
 @dataclass
 class Told:
-    """What the list says of a floor, or of the whole house, beside its lines. `doubts`: by the item of each total, and by its block where there are several, the kinds of doubt on it. `missing`: by what
+    """What the list says of a floor, or of the whole house, beside its lines. `doubts`: by the item of each total, and by its block where there are several, the kinds of doubt on it, with its state where that is a doubt too, as read by eye. `missing`: by what
     stands before the colon, our own words, a hash of each name under "Not measured": behind the colon a room's name may stand."""
     doubts: dict[str, list[str]] = field(default_factory=dict)
     missing: dict[str, list[str]] = field(default_factory=dict)
@@ -100,7 +101,7 @@ def read_told(got: Mapping, storey: str | None, into: Told | None = None, block:
     for x in got["lines"]:
         if x["what"] == TOTAL and x["storey"] == (storey or "Whole house"):
             waits = any(y.get("waits") for y in got["lines"] if y["item"] == x["item"] and storey in (None, y["storey"]))          # `asked` leaves out what a person is asked
-            out.doubts[f"block {block}, {x['item']}" if block else x["item"]] = sorted({*x["asked"], *(["waits for an answer"] if waits else [])})
+            out.doubts[f"block {block}, {x['item']}" if block else x["item"]] = sorted({*x["asked"], *(["waits for an answer"] if waits else []), x.get("status", AGREE)} - {AGREE})
     for x in got.get("not_measured", ()):
         if x["storey"] == storey:
             kind, _, rest = x["name"].partition(":")
