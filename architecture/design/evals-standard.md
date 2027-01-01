@@ -107,7 +107,8 @@ A fix that helps no second job is never "better". Each try on the same floors is
 
 **It gets two scores, and known houses beside it** ([ADR 0268](../../decisions/0268-two-scores-for-a-blind-set-and-known-houses-beside-it.md)). Each is told in both parts:
 
-- **The tool alone** is the blind score. **With a person's answers** stands beside it, with how many questions it took and how many minutes. One reading serves both: the answers are laid on the saved reading. They come from a session that has not seen our measure and did not write the code.
+- **The tool alone** is the blind score. **With a person's answers** stands beside it, with how many questions it took and how many minutes. One reading serves both: the answers are laid on the saved reading. Only a stop that asks for another reading, as a new scale does, costs one; it is counted.
+- **The answers** come from a session that has not seen our measure and did not write the code: from the sheets alone, the biggest money first, and "I do not know" where a sheet does not say. Only for blind sets and before a pilot.
 - **Known houses are read anew beside it**, the same version, the same way, the same day, so that a worse reading is not taken for a harder house.
 
 <a id="better-or-worse"></a>
