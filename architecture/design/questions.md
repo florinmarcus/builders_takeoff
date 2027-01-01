@@ -118,12 +118,12 @@ right?" at that door, and says all else that is in doubt there, so one place is 
 <a id="which-lines"></a>
 ## On which lines a doubt stands
 
-W1.540, [ADR 0259](../../decisions/0259-a-doubt-about-one-thing-stands-on-the-lines-that-hold-it.md). A doubt that names a room, a wall or a door we hold speaks of that one, and of no other. Item by item:
+**Not built yet** (W1.540, [ADR 0259](../../decisions/0259-a-doubt-about-one-thing-stands-on-the-lines-that-hold-it.md)). A doubt that names a room, a wall or a door we hold speaks of that one, and of no other. Item by item:
 
 ```mermaid
 flowchart TD
     d["a doubt that names<br/>something we hold"] --> h{"a line of this item<br/>holds it?"}
-    h -- "yes" --> own["that line"]
+    h -- "yes" --> own["that line; and, if the item is in `adds`<br/>and nothing is settled, its total too"]
     h -- "no" --> s{"settled by<br/>an answer?"}
     s -- "yes" --> a["no line: it stands on<br/>'Your answers'"]
     s -- "no" --> m{"is the item in the kind's `adds`,<br/>or the kind `reader` or `looked`?"}
@@ -142,7 +142,7 @@ flowchart TD
 | a window, a wall, a room we may have lost | `window_lost`, `opening_lost`, `inside_wall_lost`, `outside_wall_lost`, `room_lost` | the items it would be counted in |
 | a space in no room, where a wall may be missed | `space` | the rooms' totals, and the inside walls: length and both areas |
 | a room with no line of its own | `all_open` (ceiling), `all_hole` (floor) | that total: some of it may be there |
-| a question we have no words of our own for | `reader`, `looked` | as before W1.540: every item in the kind's `changes` of which no line holds it |
+| a question we have no words of our own for | `reader`, `looked` | as before W1.540: every item in the kind's `changes` of which no line holds it, but where none can be missing: the room is a stair or a void, or a line of the same family holds the thing, as a door of the other kind |
 | anything else | all other kinds | the items in the kind's `adds`, as `runs_in`, `windows_asked` or `stair`. A kind with none, as `open_end`, `size_inside`, `roof_behind` or `joined`: nowhere else |
 
 A doubt about a whole floor, or that names nothing we hold, stands on that floor's totals and lines as before. **No doubt is lost**: one that stands on no line by this rule stands where it did.
