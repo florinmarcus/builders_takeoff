@@ -1,0 +1,97 @@
+{
+  "tree": "641e4e04b746f736c591e1240ca61705e7847103",
+  "head": "c09f8fde6344f937245766c409a1f73380ba053a",
+  "base": "ed2864647887d85968ed74ea4d9d505a2294c8f7",
+  "branch": "claude/evals-w1.551-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:38:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`score` reads `got.get(\"ran\", True)`, but the file form is still `w1551-ours-1`. Input: an OURS.json written by `plain` before this change, where a floor that was not measured has `told` (\"the draft says that it was not measured\") and no `ran` key. The file is accepted. With `--new` alone, the tool then prints that every such floor ran and puts its whole true area into the net and gross of what ran, both wrong.",
+      "fix": "Bump `OURS` to `w1551-ours-2`, so an old file stops the tool and is made again with `plain`. Alternatively, write `ran` on every floor and raise `Stopped` when a floor entry lacks it. Add a test that an old-form file stops."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The tool now leaves floors that did not run out of net and gross when new files are given alone. evals-standard.md still says \"A house we could not read counts as all missed, never left out\" (line 52), and point 6 of brief W1.551 still says the same of a house or floor not read. The change cites Florin's ruling on ticket 482, but neither text was updated.",
+      "fix": "In evals-standard.md point 6, and in the brief's point 6, say that a blind set alone is told as two things (did it run, and net and gross where it ran), and that missed-whole applies when two versions are compared. Record the changed decision in a new ADR if none exists."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new bullet \"One reading alone is told as a blind set is\" gives net and gross of only the floors that ran, with unread floors listed apart. evals-standard.md (rule 6 and \"Is a change better?\") says a house or floor that is not read counts as all missed. ADR 0153 point 5 says the same of a house, and point 6 of brief W1.551 says it without exception. The page cites Florin's ruling on #482, but no ADR or standard records the exception, so a session scoring a blind set by the standard would get a different gross from the tool's.",
+      "fix": "Record Florin's ruling in a new ADR that narrows ADR 0153 point 5 for a single reading. In the same change, add the exception to evals-standard.md (rule 6 and the \"Each kind of quantity\" line) and to point 6 of brief W1.551, and link the ADR from this bullet."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`score` reads `got.get(\"ran\", True)`, but the file form is still `w1551-ours-1`. Input: an OURS.json written by `plain` before this change, where a floor that was not measured has `told` (\"the draft says that it was not measured\") and no `ran` key. The file is accepted. With `--new` alone, the tool then prints that every such floor ran and puts its whole true area into the net and gross of what ran, both wrong.",
+          "fix": "Bump `OURS` to `w1551-ours-2`, so an old file stops the tool and is made again with `plain`. Alternatively, write `ran` on every floor and raise `Stopped` when a floor entry lacks it. Add a test that an old-form file stops."
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The tool now leaves floors that did not run out of net and gross when new files are given alone. evals-standard.md still says \"A house we could not read counts as all missed, never left out\" (line 52), and point 6 of brief W1.551 still says the same of a house or floor not read. The change cites Florin's ruling on ticket 482, but neither text was updated.",
+          "fix": "In evals-standard.md point 6, and in the brief's point 6, say that a blind set alone is told as two things (did it run, and net and gross where it ran), and that missed-whole applies when two versions are compared. Record the changed decision in a new ADR if none exists."
+        }
+      ],
+      "seconds": 25.4,
+      "tokens": {
+        "input": 150607,
+        "output": 3380
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new bullet \"One reading alone is told as a blind set is\" gives net and gross of only the floors that ran, with unread floors listed apart. evals-standard.md (rule 6 and \"Is a change better?\") says a house or floor that is not read counts as all missed. ADR 0153 point 5 says the same of a house, and point 6 of brief W1.551 says it without exception. The page cites Florin's ruling on #482, but no ADR or standard records the exception, so a session scoring a blind set by the standard would get a different gross from the tool's.",
+          "fix": "Record Florin's ruling in a new ADR that narrows ADR 0153 point 5 for a single reading. In the same change, add the exception to evals-standard.md (rule 6 and the \"Each kind of quantity\" line) and to point 6 of brief W1.551, and link the ADR from this bullet."
+        }
+      ],
+      "seconds": 27.3,
+      "tokens": {
+        "input": 213604,
+        "output": 3926
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 52.8,
+  "tokens": {
+    "input": 364211,
+    "output": 7306
+  }
+}
