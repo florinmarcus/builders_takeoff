@@ -327,7 +327,7 @@ flowchart TD
 
 ### Only a part is theirs (W1.543)
 
-Some floors, or some rooms: [its own page](part-of-a-job.md). Designed, not built.
+Some floors, or some rooms: [its own page](part-of-a-job.md). The list is built, the questions are not yet.
 
 ### How many m2 have no floor (W1.508)
 

@@ -43,10 +43,12 @@ from bim.joblist import no_floor as nf
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
+from bim.joblist import scope
 from bim.joblist import stairs as sr
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.looks_out import named
 from bim.joblist.no_wall import without as without_walls
+from bim.joblist.scope import PartSaid
 from bim.joblist.walked_into import with_rooms
 from bim.reader.job.open_lines import along_walls
 from bim.reader.job.second_space import CROSS
@@ -112,6 +114,7 @@ class Reading:
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
     floor_said: tuple[fs.FloorAnswer, ...] = ()               # what a person said at gate 2 of its spaces on no floor line
     slopes: frozenset[str] = frozenset()                      # the rooms whose ceiling a person said slopes
+    part: PartSaid | None = None                              # which of its rooms are their work, and for which of the two parts the list is made
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -149,6 +152,8 @@ class Held:
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
     stair_parts: list[tuple[str, str]] = field(default_factory=list)                 # (storey, room held) a stair ran into when a wall was taken out, not asked about yet
     stair_told: set[str] = field(default_factory=set)         # the rooms held whose stair `_stairs` took off or asked about
+    others: set[str] = field(default_factory=set)             # the rooms held that a person said are not their work
+    rest: bool = False                                        # the list is made for those, and not for their own
     stair_not: set[str] = field(default_factory=set)          # those where all it found is, the AI says, no stair: asked about, and no sign of where the storey's stair is (W1.452)
 
     def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "") -> str:
@@ -230,6 +235,9 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
     _open_above(h, done)
     nf.under(h, done)
     fs.under_open_floor(h)
+    h.rest = any(r.part.rest for r in readings if r.part)
+    for r in (r for r in readings if r.part):
+        h.others |= scope.others([x for x in h.model.rooms.values() if x.storey == r.storey and is_listed(x)], r.part)
     for r in list(h.model.rooms.values()):                    # last: a hole in the floor above may leave a room no ceiling
         if is_listed(r):
             _room_as_held(h, r)

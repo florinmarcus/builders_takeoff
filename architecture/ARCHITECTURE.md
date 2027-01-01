@@ -159,7 +159,7 @@ This shows every design doc on one tree: the route's pages first, then the other
 flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
     bim --> onerun["design/run.md<br/>the single run and its<br/>human gates"]
-    onerun --> part["design/part-of-a-job.md<br/>only some floors or rooms<br/>are theirs (designed)"]
+    onerun --> part["design/part-of-a-job.md<br/>only some floors or rooms<br/>are theirs (the list built,<br/>the questions designed)"]
     bim --> disc["design/discovery.md<br/>what is in this job (designed)"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
@@ -199,7 +199,7 @@ flowchart TD
 | [design/heights-off-elevations.md](design/heights-off-elevations.md) | the height of a window or an outside door that no sheet prints: numbered lines, two blind looks, code's checks (step 1 built, W1.437, nothing calls it) |
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/run.md](design/run.md) | the single run: one command from a job's drawings to the draft, its three human gates and the clock; built, run on drawn houses and tried on two real ones (W1.451) |
-| [design/part-of-a-job.md](design/part-of-a-job.md) | only some floors or rooms are their work: what a person says, and how the list is parted (W1.543; of it only the sum for a wall is built) |
+| [design/part-of-a-job.md](design/part-of-a-job.md) | only some floors or rooms are their work: what a person says, and how the list is parted (W1.543; the list is built, the questions are not) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, windows and outside doors, level finders, roofs; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights |

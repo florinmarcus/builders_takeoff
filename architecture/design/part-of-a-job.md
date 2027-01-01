@@ -1,6 +1,6 @@
 # Only a part of the job is theirs (W1.543)
 
-**What this page is for:** how a person says that only some floors or rooms are their work, and what the draft then holds. The dry lining firm often prices a part ([ADR 0260](../../decisions/0260-the-list-is-made-twice-for-a-part-of-a-job.md)). **Designed; of it only the sum for a wall is built** (`scope.beside`).
+**What this page is for:** how a person says that only some floors or rooms are their work, and what the draft then holds. The dry lining firm often prices a part ([ADR 0260](../../decisions/0260-the-list-is-made-twice-for-a-part-of-a-job.md)). **Built: the list, made for either part. Designed: the questions, and the sheet.**
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the route](bim.md) → [the single run](run.md) → **this page**. Kinds of work are ruled out [at the first stop](run.md#what-each-gate-shows-and-takes) already.
 
@@ -18,14 +18,14 @@ flowchart TD
 ```
 
 - **Asked once.** The second stop speaks of rooms only after a yes at the first, and then each room on the picture has its number, as "room 3". An answer names a room by its place.
-- **The list is made twice** from one BIM model, by the same code, for their rooms and for the rest. Neither is found by taking one from the other, so that they add up to the whole proves both. A doubt stands where its lines stand; one of the rest is not asked.
+- **The list is made twice** from one BIM model, by the same code, for their rooms and for the rest. Neither is found by taking one from the other, so that they add up to the whole proves both. A wall between a room of theirs and one that is not is in their part alone; the sheet of the rest says so, as another firm would miss it there. A doubt on rooms, walls or doors of one part alone stands in that list only.
 
 | What | Is theirs |
 |---|---|
 | floor, ceiling and walls of a room | where the room is theirs |
 | an inside wall, its metres and m2 | for the stretch where one of their rooms stands on either side. Counted on 22 floors of 10 known houses, such walls of a floor together: the metres beside other rooms only are 9 to 45% for one room, 4 to 32% for two side by side |
-| a door, and the floor in its doorway | where one of their rooms is on one of its two sides, so always in such a stretch |
-| a stretch or a door with no room held on either side | it stays in, and the line says how much |
+| a door, and the floor in its doorway | where one of their rooms is on one of its two sides. Off the m2 of its wall it comes in the list that has that stretch; two walls may stand back to back, and then the wall with the door may be on one list and the door be counted on the other |
+| a stretch or a door with no room held on either side | theirs, and the line says how many metres. Spaces on no floor line, as a stair, are nobody's rooms here. A wall that stands among other rooms alone goes with them whole |
 | the lengths of the outside walls | not parted: of the whole floor, and the line says so |
 
 - **No wall of the BIM model is cut**: only its metres are told in two.
@@ -35,4 +35,10 @@ flowchart TD
 
 | File | What |
 |---|---|
-| `bim/joblist/scope.py` | which elements of a floor are of the part, and how much of a wall |
+| `bim/joblist/scope.py` | which elements of a floor are of the part, and how much of a wall; `PartSaid`, what a person said |
+| `bim/joblist/held.py` | `Reading.part` in; `Held.others` and `Held.rest` out: the rooms that are not theirs, by a place in each, so that a room found again is still known |
+| `bim/joblist/lines.py` | each line for the part that is asked for |
+
+## Tests
+
+`tests/test_part_of_job.py`, on drawn houses: how much of a wall is beside whom; the two lists add up to the whole, item by item, for six parts of one house and a random part of eight; each room in one list with the line it has in the whole; a wall between the two; a stretch beside no room; a door through two walls back to back; the outside walls; a doubt of the rest; with nothing said, every line as it was.

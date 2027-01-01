@@ -58,6 +58,7 @@ flowchart LR
 | `bim/joblist/questions.py` | `architecture/design/questions.md` |
 | `bim/joblist/answers.py` | `architecture/design/questions.md` |
 | `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
+| `bim/joblist/scope.py` | `architecture/design/part-of-a-job.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/run/` | `architecture/design/run.md` |
 | `proto/w1451/` | `architecture/design/run.md` |

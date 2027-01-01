@@ -2,12 +2,19 @@
 every size invented; metres by hand."""
 from __future__ import annotations
 
+import random
+from collections import Counter
+from dataclasses import replace
+
 import pytest
 
 from bim.joblist import held as hh
+from bim.joblist import lines as li
 from bim.joblist import scope
 from bim.joblist.held import Reading
 from tests import joblist_house as d
+from tests.test_draft import HIGH
+from tests.test_joblist_answers import random_house
 from tests.test_run_parts import G
 
 
@@ -41,7 +48,7 @@ def wall(h, name, st=G):
     (("Store",), (2.0, 4.0, 0.0)), (("Garage",), (3.9, 2.1, 0.0)), (("Store", "Garage"), (5.9, 0.1, 0.0)), ((), (0.0, 6.0, 0.0))])
 def test_a_wall_is_beside_their_rooms_for_the_stretch_where_one_stands_on_either_side(theirs, beside):
     h = held(three_on_the_right())
-    got = scope.beside(h.model, wall(h, "P"), rooms(h, *theirs))
+    got = scope.beside(h.model, wall(h, "P"), set(h.model.rooms) - rooms(h, *theirs))
     assert tuple(round(x, 3) for x in got) == beside and sum(got) == pytest.approx(wall(h, "P").length)
 
 
@@ -49,4 +56,115 @@ def test_a_stretch_with_no_room_held_on_either_side_is_told_apart():
     a = three_on_the_right()
     del a["rooms"]["R1"], a["rooms"]["R3"]
     h = held(a)
-    assert tuple(round(x, 3) for x in scope.beside(h.model, wall(h, "P"), rooms(h, "Garage"))) == (3.9, 0.0, 2.1)
+    assert tuple(round(x, 3) for x in scope.beside(h.model, wall(h, "P"), set())) == (3.9, 0.0, 2.1)
+
+
+# ---- the list, made twice -------------------------------------------------------------------------------------------------------------------
+
+def three(a, *others, doors=(), **more):
+    """The list of the whole floor, of the part without the rooms named, and of the rest."""
+    r = Reading(G, a, d.doors(*doors), 50, "P-1", **more)
+    at = {n: p for x in hh.hold([r]).model.rooms.values() for p in [scope.place(x)] for n in x.names}
+    said = scope.PartSaid(tuple(dict.fromkeys(at[n] for n in others)), tuple(dict.fromkeys(p for n, p in at.items() if p not in {at[o] for o in others})))
+    return [hh.hold([replace(r, part=x)]) for x in (None, said, replace(said, rest=True))]
+
+
+def amounts(h, *, but=()):
+    """By item, and by what the line is of: its amount."""
+    out = {}
+    for x in li.lines(h):
+        if x.what != li.TOTAL and x.item not in but:
+            out[x.item, x.what] = out.get((x.item, x.what), 0.0) + x.quantity
+    return out
+
+
+OF_THE_FLOOR = (li.OUTSIDE_WALL, li.ROUND)
+DOORS = (d.door(1, "P", (5.05, 1.5)), d.door(2, "Q", (6.5, 2.05)), d.door(3, "V", (1.0, 3.95)))
+
+
+@pytest.mark.parametrize("others", [("Store",), ("Garage",), ("Kitchen",), ("Store", "Garage"), ("Utility", "Garage"), ("Kitchen", "Utility", "Store", "Garage")])
+def test_the_part_and_the_rest_add_up_to_the_whole_item_by_item(others):
+    whole, part, rest = (amounts(h, but=OF_THE_FLOOR) for h in three(three_on_the_right(), *others, doors=DOORS, seen=(HIGH,)))
+    assert {i for i, _ in whole} >= {li.FLOOR, li.CEILING, li.ROOM_WALLS, li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET, li.INSIDE_DOOR, li.DOORWAY}
+    assert part.keys() | rest.keys() == whole.keys()
+    assert {k: part.get(k, 0.0) + rest.get(k, 0.0) for k in whole} == pytest.approx(whole, abs=1e-6)
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_so_do_random_parts_of_random_houses_floor_by_floor(seed):
+    by = random.Random(seed)
+    (readings, _), asks = random_house(by)
+    whole, said = hh.hold(readings, asks), {}
+    for r in readings:
+        rooms = [x for x in whole.model.rooms.values() if x.storey == r.storey and hh.is_listed(x)]
+        out = [x for x in rooms if by.random() < 0.4]
+        said[r.storey] = scope.PartSaid(tuple(map(scope.place, out)), tuple(scope.place(x) for x in rooms if x not in out))
+
+    def sums(rest=None):
+        h, got = whole if rest is None else hh.hold([replace(r, part=replace(said[r.storey], rest=rest)) for r in readings], asks), Counter()
+        for x in li.lines(h):
+            got[x.storey, x.item] += x.quantity if x.what != li.TOTAL and x.item not in OF_THE_FLOOR else 0.0
+        return got
+    part, rest = sums(False), sums(True)
+    assert {k: part[k] + rest[k] for k in sums()} == pytest.approx(dict(sums()), abs=1e-6)
+
+
+def test_each_room_is_in_one_list_with_its_own_line():
+    whole, part, rest = ([x for x in li.lines(h) if x.room] for h in three(three_on_the_right(), "Store", doors=DOORS, seen=(HIGH,)))
+    assert {x.what for x in rest} == {"Store"} and "Store" not in {x.what for x in part}
+    same = {x.key: (x.quantity, x.known, x.how) for x in whole}
+    assert all(same[x.key] == (x.quantity, x.known, x.how) for x in (*part, *rest)) and len(part) + len(rest) == len(whole)
+
+
+def test_a_wall_between_a_room_of_theirs_and_one_that_is_not_is_in_their_part_whole_and_in_the_rest_not_at_all():
+    """Theirs is all but the Garage. Q stands between it and the Store: theirs. P has the Kitchen all along its west side: theirs."""
+    _, part, rest = (amounts(h) for h in three(three_on_the_right(), "Garage"))
+    assert round(sum(v for (i, _), v in part.items() if i == li.INSIDE_WALL), 2) == round(6.0 + 2.9 + 2.05 + 2.05, 2)
+    assert not any(i == li.INSIDE_WALL for i, _ in rest)
+
+
+@pytest.mark.parametrize("others", ["Kitchen", "Garage"])
+def test_a_door_through_two_walls_back_to_back_comes_off_the_wall_it_is_held_in(others):
+    """The wall P and, 0.05 m east of it, P2: each has a room on one side only, and the door in P looks through both."""
+    a, x = d.ground(), d.P + 0.25
+    a["walls"]["P2"] = {**d.wall(((d.P + 0.15, 0), (d.P + 0.15, d.IN_Y)), ((x, 0), (x, d.IN_Y))), "id": "P2", "own_wall": True}
+    a["rooms"]["R3"] = d.room("RG3", ["Garage"], d.loop(((x, 0), "wall", "S", "b"), ((d.IN_X, 0), "wall", "E", "b"), ((d.IN_X, d.IN_Y), "wall", "N", "b"), ((x, d.IN_Y), "wall", "P2", "b")), 16.5)
+    whole, part, rest = (three(a, others, doors=(d.door(1, "P", (5.05, 1.5)),), seen=(HIGH,)))
+    assert "P2" in {k[1] for k in whole.ids} and len(whole.model.openings) == 1, whole.refused
+    of = [amounts(h, but=OF_THE_FLOOR) for h in (whole, part, rest)]
+    assert {k: of[1].get(k, 0.0) + of[2].get(k, 0.0) for k in of[0]} == pytest.approx(of[0], abs=1e-6)
+
+
+def test_a_stretch_with_no_room_held_beside_it_stays_in_their_part_alone_and_is_told():
+    """The Kitchen and the Store were not held: of P 2.0 m has no room on either side."""
+    a = three_on_the_right()
+    del a["rooms"]["R1"], a["rooms"]["R3"]
+    whole, part, rest = three(a, "Utility")
+    of = {x.what: x for x in li.lines(part) if x.item == li.INSIDE_WALL}
+    assert "2.10 m with no room held beside it" in of[pl_group(whole, "P")].how
+    assert sum(x.quantity for x in li.lines(part) if x.item == li.INSIDE_WALL) + sum(x.quantity for x in li.lines(rest) if x.item == li.INSIDE_WALL) == pytest.approx(
+        sum(x.quantity for x in li.lines(whole) if x.item == li.INSIDE_WALL))
+
+
+def pl_group(h, name):
+    return next(x.what for x in li.lines(h) if x.item == li.INSIDE_WALL and h.ids[G, name] in x.elements)
+
+
+def test_the_lengths_of_the_outside_walls_are_of_the_whole_floor_and_say_so():
+    _, part, rest = three(three_on_the_right(), "Store")
+    of = [x for x in li.lines(part) if x.item in OF_THE_FLOOR]
+    assert len(of) == 2 and all("of the whole floor, rooms that are not yours too" in x.how for x in of) and not any(x.item in OF_THE_FLOOR for x in li.lines(rest))
+
+
+def test_a_doubt_of_the_rest_stands_on_no_line_of_theirs():
+    a = three_on_the_right()
+    whole, part, rest = three(a, "Store", doors=(d.door(2, "Q", (6.5, 2.05), hole_w=[None, "missing"], leaf_w=[None, "missing"]),))
+    store = rooms(whole, "Store")
+    of = [x for x in whole.doubts if set(x.about) <= store and x.about]
+    assert of and not any(x in y.doubts or x in y.own for x in of for y in li.lines(part)) and any(x in y.doubts for x in of for y in li.lines(rest))
+
+
+def test_with_nothing_said_every_line_is_as_it_was():
+    r = Reading(G, three_on_the_right(), d.doors(*DOORS), 50, "P-1", seen=(HIGH,))
+    every = scope.PartSaid((), tuple(scope.place(x) for x in hh.hold([r]).model.rooms.values()))
+    assert li.lines(hh.hold([r])) == li.lines(hh.hold([replace(r, part=every)]))
