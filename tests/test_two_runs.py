@@ -148,6 +148,14 @@ def test_code_beside_the_commit_is_compared_with_a_warning_on_the_first_line(sto
     assert "not a version of ours alone: code stood beside the commit of the older run" in first(said) and "1 rooms the same" in said
 
 
+@pytest.mark.parametrize("told, says", [(True, "code stood beside the commit of the older run, or changed while it ran"), ("not told", "whether code stood beside the commit of the older run, or changed while it ran, is not told"), (False, None)])
+def test_code_that_changed_while_it_ran_is_no_version_of_ours_either(store, capsys, told, says):
+    kept(store, OLD, house(rooms(3)), code_changed_while_it_ran=told)
+    kept(store, NEW, house(rooms(3)))
+    said = first(laid(capsys))
+    assert says in said if says else said == SAME + "."
+
+
 # ---- the page ----------------------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("new, more, why", [
@@ -283,7 +291,7 @@ def test_one_kept_by_hand_is_read_as_it_lies(store, capsys):
     assert "| R2 | - | 16.00 | 0.00 | moved: gone |" in said and "are not told of both" in first(said) and "code stood" not in first(said)
 
 
-@pytest.mark.parametrize("readme, says", [(f"Code: {AAA}, with changes beside it", "code stood beside the commit of the older run"), ("By hand.", "whether code stood beside the commit of the older run is not told")])
+@pytest.mark.parametrize("readme, says", [(f"Code: {AAA}, with changes beside it", "code stood beside the commit of the older run"), ("By hand.", "whether code stood beside the commit of the older run, or changed while it ran, is not told")])
 def test_of_one_kept_by_hand_the_readme_says_whether_its_code_was_committed(store, capsys, readme, says):
     by_hand(store, OLD, house(rooms(3)), readme)
     kept(store, NEW, house(rooms(3)))

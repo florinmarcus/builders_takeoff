@@ -45,7 +45,7 @@ class Kept:
     home: Path
     record: dict
     hashes: dict[str, str]                # by file as the run named it
-    clean: bool | None                    # its code was committed as it ran; None: not told
+    clean: bool | None                    # its code was committed, and stayed so while it ran; None: not told
     rows: dict = field(default_factory=dict)                         # of a replay, its own rows; and of the version its answers were given to
     first: dict = field(default_factory=dict)
     calls: list | None = None             # what it asked the stand-in; None: not told
@@ -102,7 +102,8 @@ def fetch(house: str, folder: str, files: Sequence[str], to: Path) -> Kept:
             hashes |= {m[2].removeprefix("./"): m[1] for x in lines if (m := re.fullmatch(r"([0-9a-f]{64}) [ *](.+)", x))}
     if other := [f for f in want if (said := hashes.get(f.removeprefix("run/"))) and hashlib.sha256((at / f).read_bytes()).hexdigest() != said]:
         raise Unfit(f"{len(other)} files of {folder} are not those that were kept, by their hash")
-    clean = (record.get("code") or {}).get("committed")
+    clean, changed = (record.get("code") or {}).get("committed"), record.get("code_changed_while_it_ran")
+    clean = False if changed is True else None if clean and changed == NOT_TOLD else clean
     if clean is None and (at / "README.md").exists() and (m := re.search(r"Code: [0-9a-f]{8}, (clean)?", (at / "README.md").read_text(encoding="utf-8"))):
         clean = bool(m[1])
     out = Kept(folder, where, record, hashes, clean)
@@ -172,7 +173,7 @@ def kind(a: Kept, b: Kept, x: rp.Replay, y: rp.Replay, proved: bool) -> str:
         "The same AI answers: what moved is our code's doing or another answer at a stop, which is not compared" if same else
         "Two readings, each with its own answers of the AI: what moved may be the AI's luck",
         *(library if same else []),
-        *(f"not a version of ours alone: code stood beside the commit of the {w} run" if k.clean is False else f"whether code stood beside the commit of the {w} run is not told" for w, k in each if not k.clean),
+        *(f"not a version of ours alone: code stood beside the commit of the {w} run, or changed while it ran" if k.clean is False else f"whether code stood beside the commit of the {w} run, or changed while it ran, is not told" for w, k in each if not k.clean),
         *([] if proved else ["not proved that both read the same page"]),
         *(["the AI's answers are told apart by the folders' names alone"] if by_name else []),
         *(f"what the AI was never asked about is not told of the {w} run, and a room may have moved for that" for w, k in each if k.is_replay and k.calls is None)]) + "."

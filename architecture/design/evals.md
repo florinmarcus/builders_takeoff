@@ -380,7 +380,7 @@ flowchart LR
     r1 & r2 --> c["the replay's own comparison,<br/>room by room, by place"]
 ```
 
-- **The first line on a pair says which of the two it is**, and every warning with it: another version of Python or of the PDF library; code stood beside the commit, or nobody says whether; it is not proved that both read the same page; the answers are told apart by the folders' names alone, or what the AI was never asked is not told, as in a replay kept by hand.
+- **The first line on a pair says which of the two it is**, and every warning with it: another version of Python or of the PDF library; code stood beside the commit or changed while it ran, or nobody says whether; it is not proved that both read the same page; the answers are told apart by the folders' names alone, or what the AI was never asked is not told, as in a replay kept by hand.
 - **Our code is never blamed alone.** What a person said at a stop moves rooms too, and is not compared: two tries to compare it each missed a way in which two answers differ (the architect cut it, 1 Jan 2027).
 - **A floor left out whole** has its rooms counted as not comparable, on the page's first line too, and the command does not end with 0.
 - **Which goes beside which**, where two versions are named: first the runs that stand on the same reading, a replay by the one it names; where there is none, reading 1 beside reading 1, and 2 beside 2. Of several the latest. What is left out is named, and a pair can be named by hand.
