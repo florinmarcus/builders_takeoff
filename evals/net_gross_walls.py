@@ -1,5 +1,5 @@
 """The tables by house for the lengths of walls, metre by metre, by place alone: inside walls, outside walls, and those shared with what is not of this job (W1.551,
-step 2; design: architecture/design/evals.md, "Walls, metre by metre").
+step 2; design: architecture/design/evals-by-house.md, "Walls, metre by metre").
 Our file, a blind set in two parts and the verdict are those of `net_gross.py`.
 
     uv run python -m evals.net_gross_walls MEASURE.json --new OURS.json [OURS_2.json] [--old OURS.json [OURS_2.json]] [--saved]
@@ -38,6 +38,7 @@ NEITHER = ("boxing", "either way")        # no true wall and no mistake of ours:
 KINDS = (*TABLES, UNSURE, *NEITHER)
 BESIDE_M, TURNED = 0.30, 5.0              # a metre is held where ours runs this near and turned this little (degrees): the scorer's rules, ticket 482
 OFF_LINE_M = 0.10                         # held, and told beside: further off than this
+SPECK_M = 0.0001                          # a shorter piece that is missed comes from rounding: no question on a lost wall is spent on it
 NEAR_M = 0.50                             # a question on a wall speaks of what is missed this near to it
 CRUMB_M, LONG_M = 0.15, 1.0               # pieces shorter than the one are added up beside the table; silent ones longer than the other are named one by one
 
@@ -311,7 +312,7 @@ def _told(these: Sequence[_Wall], missed: Mapping[str, Sequence[Part]], ours: Se
     named = [o for o in ours if any(warns(k, lacks, item) for k in o.asks if k not in AT_ENDS for lacks in (False, True))]
     out = {t.id: _joined([x for p in missed[t.id] for o in named if (x := _near(t, p, o))]) for t in these}
     whole, lost = set(), [x["at"] for x in got.get("lost_walls", ()) if warns(x["kind"], True, item)]
-    left = {t.id: (t, parts) for t, parts in (*((t, missed[t.id]) for t in these if missed[t.id]), *others)}
+    left = {t.id: (t, real) for t, parts in (*((t, missed[t.id]) for t in these), *others) if (real := [(a, b) for a, b in parts if b - a > SPECK_M])}
     for at in sorted(lost, key=lambda at: at is None):        # those with a place first
         def far(i: str, at: Sequence[float] | None = at) -> tuple[float, str]:
             t, parts = left[i]

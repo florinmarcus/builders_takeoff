@@ -1,6 +1,6 @@
 # ADR 0259: a doubt about one thing stands on the lines that hold it
 
-Status: proposed, 1 Jan 2027 (W1.540). The cut is the architect's, on ticket 422. Design: [on which lines a doubt stands](../architecture/design/questions.md#which-lines).
+Status: **accepted**, 1 Jan 2027 (W1.540). The cut is the architect's, on ticket 422. Design: [on which lines a doubt stands](../architecture/design/questions.md#which-lines).
 
 **Context.** Where no line of an item held the thing that a doubt names, the doubt went on every line of that item on the floor, or on its total. On one real job a yes about one opening stood beside all 5 doors, and one about an open ceiling put 65 m2 of good ceiling in doubt.
 An answer that settled everything spread too, and made good lines read "By your answer", which nobody had given. Who sees doubt on everything finds nothing.

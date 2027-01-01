@@ -86,7 +86,7 @@ def test_a_floor_with_no_outside_wall_held_is_not_asked():
 def test_no_number_moves_and_only_the_outside_walls_of_that_floor_are_in_doubt(monkeypatch):
     rs = readings(floor(1.5, 1.5, 6.5, 4.5), doors=d.doors(outside=[OUT]))
     now = li.lines(h.hold(rs))
-    monkeypatch.setattr(h.pl, "smaller_both_ways", lambda *_: False)
+    monkeypatch.setattr("bim.joblist.places.smaller_both_ways", lambda *_: False)
     was = li.lines(h.hold(rs))
     assert [(x.key, x.quantity) for x in now] == [(x.key, x.quantity) for x in was]
     assert {(x.storey, x.item) for x, y in zip(now, was, strict=True) if x.clear != y.clear or x.doubts != y.doubts and any(q.moves(x.item) for q in set(x.doubts) - set(y.doubts))} == {(F, OUTSIDE_WALL), (F, ROUND)}

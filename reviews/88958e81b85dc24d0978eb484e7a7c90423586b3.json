@@ -1,0 +1,112 @@
+{
+  "tree": "88958e81b85dc24d0978eb484e7a7c90423586b3",
+  "head": "5ebd54dcedd7eb47302bdf804e475b7c65d1ccf5",
+  "base": "e51c54053bb859c6b71c60b65cffacc7467d6658",
+  "branch": "claude/evals-w1.551-g",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:23:31Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_doors.py",
+      "kind": "wrong number",
+      "problem": "A numbers-only floor is not checked for its keys. With `\"doors\": {\"inside\": 5, \"outside\": 1, \"either way\": 1}`, or any misspelt extra key, `_numbers` reads only `inside` and `outside`. The other doors drop out without a word: ours standing there count as over, and nothing is told beside the table. With a kind left out (`{\"inside\": 5}`) or `\"outside\": null`, the tool dies with a KeyError or TypeError instead of saying what is wrong. The by-place path raises `Stopped` for an unknown kind, but this path skips that check (`((), ())` for `true`).",
+      "fix": "In `_floor`, when `by_number`, raise `Stopped` unless `set(true) == set(TABLES)` and every value is a non-negative integer. If the scorer can give an 'either way' count, ask for its rule rather than ignoring it. Add a test for an extra key, a missing key and a null."
+    },
+    {
+      "file": "evals/net_gross_doors.py",
+      "kind": "wrong number",
+      "problem": "The by-place and numbers-only sums each run `compared` on their own subset of floors, and the blind output's 'Did it run?' counts only that subset. Take a house with floor 1 measured by place, which ran, and floor 2 measured by numbers, which did not run. The by-place table says '1 of 1 floors, and 1 of 1 houses whole', although the house is not whole. ADR 0263's first part is then false.",
+      "fix": "Work out 'Did it run?' once, over every floor of the house that has a door measure (by place or by number), or name in that line the subset it counts and never call a house whole when any of its floors did not run. Add a blind-set test with one house split between the two forms."
+    },
+    {
+      "file": "evals/net_gross_doors.py",
+      "kind": "wrong number",
+      "problem": "`_may_be` reads `x.get(\"rooms\", ())`. An OURS file written by `plain` before this change has lost doors with no `rooms` key. A lost door with no place then gives `all()` over nothing, which is True, so it can warn of any missed door on the floor, even one far from the rooms it names. This overstates 'warned of' and understates SILENT with no notice, and the form name has not changed to reject such a file.",
+      "fix": "Require the key: in `_floor`, raise `NoScore` ('make it again with `net_gross plain`') if any entry of `got['lost_doors']` has no `rooms`. An empty list still means 'any door'. Give the test helper `lost()` `rooms: []` and add a test for a file without the key."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "Under \"Where we have numbers and no places\", the page says warned of is \"as many missing doors as the draft names as lost, no more\". `_numbers` in evals/net_gross_doors.py also adds `min(over, asked)`: doors of ours over the true count are warned of, up to the number of our doors of that kind with a question. On a floor with one door too many, one door of ours asked about and nothing lost, the page gives 0 warned and the code gives 1.",
+      "fix": "Change the sentence to: \"Warned of: as many missing doors as the draft names as lost; and of those over, as many as there are doors of ours of that kind with a question on them.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/our_doors.py",
+        "tests/test_net_gross_doors.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_doors.py",
+          "kind": "wrong number",
+          "problem": "A numbers-only floor is not checked for its keys. With `\"doors\": {\"inside\": 5, \"outside\": 1, \"either way\": 1}`, or any misspelt extra key, `_numbers` reads only `inside` and `outside`. The other doors drop out without a word: ours standing there count as over, and nothing is told beside the table. With a kind left out (`{\"inside\": 5}`) or `\"outside\": null`, the tool dies with a KeyError or TypeError instead of saying what is wrong. The by-place path raises `Stopped` for an unknown kind, but this path skips that check (`((), ())` for `true`).",
+          "fix": "In `_floor`, when `by_number`, raise `Stopped` unless `set(true) == set(TABLES)` and every value is a non-negative integer. If the scorer can give an 'either way' count, ask for its rule rather than ignoring it. Add a test for an extra key, a missing key and a null."
+        },
+        {
+          "file": "evals/net_gross_doors.py",
+          "kind": "wrong number",
+          "problem": "The by-place and numbers-only sums each run `compared` on their own subset of floors, and the blind output's 'Did it run?' counts only that subset. Take a house with floor 1 measured by place, which ran, and floor 2 measured by numbers, which did not run. The by-place table says '1 of 1 floors, and 1 of 1 houses whole', although the house is not whole. ADR 0263's first part is then false.",
+          "fix": "Work out 'Did it run?' once, over every floor of the house that has a door measure (by place or by number), or name in that line the subset it counts and never call a house whole when any of its floors did not run. Add a blind-set test with one house split between the two forms."
+        },
+        {
+          "file": "evals/net_gross_doors.py",
+          "kind": "wrong number",
+          "problem": "`_may_be` reads `x.get(\"rooms\", ())`. An OURS file written by `plain` before this change has lost doors with no `rooms` key. A lost door with no place then gives `all()` over nothing, which is True, so it can warn of any missed door on the floor, even one far from the rooms it names. This overstates 'warned of' and understates SILENT with no notice, and the form name has not changed to reject such a file.",
+          "fix": "Require the key: in `_floor`, raise `NoScore` ('make it again with `net_gross plain`') if any entry of `got['lost_doors']` has no `rooms`. An empty list still means 'any door'. Give the test helper `lost()` `rooms: []` and add a test for a file without the key."
+        }
+      ],
+      "seconds": 50.6,
+      "tokens": {
+        "input": 197321,
+        "output": 6878
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "Under \"Where we have numbers and no places\", the page says warned of is \"as many missing doors as the draft names as lost, no more\". `_numbers` in evals/net_gross_doors.py also adds `min(over, asked)`: doors of ours over the true count are warned of, up to the number of our doors of that kind with a question. On a floor with one door too many, one door of ours asked about and nothing lost, the page gives 0 warned and the code gives 1.",
+          "fix": "Change the sentence to: \"Warned of: as many missing doors as the draft names as lost; and of those over, as many as there are doors of ours of that kind with a question on them.\""
+        }
+      ],
+      "seconds": 18.4,
+      "tokens": {
+        "input": 56323,
+        "output": 2481
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 69.1,
+  "tokens": {
+    "input": 253644,
+    "output": 9359
+  }
+}

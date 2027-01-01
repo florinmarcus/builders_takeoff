@@ -1,0 +1,133 @@
+{
+  "tree": "4042203af08ccc13407d8a3d378dc8c2cfbd3e10",
+  "head": "cfb6e0e669e76d0aa0dc91a256e1a675ad01638b",
+  "base": "b893bbce65516c29e079902fbf303bd0c43066ce",
+  "branch": "claude/evals-w1.551-g",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T20:23:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_doors.py",
+      "kind": "wrong number",
+      "problem": "In a blind set, \"houses whole\" is counted only over floors whose doors were counted (`every` is score(place) plus score(number); `_floor` returns None for `doors` null or \"in part\"). Input: P-999 floor 1 has counted doors and ran; floor 2 is \"in part\" or null in the measure and has `ran: false` in our file. It prints \"1 of 1 floors whose doors were counted, and 1 of 1 houses whole\", with no \"Not:\" entry, though a floor of the house did not run. The new qualifier ` whose doors were counted` attaches only to floors, and the new test covers only the case where the uncounted floor ran.",
+      "fix": "Take \"houses whole\" and the \"Not:\" list from every floor in the measure and our file, whatever was counted (name an uncounted floor without a door amount). Alternatively, never call a house whole when it has an uncounted floor that did not run, and name that floor. Add a test with the \"in part\" floor at `ran: False`."
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The first diagram says an m2 is warned of only if \"a question is about that very room\". The bullet \"How much a question on missed rooms warns of\", and `_told` in evals/net_gross.py, also warn of missed m2 from a question within 0.5 m of the room, an amount with no place, a space named there as not counted, or a floor said to be not measured. Often only part of the m2 is warned of.",
+      "fix": "Relabel that edge, for example: \"a question warns of it: names the room; for a missed room also near it, an amount, named as not counted, or floor not measured (may be in part)\"."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The row that begins \"Replaced by the row above\" (the old target and verdict band) now sits under the doors table row. It reads as replaced by the door-pairing rule, not by \"Scores\" (ADR 0262).",
+      "fix": "Move the three table-by-house rows below that row, or change its first cell to \"Replaced by 'Scores' (ADR 0262)\"."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The doors row gives only the 0.5 m thresholds. It leaves out the 1 m reach (`NEXT_M` in evals/net_gross_doors.py): a question on one of our doors warns of a missed door within 1 m. That number also decides what is scored silent.",
+      "fix": "Add to the row: \"a question on one of ours warns of a door missed within 1 m (`NEXT_M`)\"."
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The page cites P1463 for the list lacking shared sides and lost-wall lengths. requirements/parking-lot.md has two rows with the ID P1463: this one, and an unrelated W1.529 row about schedule pages. So the citation is ambiguous.",
+      "fix": "Give one of the two rows a new ID with `python tools/next_id.py p`. If the W1.551 row is renumbered, update both citations on this page, and the one in requirements/briefs/W1.551.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/net_gross_walls.py",
+        "evals/our_doors.py",
+        "evals/our_walls.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_doors.py",
+          "kind": "wrong number",
+          "problem": "In a blind set, \"houses whole\" is counted only over floors whose doors were counted (`every` is score(place) plus score(number); `_floor` returns None for `doors` null or \"in part\"). Input: P-999 floor 1 has counted doors and ran; floor 2 is \"in part\" or null in the measure and has `ran: false` in our file. It prints \"1 of 1 floors whose doors were counted, and 1 of 1 houses whole\", with no \"Not:\" entry, though a floor of the house did not run. The new qualifier ` whose doors were counted` attaches only to floors, and the new test covers only the case where the uncounted floor ran.",
+          "fix": "Take \"houses whole\" and the \"Not:\" list from every floor in the measure and our file, whatever was counted (name an uncounted floor without a door amount). Alternatively, never call a house whole when it has an uncounted floor that did not run, and name that floor. Add a test with the \"in part\" floor at `ran: False`."
+        }
+      ],
+      "seconds": 21.5,
+      "tokens": {
+        "input": 163856,
+        "output": 3005
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The first diagram says an m2 is warned of only if \"a question is about that very room\". The bullet \"How much a question on missed rooms warns of\", and `_told` in evals/net_gross.py, also warn of missed m2 from a question within 0.5 m of the room, an amount with no place, a space named there as not counted, or a floor said to be not measured. Often only part of the m2 is warned of.",
+          "fix": "Relabel that edge, for example: \"a question warns of it: names the room; for a missed room also near it, an amount, named as not counted, or floor not measured (may be in part)\"."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The row that begins \"Replaced by the row above\" (the old target and verdict band) now sits under the doors table row. It reads as replaced by the door-pairing rule, not by \"Scores\" (ADR 0262).",
+          "fix": "Move the three table-by-house rows below that row, or change its first cell to \"Replaced by 'Scores' (ADR 0262)\"."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The doors row gives only the 0.5 m thresholds. It leaves out the 1 m reach (`NEXT_M` in evals/net_gross_doors.py): a question on one of our doors warns of a missed door within 1 m. That number also decides what is scored silent.",
+          "fix": "Add to the row: \"a question on one of ours warns of a door missed within 1 m (`NEXT_M`)\"."
+        },
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The page cites P1463 for the list lacking shared sides and lost-wall lengths. requirements/parking-lot.md has two rows with the ID P1463: this one, and an unrelated W1.529 row about schedule pages. So the citation is ambiguous.",
+          "fix": "Give one of the two rows a new ID with `python tools/next_id.py p`. If the W1.551 row is renumbered, update both citations on this page, and the one in requirements/briefs/W1.551.md."
+        }
+      ],
+      "seconds": 45.4,
+      "tokens": {
+        "input": 456417,
+        "output": 6298
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 67.0,
+  "tokens": {
+    "input": 620273,
+    "output": 9303
+  }
+}

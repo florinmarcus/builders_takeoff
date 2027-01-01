@@ -1,4 +1,4 @@
-"""The walls of our own file, out of `list.json` and the answers of the second stop (W1.551, step 2; design: architecture/design/evals.md, "Walls, metre by metre").
+"""The walls of our own file, out of `list.json` and the answers of the second stop (W1.551, step 2; design: architecture/design/evals-by-house.md, "Walls, metre by metre").
 Used by `net_gross.plain`; it measures nothing and reads no words."""
 from __future__ import annotations
 
