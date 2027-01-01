@@ -1,5 +1,5 @@
 """A plan's words with the way each is turned, so that a tag printed up the page is read as one printed along it (design:
-architecture/design/bim-reader-job.md, "Windows and outside doors").
+architecture/design/reader-windows.md, "Windows and outside doors").
 """
 from __future__ import annotations
 

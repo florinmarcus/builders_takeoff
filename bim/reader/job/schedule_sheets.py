@@ -1,5 +1,5 @@
 """Which pages of a job print the sizes of its doors and windows, and which of two printed sizes is an opening's: the one as wide as it is drawn
-(design: architecture/design/bim-reader-job.md, "Which sheets print the sizes"). Nothing here reads a page's title to find it, and no sheet wins by a date.
+(design: architecture/design/reader-windows.md, "Which sheets print the sizes"). Nothing here reads a page's title to find it, and no sheet wins by a date.
 """
 from __future__ import annotations
 

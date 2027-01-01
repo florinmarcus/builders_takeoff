@@ -1,5 +1,5 @@
 """Scratch (W1.318): the windows and outside doors of a floor. Code finds each stretch of a held outside wall from jamb to jamb, and each tag the plan prints; a
-fresh AI session says, by id, what each is; code puts tag, place and printed size together and offers the opening to the BIM model (design: bim-reader-job.md,
+fresh AI session says, by id, what each is; code puts tag, place and printed size together and offers the opening to the BIM model (design: reader-windows.md,
 "Windows and outside doors").
 
     python proto/w1232/openings.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model VERSION] [--saved]

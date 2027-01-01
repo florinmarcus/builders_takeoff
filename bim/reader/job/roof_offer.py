@@ -1,4 +1,4 @@
-"""A roof read off its sheets, offered to the BIM model (design: architecture/design/bim-reader-job.md, "Roofs"). Plain code.
+"""A roof read off its sheets, offered to the BIM model (design: architecture/design/reader-heights.md, "Roofs"). Plain code.
 
 What the BIM model refuses is said back, for the AI to pick again; what still stands at the end becomes a question. Few questions, grouped:
 one for the shape, one for dormers whose own roof is not read, and one for each different doubt on a pitch. The AI's picks are never sure by

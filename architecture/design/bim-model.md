@@ -742,7 +742,7 @@ flowchart LR
     n -- "no, or no step measured" --> r["Refused"]
 ```
 
-- **Why one step.** A PDF rounds the ends of its lines to a grid ([how the step is read](bim-reader-job.md#the-step-of-a-sheets-grid)). A face is up to half a step off, so a thickness up to one step. On a grid of
+- **Why one step.** A PDF rounds the ends of its lines to a grid ([how the step is read](reader-walls.md#the-step-of-a-sheets-grid)). A face is up to half a step off, so a thickness up to one step. On a grid of
   0.53 mm, 49.74 and 50.27 mm can be one wall type, drawn twice.
 - **The limits do not move.** The wall keeps the thickness measured, not the limit's.
 - **The caller gives the step** (`WallIn.grid_step`, metres); the wall keeps it, so it can be offered again. The cap (`GRID_MOST_M`) is the validator's.

@@ -1,5 +1,5 @@
 """An outside wall drawn as several layers side by side, made one wall from the strips code found. Plain geometry in metres, no drawing and
-no AI (design: architecture/design/bim-reader-job.md, "One wall of several layers").
+no AI (design: architecture/design/reader-walls.md, "One wall of several layers").
 """
 from __future__ import annotations
 

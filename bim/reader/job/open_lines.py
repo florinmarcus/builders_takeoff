@@ -1,5 +1,5 @@
 """How far an "open between rooms" line goes, and the wall an edge lies along. Plain geometry in metres, no drawing and no AI
-(design: architecture/design/bim-reader-job.md, "Open lines and edges along a wall").
+(design: architecture/design/reader-rooms.md, "Open lines and edges along a wall").
 """
 from __future__ import annotations
 

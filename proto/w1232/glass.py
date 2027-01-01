@@ -1,6 +1,6 @@
 """Scratch (W1.249): the thin glass screens nobody holds. Code finds each line drawn from wall to wall across a space that holds more
 than one name, or is larger than its printed area; a fresh AI session says, by id, whether it is a glass screen (design:
-bim-reader-job.md, "Glass screens").
+reader-rooms.md, "Glass screens").
 
     python proto/w1232/glass.py CONFIG.json RUN_DIR [--model VERSION]
 

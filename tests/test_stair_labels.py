@@ -1,5 +1,5 @@
 """A stair measured off the lines the AI names (W1.326). Every case is a small plan drawn here in metres with made-up sizes; no firm's sheet, no AI: the test says
-what the AI would. Design: architecture/design/bim-reader-job.md, "Stairs and their openings"."""
+what the AI would. Design: architecture/design/reader-rooms.md, "Stairs and their openings"."""
 from __future__ import annotations
 
 import math
