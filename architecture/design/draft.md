@@ -45,7 +45,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
-| Room walls, less their doors | 28; paint on the same area is 29, and the line says so | |
+| Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt; where a door is still in it: "less 1 of its 2 doors", in doubt (W1.518, [how high the ceiling is](run.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
