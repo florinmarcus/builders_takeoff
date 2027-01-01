@@ -113,7 +113,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length | along the middle of the closed ring; open: the walls added up, in doubt |
-| Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
+| Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured; [a neighbour's part](run.md#a-wall-shared-with-a-neighbour-w1531) apart |
 
 <a id="roof-space"></a>
 

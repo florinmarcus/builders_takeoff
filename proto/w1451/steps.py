@@ -30,6 +30,7 @@ from bim.joblist.stairs import Seen
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run import ask_job, large_gap
+from bim.run import shared as shared_sides
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
@@ -206,6 +207,7 @@ class Scripts:
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
             seen["height"] = {"rooms": rooms_of(held)}
+            seen["sides"] = shared_sides.seen(held.model, f.name)
             seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 

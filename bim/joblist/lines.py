@@ -35,6 +35,8 @@ from bim.joblist.doubts import (
     DOORWAY,
     KINDS,
     ROOM,
+    SHARED_ROUND,
+    SHARED_WALL,
     WALLS,
     WINDOW,
     Doubt,
@@ -464,6 +466,9 @@ def door_size(o: Opening) -> str:
 # What a length of walls cannot tell apart, by whether it is of inside walls (W1.530; the count and the real mend: ticket 515)
 SHARED = {False: "; a wall shared with a neighbour is counted in, if this floor has one",
           True: "; a wall between two houses of the same job is counted in, if there is one"}
+
+
+PARTED = {OUTSIDE_WALL: SHARED_WALL, ROUND: SHARED_ROUND}             # by a person's word, at the end of a run (`sides.parted`, W1.531)
 
 
 def _walls(h: Held, st: str) -> list[Line]:

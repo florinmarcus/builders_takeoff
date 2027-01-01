@@ -9,7 +9,7 @@ from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import doubts as db
-from bim.joblist import held, needs
+from bim.joblist import held, needs, sides
 from bim.joblist import lines as li
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
@@ -32,6 +32,7 @@ class Storey:
     where: str = ""                       # its sheet and page
     no_stairs: str = ""                   # read, but for its stairs: why
     note: str = ""                        # what every line of it says besides, as a scale a person gave
+    shared: sides.SharedSaid | None = None                    # which of its sides join a neighbour's house, as a person said
 
 
 def blocks(storeys: Sequence[Storey]) -> list[list[Storey]]:
@@ -77,9 +78,16 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         lines = _stairs_unread(lines, {s.name for s in unread}, done)
     if not all_new:
         lines = _some_stays(lines, doubts)
+    lines = _shared(lines, storeys, done)                     # last: both parts take every doubt and word of the whole
     lines = _without(lines, out, done)
     missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out] + [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in unread] + work.not_measured(lines, names, left, not_yours)
     return dr.draft(lines, missing, [d for d in doubts if work.bears(d, items)])
+
+
+def _shared(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
+    """Each length of the outside walls of a floor whose shared sides a person gave, in its two parts (W1.531)."""
+    said, of = {s.name: s.shared for s in storeys if s.reading and s.shared}, {st: w.both[0].model for w in done for st in w.both[0].model.storeys}
+    return [y for x in lines for y in (sides.parted(x, of[x.storey], said[x.storey]) if x.item in li.PARTED and x.storey in said else [x])]
 
 
 def _without(lines: list[li.Line], out: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:

@@ -1,0 +1,72 @@
+{
+  "tree": "e5764cf2448536add8112f7b16bf9780fc835e70",
+  "head": "284b70b787a5b802bb1a4ebf8769165c21d08d24",
+  "base": "1cfdbedb0b39c87e14228b97129b8bf58233bb95",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:43:18Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.541.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0257-measured-before-the-run-for-new-jobs-only.md",
+      "kind": "remark",
+      "problem": "\"A known job: no seal and no special conditions\" can be read as lifting every limit on measures of known houses. `evals.md` (the New jobs paragraph) still says those measures are opened by one session apart that writes no code. `data-map.md` still shuts the `reference/`, `score-463/` and `measure-482/` measures to developers. The new rule also does not say who may make a missing measure for a moved room, so a fresh session must guess.",
+      "fix": "Say that only the seal is dropped for known jobs. Say that the existing access limits in `evals.md` and `data-map.md` still hold, or list which ones end. In `evals-standard.md`, name who makes a missing measure: a session that has not seen our number for that room."
+    },
+    {
+      "file": "decisions/0258-who-reads-the-firms-drawings-is-our-decision.md",
+      "kind": "remark",
+      "problem": "ADR 0258 says it adds to ADR 0051 and that \"who and what reads them is our decision\". ADR 0051 limits the second firm's files to \"evals only\" and gives that firm a right to have them removed. ADR 0258 does not say whether either still holds for a pilot, so the two can be read as contradicting each other.",
+      "fix": "Under \"Not changed\" or \"Decision\", state whether ADR 0051's \"evals only\" purpose and removal right still hold. If the pilot widens the purpose, say that ADR 0258 amends ADR 0051 decision 2."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "decisions/0257-measured-before-the-run-for-new-jobs-only.md",
+        "decisions/0258-who-reads-the-firms-drawings-is-our-decision.md",
+        "requirements/briefs/W1.541.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0257-measured-before-the-run-for-new-jobs-only.md",
+          "kind": "remark",
+          "problem": "\"A known job: no seal and no special conditions\" can be read as lifting every limit on measures of known houses. `evals.md` (the New jobs paragraph) still says those measures are opened by one session apart that writes no code. `data-map.md` still shuts the `reference/`, `score-463/` and `measure-482/` measures to developers. The new rule also does not say who may make a missing measure for a moved room, so a fresh session must guess.",
+          "fix": "Say that only the seal is dropped for known jobs. Say that the existing access limits in `evals.md` and `data-map.md` still hold, or list which ones end. In `evals-standard.md`, name who makes a missing measure: a session that has not seen our number for that room."
+        },
+        {
+          "file": "decisions/0258-who-reads-the-firms-drawings-is-our-decision.md",
+          "kind": "remark",
+          "problem": "ADR 0258 says it adds to ADR 0051 and that \"who and what reads them is our decision\". ADR 0051 limits the second firm's files to \"evals only\" and gives that firm a right to have them removed. ADR 0258 does not say whether either still holds for a pilot, so the two can be read as contradicting each other.",
+          "fix": "Under \"Not changed\" or \"Decision\", state whether ADR 0051's \"evals only\" purpose and removal right still hold. If the pilot widens the purpose, say that ADR 0258 amends ADR 0051 decision 2."
+        }
+      ],
+      "seconds": 31.8,
+      "tokens": {
+        "input": 164524,
+        "output": 4839
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 31.8,
+  "tokens": {
+    "input": 164524,
+    "output": 4839
+  }
+}

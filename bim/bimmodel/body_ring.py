@@ -164,6 +164,22 @@ def _inner(edges: Sequence[Edge], walls: Mapping[str, Wall], runs_in: Sequence[t
                 yield replace(e, start=p, end=q)
 
 
+def by_side(loop: Sequence[Edge]) -> dict[str, float]:
+    """Of each wall, how much of this way round is its own: its face; and the end of a wall beside it that goes on in the line of that face, as where one
+    wall stops at the side of the next. An end that goes on from no face is a step, and stays with the wall that makes it. Together: the whole way."""
+    out: dict[str, float] = {}
+    for n, e in enumerate(loop):
+        beside = (loop[n - 1], loop[(n + 1) % len(loop)])
+        own = e.id if e.kind == "wall" else next((x.id for x in beside if x.kind == "wall" and x.id != e.id and _in_line(x, e)), e.id)
+        out[own] = out.get(own, 0.0) + math.dist(e.start, e.end)
+    return out
+
+
+def _in_line(a: Edge, b: Edge) -> bool:
+    d, e = g.sub(a.end, a.start), g.sub(b.end, b.start)
+    return abs(g.cross(d, e)) <= 0.05 * math.hypot(*d) * math.hypot(*e) and g.dot(d, e) > 0             # about 3 degrees
+
+
 def _only_a_point(walls: Sequence[Wall], loops: Sequence[Sequence[Edge]]) -> str | None:
     """Two neighbours on the way round that touch neither over a length nor through a third one."""
     by = {w.id: w for w in walls}
@@ -316,4 +332,4 @@ def _touch(w: Wall, o: Wall) -> bool:
     return max(math.dist(p, q) for p in patch for q in patch) >= TOUCH_M
 
 
-__all__ = ["BESIDE_M2", "Beside", "BodyRing", "body_ring"]
+__all__ = ["BESIDE_M2", "Beside", "BodyRing", "body_ring", "by_side"]
