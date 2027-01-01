@@ -29,7 +29,7 @@ def measure(*spaces, house="P-999", floor=F):
 
 
 def reading(*lines, house="P-999", floor=F, **more):
-    return {"form": ng.OURS, "houses": {house: {"floors": [{"floor": floor, "lines": list(lines), "ran": True, **more}]}}}
+    return {"form": ng.OURS, "houses": {house: {"floors": [{"floor": floor, "lines": list(lines), "ran": True, "scale": 50, **more}]}}}
 
 
 def score(spaces, lines, **more):
@@ -59,6 +59,18 @@ CASES = {
     "8 m2 asked about in a missed room that is named there already, and another missed": (
         ([true("G1", 0, 0, 2, 2), true("G2", 4, 0, 1.5, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20], "m2": 8.0}], "left_out": [{"id": "R9", "outline_mm": box(0, 0, 1.2, 2)}]}),
         (0, 0, 7, -7, 7, 4, 0, 3)),
+    "8 m2 asked about on the wall between two missed rooms, 0.4 m from the one of 4 and 0.6 m from the one of 3: 4 there, and 3 of the 4 left over": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 3, 0, 1.5, 2)], [], {"points": [{"kind": "space", "at_mm": [48, 20], "m2": 8.0}]}), (0, 0, 7, -7, 7, 7, 0, 0)),
+    "3 m2 asked about 0.4 m beside a missed room of 4": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [48, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 3, 0, 1)),
+    "the same 0.6 m beside it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [52, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
+    "a question with no amount and one of 4 m2, both in one missed room of 4, and another of 4 missed": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 3, 0, 2, 2)], [], {"points": [{"kind": "room_lost", "at_mm": [20, 20], "m2": None}, {"kind": "space", "at_mm": [20, 20], "m2": 4.0}]}),
+        (0, 0, 8, -8, 8, 4, 0, 4)),
+    "a lost room of 4 and a space of 4 at one place speak of the same floor": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 3, 0, 2, 2)], [], {"points": [{"kind": "room_lost", "at_mm": [20, 20], "m2": 4.0}, {"kind": "space", "at_mm": [20, 20], "m2": 4.0}]}),
+        (0, 0, 8, -8, 8, 4, 0, 4)),
+    "two spaces of ours, 1 and 2, in one missed room of 4 add up": (
+        ([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [10, 20], "m2": 1.0}, {"kind": "space", "at_mm": [30, 20], "m2": 2.0}]}), (0, 0, 4, -4, 4, 3, 0, 1)),
     "a room of 4 missed, and only 3 m2 asked about in it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 3, 0, 1)),
     "two such questions, 2 and 3, add up, and the 4 not filled there are not added on top": (
         ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 2, 2)], [],
@@ -166,6 +178,24 @@ def test_a_house_the_measure_does_not_have_or_a_floor_named_twice_stops_it():
 def test_a_file_in_another_form_or_with_one_id_twice_stops_it(wrong):
     with pytest.raises(ng.Stopped):
         ng.score(measure(true("G1", 0, 0, 2, 2)), wrong)
+
+
+# ---- a list that does not hold the amounts ---------------------------------------------------------------------------------------------------
+
+def test_a_list_made_before_the_amounts_has_net_and_gross_and_no_silent_part(tmp_path, capsys):
+    """The room of 4 m2 is missed on both sides. The older list does not say how many m2 its question is about: its silent part is not known, so nothing is said of it."""
+    for name, m2 in (("old", None), ("new", 3.0)):
+        floors = ng.plain(listed(doubt("space", at=[8.0, -1.0], m2=m2)), {F: 50})
+        (tmp_path / name).write_text(json.dumps({"form": ng.OURS, "houses": {"P-999": {"floors": floors}}}))
+    (tmp_path / "m").write_text(json.dumps(measure(true("G1", 0, 0, 4, 3, m2=11.0), true("G2", 7.5, 0, 2, 2))))
+    m, old, new = (str(tmp_path / x) for x in ("m", "old", "new"))
+    assert ng.main([m, "--new", new]) == 0
+    assert "| 3.0 | 0.0 | 0.0 | 1.0 (7%) |" in (got := capsys.readouterr().out) and "not comparable" not in got
+    assert ng.main([m, "--new", old]) == 0
+    got = capsys.readouterr().out
+    assert got.count("| -4.0 (-27%) | 4.0 (27%) |") == 2 and got.count("| ? | ? | 0.0 | ? |") == 2 and "silent part is not comparable: the list does not hold the amounts (P-999)" in got
+    assert ng.main([m, "--old", old, "--new", new, "--saved"]) == 0
+    assert "Not proven. Nothing moved; the silent part of P-999 is not compared" in capsys.readouterr().out.replace("rooms: not", "rooms: Not")
 
 
 # ---- a blind set: did it run, and how right is it where it ran ------------------------------------------------------------------------------
@@ -276,7 +306,7 @@ def test_our_own_list_becomes_the_plain_file():
     floor, = ng.plain(listed(doubt("stair_beside", "R1"), doubt("finish", "R1"), doubt("side", "R2"), doubt("space", at=[8.0, -1.0], m2=5.0)), {F: 50})
     line, = floor["lines"]
     assert line == {"id": "R1", "m2": 11.0, "outline_mm": [[0, 0], [80, 0], [80, 60], [0, 60]], "holes_mm": [[[20, 20], [40, 20], [40, 40], [20, 40]]], "asks": ["stair_beside", "finish"]}
-    assert [x["id"] for x in floor["left_out"]] == ["R2", "R3"] and floor["points"] == [{"kind": "space", "at_mm": [160, 20], "m2": 5.0}] and not floor["amounts"] and "told" not in floor
+    assert [x["id"] for x in floor["left_out"]] == ["R2", "R3"] and floor["points"] == [{"kind": "space", "at_mm": [160, 20], "m2": 5.0}] and not floor["amounts"] and floor["scale"] == 50 and "told" not in floor
 
 
 def test_a_settled_question_is_none_and_each_floor_has_only_its_own():
@@ -317,7 +347,7 @@ def test_the_lines_must_add_up_to_the_lists_own_total():
 
 def test_a_floor_with_no_line_says_why_it_is_missed():
     floor = ng.plain(listed(), {F: 50, "First floor": 50}, told={"First floor": "step 05 rooms"})[1]
-    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "walls": [], "lost_walls": [], "ran": False, "told": "step 05 rooms"}
+    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "walls": [], "lost_walls": [], "ran": False, "scale": 50, "told": "step 05 rooms"}
 
 
 def test_a_list_that_the_product_wrote_becomes_the_plain_file_and_is_scored(tmp_path):
