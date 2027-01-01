@@ -49,6 +49,12 @@ def works(storeys: Sequence[Storey], said: Mapping[str, str], m2: Mapping[str, a
     return [an.work([r := [s.reading for s in b], r], said=said, m2=m2) for b in blocks(storeys)]
 
 
+def as_drawn(done: Sequence[an.Work], not_yours: Collection[str] = ()) -> list[str]:
+    """Said once for the job, in place of a question at each (W1.532): how the widths of these doors are known."""
+    n = sum(len(w.both[0].as_drawn) for w in done) if li.INSIDE_DOOR in work.kept(not_yours) else 0
+    return [f"{n} inside door{'s' * (n > 1)}: no printed size was read, {'their widths are' if n > 1 else 'its width is'} as drawn."] if n else []
+
+
 def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collection[str] = (), all_new: bool = True) -> dr.Draft:
     """The draft of what the run covers and is the person's work, and all that is not in it with the reason. `done`: `works` with every answer. `all_new`: false where a person said that the job is an extension, a refurbishment or a mix."""
     items, out = work.kept(not_yours), [s for s in storeys if s.reading is None]
@@ -191,4 +197,4 @@ def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[
     return li.doubted(lines, found)
 
 
-__all__ = ["NO_FLOOR", "NO_STAIRS", "UNREAD", "Storey", "blocks", "draft", "works"]
+__all__ = ["NO_FLOOR", "NO_STAIRS", "UNREAD", "Storey", "as_drawn", "blocks", "draft", "works"]
