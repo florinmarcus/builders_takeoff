@@ -1,0 +1,36 @@
+<title>BIM model viewer 1: you turn it</title>
+<style>
+body{display:grid;grid-template:"side v" 1fr/264px 1fr}
+#side{grid-area:side;background:#fff;border-right:1px solid var(--line);padding:16px;overflow:auto}#v{grid-area:v}
+#side h1{margin-bottom:2px}#side .made{margin-bottom:14px}
+#bar{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;z-index:2}#bar>*{pointer-events:auto}
+#card{position:absolute;right:12px;top:64px;width:316px;max-height:calc(100% - 84px);overflow:auto;background:#fff;border:1px solid var(--ink);border-radius:8px;padding:14px 16px;z-index:3}#card[hidden]{display:none}#card h2{padding-right:30px}
+#hint{position:absolute;left:12px;bottom:10px;z-index:1;color:var(--soft);font-size:13px;margin:0;background:rgba(227,228,224,.85);padding:2px 6px;border-radius:4px}#more{display:none}#shut{display:none}
+@media(max-width:760px){body{grid-template:"v" 1fr/1fr}#side{position:fixed;inset:auto 0 0 0;max-height:72%;z-index:5;border-top:2px solid var(--ink);transform:translateY(102%);visibility:hidden}#side.open{transform:none;visibility:visible}#shut{display:block}
+#more{display:block}#bar{left:8px;right:8px;top:8px;gap:6px}#bar button{padding:0 10px;font-size:14px}#card{left:0;right:0;top:auto;bottom:0;width:auto;max-height:46%;border-radius:10px 10px 0 0;border-width:2px 0 0}#hint{bottom:6px;left:8px;right:8px}}
+</style>
+<aside id="side"><button class="x" id="shut" aria-label="Close">×</button><h1>The house, as we read it</h1><p class="made">A made-up house, to try the page.</p><div id="box"></div></aside>
+<main id="v"><div id="bar"><div class="seg" id="mode"><button data-m="3d">3D</button><button data-m="top">From above</button></div><div class="seg" id="which"></div><button id="whole">Whole house</button><button id="nc"></button><button id="db"></button><button id="more">Show…</button></div>
+<section class="card" id="card" hidden></section><p id="hint"></p></main>
+<script type="module">
+import { House } from './house.js'; import { $, card, floorCard, showBox, doubts, inOrder } from './ui.js'; import data from '@data'; import plans from '@plans';
+const C = $('#card'), v = new House($('#v'), data, plans, { onPick(e, f) { v.pick(e ? e.id : null); open(e ? card(e) : f ? floorCard(f) : ''); } });
+const open = (h, go) => { const was = C.hidden; C.hidden = !h; C.innerHTML = h ? h + '<button class="x" aria-label="Close">×</button>' : ''; C.scrollTop = 0; if (!h || go || !was || v.hitX > v.w - 340 || small.matches) room(); };
+const small = matchMedia('(max-width:760px)'), room = () => v.setPad({ t: $('#bar').offsetHeight + 20, b: small.matches ? (C.hidden ? 40 : C.offsetHeight) : 30, r: !small.matches && !C.hidden ? 330 : 0 });
+const sync = showBox($('#box'), v, { after(d) { if (d.f && v.mode === '3d') v.home(); } });
+C.onclick = (e) => { if (e.target.closest('.x')) { v.pick(null); open(''); } if ('see' in e.target.dataset) { v.ours = v.ours < .5 ? 1 : .15; e.target.textContent = v.ours < .5 ? 'Back to our colours' : 'Show the drawing under it'; v.paint(); sync(); } };
+const bar = () => {
+  document.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === v.mode));
+  $('#which').innerHTML = v.mode === 'top' ? v.floors.map((f, i) => `<button data-t="${i}" aria-pressed="${i === v.top}">${f.name.replace(' floor', '')}</button>`).join('') : '';
+  $('#whole').hidden = v.mode === 'top'; $('#box .fls').hidden = v.mode === 'top';
+  $('#hint').textContent = v.mode === 'top' ? 'Drag to move, wheel or pinch to zoom, click a thing to see its size' : 'Drag to turn, wheel or pinch to zoom, click a thing to see its size';
+};
+$('#mode').onclick = (e) => { const m = e.target.dataset.m; if (!m) return; const p = v.picked && v.byId[v.picked]; const i = p ? p.f.i : v.top; v.setMode(m, i, 0); bar(); room(); v.home(0); };
+$('#which').onclick = (e) => { if (e.target.dataset.t) { const i = +e.target.dataset.t, p = v.byId[v.picked]; if (!p || p.f.i !== i) { v.pick(null); open(''); } v.setMode('top', i, 0); bar(); } };
+$('#whole').onclick = () => { v.on.fill(true); v.ours = 1; v.pick(null); open(''); sync(); v.home(); };
+addEventListener('resize', room);
+const round = (b, list, t) => { let i = -1; const say = () => { b.textContent = `${t} ${i < 0 ? list.length : `${i + 1} of ${list.length}`} ›`; }; say(); b.onclick = () => { i = (i + 1) % list.length; open(card(list[i]), true); v.pick(list[i].id, true); sync(); bar(); say(); }; };
+round($('#nc'), inOrder(v).filter((e) => e.kind === 'nc'), 'Not counted'); round($('#db'), doubts(v), small.matches ? 'Doubts' : 'Biggest doubts');
+$('#more').onclick = () => { $('#side').classList.add('open'); open(''); }; $('#shut').onclick = () => $('#side').classList.remove('open');
+bar(); room(); v.home(0);
+</script>

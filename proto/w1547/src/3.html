@@ -1,0 +1,70 @@
+<title>BIM model viewer 3: take me round</title>
+<style>
+body{display:grid;grid-template:"side v" 1fr/400px 1fr}
+#side{grid-area:side;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column}#v{grid-area:v}
+#side header{padding:14px 18px 0}#side header .seg{margin-top:10px}#side header .seg button{flex:1}
+#tour,#nums{flex:1;overflow:auto;padding:16px 18px}#tour[hidden],#nums[hidden],nav[hidden]{display:none}
+#tour h2{font-size:27px}#tour .big{font-size:18px;line-height:1.4}#tour ul{padding:0;margin:0 0 14px;list-style:none}#tour li{border-top:1px solid var(--line);padding:7px 0;display:flex;gap:10px;justify-content:space-between}
+.stop{color:var(--soft);font-weight:600;margin:0 0 4px}
+nav{display:flex;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}nav button{min-height:52px;font-size:18px}#next{flex:1}#next{background:var(--ink);color:#fff}
+#track{display:flex;gap:3px;padding:0 18px 12px}#track button{flex:1;min-height:0;height:26px;padding:0;border:0;background:none;position:relative}#track button::after{content:"";position:absolute;inset:9px 0;background:var(--line);border-radius:3px}#track button.on::after{background:var(--ink);inset:5px 0}#track[hidden]{display:none}
+#nums input{width:100%;height:44px;font:inherit;font-size:16px;border:1px solid var(--ink);border-radius:6px;padding:0 12px;margin-bottom:12px}
+#nums h3{font-size:16px;margin:12px 0 2px}#nums .l{display:flex;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 4px;text-align:left;justify-content:space-between;gap:12px;font-weight:400}#nums .l b{white-space:nowrap}#nums .l small{display:block;color:var(--soft);font-size:13px}#nums .l.on small{color:#fff}
+#tools{position:absolute;right:12px;top:12px;z-index:4;display:flex;gap:8px}#pop{position:absolute;right:12px;top:62px;width:250px;background:#fff;border:1px solid var(--ink);border-radius:8px;padding:14px 16px;z-index:5;max-height:calc(100% - 74px);overflow:auto}#pop[hidden],#card[hidden]{display:none}
+#card{position:absolute;right:12px;top:62px;width:310px;background:#fff;border:1px solid var(--ink);border-radius:8px;padding:14px 16px;z-index:4;max-height:calc(100% - 74px);overflow:auto}#card h2{padding-right:30px}
+@media(max-width:760px){body{grid-template:"v" 1fr "side" 46%/1fr}#side{border:0;border-top:2px solid var(--ink)}#side header{padding:8px 12px 0}#side header h1,#side header .made{display:none}#side header .seg{margin:0}#tour,#nums{padding:10px 16px}#tour h2{font-size:22px}#tour .big{font-size:16px}nav{padding:8px 12px}nav button{min-height:46px}#track{padding:0 12px 4px}#pop{inset:58px 8px 8px;width:auto;max-height:none}#card{position:fixed;inset:auto 0 0 0;width:auto;height:46%;max-height:none;border-width:2px 0 0;border-radius:0}#tools{left:8px;right:8px;top:8px;gap:6px}#tools button{padding:0 9px;font-size:14px}}
+</style>
+<main id="v"><div id="tools"><div class="seg" id="mode"><button data-m="3d">3D</button><button data-m="top">From above</button></div><button id="draw" aria-pressed="false">See the drawing</button><button id="more" aria-pressed="false">Show…</button></div><div id="pop" hidden></div><section class="card" id="card" hidden></section></main>
+<aside id="side"><header><h1>A walk round the house, as we read it</h1><p class="made">A made-up house, to try the page.</p><div class="seg" id="tab"><button data-b="tour">Take me round</button><button data-b="nums">All the numbers</button></div></header>
+<section id="tour" aria-live="polite"></section><section id="nums" hidden><input id="find" type="search" placeholder="Find a room, such as study" aria-label="Find a room or a number"><div id="lines"></div></section>
+<div id="track"></div><nav id="nav"><button id="back">Back</button><button id="next">Next</button></nav></aside>
+<script type="module">
+import * as T from 'three'; import { House } from './house.js'; import { $, card, floorCard, showBox, doubts, inOrder } from './ui.js'; import data from '@data'; import plans from '@plans';
+const C = $('#card'), v = new House($('#v'), data, plans, { onPick(e, f) { v.pick(e ? e.id : null); open(e ? card(e) : f ? floorCard(f) : ''); } });
+v.setPad({ t: 60, b: 8 });
+const small = matchMedia('(max-width:760px)'), open = (h, go) => { C.hidden = !h; C.innerHTML = h ? h + '<button class="x" aria-label="Close">×</button>' : ''; if (h) { $('#pop').hidden = true; $('#more').setAttribute('aria-pressed', false); } if (!h || go || v.hitX > v.w - 330) v.setPad({ r: h && !small.matches ? 322 : 0 }); };
+const sync = showBox($('#pop'), v, { after(d) { if (d.f && v.mode === '3d') v.home(); fade(); } });
+const ALL = { floor: true, room: true, out: true, in: true, door: true, stairs: true, nc: true, ceil: false }, steep = new T.Vector3(-.18, 1, .5).normalize();
+const only = (i) => v.floors.map((f, k) => k === i), num = (l) => l.n == null ? 'not known' : l.unit === 'doors' ? String(l.n) : `${l.n.toFixed(1)} ${l.unit}`;
+const fade = () => $('#draw').setAttribute('aria-pressed', v.ours < .5);
+const stops = [
+  { t: 'Is this the house?', go() { v.on.fill(true); }, h: `<p class="big">We found these floors on the drawings. Is one missing?</p><ul>${[...v.floors].sort((a, b) => b.order - a.order).map((f) => `<li><b>${f.name}</b><span>${f.notMeasured ? 'not measured' : f.beside ? 'measured, stands beside' : 'measured'}</span></li>`).join('')}</ul><p>The gap between the floors is only for looking. It is no height.</p>` },
+  ...v.floors.flatMap((f, i) => f.notMeasured ? [] : [
+    { t: `${f.name}: the rooms`, go() { v.on = only(i); }, show: { in: false, out: false, door: false }, h: `<p class="big">Is every room here, with the right name and about the right size?</p><ul><li><b>Red</b><span>we have nothing there</span></li><li><b>Black lines outside the colours</b><span>on the drawing, missed by us</span></li></ul><p>${f.els.filter((e) => e.kind === 'room').length} rooms, ${num(f.lines[0])} of floor.</p>` },
+    { t: `${f.name}: walls and doors`, go() { v.on = only(i); }, show: { room: false, floor: false, nc: false, stairs: false }, h: `<p class="big">Can you walk into every room? Is there a wall between all of them?</p><p>The drawing lies under it. Brown is a door that we counted: ${f.els.filter((e) => e.kind === 'door').length} on this floor.</p><p>${f.h ? `Inside walls are ${f.h.toFixed(2)} m high, as you typed. Outside walls are drawn low: their height is not known.` : 'All walls are drawn 1 m high, as no height is known on this floor.'}</p>` }]),
+  ...inOrder(v).filter((e) => e.kind === 'nc').map((e) => ({ t: `Not counted: ${e.name}`, e, h: `<p class="why">${e.why}</p><p class="big">${e.area ? `${e.area.toFixed(1)} m² that is in none of the numbers.` : 'It has no size, and is in none of the numbers.'}</p><p>${e.f.name}</p>` })),
+  ...doubts(v).slice(0, 3).map((e, i) => ({ t: `${['Biggest doubt', 'Second biggest doubt', 'Third biggest doubt'][i]}: ${e.name}`, e, h: `<p class="big">${e.ask}</p><p>We counted <b>${e.area.toFixed(1)} m²</b> of floor. ${e.f.name}.</p>` })),
+  { t: 'What is not in here', go() { v.on.fill(true); }, h: `<p class="big">You still have to measure these yourself.</p><ul>${v.floors.filter((f) => f.notMeasured).map((f) => `<li><b>${f.name}</b><span>${f.notMeasured}</span></li>`).join('')}${v.data.notMeasured.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>` },
+];
+let at = 0;
+function go(i) {
+  at = i; const s = stops[i]; v.light(null); v.picked = null; open(''); v.ours = 1; fade(); Object.assign(v.show, ALL, s.show || {}); v.on.fill(true); const was = v.mode; v.mode = '3d'; v.pc.enabled = true; v.oc.enabled = false; v.place();
+  if (s.e) v.pick(s.e.id, true); else { s.go(); v.paint(); v.home(650, i && i < stops.length - 1 ? steep : undefined); }
+  sync(); mode(); $('#tour').innerHTML = `<p class="stop">Stop ${i + 1} of ${stops.length}</p><h2>${s.t}</h2>${s.h}`; $('#tour').scrollTop = 0;
+  $('#back').disabled = !i; $('#next').textContent = i === stops.length - 1 ? 'Start again' : 'Next'; $('#track').innerHTML = stops.map((q, k) => `<button data-k="${k}" class="${k === i ? 'on' : ''}" title="${q.t}" aria-label="Stop ${k + 1}: ${q.t}"></button>`).join('');
+}
+const mode = () => document.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === v.mode));
+$('#next').onclick = () => go((at + 1) % stops.length); $('#back').onclick = () => go(at - 1); $('#track').onclick = (e) => { if (e.target.dataset.k) go(+e.target.dataset.k); };
+$('#mode').onclick = (e) => { const m = e.target.dataset.m; if (!m) return; const p = v.byId[v.picked]; let i = v.on.findIndex(Boolean); v.setMode(m, p ? p.f.i : Math.max(0, i), 0); mode(); };
+$('#draw').onclick = () => { v.ours = v.ours < .5 ? 1 : .18; fade(); v.paint(); sync(); };
+$('#more').onclick = () => { const p = $('#pop'); p.hidden = !p.hidden; $('#more').setAttribute('aria-pressed', !p.hidden); open2(p.hidden); }; const open2 = (h) => { if (!h) C.hidden = true; };
+C.onclick = (e) => { if (e.target.closest('.x')) { v.pick(null); open(''); } if ('see' in e.target.dataset) $('#draw').click(); };
+function lines(q = '') {
+  q = q.trim().toLowerCase();
+  $('#lines').innerHTML = v.floors.map((f) => {
+    const ls = f.lines.filter((l) => !q || (f.name + ' ' + l.text).toLowerCase().includes(q)), rs = f.els.filter((e) => (e.kind === 'room' || e.kind === 'nc') && (!q || e.name.toLowerCase().includes(q)));
+    if (!ls.length && !rs.length) return ''; const L = ls.map((l) => `<button class="l" data-l="${l.id}"><span>${l.text}<small>${l.how}</small></span><b>${num(l)}</b></button>`).join(''), R = rs.map((e) => `<button class="l" data-e="${e.id}"><span>${e.name}${e.kind === 'nc' ? '<small>not counted</small>' : ''}</span><b>${e.area ? e.area.toFixed(1) + ' m²' : 'no size'}</b></button>`).join('');
+    return `<h3>${f.name}</h3>${q ? R + L : L + (R ? `<h3>${f.name}, room by room</h3>${R}` : '')}`;
+  }).join('') || '<p>Nothing with that name. It may be a room that we missed.</p>';
+}
+$('#find').oninput = (e) => lines(e.target.value);
+$('#lines').onclick = (e) => {
+  const b = e.target.closest('.l'); if (!b) return; document.querySelectorAll('.l.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); Object.assign(v.show, ALL);
+  if (b.dataset.e) { v.light(null); v.on.fill(true); open(card(v.byId[b.dataset.e]), true); v.pick(b.dataset.e, true); } else {
+    const i = v.floors.findIndex((f) => f.lines.some((l) => l.id === b.dataset.l)), l = v.floors[i].lines.find((x) => x.id === b.dataset.l); v.on = only(i); v.picked = null; open(l.els.length ? '' : `<h2>${l.text}</h2><p class="why"><b>No place to show.</b> ${l.how}</p>`); if (v.mode === 'top') v.top = i; v.light(l.els); v.home(650, steep);
+  } sync(); mode();
+};
+$('#tab').onclick = (e) => { const b = e.target.dataset.b; if (b) tab(b); };
+function tab(b) { document.querySelectorAll('[data-b]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.b === b)); $('#tour').hidden = $('#nav').hidden = $('#track').hidden = b !== 'tour'; $('#nums').hidden = b !== 'nums'; if (b === 'tour') go(at); else { Object.assign(v.show, ALL); v.ours = 1; fade(); v.on.fill(true); v.pick(null); v.home(); sync(); } }
+lines(); tab('tour');
+</script>

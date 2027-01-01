@@ -1,0 +1,17 @@
+// Makes each page as one file, with the library and its licence inside. Run: npm ci && node build.mjs
+// The library's version is fixed in package.json and its hash in package-lock.json; npm ci refuses any other.
+import fs from 'node:fs'; import path from 'node:path'; import { build } from 'esbuild';
+const here = import.meta.dirname, out = path.join(here, 'build'), at = (...p) => path.join(here, ...p);
+const licence = fs.readFileSync(at('node_modules/three/LICENSE'), 'utf8').trim(), css = fs.readFileSync(at('src/base.css'), 'utf8');
+fs.mkdirSync(out, { recursive: true });
+const NAMES = { 1: '1-turn-it', 2: '2-over-the-drawing', 3: '3-take-me-round' };
+for (const [n, name] of Object.entries(NAMES)) {
+  if (!fs.existsSync(at(`src/${n}.html`))) continue;
+  const src = fs.readFileSync(at(`src/${n}.html`), 'utf8'), [, code] = src.match(/<script type="module">([\s\S]*)<\/script>/);
+  const data = process.env.DATA || at(`data/house-${n}.json`);
+  const js = (await build({ stdin: { contents: code, resolveDir: at('src'), loader: 'js' }, bundle: true, write: false, minify: true, format: 'iife', target: 'es2022', legalComments: 'none', alias: { '@data': data, '@plans': at('data/plans.json') } })).outputFiles[0].text.replaceAll('</script', '<\\/script');
+  const [, title, style, body] = src.match(/<title>([\s\S]*?)<\/title>\s*<style>([\s\S]*?)<\/style>([\s\S]*?)<script type="module">/);
+  const page = `<!DOCTYPE html>\n<html lang="en-GB"><head><meta charset="utf-8"><title>${title}</title><meta name="claude:search" content="A made-up house in 3D and from above, for an estimator to see what was read from the drawings and what was missed. Prototype ${n} of 3."><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}${style}</style></head><body>${body}\n<!--\nthree.js 0.188.0\n\n${licence}\n-->\n<script>${js}</script></body></html>\n`;
+  fs.writeFileSync(path.join(out, `${name}.html`), page); console.log(name, Math.round(page.length / 1024), 'KB');
+}
+if (fs.existsSync(at('src/progress.html'))) fs.copyFileSync(at('src/progress.html'), path.join(out, 'progress.html'));
