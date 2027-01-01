@@ -126,24 +126,24 @@ flowchart TD
     h -- "yes" --> own["that line"]
     h -- "no" --> s{"settled by<br/>an answer?"}
     s -- "yes" --> a["no line: it stands on<br/>'Your answers'"]
-    s -- "no" --> m{"is the item in the<br/>kind's `adds`?"}
+    s -- "no" --> m{"is the item in the kind's `adds`,<br/>or the kind `reader` or `looked`?"}
     m -- "yes" --> t["the floor's total, or<br/>every line of an item with none"]
     m -- "no" --> g{"does it stand<br/>on any other item?"}
     g -- "yes" --> n["not on this one"]
     g -- "no" --> t
 ```
 
-**`adds` is what this may be missing from**: the number may be too large or too small by something that we do not hold. Only such a thing can sit in a line that does not name it.
+**`adds` is what this may be missing from**: the number may be too large or too small by something that we do not hold. Only such a thing can sit in a line that does not name it. So an item in `adds` has the doubt on its total even where a line of it holds the thing.
 
 | The doubt is about | Kinds | Where no line holds it |
 |---|---|---|
-| a door we may have lost | `inside_door_lost`, `door_lost` | the inside doors' lines, and the inside walls less their openings: the door may still be in that area. Not the area with the openings left in |
+| a door we may have lost | `inside_door_lost`; `door_lost` | the inside doors, the floor in the doorways, and the inside walls less their openings: the door may still be in that area. `door_lost`: the outside doors too. Not the area with the openings left in |
 | an outside door we may have lost | `outside_door_lost` | the outside doors' lines. Not the inside walls |
 | a window, a wall, a room we may have lost | `window_lost`, `opening_lost`, `inside_wall_lost`, `outside_wall_lost`, `room_lost` | the items it would be counted in |
 | a space in no room, where a wall may be missed | `space` | the rooms' totals, and the inside walls: length and both areas |
 | a room with no line of its own | `all_open` (ceiling), `all_hole` (floor) | that total: some of it may be there |
-| a question we have no words of our own for | `reader`, `looked` | every item, as it may be about anything |
-| a thing we hold | all others, as `open_end`, `size_inside`, `roof_behind`, `joined` | nowhere else |
+| a question we have no words of our own for | `reader`, `looked` | as before W1.540: every item in the kind's `changes` of which no line holds it |
+| anything else | all other kinds | the items in the kind's `adds`, as `runs_in`, `windows_asked` or `stair`. A kind with none, as `open_end`, `size_inside`, `roof_behind` or `joined`: nowhere else |
 
 A doubt about a whole floor, or that names nothing we hold, stands on that floor's totals and lines as before. **No doubt is lost**: one that stands on no line by this rule stands where it did.
 
