@@ -1,0 +1,66 @@
+{
+  "tree": "df12d4fcb6c2ea26e8b3564b00a92452d87f0718",
+  "head": "7c0378d347871d32f8e1017ee98beca0d258c3d5",
+  "base": "f790d366db997af871ed379e363e325c99ca764a",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T05:34:44Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "kind": "remark",
+      "problem": "The template still says \"You push to your branch only\", naming `claude/<role>-<item-id>`. The new line in loop.md tells the developer to push work over an hour old to another branch, `claude/saved-<item ID>`. A developer following a brief cannot obey both.",
+      "fix": "In 'Role, branch and hand-over', write: \"You push to your branch, and to `claude/saved-<item ID>` for unfinished work ([loop](../../architecture/design/loop.md)); you open a PR to `main` from your branch only.\""
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The new rule says to push work \"ready or not\" to a branch that is never reviewed, in a public repo. It does not remind the session that firm data, personal names and NRM text still must not go up. The saved-branch checks in gates.md cover files, secrets, gate files and records, so unreviewed prose or test text is the session's own job.",
+      "fix": "Add to the same bullet: \"AGENTS.md rules 1, 2 and 6 still hold: take out firm data, names and NRM text before the push, as no review will catch them.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "kind": "remark",
+          "problem": "The template still says \"You push to your branch only\", naming `claude/<role>-<item-id>`. The new line in loop.md tells the developer to push work over an hour old to another branch, `claude/saved-<item ID>`. A developer following a brief cannot obey both.",
+          "fix": "In 'Role, branch and hand-over', write: \"You push to your branch, and to `claude/saved-<item ID>` for unfinished work ([loop](../../architecture/design/loop.md)); you open a PR to `main` from your branch only.\""
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The new rule says to push work \"ready or not\" to a branch that is never reviewed, in a public repo. It does not remind the session that firm data, personal names and NRM text still must not go up. The saved-branch checks in gates.md cover files, secrets, gate files and records, so unreviewed prose or test text is the session's own job.",
+          "fix": "Add to the same bullet: \"AGENTS.md rules 1, 2 and 6 still hold: take out firm data, names and NRM text before the push, as no review will catch them.\""
+        }
+      ],
+      "seconds": 24.8,
+      "tokens": {
+        "input": 69408,
+        "output": 3296
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 24.9,
+  "tokens": {
+    "input": 69408,
+    "output": 3296
+  }
+}

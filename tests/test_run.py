@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_path):
     job = Job(tmp_path)
-    assert "gate 1" in job.go().lower() and job.asked == []
+    assert "waits at the first stop" in job.go().lower() and job.asked == []
     job.what_job(says="put right", kind="mix")
     job.sheets()
     job.go()
@@ -115,7 +115,7 @@ def test_the_run_gives_every_line_of_the_same_steps_by_hand_and_a_changed_scale_
     got = job.draft()
     floors = {(r[1], r[2]): r for r in got["lines"]}
     assert floors["Ground floor", "Floor, area to finish: Kitchen"][3] == pytest.approx(30.0) and floors["First floor", "Floor, area to finish: Bedroom"][3] == pytest.approx(120.0)
-    assert "scale 1:100 given by a person at gate 2" in floors["First floor", "Floor, area to finish: Bedroom"][5] and "was not used, as its floor was read again" in got["first"]
+    assert "scale 1:100 typed by you at the second stop" in floors["First floor", "Floor, area to finish: Bedroom"][5] and "was not used, as its floor was read again" in got["first"]
     assert job.asked[n:] == anew
 
 
@@ -180,7 +180,7 @@ def test_a_refused_floor_and_one_with_a_wrong_outline_are_named_in_the_draft_wit
     assert job.asked.count(("Ground floor", "trace")) == n + 1 and sorted(job.open(2)) == ["Ground floor", "Second floor"]
     both = sorted((job.run / "floors" / "ground-floor").iterdir())                          # each reading in a folder of its own: no answer of the first is taken for one of the second
     assert old.read_text() == was and [x.name for x in both] == [old.parent.name, f"{old.parent.name}-again"]
-    assert all({x.name for x in at.rglob("*.json")} >= {"ai.json", "steps.json"} for at in both)
+    assert all({x.name for x in at.rglob("*.json*")} >= {"ai.jsonl", "steps.json"} for at in both)
     job.go("--read-again", "Ground floor")
     assert job.code == 1 and "read twice already" in job.said and job.asked.count(("Ground floor", "trace")) == n + 1              # once a floor
 
@@ -253,7 +253,7 @@ def test_a_plan_on_a_later_page_with_no_scale_waits_for_a_persons_and_says_whose
     job.yes()
     job.doubts()
     (row,) = (r for r in job.draft()["lines"] if r[2] == "Floor, area to finish: Kitchen")
-    assert row[3] == pytest.approx(30.0) and "scale 1:50 given by a person at gate 2" in row[5] and row[6] == "P-101, page 2"
+    assert row[3] == pytest.approx(30.0) and "scale 1:50 typed by you at the second stop" in row[5] and row[6] == "P-101, page 2"
 
 
 def test_the_command_refuses_to_keep_a_firms_drawings_in_the_repo_or_in_the_jobs_folder(tmp_path):
@@ -274,7 +274,7 @@ def test_an_answer_the_run_cannot_use_stops_it_with_the_reason(tmp_path):
 def test_the_command_goes_on_where_the_status_file_cannot_be_written_and_says_so_at_the_end(tmp_path):
     job = Job(tmp_path)
     (job.run / "status.jsonl").mkdir(parents=True)
-    assert "waits at gate 1" in job.go() and job.code == 0 and "status file could not be written" in job.said.strip().splitlines()[-1]
+    assert "waits at the first stop" in job.go() and job.code == 0 and "status file could not be written" in job.said.strip().splitlines()[-1]
 
 
 def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, monkeypatch):
@@ -593,7 +593,7 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     job.doubts()
     got = job.draft()
     of = [r for r in got["lines"] if str(r[2]).endswith(": Zephyr")]
-    assert len(of) == 2 and all(20 in r and "By your answer" in r and any("iven by a person at gate 2, 2026-03-02T09:02+00:00" in str(c) for c in r) for r in of)
+    assert len(of) == 2 and all(20 in r and "By your answer" in r and any("yped by you at the second stop, 2026-03-02T09:02+00:00" in str(c) for c in r) for r in of)
     assert len(job.asked) == n and "did not pass" not in got["first"]
     assert "not counted" not in str(got["missing"]).lower() and "Skirting and walls: Zephyr, 30.00 m2" in str(got["missing"])
     checks = next((job.run / "list").rglob("checks.txt")).read_text()

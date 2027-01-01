@@ -77,11 +77,31 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         lines = _stairs_unread(lines, {s.name for s in unread}, done)
     if not all_new:
         lines = _some_stays(lines, doubts)
-    if out:                                                   # no total passes for the whole house's
-        without = f"without {' and '.join(s.name for s in out)}, not measured"
-        lines = [replace(x, how=f"{x.how}; {without}") if x.storey == li.HOUSE else x for x in lines]
+    lines = _without(lines, out, done)
     missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out] + [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in unread] + work.not_measured(lines, names, left, not_yours)
     return dr.draft(lines, missing, [d for d in doubts if work.bears(d, items)])
+
+
+def _without(lines: list[li.Line], out: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
+    """No total passes for the whole house's: each floor that is not in it is in its name, and why in its words (W1.537). One that was not measured, and one
+    with no line of that item in the total, as its ceiling height is not known. A line listed apart is in no total."""
+    gone, held_ = tuple(s.name for s in out), [(st, w.both[0]) for w in done for st in w.both[0].model.storeys]
+    there = {(x.storey, x.item) for x in lines if x.room and not x.apart}
+
+    def said(x: li.Line) -> li.Line:
+        empty = {st: _why_none(h, st, x.item) for st, h in held_ if (st, x.item) not in there}
+        how = [x.how, *([f"without {' and '.join(gone)}, not measured"] if gone else []), *(f"the {st} is not in it: {why}" for st, why in empty.items())]
+        return replace(x, how="; ".join(how), without=(*gone, *empty))
+    return [said(x) if (x.storey, x.what) == (li.HOUSE, li.TOTAL) else x for x in lines]
+
+
+def _why_none(h: held.Held, st: str, item: str) -> str:
+    rooms = [r for r in h.model.rooms.values() if r.storey == st and h.is_listed(r.id)]
+    if not rooms:
+        return "no room is held there"
+    if item != li.ROOM_WALLS:
+        return "none is counted there"
+    return "no ceiling height" if all(r.height.number is None for r in rooms) else "no flat ceiling with a height is in the total"
 
 
 def _said(x: li.Line, note: str) -> li.Line:
