@@ -476,6 +476,18 @@ def test_our_pieces_add_up_to_the_lists_own_length_on_any_drawn_house(seed):
         assert sum(math.dist(*w["outer"]) for w in mine["walls"] if w["kind"] != "inside" and not w.get("in_no_length")) == pytest.approx(mine["round"], abs=0.005)
 
 
+@pytest.mark.parametrize("old", [[], ["--old", "{}/n", "--saved"]])
+def test_what_nobody_measured_has_no_table_and_no_verdict(tmp_path, capsys, old):
+    """Nothing is marked as shared on any floor: no row of 0.0, which would read as right."""
+    for name, x in (("m", measure(O)), ("n", reading(side("W1", 0, 6)))):
+        (tmp_path / name).write_text(json.dumps(x))
+    assert nw.main([str(tmp_path / "m"), "--new", str(tmp_path / "n"), *(x.format(tmp_path) for x in old)]) == 0
+    got = capsys.readouterr().out
+    what = "walls shared with what is not of this job"
+    assert f"No score of the length of {what}: nobody measured it, P-999, floor 1." in got and f"{what}, m" not in got and f"Verdict on the length of {what}" not in got
+    assert "outside walls, m" in got
+
+
 def test_a_list_from_before_the_way_round_has_no_score_for_outside_walls_and_says_so(tmp_path, capsys):
     got = drawn_list(tmp_path)
     capsys.readouterr()

@@ -456,7 +456,11 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
         return 0
     except Stopped as e:
         raise SystemExit(f"Stopped: {e}") from e
-    if none := unmeasured(measure):
+    none = unmeasured(measure)
+    if none and not any(floors.values()):                     # no floor at all: a row of 0.0 would read as right
+        print(f"No score of {what}: nobody measured it, {'; '.join(none)}.")
+        return 0
+    if none:
         print(f"Not measured by us, so with no score: {'; '.join(none)}.\n")
     if not a.old:
         for n, p in enumerate(a.new, 1):
