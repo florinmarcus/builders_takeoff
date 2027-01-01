@@ -643,6 +643,35 @@ def test_a_room_with_the_m2_of_its_stair_said_keeps_it_on_its_ceiling():
     assert (says[li.FLOOR], says[li.CEILING]) == (False, True)
 
 
+def unread_with_m2(*printed, m2=1.5):
+    """The same floor, with these words printed in its bathroom or its landing, and each question on them answered with m2. The state and the words on those two floor lines."""
+    a = h.upper()
+    for word, (x, y) in printed:
+        a["unsure_texts"].append({"text": word, "box": [*h.at(x - 0.1, y + 0.1), *h.at(x + 0.1, y - 0.1)]})
+    of = [Storey(G, Reading(G, h.ground(), tagged(1, 1.5), 50, "P-1")), Storey(F, Reading(F, a, tagged(11, 1.5), 50, "P-2"), no_stairs="made up")]
+    spots = [(q.id, s) for w in listing.works(of, {}) for q in w.questions for s in q.spots if s.storey == F and s.most_m2 and q.id in {f"{t.lower()}_in" for t, _ in printed}]
+    said = {s.place: next(c.key for c in s.choices if c.key in ("some", "stops")) for _, s in spots}
+    assert {i for i, _ in spots} == {f"{t.lower()}_in" for t, _ in printed}
+    d = listing.draft(of, listing.works(of, said, dict.fromkeys(said, m2)))
+    return {x.line.what: (x.state, listing.UNREAD in x.line.how, x.line.quantity) for x in d.lines if x.line.storey == F and x.line.item == li.FLOOR}
+
+
+BATH, LANDING = (6.5, 3.0), (3.0, 2.0)
+
+
+@pytest.mark.parametrize("word", ["LIFT", "VOID"])
+def test_the_m2_of_a_lift_or_a_void_say_nothing_of_a_stair_and_the_room_keeps_it(word):
+    """W1.508 takes m2 for these too. In the bathroom no other question stands on the line, so without the mark it would be too big and say nothing."""
+    assert unread_with_m2((word, BATH))["Bathroom"] == ("In doubt", True, pytest.approx(17.4 - 1.5))
+
+
+def test_the_m2_of_a_stair_take_it_off_and_beside_a_lift_answered_too_only_where_they_are_the_ones_used():
+    assert unread_with_m2(("STAIR", BATH))["Bathroom"] == ("By your answer", False, pytest.approx(17.4 - 1.5))
+    both = unread_with_m2(("STAIR", BATH), ("LIFT", (6.0, 1.0)))["Bathroom"]
+    assert both[0] == "In doubt" and both[2] == pytest.approx(17.4 - 1.5)             # one number a room: the second is written down, and its doubt stays
+    assert unread_with_m2(("STAIR", LANDING), ("LIFT", BATH))["Bathroom"][:2] == ("In doubt", True)
+
+
 def test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it():
     a = h.upper()
     a["rooms"]["R1"] |= {"is": "stair", "names": ["Riser"], "ceiling": "none"}
