@@ -1,0 +1,120 @@
+{
+  "tree": "e5eae51314e5c823b3e70c4f2bb376dd0ed717b4",
+  "head": "2e8a12195e4eb95d86abd6a78c7680276f7f0cf5",
+  "base": "444bccc6d2a9b33bdf0442abe2d9ddc7bd6d32e1",
+  "branch": "claude/evals-w1.551-f",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:24:46Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "wrong number",
+      "problem": "Take a measure where no floor has `shared_marked` and no shared wall, such as any measure made before shared walls were marked. `score(..., \"shared\")` returns no floors, but `main` still hands this to `compared`, which prints the shared table with an `all` row of 0.0 true, ours, gross and SILENT. With --old and --new it also prints \"Verdict ... not proven. Nothing moved\". Nobody measured these walls, yet they show as 0. The same happens to the other two tables when every floor has `walls: null`. The line naming the unmeasured floors does not remove the zeros.",
+      "fix": "When `score` for a kind has no floor, print only \"No score of the length of <kind>: nobody measured it\" with the floors named, and no table and no verdict. For example, raise `NoScore` from `score` when the result is empty. Add a test that runs `main` on a measure with nothing marked shared and asserts that no shared table, 0.0 row or verdict is printed."
+    },
+    {
+      "file": "evals/our_walls.py",
+      "kind": "remark",
+      "problem": "`AT_ENDS` is described as the questions on an open ring, each standing at a loose end, but it includes `ring_bodies`. `bim/joblist/held.py` asks that one on a floor held closed by touch, at the places where walls only touch or at the middle of a left-out wall. Its wall names are then ignored and whole stretches near those places count as warned. The design section speaks only of an open ring.",
+      "fix": "Say in evals.md, \"Walls, metre by metre\", and in the comment on `AT_ENDS` that `ring_bodies` on a ring closed by touch is also counted by its places alone. If the architect's ruling meant open rings only, remove `ring_bodies` from `AT_ENDS`."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "Lines 74 and 121 still say that no tool prints the table for walls (P531). This change says evals/net_gross_walls.py prints it for inside, outside and shared walls, in evals.md and in parking row P531. A scoring session following evals-standard.md would make the wall table by hand.",
+      "fix": "Update both lines to link to evals.md#walls-metre-by-metre for walls, and say that only the number of doors has no tool yet (P531)."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The brief still says the one change in the product is the key `doubts` of list.json, and that no other key changes (under 'Principles that apply' and 'Marks and evaluation'). This change also adds the key `around` in proto/w1272/house.py and the function quantities.way_round.",
+      "fix": "Add `around` and `way_round` to those two places, with the architect's ruling that our metres must add up to the list's line. Also state how it was shown that no other key or number of list.json changes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "evals/our_walls.py",
+        "tests/test_body_ring.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "wrong number",
+          "problem": "Take a measure where no floor has `shared_marked` and no shared wall, such as any measure made before shared walls were marked. `score(..., \"shared\")` returns no floors, but `main` still hands this to `compared`, which prints the shared table with an `all` row of 0.0 true, ours, gross and SILENT. With --old and --new it also prints \"Verdict ... not proven. Nothing moved\". Nobody measured these walls, yet they show as 0. The same happens to the other two tables when every floor has `walls: null`. The line naming the unmeasured floors does not remove the zeros.",
+          "fix": "When `score` for a kind has no floor, print only \"No score of the length of <kind>: nobody measured it\" with the floors named, and no table and no verdict. For example, raise `NoScore` from `score` when the result is empty. Add a test that runs `main` on a measure with nothing marked shared and asserts that no shared table, 0.0 row or verdict is printed."
+        },
+        {
+          "file": "evals/our_walls.py",
+          "kind": "remark",
+          "problem": "`AT_ENDS` is described as the questions on an open ring, each standing at a loose end, but it includes `ring_bodies`. `bim/joblist/held.py` asks that one on a floor held closed by touch, at the places where walls only touch or at the middle of a left-out wall. Its wall names are then ignored and whole stretches near those places count as warned. The design section speaks only of an open ring.",
+          "fix": "Say in evals.md, \"Walls, metre by metre\", and in the comment on `AT_ENDS` that `ring_bodies` on a ring closed by touch is also counted by its places alone. If the architect's ruling meant open rings only, remove `ring_bodies` from `AT_ENDS`."
+        }
+      ],
+      "seconds": 105.8,
+      "tokens": {
+        "input": 910942,
+        "output": 14829
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "Lines 74 and 121 still say that no tool prints the table for walls (P531). This change says evals/net_gross_walls.py prints it for inside, outside and shared walls, in evals.md and in parking row P531. A scoring session following evals-standard.md would make the wall table by hand.",
+          "fix": "Update both lines to link to evals.md#walls-metre-by-metre for walls, and say that only the number of doors has no tool yet (P531)."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The brief still says the one change in the product is the key `doubts` of list.json, and that no other key changes (under 'Principles that apply' and 'Marks and evaluation'). This change also adds the key `around` in proto/w1272/house.py and the function quantities.way_round.",
+          "fix": "Add `around` and `way_round` to those two places, with the architect's ruling that our metres must add up to the list's line. Also state how it was shown that no other key or number of list.json changes."
+        }
+      ],
+      "seconds": 46.0,
+      "tokens": {
+        "input": 425146,
+        "output": 6575
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 152.0,
+  "tokens": {
+    "input": 1336088,
+    "output": 21404
+  }
+}
