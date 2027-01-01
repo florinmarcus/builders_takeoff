@@ -33,6 +33,10 @@ NEAR_M = 0.5                              # a question at a place no further tha
 # begins with "ask " is one too. `ring_bodies` is about the lengths outside; `no_stair` names no place
 SAYS_NOTHING = ("level", "status", "some_there", "finish", "type", "units", "ceiling", "wall_head", "ring_bodies", "no_stair")
 TOTAL = "All rooms listed"
+# Why a floor did not run, by how the run's own reason begins (`bim/run/run.py`). Never its words: they may hold the name of a file, and so of a client
+REASONS = {"Nobody knows its scale": "no scale was found, and nobody gave one", "Nobody answered": "nobody answered whether its scale and outline are right",
+           "A person left this floor out": "a person left it out", "A person said at the second stop that its outline is wrong": "a person said that its outline is wrong"}
+NOT_READ, BROKE_OFF = "it could not be read", "the run broke off"
 
 
 class Stopped(ValueError):
@@ -79,7 +83,7 @@ class Floor(Sums):
     name: str = ""
     ran: bool = True                      # we gave a draft for it. One that was read badly has run
     number: int = 1                       # in its house, the lowest first: what is printed in place of its name
-    why: str = ""                         # it did not run, in the words of the run
+    why: str = ""                         # it did not run: one of `REASONS`
 
 
 # ---- a question that warns ---------------------------------------------------------------------------------------------------------------------------
@@ -336,7 +340,7 @@ def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
 
 
 def _whys(run: Path) -> dict[str, str]:
-    """Why a floor was not read, and under "" why the run broke off, by the last facts of its status file (run.md, "The status file")."""
+    """Why a floor was not read, and under "" that the run broke off, by the last facts of its status file (run.md, "The status file")."""
     from bim.run.run import READING, RUN, STATUS
     from bim.run.status import FAILED, STARTED
     last: dict[tuple[str, str], Mapping] = {}
@@ -348,7 +352,8 @@ def _whys(run: Path) -> dict[str, str]:
         if (x["step"], x["state"]) == (RUN, STARTED):         # what an earlier start said counts no more
             last = {}
         last[x["step"], x["floor"]] = x
-    return {st: x["why"] for (step, st), x in last.items() if step in (RUN, READING) and x["state"] == FAILED and x.get("why")}
+    return {st: BROKE_OFF if step == RUN else next((r for of, r in REASONS.items() if x.get("why", "").startswith(of)), NOT_READ)
+            for (step, st), x in last.items() if step in (RUN, READING) and x["state"] == FAILED}
 
 
 def of_run(run: Path) -> dict:
@@ -413,13 +418,7 @@ def blind(title: str, floors: Sequence[Floor], printed: Callable[[str, Mapping[s
     """Houses that the tool had never read, told as two things and never as one number (Florin, ticket 482): did it run, and how right is it where it ran."""
     ran, houses = [x for x in floors if x.ran], dict.fromkeys(x.house for x in floors)
     whole = [h for h in houses if all(x.ran for x in floors if x.house == h)]
-
-    def why(x: Floor) -> str:
-        words = x.why
-        for y in sorted((y for y in floors if y.house == x.house), key=lambda y: -len(y.name)):        # the run names its floors; here they have numbers
-            words = words.replace(y.name, f"floor {y.number}")
-        return words.rstrip(".") or "not written down"
-    not_ = "; ".join(f"{x.house}, floor {x.number}: {x.true:.1f} {unit}, why: {why(x)}" for x in floors if not x.ran)
+    not_ = "; ".join(f"{x.house}, floor {x.number}: {x.true:.1f} {unit}, why: {x.why or 'not written down'}" for x in floors if not x.ran)
     return [f"1. Did it run? {len(ran)} of {len(floors)} floors, and {len(whole)} of {len(houses)} houses whole.{f' Not: {not_}.' if not_ else ''}",
             "2. How right is it where it ran?", *printed(title, by_house(ran))]
 

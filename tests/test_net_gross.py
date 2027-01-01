@@ -431,22 +431,30 @@ RUN = ("run", "started", "")
 
 
 @pytest.mark.parametrize(("status", "why"), [
-    ((RUN, ("reading", "failed", "First floor", "no scale was taken on First floor, beside Ground floor")), "no scale was taken on floor 2, beside floor 1"),
+    ((RUN, ("reading", "failed", "First floor", "Nobody knows its scale: none is printed on a sheet of Smith House.pdf")), "no scale was found, and nobody gave one"),
+    ((RUN, ("reading", "failed", "First floor", "A person said at the second stop that its outline is wrong, and nothing mends an outline yet.")), "a person said that its outline is wrong"),
+    ((RUN, ("reading", "failed", "First floor", "It could not be read: no such file: '/home/them/Smith House.pdf'")), "it could not be read"),
     ((), "not written down"),
-    ((RUN, ("reading", "failed", "First floor", "the line was down"), RUN), "not written down"),                                     # of an earlier start
-    ((RUN, ("reading", "failed", "First floor", "the line was down"), ("reading", "failed", "First floor", "two outlines cross")), "two outlines cross"),
+    ((RUN, ("reading", "failed", "First floor", "Nobody knows its scale: x"), RUN), "not written down"),                            # of an earlier start
+    ((RUN, ("reading", "failed", "First floor", "the line was down"), ("reading", "failed", "First floor", "A person left this floor out at the second stop.")), "a person left it out"),
     ((RUN, ("run", "failed", "", "other"), ("reading", "done", "First floor")), "not written down"),                                # there is a draft
 ])
-def test_a_floor_that_did_not_run_says_why_in_the_words_of_the_runs_own_status_file(tmp_path, capsys, status, why):
-    """A line of it that was cut short is passed over, and no floor is named."""
+def test_a_floor_that_did_not_run_says_why_and_no_word_of_the_run_is_printed(tmp_path, capsys, status, why):
+    """The run's own words may hold a file's name, and so a client's: of them only which kind of reason it is. A line that was cut short is passed over."""
     got = told_blind(tmp_path, capsys, a_run(tmp_path, status=status))
-    assert f"Not: P-999, floor 2: 4.0 m2, why: {why}." in got and "First floor" not in got
+    assert f"Not: P-999, floor 2: 4.0 m2, why: {why}." in got and "First floor" not in got and not [x for x in ("Smith", "/home") if x in got + (tmp_path / "ours.json").read_text()]
+
+
+def test_the_reasons_it_knows_are_those_that_the_run_writes():
+    from pathlib import Path
+    words = Path("bim/run/run.py").read_text(encoding="utf-8")
+    assert all(x in words for x in ng.REASONS)
 
 
 def test_a_house_whose_run_broke_off_did_not_run_and_says_why(tmp_path, capsys):
     """It has no draft, and its list is not over: nothing of it counts. The draft warned of none of it, as there is none."""
-    got = told_blind(tmp_path, capsys, a_run(tmp_path, draft=False, status=(RUN, ("run", "failed", "", "the disk was full"))))
-    assert "0 of 3 floors, and 0 of 1 houses whole" in got and got.count("4.0 m2, why: the disk was full") == 3
+    got = told_blind(tmp_path, capsys, a_run(tmp_path, draft=False, status=(RUN, ("run", "failed", "", "/home/them/Smith House: no space left"))))
+    assert "0 of 3 floors, and 0 of 1 houses whole" in got and got.count("4.0 m2, why: the run broke off") == 3 and "Smith" not in got
     assert ng.main([str(tmp_path / "m.json"), "--old", str(tmp_path / "ours.json"), "--new", str(tmp_path / "ours.json"), "--saved"]) == 0
     assert "| all | 12.0 | 0.0 | -12.0 (-100%) | 12.0 (100%) | 0.0 | 0.0 | 12.0 | 0.0 | 0.0 | 0.0 | 12.0 (100%) |" in capsys.readouterr().out
 
