@@ -1,0 +1,107 @@
+{
+  "tree": "f6e0bf4c92c3a1ed120179f5470d52ad4d3ebd09",
+  "head": "639909869e2d88af9a6673128a3e34d8c0154b50",
+  "base": "47f9e89f51d4abee57a6ca144441c03ff2a71c2f",
+  "branch": "claude/bim-w1.522",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T05:25:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.522.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_answers_change_the_draft.py",
+      "kind": "remark",
+      "problem": "The brief (W1.522, In scope 2) wants \"At least this much\" on the totals as well as on the line. The new tests assert `is_least` as true only on the Garage line, and the total checks are only for the slope words or for `is_least` being false. A change that stopped totals saying \"at least this much\" would pass.",
+      "fix": "Add a drawn case where the sloping room's doubts are the only open ones in its total. Assert that the CEILING total has `is_least` true and that its draft `how` ends with \"at least this much.\". Also assert the total drops it when one room in it has an open `open_above`."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The Ceiling area row says a ceiling that slopes says \"at least this much\", with no condition. quantities.md (\"one that slopes: at least that\") and measuring.md (\"known to slope: at least that\") say the same. `Line.is_least` in bim/joblist/lines.py, questions.md \"It slopes\" and ADR 0251 say it only where no other open question may make the ceiling smaller. A sloping ceiling with such a question does not get the words.",
+      "fix": "In all three places add the condition, for example: \"says 'at least this much' where no other open question may make it smaller ([it slopes](questions.md#it-slopes))\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_answers_from_drawings.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_heights.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_answers_change_the_draft.py",
+          "kind": "remark",
+          "problem": "The brief (W1.522, In scope 2) wants \"At least this much\" on the totals as well as on the line. The new tests assert `is_least` as true only on the Garage line, and the total checks are only for the slope words or for `is_least` being false. A change that stopped totals saying \"at least this much\" would pass.",
+          "fix": "Add a drawn case where the sloping room's doubts are the only open ones in its total. Assert that the CEILING total has `is_least` true and that its draft `how` ends with \"at least this much.\". Also assert the total drops it when one room in it has an open `open_above`."
+        }
+      ],
+      "seconds": 72.6,
+      "tokens": {
+        "input": 555517,
+        "output": 10012
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0251-a-ceiling-that-slopes-is-at-least-the-plan-under-it.md",
+        "requirements/briefs/W1.522.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The Ceiling area row says a ceiling that slopes says \"at least this much\", with no condition. quantities.md (\"one that slopes: at least that\") and measuring.md (\"known to slope: at least that\") say the same. `Line.is_least` in bim/joblist/lines.py, questions.md \"It slopes\" and ADR 0251 say it only where no other open question may make the ceiling smaller. A sloping ceiling with such a question does not get the words.",
+          "fix": "In all three places add the condition, for example: \"says 'at least this much' where no other open question may make it smaller ([it slopes](questions.md#it-slopes))\"."
+        }
+      ],
+      "seconds": 32.6,
+      "tokens": {
+        "input": 144947,
+        "output": 4616
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 107.1,
+  "tokens": {
+    "input": 700464,
+    "output": 14628
+  }
+}
