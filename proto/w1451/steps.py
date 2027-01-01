@@ -344,7 +344,7 @@ class Scripts:
         return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes)
 
     def names(self) -> dict[str, str]:
-        r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=False)
+        r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, encoding="utf-8", check=False)
         return {"made_by": r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else "not known", "job": self.folder.resolve().name, "run": self.mark()}
 
     def drawing(self, f: Floor, at: Path) -> dict | None:
