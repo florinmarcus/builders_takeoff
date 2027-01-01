@@ -1,0 +1,129 @@
+{
+  "tree": "f3b25f320b23116be25aa6c4ac7af6954b31c432",
+  "head": "0c3c74234102a330b55b73bfe706218d93e87fa4",
+  "base": "2c8dfbb045d02f98394bf4876fa7b1d3145e10f1",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:21:04Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/answers.py",
+      "kind": "wrong number",
+      "problem": "`_much` (used by `_looked`) takes a wall off a line using its whole length, or its whole area less every door, through `li.inside_walls(h.model, walls)`. Since this change, a part's inside-wall line holds only `scope.of_wall(h, w).long` metres of that wall. Input: a wall partly beside a room that is not theirs, plus a 'looked' answer that takes that wall off. The draft line then loses more metres and m2 than it ever held, and can drop other walls' amounts or go negative. The rest list subtracts the whole wall too, so the two no longer add up to the whole.",
+      "fix": "In `_much`, when `h.others` or `h.rest`, take off only what the list counted. Use `scope.of_wall(h, w).long` for lengths. For areas, pass those `long` values to `li.inside_walls`, with `but` set to the doors that `scope.is_cut_from` says are not in this list. Add a drawn case: a part wall taken off by a look, with part plus rest equal to the whole."
+    },
+    {
+      "file": "bim/run/large_gap.py",
+      "kind": "wrong number",
+      "problem": "`notes` takes `listed` from the FLOOR total in `w.lines`, which now holds only their rooms, but compares it with `not_counted`, which covers the whole floor. Input: a floor where most rooms are said not theirs and there is a modest unlisted space. The first sheet then warns of a large gap that is under 25% of the floor, and says 'the list has X m2 of floor there' (or 'no floor there') although those rooms were read and measured.",
+      "fix": "In `large_gap.notes`, sum the floor from the list of the whole floor, for example `li.lines(replace(w.both[0], others=set(), rest=False), nrm.HOLES)`, or add the rest list's floor total. Add a test where rooms are not theirs and the first sheet's gap sentence is the same as for the whole job."
+    },
+    {
+      "file": "proto/w1272/house.py",
+      "kind": "remark",
+      "problem": "In `main`, a room's `clear` and `eye` in `list.json` are now worked out from `all_`, but `unsure` (which sets a door's or window's `clear`) still reads only `lines`. With `part_said` in HOUSE.json, a door or window of a room that is not theirs, whose line in the rest list is a question, is saved as `clear: true`.",
+      "fix": "Build the first set in `unsure` from `all_` instead of `lines`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/scope.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/part.py",
+        "bim/run/run.py",
+        "tests/code_size.txt"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/answers.py",
+          "kind": "wrong number",
+          "problem": "`_much` (used by `_looked`) takes a wall off a line using its whole length, or its whole area less every door, through `li.inside_walls(h.model, walls)`. Since this change, a part's inside-wall line holds only `scope.of_wall(h, w).long` metres of that wall. Input: a wall partly beside a room that is not theirs, plus a 'looked' answer that takes that wall off. The draft line then loses more metres and m2 than it ever held, and can drop other walls' amounts or go negative. The rest list subtracts the whole wall too, so the two no longer add up to the whole.",
+          "fix": "In `_much`, when `h.others` or `h.rest`, take off only what the list counted. Use `scope.of_wall(h, w).long` for lengths. For areas, pass those `long` values to `li.inside_walls`, with `but` set to the doors that `scope.is_cut_from` says are not in this list. Add a drawn case: a part wall taken off by a look, with part plus rest equal to the whole."
+        },
+        {
+          "file": "bim/run/large_gap.py",
+          "kind": "wrong number",
+          "problem": "`notes` takes `listed` from the FLOOR total in `w.lines`, which now holds only their rooms, but compares it with `not_counted`, which covers the whole floor. Input: a floor where most rooms are said not theirs and there is a modest unlisted space. The first sheet then warns of a large gap that is under 25% of the floor, and says 'the list has X m2 of floor there' (or 'no floor there') although those rooms were read and measured.",
+          "fix": "In `large_gap.notes`, sum the floor from the list of the whole floor, for example `li.lines(replace(w.both[0], others=set(), rest=False), nrm.HOLES)`, or add the rest list's floor total. Add a test where rooms are not theirs and the first sheet's gap sentence is the same as for the whole job."
+        }
+      ],
+      "seconds": 100.5,
+      "tokens": {
+        "input": 573525,
+        "output": 14217
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_part_at_the_stops.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.4,
+      "tokens": {
+        "input": 66794,
+        "output": 1149
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1272/house.py",
+          "kind": "remark",
+          "problem": "In `main`, a room's `clear` and `eye` in `list.json` are now worked out from `all_`, but `unsure` (which sets a door's or window's `clear`) still reads only `lines`. With `part_said` in HOUSE.json, a door or window of a room that is not theirs, whose line in the rest list is a question, is saved as `clear: true`.",
+          "fix": "Build the first set in `unsure` from `all_` instead of `lines`."
+        }
+      ],
+      "seconds": 44.4,
+      "tokens": {
+        "input": 465713,
+        "output": 6101
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 154.5,
+  "tokens": {
+    "input": 1106032,
+    "output": 21467
+  }
+}
