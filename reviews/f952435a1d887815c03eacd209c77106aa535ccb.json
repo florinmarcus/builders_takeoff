@@ -1,0 +1,108 @@
+{
+  "tree": "f952435a1d887815c03eacd209c77106aa535ccb",
+  "head": "39b5dad9ddb8a35205859ba4e2e98210ab7f8455",
+  "base": "bbb7b659aefd79f17c27ab3fd030dd5af1079ed1",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:04:05Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The better/worse rule can be read two ways for fresh readings. It does not say which value of the two readings is a side's gross or silent part (mean, each reading, or the worse one). The table says 'goes up' and 'goes down' without saying 'by more than the noise' for a single house or for the silent part, although the line above defines a move that way. It also does not say whether the noise is taken per house, on the total, or separately for the silent part. Two sessions could give different verdicts on the same four readings.",
+      "fix": "State that a side's gross and silent part are the mean of its two readings (or the chosen rule). State that every 'up' and 'down' in the table means a move by more than the noise. State that the noise is worked out for the same figure it is compared with: per house, total, gross and silent."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "'The report' section still shows the reader_compare template with 'McNemar p', 'points of the pass rate' and 'Verdict: better, worse, or not proven'. It does not say there that these lines must not be reported. A session could copy them into its report against ADR 0262.",
+      "fix": "Put the by-house table (net, gross, silent, old beside new, and the verdict by the new rule) as the report format. Label the reader_compare block 'older output: not a score and not a verdict'."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "A take-off rung must now be kept or dropped by 'the gross of each job', but no way to get that figure is given. evals.compare prints shares and McNemar, and the 'How to get the table today' text covers only the reader replay and, per P1461, rooms. A session cannot follow the rung step without guessing.",
+      "fix": "Under 'One change at a time', say who makes the net and gross table for take-off lines and from what, until P1461 is built. If no one can yet, say the verdict is not available."
+    },
+    {
+      "file": "architecture/design/bim.md",
+      "kind": "remark",
+      "problem": "This page still sets a share within 10% as headline and target for walls ('pairs with length and thickness both within 10% ... Target: all within 10%', line 576). The new rule says no share within 10% is a headline, target or mark. domain-model.md also still lists 'band' as a live evaluation term.",
+      "fix": "In bim.md, replace the headline and target with net and gross, or mark them as old frozen marks that are no score (ADR 0262). Mark 'band' in domain-model.md as older tool output."
+    },
+    {
+      "file": "decisions/0262-scores-are-net-and-gross-alone.md",
+      "kind": "remark",
+      "problem": "The ADR says 'McNemar goes', but it supersedes only ADR 0074, ADR 0083 and part of ADR 0118. The McNemar keep-or-drop rule in ADR 0033 and ADR 0036, which evals.md still cites for the rung, is left standing as accepted.",
+      "fix": "Before this ADR lands, add ADR 0033 and ADR 0036 (their McNemar parts) to its 'Supersedes' line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/testing.md",
+        "decisions/0262-scores-are-net-and-gross-alone.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The better/worse rule can be read two ways for fresh readings. It does not say which value of the two readings is a side's gross or silent part (mean, each reading, or the worse one). The table says 'goes up' and 'goes down' without saying 'by more than the noise' for a single house or for the silent part, although the line above defines a move that way. It also does not say whether the noise is taken per house, on the total, or separately for the silent part. Two sessions could give different verdicts on the same four readings.",
+          "fix": "State that a side's gross and silent part are the mean of its two readings (or the chosen rule). State that every 'up' and 'down' in the table means a move by more than the noise. State that the noise is worked out for the same figure it is compared with: per house, total, gross and silent."
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "'The report' section still shows the reader_compare template with 'McNemar p', 'points of the pass rate' and 'Verdict: better, worse, or not proven'. It does not say there that these lines must not be reported. A session could copy them into its report against ADR 0262.",
+          "fix": "Put the by-house table (net, gross, silent, old beside new, and the verdict by the new rule) as the report format. Label the reader_compare block 'older output: not a score and not a verdict'."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "A take-off rung must now be kept or dropped by 'the gross of each job', but no way to get that figure is given. evals.compare prints shares and McNemar, and the 'How to get the table today' text covers only the reader replay and, per P1461, rooms. A session cannot follow the rung step without guessing.",
+          "fix": "Under 'One change at a time', say who makes the net and gross table for take-off lines and from what, until P1461 is built. If no one can yet, say the verdict is not available."
+        },
+        {
+          "file": "architecture/design/bim.md",
+          "kind": "remark",
+          "problem": "This page still sets a share within 10% as headline and target for walls ('pairs with length and thickness both within 10% ... Target: all within 10%', line 576). The new rule says no share within 10% is a headline, target or mark. domain-model.md also still lists 'band' as a live evaluation term.",
+          "fix": "In bim.md, replace the headline and target with net and gross, or mark them as old frozen marks that are no score (ADR 0262). Mark 'band' in domain-model.md as older tool output."
+        },
+        {
+          "file": "decisions/0262-scores-are-net-and-gross-alone.md",
+          "kind": "remark",
+          "problem": "The ADR says 'McNemar goes', but it supersedes only ADR 0074, ADR 0083 and part of ADR 0118. The McNemar keep-or-drop rule in ADR 0033 and ADR 0036, which evals.md still cites for the rung, is left standing as accepted.",
+          "fix": "Before this ADR lands, add ADR 0033 and ADR 0036 (their McNemar parts) to its 'Supersedes' line."
+        }
+      ],
+      "seconds": 33.7,
+      "tokens": {
+        "input": 110606,
+        "output": 4690
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 33.7,
+  "tokens": {
+    "input": 110606,
+    "output": 4690
+  }
+}
