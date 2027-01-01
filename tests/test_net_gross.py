@@ -58,6 +58,9 @@ CASES = {
     "an amount of 30 warns of no more than is missed": (([true("G1", 0, 0, 2, 2)], [], {"amounts": [{"kind": "unfilled", "m2": 30.0}]}), (0, 0, 4, -4, 4, 4, 0, 0)),
     "two missed rooms of 3, one read as 3 and not held, and the floor not filled by the same 3": (
         ([true("G1", 0, 0, 3, 1), true("G2", 3, 0, 3, 1)], [], {"amounts": [{"kind": "room_lost", "m2": 3.0}, {"kind": "unfilled", "m2": 3.0}]}), (0, 0, 6, -6, 6, 3, 0, 3)),
+    "a room of 4 that we hold and do not count, one of 6 missed, and 6 not filled": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 3, 2)], [], {"left_out": [{"id": "R9", "outline_mm": box(0, 0, 2, 2)}], "amounts": [{"kind": "unfilled", "m2": 6.0}]}),
+        (0, 0, 10, -10, 10, 10, 0, 0)),
     "the same with a place for the first": (
         ([true("G1", 0, 0, 3, 1), true("G2", 3, 0, 3, 1)], [], {"points": [{"kind": "room_lost", "at_mm": [30, 10]}], "amounts": [{"kind": "unfilled", "m2": 4.0}]}),
         (0, 0, 6, -6, 6, 4, 0, 2)),
