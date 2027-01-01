@@ -163,16 +163,19 @@ def _rows(mine: Mapping[str, Sequence], true: Mapping[str, Sequence]) -> Iterato
 
 def _told(missed: Sequence[tuple[float, Sequence]], got: Mapping) -> float:
     """How much of the missed rooms the draft speaks of: all of the floor where it says that it was not measured; a room where it names a space as not counted there; of
-    the others as much as its questions say is missing, as one open space may hold several rooms; and all of a room where a question stands that says no amount. What is
-    not filled on a floor (`unfilled`) holds all those too, so it is never added to them; a space that we hold and do not count is no part of it."""
+    the others as much as its questions say is missing, as one open space may hold several rooms; and all of a room where a question stands that says no amount. A question
+    with a place counts only where that is in one of the others, its amount too: beside them all it speaks of none. What is not filled on a floor (`unfilled`)
+    holds all those too, so it is never added to them; a space that we hold and do not count is no part of it."""
     asks = [x for x in (*got.get("points", ()), *got.get("amounts", ())) if warns(x["kind"], True)]
-    places = [x for x in asks if x.get("at_mm") and x.get("m2") is None]
-    gap, said = (sum(x["m2"] for x in asks if x.get("m2") is not None and (x["kind"] == "unfilled") == is_gap) for is_gap in (True, False))
     if got.get("told"):
         return sum(m2 for m2, _ in missed)
     named = [_shape(x) for x in got.get("left_out", ())]
     held = [any(_area([x, at]) >= COVERS * _area([at]) - EPS for x in named) for _, at in missed]
-    asked = [not h and any(_is_in(p["at_mm"], at) for p in places) for h, (_, at) in zip(held, missed, strict=True)]
+    others = [at for h, (_, at) in zip(held, missed, strict=True) if not h]
+    asks = [x for x in asks if not x.get("at_mm") or any(_is_in(x["at_mm"], at) for at in others)]
+    gap, said = (sum(x["m2"] for x in asks if x.get("m2") is not None and (x["kind"] == "unfilled") == is_gap) for is_gap in (True, False))
+    places = [x["at_mm"] for x in asks if x.get("at_mm") and x.get("m2") is None]
+    asked = [not h and any(_is_in(p, at) for p in places) for h, (_, at) in zip(held, missed, strict=True)]
     by_name, by_place = (sum(m2 for on, (m2, _) in zip(of, missed, strict=True) if on) for of in (held, asked))
     left = sum(m2 for m2, _ in missed) - by_name - by_place
     return by_name + by_place + min(max(said, gap - by_place, 0.0), left)

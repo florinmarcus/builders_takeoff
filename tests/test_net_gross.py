@@ -55,6 +55,10 @@ CASES = {
     "one open space that holds three missed rooms, 4, 3 and 2, asked about as 8 m2 at a place in the first": (
         ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 1.5, 2), true("G3", 4, 0, 1, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20], "m2": 8.0}]}),
         (0, 0, 9, -9, 9, 8, 0, 1)),
+    "8 m2 asked about beside the only missed room, in none of them": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [60, 20], "m2": 8.0}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
+    "8 m2 asked about in a missed room that is named there already, and another missed": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 4, 0, 1.5, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20], "m2": 8.0}], "left_out": [{"id": "R9", "outline_mm": box(0, 0, 1.2, 2)}]}),
+        (0, 0, 7, -7, 7, 4, 0, 3)),
     "a room of 4 missed, and only 3 m2 asked about in it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 3, 0, 1)),
     "two such questions, 2 and 3, add up, and the 4 not filled there are not added on top": (
         ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 2, 2)], [],
