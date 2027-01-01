@@ -88,7 +88,14 @@ def said(rows: Sequence[Row]) -> list[str]:
         timed = [r.minutes for r in of if r.minutes is not None]
         return ", and ".join(x for x in (f"{sum(timed):.1f} minutes" if timed else "", late) if x) or "nothing answered yet"
     gates, by_hand = [r for r in rows if r.gate != SET_UP], [r for r in rows if r.gate == SET_UP]
-    return [*(f"{r.gate}{f', {r.floor}' if r.floor else ''}: {much([r])}" for r in gates), f"All gates: {much(gates)}", *([f"Set-up by hand, apart from them: {much(by_hand)}"] if by_hand else [])]
+    return [*(f"{_told(r.gate)}{f', {r.floor}' if r.floor else ''}: {much([r])}" for r in gates), f"All stops: {much(gates)}", *([f"Set-up by hand, apart from them: {much(by_hand)}"] if by_hand else [])]
+
+
+def _told(gate: str) -> str:
+    """A gate as a person is told of it: the file keeps its own name, so that a run begun before goes on."""
+    for n, stop in (("1", "First"), ("2", "Second"), ("3", "Third")):
+        gate = gate.replace(f"gate {n}, ", f"{stop} stop, ")
+    return gate
 
 
 __all__ = ["SET_UP", "TIMES", "Clock", "Row", "minutes", "said"]
