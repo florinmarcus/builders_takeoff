@@ -1,6 +1,6 @@
 """An elevation and a section of the reference building, drawn as a firm would: outline, level lines, level marks and
 vertical dimensions, in several marking styles. The upright partner of `bim.firm_sheet`; drawn apart from the level
-finders, which it tests. Design: architecture/design/bim-reader-job.md, "5. Heights", "Level finders as built".
+finders, which it tests. Design: architecture/design/reader-heights.md, "5. Heights", "Level finders as built".
 
 `building(model)` reads the geometry (needs IfcOpenShell); `upright_sheet(...)` is plain drawing.
 """

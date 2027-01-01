@@ -82,7 +82,7 @@ One name per thing. New and changed code uses the name in the last column.
 |---|---|---|---|
 | job | one tender: its drawings, specs and take-off | all | `job` |
 | sheet | one drawing page | Drawings | `sheet`, page ref `P019` |
-| scale | the scale of one drawing, not of a sheet, proved on its own lines where it can be; what is printed and the settings are voices ([the rule](bim-reader-job.md#page-scale)) | Drawings | `scale` |
+| scale | the scale of one drawing, not of a sheet, proved on its own lines where it can be; what is printed and the settings are voices ([the rule](reader-scale.md#page-scale)) | Drawings | `scale` |
 | CAD drawing (DWG) | lines and layers drawn in a CAD program, no objects; a PDF may be printed from one | Drawings | `cad_drawing` |
 | BIM model | the building we build from the drawings: objects that know what they are, their type and place | BIM model | `bim` |
 | IFC file | the open file format (ISO 16739) a BIM model is saved in; only when the file or format is meant | BIM model | `.ifc`, `ifc_file` |

@@ -1,5 +1,5 @@
 """Where a window or an outside door may stand in a held wall: every stretch from jamb to jamb. Plain geometry in metres; the AI then says of each
-stretch, by id, what it is, and code makes one opening of what stands together (design: architecture/design/bim-reader-job.md, "Windows and outside doors").
+stretch, by id, what it is, and code makes one opening of what stands together (design: architecture/design/reader-windows.md, "Windows and outside doors").
 """
 from __future__ import annotations
 

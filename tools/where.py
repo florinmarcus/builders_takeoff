@@ -34,6 +34,8 @@ STANDARD, BLIND = "architecture/design/evals-standard.md", "architecture/results
 BIM, READER = "architecture/design/bim.md", "architecture/design/bim-reader.md"
 MODEL, INSIDE = "architecture/design/bim-model.md", "architecture/design/bim-model-inside.md"
 JOB = "architecture/design/bim-reader-job.md"
+# a part of the drawing reader, each on its own page (W1.545)
+SCALE, WALLS, ROOMS, HEIGHTS, DOORS, WINDOWS = (f"architecture/design/reader-{x}.md" for x in ("scale", "walls", "rooms", "heights", "doors", "windows"))
 CALLS, LOOP = "architecture/design/model-calls.md", "architecture/design/loop.md"
 GATES = "architecture/design/gates.md"
 TOPICS: dict[str, list[str]] = {}
@@ -41,6 +43,8 @@ for _t in ("bim", "ifc", "bim model", "ifc file", "storey", "plans", "sheets"):
     TOPICS[_t] = [BIM, READER, "decisions/0094-route-builds-a-bim-model.md"]
 for _t in ("reader", "walls", "scale", "drawing", "pdf"):
     TOPICS[_t] = [READER, BIM, "architecture/design/reader-extend.md"]
+TOPICS["walls"], TOPICS["scale"] = [WALLS, *TOPICS["walls"]], [SCALE, *TOPICS["scale"]]
+TOPICS["heights"] = [HEIGHTS, "architecture/design/heights.md"]
 for _t in ("habit", "habits", "finder", "finders", "extend"):
     TOPICS[_t] = ["architecture/design/reader-extend.md", READER, "architecture/design/testing.md"]
 for _t in ("score", "scores", "bands", "judge", "pair judge", "node judge", "ledger", "compare", "rung", "mcnemar",
@@ -78,8 +82,9 @@ for _t in ("quantities", "quantity"):
 for _t in ("room", "rooms", "inside wall", "inside walls", "inside wall height", "inside wall heights", "inside", "partition",
            "partitions", "lining", "linings"):
     TOPICS[_t] = [INSIDE, JOB, MODEL]
+TOPICS["room"] = TOPICS["rooms"] = [ROOMS, INSIDE, MODEL]
 for _t in ("door", "doors", "inside door", "inside doors", "door schedule"):
-    TOPICS[_t] = [JOB, INSIDE, "proto/w1232/README.md"]
+    TOPICS[_t] = [DOORS, INSIDE, "proto/w1232/README.md"]
 for _t in ("scorer", "golden set", "golden", "work set", "holdout"):
     TOPICS[_t] = [EVALS, GOLDEN, "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]
@@ -102,6 +107,10 @@ for _t in ("room", "rooms", "inside wall", "inside walls", "walls", "wall height
     TOPICS[_t] = [*TOPICS[_t], DONE]
 for _t in ("floor", "floors", "ceiling", "ceilings", "skirting", "wall", "outside wall", "outside walls", "roof", "roofs", "stair", "stairs"):
     TOPICS[_t] = [DONE, "architecture/design/measuring.md", JOB]
+for _t, _p in (("wall", WALLS), ("outside wall", WALLS), ("outside walls", WALLS), ("roof", HEIGHTS), ("roofs", HEIGHTS), ("stair", ROOMS), ("stairs", ROOMS)):
+    TOPICS[_t] = [*TOPICS[_t][:2], _p]
+for _t in ("opening", "openings", "window", "windows"):
+    TOPICS[_t] = [*TOPICS[_t], WINDOWS]
 for _t in ("parking", "parking lot", "ship"):
     TOPICS[_t] = ["requirements/parking-lot.md", "tools/parking.py", "decisions/0069-parking-lot-priority-and-cap.md"]
 for _t in ("context", "problem", "users"):

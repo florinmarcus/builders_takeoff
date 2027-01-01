@@ -1,5 +1,5 @@
 """LevelMarkFinder: a text item that prints a level, tied to its line (design:
-architecture/design/bim-reader-job.md, "Level finders as built")."""
+architecture/design/reader-heights.md, "Level finders as built")."""
 from __future__ import annotations
 
 from bim.bimmodel import Basis, Source, Value

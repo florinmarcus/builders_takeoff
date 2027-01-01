@@ -2,7 +2,7 @@
 
 **Purpose:** the height of a window or an outside door that no sheet prints a size for. **Built: step 1**, the strips, the measuring and the checks, on drawn cases. Nothing calls it.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [the reader of a job, step 6](bim-reader-job.md#6-openings) → **this page**. Why so: [ADR 0206](../../decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md).
+> Where am I: [architecture](../ARCHITECTURE.md) → [the reader of a job, step 6](reader-doors.md#6-openings) → **this page**. Why so: [ADR 0206](../../decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md).
 
 ```mermaid
 flowchart LR
@@ -99,7 +99,7 @@ The step may not rest on a number given by hand: what code cannot find is asked.
 
 | Input | Can code give it today? | From where | Until then |
 |---|---|---|---|
-| the scale | **yes** | [step 2](bim-reader-job.md), the scale check | - |
+| the scale | **yes** | [step 2](reader-scale.md), the scale check | - |
 | an opening's jambs, width, storey | **yes** | the outside openings held; the width often comes from the printed schedule | - |
 | door or window | **yes** | the tag or the symbol, and either look's word | - |
 | an opening behind another wing | **yes** | `covered`, from the walls held | - |

@@ -1,4 +1,4 @@
-"""A door drawn where no wall is held: a swing with its leaf, and no door of ours standing there (design: architecture/design/bim-reader-job.md,
+"""A door drawn where no wall is held: a swing with its leaf, and no door of ours standing there (design: architecture/design/reader-doors.md,
 "A door with no wall"). Plain geometry in metres. The AI then says of each, by id, what it is.
 """
 from __future__ import annotations

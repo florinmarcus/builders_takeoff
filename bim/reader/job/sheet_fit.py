@@ -1,5 +1,5 @@
 """How two sheets of one floor line up: a shift, from the labels both print (grid lines, room numbers), then checked and trued on the walls. No fit, no
-shift: nothing is carried from one to the other (design: architecture/design/bim-reader-job.md, "Inside doors").
+shift: nothing is carried from one to the other (design: architecture/design/reader-doors.md, "Inside doors").
 """
 from __future__ import annotations
 

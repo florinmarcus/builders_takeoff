@@ -6,7 +6,7 @@
     python proto/w1330/roof.py show  JOB.json ANSWER.json OUT_DIR  # the picks on the plan, for the person asked "is this the roof?"
 
 JOB.json: {"plan": {"pdf", "page", "box": [x0, y0, x1, y1] paper mm, "name", and where the sheet does not say "scale" or "scale_id", and "scale_sure": true to stay with it}, "sheets": [{"pdf", "page", "box" or null, "name"}]}. It, the pictures,
-the answers and the numbers are a job's: outside git. Design: architecture/design/bim-reader-job.md, "Roofs". Scored by score.py.
+the answers and the numbers are a job's: outside git. Design: architecture/design/reader-heights.md, "Roofs". Scored by score.py.
 """
 from __future__ import annotations
 

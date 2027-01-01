@@ -1,5 +1,5 @@
 """The scale of each drawing on a sheet: what is printed (bim/reader/scale.py), and the proof on the drawing's own lines
-(bim/reader/job/scale_check.py). Design: architecture/design/bim-reader-job.md, "The scale of every drawing". Every sheet here is drawn by code."""
+(bim/reader/job/scale_check.py). Design: architecture/design/reader-scale.md, "The scale of every drawing". Every sheet here is drawn by code."""
 from __future__ import annotations
 
 import json

@@ -1,0 +1,94 @@
+{
+  "tree": "c5c903ad246ef8843f564772474b6a7831d408ee",
+  "head": "ba4fd814840d0522912f597bf5c79e75c2247e63",
+  "base": "47f9e89f51d4abee57a6ca144441c03ff2a71c2f",
+  "branch": "claude/bim-w1.522",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T05:19:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.522.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "wrong number",
+      "problem": "A sloping ceiling line, and every ceiling total holding it, now says \"at least this much ... there is more than this\" even when a hole over that ceiling has not been taken off, so the plan m2 may be too high. Input: a room said or read to slope, under an opening read by eye that cannot be held over it (`held._hole` notes `ceiling_hole`: \"The part under it has no ceiling\"), or under `open_above` or `under_it`. `_more` looks only at `r.ceiling` and `_totals` looks only for a `slopes` doubt. The same line is then shown as a lower bound while part of it may have no ceiling. Before this change a person's \"it slopes\" gave no number here.",
+      "fix": "Claim \"at least\" only where no open doubt says the ceiling may be smaller (`ceiling_hole`, `open_above`, `under_it`). Apply this to the line, the storey and house totals, and the short cause text. Otherwise say that the slope adds area and that an opening not taken off may remove some, so it is no lower bound. Add a case with a sloping room under an unplaced hole, and update questions.md, \"It slopes\", to match."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_answers_from_drawings.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_heights.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "wrong number",
+          "problem": "A sloping ceiling line, and every ceiling total holding it, now says \"at least this much ... there is more than this\" even when a hole over that ceiling has not been taken off, so the plan m2 may be too high. Input: a room said or read to slope, under an opening read by eye that cannot be held over it (`held._hole` notes `ceiling_hole`: \"The part under it has no ceiling\"), or under `open_above` or `under_it`. `_more` looks only at `r.ceiling` and `_totals` looks only for a `slopes` doubt. The same line is then shown as a lower bound while part of it may have no ceiling. Before this change a person's \"it slopes\" gave no number here.",
+          "fix": "Claim \"at least\" only where no open doubt says the ceiling may be smaller (`ceiling_hole`, `open_above`, `under_it`). Apply this to the line, the storey and house totals, and the short cause text. Otherwise say that the slope adds area and that an opening not taken off may remove some, so it is no lower bound. Add a case with a sloping room under an unplaced hole, and update questions.md, \"It slopes\", to match."
+        }
+      ],
+      "seconds": 50.4,
+      "tokens": {
+        "input": 402516,
+        "output": 7182
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0251-a-ceiling-that-slopes-is-at-least-the-plan-under-it.md",
+        "requirements/briefs/W1.522.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.7,
+      "tokens": {
+        "input": 219909,
+        "output": 5373
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 88.8,
+  "tokens": {
+    "input": 622425,
+    "output": 12555
+  }
+}
