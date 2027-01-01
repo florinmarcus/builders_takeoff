@@ -1,0 +1,103 @@
+{
+  "tree": "36d9317dd340c0095f3439e81b4f2b2a6a9ee918",
+  "head": "a278fec244330ac3304160a27e9533d6ddaedd95",
+  "base": "7eab1c648c23fbd6fd4ca251860e7a643c85f594",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:40:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "\"Read first\" sends the developer to `sides` in `bim/run/shared.py` for how a place is numbered and answered. Neither the file nor a `sides` function in `bim/run/` exists at this commit. A fresh session would have to guess the pattern that in-scope item 3 tells it to copy.",
+      "fix": "Name the file and function that number a place and read its answer today. If they are on an unmerged branch, say which branch or PR must merge first."
+    },
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "The \"What goes with a room\" table does not cover every line the list makes. Skirting (`PERIMETER`) is a room line and is not named (\"floor, ceiling, walls to finish\"). Windows and outside doors have no rule, and \"an inside door\" rules leave outside doors open. The developer must guess whether these are theirs or the rest when a room is not theirs.",
+      "fix": "Add skirting to the room row. Add a row each for windows and outside doors, saying which room decides, or that they are not parted and what the line says then."
+    },
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "The STOPS mark says the part and the rest add up to the whole draft, for each floor and item. In-scope item 2 says a floor that is not theirs is not read and its amounts are not known. With such a floor left out, the part plus the rest cannot equal the whole draft, so the mark has two readings.",
+      "fix": "Say the sum is checked on the floors that were read, with the floor answer \"none\" or against a whole draft of those floors only. Say how the expected extra doubt on the ceiling below is treated."
+    },
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "The wall count must be done before the code, on parts 3 and 6 of #450 and on P-036. The brief says the saved readings are the runner's and does not say where they are or who gives them to the developer. It also says the made-up parts of #450 wait for Florin's yes, without saying whether parts 3 and 6 can be counted before that.",
+      "fix": "Under \"Inputs\", say who runs the count or where the developer gets those readings. Say whether counting parts 3 and 6 needs Florin's yes."
+    },
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "PR 2 (floors and ceilings in two amounts, in the old house and beyond it) is in scope and makes new quantities. The marks, the decision rule, the design-first list and \"Done means\" cover only PR 1 and say no new quantity. The task contract wants these fixed before the work.",
+      "fix": "Move PR 2 to its own item and brief, or add its marks, decision rule, design pages and done means here."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.543.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "\"Read first\" sends the developer to `sides` in `bim/run/shared.py` for how a place is numbered and answered. Neither the file nor a `sides` function in `bim/run/` exists at this commit. A fresh session would have to guess the pattern that in-scope item 3 tells it to copy.",
+          "fix": "Name the file and function that number a place and read its answer today. If they are on an unmerged branch, say which branch or PR must merge first."
+        },
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "The \"What goes with a room\" table does not cover every line the list makes. Skirting (`PERIMETER`) is a room line and is not named (\"floor, ceiling, walls to finish\"). Windows and outside doors have no rule, and \"an inside door\" rules leave outside doors open. The developer must guess whether these are theirs or the rest when a room is not theirs.",
+          "fix": "Add skirting to the room row. Add a row each for windows and outside doors, saying which room decides, or that they are not parted and what the line says then."
+        },
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "The STOPS mark says the part and the rest add up to the whole draft, for each floor and item. In-scope item 2 says a floor that is not theirs is not read and its amounts are not known. With such a floor left out, the part plus the rest cannot equal the whole draft, so the mark has two readings.",
+          "fix": "Say the sum is checked on the floors that were read, with the floor answer \"none\" or against a whole draft of those floors only. Say how the expected extra doubt on the ceiling below is treated."
+        },
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "The wall count must be done before the code, on parts 3 and 6 of #450 and on P-036. The brief says the saved readings are the runner's and does not say where they are or who gives them to the developer. It also says the made-up parts of #450 wait for Florin's yes, without saying whether parts 3 and 6 can be counted before that.",
+          "fix": "Under \"Inputs\", say who runs the count or where the developer gets those readings. Say whether counting parts 3 and 6 needs Florin's yes."
+        },
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "PR 2 (floors and ceilings in two amounts, in the old house and beyond it) is in scope and makes new quantities. The marks, the decision rule, the design-first list and \"Done means\" cover only PR 1 and say no new quantity. The task contract wants these fixed before the work.",
+          "fix": "Move PR 2 to its own item and brief, or add its marks, decision rule, design pages and done means here."
+        }
+      ],
+      "seconds": 47.8,
+      "tokens": {
+        "input": 312555,
+        "output": 6656
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 47.9,
+  "tokens": {
+    "input": 312555,
+    "output": 6656
+  }
+}
