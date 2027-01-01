@@ -26,7 +26,7 @@ WORKS = (
     Work("Inside doors", ("Inside doors",), (li.INSIDE_DOOR,)),
     Work("Skirting", ("Skirting length",), (), ("Skirting: ", "Kitchen units along")),
     Work("Outside walls", ("Outside walls, length", "Outside walls, length round the outside face", "Storey heights, and the area of the outside walls (brick, block, cladding)"),
-         (li.OUTSIDE_WALL, li.ROUND)),
+         (li.OUTSIDE_WALL, li.ROUND, li.SHARED_WALL, li.SHARED_ROUND)),
     Work("Outside doors", ("Outside doors",), (), ("Outside doors and open ways",)),
     Work("Windows", ("Windows: count, size, sills, lintels",), (), ("Window sills",)),
     Work("Wall finishes", ("Walls of the rooms, area (plaster, tiling, paint)",), (li.ROOM_WALLS,)),
@@ -45,7 +45,7 @@ WORKS = (
     Work("Taking down and site set-up", ("Taking down, clearing, scaffold, site set-up, waste",)),
 )
 NAMES = tuple(w.name for w in WORKS)
-RULED_OUT, NOT_COVERED = "Ruled out at gate 1: a person said that it is not their work.", "The run does not cover it yet."
+RULED_OUT, NOT_COVERED = "Ruled out at the first stop: a person said that it is not their work.", "The run does not cover it yet."
 
 
 def kept(not_yours: Collection[str]) -> tuple[str, ...]:

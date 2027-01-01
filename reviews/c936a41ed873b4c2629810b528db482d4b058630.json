@@ -1,0 +1,112 @@
+{
+  "tree": "c936a41ed873b4c2629810b528db482d4b058630",
+  "head": "269dce95bdbb744191050bda702f684dbeb9df34",
+  "base": "90fbe5353c67be7e3a8db151a9473dc0fff3b524",
+  "branch": "claude/bim-w1.536",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T07:18:46Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.536.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/two_runs.py",
+      "kind": "wrong number",
+      "problem": "`read()` checks `x.rows['fault']` (the new version's rows) but never `x.first['fault']`. Take a kept replay whose `first/rows.json` says the answers were not given to that version (floors stand elsewhere in the saved run), or that the first run broke off, while its `new */rows.json` has no fault. `evals.replay` compares no room of it (`_fit` copies `first.fault`). Named as a pair (`ID=OLDER,NEWER`), where `record-failed` is not filtered out, this tool counts rooms as same or moved and can blame our code.",
+      "fix": "In `read()`, raise `Unfit` when `x.first.get('fault')` is set, as well as `x.rows.get('fault')`. Add a test with `replayed(..., first={'fault': '...'})` named as a pair."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "wrong number",
+      "problem": "In `lay()`, a floor that is not comparable (in one run only, another page, or another scale) has its rooms replaced by empty `rp.Floor` objects before `compare`. Those rooms drop out of every count. With a two-floor older run beside a one-floor newer run, the first line says '0 not comparable', and the house table shows fewer 'Rooms before' than the run has. If one floor changes scale, all its rooms vanish from the totals in the same way, and the exit code is still 0.",
+      "fix": "Before blanking a floor, count its rooms (the larger of the older and newer counts, or each side separately). Put them in the 'not comparable' total and the house's counts, or say on the first line how many floors and rooms were left out. Change the test for a floor in one run alone to assert that number."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "wrong number",
+      "problem": "The 'Two kept runs' section says what was said at a stop is compared 'by what it says', naming 'the box and the sheets', and that our code is blamed only where nothing else differs. `said()` in evals/two_runs.py keeps only `bool(ceilings)` and the count of `schedules` and `plans`, not which pages they are (gate 1 holds each as a file and a page, see bim/run/gates.py). Input: two kept runs with the same AI answers, where the person at stop 1 named schedule or ceiling plan page 4 in one and page 5 in the other. The first line then says 'what moved is our code's doing', which is false.",
+      "fix": "In `said()`, compare which sheet each of `ceilings`, `schedules` and `plans` is: its page plus the drawing's hash from the record. Where a replay's renamed files cannot tell that, say 'not told'. Add a drawn test with another schedule page, and keep the doc sentence true to what is compared."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The brief's 'a floor' row says a floor is not comparable where the hashes of the drawing, or of its page, are there and differ. The design's row names only the drawing's hash and the page number. `page()` in evals/two_runs.py uses page-file hashes only as proof of sameness: two replays whose `plan.pdf` hashes differ are compared, with 'not proved that both read the same page'.",
+      "fix": "Make the brief and the design state one rule. Either refuse a floor whose page-file hashes differ, or say in both that a differing page file of a replay's own making does not refuse the floor and is only marked 'not proved'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/two_runs.py",
+        "tests/test_ai_version.py",
+        "tests/test_two_runs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/two_runs.py",
+          "kind": "wrong number",
+          "problem": "`read()` checks `x.rows['fault']` (the new version's rows) but never `x.first['fault']`. Take a kept replay whose `first/rows.json` says the answers were not given to that version (floors stand elsewhere in the saved run), or that the first run broke off, while its `new */rows.json` has no fault. `evals.replay` compares no room of it (`_fit` copies `first.fault`). Named as a pair (`ID=OLDER,NEWER`), where `record-failed` is not filtered out, this tool counts rooms as same or moved and can blame our code.",
+          "fix": "In `read()`, raise `Unfit` when `x.first.get('fault')` is set, as well as `x.rows.get('fault')`. Add a test with `replayed(..., first={'fault': '...'})` named as a pair."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "wrong number",
+          "problem": "In `lay()`, a floor that is not comparable (in one run only, another page, or another scale) has its rooms replaced by empty `rp.Floor` objects before `compare`. Those rooms drop out of every count. With a two-floor older run beside a one-floor newer run, the first line says '0 not comparable', and the house table shows fewer 'Rooms before' than the run has. If one floor changes scale, all its rooms vanish from the totals in the same way, and the exit code is still 0.",
+          "fix": "Before blanking a floor, count its rooms (the larger of the older and newer counts, or each side separately). Put them in the 'not comparable' total and the house's counts, or say on the first line how many floors and rooms were left out. Change the test for a floor in one run alone to assert that number."
+        }
+      ],
+      "seconds": 72.7,
+      "tokens": {
+        "input": 200749,
+        "output": 9891
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "wrong number",
+          "problem": "The 'Two kept runs' section says what was said at a stop is compared 'by what it says', naming 'the box and the sheets', and that our code is blamed only where nothing else differs. `said()` in evals/two_runs.py keeps only `bool(ceilings)` and the count of `schedules` and `plans`, not which pages they are (gate 1 holds each as a file and a page, see bim/run/gates.py). Input: two kept runs with the same AI answers, where the person at stop 1 named schedule or ceiling plan page 4 in one and page 5 in the other. The first line then says 'what moved is our code's doing', which is false.",
+          "fix": "In `said()`, compare which sheet each of `ceilings`, `schedules` and `plans` is: its page plus the drawing's hash from the record. Where a replay's renamed files cannot tell that, say 'not told'. Add a drawn test with another schedule page, and keep the doc sentence true to what is compared."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The brief's 'a floor' row says a floor is not comparable where the hashes of the drawing, or of its page, are there and differ. The design's row names only the drawing's hash and the page number. `page()` in evals/two_runs.py uses page-file hashes only as proof of sameness: two replays whose `plan.pdf` hashes differ are compared, with 'not proved that both read the same page'.",
+          "fix": "Make the brief and the design state one rule. Either refuse a floor whose page-file hashes differ, or say in both that a differing page file of a replay's own making does not refuse the floor and is only marked 'not proved'."
+        }
+      ],
+      "seconds": 29.0,
+      "tokens": {
+        "input": 103640,
+        "output": 3891
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 101.7,
+  "tokens": {
+    "input": 304389,
+    "output": 13782
+  }
+}

@@ -88,7 +88,7 @@ def look(cfg: dict, a: dict, new: Path, model: str, k: float, at: dict, hosts: d
 
     def refused(y: dict) -> str | None:
         return wrong({i: x.get("what") for i, x in y.get("K", {}).items()}, at, K_WORDS) or wrong({i: x.get("what") for i, x in y.get("T", {}).items()}, tags, T_WORDS)
-    got = ask(new, (PROMPTS / "openings.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "openings_said", refused)
+    got = ask(new, (PROMPTS / "openings.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "openings_said", refused, "openings.v1.md")
     (new / "openings_said.json").write_text(json.dumps(got, indent=1), encoding="utf-8")
     return 1 + (new / "openings_said_refused.json").exists()
 

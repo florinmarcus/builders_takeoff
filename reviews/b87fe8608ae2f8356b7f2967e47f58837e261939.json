@@ -1,0 +1,91 @@
+{
+  "tree": "b87fe8608ae2f8356b7f2967e47f58837e261939",
+  "head": "9a7ecc80341823fdb142b437334916db713b9d76",
+  "base": "8f4c19c40b49dd03e0af9403ea415cacd21da402",
+  "branch": "claude/bim-w1.514",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:23:57Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.514.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.514.md",
+      "kind": "remark",
+      "problem": "In scope 6 says only `bim/reader/` and `bim/run/` may import `ai/`, held by a test. `evals/` already imports it (`evals/judge.py`, `evals/expected_set.py`, `evals/bench_expected.py`), and the scorers are out of scope. A test written to the letter would fail. Mark (f) states a narrower rule.",
+      "fix": "Write: \"Within `bim/`, only `bim/reader/` and `bim/run/` may import `ai/`; `evals/` and tests keep their imports.\""
+    },
+    {
+      "file": "requirements/briefs/W1.514.md",
+      "kind": "remark",
+      "problem": "It does not say whether `seconds` in `ai.jsonl` includes the busy waits (up to 450 s a call). The first sheet's \"the AI worked N minutes\" is summed from it, so two developers could print different minutes for the same run.",
+      "fix": "State that `seconds` is the time of the `claude` processes only, with the busy waits left out (or the opposite), and add a case to mark (c) that checks it."
+    },
+    {
+      "file": "requirements/briefs/W1.514.md",
+      "kind": "remark",
+      "problem": "The what-the-job-is question (`bim/run/ask_job.py`) belongs to no floor, but the record is \"in the floor's reading\" and the totals come \"from that file\". A developer has to guess where that call is written and whether the house total counts it, so the house's calls and minutes could come out short.",
+      "fix": "Say where `ask_job`'s `ai.jsonl` lives and that the house total includes its calls, and add it to mark (e)."
+    },
+    {
+      "file": "requirements/briefs/W1.514.md",
+      "kind": "remark",
+      "problem": "Settled point 1 says `evals/keep.py` reads the prompt from the command's last word, but the repo has no `evals/keep.py` at this commit. A fresh session cannot check it.",
+      "fix": "Say which item or branch adds `evals/keep.py` (for example W1.520, if that is the one), or name the reader that exists now: the stand-in in `tests/run_house.py`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.514.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.514.md",
+          "kind": "remark",
+          "problem": "In scope 6 says only `bim/reader/` and `bim/run/` may import `ai/`, held by a test. `evals/` already imports it (`evals/judge.py`, `evals/expected_set.py`, `evals/bench_expected.py`), and the scorers are out of scope. A test written to the letter would fail. Mark (f) states a narrower rule.",
+          "fix": "Write: \"Within `bim/`, only `bim/reader/` and `bim/run/` may import `ai/`; `evals/` and tests keep their imports.\""
+        },
+        {
+          "file": "requirements/briefs/W1.514.md",
+          "kind": "remark",
+          "problem": "It does not say whether `seconds` in `ai.jsonl` includes the busy waits (up to 450 s a call). The first sheet's \"the AI worked N minutes\" is summed from it, so two developers could print different minutes for the same run.",
+          "fix": "State that `seconds` is the time of the `claude` processes only, with the busy waits left out (or the opposite), and add a case to mark (c) that checks it."
+        },
+        {
+          "file": "requirements/briefs/W1.514.md",
+          "kind": "remark",
+          "problem": "The what-the-job-is question (`bim/run/ask_job.py`) belongs to no floor, but the record is \"in the floor's reading\" and the totals come \"from that file\". A developer has to guess where that call is written and whether the house total counts it, so the house's calls and minutes could come out short.",
+          "fix": "Say where `ask_job`'s `ai.jsonl` lives and that the house total includes its calls, and add it to mark (e)."
+        },
+        {
+          "file": "requirements/briefs/W1.514.md",
+          "kind": "remark",
+          "problem": "Settled point 1 says `evals/keep.py` reads the prompt from the command's last word, but the repo has no `evals/keep.py` at this commit. A fresh session cannot check it.",
+          "fix": "Say which item or branch adds `evals/keep.py` (for example W1.520, if that is the one), or name the reader that exists now: the stand-in in `tests/run_house.py`."
+        }
+      ],
+      "seconds": 29.5,
+      "tokens": {
+        "input": 169183,
+        "output": 4243
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 29.5,
+  "tokens": {
+    "input": 169183,
+    "output": 4243
+  }
+}

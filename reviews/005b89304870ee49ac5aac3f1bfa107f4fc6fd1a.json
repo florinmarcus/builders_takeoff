@@ -1,0 +1,93 @@
+{
+  "tree": "005b89304870ee49ac5aac3f1bfa107f4fc6fd1a",
+  "head": "289f94de65d9524c8c7e23a652c1c510e26ceb7e",
+  "base": "f1a07f2072102d53d884059533d5721a9cb92943",
+  "branch": "claude/bim-w1.529",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T07:44:01Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-model-old-walls.md",
+      "kind": "remark",
+      "problem": "The diagram and text give the fit against the old plan as the only way a floor gets no parts. `old_plan.lay` also refuses the whole floor when under half of the wall faces lie on the lines of the new plan (`OWN_PLAN = 0.5`). That threshold is on neither this page nor the rules register.",
+      "fix": "Add the own-plan check to the diagram as a first 'no' branch: at least half of the held walls' faces lie on the new plan's lines. Add `old_plan.OWN_PLAN` to the 'old plan fits' row of rules-register.md."
+    },
+    {
+      "file": "architecture/design/bim-model.md",
+      "kind": "remark",
+      "problem": "The quantities line says each answer of `quantities.py` is a `Value`, and links to the what-stands page. That page and the code say the three `_by_state` functions answer a plain dict of metres by state, or `None`, and no `Value`.",
+      "fix": "Write: each answer a `Value`, except the three `_by_state`, which give metres by state or `None`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/wall_parts.py",
+        "bim/reader/job/old_plan.py",
+        "bim/reader/job/plan_lines.py",
+        "tests/test_wall_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.8,
+      "tokens": {
+        "input": 75007,
+        "output": 3789
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0254-a-held-wall-says-which-part-of-it-stands.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-old-walls.md",
+          "kind": "remark",
+          "problem": "The diagram and text give the fit against the old plan as the only way a floor gets no parts. `old_plan.lay` also refuses the whole floor when under half of the wall faces lie on the lines of the new plan (`OWN_PLAN = 0.5`). That threshold is on neither this page nor the rules register.",
+          "fix": "Add the own-plan check to the diagram as a first 'no' branch: at least half of the held walls' faces lie on the new plan's lines. Add `old_plan.OWN_PLAN` to the 'old plan fits' row of rules-register.md."
+        },
+        {
+          "file": "architecture/design/bim-model.md",
+          "kind": "remark",
+          "problem": "The quantities line says each answer of `quantities.py` is a `Value`, and links to the what-stands page. That page and the code say the three `_by_state` functions answer a plain dict of metres by state, or `None`, and no `Value`.",
+          "fix": "Write: each answer a `Value`, except the three `_by_state`, which give metres by state or `None`."
+        }
+      ],
+      "seconds": 33.2,
+      "tokens": {
+        "input": 119179,
+        "output": 4327
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 65.1,
+  "tokens": {
+    "input": 194186,
+    "output": 8116
+  }
+}

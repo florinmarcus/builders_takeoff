@@ -25,7 +25,7 @@ if __name__ == "__main__":
     ap.add_argument("--prompt", default=NOW)
     a = ap.parse_args()
     strips = [s["id"] for s in json.loads((a.run / "found.json").read_text(encoding="utf-8"))["strips"]]
-    got = ask(a.run, (PROMPTS / f"trace_walls.{a.prompt}.md").read_text(encoding="utf-8"), a.model, "trace", lambda x: lacks("walls", "piers", "doubts")(x) or wrong(x["H"], strips, LABELS, every=False))
+    got = ask(a.run, (PROMPTS / f"trace_walls.{a.prompt}.md").read_text(encoding="utf-8"), a.model, "trace", lambda x: lacks("walls", "piers", "doubts")(x) or wrong(x["H"], strips, LABELS, every=False), f"trace_walls.{a.prompt}.md")
     unsaid = [i for i in strips if i not in got["H"]]     # on a dense sheet ids hide under one another: no wall until said
     (a.run / "strips_not_labelled.json").write_text(json.dumps(unsaid), encoding="utf-8")
     print(f"{len(unsaid)} of {len(strips)} strips not labelled, so not offered: {unsaid}")

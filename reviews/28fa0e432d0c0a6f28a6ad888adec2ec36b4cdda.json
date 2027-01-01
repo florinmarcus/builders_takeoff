@@ -1,0 +1,86 @@
+{
+  "tree": "28fa0e432d0c0a6f28a6ad888adec2ec36b4cdda",
+  "head": "890d3fc7993d54279b467552d515a657e9b935d6",
+  "base": "5e94ec2dd34152ca6ba104203344676d5dc152fb",
+  "branch": "claude/bim-w1.514",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T05:56:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.514.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "wrong number",
+      "problem": "`_took` (run.py:208-210) counts AI calls only for the floors in the current gate 1 answer and for the job folder of the current PDF mark. Take a run where \"Ground\" has been read, then the gate 1 answer is changed to rename it \"Ground floor\" (or to drop it) and the run is started again. The calls recorded under floors/ground/ are no longer counted, so the draft's first sheet says \"The AI was asked N times\" with too small an N and no \"at least\". Changed PDFs do the same to earlier calls under job/<old mark>/. The brief says a run stopped and started again adds up, for the house.",
+      "fix": "Take the house's count from every reading under home/floors/*/*/ and every home/job/*/ record, and keep the per-floor lines for the current floors only (pass the other folders to worked.said as house-only). Add a test that renames a floor at gate 1 after it was read and checks that the house count still includes the earlier calls."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The `run/` row says every answer of the AI is kept \"as it came (`*_raw.json`)\". That is not so for \"what is the job\". `bim/run/ask_job.py` saves those answers through `bare()`, which leaves out words that are not ours, because papers name people. A reader would think the kept job answers are word for word.",
+      "fix": "Add to the row: \"except what the job is: its answers are kept without any word that is not ours (`bare` in `bim/run/ask_job.py`)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "wrong number",
+          "problem": "`_took` (run.py:208-210) counts AI calls only for the floors in the current gate 1 answer and for the job folder of the current PDF mark. Take a run where \"Ground\" has been read, then the gate 1 answer is changed to rename it \"Ground floor\" (or to drop it) and the run is started again. The calls recorded under floors/ground/ are no longer counted, so the draft's first sheet says \"The AI was asked N times\" with too small an N and no \"at least\". Changed PDFs do the same to earlier calls under job/<old mark>/. The brief says a run stopped and started again adds up, for the house.",
+          "fix": "Take the house's count from every reading under home/floors/*/*/ and every home/job/*/ record, and keep the per-floor lines for the current floors only (pass the other folders to worked.said as house-only). Add a test that renames a floor at gate 1 after it was read and checks that the house count still includes the earlier calls."
+        }
+      ],
+      "seconds": 36.0,
+      "tokens": {
+        "input": 276005,
+        "output": 4972
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/data-map.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The `run/` row says every answer of the AI is kept \"as it came (`*_raw.json`)\". That is not so for \"what is the job\". `bim/run/ask_job.py` saves those answers through `bare()`, which leaves out words that are not ours, because papers name people. A reader would think the kept job answers are word for word.",
+          "fix": "Add to the row: \"except what the job is: its answers are kept without any word that is not ours (`bare` in `bim/run/ask_job.py`)\"."
+        }
+      ],
+      "seconds": 24.3,
+      "tokens": {
+        "input": 151225,
+        "output": 3271
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 60.4,
+  "tokens": {
+    "input": 427230,
+    "output": 8243
+  }
+}

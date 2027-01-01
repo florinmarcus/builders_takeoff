@@ -1,0 +1,20 @@
+{
+  "tree": "1d48577781045eba2e0687cf61babe7ee16eea56",
+  "head": "69e9e1379ca4aae76987b0fe0a6a1b7d424d5a2d",
+  "base": "827fd796c870b9f684ed833d4f3756dc549a6470",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:57:05Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}

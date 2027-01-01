@@ -98,13 +98,14 @@ classDiagram
         add_hole(HoleIn) Result
         add_ceiling_hole(CeilingHoleIn) Result
         say_floor(FloorSaidIn) Result
+        add_wall_parts(WallPartsIn) Result
         add_roof(RoofIn) Result
         add_roof_part(RoofPartIn) Result
         close_roof(name, question) Result
         add_dimensions(DimensionString) Result
         ask(cause, storey, ids) Result
         answer(question, words) Result
-        close_storey(storey, with_parts) Result
+        close_storey(storey, with_parts, by_bodies) Result
         storeys: dict name to StoreyIn
         wall_types: dict id to WallType
         walls: dict id to Wall
@@ -114,6 +115,7 @@ classDiagram
         holes: dict id to Hole
         ceiling_holes: dict id to CeilingHole
         floor_said: dict room id to FloorSaid
+        wall_parts: dict wall id to WallPartsIn
         roofs: dict name to Roof
         roof_parts: dict id to RoofPart
         dimensions: dict id to DimensionString
@@ -405,7 +407,7 @@ flowchart LR
 
 Not built: the drawing reader does not name parts yet (`bim/reader/offer.py` adds one storey, no part).
 
-Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `Value`.
+Quantities ([what stands](bim-model-old-walls.md)), `bim/bimmodel/quantities.py`: plain code, read only, each answer a `Value`.
 
 | Quantity | How | Basis of the answer |
 |---|---|---|
@@ -414,13 +416,12 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 | `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
 | `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; [nearly in line](#two-walls-nearly-in-line), a step), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
 
-`centre_line` and `outer_girth` need a closed storey (the loop); on an open storey they raise `KeyError`, as
-`footprint_area` does. For a floor closed across parts, each of its storeys answers the floor's one loop. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
+`centre_line` and `outer_girth` need a closed storey (the loop); on an open one they raise `KeyError`. On a floor closed across parts, each storey answers the floor's one loop. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
 input's that carries one.
 
-Next steps, not built: leaves and build-ups (a cavity wall as two leaves and their layers), gable walls under
-a roof ([roofs](bim-model-roof.md) themselves are built, W1.330). Inside walls with a type and a status, and their length and gross area by type, are built (W1.228), and rooms with their floor and ceiling areas (W1.232), and
-inside doors with their size, tag and count (W1.254); linings are designed, not built: [inside the building](bim-model-inside.md) (W1.227). The IFC file does not carry storey or wall heights yet: only the first reader writes an IFC file, on our test sheets,
+Next steps, not built: leaves and build-ups (a cavity wall's leaves and layers), gable walls under
+a roof ([roofs](bim-model-roof.md) themselves are built, W1.330). Built: inside walls with type, status, length and gross area by type (W1.228), rooms with floor and ceiling areas (W1.232), and
+inside doors with their size, tag and count (W1.254); linings are only designed: [inside the building](bim-model-inside.md) (W1.227). The IFC file does not carry storey or wall heights yet: only the first reader writes an IFC file, on our test sheets,
 from its own walls, not from the BIM model (P221, P246).
 
 <a id="openings-in-walls-w1216"></a>
@@ -653,6 +654,7 @@ stateDiagram-v2
     open --> open: close_storey refused (parts-apart, floor-levels, no-crossing, lining-is-wall, room rules across parts, walls-close, footprint-area)
     open --> closed: close_storey accepted
     closed --> closed: any add refused (storey-closed)
+    closed --> closed: add_wall_parts
 ```
 
 ## Rules and tolerances (written before the code)
@@ -703,7 +705,7 @@ reason at a time, D9).
 | `floor-levels` | - | close storey, for the floor levels that have numbers | the storeys named in one close sit on one floor level | 10 mm | `low`, `high`, `diff` |
 | `no-crossing` | 4 | close storey with other parts | as on add wall, between walls of different storeys named in the close | as on add wall | as on add wall |
 | `lining-is-wall` | - | close storey | as on add wall ([inside the building](bim-model-inside.md#the-checks)), over all the walls of the storeys named in the close | as on add wall | as on add wall (nearby: the partition, then the walls it runs beside) |
-| `walls-close` | 1 | close storey | the external walls of the storeys named make one loop, and each storey named has a wall in it: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
+| `walls-close` | 1 | close storey | the external walls of the storeys named make one loop, and each storey named has a wall in it: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop; else, asked, [their bodies](bim-model-inside.md#a-ring-by-bodies) | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
 | `footprint-area` | 5 | close storey | the area inside the loop of external wall axes (of the storeys named) is positive and sane | 10 to 2,000 m2 | `area`, `min`, `max` |
 
 <a id="a-slightly-uneven-wall"></a>
@@ -792,7 +794,7 @@ building the BIM model again, and a floor level not read can never be filled in 
 
 ### Check 1, walls-close, step by step (level 3)
 
-This shows how `rules.walls_close` walks the wall ends: first each end must meet exactly one other end, then it
+`rules.walls_close`: first each end must meet exactly one other end, then it
 follows the joins and counts loops. `rules.loose_ends` lists the ends that meet none.
 
 ```mermaid

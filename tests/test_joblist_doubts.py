@@ -81,7 +81,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - some_there fcshiowergndu finish - type - stair +fch said_walls +hs said_ceiling +c said_part +c said_open c no_floor f round_it csh under_it c open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh lift_in fcsh void_in fcsh walked fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
-    two_parts fcsh at_hole s at_screen s units s windows_in h doors_in hn room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er faces_out wgn roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
+    two_parts fcsh at_hole s at_screen s units s windows_in h doors_in hn room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er ring_bodies er+fc runs_in +wgn beside er+fcsh faces_out wgn roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd room_right fcsh size_walls wergnd size_inside wgnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
     two_doors iosnhd two_wide snhd walls_go_on -
     lone_door i lone_door_out - one_space fcsh slope_said - screen_door - door_in_front +i door_before_way +i door_said i lone_wide -
@@ -775,12 +775,75 @@ def test_the_words_of_each_line():
     ({"hole_w": [0.94, "assumed"], "hole_h": [None, "missing"], "mark": "D1", "doubts": ["its height is not read"]}, "opening 940 mm wide, height not read, as the schedule prints it, in doubt", "its height is not read"),
     ({"hole_w": [0.94, "schedule"], "hole_h": [2.2, "schedule"], "mark": "D1"}, "opening 940 x 2200 mm, as the schedule prints it", None),
     ({"hole_w": [0.94, "scaled"], "hole_h": [None, "missing"], "mark": "D1", "doubts": ["the schedule row prints no size that can be read"]}, "opening 940 mm wide, height not read, as drawn: no printed size read", "the schedule row prints no size that can be read"),
-    ({"hole_w": [0.94, "scaled"], "hole_h": [None, "missing"], "mark": None, "doubts": ["no size is printed for it"]}, "opening 940 mm wide, height not read, as drawn: no printed size read", "we read no printed size for it"),
+    ({"hole_w": [0.94, "scaled"], "hole_h": [None, "missing"], "mark": None, "doubts": ["no size is printed for it"]}, "opening 940 mm wide, height not read, width as drawn, no printed size read", None),
     ({"hole_w": [0.94, "assumed"], "hole_h": [None, "missing"], "mark": None}, "opening 940 mm wide, height not read, as drawn: no printed size read", "its size is our guess"),
     ({"hole_w": [None, "missing"], "hole_h": [None, "missing"], "mark": None}, "opening width not read, no printed size read", "was not read")])
 def test_a_doors_line_says_where_its_size_is_from_and_why_it_is_in_doubt(more, what, why):
     x = next(x for x in li.lines(one(doors=d.doors(d.door(1, "P", (5.05, 3.0), leaf_w=None, leaf_h=None, **more)))) if x.item == li.INSIDE_DOOR)
     assert (x.what, x.quantity) == (what, 1) and (why is None) == (not x.questions) and (not why or any(why in q for q in x.questions))
+
+
+NOT_PRINTED, NO_SWING, NOT_CLEAR = "no size is printed for it", "no swing is drawn and no tag stands by it", "the drawing does not show clearly what stands here"
+
+
+def drawn(n, y, *why, width=(0.94, "scaled"), wall="P", x=d.P + 0.05):
+    return d.door(n, wall, (x, y), leaf_w=None, leaf_h=None, hole_w=list(width), hole_h=[None, "missing"], mark=None, doubts=list(why))
+
+
+def of(held, *ids):
+    return [x for x in held.doubts if set(x.about) & set(ids)]
+
+
+def test_a_door_whose_only_doubt_is_that_no_size_is_printed_is_in_none_nor_is_anything_beside_it():
+    """W1.532: a width scaled off the plan is known as well as a wall's length, and no wall is in doubt for that."""
+    held, sure = one(doors=d.doors(drawn(1, 3.0, NOT_PRINTED))), one(doors=d.doors(drawn(1, 3.0)))
+    assert [x for x in held.doubts if x.kind == "door"] == [] and held.as_drawn == {"O1"}
+    assert [(x.item, x.quantity, x.doubt, x.questions) for x in li.lines(held)] == [(x.item, x.quantity, x.doubt, x.questions) for x in li.lines(sure)]
+    asked = one(doors=d.doors(drawn(1, 3.0, NO_SWING)))
+    assert [(x.item, x.quantity) for x in li.lines(held)] == [(x.item, x.quantity) for x in li.lines(asked)]                         # no quantity moves
+
+
+@pytest.mark.parametrize("why", [(NO_SWING,), (NOT_CLEAR,), (NO_SWING, NOT_PRINTED), (NOT_CLEAR, NO_SWING, NOT_PRINTED), (NOT_PRINTED, NO_SWING)])
+def test_a_door_with_a_further_reason_stays_in_doubt_with_its_question(why):
+    """W1.532: by the reason and not by the kind. Two doors of a known house have these, and are not there."""
+    held = one(doors=d.doors(drawn(1, 3.0, *why)))
+    x, = (x for x in li.lines(held) if x.item == li.INSIDE_DOOR)
+    assert x.doubt and x.what.endswith("as drawn: no printed size read") and len([y for y in of(held, "O1") if y.kind == "door"]) == len(why) and not held.as_drawn
+
+
+@pytest.mark.parametrize("width", [(0.94, "assumed"), (0.94, "schedule"), (None, "missing")])
+def test_a_width_that_is_not_scaled_off_the_drawing_stays_in_doubt(width):
+    held = one(doors=d.doors(drawn(1, 3.0, NOT_PRINTED, width=width)))
+    assert of(held, "O1") and not held.as_drawn
+
+
+def test_an_outside_door_and_an_open_way_with_no_printed_size_are_asked_about_as_before():
+    way = {**drawn(1, 3.0, NOT_PRINTED), "kind": "opening", "leaf": "not said"}
+    assert [x.kind for x in of(one(doors=d.doors(way)), "O1")] == ["way"]
+    south = next(i for i, w in d.ground()["walls"].items() if w["external"])
+    (ax, ay), (bx, by) = d.ground()["walls"][south]["face_a"]
+    out = drawn(1, (ay + by) / 2, NOT_PRINTED, wall=south, x=(ax + bx) / 2)
+    held = one(doors=d.doors(out))
+    assert [x.kind for x in of(held, "O1")] == ["door"] and not held.as_drawn
+
+
+def test_a_line_with_two_doors_stays_one_line_in_doubt_while_one_has_a_further_reason():
+    held = one(doors=d.doors(drawn(1, 1.5, NOT_PRINTED), drawn(2, 4.0, NO_SWING, NOT_PRINTED)))
+    x, = (x for x in li.lines(held) if x.item == li.INSIDE_DOOR)
+    assert (x.quantity, x.doubt) == (2, True) and held.as_drawn == {"O1"} and x.what.endswith("as drawn: no printed size read")
+    clear = one(doors=d.doors(drawn(1, 1.5, NOT_PRINTED), drawn(2, 4.0, NOT_PRINTED)))
+    x, = (x for x in li.lines(clear) if x.item == li.INSIDE_DOOR)
+    assert (x.quantity, x.doubt, x.what) == (2, False, "opening 940 mm wide, height not read, width as drawn, no printed size read")
+
+
+@pytest.mark.parametrize(("first", "second"), [((NOT_PRINTED,), (NO_SWING, NOT_PRINTED)), ((NO_SWING, NOT_PRINTED), (NOT_PRINTED,))])
+def test_a_door_as_drawn_in_one_reading_and_in_doubt_in_the_other_is_in_doubt_and_counted_once(first, second):
+    """W1.532: its line has other words where it is clear, and the two readings lay the same door beside each other all the same."""
+    a, b = (one(doors=d.doors(drawn(1, 3.0, *why))) for why in (first, second))
+    got, rows, extra = compare(li.lines(a), li.lines(b), pair_rooms(a.model, b.model))
+    x, = (x for x in got if x.item == li.INSIDE_DOOR)
+    assert x.quantity == 1 and not x.clear and any("no swing is drawn" in q for q in x.questions)
+    assert not [y for y in extra if y.item == li.INSIDE_DOOR] and [r.pair for r in rows if r.line.item == li.INSIDE_DOOR] == [(1, 1)]
 
 
 def test_each_room_and_door_of_a_reading_pairs_with_itself():

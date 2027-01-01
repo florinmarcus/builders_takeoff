@@ -1,0 +1,55 @@
+{
+  "tree": "c1b6c823c0333e1a52bdd55dbb3c505a5a7105a8",
+  "head": "16cdc26d65ad96bb9b76d0bd656d12745a7a5e92",
+  "base": "fdf54910a7a83638e68d10b0489d4eba7ac9856e",
+  "branch": "claude/bim-w1.534",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:10:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.534.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.534.md",
+      "kind": "remark",
+      "problem": "The new play record says the only words that changed are those on skirting and sloping ceilings, from W1.532 and W1.522. In-scope item 7 of the same brief says the room-walls line changes from \"For skim and paint.\" to \"For finishes, such as skim, paint or tiles.\" on every draft. The record does not say whether `main` 1cfdbedb already had those words or whether that line was compared. A reader cannot tell whether the play agrees with the first mark.",
+      "fix": "Add one sentence saying why the room-walls words do not show as changed (for example, `main` 1cfdbedb already had them, if that is so), or list that change among the changed words."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.534.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.534.md",
+          "kind": "remark",
+          "problem": "The new play record says the only words that changed are those on skirting and sloping ceilings, from W1.532 and W1.522. In-scope item 7 of the same brief says the room-walls line changes from \"For skim and paint.\" to \"For finishes, such as skim, paint or tiles.\" on every draft. The record does not say whether `main` 1cfdbedb already had those words or whether that line was compared. A reader cannot tell whether the play agrees with the first mark.",
+          "fix": "Add one sentence saying why the room-walls words do not show as changed (for example, `main` 1cfdbedb already had them, if that is so), or list that change among the changed words."
+        }
+      ],
+      "seconds": 19.0,
+      "tokens": {
+        "input": 66635,
+        "output": 2503
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 19.0,
+  "tokens": {
+    "input": 66635,
+    "output": 2503
+  }
+}

@@ -301,6 +301,37 @@ flowchart LR
 - **Known limits.** Two such walls that look at each other over a yard hide each other. A wall before a space held in no room, such as a garage, is named for nothing. Counted on the 36 known floors: 1 of the 4 with such a wall is named, and 2 others in vain.
 - A part under 0.05 m is none (`CRUMB_M`): two faces read a hair apart leave it.
 
+<a id="a-ring-by-bodies"></a>
+### A ring by the walls' bodies (W1.505)
+
+[ADR 0187](../../decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md), accepted by Florin. `walls-close` asks for middle lines that end on one point. A drawing asks less: walls that touch all round shut a house, also where one gets thicker, steps, or stops at the side of the next. So a floor that is shut on the sheet stayed open, and nothing round it was measured. This is a second look, asked only where the first refuses. Every join must be drawn, and nothing may stand out of the ring.
+
+```mermaid
+flowchart TD
+    first{"walls-close,<br/>as ever"} -- accepts --> old["the ring on middle lines:<br/>nothing changes"]
+    first -- refuses --> q{"is a question given<br/>(by_bodies)?"}
+    q -- no --> refused["Refused, walls-close"]
+    q -- yes --> run["two outside walls stop at one inside wall<br/>in their corner: the first runs on, 30 mm or<br/>less; else the inside wall's piece stands in"]
+    run --> cut["the bodies as drawn, a gap of 10 mm<br/>or less is a join: which spaces do they shut?"]
+    cut --> n{"how many?"}
+    n -- none --> refused
+    n -- "a second over a tenth<br/>of the first" --> refused
+    n -- "a second, 1 m2 or more" --> porch["held as outside, the walls<br/>round it alone with it (beside)"]
+    n -- "a smaller one" --> pocket["part of the house: the wall<br/>round it is in no ring (left_out)"]
+    n -- one --> look
+    porch --> look
+    pocket --> look
+    look{"one way round, no wall standing out by over 50 mm,<br/>no inside wall showing by over 30 mm,<br/>every two neighbours touching by 50 mm or more?"}
+    look -- no --> refused
+    look -- yes --> ring["the ring, along the outer faces:<br/>its lengths are assumed, on one question"]
+```
+
+- **Who asks.** `BimModel.ring_by_bodies` says whether there is one, and changes nothing. The caller asks a question and gives its id to `close_storey(..., by_bodies=...)`. With none, the floor stays refused by `walls-close`; with an id that is no question, `basis-unanswered`. Where the bodies make none either, the refusal's hint says why. The list asks ([how](questions.md#outside-walls-that-only-touch)); the reading does not.
+- **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name; `runs_in`, each outside wall that runs on into the house past the ring, with how far; `inner`, the way round inside by wall, without those stretches ([for what stands](bim-model-old-walls.md)). `quantities.ring_parts` gives each wall's part of both lengths, for any closed floor; an end that shows is a part of the side whose line it goes on in, within 3 degrees (`by_side`), and a step is the part of the wall that makes it. `quantities` reads the lengths, `assumed`; the area of the outside walls names those left out, so it is "at least".
+- **`loop`** then has its corners on the outer faces, not on the middle lines. The floor check uses it to say what is inside.
+- **How exact.** Joins are closed with a 0.3 mm overlap, so a length may be a few millimetres long.
+- **Not told apart.** A false wall that stands in the ring's own line, or a bay left out, shuts as well as the true one. That is why the length is always asked about.
+
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)
 
@@ -467,8 +498,7 @@ them would repeat the long build. So step 1 is rough, on the same terms as the
 The list says "rough" and how much of it is traced. Found against traced is also the first real measure of what step 6 needs.
 
 **Can wait:** fire rating and board layers on a wall type; height, width and girth bands; fair ends, deflection heads, beads;
-bulkheads, boxing and suspended ceiling types; reveals; finishes chosen room by room from a finishes schedule; status by
-laying the existing plan over the proposed one; curved walls; picture pages; the IFC file.
+bulkheads, boxing and suspended ceiling types; reveals; finishes chosen room by room from a finishes schedule; curved walls; picture pages; the IFC file.
 
 <a id="how-a-reading-is-scored"></a>
 ## How a reading is scored

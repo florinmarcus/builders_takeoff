@@ -17,7 +17,6 @@ OPENS = " On this storey we hold these as inside walls"      # the beginning of 
 class Named:
     words: str = ""                       # "" : none
     walls: tuple[str, ...] = ()
-    at: tuple[Pt, ...] = ()               # the middle of each part
 
 
 def named(m: BimModel, st: str) -> Named:
@@ -28,7 +27,7 @@ def named(m: BimModel, st: str) -> Named:
         return Named()
     said = "; ".join(f"{g.length(x):.2f} m beside {_beside(m, m.walls[i], x)}" for i, x in of)
     return Named(f"{OPENS}, and past them nothing of the house is read: {said}. Are they outside walls?",
-                 tuple(dict.fromkeys(i for i, _ in of)), tuple(g.midpoint(*x) for _, x in of))
+                 tuple(dict.fromkeys(i for i, _ in of)))
 
 
 def _beside(m: BimModel, w: Wall, part: Line) -> str:

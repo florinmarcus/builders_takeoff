@@ -23,6 +23,12 @@ ONE_BY_ONE = (*A_DOOR, WINDOW)           # laid beside the other reading's each 
 PLAN, ESTIMATOR, US = "plan", "estimator", "us"      # a look at the plan settles it; scope or taste, on no sheet; not built yet, so never asked
 
 
+# the wall shared with a neighbour, taken out of a length of the outside walls by a person's word: a doubt of the whole is one of its part (W1.531)
+SHARED_WALL = "Wall shared with a neighbour, length along the middle"
+SHARED_ROUND = "Wall shared with a neighbour, length round the outside"
+PART_OF = {SHARED_WALL: OUTSIDE_WALL, SHARED_ROUND: ROUND}
+
+
 @dataclass(frozen=True)
 class Kind:
     text: str = "{}"                      # the question in plain words, {} for what the case adds
@@ -96,9 +102,17 @@ KINDS = {
     "unfilled": K("The rooms and walls held on the {} do not fill it: {} m2 inside the outside walls, {} m2 held. A room or a wall is missing, or held twice.", adds=(FLOOR, CEILING), who=US,
                   warns="The floor and ceiling totals of a storey are in doubt."),
     # the walls
-    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?",
+    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. "
+                 "Do the walls meet where the rings are on the picture?",
                  (OUTSIDE_WALL, ROUND), one_fact=True),
-    # the inside walls that the question above names, as they look out of the house: asked as `of` says, never by itself (W1.511)
+    "ring_bodies": K("The outside walls do not all meet end to end, but they touch all the way round the house. So this floor is taken as closed, and the "
+                     "length round it goes along their faces. Do the walls meet where the rings are on the picture? If not, a room may be missing too.",
+                     (OUTSIDE_WALL, ROUND), (FLOOR, CEILING)),
+    "runs_in": K("Outside walls run on into the house, for {}. Each such stretch is an inside wall: it is in no length and no area here, so those of the "
+                 "inside walls are too small. Measure it on the plan.", adds=(INSIDE_WALL, *AREAS), who=US),
+    "beside": K("A shut space of {} stands beside the house. We take it as outside: it is in no floor, and the walls round it alone are in no "
+                "length. Is it outside, such as an open porch, and not a space under the roof that is part of the house?", (OUTSIDE_WALL, ROUND), ROOM),
+    # the inside walls that the question on an open ring names, as they look out of the house: asked as `of` says, never by itself (W1.511)
     "faces_out": K(changes=(INSIDE_WALL, *AREAS), who=US),
     "roof_behind": K("The rooms under a sloping roof often stop at a wall with the roof space behind it, not open air. On this storey a ceiling slopes, or the storey is smaller than the one below both ways. "
                      "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long.", (OUTSIDE_WALL, ROUND), named_on=(OUTSIDE_DOOR,)),
@@ -199,7 +213,7 @@ class Doubt:
         return self.of or self.kind
 
     def about_item(self, item: str) -> bool:
-        k = KINDS[self.kind]
+        k, item = KINDS[self.kind], PART_OF.get(item, item)
         return item in k.changes or item in k.adds
 
     @property
@@ -265,4 +279,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]
+__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "SHARED_ROUND", "SHARED_WALL", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]
