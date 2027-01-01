@@ -156,6 +156,47 @@ def test_a_file_in_another_form_or_with_one_id_twice_stops_it(wrong):
         ng.score(measure(true("G1", 0, 0, 2, 2)), wrong)
 
 
+# ---- a blind set: did it run, and how right is it where it ran ------------------------------------------------------------------------------
+
+def two_houses(**ground):
+    """P-998: 20 and 10 m2, its first floor not measured. P-999: 20 m2. `ground`: what else our file says of the ground floor of P-998."""
+    room, up = true("G1", 0, 0, 5, 4), true("G2", 0, 0, 5, 2)
+    measured = {"form": ng.TRUTH, "houses": {"P-998": {"floors": [{"floor": F, "spaces": [room]}, {"floor": "First floor", "spaces": [up]}]}, "P-999": {"floors": [{"floor": F, "spaces": [room]}]}}}
+    none = {"lines": [], "ran": False, "told": "step 05 rooms"}
+    mine = {"form": ng.OURS, "houses": {"P-998": {"floors": [{"floor": F, "lines": [ours("R1", 0, 0, 5, 4, m2=22.0)], **ground}, {"floor": "First floor", **none}]},
+                                        "P-999": {"floors": [{"floor": F, "lines": [ours("R1", 0, 0, 5, 4)]}]}}}
+    return measured, mine
+
+
+def test_a_floor_that_did_not_run_is_told_apart_and_is_in_no_sum_of_what_ran():
+    """3 floors, 50 m2; 2 ran, 40 m2, and there 2 too large: 5%. With the 10 m2 that did not run in one sum it would be 12 of 50."""
+    got = "\n".join(ng.blind("Ours", ng.score(*two_houses())))
+    assert "2 of 3 floors, and 1 of 2 houses whole" in got and "P-998, floor 2: 10.0 m2" in got
+    assert "| all | 40.0 | 42.0 | +2.0 (+5%) | 2.0 (5%) |" in got and "First floor" not in got and "step 05" not in got
+
+
+def test_a_floor_that_was_read_badly_has_run():
+    """No room is held there, and the draft was made: its 20 m2 are missed, not "did not run". """
+    got = "\n".join(ng.blind("Ours", ng.score(*two_houses(lines=[], told="no room is held there"))))
+    assert "2 of 3 floors" in got and "| P-998 | 20.0 | 0.0 | -20.0 (-100%) | 20.0 (100%) |" in got
+
+
+def test_a_house_that_is_not_in_our_file_did_not_run():
+    measured, mine = two_houses()
+    del mine["houses"]["P-998"]
+    got = "\n".join(ng.blind("Ours", ng.score(measured, mine)))
+    assert "1 of 3 floors, and 1 of 2 houses whole" in got and "P-998, floor 1: 20.0 m2; P-998, floor 2: 10.0 m2" in got and "| P-998 |" not in got
+
+
+def test_beside_an_older_version_a_floor_that_did_not_run_is_missed_still(tmp_path, capsys):
+    """Else a change that makes hard floors stop would look better (ADR 0262)."""
+    measured, mine = two_houses()
+    for name, x in (("m", measured), ("o", mine)):
+        (tmp_path / name).write_text(json.dumps(x))
+    assert ng.main([str(tmp_path / "m"), "--old", str(tmp_path / "o"), "--new", str(tmp_path / "o"), "--saved"]) == 0
+    assert "| all | 50.0 | 42.0 | -8.0 (-16%) | 12.0 (24%) |" in capsys.readouterr().out
+
+
 # ---- better, worse, not proven ---------------------------------------------------------------------------------------------------------------
 
 def houses(**gross_silent):
@@ -251,7 +292,7 @@ def test_the_lines_must_add_up_to_the_lists_own_total():
 
 def test_a_floor_with_no_line_says_why_it_is_missed():
     floor = ng.plain(listed(), {F: 50, "First floor": 50}, told={"First floor": "step 05 rooms"})[1]
-    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "told": "step 05 rooms"}
+    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "ran": False, "told": "step 05 rooms"}
 
 
 def test_a_list_that_the_product_wrote_becomes_the_plain_file_and_is_scored(tmp_path):

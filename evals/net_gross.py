@@ -4,8 +4,9 @@
     uv run python -m evals.net_gross plain OURS.json P-009=RUN [P-010=RUN ...]
     uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--old OURS.json [OURS_2.json]] [--saved]
 
-The first makes our file out of the folders of runs that are done. With both sides the second gives the verdict: better, worse or not proven. `--saved`: the answers of the AI were played back, so one reading a side is enough. What is printed
-holds house ids, floors by number and m2."""
+The first makes our file out of the folders of runs that are done. The second, with new files alone, tells each as a blind set is told: did it run, and how right is
+it where it ran. With both sides it gives the verdict: better, worse or not proven. `--saved`: the answers of the AI were played back, so one reading a side is enough.
+What is printed holds house ids, floors by number and m2."""
 from __future__ import annotations
 
 import argparse
@@ -65,6 +66,8 @@ class Sums:
 class Floor(Sums):
     house: str = ""
     name: str = ""
+    ran: bool = True                      # we gave a draft for it. One that was read badly has run
+    number: int = 1                       # in its house, the lowest first: what is printed in place of its name
 
 
 # ---- a question that warns ---------------------------------------------------------------------------------------------------------------------------
@@ -196,7 +199,11 @@ def score(measure: Mapping, ours: Mapping) -> list[Floor]:
         mine = {f["floor"]: f for f in ours["houses"].get(house, {"floors": ()})["floors"]}
         if more := set(mine) - {f["floor"] for f in h["floors"]}:
             raise Stopped(f"{house}: the measure has no floor {', '.join(sorted(more))}")
-        out += [_floor(house, f["floor"], f["spaces"], mine.get(f["floor"], {})) for f in h["floors"]]
+        for n, f in enumerate(h["floors"], 1):
+            got = mine.get(f["floor"], {"ran": False})
+            x = _floor(house, f["floor"], f["spaces"], got)
+            x.ran, x.number = got.get("ran", True), n
+            out.append(x)
     return out
 
 
@@ -270,11 +277,12 @@ def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
     if lines and abs(sum(x["quantity"] for x in rooms) - total) > 0.005:
         raise Stopped(f"{st}: the rooms of our list do not add up to its own total")
     counted, missing = {x["elements"][0] for x in rooms}, [d for d in asked if warns(d["kind"], True)]
+    ran = not told
     told = told or ("no room is held there" if any(d["kind"] == "no_rooms" for d in asked) else "")
     return {"floor": st, "lines": [line(x) for x in rooms],
             "left_out": [{"id": i, "outline_mm": mm(r["loops"][0])} for i, r in got["rooms"].items() if r["storey"] == st and i not in counted],
             "points": [{"kind": d["kind"], "at_mm": mm([d["at"]])[0]} for d in missing if d["at"]],
-            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], **({"told": told} if told else {})}
+            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], **({} if ran else {"ran": False}), **({"told": told} if told else {})}
 
 
 def of_run(run: Path) -> list[dict]:
@@ -289,7 +297,7 @@ def of_run(run: Path) -> list[dict]:
     for at in sorted((run / "list").rglob("list.json")):      # more than one where a floor between two was not measured
         storeys = json.loads(at.with_name("house.json").read_text(encoding="utf-8"))["storeys"]
         made |= {f["floor"]: f for f in plain(json.loads(at.read_text(encoding="utf-8")), {s["name"]: s["scale"] for s in storeys})}
-    none = {"lines": [], "left_out": [], "points": [], "amounts": [], "told": "the draft says that it was not measured"}
+    none = {"lines": [], "left_out": [], "points": [], "amounts": [], "ran": False, "told": "the draft says that it was not measured"}
     names = [f["name"].strip() for f in json.loads(first.read_text(encoding="utf-8"))["floors"]]            # the run strips them too
     if more := set(made) - set(names):
         raise Stopped(f"a list has the floor {sorted(more)[0]}, and the first stop does not")
@@ -324,6 +332,15 @@ def table(title: str, houses: Mapping[str, Sums]) -> list[str]:
     return [*out, f"Beside it: {x.joined:g} rows with true rooms run together; {x.asked_though_right:g} rows that are right or nearly so, and asked about; {x.aside:.1f} m2 of ours on ground nobody measured."]
 
 
+def blind(title: str, floors: Sequence[Floor]) -> list[str]:
+    """Houses that the tool had never read, told as two things and never as one number (Florin, ticket 482): did it run, and how right is it where it ran."""
+    ran, houses = [x for x in floors if x.ran], dict.fromkeys(x.house for x in floors)
+    whole = [h for h in houses if all(x.ran for x in floors if x.house == h)]
+    not_ = "; ".join(f"{x.house}, floor {x.number}: {x.true:.1f} m2" for x in floors if not x.ran)
+    return [f"1. Did it run? {len(ran)} of {len(floors)} floors, and {len(whole)} of {len(houses)} houses whole.{f' Not: {not_}. Why stands in the draft.' if not_ else ''}",
+            "2. How right is it where it ran?", *table(title, by_house(ran))]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["plain"] and len(argv) > 2:
@@ -339,15 +356,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     a = ap.parse_args(argv)
     measure = json.loads(a.measure.read_text(encoding="utf-8"))
     try:
-        old, new = ([by_house(score(measure, json.loads(p.read_text(encoding="utf-8")))) for p in side] for side in (a.old, a.new))
+        floors = {p: score(measure, json.loads(p.read_text(encoding="utf-8"))) for p in (*a.old, *a.new)}
     except Stopped as e:
         raise SystemExit(f"Stopped: {e}") from e
-    for title, side in (("Old", old), ("New" if old else "Ours", new)):
-        if side:
-            print("\n".join(table(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
-    if old:
-        got = verdict(old, new, a.saved)
-        print(f"Verdict on the floor of rooms: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
+    if not a.old:
+        for n, p in enumerate(a.new, 1):
+            print("\n".join(blind(f"Ours, reading {n}" if len(a.new) > 1 else "Ours", floors[p])) + "\n")
+        return 0
+    old, new = ([by_house(floors[p]) for p in side] for side in (a.old, a.new))         # two versions: a floor that did not run is missed (ADR 0262)
+    for title, side in (("Old", old), ("New", new)):
+        print("\n".join(table(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
+    got = verdict(old, new, a.saved)
+    print(f"Verdict on the floor of rooms: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     return 0
 
 
