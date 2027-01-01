@@ -319,9 +319,10 @@ flowchart LR
     n -- yes --> c{"do they close<br/>as one ring?"}
     c -- yes --> two["two lines: along the middle,<br/>and round the outside"]
     c -- no --> one["one line: added up as read,<br/>IN DOUBT, how many ends meet<br/>no other, and the widest distance"]
-    one --> q["one question, every such<br/>end marked on the plan"]
+    one --> q["one question for the house, a place<br/>a floor, every such end marked"]
 ```
 
+- **One question for the house** (`Kind.one_fact`): its open floors are the places, under each other on one picture, with one answer for all or one each.
 - **Too short or too long, never "at least"**: a wall may be missing, and a yard's wall may be among them. The ends are called ends that meet no other, never gaps: which belongs to which nobody has read (`rules.loose_ends`).
 - **No answer makes an open ring sure.** "There is a real gap" and "they meet all round" are both written down, and the line stays "In doubt": neither says how long the walls are.
 - **Each says** the thickness as drawn, that openings are not taken off, and that what the wall is made of was not read, so [its section is not settled](draft.md#which-section).

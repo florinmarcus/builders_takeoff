@@ -67,7 +67,7 @@ flowchart LR
 |---|---|---|
 | "outline A, the sheet gives B" and "A between its walls and B printed" | same room, same two sizes (`doubts.sizes`). The one that names most is asked, the other takes its answer (`money.follow`) | two rooms, or other sizes |
 | "the sheet gives more area than the space has", over many rooms | each of its rooms is asked by a question of its own. It is "right" when all are, "wrong" when one is | one of its rooms is not asked elsewhere: then it is asked itself |
-| the same words on two floors | the table says that it is one fact of the job (`Kind.one_fact`): the flat ceiling | a stair, or any kind with an answer that takes something off |
+| the same words on two floors | the table says that it is asked once for the job (`Kind.one_fact`): the flat ceiling; outside walls that do not all meet, its floors as the places (W1.516) | a stair, or any kind with an answer that takes something off |
 
 **Names that last.** The ids held in the BIM model are handed out in order: a door left out, or a space parted, moves them all. So no doubt and no answer
 goes by one. `answers.work` first holds the house with no answers, and names each element once: its storey and the first reading's own id; the second

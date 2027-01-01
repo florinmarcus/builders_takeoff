@@ -509,7 +509,7 @@ def test_a_space_that_the_rule_counts_is_asked_once_and_in_no_other_words():
 
 
 def test_what_an_answer_may_take_off_is_never_one_fact_of_the_job():
-    assert [k for k, x in KINDS.items() if x.one_fact] == ["ceiling"] and not any(qs.touches(k) for k, x in KINDS.items() if x.one_fact)
+    assert [k for k, x in KINDS.items() if x.one_fact] == ["ceiling", "no_ring"] and not any(qs.touches(k) for k, x in KINDS.items() if x.one_fact)
 
 
 def test_no_word_and_no_colour_of_the_draft_says_that_two_readings_agree(tmp_path):
