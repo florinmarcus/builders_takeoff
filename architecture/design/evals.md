@@ -376,20 +376,19 @@ flowchart LR
     f -- "no" --> w["the house or the floor is<br/>not comparable, and why"]
     f -- "yes" --> k{"the same answers<br/>of the AI, by hash?"}
     k -- "no" --> r2["two readings:<br/>what moved may be<br/>the AI's luck"]
-    k -- "yes" --> s{"the same said at the stops,<br/>the same Python<br/>and PDF library?"}
-    s -- "yes" --> r1["two versions:<br/>what moved is<br/>our code's doing"]
-    s -- "no, or not told" --> r3["the same AI answers,<br/>and what else differs"]
-    r1 & r2 & r3 --> c["the replay's own comparison,<br/>room by room, by place"]
+    k -- "yes" --> r1["the same AI answers: what moved is<br/>our code's doing or another answer<br/>at a stop, which is not compared"]
+    r1 & r2 --> c["the replay's own comparison,<br/>room by room, by place"]
 ```
 
-- **The first line on a pair says which of the three it is**, and every warning with it: code stood beside the commit, or nobody says whether; it is not proved that both read the same page; the answers are told apart by the folders' names alone, or what the AI was never asked is not told, as in a replay kept by hand.
-- **Our code is blamed only where nothing else differs.** What was said at a stop goes by the question it answers, with its places, and by what it says: the scale, the box and the sheets, a floor left out, how much of a space is floor, what the job is, the doubts. A replay leaves the question on what the job is unanswered, so beside its own reading it says so. An answer whose question is not there, or that was left out of the copy, is "not told", never the same.
+- **The first line on a pair says which of the two it is**, and every warning with it: another version of Python or of the PDF library; code stood beside the commit, or nobody says whether; it is not proved that both read the same page; the answers are told apart by the folders' names alone, or what the AI was never asked is not told, as in a replay kept by hand.
+- **Our code is never blamed alone.** What a person said at a stop moves rooms too, and is not compared: two tries to compare it each missed a way in which two answers differ (the architect cut it, 1 Jan 2027).
+- **A floor left out whole** has its rooms counted as not comparable, on the page's first line too, and the command does not end with 0.
 - **Which goes beside which**, where two versions are named: first the runs that stand on the same reading, a replay by the one it names; where there is none, reading 1 beside reading 1, and 2 beside 2. Of several the latest. What is left out is named, and a pair can be named by hand.
 - **Nothing of today's version kept of a house**: the page says so, with the command that makes it.
 
 | Not compared | When |
 |---|---|
-| the house | a run has no list, or one in a form we do not know; a room has no outline; a file is not the one that was kept, by its hash; a replay broke off |
+| the house | a run has no list, or one in a form we do not know; a room has no outline; a file is not the one that was kept, by its hash; a replay broke off, or the answers were not given to the version they are said to be of |
 | a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is; with no hash, its file has another name, which is not printed, as it can hold an address; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
 | a room, the outside walls, the doors, the doubts | as in the [replay](#replay) |
 
@@ -400,7 +399,7 @@ uv run python -m evals.two_runs OLD NEW [--house P-009 ...]          # two versi
 uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the pair itself
 ```
 
-**Not here:** better or worse, which needs two readings a side and McNemar (#463); playing old code. It needs the storage's login and only reads; what it fetched is deleted at the end. The shut houses are refused. What is printed holds ids, floors, counts, m2, commits and dates. It ends with 0 where every pair was compared. **Code:** `evals/two_runs.py`. **Tests:** `tests/test_two_runs.py`: one for each row above, and a drawn house whose two kept replays give the very rows that the replay prints of them.
+**Not here:** better or worse, which needs two readings a side and McNemar (#463); playing old code. It needs the storage's login and only reads; what it fetched is deleted at the end. The shut houses are refused. What is printed holds ids, floors, counts, m2, commits and dates. It ends with 0 where every pair was compared, with no floor left out. **Code:** `evals/two_runs.py`. **Tests:** `tests/test_two_runs.py`: one for each row above, and a drawn house whose two kept replays give the very rows that the replay prints of them.
 
 ## Old or new: a try (W1.521)
 

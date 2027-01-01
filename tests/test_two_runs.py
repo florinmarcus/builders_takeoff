@@ -87,6 +87,9 @@ def by_hand(store, folder, files, readme=f"Code: {AAA}, clean.", sums=()):
 OLD, NEW = f"2026-05-01-100000-{AAA}-reading-1", f"2026-05-02-100000-{BBB}-reading-1"
 
 
+SAME = "The same AI answers: what moved is our code's doing or another answer at a stop, which is not compared"
+
+
 def laid(capsys, *which, ends=0):
     assert two.main(list(which) or [f"P-901={OLD},{NEW}"]) == ends
     return capsys.readouterr().out
@@ -101,7 +104,7 @@ def test_a_room_lost_won_and_moved_is_named_and_the_same_answers_say_it_is_our_c
     kept(store, OLD, house(rooms(3, 4)))
     kept(store, NEW, house(rooms(3, 4.5, 2)))
     said = laid(capsys)
-    assert first(said) == "The same AI answers through two versions: what moved is our code's doing."
+    assert first(said) == SAME + "."
     assert "| P-901 | Ground floor | R2 | R2 | 16.00 | 18.00 | moved: outline 16.00 to 18.00 m2" in said and "| P-901 | Ground floor | - | R3 | 0.00 | 8.00 | moved: new |" in said
     assert said.startswith("1 of 1 pairs of kept runs compared: 1 rooms the same, 2 moved, 0 not comparable.")
     said = laid(capsys, f"P-901={NEW},{OLD}")
@@ -119,56 +122,23 @@ def test_one_run_beside_itself_moves_nothing(store, capsys):
     kept(store, OLD, house(rooms(3, 4)))
     said = laid(capsys, f"P-901={OLD},{OLD}")
     assert "2 rooms the same, 0 moved, 0 not comparable" in said and "No room moved." in said and "Of these nothing moved." in said
-    assert first(said) == "The same AI answers through one version twice: nothing should have moved."
+    assert first(said) == SAME + "."
 
 
-@pytest.mark.parametrize("files, more, says", [
-    ({"says": {"says": "yes", "spaces": {"5.0 m2": {"floor": 2}}}}, {}, "another thing was said at stop 2"),
-    ({"gate1": {"scale": 50}}, {}, "another thing was said at stop 1"),
-    ({}, {"made_with": {**MADE, "pymupdf": "1.9"}}, "another version of Python or of the PDF library"),
-    ({}, {"made_with": None}, "the versions of Python and of the PDF library are not told of both")])
-def test_our_code_is_not_blamed_where_something_else_differs(store, capsys, files, more, says):
+@pytest.mark.parametrize("more, says", [
+    ({"made_with": {**MADE, "pymupdf": "1.9"}}, "another version of Python or of the PDF library, which may have moved it too"),
+    ({"made_with": None}, "the versions of Python and of the PDF library are not told of both")])
+def test_another_pdf_library_is_named_on_the_first_line(store, capsys, more, says):
     kept(store, OLD, house(rooms(3)))
-    kept(store, NEW, house(rooms(3.5), **files), **more)
-    assert first(laid(capsys)) == f"The same AI answers, but not the code alone differs; {says}."
+    kept(store, NEW, house(rooms(3.5)), **more)
+    assert first(laid(capsys)) == f"{SAME}; {says}."
 
 
-def doubt(n, question, choice, *places):
-    return {f"gate3/0{n}/question.json": {"question": question, "places": list(places), "text": "x"}, f"gate3/0{n}/answer.json": {"shown": str(n), **choice}}
-
-
-def job(says, found="new"):
-    return {"job/k/question.json": {"found": {"kind": found}}, "job/k/answer.json": says}
-
-
-@pytest.mark.parametrize("was, now, says", [
-    ({}, doubt(1, "status", {"choice": "new"}, "R1"), "another thing was said at stop 3"),
-    # the two answers the other way round; and one choice for two places, or for one of them
-    ({**doubt(1, "q1", {"choice": "new"}, "R1"), **doubt(2, "q2", {"choice": "old"}, "R1")}, {**doubt(1, "q1", {"choice": "old"}, "R1"), **doubt(2, "q2", {"choice": "new"}, "R1")}, "another thing was said at stop 3"),
-    ({**doubt(1, "q1", {"choice": "new"}, "R1"), **doubt(2, "q2", {"choice": "new"}, "R1")}, doubt(1, "q1", {"choice": "new"}, "R1"), "another thing was said at stop 3"),
-    (doubt(1, "q1", {"choice": "new", "m2": {"R1": 2}}, "R1"), doubt(1, "q1", {"choice": "new", "m2": {"R1": 3}}, "R1"), "another thing was said at stop 3"),
-    ({}, job({"says": "put right", "kind": "new"}), "another thing was said of what the job is"),
-    (job({"says": "yes"}, "new"), job({"says": "yes"}, "altered"), "another thing was said of what the job is"),
-    # the question is not there: nobody knows what was answered
-    ({"gate3/01/answer.json": {"choice": "new"}}, {"gate3/01/answer.json": {"choice": "new"}}, "what was said at stop 3 is not told"),
-    (job({"says": "yes"}), {"job/k/answer.json": {"says": "yes"}}, "what was said of what the job is is not told")])
-def test_an_answer_goes_by_the_question_it_was_given_to(store, capsys, was, now, says):
-    kept(store, OLD, {**house(rooms(3)), **was})
-    kept(store, NEW, {**house(rooms(3.5)), **now})
-    assert first(laid(capsys)) == f"The same AI answers, but not the code alone differs; {says}."
-
-
-def test_the_same_answers_asked_in_another_order_or_place_by_place_are_the_same(store, capsys):
-    kept(store, OLD, {**house(rooms(3)), **doubt(1, "q1", {"choice": "new"}, "R1", "R2"), **doubt(2, "q2", {"choice": "old"}, "R1")})
-    kept(store, NEW, {**house(rooms(3)), **doubt(1, "q2", {"choice": "old"}, "R1"), **doubt(2, "q1", {"places": {"R2": "new", "R1": "new"}}, "R1", "R2")})
-    assert "what moved is our code's doing" in first(laid(capsys))
-
-
-def test_an_answer_on_the_job_that_was_left_out_of_the_copy_is_not_told(store, capsys):
-    """Code from before the papers' words were taken out: the hash of the answer is kept, and not the answer."""
-    kept(store, OLD, house(rooms(3)), {"job/k/answer.json": "h"})
-    kept(store, NEW, house(rooms(3)))
-    assert "what was said of what the job is is not told" in first(laid(capsys))
+def test_our_code_is_never_blamed_alone(store, capsys):
+    """Another answer at a stop moves rooms too, and the page does not look at it."""
+    kept(store, OLD, house(rooms(3)))
+    kept(store, NEW, house(rooms(3.5), says={"says": "yes", "spaces": {"5.0 m2": {"floor": 2}}}))
+    assert "or another answer at a stop, which is not compared" in first(laid(capsys))
 
 
 def test_code_beside_the_commit_is_compared_with_a_warning_on_the_first_line(store, capsys):
@@ -189,7 +159,7 @@ def test_a_floor_off_another_page_or_at_another_scale_is_not_compared_and_loses_
     kept(store, NEW, house(rooms(6, 8), mark="m2", **new), **more)
     said = laid(capsys, ends=1)
     assert f"- Not comparable: Ground floor, and with it what is said of the whole house. {why}" in said
-    assert "0 of 1 pairs" in said and "gone" not in said and "moved:" not in said
+    assert "0 of 1 pairs" in said and "gone" not in said and "moved:" not in said and "0 rooms the same, 0 moved, 2 not comparable" in said
 
 
 def test_another_page_is_the_same_one_where_its_own_file_is_the_same(store, capsys):
@@ -236,8 +206,9 @@ def test_a_floor_in_one_run_alone_is_told_and_its_rooms_are_not_lost(store, caps
     two_floors["list/list.json"] = {"lines": lines(rooms(3)), "rooms": {**rooms(3), "R9": {**rooms(3)["R1"], "storey": "First floor"}}, "not_measured": []}
     kept(store, OLD, two_floors)
     kept(store, NEW, house(rooms(3)))
-    said = laid(capsys)
-    assert "- Not comparable: First floor, and with it what is said of the whole house. It is in the older run alone." in said and "gone" not in said and "1 rooms the same" in said
+    said = laid(capsys, ends=1)
+    assert "- Not comparable: First floor, and with it what is said of the whole house. It is in the older run alone. Its rooms, 1 before and 0 now, are in no row below." in said
+    assert said.startswith("1 of 1 pairs of kept runs compared: 1 rooms the same, 0 moved, 1 not comparable, of which 1 on 1 floors left out whole.") and "gone" not in said
 
 
 # ---- what cannot be read -----------------------------------------------------------------------------------------------------------------------------
@@ -300,7 +271,7 @@ def test_two_replays_kept_by_hand_go_by_the_reading_they_name(store, capsys):
     for when, v in ((1, AAA), (2, BBB)):
         by_hand(store, f"2026-12-31-120{when}-{v}-replay-of-a-trial-P-901_r1", some, readme=f"Code: {v}, clean")
     said = first(laid(capsys, AAA, BBB))
-    assert said.startswith("The same AI answers") and "told apart by the folders' names alone" in said and "never asked about is not told of the older run" in said
+    assert said.startswith(SAME) and "told apart by the folders' names alone" in said and "never asked about is not told of the older run" in said
 
 
 def replayed(store, folder, of, **calls):
@@ -315,6 +286,8 @@ def test_a_replay_that_broke_off_is_not_compared_and_one_whose_answers_do_not_fi
     replayed(store, a, house(rooms(3)))
     replayed(store, b, house(rooms(3)), rows={"fault": "the run itself broke off"})
     assert "the run itself broke off" in laid(capsys, AAA, BBB, ends=1)
+    replayed(store, f"2026-05-03-110000-{BBB}-replay-of-x", house(rooms(3)), first={"fault": "the answers were not given to it"})
+    assert "the answers were not given to it" in (said := laid(capsys, f"P-901={a},2026-05-03-110000-{BBB}-replay-of-x", ends=1)) and "0 rooms the same" in said
     c = f"2026-05-04-100000-{BBB}-replay-of-x"
     replayed(store, c, house(rooms(3)), first={"floors": {"ground-floor": {"unsaid": 0, "asked": "trace_raw"}}})
     assert "a call failed in the version its answers were given to" in laid(capsys, AAA, BBB)
@@ -408,6 +381,6 @@ def test_two_kept_replays_say_the_same_as_the_replay_that_plays_both(store, tmp_
         return [x for x in text.splitlines() if re.match(r"\| (P-901 \| (?!.*\d \| \d+ \| \d+ \| \d+ \| \d+)|outside|inside|doubts|not measured)", x)]
     said = laid(capfd, f"P-901={one},{other}")
     assert rows(said.split("**")[2]) == rows(of_replay) and "moved: gone" in said and "| inside doors | 1 | 0 | moved: 1 less |" in said, (said, of_replay)
-    assert first(said).startswith("The same AI answers through two versions: what moved is our code's doing")
+    assert first(said) == SAME + "."
     said = laid(capfd, f"P-901={reading},{one}")                               # a reading, and our own code on its answers
-    assert "No room moved." in said and "proved" not in said and first(said).startswith("The same AI answers, but not the code alone differs; another thing was said of what the job is")
+    assert "No room moved." in said and first(said) == SAME + "."

@@ -5,7 +5,7 @@ Design: architecture/design/evals.md, "Two kept runs".
     uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...  # or the pair itself, each folder as `python -m evals.keep list` names it
 
 It only reads, and plays nothing. The comparison is the replay's own (`evals/replay.py`). What is printed holds ids, floors, counts, m2, commits and dates only.
-Says what changed, never what is right. Ends with 0 where every pair named was compared."""
+Says what changed, never what is right. Ends with 0 where every pair was compared, and no floor of it left out."""
 from __future__ import annotations
 
 import argparse
@@ -24,11 +24,12 @@ from evals import keep, s3paths
 from evals import replay as rp
 
 NOT_TOLD = keep.NOT_TOLD
+LEFT, FLOORS = "rooms on floors left out", "floors left out"
 OF = "replay-of-"
 LIST = {"lines", "rooms", "not_measured"}          # every list since the run command was there holds these; another one is in a form we do not know
 # of a floor's folder only these are read: a run holds some hundred files more
 OF_FLOOR = re.compile(r".*/(steps|config)\.json|.*/run/found\.json|.*_raw\.json")
-WANTED = re.compile(r"(?:run/(?:[^/]+/run/)?)?(?:list/.*\.json|gate1/answer\.json|gate[23]/.*\.json|job/[^/]+/(?:question|answer)\.json|floors/.*)|run/[^/]+/(?:rows|calls)\.json"
+WANTED = re.compile(r"(?:run/(?:[^/]+/run/)?)?(?:list/.*\.json|gate1/answer\.json|floors/.*)|run/[^/]+/(?:rows|calls)\.json"
                     r"|begun\.json|files\.json|record-\w+\.json|README\.md|SHA256SUMS|pictures-and-drawings\.sha256")
 
 
@@ -112,8 +113,8 @@ def fetch(house: str, folder: str, files: Sequence[str], to: Path) -> Kept:
 
 def read(x: Kept, house: str) -> rp.Replay:
     """Its list as the replay reads one of its own."""
-    if x.rows.get("fault"):
-        raise Unfit(f"{x.folder}: {x.rows['fault']}")
+    if fault := x.first.get("fault") or x.rows.get("fault"):
+        raise Unfit(f"{x.folder}: {fault}")
     lists = [_json(p) for p in sorted((x.home / "list").rglob("list.json"))]
     if not lists:
         raise Unfit(f"{x.folder} has no list")
@@ -154,54 +155,22 @@ def page(a: Kept, b: Kept, floor: str) -> tuple[str, bool]:
     return "read off a file of another name, and no hash tells whether it is the same drawing" if p["file"] != q["file"] else "", False          # no name: it can hold an address
 
 
-def said(x: Kept) -> dict[str, object]:
-    """What was said at each stop, each answer by the question it was given to, and by what it says: not by its time, its order nor the name of a file. None: not told."""
-    def bare(got: Mapping, *less: str) -> dict:
-        return {k: v for k, v in got.items() if k not in (*rp.TIMES, "set_up", *less)}
-    marks, given, floors = x.marks(), x.given, []
-    for f in given["floors"]:
-        at = x.home / "floors" / (s := rp.slug(f["name"])) / marks.get(s, "-") / "config.json"
-        scale = f.get("scale") or (_json(at).get("scale") if at.exists() else None)               # a person may give it at stop 2 as well, and a replay has it from there
-        floors.append([f["name"], f.get("box_mm"), scale, bool(f.get("ceilings")), *(len(f.get(k) or ()) for k in ("schedules", "plans"))])
-    out: dict[str, object] = {"at stop 1": [floors, bare(given, "floors")]}
-    for stop, part in (("of what the job is", "job"), ("at stop 2", "gate2"), ("at stop 3", "gate3")):
-        each: dict | None = {}
-        answers = sorted((x.home / part).rglob("answer.json"))
-        if not answers and any(re.search(rf"(^|/){part}/.*answer\.json$", k) for k in x.hashes) or any(not p.with_name("question.json").exists() for p in answers):
-            out[stop] = None                                  # left out of the copy, or nobody knows what it answers
-            continue
-        for p in answers:
-            q, got = _json(p.with_name("question.json")), bare(_json(p))
-            if part == "job":
-                each[json.dumps(q.get("found"), sort_keys=True)] = got                            # a plain yes says yes to what was found
-            elif part == "gate3":                             # one choice for all its places, or one for each, says the same
-                each |= {(q["question"], place): (got.get("places", {}).get(place, got.get("choice")), (got.get("m2") or {}).get(place)) for place in q["places"]}
-            elif s := next((s for s, m in marks.items() if p.parent.name == f"{s}-{m}"), None):   # one on a reading that was not listed says nothing of this list
-                each[s] = got
-        out[stop] = each
-    return out
-
-
 def kind(a: Kept, b: Kept, x: rp.Replay, y: rp.Replay, proved: bool) -> str:
-    """The first line: whose doing it is that something moved."""
+    """The first line: whose doing it may be that something moved. What was said at the stops is not compared, so our code is never blamed alone."""
+    each = ("older", a), ("newer", b)
     by_name = not (x.answers and y.answers)
     same = played(a.folder) == played(b.folder) if by_name else x.answers == y.answers
-    warn = [f"not a version of ours alone: code stood beside the commit of the {w} run" if k.clean is False else f"whether code stood beside the commit of the {w} run is not told"
-            for w, k in (("older", a), ("newer", b)) if not k.clean]
-    warn += [] if proved else ["not proved that both read the same page"]
-    warn += ["the AI's answers are told apart by the folders' names alone"] if by_name else []
-    warn += [f"what the AI was never asked about is not told of the {w} run, and a room may have moved for that" for w, k in (("older", a), ("newer", b)) if k.is_replay and k.calls is None]
-    if not same:
-        return "; ".join(["Two readings, each with its own answers of the AI: what moved may be the AI's luck", *warn]) + "."
-    p, q = said(a), said(b)
-    other = [f"what was said {k} is not told" if None in (p[k], q[k]) else f"another thing was said {k}" for k in p if None in (p[k], q[k]) or p[k] != q[k]]
     made = [k.record.get("made_with") for k in (a, b)]
-    other += ["the versions of Python and of the PDF library are not told of both"] if not all(made) else ["another version of Python or of the PDF library"] if made[0] != made[1] else []
-    if other:
-        return "; ".join(["The same AI answers, but not the code alone differs", *other, *warn]) + "."
-    one = a.commit == b.commit and a.clean and b.clean
-    return "; ".join(["The same AI answers through one version twice: nothing should have moved" if one else
-                      "The same AI answers through two versions: what moved is our code's doing", *warn]) + "."
+    library = ["the versions of Python and of the PDF library are not told of both"] if not all(made) else \
+        ["another version of Python or of the PDF library, which may have moved it too"] if made[0] != made[1] else []
+    return "; ".join([
+        "The same AI answers: what moved is our code's doing or another answer at a stop, which is not compared" if same else
+        "Two readings, each with its own answers of the AI: what moved may be the AI's luck",
+        *(library if same else []),
+        *(f"not a version of ours alone: code stood beside the commit of the {w} run" if k.clean is False else f"whether code stood beside the commit of the {w} run is not told" for w, k in each if not k.clean),
+        *([] if proved else ["not proved that both read the same page"]),
+        *(["the AI's answers are told apart by the folders' names alone"] if by_name else []),
+        *(f"what the AI was never asked about is not told of the {w} run, and a room may have moved for that" for w, k in each if k.is_replay and k.calls is None)]) + "."
 
 
 def facts(a: Kept, b: Kept) -> Iterator[str]:
@@ -222,13 +191,13 @@ def facts(a: Kept, b: Kept) -> Iterator[str]:
 # ---- one pair ----------------------------------------------------------------------------------------------------------------------------------------
 
 def lay(house: str, a: Kept, b: Kept) -> tuple[list[str], Counter | None]:
-    """The page of one pair, and its count of rooms; None: nothing was compared."""
+    """The page of one pair, and its count of rooms, with those of the floors left out; None: nothing of it could be read."""
     head = f"## {house}"
     try:
         x, y = read(a, house), read(b, house)
     except Unfit as why:
         return [head, "", f"Not compared: {why}.", "", *facts(a, b)], None
-    out, proved = [], True
+    out, proved, left = [], True, Counter()
     for n, s in enumerate(dict.fromkeys((*x.floors, *y.floors)), 1):
         p, q = x.floors.get(s), y.floors.get(s)
         why, sure = ("", True) if p and q else ("it is in the " + ("older" if p else "newer") + " run alone", True)
@@ -242,10 +211,12 @@ def lay(house: str, a: Kept, b: Kept) -> tuple[list[str], Counter | None]:
         if why:                                               # neither side says anything of it, so that no room of it is taken for lost
             name = (p or q).name
             x.floors[s], y.floors[s], x.whole_house, y.whole_house = rp.Floor(name), rp.Floor(name), None, None
-            out.append(f"- Not comparable: {rp.shown(name, n)}, and with it what is said of the whole house. {why[0].upper()}{why[1:]}.")
+            before, now = (len(f.rooms) if f else 0 for f in (p, q))
+            left += Counter({rp.NOT: max(before, now), LEFT: max(before, now), FLOORS: 1})
+            out.append(f"- Not comparable: {rp.shown(name, n)}, and with it what is said of the whole house. {why[0].upper()}{why[1:]}. Its rooms, {before} before and {now} now, are in no row below.")
     found = rp.compare(house, x, y)
     title = f"{b.commit} beside {a.commit}"
-    return [head, "", kind(a, b, x, y, proved), "", *facts(a, b), "", *out, *([""] if out else []), *rp.report(1, title, [(house, x, y, found)])[2:]], Counter(c.result for c in found) if found else None
+    return [head, "", kind(a, b, x, y, proved), "", *facts(a, b), "", *out, *([""] if out else []), *rp.report(1, title, [(house, x, y, found)])[2:]], Counter(c.result for c in found) + left
 
 
 # ---- which ones --------------------------------------------------------------------------------------------------------------------------------------
@@ -312,12 +283,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             counts.append(n)
     except s3paths.NotDone as x:
         raise SystemExit(f"Stopped: the storage did not answer: {x}") from None
-    done = [n for n in counts if n is not None]
-    total = sum(done, Counter())
-    first = (f"{len(done)} of {len(todo)} pairs of kept runs compared: {total[rp.SAME]} rooms the same, {total[rp.MOVED]} moved, {total[rp.NOT]} not comparable. "
+    total = sum((n for n in counts if n), Counter())
+    done = [n for n in counts if n and sum(n[k] for k in (rp.SAME, rp.MOVED, rp.NOT)) > n[LEFT]]                # one whose every room was left out was not compared
+    first = (f"{len(done)} of {len(todo)} pairs of kept runs compared: {total[rp.SAME]} rooms the same, {total[rp.MOVED]} moved, {total[rp.NOT]} not comparable{f', of which {total[LEFT]} on {total[FLOORS]} floors left out whole' if total[FLOORS] else ''}. "
              "The first line of each says whose doing it may be. It shows what changed, never what is right.")
     print("\n".join([first, *(["", *also] if also else []), *pages]))
-    return int(not todo or len(done) < len(todo))
+    return int(not todo or len(done) < len(todo) or bool(total[FLOORS]))
 
 
 if __name__ == "__main__":
