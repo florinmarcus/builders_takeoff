@@ -48,11 +48,11 @@ One file of the product starts the AI: `ai/caller.py` ([ADR 0250](../../decision
 
 ```mermaid
 flowchart LR
-    a["ask (bim/reader/floor):<br/>is the answer usable?"] -- "question, version,<br/>folder" --> c["call (ai/):<br/>a fresh claude -p"]
+    a["ask (bim/reader/floor):<br/>is the answer usable?"] -- "question, version,<br/>folder" --> c["call (ai/): claude --version,<br/>then a fresh claude -p"]
     c --> b{"busy?"}
     b -- "yes: wait 30, 60,<br/>120, 240 s" --> c
     b -- "still, after the last" --> s["the step stops: the AI was<br/>busy for about 8 minutes"]
-    b -- no --> r["what it printed, its seconds,<br/>the waits"] --> a
+    b -- no --> r["what it printed, its seconds,<br/>the waits, the program's version"] --> a
     a --> l[("ai.jsonl:<br/>the record")]
 ```
 
