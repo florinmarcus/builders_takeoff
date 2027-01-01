@@ -1,0 +1,92 @@
+{
+  "tree": "d2e9ab8aa73f1dee7e1dacf807edb3b2cd08d2cb",
+  "head": "2935d90660312a557ef13027c4237f085ea17666",
+  "base": "a1efef311c7555cfe271f808d6c0e15f80d925de",
+  "branch": "claude/bim-w1.520",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:16:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.520.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/rules.py",
+      "kind": "remark",
+      "problem": "`faces_parallel` returns None on the evenness test before it asks whether the faces cross or touch. With ends at +2 mm and -2 mm (or 0 and 4 mm) the check lets the wall by. The brief's diagram refuses crossing or touching faces first, and the bim-model.md row says the faces do not cross. Only the thickness range catches such a pair, and no test covers it.",
+      "fix": "Refuse when t0 <= 0 or t1 <= 0 (with EPS) before the evenness test, and add a case with ends (0.002, -0.002) to `test_check6_two_lines_that_are_no_wall_are_refused`."
+    },
+    {
+      "file": "bim/bimmodel/rules.py",
+      "kind": "remark",
+      "problem": "With the angle check gone, `_ends` measures only at face_b's two ends. A short face_b can therefore lie at any angle to a long face_a. For example, face_a (0,0)-(5,0) with face_b (2.5,0.29)-(2.5,0.32) differs by 30 mm on an average of 305 mm, so `faces_parallel` passes two perpendicular lines. Swapping the two faces gives a different answer.",
+      "fix": "Measure the difference both ways (face_b's ends to face_a and face_a's ends to face_b, over the run the two share) and refuse on the larger. Add this case to the refused cases."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/reader/job/boxed.py",
+        "tests/code_size.txt",
+        "tests/test_bim_model.py",
+        "tests/test_boxed.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/bimmodel/rules.py",
+          "kind": "remark",
+          "problem": "`faces_parallel` returns None on the evenness test before it asks whether the faces cross or touch. With ends at +2 mm and -2 mm (or 0 and 4 mm) the check lets the wall by. The brief's diagram refuses crossing or touching faces first, and the bim-model.md row says the faces do not cross. Only the thickness range catches such a pair, and no test covers it.",
+          "fix": "Refuse when t0 <= 0 or t1 <= 0 (with EPS) before the evenness test, and add a case with ends (0.002, -0.002) to `test_check6_two_lines_that_are_no_wall_are_refused`."
+        },
+        {
+          "file": "bim/bimmodel/rules.py",
+          "kind": "remark",
+          "problem": "With the angle check gone, `_ends` measures only at face_b's two ends. A short face_b can therefore lie at any angle to a long face_a. For example, face_a (0,0)-(5,0) with face_b (2.5,0.29)-(2.5,0.32) differs by 30 mm on an average of 305 mm, so `faces_parallel` passes two perpendicular lines. Swapping the two faces gives a different answer.",
+          "fix": "Measure the difference both ways (face_b's ends to face_a and face_a's ends to face_b, over the run the two share) and refuse on the larger. Add this case to the refused cases."
+        }
+      ],
+      "seconds": 44.8,
+      "tokens": {
+        "input": 137095,
+        "output": 5981
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0249-one-rule-for-a-wall-a-little-out-of-true.md",
+        "requirements/briefs/W1.520.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.8,
+      "tokens": {
+        "input": 138084,
+        "output": 3759
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 71.7,
+  "tokens": {
+    "input": 275179,
+    "output": 9740
+  }
+}

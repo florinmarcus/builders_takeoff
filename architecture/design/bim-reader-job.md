@@ -568,7 +568,7 @@ flowchart TD
 ```
 
 - **How the thickness is held where it varies.** The BIM model has straight walls with parallel faces only, and that check did not change. So the wall stands as steps, each with its own two faces and its own thickness, all assumed.
-  The average depth keeps the floor beside it right: on the drawn case within 0.0005 m2. A step differs from the arc by 25 mm at most (`UNEVEN_M`), or 10% of a thin wall (`UNEVEN_PCT`); where the arc runs steep, a piece is 15 mm long instead, as none may be as short as a join.
+  The average depth keeps the floor beside it right: on the drawn case within 0.0005 m2. A step differs from the arc by 25 mm at most (`PIECE_M`), or 10% of a thin wall (`UNEVEN_PCT`); where the arc runs steep, a piece is 15 mm long instead, as none may be as short as a join.
 - **Which end the arc needs.** Within 1.6 mm on paper (`END_MM`) of a held wall's face, and running the same way there to 20 degrees (`TURN_DEG`). A door's swing meets its own wall square, and the wall it opens against too.
 - **Where the wall stops.** The AI's stretches, end to end along one side of the box, are one wall. An end runs on to the next held wall for as long as line and arc are both drawn, to the further of the two corners of that wall's end,
   or to its side, so that no slit is left. Where the AI traced the solid corner of the box as a pier, the pieces may run into it.
@@ -576,7 +576,7 @@ flowchart TD
 - **A pier's side** that ends beside many short pieces is run just into the nearest of them (`boxed` in `bim/reader/floor/lines.py`); before, each piece pushed it further.
 - **Limits.** Seen on one house. An arc that meets a wall square, or whose wall is not held, stays not measured, and is said. One side of the box is 11 to 27 pieces; they are one wall to a builder (P513).
 
-Code: `bim/reader/job/boxed.py` (`boxed_in`), called by `proto/w1232/build.py`.
+Code: `bim/reader/job/boxed.py` (`boxed_in`), called by `bim/reader/floor/walls.py`.
 
 <a id="walls-with-a-hatch-and-no-line-behind-it"></a>
 ### Walls with a hatch and no line behind it (built, W1.394)
@@ -610,7 +610,7 @@ Code: `bim/reader/job/hatched.py` (`hatched`), called by `traced` in `bim/reader
 <a id="slanted-walls-meet"></a>
 ### Slanted walls meet (built, W1.367)
 
-Code: `bim/reader/job/meets.py` (`slanted`, `meeting`), called by `proto/w1232/build.py`. Each trace is measured alone, and an end cut square leaves a gap or a lap where two walls turn at a slant: a bay's corner, or
+Code: `bim/reader/job/meets.py` (`slanted`, `meeting`), called by `bim/reader/floor/walls.py`. Each trace is measured alone, and an end cut square leaves a gap or a lap where two walls turn at a slant: a bay's corner, or
 three walls at a Y. The room behind then runs out through it. So walls that end at one point are met there, face to face.
 
 ```mermaid
@@ -1036,7 +1036,7 @@ flowchart TD
 
 After [outside corners](#outside-corners) the ring still stood open on 7 of 10 known floors, for two causes most of all: a wall inside the house takes the corner, and a wall gets thicker on a stretch.
 In both the drawing is shut and only our way of cutting it into walls is open. This step cuts it another way, and lets the BIM model's own `walls-close` say whether that is a ring
-([ADR 0146](../../decisions/0146-the-ring-is-cut-another-way-the-check-stays.md)). No AI call. Used today by the rough rooms reading (`proto/w1232/build.py`). On ten known floors the ring closes on 7 and 6, from 3 and 2: one short of the mark of 7 in the second reading ([result](../results/outside-and-openings.md#result-of-the-ring-shut)).
+([ADR 0146](../../decisions/0146-the-ring-is-cut-another-way-the-check-stays.md)). No AI call. Used today by the rough rooms reading (`bim/reader/floor/walls.py`). On ten known floors the ring closes on 7 and 6, from 3 and 2: one short of the mark of 7 in the second reading ([result](../results/outside-and-openings.md#result-of-the-ring-shut)).
 
 ```mermaid
 flowchart TD

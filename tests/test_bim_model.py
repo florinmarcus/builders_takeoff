@@ -275,7 +275,7 @@ def test_check6_a_wall_4_mm_uneven_is_steady_and_nothing_is_asked():
     assert m.walls["W1"].basis is Basis.SCALED and m.walls["W1"].question is None and not m.questions
 
 
-@pytest.mark.parametrize(("t0", "t1"), [(0.297, 0.303), (0.0955, 0.105), (0.4878, 0.5122)])      # 6 mm; 9.5%; 24.4 mm on a thick wall
+@pytest.mark.parametrize(("t0", "t1"), [(0.297, 0.303), (0.0955, 0.105), (0.4878, 0.5122), (0.4872, 0.5128), (0.951, 1.049)])      # 6 mm; 9.5%; 24.4 and 25.6 mm on a thick wall; 98 mm on the thickest
 def test_check6_a_slightly_uneven_wall_is_held_at_its_average_as_assumed_with_a_question(t0, t1):
     m = built([tapered(t0, t1, external=False, height=M27, status="existing")])
     w = m.walls["W1"]
@@ -285,13 +285,31 @@ def test_check6_a_slightly_uneven_wall_is_held_at_its_average_as_assumed_with_a_
     assert q.id == w.question and UNEVEN in q.cause and q.elements == ("W1",)
 
 
-@pytest.mark.parametrize(("t0", "t1"), [(0.0945, 0.105), (0.4872, 0.5128)])                       # 10.5%; 25.6 mm on a thick wall
+@pytest.mark.parametrize(("t0", "t1"), [(0.0945, 0.105), (0.2835, 0.3165), (0.474, 0.526)])       # 10.5%; 11%; 10.4% of a thick wall
 def test_check6_refuses_a_wall_more_uneven_than_that_and_asks_nothing(t0, t1):
     refuse(new(), add(tapered(t0, t1, external=False, height=M27, status="existing")), "faces-parallel")
 
 
-def test_check6_a_short_wall_that_leans_over_0_5_degrees_is_refused_however_little_uneven():
-    refuse(new(), add(wall((0, 0), (0.9, 0), swing=0.6)), "faces-parallel")                      # under 10 mm over its length
+def ends(length, t0, t1):
+    """An old outside wall this long, t0 thick at one end and t1 at the other."""
+    return WallIn("00", ((0, 0), (length, 0)), ((0, t0), (length, t1)), True, SRC, Basis.SCALED, height=M27, status="existing")
+
+
+@pytest.mark.parametrize(("length", "t0", "t1", "basis"), [
+    (0.27, 0.298, 0.302, Basis.SCALED),                       # 4 mm, 0.85 degrees: steady
+    (0.27, 0.2974, 0.3026, Basis.ASSUMED), (0.9, 0.2955, 0.3045, Basis.ASSUMED), (4, 0.2865, 0.3135, Basis.ASSUMED), (4, 0.579, 0.621, Basis.ASSUMED)])      # 5.2 mm; 3%; 9%; 7% at 0.6 degrees
+def test_check6_the_ends_alone_say_how_even_a_wall_is_short_or_long(length, t0, t1, basis):
+    """W1.520: no angle and no cap in mm. A short wall leans more for the same few millimetres."""
+    m = built([ends(length, t0, t1)])
+    w = m.walls["W1"]
+    assert (w.basis, len(m.questions)) == (basis, basis is Basis.ASSUMED) and w.thickness == pytest.approx((t0 + t1) / 2)
+
+
+@pytest.mark.parametrize(("length", "t0", "t1"), [(5, 0.2835, 0.3165), (2, 0.15, 0.19), (0.3, 0.25, 0.3), (5, 0.3, -0.3), (5, -0.3, 0.3), (0.5, 0.06, -0.06), (3, 0.0, 0.1)])
+def test_check6_two_lines_that_are_no_wall_are_refused(length, t0, t1):
+    """W1.520: a wedge; lines of two walls; a window reveal's splay; lines that cross, as thick at both ends but for the side; lines that touch."""
+    r = refuse(new(), add(ends(length, t0, t1)), "faces-parallel")
+    assert ("cross" in r.message) is (t0 * t1 < 0)
 
 
 def test_check6_one_question_a_storey_names_its_uneven_walls():
