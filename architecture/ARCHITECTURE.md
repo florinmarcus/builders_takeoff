@@ -117,6 +117,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 |---|---|---|---|
 | The route: full circle, runtime in lanes, what it holds (level 1) | `bim/` | [bim.md](design/bim.md) | plans, sheets, comparer |
 | The single run: one command from PDFs to the draft, with three human gates | `bim/run/`, `proto/w1451/` | [run.md](design/run.md) | yes, on houses drawn by code, and tried on [two real ones](results/first-real-run.md): floors, ceilings, inside walls, inside doors |
+| The BIM model viewer: prototypes of its look only, on a made-up house (W1.547). Nothing in `bim/` or `proto/` imports them, and the folder goes out the day the real viewer is wired | `prototypes/bim-model-viewer/`, on its branch | the ticket, #542 | no: not wired to a BIM model |
 | Discovery: which kinds of work are in the job; what does not apply is ruled out and shown. One product: the job decides, not the firm | none | [discovery.md](design/discovery.md) | no |
 | Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | outside walls of one storey, offered to the validator, on generated sheets and real plans |
 | Reader pieces for walls, room names, inside doors, windows and outside doors (W1.318), levels and roofs | `bim/reader/job/` | [bim-reader-job.md](design/bim-reader-job.md) | yes, each tested on small drawn cases; the whole-job flow round them is designed only |

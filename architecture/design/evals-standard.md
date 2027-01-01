@@ -100,15 +100,17 @@ A fix that helps no second job is never "better". Each try on the same floors is
 ## The two measures
 
 <a id="better-or-worse"></a>
-**Is a change better?** The gross of each house, old beside new, and its silent part; each kind of quantity by itself ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
+**Is a change better?** The gross of each house, old beside new, and its silent part ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
 
-A house **moves** when its gross, or the silent part, changes by more than the noise. Saved answers played back: the noise is nothing, every move is our code's. Fresh readings, two a side: the noise is what the two readings of one side differ, the larger of the two sides.
+**Each kind of quantity by itself:** floor better and inside walls worse are two verdicts, never one. A floor that stops, or is not read, counts as all missed.
+
+A house **moves** when its gross, or the silent part, changes by more than the noise. Saved answers played back: every move is our code's, and under 0.1 m2 or 0.1 m on a house is no move. Fresh readings, two a side: the noise is what the two readings of one side differ, the larger of the two sides.
 
 | Verdict | When |
 |---|---|
-| **worse**, any one is enough | the gross of all houses together goes up by more than the noise; the silent part of any house goes up |
+| **worse**, any one is enough | the gross of all houses together goes up by more than the noise; the silent part of any house goes up by more than the noise, whatever its gross does |
 | **better**, all are needed | the gross together goes down by more than the noise; it goes down on two houses or more; no house goes up |
-| **not proven** | all else, with the reason: one house only, nothing moved, or some houses down and others up: each is shown, and the manager decides |
+| **not proven** | all else, with the reason: one house only, nothing moved, or some houses down and others up: each is shown, and the manager decides. A house that got worse is always named to Florin, with its m2 |
 
 **How to get the table today:** no tool prints it (P531, P1461). The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
 
