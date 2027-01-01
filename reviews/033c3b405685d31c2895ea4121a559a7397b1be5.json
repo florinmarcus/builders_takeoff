@@ -1,0 +1,141 @@
+{
+  "tree": "033c3b405685d31c2895ea4121a559a7397b1be5",
+  "head": "f871aa8567525d4012f24af4ac0d65ba71178f8c",
+  "base": "031c0613a876b5ceb1fafedcd1b6f2fee24e2e27",
+  "branch": "claude/bim-w1.569",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:40:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.569.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/gates.py",
+      "kind": "remark",
+      "problem": "`ask` still checks `path.exists()` and then calls `path.read_text`, while another start may unlink the same file (line 85). This needs a question on file with other words and two starts interleaving within that very short gap. The second start then ends with FileNotFoundError. The new tests only start from an empty folder, so they do not cover it.",
+      "fix": "Read inside `try: had = path.read_text(...)` with `except FileNotFoundError: had = None`. Add a case to tests/test_two_starts.py that writes an old question first and then starts several asks with new words."
+    },
+    {
+      "file": "bim/run/whole.py",
+      "kind": "remark",
+      "problem": "The docstring promises that two starts can write one file at the same moment. On Windows, which the product addresses (PowerShell), `Path.replace` can raise PermissionError while the other start has the target open or is replacing it. The question file was written in place before and now goes through this replace. I have not verified this on Windows.",
+      "fix": "In `by_way_of`, on PermissionError from `new.replace(path)`, treat it as done if `path` already holds the same bytes as `new`, and remove `new`. Otherwise raise. Add a test that makes `replace` raise PermissionError."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The brief asks for one line in run.md on two starts of one run. \"How it runs\" says only that each file is written whole, and nothing on two starts or a passing file per start. `bim/run/whole.py` points to that section for exactly this. \"Each written whole\" is also not true of every file: the walls picture, the blank ceiling PDF, `list.json` and the AGAIN and STANDS notes are written straight to their final name.",
+      "fix": "Add one line under \"How it runs\": two starts may run at once, and each file they may both write goes through a passing file of its own start (`bim/run/whole.py`). Name the files that do not yet, or route them through `whole`."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "In `Scripts._steps`, `pdf.save(blank)` still writes \"no ceiling plan.pdf\" straight to its final name. Two starts on a floor with no ceiling plan can both write it, and one can meet the other's half-written file. The window is very narrow.",
+      "fix": "Use `whole.by_way_of(blank, pdf.save)`, as `_one` now does."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "In `show_floor`, only the floor picture goes to the passing path that `gates.ask` hands over. `pictures.walls` writes `to.with_name(by_type.PICTURE)` straight to its final name. Two starts asking the same question write that file at the same time, and a person can be shown a half-written picture.",
+      "fix": "Use `whole.by_way_of(to.with_name(by_type.PICTURE), lambda new: pictures.walls(at / \"plan.pdf\", f, self.reading(f, at), walls, new))`."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "`check` calls `house.main`, which writes `list.json` with a plain `write_text` (proto/w1272/house.py:330), and then reads it back at once. Two starts of a fully answered run write the same file, so one can read it while the other has just emptied it and fail with a JSON error. This was there before this change.",
+      "fix": "Write `list.json` through `whole.write` in `house.main`, or have each start check into a folder of its own and move the files into place."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/ask_job.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "bim/run/whole.py",
+        "tests/test_run_job.py",
+        "tests/test_two_starts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/gates.py",
+          "kind": "remark",
+          "problem": "`ask` still checks `path.exists()` and then calls `path.read_text`, while another start may unlink the same file (line 85). This needs a question on file with other words and two starts interleaving within that very short gap. The second start then ends with FileNotFoundError. The new tests only start from an empty folder, so they do not cover it.",
+          "fix": "Read inside `try: had = path.read_text(...)` with `except FileNotFoundError: had = None`. Add a case to tests/test_two_starts.py that writes an old question first and then starts several asks with new words."
+        },
+        {
+          "file": "bim/run/whole.py",
+          "kind": "remark",
+          "problem": "The docstring promises that two starts can write one file at the same moment. On Windows, which the product addresses (PowerShell), `Path.replace` can raise PermissionError while the other start has the target open or is replacing it. The question file was written in place before and now goes through this replace. I have not verified this on Windows.",
+          "fix": "In `by_way_of`, on PermissionError from `new.replace(path)`, treat it as done if `path` already holds the same bytes as `new`, and remove `new`. Otherwise raise. Add a test that makes `replace` raise PermissionError."
+        }
+      ],
+      "seconds": 35.9,
+      "tokens": {
+        "input": 127681,
+        "output": 5116
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.569.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The brief asks for one line in run.md on two starts of one run. \"How it runs\" says only that each file is written whole, and nothing on two starts or a passing file per start. `bim/run/whole.py` points to that section for exactly this. \"Each written whole\" is also not true of every file: the walls picture, the blank ceiling PDF, `list.json` and the AGAIN and STANDS notes are written straight to their final name.",
+          "fix": "Add one line under \"How it runs\": two starts may run at once, and each file they may both write goes through a passing file of its own start (`bim/run/whole.py`). Name the files that do not yet, or route them through `whole`."
+        },
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "In `Scripts._steps`, `pdf.save(blank)` still writes \"no ceiling plan.pdf\" straight to its final name. Two starts on a floor with no ceiling plan can both write it, and one can meet the other's half-written file. The window is very narrow.",
+          "fix": "Use `whole.by_way_of(blank, pdf.save)`, as `_one` now does."
+        },
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "In `show_floor`, only the floor picture goes to the passing path that `gates.ask` hands over. `pictures.walls` writes `to.with_name(by_type.PICTURE)` straight to its final name. Two starts asking the same question write that file at the same time, and a person can be shown a half-written picture.",
+          "fix": "Use `whole.by_way_of(to.with_name(by_type.PICTURE), lambda new: pictures.walls(at / \"plan.pdf\", f, self.reading(f, at), walls, new))`."
+        },
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "`check` calls `house.main`, which writes `list.json` with a plain `write_text` (proto/w1272/house.py:330), and then reads it back at once. Two starts of a fully answered run write the same file, so one can read it while the other has just emptied it and fail with a JSON error. This was there before this change.",
+          "fix": "Write `list.json` through `whole.write` in `house.main`, or have each start check into a folder of its own and move the files into place."
+        }
+      ],
+      "seconds": 54.6,
+      "tokens": {
+        "input": 169987,
+        "output": 7943
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 90.5,
+  "tokens": {
+    "input": 297668,
+    "output": 13059
+  }
+}
