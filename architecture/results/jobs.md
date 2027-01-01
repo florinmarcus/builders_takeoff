@@ -33,7 +33,7 @@ kind of job. Ids, kinds and counts only: no name, no address, no quantity of a f
 | Blind set 3, reading 2 | +2%, 61%; **22%** | +4%, 8%; 3% | +1 and 1 wrong, of 55; 1 |
 | B-002, reading 1 | +1%, 11%; 2% | +23%, 27%; 9%; without what lies past the edge of the job +7%, 11% | +9 and 9 wrong, of 41; 9. 8 lie past the edge |
 | B-002, reading 2 | +1%, 11%; 2% | +21%, 26%; 6%; without what lies past the edge of the job +5%, 10% | +8 and 8 wrong, of 41; 8. All lie past the edge |
-| Known new houses, first firm | +2.1%, 4.2%; 0.6% | -2.4%, 3.1%, 27 Dec 2026, six houses | not scored by net and gross |
+| Known new houses, first firm | +2.1%, 4.2%; 0.6% | -2.4%, 3.1%, 27 Dec 2026, the five new houses and F-008, flats with a workshop | not scored by net and gross |
 
 **What it says:** on new houses we got better from test to test. On altered buildings and flats most floors do not run yet, mostly by faults of our own program. Inside walls hold best. Blind set 3 is a harder
 kind of job than tests 1 and 2, so the three rows are no one line of progress. In it, inside walls are without P-049 and the mezzanine of P-046, doors without P-049: not measured.
