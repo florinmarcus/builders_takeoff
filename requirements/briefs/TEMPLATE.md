@@ -54,6 +54,8 @@ Fixed before the work and pushed before the first run ([the eval standard](../..
 line: "No score can change, because ...".
 - **Who has the problem**: <n> jobs, <n> floors, and how they were counted.
 - **Guard**: can it move a room, a wall, a door or a doubt? Then [the replay](../../architecture/design/testing.md#the-replay) runs before the merge, and the PR says of each move whether it was meant.
+- **A quantity that is new**: what is in it that should not be, on a semi, a terrace, a flat, a house with a porch? Each answer is counted on real jobs, or told on the line.
+- **A doubt that goes**: which quantities does it alone keep "In doubt"? Each of them needs a doubt of its own first, or it looks sure and may be wrong.
 - **Eval**: <which steps, and with what command>.
 - **Decision rule**: <what result means keep, drop, or stop>.
 - **Marks**, as numbers (an amount: [net and gross](../../architecture/design/evals-standard.md#what-we-measure)): <what, how much, on which floors>.

@@ -9,6 +9,7 @@ from dataclasses import fields, replace
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel import hole_rules, lone_door_rules, room_rules, rules
+from bim.bimmodel.body_ring import BodyRing, body_ring
 from bim.bimmodel.elements import (
     Accepted,
     Basis,
@@ -57,6 +58,7 @@ class BimModel(RoofAdds, FloorSaidAdds, WallPartAdds):
         self._closed: set[str] = set()
         self._areas: dict[str, float] = {}
         self._loops: dict[str, tuple[tuple[Pt, str], ...]] = {}
+        self._rings: dict[str, tuple[BodyRing, str]] = {}     # a ring that only the walls' bodies make, and its question
         self._questions: dict[str, Question] = {}
         self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1, "H": 1, "L": 1}
         self._start_roofs()
@@ -115,13 +117,20 @@ class BimModel(RoofAdds, FloorSaidAdds, WallPartAdds):
 
     def loop(self, storey: str) -> tuple[tuple[Pt, str], ...]:
         """The closed storey's loop of external walls: each corner, in order, with the id of the wall that runs from
-        it to the next corner. Only for a closed storey (raises KeyError else)."""
+        it to the next corner: on the walls' middle lines, or for a ring by bodies (`body_ring`) on their outer faces. Only for a closed storey
+        (raises KeyError else)."""
         return self._loops[storey]
+
+    def body_ring(self, storey: str) -> tuple[BodyRing, str] | None:
+        """The closed storey's ring with its question, where only the walls' bodies make it; else None. An open storey raises KeyError."""
+        self._loops[storey]                                   # an open storey has none
+        return self._rings.get(storey)
 
     def snapshot(self) -> tuple:
         """The whole state as a value: equal snapshots, equal BIM models."""
         return (tuple(self._storeys.items()), tuple(self._walls.items()), tuple(self._dimensions.items()),
                 tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
+                tuple(sorted((n, q) for n, (_, q) in self._rings.items())),
                 tuple(self._questions.items()), tuple(self._wall_types.items()),
                 tuple(self._rooms.items()), tuple(self._holes.items()), tuple(self._ceiling_holes.items()), tuple(self._lone_doors.items()),
                 self._roof_snapshot(), tuple(self._floor_said.items()), tuple(self._wall_parts.items()), tuple(sorted(self._next.items())))
@@ -334,10 +343,17 @@ class BimModel(RoofAdds, FloorSaidAdds, WallPartAdds):
         self._questions[question] = replace(self._questions[question], answer=said)
         return Accepted(question)
 
-    def close_storey(self, storey: str, with_parts: tuple[str, ...] = ()) -> Result:
+    def ring_by_bodies(self, storey: str, with_parts: tuple[str, ...] = ()) -> BodyRing | str:
+        """The ring the outside walls make by their bodies, or why they make none. It changes nothing: whoever closes the storey by it
+        asks a question first and gives its id to `close_storey`."""
+        walls = [w for w in self._walls.values() if w.storey in (storey, *with_parts)]
+        return body_ring([w for w in walls if w.external], [w for w in walls if not w.external])
+
+    def close_storey(self, storey: str, with_parts: tuple[str, ...] = (), by_bodies: str | None = None) -> Result:
         """Checks 1 and 5 on the storey's external walls; once closed, the storey takes no more elements.
         `with_parts` names the storeys of the building's other parts on the same floor (W1.211): their external
-        walls and this storey's make the one loop, and all of them close together."""
+        walls and this storey's make the one loop, and all of them close together. `by_bodies`: the question under which a ring that only the
+        walls' bodies make is taken (`ring_by_bodies`); its lengths are then assumed. With none given such a floor stays open."""
         group = (storey, *with_parts)
         refused = None
         for name in group:
@@ -359,13 +375,17 @@ class BimModel(RoofAdds, FloorSaidAdds, WallPartAdds):
             return refused
         label = " + ".join(group)
         loop = rules.walls_close(label, [w for w in walls if w.external], near)
+        ring = None
         if isinstance(loop, Refused):
-            return loop
+            ring = self._asked_ring(loop, group, by_bodies)
+            if isinstance(ring, Refused):
+                return ring
+            loop = [(e.start, self._walls[e.id]) for e in ring.edges]
         refused = rules.each_part_in_loop(group, loop)
         if refused:
             return refused
         corners = [c for c, _ in loop]
-        area = g.shoelace_area(corners)
+        area = ring.area if ring else g.shoelace_area(corners)
         refused = rules.footprint_area(label, area, near, corners[0])
         if refused:
             return refused
@@ -373,7 +393,18 @@ class BimModel(RoofAdds, FloorSaidAdds, WallPartAdds):
             self._closed.add(name)
             self._areas[name] = area
             self._loops[name] = tuple((c, w.id) for c, w in loop)
+            if ring:
+                self._rings[name] = ring, by_bodies
         return Accepted(storey)
+
+    def _asked_ring(self, no: Refused, group: tuple[str, ...], question: str | None) -> BodyRing | Refused:
+        """The ring by bodies where the middle lines make none, `no`: only under a question."""
+        if question is None:
+            return no
+        if refused := rules.basis_unanswered([("ring by the walls' bodies", Basis.ASSUMED, question)], self._questions):
+            return refused
+        ring = self.ring_by_bodies(group[0], group[1:])
+        return ring if isinstance(ring, BodyRing) else replace(no, hint=f"{no.hint} By the walls' bodies: {ring}.")
 
     # ---- helpers --------------------------------------------------------------------------------------------
     def _take(self, kind: str) -> str:

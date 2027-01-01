@@ -62,7 +62,7 @@ def judged(draft):
 def test_none_of_it_is_floor_it_leaves_the_list_and_the_doubt_and_the_draft_says_that_a_person_judged_it():
     got = drafted(said(0))
     one, = judged(got)
-    assert not gaps(got) and one.name == "No floor, by your answer: Stairs, 30.00 m2" and one.why == f"It was given by a person at gate 2, {WHEN}: none of it is floor."
+    assert not gaps(got) and one.name == "No floor, by your answer: Stairs, 30.00 m2" and one.why == f"It was typed by you at the second stop, {WHEN}: none of it is floor."
     x = total(got)
     assert x.line.quantity == pytest.approx(17.4) and "ot in it" not in x.how and "you said: no floor in Stairs, 30.00 m2" in x.how and not [y for y in x.words if "left out" in y]
     assert line(got, li.FLOOR) is None is line(got, li.CEILING)
@@ -78,7 +78,7 @@ def test_all_or_a_number_goes_on_the_floor_line_as_given_by_a_person_and_the_cei
     got = drafted(said(m2, ceiling))
     x, up_ = line(got, li.FLOOR), line(got, li.CEILING)
     assert x.line.quantity == pytest.approx(floor) and x.line.basis is Basis.SAID and x.state == "By your answer"
-    assert f"iven by a person at gate 2, {WHEN}; its outline is 30.00 m2" in x.how and "its skirting and walls are not measured" in x.how
+    assert f"yped by you at the second stop, {WHEN}; its outline is 30.00 m2" in x.how and "its skirting and walls are not measured" in x.how
     assert total(got).line.quantity == pytest.approx(17.4 + floor) and total(got, st=li.HOUSE).line.quantity == pytest.approx(17.4 + floor + 46.99)
     assert not gaps(got) and not judged(got)
     assert any(y.name == "Skirting and walls: Stairs, 30.00 m2" for y in got.not_measured)
@@ -197,7 +197,7 @@ def test_the_two_readings_of_a_run_are_the_same_with_it_and_no_doubt_is_lost():
     w = an.work([r, r])
     assert all(x.agrees for x in w.rows) and not w.extra and not [x for x in w.lines if any(y.kind in ("differ", "only_second") for y in x.doubts)]
     q = [x for x in w.both[0].model.questions.values() if x.cause.startswith("How much of this space is floor")]
-    assert [x.answer for x in q] == [f"12.50 m2 of Stairs, 30.00 m2, is floor. Given at gate 2, {WHEN}."]
+    assert [x.answer for x in q] == [f"12.50 m2 of Stairs, 30.00 m2, is floor. Given at the second stop, {WHEN}."]
 
 
 def both_stairs(m2=None, ceiling=True, upstairs="Stairs"):
