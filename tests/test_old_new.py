@@ -230,8 +230,7 @@ def test_from_the_files_of_a_run_and_an_old_sheet_to_what_is_said(tmp_path, caps
 
 def test_an_old_plan_on_a_later_page_is_read_from_that_page_alone(tmp_path, monkeypatch):
     """Its first page holds a picture: nothing of it may come in."""
-    import pymupdf
-
+    pymupdf = pytest.importorskip("pymupdf")
     from bim.reader.floor import find
     made(tmp_path)
     doc = pymupdf.open()
