@@ -19,12 +19,15 @@ class Place:
     title: str                            # what its lines are called
     section: int | None = None            # None: not settled
     note: str = ""                        # settled: what else to know; not settled: which sections it may be, and what decides
+    says: str = ""                        # on each of its lines and totals, and once on the first sheet: what it is not to be used for
 
 
 MADE_OF = "14 if it is brick or block, 20 if it is a framed partition: what each wall is made of was not read."
 OUTSIDE = "14 if it is brick or block: what the outside wall is made of was not read."
 SHARED = "14 if it is brick or block: what it is made of was not read. Who pays for a shared wall is for you to say."
 SAME_WALLS = " Two lines measure the same walls, one with the openings left in and one less them: use one of the two."
+# a framed wall is one item with its boards, and this area holds both faces of each inside wall (W1.538)
+BOARDS = "For skim and paint. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: do not count them here again."
 ITEMS = {                                 # in the order they stand inside a section
     li.WINDOW: Place("Window", 23, "Looked for once. Sills and lintels are not read."),
     li.INSIDE_DOOR: Place("Inside door", 24),
@@ -32,7 +35,7 @@ ITEMS = {                                 # in the order they stand inside a sec
     li.FLOOR: Place("Floor, area to finish", 28, "Which finish was not read."),
     li.DOORWAY: Place("Floor in the doorways, area to finish", 28, "Under the inside doors; in no room's floor and in no total above. Which finish was not read."),
     li.ROOM_WALLS: Place("Walls of the room, area to finish, less the doors whose size was read", 28,
-                         "Which finish was not read. Paint on the same area is section 29."),
+                         "Which finish was not read. Paint on the same area is section 29.", BOARDS),
     li.CEILING: Place("Ceiling, area", None, "28 for its finish, 20 for its boards, 30 if it is hung: how it is made was not read."),
     li.WALL_GROSS: Place("Inside walls, area of one side, openings left in", None, MADE_OF + SAME_WALLS),
     li.WALL_NET: Place("Inside walls, area of one side, less the openings whose size was read", None, MADE_OF + SAME_WALLS),

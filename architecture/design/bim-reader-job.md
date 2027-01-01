@@ -1168,8 +1168,8 @@ flowchart LR
     c2 -- no --> stop["the step stops,<br/>and says why"]
 ```
 
-- **An answer that cannot be read is a refused answer** (W1.362): no JSON object, one cut off, more than one, or a brace after it; so is a call that fails, runs over its time or gives nothing. It uses the one second call there is.
-  **Of two objects code never takes one**: the AI may have corrected itself, and which it means is not for code to say. Words with no brace round one object are let be. What came stays as `NAME_refused_raw.json`, and
+- **An answer that cannot be read is a refused answer** (W1.362): no JSON object, one cut off, more than one, or a brace after it; so is a call that fails, runs over its time or gives nothing ([the AI busy](model-calls.md#the-one-caller-w1514) is not). It uses the one second call.
+  **Of two objects code never takes one**: the AI may have corrected itself, and code cannot say which it means. Words with no brace round one object are let be. What came stays as `NAME_refused_raw.json`, and
   `NAME_refused.json` says why (`not_read`). `once` is for `ask` alone.
 
 - **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.

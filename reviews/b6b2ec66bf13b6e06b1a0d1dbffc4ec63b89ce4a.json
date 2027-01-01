@@ -1,0 +1,76 @@
+{
+  "tree": "b6b2ec66bf13b6e06b1a0d1dbffc4ec63b89ce4a",
+  "head": "ea0205e5b49c05983042f404f9dc80cd0a667260",
+  "base": "fc83b4a174ec3740d8e001b2767bdce8549accd4",
+  "branch": "claude/bim-w1.514",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:50:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.514.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "wrong number",
+      "problem": "`_took` finds a floor's readings by `slug(f.name)`, but two different floor names can give the same slug. Gate 1 only rejects names that are equal after casefold, so floors \"Level -1\" and \"Level 1\" are both accepted and both use `floors/level-1/`, each under its own key. Each floor's list then holds both floors' reading folders. Both floor lines on the draft's first sheet show the two floors' combined minutes and calls. `said` adds both lists together, so the house's \"The AI was asked N times\" counts every call twice.",
+      "fix": "In `gates.sheets`, refuse two floors whose names give the same folder (`slug`), not only the same casefold name; or give each floor its own folder. Add a test with \"Level -1\" and \"Level 1\" showing that no call is counted twice."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "bim/run/worked.py",
+        "tests/test_ai_caller.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "wrong number",
+          "problem": "`_took` finds a floor's readings by `slug(f.name)`, but two different floor names can give the same slug. Gate 1 only rejects names that are equal after casefold, so floors \"Level -1\" and \"Level 1\" are both accepted and both use `floors/level-1/`, each under its own key. Each floor's list then holds both floors' reading folders. Both floor lines on the draft's first sheet show the two floors' combined minutes and calls. `said` adds both lists together, so the house's \"The AI was asked N times\" counts every call twice.",
+          "fix": "In `gates.sheets`, refuse two floors whose names give the same folder (`slug`), not only the same casefold name; or give each floor its own folder. Add a test with \"Level -1\" and \"Level 1\" showing that no call is counted twice."
+        }
+      ],
+      "seconds": 41.5,
+      "tokens": {
+        "input": 255144,
+        "output": 5520
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/data-map.md",
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 40.9,
+      "tokens": {
+        "input": 156905,
+        "output": 3539
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 82.5,
+  "tokens": {
+    "input": 412049,
+    "output": 9059
+  }
+}

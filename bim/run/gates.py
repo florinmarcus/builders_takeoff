@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -113,6 +114,11 @@ def _page(p: object, pages: Collection[Page], at: str, what: str) -> Page:
     return out
 
 
+def slug(name: str) -> str:
+    """A floor's name as its folder has it."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "floor"
+
+
 def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple[tuple[Floor, ...], tuple[str, ...]]:
     """Gate 1: the floors, lowest first, and the kinds of work that are not the person's."""
     _known(got, ("floors", "not_yours", "set_up"), "the first stop")
@@ -122,6 +128,9 @@ def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple
         raise Refused("the first stop names no floor")
     if len({f.name.casefold() for f in floors}) < len(floors):
         raise Refused("the first stop: two floors have one name")
+    for n, f in enumerate(floors):                            # one folder would hold the readings of both
+        if other := next((x.name for x in floors[:n] if slug(x.name) == slug(f.name)), None):
+            raise Refused(f"the first stop: the floors {other!r} and {f.name!r} differ in signs alone: give one of them another word")
     out = tuple(_list(got.get("not_yours") or [], "the first stop, not_yours"))
     if lost := [x for x in out if x not in works]:
         raise Refused(f"the first stop, not_yours: {', '.join(map(str, lost))} is no kind of work; they are {', '.join(works)}")
@@ -254,4 +263,4 @@ def _sure(x: Mapping, at: str) -> bool:
     return x.get("sure", False)
 
 
-__all__ = ["ALL", "ANSWER", "FIRST", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "STOP", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "what_job", "when"]
+__all__ = ["ALL", "ANSWER", "FIRST", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "STOP", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "slug", "what_job", "when"]

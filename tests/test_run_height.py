@@ -255,6 +255,22 @@ def test_the_walls_of_each_room_to_finish_are_too_large_by_the_windows_and_say_s
     assert any(x.storey == F and x.name.startswith("Walls of the rooms") for x in got.draft.not_measured)
 
 
+def test_the_walls_to_finish_say_that_boards_are_not_to_be_counted_there_again(tmp_path):
+    """W1.538: on each line and total of them, on no other line, and once on the first sheet; nothing of it where there is no such line."""
+    openpyxl = pytest.importorskip("openpyxl")
+    from bim.draft import workbook
+    from bim.draft.sections import BOARDS
+    for n, said in enumerate(({"Ground": {"ceiling_m": 2.4}, "First": {"ceiling_m": 2.4}}, {})):
+        (at := tmp_path / str(n)).mkdir()
+        got = job(at).height(**said).end()
+        walls = [x for x in got.draft.lines if x.line.item == li.ROOM_WALLS]
+        assert len(walls) == (8 if said else 0) and all(x.how.startswith(f"{BOARDS} ") and x.how.count(BOARDS) == 1 for x in walls)
+        assert not any(BOARDS in x.how for x in got.draft.lines if x not in walls) and not any(BOARDS in x.line.how for x in walls)
+        book = openpyxl.load_workbook(workbook.write(got.draft, "Drawn", at / "x.xlsx", got.notes))
+        first = [str(r[0].value) for r in book["Read me first"].iter_rows() if BOARDS in str(r[0].value)]
+        assert first == ([f"Walls of the room, area to finish: {BOARDS}"] if said else [])
+
+
 def test_windows_are_spoken_of_only_at_a_room_with_an_outside_wall_and_where_nobody_looked(tmp_path):
     from bim.joblist import answers as an
     from bim.run import listing

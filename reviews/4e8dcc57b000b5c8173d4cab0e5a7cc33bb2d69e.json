@@ -1,0 +1,105 @@
+{
+  "tree": "4e8dcc57b000b5c8173d4cab0e5a7cc33bb2d69e",
+  "head": "cd8e7397250cdb4da30ab51e61f5749b063f39e2",
+  "base": "a6cbf9820b655939dd9a37ebe2d7a9c74ec70bb9",
+  "branch": "claude/bim-w1.514",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T03:26:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.514.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0250-one-place-starts-the-ai-and-each-question-is-recorded.md",
+      "kind": "remark",
+      "problem": "The ADR's Decision lists five points but leaves out a decision this change makes: in the single run, a question already answered is not put again, and the kept answer is reused (brief W1.514, point 6; model-calls.md, \"The record\"; `_from_before` in bim/reader/floor/ask.py). AGENTS.md says a decision made is an ADR. This one decides when an old AI answer stands for a new question, and an accepted ADR cannot be edited later.",
+      "fix": "While ADR 0250 is still proposed, add a sixth decision point. In the single run alone, a good answer is reused only at the same place of the same reading, with the same words, pictures, version, flags and effort setting, and only if it passes today's check. The record then says \"taken from before\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/caller.py",
+        "ai/slots.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/asked.py",
+        "bim/run/ask_job.py",
+        "bim/run/clock.py",
+        "bim/run/run.py",
+        "bim/run/worked.py",
+        "evals/keep.py",
+        "evals/replay.py",
+        "tests/run_house.py",
+        "tests/test_ai_caller.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_floor_ask.py",
+        "tests/test_keep.py",
+        "tests/test_replay.py",
+        "tests/test_run_no_floor.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 115.6,
+      "tokens": {
+        "input": 1037930,
+        "output": 15608
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals.md",
+        "architecture/design/heights.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/run.md",
+        "decisions/0250-one-place-starts-the-ai-and-each-question-is-recorded.md",
+        "proto/w1228/label.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/stairs.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1268/count.py",
+        "proto/w1332/heights.py",
+        "requirements/briefs/W1.514.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0250-one-place-starts-the-ai-and-each-question-is-recorded.md",
+          "kind": "remark",
+          "problem": "The ADR's Decision lists five points but leaves out a decision this change makes: in the single run, a question already answered is not put again, and the kept answer is reused (brief W1.514, point 6; model-calls.md, \"The record\"; `_from_before` in bim/reader/floor/ask.py). AGENTS.md says a decision made is an ADR. This one decides when an old AI answer stands for a new question, and an accepted ADR cannot be edited later.",
+          "fix": "While ADR 0250 is still proposed, add a sixth decision point. In the single run alone, a good answer is reused only at the same place of the same reading, with the same words, pictures, version, flags and effort setting, and only if it passes today's check. The record then says \"taken from before\"."
+        }
+      ],
+      "seconds": 38.9,
+      "tokens": {
+        "input": 282489,
+        "output": 5360
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 154.7,
+  "tokens": {
+    "input": 1320419,
+    "output": 20968
+  }
+}

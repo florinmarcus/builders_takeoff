@@ -52,6 +52,9 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Wall shared with a neighbour: both lengths (W1.531: [by a person's word](run.md#a-wall-shared-with-a-neighbour-w1531)) | not settled: 14 | whether it is brick or block; who pays for it is for the firm to say |
 | Skirting | not settled: 22 or 28 | timber or not |
 
+**What a line is not to be used for** stands first in its "how it was measured", on each total too, and once on the first sheet (`Place.says`). Today one item has it, the walls of the rooms (W1.538): "For skim and paint. By the standard (NRM 2, 20) the boards of a framed
+inside wall go with that wall: do not count them here again." That area holds both faces of every inside wall, and nobody has read which walls are framed. Linings on a line of their own: not built (#532).
+
 An item the table does not know goes there too, and says that the table has no section for it. The list and the BIM model never import this step; a test checks it.
 
 Where our quantities differ from NRM 2 (small holes, doorways, splitting by height): [measuring.md](measuring.md#where-we-differ-from-nrm-2). The draft changes none of that.
