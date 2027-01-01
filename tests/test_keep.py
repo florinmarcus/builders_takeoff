@@ -424,7 +424,7 @@ def test_code_that_changed_while_it_ran_is_told(desk, tmp_path, monkeypatch):
 
 
 SHUT = [*("F-003", "F-006", "F-010", "B-001", "B-003"),
-        *(f"P-{n:03}" for n in (2, *range(4, 9), 13, 16, 18, 27, 28, 29, 33, 35, 37, *range(41, 46), 47, 48))]
+        *(f"P-{n:03}" for n in (2, *range(4, 9), 13, 16, 18, 27, 28, 29, 33, 35, 37, *range(41, 46), 47, 48, *range(50, 70)))]
 
 
 @pytest.mark.parametrize("house", SHUT)

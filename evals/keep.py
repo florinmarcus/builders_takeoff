@@ -43,9 +43,11 @@ PASSING = "shown.txt"                     # only says where a picture of the pap
 CODE = ("ai", "bim", "proto", "takeoff")
 HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)(\d\d)?-([0-9a-f]{8})-([\w-]+)")
 # no run here opens one of these. This is the one list; architecture/design/evals.md shows it, and a test holds the two together. A blind test opens a
-# house by a commit that takes it off. Of P-016 and P-018 nobody knows what they are: shut until somebody does
+# house by a commit that takes it off. Of P-016 and P-018 nobody knows what they are: shut until somebody does. P-050 to P-069: a new set, shut until it
+# is shared out by lot
 SHUT = HOLDOUT | {"P-002", "P-004", "P-005", "P-006", "P-007", "P-008", "P-013", "P-016", "P-018", "P-027", "P-028", "P-029",
-                  "P-033", "P-035", "P-037", "P-041", "P-042", "P-043", "P-044", "P-045", "P-047", "P-048"}
+                  "P-033", "P-035", "P-037", "P-041", "P-042", "P-043", "P-044", "P-045", "P-047", "P-048",
+                  *(f"P-{n:03}" for n in range(50, 70))}
 REPLAY = ["-m", "evals.replay"]
 NOT_TOLD = "not told"
 QUESTIONS = "questions"
