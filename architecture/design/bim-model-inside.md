@@ -180,7 +180,8 @@ flowchart TD
 - **What a region is.** Code lays every wall body on a 0.1 mm grid, cuts all their sides where they meet, and walks
   round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. A piece
   shorter than one step of that grid, as where two walls' corners meet a hair apart, is no edge, and its neighbours meet, while over three pieces are left (W1.417). Each edge
-  names the wall and the face, or the end, it lies on.
+  names the wall and the face, or the end, it lies on. Every body must have no corner turned inwards, or wrong spaces come out (W1.563):
+  a short face that leans, and run on would cross the long one, is laid level with the long one, for the body alone; a corner that the grid turns inwards by a hair is set back. A pier with no thickness takes no space; one that crosses itself, or has a corner turned inwards, is refused in words (`NoBody`).
 - **A pier or a thin glazed screen is not a wall held.** A screen under 50 mm thick would be refused as a wall, so it is
   a line of kind `other`, with its id, and so is a pier's side. An `other`, `open` or `assumed` edge that runs along a face or an end of a wall held is
   refused (`room-edge`).

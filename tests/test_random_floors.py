@@ -1,9 +1,10 @@
-"""W1.553: floors drawn at random, with walls beside, on and across each other, doubled and very short. None may stop the reading."""
+"""W1.553: floors drawn at random, with walls beside, on and across each other, doubled and very short. None may stop the reading. W1.563: on each, the spaces and the walls
+add up."""
 import pytest
 
 pytest.importorskip("pymupdf")
 
-from tests.random_floors import SWAPPED, stops
+from tests.random_floors import BOXED, SWAPPED, stops
 
 STOPPED = {67: "a found strip with a face of no length", 15: "a trace with one", 290: "a strip that runs along the side it would be cut at", 2392: "the same, cut far off any sheet, and never ended",
            1338: "a trace one of whose faces ends at the wall it runs into", 557: "the same, in the second settling", 10711: "the same, cut at its first end and then at its second",
@@ -18,9 +19,9 @@ def test_a_floor_that_stopped_is_read(seed):
     assert got["rooms"] or got["floor_check"]["asks"]                # a room, or a question where the space does not close
 
 
-@pytest.mark.parametrize("first", [0, SWAPPED])
-def test_forty_floors_at_random_are_read(first):
-    assert {n: why for n in range(first, first + 40) if (why := stops(n)[0])} == {}
+@pytest.mark.parametrize("first", [0, SWAPPED, BOXED])
+def test_forty_floors_at_random_are_read_and_their_spaces_and_walls_add_up(first):
+    assert {n: why for n in range(first, first + 40) if (why := stops(n, sums=True)[0])} == {}
 
 
 def test_a_strip_cut_far_off_any_sheet_is_named_as_not_measured():

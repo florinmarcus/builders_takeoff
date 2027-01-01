@@ -15,6 +15,7 @@ from bim.bimmodel.regions import (
     Pier,
     Region,
     empty_regions,
+    no_body,
     region_at,
 )
 from bim.bimmodel.room_rules import AREA_PCT, FIT_M, TOUCH_M
@@ -172,16 +173,14 @@ def _is_door(d: Swing, walls: Sequence[tuple[Line, Line]]) -> bool:
 
 def _parts(pair: tuple[int, int], regions: Sequence[Region], body: tuple[Pt, ...], near: float, without: Callable[[Sequence[Pier]], list[Region]]) -> bool:
     """Does the space these two make fall apart, if this wall stood in it? What is thinner than `near` is a slit beside a wall, no space.
-    Of a wall whose faces lie on one line or cross, no space can be made round it at times: nobody can tell then, so it stays a sign (W1.553)."""
+    Beside a wall whose faces lie on one line or cross, no space can be told: it stays a sign (W1.553, W1.563)."""
+    if no_body(body):
+        return True
     inside = _middle(regions[pair[0]])
     whole = next((r for r in without(()) if g.point_in(inside, r.points)), None)
     if whole is None:
         return False
-    try:
-        stood = without((Pier("seen", body),))
-    except ValueError:                                        # its sides cannot be gone round
-        return True
-    pieces = [r for r in stood if 2 * r.area > near * sum(g.length((e.start, e.end)) for loop in r.loops for e in loop)]
+    pieces = [r for r in without((Pier("seen", body),)) if 2 * r.area > near * sum(g.length((e.start, e.end)) for loop in r.loops for e in loop)]
     return sum(g.point_in(_middle(r), whole.points) for r in pieces) > 1
 
 
