@@ -1,0 +1,91 @@
+{
+  "tree": "80cdca177f4812dd005e7efa8c2d6dfdccde5258",
+  "head": "eecbc64164e3e9a28610fbb3aaea01cd98f1e518",
+  "base": "ff3835317d567eaeab241c93e8f40fc5605b9e9c",
+  "branch": "claude/bim-w1.529",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:56:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.529.md",
+      "kind": "remark",
+      "problem": "The brief builds on a try that missed two of its sealed marks (8 floors fit where 9 were set; 31% not clear where 25% at most was set). ADR 0253, point 3, says that with one mark missed nothing is built on it, and colour and words are looked at first. The brief records the product owner's yes but never says that this replaces that ADR decision, and colour is left to step 3.",
+      "fix": "Say under Goal or Design first that ADR 0254 supersedes point 3 of ADR 0253, who decided it and why. Do not edit ADR 0253."
+    },
+    {
+      "file": "requirements/briefs/W1.529.md",
+      "kind": "remark",
+      "problem": "Row c of the architect's table removes the only 'may be there already, all counted as new' doubt from a wall line once no part is 'not clear'. Such a line's number still includes walls marked 'stands'. If it has no other doubt, it can read as sure while it counts old wall, and the try also called 2.1 m of new wall standing. No mark checks what the line itself then says.",
+      "fix": "In row c, require that a line with any 'stands' metres keeps a plain note on the line: this number includes N m that stands by the old plan, check it. Add a mark that tests this."
+    },
+    {
+      "file": "requirements/briefs/W1.529.md",
+      "kind": "remark",
+      "problem": "'The second refusal of the push review: as agreed' names an agreement that is not in the brief or the design docs. A fresh session cannot know whether to stop, ask or carry on.",
+      "fix": "Write the rule out, for example: 'A second refusal by the push review: stop and send the manager BLOCKED with both verdicts.'"
+    },
+    {
+      "file": "requirements/briefs/W1.529.md",
+      "kind": "remark",
+      "problem": "'Marks and evaluation' leaves out template headings: Eval (which steps and command), Decision rule and Compared on. 'Done means' does not say which of the five measuring rules this brings to 'yes'. AGENTS.md requires every heading of the template to be answered.",
+      "fix": "Add the Eval command (the runner and the replay), the decision rule, what is compared on which floors, and the five-rules line under 'Done means'. Where one does not apply, say 'none, because ...'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.529.md",
+          "kind": "remark",
+          "problem": "The brief builds on a try that missed two of its sealed marks (8 floors fit where 9 were set; 31% not clear where 25% at most was set). ADR 0253, point 3, says that with one mark missed nothing is built on it, and colour and words are looked at first. The brief records the product owner's yes but never says that this replaces that ADR decision, and colour is left to step 3.",
+          "fix": "Say under Goal or Design first that ADR 0254 supersedes point 3 of ADR 0253, who decided it and why. Do not edit ADR 0253."
+        },
+        {
+          "file": "requirements/briefs/W1.529.md",
+          "kind": "remark",
+          "problem": "Row c of the architect's table removes the only 'may be there already, all counted as new' doubt from a wall line once no part is 'not clear'. Such a line's number still includes walls marked 'stands'. If it has no other doubt, it can read as sure while it counts old wall, and the try also called 2.1 m of new wall standing. No mark checks what the line itself then says.",
+          "fix": "In row c, require that a line with any 'stands' metres keeps a plain note on the line: this number includes N m that stands by the old plan, check it. Add a mark that tests this."
+        },
+        {
+          "file": "requirements/briefs/W1.529.md",
+          "kind": "remark",
+          "problem": "'The second refusal of the push review: as agreed' names an agreement that is not in the brief or the design docs. A fresh session cannot know whether to stop, ask or carry on.",
+          "fix": "Write the rule out, for example: 'A second refusal by the push review: stop and send the manager BLOCKED with both verdicts.'"
+        },
+        {
+          "file": "requirements/briefs/W1.529.md",
+          "kind": "remark",
+          "problem": "'Marks and evaluation' leaves out template headings: Eval (which steps and command), Decision rule and Compared on. 'Done means' does not say which of the five measuring rules this brings to 'yes'. AGENTS.md requires every heading of the template to be answered.",
+          "fix": "Add the Eval command (the runner and the replay), the decision rule, what is compared on which floors, and the five-rules line under 'Done means'. Where one does not apply, say 'none, because ...'."
+        }
+      ],
+      "seconds": 40.0,
+      "tokens": {
+        "input": 211789,
+        "output": 5649
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 40.0,
+  "tokens": {
+    "input": 211789,
+    "output": 5649
+  }
+}
