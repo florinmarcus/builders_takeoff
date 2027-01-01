@@ -99,11 +99,12 @@ def read_told(got: Mapping, storey: str | None, into: Told | None = None) -> Tol
     out = into or Told()
     for x in got["lines"]:
         if x["what"] == TOTAL and x["storey"] == (storey or "Whole house"):
-            out.doubts[x["item"]] = sorted({*out.doubts.get(x["item"], ()), *x["asked"]})
+            waits = any(y.get("waits") for y in got["lines"] if y["item"] == x["item"] and storey in (None, y["storey"]))          # `asked` leaves out what a person is asked
+            out.doubts[x["item"]] = sorted({*out.doubts.get(x["item"], ()), *x["asked"], *(["waits for an answer"] if waits else [])})
     for x in got.get("not_measured", ()):
         if x["storey"] == storey:
             kind, _, rest = x["name"].partition(":")
-            rest = rest if re.fullmatch(r"\s*\d*", rest) else re.sub(r"\d+(?:[.,]\d+)?", "#", rest)          # a count is kept; the size of a space is not what is asked here
+            rest = re.sub(r"\d+(?:[.,]\d+)?(?= m2)", "#", rest)          # the size of a space is not what is asked here; a count, or a room's number, is
             out.missing[kind] = sorted([*out.missing.get(kind, ()), hashlib.sha256(rest.encode()).hexdigest()[:12]])
     return out
 

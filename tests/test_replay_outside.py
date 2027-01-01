@@ -139,6 +139,27 @@ def test_new_wording_alone_is_no_move_and_a_count_that_changes_is():
     assert both(told(missing=["Roof lights, by their tags: 2"]), told(missing=["Roof lights, by their tags: 3"]))["not measured"].what == "another one: Roof lights, by their tags"
 
 
+@pytest.mark.parametrize("was, now, moved", [
+    ("Not counted: 3 scraps under 0.5 m2", "Not counted: 2 scraps under 0.5 m2", True), ("Floor: Bedroom 2", "Floor: Bedroom 3", True),
+    ("Not counted: Store, 3.10 m2", "Not counted: Store, 3.14 m2", False), ("Not counted: 1,20 m2 and 2.00 m2", "Not counted: 1,25 m2 and 2.01 m2", False)])
+def test_only_a_size_is_let_be_in_a_name_never_a_count_nor_a_rooms_number(was, now, moved):
+    assert (both(told(missing=[was]), told(missing=[now]))["not measured"].result == "moved") is moved
+
+
+def test_a_total_that_no_longer_waits_for_an_answer_has_moved_though_its_size_is_the_same():
+    """Of the whole house too, where a line of any floor waits."""
+    was = told()
+    was["lines"][1]["waits"] = [3]
+    was["lines"].append(line("Ceiling area", 20.0, ["ceiling"], "m2", "Whole house", what="All rooms listed"))
+    now = told()
+    now["lines"].append(was["lines"][-1])
+    assert both(was, now)["doubts on totals"].what == "Ceiling area: a doubt less: waits for an answer"
+    assert ro.read_told(was, None).doubts == {"Ceiling area": ["ceiling", "waits for an answer"]} != ro.read_told(now, None).doubts
+    other = told()
+    other["lines"][1] |= {"waits": [1], "item": "Floor area"}
+    assert both(told(), other)["doubts on totals"].result == "same"          # a line of another item says nothing of this total
+
+
 def test_what_makes_a_floor_not_comparable_counts_here_and_no_room_is_named():
     x = both(told(), told(missing=["Floor: Zanzibar"]), "the AI was called")
     assert {y.result for y in x.values()} == {"not comparable"}
