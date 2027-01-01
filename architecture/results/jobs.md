@@ -1,7 +1,7 @@
 # Our jobs, and how right we are on each kind (W1.542)
 
 **Purpose:** one page that says how many jobs we have, how many of them we may use, how many drawings they hold, and how right the tool was on each
-kind of job. Ids, kinds and counts only: no name, no address, no quantity of a firm.
+kind of job. Ids, kinds, counts and shares: no name, no address, no drawing.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [evals](../design/evals.md#which-jobs-may-we-tune-on) → **this page**. Kept by the product owner, on the day of every
 > new score. Which job is shut is ruled by `SHUT` in `evals/keep.py`, not here.
@@ -35,7 +35,7 @@ kind of job. Ids, kinds and counts only: no name, no address, no quantity of a f
 | B-002, reading 2 | +1%, 11%; 2% | +21%, 26%; 6%; without what lies past the edge of the job +5%, 10% | +8 and 8 wrong, of 41; 8. All lie past the edge |
 | Known new houses, first firm | +2.1%, 4.2%; 0.6% | -2.4%, 3.1%, 27 Dec 2026, the five new houses and F-008, flats with a workshop | not scored by net and gross |
 
-**What it says:** on new houses we got better from test to test. On altered buildings and flats most floors do not run yet, mostly by faults of our own program. Inside walls hold best. Blind set 3 is a harder
+**What it says:** on new houses we got better from test to test. On altered buildings and flats most floors do not run yet, mostly by faults of our own program. In blind set 3 inside walls hold best; on B-002 the outside walls do, as the draft lists inside walls past the edge of the job. Blind set 3 is a harder
 kind of job than tests 1 and 2, so the three rows are no one line of progress. In it, inside walls are without P-049 and the mezzanine of P-046, doors without P-049: not measured.
 
 ```mermaid
