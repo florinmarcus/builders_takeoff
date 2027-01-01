@@ -4,8 +4,8 @@ Design: architecture/design/evals.md, "Old or new". Code alone finds and measure
     uv run --group bim python -m evals.old_new P-036=RUN ... --old OLD.json --out FOLDER
 
 RUN: a run that is done, as `proto/w1451/run.py` leaves it; it is only read. OLD.json: {"P-036": {"Ground floor": {"file": PDF, "page": 1, "box_mm": [left, top,
-right, bottom], "scale": 100}}}; the scale only where it is not the new plan's. What is printed holds ids, floors, counts and metres. rows.json under --out holds the
-layout of real drawings: outside every checkout."""
+right, bottom], "scale": 100}}}; the page may be left out only where the file has one; the scale only where it is the new plan's. What is printed holds ids,
+floors, counts and metres. rows.json under --out holds the layout of real drawings: outside every checkout."""
 from __future__ import annotations
 
 import argparse
@@ -374,7 +374,7 @@ def lay(house: str, run: Path, floor: str, old: dict | None) -> Floor:
         return out
     cfg, scale = json.loads((readings[0] / "config.json").read_text(encoding="utf-8")), json.loads((readings[0] / "steps.json").read_text(encoding="utf-8"))["scale"]
     new, _ = sheet(readings[0] / "plan.pdf", 1, cfg["plan_box_mm"], scale)
-    was, strips = sheet(Path(old["file"]), old.get("page", 1), old["box_mm"], old.get("scale") or scale)
+    was, strips = sheet(Path(old["file"]), old["page"], old["box_mm"], old.get("scale") or scale)
     return laid(out, walls, new, was, strips)
 
 
@@ -417,6 +417,17 @@ def report(floors: Sequence[Floor]) -> list[str]:
     return out + ([f"More than {MANY:.0%} of what is called took its state from a neighbour: {', '.join(many)}."] if many else []) + ["It proves nothing for a new job."]
 
 
+def _paged(floor: str, old: dict) -> dict:
+    """The old sheet with its page. One of several has to be named: another floor of the same house fits as well, and nothing would tell."""
+    import pymupdf
+    with pymupdf.open(old["file"]) as pdf:
+        n = len(pdf)
+    page = old.get("page", 1 if n == 1 else None)
+    if page not in range(1, n + 1):
+        raise SystemExit(f"Stopped: {floor}: its old sheet has {n} pages, and {'none is named' if page is None else f'{page} is none of them'}. Add \"page\" in --old.")
+    return {**old, "page": page}
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Lays the plan of a floor as it is now over the new one, and says which held walls are on both.")
     ap.add_argument("houses", nargs="+", metavar="ID=RUN")
@@ -433,12 +444,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise SystemExit("Stopped: a house is named twice, and only one of the two would be tried.")
     if bad := [h for h in houses if not re.fullmatch(r"[A-Z]-\d{3}", h)]:
         raise SystemExit(f"Stopped: {len(bad)} houses have no id like P-036. An id is printed, so it is never a name.")
-    floors = []
+    named = []
     for h, run in houses.items():
         names = [f["name"] for f in json.loads((Path(run) / "gate1" / "answer.json").read_text(encoding="utf-8"))["floors"]]
         if lost := set(old.get(h, {})) - set(names):
             raise SystemExit(f"Stopped: {len(lost)} floors of {h} in --old are no floors of its run.")
-        floors += [lay(h, Path(run), n, old.get(h, {}).get(n)) for n in names]
+        named += [(h, run, n, _paged(f"{h}, floor {k}", old[h][n]) if old.get(h, {}).get(n) else None) for k, n in enumerate(names, 1)]
+    floors = [lay(h, Path(run), n, sheet_) for h, run, n, sheet_ in named]
     out.mkdir(parents=True, exist_ok=True)
     (out / "rows.json").write_text(json.dumps([asdict(x) for x in floors], indent=1), encoding="utf-8")
     print("\n".join(report(floors)))

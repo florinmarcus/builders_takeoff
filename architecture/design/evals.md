@@ -354,8 +354,8 @@ flowchart LR
 | A piece of wall | When |
 |---|---|
 | stands | each face that the new plan draws lies on a line of the old one that runs the same way, within 15 mm, or twice what the whole old plan is off, 50 mm at most |
-| new | no such line within 50 mm of either face |
-| not clear | one face only; or between the two distances; or six or more other lines run along it within half a metre, as boards and tiles do; or its floor does not fit |
+| new | no such line within 50 mm of either face, whatever else runs beside it |
+| not clear | one face only; or between the two distances; or it would stand, but six or more other lines run along it within half a metre, as boards and tiles do, and may lie under its faces by chance; or its floor does not fit |
 
 - **An opening** in the new plan takes the state of the wall on both its sides, where they say the same; else it is not clear. So does a drawn piece under 0.3 m, or it keeps its own. A doorway closed up is new, in its own length.
 - **The end of a wall**: under 0.3 m it takes the state of the wall before it, as a held wall runs on into the corner. Longer, it is judged by its own faces; where the new plan draws none there, it is not clear. A whole wall under 0.3 m is not clear.

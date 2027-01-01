@@ -199,6 +199,12 @@ def test_a_new_wall_on_a_floor_of_old_boards_is_never_said_to_stand(apart):
     assert states(x)["E"] == {"stands": 7.0}
 
 
+def test_a_new_wall_among_boards_with_none_under_its_faces_is_new():
+    """No line lies near either face, so nothing among the boards can speak for it."""
+    added, old = wall("A", (0.15, 5.35), (3.95, 5.35), 0.1), [((0.15, 4.88 + y), (3.95, 4.88 + y)) for y in (0.0, 0.1, 0.2, 0.3, 0.64, 0.74, 0.84, 0.94)]
+    assert states(lay(drawn([*ALL, added]), moved(drawn(ALL, more=old)), [*ALL, added]))["A"] == {"new": 3.8}
+
+
 def test_a_wall_three_centimetres_off_where_all_else_lies_close_is_not_guessed():
     near = wall("Q", (4.05, 4.23), (10.85, 4.23), 0.1)
     held = [*OUT, INSIDE[0], near]
@@ -313,6 +319,21 @@ def test_a_floor_whose_old_sheet_nobody_named_was_not_tried(tmp_path, capsys):
     old.write_text("{}")
     assert on.main([f"P-901={run}", "--old", str(old), "--out", str(tmp_path / "out")]) == 1
     assert "1 of 2 floors tried." in capsys.readouterr().out
+
+
+def test_an_old_sheet_of_several_pages_with_no_page_named_stops_before_anything_is_judged(tmp_path, capsys):
+    run, old = made(tmp_path)
+    import pymupdf
+    (doc := pymupdf.open(tmp_path / "old.pdf")).insert_pdf(pymupdf.open(tmp_path / "old.pdf"))
+    doc.save(tmp_path / "two.pdf")
+    said = {"file": str(tmp_path / "two.pdf"), "box_mm": [0, 0, 420, 297]}
+    for more in ({}, {"page": 3}, {"page": 0}):
+        old.write_text(json.dumps({"P-901": {"Ground floor": {**said, **more}}}))
+        with pytest.raises(SystemExit, match="P-901, floor 1: its old sheet has 2 pages") as e:
+            on.main([f"P-901={run}", "--old", str(old), "--out", str(tmp_path / "out")])
+        assert "two.pdf" not in str(e.value) and not (tmp_path / "out").exists()
+    old.write_text(json.dumps({"P-901": {"Ground floor": {**said, "file": str(tmp_path / "old.pdf")}}}))          # one page: there is nothing to choose
+    assert on.main([f"P-901={run}", "--old", str(old), "--out", str(tmp_path / "out")]) == 0
 
 
 def test_rows_in_a_checkout_an_address_for_a_house_and_a_floor_of_no_run_are_refused(tmp_path):
