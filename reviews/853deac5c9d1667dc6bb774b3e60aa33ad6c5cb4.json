@@ -1,0 +1,88 @@
+{
+  "tree": "853deac5c9d1667dc6bb774b3e60aa33ad6c5cb4",
+  "head": "91880c67063d1d8e6c7340a69de78feceac26109",
+  "base": "9c80c4e4b723109d97aa4cacce9ea17b08b5ef11",
+  "branch": "claude/bim-w1.525",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T03:40:12Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.525.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "`beside()` marks a floor's doubts on totals and its \"Not measured\" names as not comparable only for whole-floor reasons (`_whole`). Take a floor where a version has a thing the AI was never shown, at a known place: the rooms beside it are \"not comparable\", and walls and doors can be too, but these two rows can still say \"same\" although that thing could have changed a doubt. This matches the table in evals.md, but not the brief's line that what cannot be compared is not passed as the same.",
+      "fix": "In `beside()`, when either floor has a non-empty `never_shown`, pass a reason to `compare_told` for that floor and for the whole house (\"the AI was never shown a thing on this floor\"). Update the \"not comparable\" row in evals.md and add a drawn case for it in tests/test_replay_outside.py."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new 'moved' row says a total moves when 'a line of it that waits for an answer or waits no more'. The code (`evals/replay_outside.py`, `read_told`) keeps only one yes/no per total: whether any line of that item waits. If two lines of Ceiling area wait before and only one waits after, the totals are told as 'same', though the doc says they moved.",
+      "fix": "Reword to what the code does, for example: 'the total has a line that waits for an answer where it had none, or has none now where it had one'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_outside.py",
+        "tests/test_replay.py",
+        "tests/test_replay_outside.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "`beside()` marks a floor's doubts on totals and its \"Not measured\" names as not comparable only for whole-floor reasons (`_whole`). Take a floor where a version has a thing the AI was never shown, at a known place: the rooms beside it are \"not comparable\", and walls and doors can be too, but these two rows can still say \"same\" although that thing could have changed a doubt. This matches the table in evals.md, but not the brief's line that what cannot be compared is not passed as the same.",
+          "fix": "In `beside()`, when either floor has a non-empty `never_shown`, pass a reason to `compare_told` for that floor and for the whole house (\"the AI was never shown a thing on this floor\"). Update the \"not comparable\" row in evals.md and add a drawn case for it in tests/test_replay_outside.py."
+        }
+      ],
+      "seconds": 67.0,
+      "tokens": {
+        "input": 598888,
+        "output": 9230
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.525.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new 'moved' row says a total moves when 'a line of it that waits for an answer or waits no more'. The code (`evals/replay_outside.py`, `read_told`) keeps only one yes/no per total: whether any line of that item waits. If two lines of Ceiling area wait before and only one waits after, the totals are told as 'same', though the doc says they moved.",
+          "fix": "Reword to what the code does, for example: 'the total has a line that waits for an answer where it had none, or has none now where it had one'."
+        }
+      ],
+      "seconds": 49.6,
+      "tokens": {
+        "input": 533458,
+        "output": 6738
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 116.6,
+  "tokens": {
+    "input": 1132346,
+    "output": 15968
+  }
+}
