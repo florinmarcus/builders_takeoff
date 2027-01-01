@@ -51,7 +51,8 @@ SHORT = {                                 # each kind in few words, as a line sa
 LEAD = re.compile("(?:our second reading only: )?(?:" + "|".join(re.escape(w.partition("{")[0]) for w in SHORT.values() if ": {" in w) + ")")
 EACH = {k for k, words in SHORT.items() if "{" in words}      # one question a kind, whose lines each say their own case, in full
 LISTED = {k for k, kind in KINDS.items() if "{}" in kind.text and k not in EACH and not k.startswith("ask ")}      # one question a kind, whose cases stand at the question, each with a number the lines name
-HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used."}
+HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used.",
+        "runs_in": "An outside wall runs on into the house. That stretch is an inside wall: it is in no length and no area here. Measure it on the plan."}
 
 
 @dataclass(frozen=True)

@@ -5,9 +5,11 @@ from __future__ import annotations
 import pytest
 
 from bim.bimmodel import Basis
+from bim.draft import causes
 from bim.joblist import lines as li
 from bim.joblist.answers import work
 from bim.joblist.held import Reading, hold
+from bim.joblist.questions import ASKED
 from bim.run import listing
 from bim.run.listing import Storey
 from tests import joblist_house as d
@@ -178,6 +180,28 @@ def test_the_stretch_of_an_outside_wall_inside_the_house_is_told_and_keeps_the_i
     assert w.both[0].model.is_closed(G) and "for 2.00 m" in d_.text and not asked(w, "runs_in")
     inside = [x for x in w.lines if x.item == li.INSIDE_WALL]
     assert inside and {x.basis for x in inside} == {Basis.ASSUMED}
+
+
+def with_spine(st, far):
+    """The south wall in two pieces, and between them a wall read as outside that runs on into the house to y = `far`."""
+    a = butted(d.ground() if st == G else d.upper())
+    a["rooms"] = {}
+    y0, y1 = sorted({a["walls"]["S"]["face_a"][0][1], a["walls"]["S"]["face_b"][0][1]})
+    for f in ("face_a", "face_b"):
+        a["walls"]["S"][f] = [[-d.T, a["walls"]["S"][f][0][1]], [3.0, a["walls"]["S"][f][0][1]]]
+    return add(a, S2=(((3.3, y0), (d.IN_X + d.T, y0)), ((3.3, y1), (d.IN_X + d.T, y1))), X=(((3.0, y0), (3.0, far)), ((3.3, y0), (3.3, far))))
+
+
+def test_two_such_walls_in_one_job_are_two_cases_of_one_question_in_the_draft():
+    of = [Storey(st, Reading(st, with_spine(st, far), tagged(1 + 10 * n, 1.5), 50, f"P-{n}")) for n, (st, far) in enumerate(((G, 2.0), (F, 1.5)))]
+    one, = (x for x in listing.draft(of, listing.works(of, {})).causes if "runs on into the house" in x.text)
+    assert "2.00 m" in one.text and "1.50 m" in one.text
+
+
+def test_every_kind_whose_cases_are_listed_has_words_to_stand_above_them():
+    """Else two cases of it in one job stop the draft. But for kinds that are no question by themselves: asked as another (`of`), or what an answer took out, which is always settled."""
+    never = {"room_right", "size_inside", "faces_out", "door_out", "lone_door_out", "wall_out"}
+    assert {k for k in causes.LISTED if not causes.HEAD.get(k) and k not in ASKED} == never
 
 
 def test_a_porch_is_asked_about_and_in_no_length():
