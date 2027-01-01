@@ -22,7 +22,7 @@ const V = at('viewer'), NAMES3 = [...new Set([...fs.readFileSync(path.join(V, 'd
 const lib = (await build({ stdin: { contents: `export { ${NAMES3.join(', ')} } from 'three'; export { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';`, resolveDir: here }, bundle: true, write: false, minify: true, format: 'iife', globalName: 'THREE', target: 'es2022', legalComments: 'none' })).outputFiles[0].text;
 const three = `/*\nthree.js 0.188.0, only what the viewer needs\n\n${licence}\n*/\n${lib}`; console.log('three.js', three.length, 'bytes, sha256', crypto.createHash('sha256').update(three).digest('hex'));
 const FILES = ['index.html', 'viewer.css', 'read.js', 'palettes.js', 'draw.js', 'ui.js', 'page.js'], call = (json) => (json == null ? '' : `house(${json.replaceAll('<', '\\u003c').trim()})\n`);
-const houses = { house: at('viewer/examples/house.json'), hard: at('viewer/examples/hard.json'), newer: at('viewer/examples/newer.json'), none: null, ...(process.env.HOUSEFILE ? { mine: process.env.HOUSEFILE } : {}) };
+const houses = { house: at('viewer/examples/house.json'), whole: at('viewer/examples/whole.json'), hard: at('viewer/examples/hard.json'), newer: at('viewer/examples/newer.json'), none: null, ...(process.env.HOUSEFILE ? { mine: process.env.HOUSEFILE } : {}) };
 for (const [n, file] of Object.entries(houses)) {
   const dir = path.join(out, `viewer-${n}`), json = file && fs.readFileSync(file, 'utf8'); fs.mkdirSync(dir, { recursive: true }); // as a run would leave it: a folder
   for (const f of FILES) fs.copyFileSync(path.join(V, f), path.join(dir, f)); fs.writeFileSync(path.join(dir, 'three.js'), three); fs.writeFileSync(path.join(dir, 'the-house.js'), call(json));

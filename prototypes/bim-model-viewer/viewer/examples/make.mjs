@@ -7,9 +7,10 @@ const SCALED = 'scaled off the drawing', FLOOR = { m: 0, from: 'the floor' };
 const head = (run, number) => ({ contract: '1.0', made_by: '0000000', job: 'A made-up house', run, edition: { number, at: '2027-01-01T14:05' } });
 const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use: null, held: 'counted', sure: 'no doubt found', outline: null, at: null, no_place: null, foot: FLOOR, top: null, sizes: [], first_seen: null, why: null, questions: [], ...o });
 
-// 1. The house of the prototype "Take me round", y turned round: up the sheet
-{
-  const old = load('house-3.json'), plans = load('plans.json'), TOP = 12, pt = ([x, y]) => [r3(x), r3(TOP - y)], ring = (p) => p.map(pt);
+// 1. The house of the prototype "Take me round", y turned round: up the sheet. house.json is read wrong on purpose, in five
+// places; whole.json is the same house read right, and is the one for the product's tests
+for (const [from, to] of [['house-3.json', 'house.json'], ['house-0.json', 'whole.json']]) {
+  const old = load(from), plans = load('plans.json'), TOP = 12, pt = ([x, y]) => [r3(x), r3(TOP - y)], ring = (p) => p.map(pt);
   const KIND = { room: 'room', out: 'outside wall', in: 'inside wall', door: 'inside door', stairs: 'stairs', nc: 'space' }, SURE = { ok: 'no doubt found', doubt: 'in doubt', answer: 'by your answer', eye: 'read by eye' };
   const all = old.floors.flatMap((f) => f.els), texts = [...new Set([...all.filter((e) => e.rank).sort((a, b) => a.rank - b.rank), ...all].map((e) => e.ask).filter(Boolean))];
   const questions = texts.map((text, i) => ({ id: `q${i + 1}`, text, answer: null })), q = (e) => (e.ask ? [`q${texts.indexOf(e.ask) + 1}`] : []);
@@ -41,7 +42,7 @@ const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use:
   });
   for (const f of d.floors) f.main_line = (d.lines.find((l) => l.floor === f.id && l.of === null && l.item === 'Floor area') || { id: null }).id;
   for (const t of d.things) if (t.kind === 'room') t.main_line = (d.lines.find((l) => l.of === t.id && l.item === 'Floor area') || { id: null }).id;
-  save('house.json', d);
+  save(to, d);
 }
 
 // 2. The hard cases, small. A drawing as a PNG, as a run would give it. It says 1.1, as a later version may: a use

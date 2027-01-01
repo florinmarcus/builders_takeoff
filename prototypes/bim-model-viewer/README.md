@@ -36,7 +36,8 @@ flowchart LR
     r -- "newer, or not ours" --> n["says so, shows nothing"]
 ```
 
-Two made-up houses and a file from a newer version are in `viewer/examples/`. `HOUSEFILE=<a file> node build.mjs` puts any other into
+In `viewer/examples/`: `whole.json`, a made-up house read right; `house.json`, the same one read wrong on purpose; `hard.json`, the hard
+cases; `newer.json`, a file from a newer version. `HOUSEFILE=<a file> node build.mjs` puts any other into
 the page. `viewer/check.cjs` opens the pages in a real browser and holds them against the file.
 
 **Page 3 is the one that goes on** (Florin, 1 Jan 2027); pages 1 and 2 stay as they were. It has two pastel palettes, one warm and one cool, to switch between
