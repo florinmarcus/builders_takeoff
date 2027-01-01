@@ -12,7 +12,7 @@ The dry lining firm often prices a part of a job: some kinds of work, some floor
 4. A floor that is not theirs is not read, and is named as not their work, never as not measured.
 
 ## Why
-- Counted on 22 floors of 10 known houses: a wall counted whole for one or two rooms has a fifth to a third of its metres, and on some floors more, beside other rooms only. For all rooms but one it is next to nothing.
+- Counted on 22 floors of 10 known houses. Of the inside walls with a room of theirs beside them, all together on a floor, the metres beside other rooms only are 9 to 45% for one room, 4 to 32% for two rooms side by side, and 0 to 9% for all rooms but one. The architect's limit for counting them whole was 10%.
 - Two lists that add up to the whole are a proof. A rest found by taking away always adds up, and proves nothing.
 
 ## Consequences

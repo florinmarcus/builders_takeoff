@@ -23,7 +23,7 @@ flowchart TD
 | What | Is theirs |
 |---|---|
 | floor, ceiling and walls of a room | where the room is theirs |
-| an inside wall, its metres and m2 | for the stretch where one of their rooms stands on either side. Counted on 22 known floors: for one or two rooms a fifth to a third of the metres of such walls stand beside other rooms only |
+| an inside wall, its metres and m2 | for the stretch where one of their rooms stands on either side. Counted on 22 floors of 10 known houses, such walls of a floor together: the metres beside other rooms only are 9 to 45% for one room, 4 to 32% for two side by side |
 | a door, and the floor in its doorway | where one of their rooms is on one of its two sides, so always in such a stretch |
 | a stretch or a door with no room held on either side | it stays in, and the line says how much |
 | the lengths of the outside walls | not parted: of the whole floor, and the line says so |
