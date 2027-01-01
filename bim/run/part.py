@@ -64,7 +64,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> PartSaid | None:
                       '"only_a_part": true, and the floor has any')
     rooms = {r["place"]: tuple(r["at"]) for r in question["rooms"]}
     if x != NONE and (not isinstance(x, list) or not x):
-        raise Refused(f"{at}: {x!r} is no answer. It is {NONE!r}, or a list with the place of each room that is not theirs")
+        raise Refused(f"{at}: {_shown(x)} is no answer. It is {NONE!r}, or a list with the place of each room that is not theirs")
     out = [] if x == NONE else x
     if lost := [p for p in out if not isinstance(p, str) or p not in rooms]:
         raise Refused(f"{at}: {_shown(lost[0])} is no room of this floor. A room goes by its \"place\" in the question, as {next(iter(rooms))!r}, "

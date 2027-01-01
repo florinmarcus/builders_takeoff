@@ -296,9 +296,9 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     check("every window held is counted once", set(seen) == {i for i, o in a.openings.items() if o.kind == "window"} and set(seen.values()) <= {1}, f"{len(seen)} windows")
     marks = Counter(o.mark for o in (*(o for o in a.openings.values() if o.kind == "door"), *a.lone_doors.values()) if o.mark)
     check("no door tag twice", max(marks.values(), default=1) == 1, f"{sorted(marks)}")
-    roomed = {x.room for x in all_ if x.item == li.FLOOR and x.room}
+    roomed = Counter(x.room for x in all_ if x.item == li.FLOOR and x.room)
     asked = {e for d in both[0].doubts if d.kind in ("stair", "scrap", "all_hole") for e in d.about}
-    check("every room held is a line or a question", set(a.rooms) == roomed | (asked & set(a.rooms)), f"{len(roomed)} lines, {len(asked & set(a.rooms))} asked only")
+    check("every room held is one line or a question", (set(a.rooms), set(roomed.values()) - {1}) == (set(roomed) | (asked & set(a.rooms)), set()), f"{len(roomed)} lines, {len(asked & set(a.rooms))} asked only")
     taken = {i for x in looked for c in x.choices if now.said.get(x.place) == c.key for i in now.held(x.storey, c.less)}
     walls = {e for x in all_ if x.item in (li.INSIDE_WALL, li.OUTSIDE_WALL) for e in x.elements}
     check("every wall held is in a length", walls == set(a.walls) - taken, str(sorted(set(a.walls) - walls)))

@@ -36,7 +36,7 @@ QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16
              ("Which lines", 42), ("Also named on, and changes no number there", 34))
 REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("What we did with it", 60), ("Storey", 16), ("Which lines", 42))
 NOT_YOURS = ("The rooms you said are not yours, as measured. None of this is in the draft take-off, and nothing in doubt here is asked about. "
-             "A wall between one of these rooms and a room of yours is in your part.")
+             "What could not be measured of them is not listed. A wall between one of these rooms and a room of yours is in your part.")
 ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 

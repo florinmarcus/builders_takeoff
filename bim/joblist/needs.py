@@ -10,6 +10,8 @@ from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.joblist import floor_said as fs
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
+from bim.joblist import scope
+from bim.joblist.doubts import Doubt
 from bim.joblist.held import Held
 
 
@@ -89,33 +91,42 @@ OURS = {"slopes": ("Walls up to a ceiling that slopes, and what the slope adds t
 OURS |= {"walls_go_on": ("How high the inside walls go", SECTIONS)}
 
 
+def _waits(h: Held, doubts: Iterable[Doubt]) -> dict[str, Counter]:
+    """By storey: the rooms beside its inside walls with no height, and how many metres of those walls are of this list."""
+    m, out = h.model, {}
+    for w in (m.walls[i] for d in doubts if d.kind == "wall_wait" for i in d.about if m.walls[i].height.number is None):
+        if long := scope.of_wall(h, w).long:
+            sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
+            by = f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"
+            out.setdefault(w.storey, Counter())[by] += long
+    return out
+
+
 def left_out(h: Held) -> list[NotMeasured]:
     """What is held and has no line, said by name: a space no line counts, a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, and the open ways."""
     m, gone, left = h.model, {}, nc.not_counted(h)
+    doubts, openings = scope.doubts(h), [o for o in m.openings.values() if scope.has_opening(h, o)]
     for r in li.of_list(h):
-        for what, *said in (GONE[d.kind] for d in h.doubts if d.kind in GONE and r.id in d.about):
+        for what, *said in (GONE[d.kind] for d in doubts if d.kind in GONE and r.id in d.about):
             gone[what, r.id] = said
         q = li.no_skirting(h, r.id)
         if q and not q.waits:
             gone["Skirting", r.id] = f"Left out by the answer to question {q.number}.", "Nothing to do, unless the answer changes."
         elif (long := li.skirting(h, r.id)[0].number) is not None and long < li.NO_LENGTH:
             gone["Skirting", r.id] = "No wall is left on any side of it.", PLAN
-    inside = [o for o in m.openings.values() if o.kind == "door" and not m.walls[o.wall].external]
+    inside = [o for o in openings if o.kind == "door" and not m.walls[o.wall].external]
     bare = [st for st in dict.fromkeys(o.storey for o in inside) if all(o.width.number is None for o in inside if o.storey == st)]
-    ways = Counter(o.storey for o in m.openings.values() if o.kind == "opening")
-    wait: dict[str, Counter] = {}                             # by storey: the rooms beside its walls with no height, and how many metres
-    for w in (m.walls[i] for d in h.doubts if d.kind == "wall_wait" for i in d.about if m.walls[i].height.number is None):
-        sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
-        wait.setdefault(w.storey, Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
+    ways = Counter(o.storey for o in openings if o.kind == "opening")
+    wait = _waits(h, doubts)
     judged = [(m.rooms[i], x) for i, x in m.floor_said.items()]
     given = [NotMeasured(f"No floor, by your answer: {fs.called(r)}", r.storey, f"It was {x.source.how}: none of it is floor.", "Nothing to do, unless the answer changes.") for r, x in judged if not x.floor.number]
-    given += [NotMeasured(f"{what}: {fs.called(m.rooms[i])}", d.storey, d.text, where) for d in h.doubts if d.kind in SAID for i in d.about for what, where in (SAID[d.kind],)]
+    given += [NotMeasured(f"{what}: {fs.called(m.rooms[i])}", d.storey, d.text, where) for d in doubts if d.kind in SAID for i in d.about for what, where in (SAID[d.kind],)]
     given += [NotMeasured(f"Ceiling: {fs.called(r)}", r.storey, *GONE["all_open"][1:]) for r, _ in judged if fs.has_ceiling(h, r.id) and qty.said_ceiling_area(m, r.id).number < OVERLAP_M2]
     seen = [NotMeasured("Window sills and lintels", None, "Where a window starts above the floor is not read.", SECTIONS)] if h.windows else []
     seen += [NotMeasured(f"Roof lights, by their tags: {len(tags)}", st, f"{', '.join(tags)}. Their tags are read, and no size.", "The window schedule and the roof plan.") for st, tags in h.roof_lights.items()]
     seen += [NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not compared with the outside doors on the list, which come from the door tags.", PLAN) for st, n in h.other_openings.items()]
     return seen + given + [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
-        NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
+        NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Not counted: {s.called}", s.storey, s.why, f"{PLAN} {s.add}") for s in left if not s.is_scrap] + [
         NotMeasured(f"Not counted: {small}", st, "Leftovers between the drawn lines: a boxing, or a gap in the drawing.", f"{PLAN} {nc.ADD}") for st in m.storeys if (small := nc.scraps([s for s in left if s.storey == st]))] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()] + [

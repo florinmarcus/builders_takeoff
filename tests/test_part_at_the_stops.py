@@ -10,11 +10,12 @@ import pytest
 
 from bim.joblist import held as hh
 from bim.joblist import lines as li
-from bim.joblist.scope import PartSaid
+from bim.joblist.scope import PartSaid, place
 from bim.run import gates, listing, part
 from bim.run.gates import Floor, Page, Refused
 from bim.run.run import Stop
 from tests import joblist_house as d
+from tests.test_joblist_heights import high
 from tests.test_part_of_job import three_on_the_right
 from tests.test_run_parts import F, Fake, G
 from tests.test_shared_sides import AT, Job
@@ -123,7 +124,7 @@ def test_the_question_numbers_each_room_and_an_answer_goes_by_its_place():
     assert "Nobody said which of its rooms are not yours" in part.typed({}, None, QUESTION) and part.typed({}, None, {}) == ""
 
 
-@pytest.mark.parametrize(("bad", "words"), [(["1"], "not by its number or name"), (["Store"], "what stands there is no room"), ([1], "not by its number or name"), ("all", "is no answer"), ([], "is no answer"), ({"1": "x"}, "is no answer")])
+@pytest.mark.parametrize(("bad", "words"), [(["1"], "not by its number or name"), (["Store"], "what stands there is no room"), ([1], "not by its number or name"), ("all", "is no answer"), ("Kitchen", "what stands there is no answer"), ([], "is no answer"), ({"1": "x"}, "is no answer")])
 def test_an_answer_that_cannot_be_is_refused(bad, words):
     with pytest.raises(Refused, match=words):
         part.taken({**AT, "not_mine": bad}, G, QUESTION)
@@ -181,7 +182,7 @@ def test_two_rooms_of_one_name_and_one_with_none_are_left_out_each_by_itself(tmp
     a["rooms"]["R4"]["names"], a["rooms"]["R2"]["names"] = ["Store"], []
     asked = part.seen(hh.hold([hh.Reading(G, a, d.doors(), 50, "P-1")]), G)
     stores, bare = [x for x in asked if x["called"].startswith("Store")], [x for x in asked if "no name" in x["called"]]
-    assert len(stores) == 2 and len({x["place"] for x in asked}) == len(asked) and (bare or len(asked) < 4)
+    assert len(stores) == 2 and len(bare) == 1 and len({x["place"] for x in asked}) == len(asked) == 4
     for n, x in enumerate([*stores, *bare]):
         (to := tmp_path / str(n)).mkdir()
         run = job(to, a, only_a_part=True)
@@ -200,7 +201,7 @@ def test_a_floor_where_no_room_is_theirs_is_no_gap_of_the_draft(tmp_path):
 
 
 def test_an_answer_at_the_third_stop_holds_on_both_sheets(tmp_path):
-    """One that nothing of theirs hangs on is not asked; one that is asked changes the rest too."""
+    """One that nothing of theirs hangs on is not asked; one that is asked, on the ceilings of both lists, is taken in the one where it was asked."""
     run = job(tmp_path, only_a_part=True)
     run.go()
     run.look(Ground={"says": "yes", "not_mine": places(questions(tmp_path)[G], "Store")}, First={"says": "yes", "not_mine": "none"})
@@ -210,7 +211,9 @@ def test_an_answer_at_the_third_stop_holds_on_both_sheets(tmp_path):
         put.append(q)
         run.say(got.folders[0], choice="flat" if q["question"] == "ceiling" else "unknown")
     assert put and not any("Store" in x for q in put for x in q["says"] if q["question"] != "ceiling")
-    assert gates.answered(tmp_path / "gate1")["only_a_part"] is True
+    ceilings = {x.line.what: (x.state, bool(x.words)) for x in (*got.draft.lines, *got.draft.not_theirs) if x.line.item == li.CEILING and x.line.storey == G and not x.is_total}
+    assert ceilings["Garage"] == ("By your answer", False) and ceilings["Store"] == ("In doubt", True)
+    assert f"ceiling|{G}|R4" in put[0]["places"] and not any(f"ceiling|{G}|R3" in q["places"] for q in put)
 
 
 def test_the_same_through_drawn_sheets_and_the_real_steps(tmp_path):
@@ -241,3 +244,34 @@ def test_the_same_through_drawn_sheets_and_the_real_steps(tmp_path):
     assert name not in (run.run / "status.jsonl").read_text() and not any(F in str(r[2]) for r in got["missing"])
     saved, = run.run.rglob("list/list.json")
     assert not any(x["what"] == name for x in json.loads(saved.read_text())["lines"])
+
+
+def drafted(ground, doors, *others, seen=()):
+    """The draft of one floor without the rooms named."""
+    r = hh.Reading(G, ground, doors, 50, "P-1", seen=seen)
+    rooms = [x for x in hh.hold([r]).model.rooms.values() if hh.is_listed(x)]
+    out = [x for x in rooms if set(x.names) & set(others)]
+    of = [listing.Storey(G, replace(r, part=PartSaid(tuple(map(place, out)), tuple(place(x) for x in rooms if x not in out))))]
+    return listing.draft(of, listing.works(of, {}), others=listing.rest(of, []))
+
+
+def test_a_door_that_may_be_missing_from_their_part_is_asked_about_though_no_door_line_is_theirs():
+    """The one door held is between the store and the garage, which are not theirs; the schedule has one more, and nobody knows where."""
+    doors = {**d.doors(d.door(2, "Q", (6.5, 2.05))), "tags_with_no_door": ["D9"]}
+    got = drafted(three_on_the_right(), doors, "Store", "Garage")
+    assert not any(x.line.item == li.INSIDE_DOOR for x in got.lines) and any(x.line.item == li.INSIDE_DOOR for x in got.not_theirs)
+    assert any("D9" in " ".join((c.text, *map(str, c.cases))) for c in got.causes)
+    # a doubt on the door that is not theirs is no question of the draft
+    doors = d.doors(d.door(1, "P", (5.05, 4.5)), d.door(2, "Q", (6.5, 2.05), doubts=["two tags stand by it"]))
+    assert any("two tags" in w for x in drafted(three_on_the_right(), doors, "Store", "Garage").not_theirs for w in x.words)
+    assert not any("two tags" in " ".join((c.text, *map(str, c.cases))) for c in drafted(three_on_the_right(), doors, "Store", "Garage").causes)
+
+
+@pytest.mark.parametrize(("others", "has", "not_"), [
+    ((), ("between Store and Garage, 2.9", "and Store and Garage, 6.000 m"), ()),
+    (("Store", "Garage"), (), ("between Store and Garage",)), (("Kitchen", "Garage"), ("between Store and Garage, 2.9", "2.000 m"), ("6.000 m",))])
+def test_only_the_metres_of_their_part_wait_for_a_height(others, has, not_):
+    """A height is known for the utility alone."""
+    got = drafted(three_on_the_right(), d.doors(), *others, seen=(high(2.4, "Utility"),))
+    said = " ".join(x.why for x in got.not_measured if x.name.startswith("Inside walls that wait"))
+    assert all(x in said for x in has) and not any(x in said for x in not_)

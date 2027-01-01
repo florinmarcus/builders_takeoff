@@ -74,11 +74,10 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     """The draft of what the run covers and is the person's work, and all that is not in it with the reason. `done`: `works` with every answer; `others`:
     `rest`. `all_new`: false where a person said that the job is an extension, a refurbishment or a mix."""
     items, out = work.kept(not_yours), [s for s in storeys if s.reading is None and s.is_theirs]
-    doubts = [d for w in done for d in w.both[0].doubts]
     lines = _shared(_lines(storeys, done, items, all_new), storeys, done)                # last: both parts take every doubt and word of the whole
     lines = _of_part(_without(lines, storeys, done), storeys)
     apart = [x for x in _lines(storeys, others, items, all_new) if x.storey != li.HOUSE] if others else []
-    doubts = _asked(doubts, lines, apart)
+    doubts = _asked(done, lines, apart)
     names = [s.name for s in storeys if s.reading and not _none_theirs(s.name, done)]
     missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out]
     missing += [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in storeys if s.no_stairs]
@@ -106,12 +105,13 @@ def _lines(storeys: Sequence[Storey], done: Sequence[an.Work], items: Collection
     return lines if all_new else _some_stays(lines, [d for w in done for d in w.both[0].doubts])
 
 
-def _asked(doubts: Sequence[db.Doubt], lines: Sequence[li.Line], apart: Sequence[li.Line]) -> list[db.Doubt]:
-    """The doubts that are questions of this draft: not one that stands on what is not their work alone, where its own sheet says it."""
+def _asked(done: Sequence[an.Work], lines: Sequence[li.Line], apart: Sequence[li.Line]) -> list[db.Doubt]:
+    """The doubts that are questions of this draft: not one that names nothing but what is not their work, where the sheet of that says it. One that may be
+    about their part stays a question, though no line of theirs has it."""
     def on(of: Sequence[li.Line]) -> set[db.Doubt]:
         return {d for x in of for d in (*x.doubts, *x.own)}
     gone = on(apart) - on(lines)
-    return [d for d in doubts if d.settled or d not in gone]
+    return [d for w in done for d in w.both[0].doubts if d.settled or d not in gone or not scope.is_the_rests(w.both[0], d.about)]
 
 
 def _none_theirs(st: str, done: Sequence[an.Work]) -> bool:

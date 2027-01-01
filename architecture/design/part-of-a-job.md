@@ -50,9 +50,9 @@ Refused in a plain sentence: floors with no `only_a_part`; a floor that is none 
 
 Only where a room is not theirs: the lines of the list for the rest, floor by floor with totals, each with its state and its doubts in few words, and no question's number. None of it is in the draft, and the third stop asks nothing that hangs on it alone.
 
-- **A doubt is a question of the draft** unless it stands on that sheet and on no line of theirs. One that stands on neither is still a question.
-- **What is not measured**: a kind of work that a floor has among the other rooms only is no gap of the draft. A floor where no room is theirs asks for nothing.
-- **The checks of each run** ([`house.py`](../../proto/w1272/house.py)) count every door, room and wall once over both lists together: a thing in neither, or in both, is told on the first sheet.
+- **A doubt is a question of the draft** unless it names only rooms, walls or doors that are not theirs, and that sheet says it. One that names the floor, or nothing we hold, may be about their part: it is a question though no line of theirs has it.
+- **What is not measured**: a kind of work that a floor has among the other rooms only is no gap of the draft. A floor where no room is theirs asks for nothing. Of a wall that waits for a height only their metres are named. What could not be measured of the other rooms is not listed: the sheet says so.
+- **The checks of each run** ([`house.py`](../../proto/w1272/house.py)) take both lists together: each door and window, and each room's floor, stands in one of them once, and each wall in one at least. Where not, the first sheet says so.
 
 ## Code map
 

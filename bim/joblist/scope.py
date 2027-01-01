@@ -13,6 +13,7 @@ from bim.bimmodel.elements import Pt
 from bim.joblist import places as pl
 
 if TYPE_CHECKING:
+    from bim.joblist.doubts import Doubt
     from bim.joblist.held import Held, Reading
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
@@ -106,6 +107,22 @@ def has_room(h: Held, room: str) -> bool:
     return (room in h.others) == h.rest
 
 
+def is_the_rests(h: Held, about: Collection[str]) -> bool:
+    """Whether all that a doubt names is not their work. One that names a storey, nothing, or a thing we do not know may be about theirs."""
+    m = h.model
+
+    def is_(i: str) -> bool:
+        if i in m.walls:
+            return not m.walls[i].external and not of_wall(h, m.walls[i]).long
+        return i in h.others or i in m.openings and not has_opening(h, m.openings[i])
+    return bool(about) and all(map(is_, about))
+
+
+def doubts(h: Held) -> list[Doubt]:
+    """Those that may be about their part."""
+    return [d for d in h.doubts if not is_the_rests(h, d.about)]
+
+
 def has_rooms(h: Held, rooms: Collection[str]) -> bool:
     """Of a thing between rooms: theirs where one of them is, or where no room is held."""
     of = [i for i in rooms if h.is_listed(i)]
@@ -116,5 +133,5 @@ def has_opening(h: Held, o: Opening) -> bool:
     return not (h.others or h.rest) or has_rooms(h, pl.doorway(h.model, o))
 
 
-__all__ = ["NOT_HERE", "WHOLE_FLOOR", "PartSaid", "Stretch", "beside", "for_the_rest", "has_opening", "has_room", "has_rooms", "is_cut_from", "of_wall",
-           "others", "place"]
+__all__ = ["NOT_HERE", "WHOLE_FLOOR", "PartSaid", "Stretch", "beside", "doubts", "for_the_rest", "has_opening", "has_room", "has_rooms", "is_cut_from",
+           "is_the_rests", "of_wall", "others", "place"]
