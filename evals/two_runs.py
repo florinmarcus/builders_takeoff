@@ -28,7 +28,7 @@ OF = "replay-of-"
 LIST = {"lines", "rooms", "not_measured"}          # every list since the run command was there holds these; another one is in a form we do not know
 # of a floor's folder only these are read: a run holds some hundred files more
 OF_FLOOR = re.compile(r".*/(steps|config)\.json|.*/run/found\.json|.*_raw\.json")
-WANTED = re.compile(r"(?:run/(?:[^/]+/run/)?)?(?:list/.*\.json|gate1/answer\.json|gate[23]/.*\.json|job/[^/]+/answer\.json|floors/.*)|run/[^/]+/(?:rows|calls)\.json"
+WANTED = re.compile(r"(?:run/(?:[^/]+/run/)?)?(?:list/.*\.json|gate1/answer\.json|gate[23]/.*\.json|job/[^/]+/(?:question|answer)\.json|floors/.*)|run/[^/]+/(?:rows|calls)\.json"
                     r"|begun\.json|files\.json|record-\w+\.json|README\.md|SHA256SUMS|pictures-and-drawings\.sha256")
 
 
@@ -149,27 +149,35 @@ def page(a: Kept, b: Kept, floor: str) -> tuple[str, bool]:
     if p["page"] != q["page"]:
         return f"read off page {p['page']} before, and page {q['page']} now", False
     of = [next((d["sha256"] for d in got if d["file"] == f["file"]), None) if isinstance(got := x.record.get("drawings"), list) else None for x, f in ((a, p), (b, q))]
-    return ("read off another drawing" if of[0] != of[1] else "", True) if all(of) else ("", False)
+    if all(of):
+        return "read off another drawing" if of[0] != of[1] else "", True
+    return "read off a file of another name, and no hash tells whether it is the same drawing" if p["file"] != q["file"] else "", False          # no name: it can hold an address
 
 
 def said(x: Kept) -> dict[str, object]:
-    """What was said at each stop: by what it says, not by its time nor the name of a file."""
+    """What was said at each stop, each answer by the question it was given to, and by what it says: not by its time, its order nor the name of a file. None: not told."""
     def bare(got: Mapping, *less: str) -> dict:
         return {k: v for k, v in got.items() if k not in (*rp.TIMES, "set_up", *less)}
-    marks, given, out = x.marks(), x.given, {"stop 1": None}
-    floors = []
+    marks, given, floors = x.marks(), x.given, []
     for f in given["floors"]:
         at = x.home / "floors" / (s := rp.slug(f["name"])) / marks.get(s, "-") / "config.json"
         scale = f.get("scale") or (_json(at).get("scale") if at.exists() else None)               # a person may give it at stop 2 as well, and a replay has it from there
         floors.append([f["name"], f.get("box_mm"), scale, bool(f.get("ceilings")), *(len(f.get(k) or ()) for k in ("schedules", "plans"))])
-    out["stop 1"] = [floors, bare(given, "floors")]
-    for stop, part in (("what the job is", "job"), ("stop 2", "gate2"), ("stop 3", "gate3")):
-        each = {}
-        for p in sorted((x.home / part).rglob("answer.json")):
-            if part != "gate2":
-                each[json.dumps(bare(_json(p)), sort_keys=True)] = 1
+    out: dict[str, object] = {"at stop 1": [floors, bare(given, "floors")]}
+    for stop, part in (("of what the job is", "job"), ("at stop 2", "gate2"), ("at stop 3", "gate3")):
+        each: dict | None = {}
+        answers = sorted((x.home / part).rglob("answer.json"))
+        if not answers and any(re.search(rf"(^|/){part}/.*answer\.json$", k) for k in x.hashes) or any(not p.with_name("question.json").exists() for p in answers):
+            out[stop] = None                                  # left out of the copy, or nobody knows what it answers
+            continue
+        for p in answers:
+            q, got = _json(p.with_name("question.json")), bare(_json(p))
+            if part == "job":
+                each[json.dumps(q.get("found"), sort_keys=True)] = got                            # a plain yes says yes to what was found
+            elif part == "gate3":                             # one choice for all its places, or one for each, says the same
+                each |= {(q["question"], place): (got.get("places", {}).get(place, got.get("choice")), (got.get("m2") or {}).get(place)) for place in q["places"]}
             elif s := next((s for s, m in marks.items() if p.parent.name == f"{s}-{m}"), None):   # one on a reading that was not listed says nothing of this list
-                each[s] = bare(_json(p))
+                each[s] = got
         out[stop] = each
     return out
 
@@ -186,7 +194,7 @@ def kind(a: Kept, b: Kept, x: rp.Replay, y: rp.Replay, proved: bool) -> str:
     if not same:
         return "; ".join(["Two readings, each with its own answers of the AI: what moved may be the AI's luck", *warn]) + "."
     p, q = said(a), said(b)
-    other = [f"another thing was said at {k}" if k.startswith("stop") else f"another thing was said of {k}" for k in p if p[k] != q[k]]
+    other = [f"what was said {k} is not told" if None in (p[k], q[k]) else f"another thing was said {k}" for k in p if None in (p[k], q[k]) or p[k] != q[k]]
     made = [k.record.get("made_with") for k in (a, b)]
     other += ["the versions of Python and of the PDF library are not told of both"] if not all(made) else ["another version of Python or of the PDF library"] if made[0] != made[1] else []
     if other:

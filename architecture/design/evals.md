@@ -383,14 +383,14 @@ flowchart LR
 ```
 
 - **The first line on a pair says which of the three it is**, and every warning with it: code stood beside the commit, or nobody says whether; it is not proved that both read the same page; the answers are told apart by the folders' names alone, or what the AI was never asked is not told, as in a replay kept by hand.
-- **Our code is blamed only where nothing else differs.** What was said at a stop goes by what it says: the scale, the box and the sheets, a floor left out, how much of a space is floor, what the job is, the doubts. A replay leaves the question on what the job is unanswered, so beside its own reading it says so.
+- **Our code is blamed only where nothing else differs.** What was said at a stop goes by the question it answers, with its places, and by what it says: the scale, the box and the sheets, a floor left out, how much of a space is floor, what the job is, the doubts. A replay leaves the question on what the job is unanswered, so beside its own reading it says so. An answer whose question is not there, or that was left out of the copy, is "not told", never the same.
 - **Which goes beside which**, where two versions are named: first the runs that stand on the same reading, a replay by the one it names; where there is none, reading 1 beside reading 1, and 2 beside 2. Of several the latest. What is left out is named, and a pair can be named by hand.
 - **Nothing of today's version kept of a house**: the page says so, with the command that makes it.
 
 | Not compared | When |
 |---|---|
 | the house | a run has no list, or one in a form we do not know; a room has no outline; a file is not the one that was kept, by its hash; a replay broke off |
-| a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
+| a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is; with no hash, its file has another name, which is not printed, as it can hold an address; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
 | a room, the outside walls, the doors, the doubts | as in the [replay](#replay) |
 
 **The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program, Python, the PDF library and the prompts of both.

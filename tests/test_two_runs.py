@@ -133,10 +133,42 @@ def test_our_code_is_not_blamed_where_something_else_differs(store, capsys, file
     assert first(laid(capsys)) == f"The same AI answers, but not the code alone differs; {says}."
 
 
-def test_what_was_said_at_the_third_stop_and_of_the_job_counts_too(store, capsys):
-    kept(store, OLD, house(rooms(3)))
-    kept(store, NEW, {**house(rooms(3)), "gate3/q1/answer.json": {"choice": "new"}, "job/k/answer.json": {"says": "put right", "kind": "new"}})
-    assert "another thing was said of what the job is; another thing was said at stop 3" in first(laid(capsys))
+def doubt(n, question, choice, *places):
+    return {f"gate3/0{n}/question.json": {"question": question, "places": list(places), "text": "x"}, f"gate3/0{n}/answer.json": {"shown": str(n), **choice}}
+
+
+def job(says, found="new"):
+    return {"job/k/question.json": {"found": {"kind": found}}, "job/k/answer.json": says}
+
+
+@pytest.mark.parametrize("was, now, says", [
+    ({}, doubt(1, "status", {"choice": "new"}, "R1"), "another thing was said at stop 3"),
+    # the two answers the other way round; and one choice for two places, or for one of them
+    ({**doubt(1, "q1", {"choice": "new"}, "R1"), **doubt(2, "q2", {"choice": "old"}, "R1")}, {**doubt(1, "q1", {"choice": "old"}, "R1"), **doubt(2, "q2", {"choice": "new"}, "R1")}, "another thing was said at stop 3"),
+    ({**doubt(1, "q1", {"choice": "new"}, "R1"), **doubt(2, "q2", {"choice": "new"}, "R1")}, doubt(1, "q1", {"choice": "new"}, "R1"), "another thing was said at stop 3"),
+    (doubt(1, "q1", {"choice": "new", "m2": {"R1": 2}}, "R1"), doubt(1, "q1", {"choice": "new", "m2": {"R1": 3}}, "R1"), "another thing was said at stop 3"),
+    ({}, job({"says": "put right", "kind": "new"}), "another thing was said of what the job is"),
+    (job({"says": "yes"}, "new"), job({"says": "yes"}, "altered"), "another thing was said of what the job is"),
+    # the question is not there: nobody knows what was answered
+    ({"gate3/01/answer.json": {"choice": "new"}}, {"gate3/01/answer.json": {"choice": "new"}}, "what was said at stop 3 is not told"),
+    (job({"says": "yes"}), {"job/k/answer.json": {"says": "yes"}}, "what was said of what the job is is not told")])
+def test_an_answer_goes_by_the_question_it_was_given_to(store, capsys, was, now, says):
+    kept(store, OLD, {**house(rooms(3)), **was})
+    kept(store, NEW, {**house(rooms(3.5)), **now})
+    assert first(laid(capsys)) == f"The same AI answers, but not the code alone differs; {says}."
+
+
+def test_the_same_answers_asked_in_another_order_or_place_by_place_are_the_same(store, capsys):
+    kept(store, OLD, {**house(rooms(3)), **doubt(1, "q1", {"choice": "new"}, "R1", "R2"), **doubt(2, "q2", {"choice": "old"}, "R1")})
+    kept(store, NEW, {**house(rooms(3)), **doubt(1, "q2", {"choice": "old"}, "R1"), **doubt(2, "q1", {"places": {"R2": "new", "R1": "new"}}, "R1", "R2")})
+    assert "what moved is our code's doing" in first(laid(capsys))
+
+
+def test_an_answer_on_the_job_that_was_left_out_of_the_copy_is_not_told(store, capsys):
+    """Code from before the papers' words were taken out: the hash of the answer is kept, and not the answer."""
+    kept(store, OLD, house(rooms(3)), {"job/k/answer.json": "h"})
+    kept(store, NEW, house(rooms(3)))
+    assert "what was said of what the job is is not told" in first(laid(capsys))
 
 
 def test_code_beside_the_commit_is_compared_with_a_warning_on_the_first_line(store, capsys):
@@ -172,6 +204,20 @@ def test_with_no_hash_of_the_page_it_is_compared_and_said_not_to_be_proved(store
     kept(store, NEW, house(rooms(3), mark="m2"))
     said = laid(capsys)
     assert "not proved that both read the same page" in first(said) and "1 rooms the same" in said
+
+
+def test_with_no_hash_and_another_file_name_it_is_not_compared_and_no_name_is_printed(store, capsys):
+    files = house(rooms(4), mark="m2", gate1={"file": "12 Made-up Road.pdf"})
+    kept(store, OLD, house(rooms(3)), drawings="not told")
+    kept(store, NEW, files, drawings="not told")
+    said = laid(capsys, ends=1)
+    assert "Read off a file of another name, and no hash tells whether it is the same drawing." in said and "Made-up" not in said and "plan.pdf" not in said and "moved:" not in said
+
+
+def test_with_equal_hashes_the_name_of_the_file_does_not_matter(store, capsys):
+    kept(store, OLD, house(rooms(3)))
+    kept(store, NEW, house(rooms(3), mark="m2", gate1={"file": "again.pdf"}), drawings=[{"file": "again.pdf", "sha256": "d1", "pages": 2}])
+    assert "1 rooms the same" in (said := laid(capsys)) and "proved" not in said
 
 
 def test_another_picture_of_the_same_page_is_a_difference_and_no_reason_to_refuse(store, capsys):
