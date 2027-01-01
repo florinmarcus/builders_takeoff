@@ -81,7 +81,7 @@ FIELDS: dict[type, dict[str, str]] = {
         "shape_question": "questions",
         "mark": "name",
         "leaf": LATER,
-        "leaf_size": f"{OUT}width and height are the hole in the wall, which is what is drawn",
+        "leaf_size": "sizes: the leaf beside the hole, each by its name",
         "fire": LATER,
         "status": STATUS,
         "status_question": "questions",

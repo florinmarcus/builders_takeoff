@@ -12,6 +12,7 @@ import jsonschema
 import pytest
 
 from bim.bimmodel import Basis
+from bim.joblist import doubts as db
 from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.run import listing
@@ -43,6 +44,7 @@ def made(*of, said=None, about=ABOUT, **more):
     fits(got)
     as_the_draft(got, draft)
     as_held(got, works)
+    every_question_has_its_place(got, draft, works)
     return got, draft, works
 
 
@@ -69,6 +71,19 @@ def as_the_draft(got, draft):
     assert [(x["id"], x["answer"]) for x in got["questions"] if x["answer"] is not None] == [(r.name, r.said) for r in draft.replies]
     names = {x["what"] for x in got["not_measured"]}
     assert all(any(n.startswith(x.name) for n in names) for x in draft.not_measured)
+
+
+def every_question_has_its_place(got, draft, works):
+    """A question that bears on the rooms, or on the walls, of a floor is named by one of them at least: else nobody can see where it is."""
+    at = {f["name"]: f["id"] for f in got["floors"]}
+    named = {(x["floor"], "room" if x["kind"] in ("room", "space") else x["kind"], q) for x in got["things"] for q in x["questions"]}
+    there = {(f, k) for f, k, _ in ((x["floor"], "room" if x["kind"] in ("room", "space") else x["kind"], 0) for x in got["things"])}
+    for c in draft.causes:
+        for d in c.doubts:
+            k = db.KINDS[d.kind]
+            for kind, items in (("room", db.ROOM), ("inside wall", (li.INSIDE_WALL, *db.AREAS)), ("outside wall", (li.OUTSIDE_WALL, li.ROUND))):
+                if {*k.changes, *k.adds} & set(items) and d.storey in at and (at[d.storey], kind) in there and not d.about:
+                    assert (at[d.storey], kind, c.name) in named, (c.name, d.kind, kind)
 
 
 def as_held(got, works):
@@ -145,7 +160,9 @@ def test_rooms_walls_and_doors_say_what_is_known_and_no_more():
     wall, = (x for x in got["things"] if x["id"] == door["in_wall"])
     assert wall["middle"] == [[5.05, 0.0], [5.05, 6.0]] and door["along"] == [2.55, 3.45] and door["name"] == "D1"
     assert sorted(map(tuple, door["outline"][0])) == [(5.0, 2.55), (5.0, 3.45), (5.1, 2.55), (5.1, 3.45)]
-    assert [(x["what"], x["number"], x["from"]) for x in door["sizes"]] == [("width", 0.9, "printed in the schedule"), ("height", 2.1, "printed in the schedule")]
+    assert [(x["what"], x["number"], x["from"]) for x in door["sizes"]] == [
+        ("width of the hole", 0.9, "printed in the schedule"), ("height of the hole", 2.1, "printed in the schedule"),
+        ("width of the leaf", 0.826, "printed in the schedule"), ("height of the leaf", 2.04, "printed in the schedule")]
     assert [(x["what"], x["number"]) for x in wall["sizes"]] == [("length along the middle", 6.0), ("thickness", 0.1)] and draft.lines
 
 
@@ -192,6 +209,18 @@ def test_a_wall_in_doubt_leaves_the_others_of_its_line_as_they_are():
     line, = (x for x in got["lines"] if x["item"].startswith("Inside walls, length"))
     assert line["sure"] == "in doubt" and set(line["things"]) == set(sure) and len(sure) == 3
     assert [i for i, x in sure.items() if x == "in doubt"] == [doubted]
+
+
+def test_a_question_about_a_whole_floor_is_named_by_the_rooms_of_that_floor_and_makes_none_less_sure():
+    """No stair was found on the ground floor of two: nobody knows in which room it is, so each of them names the question."""
+    low, up = d.ground(), d.upper()
+    for x in (*low["rooms"].values(), *up["rooms"].values()):
+        x["is"] = "room"                                      # no corridor, where a stair might be taken to stand
+    got, draft, _ = made(read(low), read(up, F))
+    q, = (c.name for c in draft.causes if c.text.startswith("No stair was found on this storey"))
+    its = [x for x in got["things"] if x["kind"] == "room"]
+    assert [q in x["questions"] for x in its] == [x["floor"] == "f0" for x in its]
+    assert not any(q in x["questions"] for x in got["things"] if x["kind"] != "room")
 
 
 def test_a_later_edition_says_that_its_changes_are_not_worked_out():

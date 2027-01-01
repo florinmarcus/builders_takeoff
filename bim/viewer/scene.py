@@ -22,6 +22,7 @@ COUNTED, NOT_COUNTED, THROWN_OUT = "counted", "not counted", "thrown out"
 WORST = (dr.IN_DOUBT, dr.WAITS, dr.BY_EYE, dr.SAID, dr.NO_DOUBT)  # the draft's own five words, the one to look at first
 OF_WALLS = (*db.ANY_WALL, *li.PARTED.values())
 OF_OPENINGS = (*db.DOORS, db.WINDOW)
+KINDS = {"window": db.WINDOW, "outside door": li.OUTSIDE_DOOR, "inside door": li.INSIDE_DOOR}
 NO_GAPS = "Not worked out yet."
 NOT_THERE = (
     (
@@ -123,6 +124,18 @@ class _House:
         self.told = {y: r.name for r in d.replies for y in r.doubts}
         self.order = {n: i for i, n in enumerate((*(c.name for c in d.causes), *(r.name for r in d.replies)))}
 
+    def _of_the_floor(self, st: str, items: Sequence[str]) -> set[str]:
+        """The questions about a whole floor, which name nothing held: each thing that they may be about names them, or the page could not show where."""
+        m = self.held[st].model
+        all_ = ((name, d) for of in (self.d.causes, self.d.replies) for c in of for name, d in ((c.name, d) for d in c.doubts))
+        return {
+            name
+            for name, d in all_
+            if d.storey == st
+            and not any(i in t for i in d.about for t in (m.rooms, m.walls, m.openings, m.lone_doors, m.holes, m.ceiling_holes))
+            and {*(k := db.KINDS[d.kind]).changes, *k.adds, *k.named_on} & set(items)
+        }
+
     # ---- the lines of the draft ---------------------------------------------------------------------------------------------------------------
 
     def lines(self) -> list[dict]:
@@ -179,8 +192,9 @@ class _House:
                 out.append((x, tuple(d for d in x.line.doubts if i in d.about or not peers & set(d.about))))
         return out
 
-    def _said(self, st: str, i: str, its: Sequence[tuple[dr.DraftLine, tuple[db.Doubt, ...]]], basis: Basis | None = None) -> dict:
-        """How sure we are of a thing that is counted, by its worst line, and the questions about it. `basis`: of one that has no line of its own."""
+    def _said(self, st: str, i: str, its: Sequence[tuple[dr.DraftLine, tuple[db.Doubt, ...]]], basis: Basis | None = None, items: Sequence[str] = ()) -> dict:
+        """How sure we are of a thing that is counted, by its worst line, and the questions about it. `basis`: of one that has no line of its own.
+        `items`: what it is measured as; the questions about all of the floor that bear on them are about it too, and make it no less sure."""
         here = [d for d in self.held[st].doubts if i in d.about]
         states = [replace(x, line=replace(x.line, doubts=of, own=())).state for x, of in its]
         if not its and basis:
@@ -190,6 +204,7 @@ class _House:
                 else {Basis.BY_EYE: dr.BY_EYE, Basis.SAID: dr.SAID}.get(basis, dr.NO_DOUBT)
             ]
         names = {self.told.get(d) or self.asked.get(key(d)) for d in (*(d for _, of in its for d in of), *here)} - {None}
+        names |= self._of_the_floor(st, items)
         return {"sure": _low(min(states, key=WORST.index)) if states else None, "questions": sorted(names, key=self.order.get)}
 
     def _is_used(self, st: str, i: str) -> bool:
@@ -238,7 +253,7 @@ class _House:
         of = {
             "name": " + ".join(names) or None,
             "foot": words.level(0, "the floor"),
-            **self._said(st, r.id, its),
+            **self._said(st, r.id, its, items=db.ROOM),
             **_place([_ring(loop) for loop in r.points], r.label_at[0] if r.label_at else None),
             "use": words.use(names),
             "main_line": next((x.ref for x, _ in its if x.line.item == li.FLOOR), None),
@@ -263,7 +278,7 @@ class _House:
             w.storey,
             w.id,
             "outside wall" if w.external else "inside wall",
-            **self._said(w.storey, w.id, its),
+            **self._said(w.storey, w.id, its, items=(li.OUTSIDE_WALL, li.ROUND) if w.external else (li.INSIDE_WALL, *db.AREAS)),
             **self._held(its),
             **_place([_ring([*w.face_a, *reversed(w.face_b)])]),
             middle=[_mm(w.start), _mm(w.end)],
@@ -290,14 +305,14 @@ class _House:
             kind,
             **{
                 "name": o.mark,
-                **self._said(o.storey, o.id, its, o.width.basis if way else None),
+                **self._said(o.storey, o.id, its, o.width.basis if way else None, () if way else (KINDS[kind],)),
                 **self._held(its or way and self._is_used(o.storey, o.id)),
                 **_place([_across(w, *along)] if along else [], pl.middle(h.model, o) if near is not None else None),
                 "in_wall": self._id(o.storey, o.wall),
                 "along": along,
                 "foot": words.level(o.sill.number, "the floor" if o.sill.number == 0 else words.FROM[o.sill.basis]) if words.is_known(o.sill) else None,
                 "top": words.level(o.sill.number + high.number, words.FROM[high.basis]) if words.is_known(o.sill, high) else None,
-                "sizes": [words.size_of("width", o.width), words.size_of("height", high)],
+                "sizes": [words.size_of("width of the hole", o.width), words.size_of("height of the hole", high), *_leaf(o)],
             },
         )
 
@@ -386,6 +401,11 @@ class _House:
 
     def _about(self, of: Iterable[db.Doubt]) -> list[str]:
         return sorted({self.told.get(d) or self.asked.get(key(d)) for d in of} - {None}, key=self.order.get)
+
+
+def _leaf(o: Opening) -> list[dict]:
+    """The door's own size, which its line goes by, beside that of the hole it hangs in."""
+    return [words.size_of("width of the leaf", o.leaf_size.width), words.size_of("height of the leaf", o.leaf_size.height)] if o.leaf_size else []
 
 
 def _low(state: str) -> str:

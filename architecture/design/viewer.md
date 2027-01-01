@@ -36,6 +36,8 @@ Each field and its meaning: `bim/viewer/house.schema.json`. What the page cannot
 
 - **Each number of the draft is a line, copied.** The writer adds up nothing. A size of one thing is no quantity; that of a space that is not counted is what a person has to measure.
 - **How sure we are of a thing** is worked out from the doubts about that thing, and not from its line. A line of eleven walls is in doubt for one of them, and ten would be shown so for nothing. So on a line of many things a doubt counts for a thing that it names, and for all of them where it names none. A room's lines are its own: every doubt on them is its doubt.
+- **A question about a whole floor**, as "no stair was found on this storey", is named by each thing of that floor that it may be about, and makes none of them less sure. A question about the whole job is named by none.
+- **A door has two sizes**, that of the hole and that of the leaf, each by its name. Its line goes by the leaf.
 - **Counted** means that a line of the draft has it. An open way and a hole have no line of their own: they are counted where they come off one.
 - **Not counted**, with the reason: a stair or a void, a scrap, a space in no room, a room that is not their work, and every kind that the draft does not cover, such as windows and outside doors today.
 - **Thrown out**: a room the BIM model refused, and what a person said is not there. Other refusals leave only a sentence, so the file says that they are missing ([#546](https://github.com/florinmarcus/builders_takeoff/issues/546)).
