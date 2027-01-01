@@ -298,43 +298,45 @@ def picture(pdf: Path, box: Sequence[float], scale: float, walls: Sequence[dict]
 
 # ---- what is said ----------------------------------------------------------------------------------------------------------------------------------
 
+def unseen(rows: Sequence[dict]) -> str:
+    """The floors that a count does not cover. Said under both tables, so that neither reads as whole when it is not."""
+    closed = [r for r in rows if r["ring"] == "closed"]
+    return (f"Not covered: {sum(r['ring'] not in ('open', 'closed') for r in rows)} floors not counted; {sum(r['no_lines'] for r in rows)} open floors not looked at, "
+            f"their sheet holds no drawn line; {sum(r['names_outside'] is None for r in closed)} of {len(closed)} closed rings not checked for a room's name outside.")
+
+
 def report(floors: Sequence[Floor]) -> list[str]:
     out = ["| House | Floor | Ring | Loose ends | Gaps that drawn lines would close | Would it close whole? | One line | Lines close beside | As a wall's other face | Edge of a mass | Names outside a closed ring |",
            "|" + "---|" * 11]
     for x in floors:
         of = [f for gap in x.gaps for f in gap]
         by = Counter(f.beside for f in of)
-        opened = x.ring == "open"
-        whole = "not looked: no drawn line on the sheet" if x.no_lines else "yes" if x.would_close else "no"
+        cells = (len(x.gaps), "yes" if x.would_close else "no", by["one line"], by["lines close beside it"], by["another line as a wall's other face"], sum(f.mass for f in of))
+        cells = ("-",) * 7 if x.ring != "open" else (len(x.ends), *(("not looked",) * 6 if x.no_lines else cells))
         outside = "-" if x.ring != "closed" else "not checked" if x.names_outside is None else x.names_outside
-        cells = (len(x.ends), len(x.gaps), whole, by["one line"], by["lines close beside it"], by["another line as a wall's other face"], sum(f.mass for f in of)) if opened else ("-",) * 7
         out.append(f"| {x.house} | {x.number} | {x.ring} | {' | '.join(map(str, cells))} | {outside} |")
     open_ = [x for x in floors if x.ring == "open"]
     counted = [x for x in floors if x.ring in ("open", "closed")]
-    closed = [x for x in floors if x.ring == "closed"]
     return [*out, "", f"{len(open_)} of {len(counted)} floors stand open, on {len({x.house for x in open_})} houses. On {sum(bool(x.gaps) for x in open_)} of them drawn lines would close a gap, and on "
-            f"{sum(x.would_close for x in open_)} the whole ring. {len(floors) - len(counted)} floors not counted. {sum(bool(x.names_outside) for x in closed)} closed rings "
-            f"have a room's name outside, and {sum(x.names_outside is None for x in closed)} of {len(closed)} were not checked for it. "
-            f"{sum(x.no_lines for x in open_)} open floors stand on a sheet with no drawn line, where none could be looked for."]
+            f"{sum(x.would_close for x in open_)} the whole ring. {sum(bool(x.names_outside) for x in counted)} closed rings have a room's name outside.", unseen([asdict(x) for x in floors])]
 
 
 def said(rows: Sequence[dict], says: dict[str, str]) -> list[str]:
-    """By what a person said each line is, and what stands at each end that none joins: how many, and on how many floors and houses."""
+    """By what a person said stands there, at a line or at an end that none joins: on how many houses and floors, and how it is drawn."""
     if bad := sorted({v for v in says.values()} - {*SAYS, ""}):
         raise SystemExit(f"Stopped: {bad[0]!r} is no answer. It is one of: {'; '.join(SAYS)}")
-    lines = [(r["house"], r["number"], f) for r in rows for gap in r["gaps"] for f in gap]
-    ends = [(r["house"], r["number"], i) for r in rows for i, _ in r["alone"]]
-    if lost := [i for i in (*(f["id"] for _, _, f in lines), *(i for _, _, i in ends)) if not says.get(i)]:
+    lines = [(r["house"], r["number"], f["id"], f["beside"]) for r in rows for gap in r["gaps"] for f in gap]
+    ends = [(r["house"], r["number"], i, "not looked" if r["no_lines"] else "no line") for r in rows for i, _ in r["alone"]]
+    if lost := [x[2] for x in (*lines, *ends) if not says.get(x[2])]:
         raise SystemExit(f"Stopped: {len(lost)} ids have no answer yet, {lost[0]} first")
-    out = ["| What it is | Lines | Floors | Houses | of them drawn as one line | with lines close beside | with a line as another face | At ends that no line joins | Floors of those |", "|" + "---|" * 9]
+    how = ("one line", "lines close beside it", "another line as a wall's other face", "no line", "not looked")
+    out = ["| What it is | Houses | Floors | Drawn as one line | With lines close beside | With a line as another face | Ends that no line joins | Ends on a sheet with no drawn line |", "|" + "---|" * 8]
     for kind in SAYS:
-        of = [(h, n, f) for h, n, f in lines if says[f["id"]] == kind]
-        by, at = Counter(f["beside"] for _, _, f in of), [x for x in ends if says[x[2]] == kind]
-        face = by["another line as a wall's other face"]
-        out.append(f"| {kind} | {len(of)} | {len({x[:2] for x in of})} | {len({x[0] for x in of})} | {by['one line']} | {by['lines close beside it']} | {face} "
-                   f"| {len(at)} | {len({x[:2] for x in at})} |")
+        of = [x for x in (*lines, *ends) if says[x[2]] == kind]
+        by = Counter(x[3] for x in of)
+        out.append(f"| {kind} | {len({x[0] for x in of})} | {len({x[:2] for x in of})} | {' | '.join(str(by[h]) for h in how)} |")
     shut = [r for r in rows if r["gaps"] and 2 * len(r["gaps"]) == len(r["ends"]) and all(says[f["id"]] in WALLS for gap in r["gaps"] for f in gap)]
-    return [*out, "", f"With the walls among them the ring would close on {len(shut)} floors, of {len({r['house'] for r in shut})} houses."]
+    return [*out, "", f"With the walls among them the ring would close on {len(shut)} floors, of {len({r['house'] for r in shut})} houses.", unseen(rows)]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

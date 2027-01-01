@@ -105,7 +105,8 @@ def test_the_command_finds_the_lines_of_a_run_and_counts_what_a_person_says_they
     assert sl.main([*houses, "--out", str(out)]) == 0
     got = capsys.readouterr().out
     assert "| P-901 | 1 | open | 2 | 1 | yes | 1 | 0 | 0 | 0 | - |" in got and "| P-902 | 1 | open | 2 | 0 | no |" in got and "| P-903 | 1 | closed |" in got
-    assert "2 of 3 floors stand open, on 2 houses. On 1 of them drawn lines would close a gap, and on 1 the whole ring. 0 floors not counted. 1 closed rings have a room's name outside, and 0 of 1 were not checked" in got
+    assert "2 of 3 floors stand open, on 2 houses. On 1 of them drawn lines would close a gap, and on 1 the whole ring. 1 closed rings have a room's name outside." in got
+    assert "Not covered: 0 floors not counted; 0 open floors not looked at, their sheet holds no drawn line; 0 of 1 closed rings not checked for a room's name outside." in got
     assert "Hall" not in got and "Ground" not in got and sorted(p.name for p in out.glob("*.png")) == ["P-901 floor 1.png", "P-902 floor 1.png"]
     with pytest.raises(SystemExit, match="no answer yet"):
         sl.main(["--said", str(out)])
@@ -114,7 +115,7 @@ def test_the_command_finds_the_lines_of_a_run_and_counts_what_a_person_says_they
     (out / "say.json").write_text(json.dumps({"P-901/1/L1": "glass wall", "P-902/1/E1": "can not tell", "P-902/1/E2": "can not tell"}))
     assert sl.main(["--said", str(out)]) == 0
     got = capsys.readouterr().out
-    assert "| glass wall | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |" in got and "| can not tell | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 |" in got and "would close on 1 floors, of 1 houses" in got
+    assert "| glass wall | 1 | 1 | 1 | 0 | 0 | 0 | 0 |" in got and "| can not tell | 1 | 1 | 0 | 0 | 0 | 2 | 0 |" in got and "Not covered: 0 floors" in got and "would close on 1 floors, of 1 houses" in got
     (out / "say.json").write_text(json.dumps({"P-901/1/L1": "a fence"}))
     with pytest.raises(SystemExit, match="is no answer"):
         sl.main(["--said", str(out)])
@@ -151,7 +152,7 @@ def test_a_closed_ring_whose_names_were_not_checked_says_so_and_never_nought(tmp
     assert sl.main([house, "--out", str(tmp_path / "out")]) == 0
     got = capsys.readouterr().out
     assert "| closed |" in got and "| not checked |" in got
-    assert "0 closed rings have a room's name outside, and 1 of 1 were not checked for it." in got
+    assert "0 closed rings have a room's name outside." in got and "1 of 1 closed rings not checked" in got
 
 
 def test_an_open_floor_whose_sheet_holds_no_drawn_line_says_so(tmp_path, capsys):
@@ -164,4 +165,22 @@ def test_an_open_floor_whose_sheet_holds_no_drawn_line_says_so(tmp_path, capsys)
     new.replace(new.with_name("plan.pdf"))
     assert sl.main([house, "--out", str(tmp_path / "out")]) == 0
     got = capsys.readouterr().out
-    assert "| not looked: no drawn line on the sheet |" in got and "1 open floors stand on a sheet with no drawn line, where none could be looked for." in got
+    assert "| open | 2 |" + " not looked |" * 6 in got and "1 open floors not looked at" in got
+    say = tmp_path / "out" / "say.json"
+    say.write_text(json.dumps(dict.fromkeys(json.loads(say.read_text()), "glass wall")))
+    assert sl.main(["--said", str(tmp_path / "out")]) == 0
+    got = capsys.readouterr().out
+    assert "| glass wall | 1 | 1 | 0 | 0 | 0 | 0 | 2 |" in got and "1 open floors not looked at" in got
+
+
+def test_a_kind_seen_only_where_no_line_joins_still_counts_its_houses(tmp_path, capsys):
+    """The houses decide whether the rule is built, so a house with an end alone is a house; a floor not counted is told beside them."""
+    houses = [a_run(tmp_path, U, [], house=h) for h in ("P-901", "P-902", "P-903")]
+    (tmp_path / "P-903" / "list" / "list.json").write_text(json.dumps({"walls": {}, "lines": []}))
+    assert sl.main([*houses, "--out", str(tmp_path / "out")]) == 0
+    say = tmp_path / "out" / "say.json"
+    say.write_text(json.dumps(dict.fromkeys(json.loads(say.read_text()), "glass wall")))
+    capsys.readouterr()
+    assert sl.main(["--said", str(tmp_path / "out")]) == 0
+    got = capsys.readouterr().out
+    assert "| glass wall | 2 | 2 | 0 | 0 | 0 | 4 | 0 |" in got and "Not covered: 1 floors not counted" in got
