@@ -10,7 +10,6 @@ import pytest
 
 pytest.importorskip("pymupdf")
 pytest.importorskip("openpyxl")
-from bim.joblist import lines as li
 from bim.joblist import old_walls as ow
 from bim.run import gates, old_plans
 from bim.run.gates import Page, Refused
@@ -73,11 +72,13 @@ def lists(job):
 
 def walls(d, storey=G):
     """Each length of walls with the rows under it: (quantity, state, [(what, metres)])."""
-    out, rows = {}, [*d["lines"]]
-    for r in rows:
-        if r[1] == storey and r[4] == "m" and "kirting" not in r[2]:
-            out[last := r[2]] = (round(r[3], 2), r[7], [])
-        elif not r[1] and (r[2] or "").startswith("of it, "):
+    out, last = {}, None
+    for r in d["lines"]:
+        if r[1]:                                              # a line; else a row under the line before it, or a heading
+            last = r[2] if r[1] == storey and r[4] == "m" and "kirting" not in r[2] else None
+            if last:
+                out[last] = (round(r[3], 2), r[7], [])
+        elif last and (r[2] or "").startswith("of it, "):
             out[last][2].append((r[2].removeprefix("of it, "), round(r[3], 2)))
     return out
 
@@ -135,7 +136,7 @@ def dots(pix):
 def test_the_first_sheet_names_the_floors_told_apart_and_those_that_are_not(told):
     (_, _, now), (_, _, was) = told
     assert "Old and new walls are told apart by the old plan on Ground floor" in now["first"] and "NOT TOLD APART: Ground" not in now["first"]
-    assert "OLD AND NEW WALLS WERE NOT TOLD APART: Ground floor. No old plan of this floor was named." in was["first"]
+    assert "OLD AND NEW WALLS WERE NOT TOLD APART: Ground floor. No old plan was named." in was["first"]
     assert "every number counts all of it as new work" in was["first"] and "every number still counts all of it as new work" in now["first"]
 
 
@@ -261,10 +262,39 @@ def test_what_is_saved_comes_back_the_very_same_and_a_wall_made_otherwise_has_no
     ow.hold(house(), G, None)
 
 
-def test_a_floor_with_no_old_plan_is_named_only_where_a_person_named_pages_of_the_old_house():
+def test_every_floor_not_told_apart_is_named_with_its_reason_whoever_named_the_old_pages():
     from types import SimpleNamespace as Some
-    job = Some(is_all_new=False, is_old_said=True, old=(Page("old.pdf", 1),))
-    assert len(old_plans.notes(job, {G: None, F: None})) == 2
-    for other in (None, Some(is_all_new=True, is_old_said=True, old=job.old), Some(is_all_new=False, is_old_said=False, old=job.old), Some(is_all_new=False, is_old_said=True, old=())):
-        assert old_plans.notes(other, {G: None}) == []
-    assert li.Line.__dataclass_fields__["of_it"].default is None
+    told = ow.OldWalls(ow.Source("old.pdf", 1, ""), "", ((((0, 0), (1, 0)), ((0, 1), (1, 1)), (ow.WallPart(0.0, 1.0, "new"),)),))
+    altered, new = (Some(is_all_new=x, is_old_said=False, old=()) for x in (False, True))
+    for job in (altered, new, None):                          # one floor with an old plan is enough, whatever the job is
+        said = "\n".join(old_plans.notes(job, {G: told, F: None}))
+        assert "OLD AND NEW WALLS WERE NOT TOLD APART: First floor. No old plan" in said and "told apart by the old plan on Ground floor" in said
+    (one,) = old_plans.notes(altered, {G: None, F: None})     # an extension with none at all: one sentence for all of them
+    assert "NOT TOLD APART: Ground floor and First floor. No old plan" in one
+    assert old_plans.notes(new, {G: None}) == old_plans.notes(None, {G: None}) == []
+    both = "\n".join(old_plans.notes(altered, {G: ow.OldWalls(told.source, "it lies 80 mm off"), F: None}))
+    assert "COULD NOT BE TOLD APART: Ground floor. It lies 80 mm off" in both and "NOT TOLD APART: First floor" in both
+
+
+def test_of_two_floors_the_one_with_no_old_plan_is_named_on_the_first_sheet(tmp_path):
+    job = Job(tmp_path, (G, F))
+    old_sheet(job)
+    job.what_job(says="put right", kind="extension")          # nobody named a page of the old house
+    job.sheets(**{G: {"old": OLD}})
+    job.go()
+    d = draft(job)
+    assert "NOT TOLD APART: First floor. No old plan" in d["first"] and "told apart by the old plan on Ground floor" in d["first"]
+    assert any(v[2] for v in walls(d).values()) and not any(v[2] for v in walls(d, F).values()) and all(doubted(x) for x in d["lines"] if x[1] == F)
+
+
+def test_an_old_plan_at_its_own_scale_and_a_floor_read_again(tmp_path):
+    """Drawn 1:100 beside a new plan at 1:50. Read anew, the floor is judged anew, on its own reading; a mere start judges nothing again."""
+    old = {**OLD, "scale": 100}
+    job = run(tmp_path, old=old, scale=100)
+    first = walls(draft(job))
+    (at,) = job.run.rglob("old walls.json")
+    when = at.stat().st_mtime_ns
+    assert next(v for v in first.values() if v[0] == 6.0)[2] == [("stands already", 6.0)] and any(k == "new" for v in first.values() for k, _ in v[2])
+    job.go("--read-again", G)
+    assert at.stat().st_mtime_ns == when and len(list(job.run.rglob("old walls.json"))) == 2
+    assert walls(draft(job)) == first

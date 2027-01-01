@@ -38,11 +38,13 @@ def of_job(floors: Mapping[str, OldWalls | None]) -> str:
 
 
 def notes(job: Job | None, floors: Mapping[str, OldWalls | None]) -> list[str]:
-    """For the first sheet. `floors`: each that was read, with its old plan. One with none is named where a person named pages of the old house."""
+    """For the first sheet. `floors`: each that was read, with its old plan. On a job that is not all new, or where any floor has an old plan, every floor
+    that was not told apart is named with its reason, whoever named which pages."""
     out = [f"OLD AND NEW WALLS COULD NOT BE TOLD APART: {name}. {x.why_not[0].upper()}{x.why_not[1:]}, by the old plan {_sheet(x)}. {ALL_NEW}"
            for name, x in floors.items() if x and x.why_not]
-    if job and not job.is_all_new and job.is_old_said and job.old:
-        out += [f"OLD AND NEW WALLS WERE NOT TOLD APART: {name}. No old plan of this floor was named. {ALL_NEW}" for name, x in floors.items() if x is None]
+    none = [name for name, x in floors.items() if x is None]
+    if none and (len(none) < len(floors) or job and not job.is_all_new):
+        out.append(f"OLD AND NEW WALLS WERE NOT TOLD APART: {_and(none)}. No old plan was named. {ALL_NEW}")
     out += [f"CHECK the old plan of {name}, {_sheet(x)}: {SAME}." for name, x in floors.items() if x and x.is_same]
     if apart := told(floors):
         out.append(f"Old and new walls are told apart by the old plan on {_and(apart)}: under each length of walls stands how much of it "

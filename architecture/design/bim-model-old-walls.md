@@ -47,7 +47,7 @@ flowchart LR
 - **The line of today stays as it is**, with its number and its place in every total. Under it up to three rows "of it", each with its metres, in no total, with no ref, each "by the old plan" and its sheet. Areas and doors have none: step 1 is of wall lengths alone.
 - **In doubt.** On a job that is not all new every line says that some of it may be there already. On a wall length whose parts leave under a millimetre not clear, that one doubt goes; all others stay, and it goes off no other line. Where some is not clear, the doubt says how many metres.
 - **Nothing new at all.** Where no wall of a floor has a new part of 0.3 m or more, the doubt stays on its lengths, and the line, the second stop and the first sheet say: "the old plan and the new one show the same walls here: nothing new, or the wrong sheet". It catches a copy of the new plan in a file of its own. It asks nothing; a floor that is truly untouched only keeps a doubt it has today.
-- **The first sheet names each floor** where old and new could not be told apart, and why; also, where a person named pages of the old house for the job, each floor with no old plan. It says which floors were told apart, for their walls alone, and that every other number counts all as new work.
+- **The first sheet names every floor that was not told apart, with its reason**, on a job that is not all new and wherever any floor has an old plan: the old plan does not fit, or none was named. Who named which pages of the old house makes no difference. It says which floors were told apart, for their walls alone, and that every other number counts all as new work.
 - **Not here:** floors, ceilings and rooms (step 2), walls taken out, openings made now.
 
 | Id | Rule | Tolerance | Must refuse |
