@@ -1,0 +1,105 @@
+{
+  "tree": "fafe3696408bb2fb0d3eb73d1a95c707f05702e4",
+  "head": "53059e174df0d80e3a152bc896e2e1b48f180c40",
+  "base": "64ab74e7bc64ff31d04fc74e0c391a50be8ec7dc",
+  "branch": "claude/bim-w1.559",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:32:23Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.559.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/clock.py",
+      "kind": "remark",
+      "problem": "Out of scope for W1.559. The brief is a refactor of the second-stop questions, but this change also adds `clock.whole`, which gives each process its own temporary file for two starts saving at once. It uses it in `Clock.save` and `gates.ask`, and comes with its own test in tests/test_run_parts.py (the docstring line added in tests/test_keep.py is also unrelated).",
+      "fix": "Give the concurrent-save fix its own item ID and brief, or record in the W1.559 brief that it was added and why."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/runs.py",
+        "bim/joblist/sides.py",
+        "bim/run/by_type.py",
+        "bim/run/clock.py",
+        "bim/run/floor_questions.py",
+        "bim/run/gates.py",
+        "bim/run/height_on_walls.py",
+        "bim/run/how_high.py",
+        "bim/run/listing.py",
+        "bim/run/question.py",
+        "bim/run/run.py",
+        "bim/run/shared.py",
+        "tests/code_size.txt",
+        "tests/test_by_type.py",
+        "tests/test_floor_questions.py",
+        "tests/test_keep.py",
+        "tests/test_old_parts_add_up.py",
+        "tests/test_run_door_height.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py",
+        "tests/test_shared_sides.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/clock.py",
+          "kind": "remark",
+          "problem": "Out of scope for W1.559. The brief is a refactor of the second-stop questions, but this change also adds `clock.whole`, which gives each process its own temporary file for two starts saving at once. It uses it in `Clock.save` and `gates.ask`, and comes with its own test in tests/test_run_parts.py (the docstring line added in tests/test_keep.py is also unrelated).",
+          "fix": "Give the concurrent-save fix its own item ID and brief, or record in the W1.559 brief that it was added and why."
+        }
+      ],
+      "seconds": 48.5,
+      "tokens": {
+        "input": 475241,
+        "output": 6969
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run-door-height.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.559.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.3,
+      "tokens": {
+        "input": 185440,
+        "output": 3833
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 74.0,
+  "tokens": {
+    "input": 660681,
+    "output": 10802
+  }
+}

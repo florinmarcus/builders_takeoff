@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -995,3 +996,24 @@ def test_a_floor_read_again_does_not_use_what_was_said_of_its_spaces(tmp_path):
     job.say(again, says="yes")
     _, done = job.doubts()
     assert found(done.draft) is None and "Not counted: Stairs, 30.00 m2" in [y.name for y in done.draft.not_measured]
+
+
+def test_two_starts_that_save_at_once_both_get_through(tmp_path, monkeypatch):
+    """One start writes its clock or its question while another does the same: neither takes the other's file away, and nobody reads half of one."""
+    mine, other = clock.Clock(tmp_path / "clock.json"), clock.Clock(tmp_path / "clock.json")
+    real, pid, late = Path.replace, os.getpid(), []
+
+    def in_between(p, to):                                    # all that the other one does falls between this one's writing and its moving
+        if not late:
+            late.append(p)
+            monkeypatch.setattr(os, "getpid", lambda: pid + 1)
+            other.begin()
+            gates.ask(tmp_path, {"text": "?"}, None)
+            monkeypatch.setattr(os, "getpid", lambda: pid)
+        return real(p, to)
+    monkeypatch.setattr(Path, "replace", in_between)
+    mine.begin()
+    late.clear()
+    gates.ask(tmp_path, {"text": "!"}, None)
+    assert late and json.loads((tmp_path / "clock.json").read_text())["starts"]
+    assert json.loads((tmp_path / gates.QUESTION).read_text()) == {"text": "!"} and not list(tmp_path.glob("*.new"))

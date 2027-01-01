@@ -140,3 +140,12 @@ flowchart LR
 - **`tests/code_size.txt` holds what is over today**, a sorted line for each file, and no total: two branches seldom change the same line. A number there only goes down; a line that goes up needs its reason in the commit.
 - **A part that is moved, renamed or cut in two takes its numbers along**: the test sees that other parts lost as many, and gives the line to write. It cannot tell a moved part from a new one of that size, and a part already in the list that grows is always refused.
 - **Known limit**: a hand that raises a number in the list passes the test. The review of the diff looks at each line of the list that is new or higher.
+- **Known, and left until somebody touches them**: `hold_printed` (`bim/joblist/held/`, 50 branches) and `hold_stairs` (37). Who touches one cuts it first, in a commit that changes nothing else.
+
+## 8. To add a thing, touch only its own file
+
+Where many pieces of one kind are added over time, each stands in a file of its own and a list names them ([#572](https://github.com/florinmarcus/builders_takeoff/issues/572)). A list of functions will do: no factory, and no class to fill in.
+
+| To add | Touch only | How |
+|---|---|---|
+| a question at the second stop | its own file and `QUESTIONS` (`bim/run/floor_questions.py`) | [to add a question](run-questions.md#to-add-a-question) |

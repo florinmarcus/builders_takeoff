@@ -1,0 +1,55 @@
+{
+  "tree": "7ae93494be987d5848a129514f80487be9d53ec5",
+  "head": "4f4597c35174cecf2141d802b1acac34307ccc3a",
+  "base": "96a33c2c6f8e0190d16258755909d9ef386b6c17",
+  "branch": "claude/w1.542-jobs-page-4",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:51:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The page contradicts itself on doors. The new walls-and-doors table gives inside-door net and wrong counts for blind set 3 and B-002 (for example \"+2 and 2 wrong, of 61\"). The \"Other than rooms\" table further down still says doors are \"not scored by missed and made up yet on today's version\" and points only to December.",
+      "fix": "Change the Doors row under \"Other than rooms\" to say that blind set 3 and B-002 inside doors are scored, as shown in the big picture, with their run date and version. Keep \"not scored yet\" only for the sets that still lack a door score."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The page contradicts itself on doors. The new walls-and-doors table gives inside-door net and wrong counts for blind set 3 and B-002 (for example \"+2 and 2 wrong, of 61\"). The \"Other than rooms\" table further down still says doors are \"not scored by missed and made up yet on today's version\" and points only to December.",
+          "fix": "Change the Doors row under \"Other than rooms\" to say that blind set 3 and B-002 inside doors are scored, as shown in the big picture, with their run date and version. Keep \"not scored yet\" only for the sets that still lack a door score."
+        }
+      ],
+      "seconds": 35.8,
+      "tokens": {
+        "input": 104831,
+        "output": 5603
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 35.8,
+  "tokens": {
+    "input": 104831,
+    "output": 5603
+  }
+}

@@ -3,12 +3,14 @@ architecture/design/wall-types.md). What follows from it stands in `bim/joblist/
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import replace
 from typing import Protocol
 
 from bim.bimmodel.type_said import MADE, NOT_GIVEN, plain
-from bim.joblist.wall_types import TypesSaid
+from bim.joblist.wall_types import TypesSaid, runs_of
 from bim.run import gates
 from bim.run.gates import Floor, Refused
+from bim.run.question import FloorQuestion
 
 FIRST_ASK = " Do you price inside walls by type?"
 # for the one who writes the answer file, never read out to a person
@@ -108,7 +110,19 @@ def typed(said: TypesSaid | None, question: Mapping) -> str:
 
 def notes(looked: Iterable[Looked]) -> Sequence[str]:
     """Once for the job."""
-    return [NOTE] if any(x.floor.types for x in looked) else []
+    return [NOTE] if any(x.floor.told.get("types") for x in looked) else []
 
 
-__all__ = ["FIRST_ASK", "FIRST_HOW", "HOW", "MANY", "PICTURE", "asked", "notes", "taken", "typed", "wanted", "words"]
+
+def _read(x: Mapping) -> TypesSaid:
+    """As `house.json` has it."""
+    return TypesSaid(x["when"], tuple((name, made, tuple(walls)) for name, made, walls in x["types"]))
+
+
+QUESTION = FloorQuestion(
+    "types", ("inside_walls",), how=HOW, seen=lambda h, st: {"inside_walls": runs_of(h, st)},
+    asked=lambda seen_, at: asked(seen_, wanted(at.first, at.not_yours)), words=lambda question, _: words(question),
+    taken=lambda got, question, at: taken(got, at.floor, question), typed=lambda _, said, question: typed(said, question),
+    into_reading=lambda r, said: replace(r, types=said), read=_read)
+
+__all__ = ["FIRST_ASK", "FIRST_HOW", "HOW", "MANY", "PICTURE", "QUESTION", "asked", "notes", "taken", "typed", "wanted", "words"]

@@ -1,0 +1,67 @@
+{
+  "tree": "e5707558fe7c8875ee3067039fc971230ef5adac",
+  "head": "8c6cd9622b64b9a3316ba4139e5fbe9a883dfb2e",
+  "base": "253db74d09ff05093cc9dc09f8a387b24c342dcf",
+  "branch": "claude/w1.542-jobs-page-4",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:00:49Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The new Purpose line says the page holds \"Ids, kinds, counts and shares\". It also holds lengths and areas, for example \"4.6 m of 712\", \"22.1 m too many and 7.5 m missing\" for F-005 to F-012, and \"53.05 m2\". Brief W1.542's done-means also says \"no name, address or quantity of a firm\", which those first-firm metres do not meet. AGENTS.md rule 1 does allow eval quantities.",
+      "fix": "Write \"Ids, kinds, counts, shares and eval quantities (AGENTS.md rule 1): no name, no address, no drawing.\" Then either correct the brief's done-means to match, or give the first-firm outside-wall row as shares only."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "\"In blind set 3 inside walls hold best\" does not say among what. In the walls and doors table just above, inside doors do better (2 wrong of 61 and 1 of 55) than inside walls (8% gross). The claim is true only if walls alone are compared.",
+      "fix": "Write \"Of the walls, inside walls hold best in blind set 3; on B-002 the outside walls do, ...\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The new Purpose line says the page holds \"Ids, kinds, counts and shares\". It also holds lengths and areas, for example \"4.6 m of 712\", \"22.1 m too many and 7.5 m missing\" for F-005 to F-012, and \"53.05 m2\". Brief W1.542's done-means also says \"no name, address or quantity of a firm\", which those first-firm metres do not meet. AGENTS.md rule 1 does allow eval quantities.",
+          "fix": "Write \"Ids, kinds, counts, shares and eval quantities (AGENTS.md rule 1): no name, no address, no drawing.\" Then either correct the brief's done-means to match, or give the first-firm outside-wall row as shares only."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "\"In blind set 3 inside walls hold best\" does not say among what. In the walls and doors table just above, inside doors do better (2 wrong of 61 and 1 of 55) than inside walls (8% gross). The claim is true only if walls alone are compared.",
+          "fix": "Write \"Of the walls, inside walls hold best in blind set 3; on B-002 the outside walls do, ...\"."
+        }
+      ],
+      "seconds": 24.1,
+      "tokens": {
+        "input": 45347,
+        "output": 3616
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 24.2,
+  "tokens": {
+    "input": 45347,
+    "output": 3616
+  }
+}
