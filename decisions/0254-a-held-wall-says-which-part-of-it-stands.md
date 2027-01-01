@@ -1,6 +1,6 @@
 # 0254. A held wall says which part of it stands, by the old plan
 
-Date: 2027-01-01. Status: **proposed**; accepted when its pull request is merged. Brief: [W1.529](../requirements/briefs/W1.529.md). Design: [which part of a wall stands](../architecture/design/bim-model-inside.md#which-part-stands).
+Date: 2027-01-01. Status: **proposed**; accepted when its pull request is merged. Brief: [W1.529](../requirements/briefs/W1.529.md). Design: [which part of a wall stands](../architecture/design/bim-model-old-walls.md).
 
 ## Context
 

@@ -1,5 +1,5 @@
 """The plan of a floor as it is now, laid over the new one: which part of each held wall stands already, is new, or is not clear (W1.529, ticket 372;
-design: architecture/design/bim-model-inside.md, "Which part of a wall stands"). Code alone finds and measures; the AI is not asked.
+design: architecture/design/bim-model-old-walls.md). Code alone finds and measures; the AI is not asked.
 
 The rule and its numbers are those of the try (W1.521, `evals/old_new.py`), where 98.7% of what it called was right on 8 floors;
 a test holds the two together."""

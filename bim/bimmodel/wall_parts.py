@@ -1,5 +1,5 @@
 """Which parts of a held wall stand already, are new, or are not clear, by the plan of the floor as it is now (W1.529, ticket 372;
-design: architecture/design/bim-model-inside.md, "Which part of a wall stands").
+design: architecture/design/bim-model-old-walls.md).
 The element, its check, its add, and the metres read from it. A record beside the wall: `Wall.status` is another thing,
 which decides how thick a wall may be, and is never written here."""
 from __future__ import annotations

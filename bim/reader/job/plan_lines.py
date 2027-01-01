@@ -1,4 +1,4 @@
-"""The lines of a plan, found by the way they run and where they lie (W1.529; design: architecture/design/bim-model-inside.md, "Which part of a wall stands").
+"""The lines of a plan, found by the way they run and where they lie (W1.529; design: architecture/design/bim-model-old-walls.md).
 Metres, y up, as the BIM model has its walls."""
 from __future__ import annotations
 

@@ -95,8 +95,11 @@ def walls_by_state(model: BimModel, ids: Iterable[str]) -> dict[str, float] | No
 
 
 def centre_line_by_state(model: BimModel, storey: str) -> dict[str, float] | None:
-    """Of `centre_line`: each side of the loop by its own wall."""
+    """Of `centre_line`: each side of the loop by its own wall. For a ring by bodies: half of each side of it, outside and inside."""
     loop = model.loop(storey)
+    if by := model.body_ring(storey):
+        both = by_state(model, [(e.id, e.start, e.end) for e in (*by[0].edges, *by[0].inner)])
+        return both and {k: m / 2 for k, m in both.items()}
     return by_state(model, [(i, c, loop[(n + 1) % len(loop)][0]) for n, (c, i) in enumerate(loop)])
 
 
@@ -108,6 +111,8 @@ def outer_girth_by_state(model: BimModel, storey: str) -> dict[str, float] | Non
     thick = _thick(model.walls, loop)
     if None in thick.values():
         return None
+    if by := model.body_ring(storey):                         # its corners are on the outer faces already, and a step is the end of the wall that shows
+        return by_state(model, [(e.id, e.start, e.end) for e in by[0].edges])
     corners, sides = _outer(loop, thick), []
     for n, (_, i) in enumerate(loop):
         before = loop[n - 1][1]
