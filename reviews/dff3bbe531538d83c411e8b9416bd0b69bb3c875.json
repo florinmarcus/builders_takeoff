@@ -1,0 +1,67 @@
+{
+  "tree": "dff3bbe531538d83c411e8b9416bd0b69bb3c875",
+  "head": "4c7e7fd0dc0a2cf30b0a1df77883a579df28bb66",
+  "base": "bd429beafa5771231147446a979422231a9b567b",
+  "branch": "claude/w1.542-jobs-page-4",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:34:04Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The summary says \"Inside walls hold best\" with no limit. The same page's B-002 rows show inside walls at 27% and 26% gross against 11% for outside walls. Even without what lies past the edge of the job, inside walls (11%, 10%) are no better than outside walls. A reader could tell a builder the wrong strength for a refurbishment.",
+      "fix": "Limit the sentence to the set it holds for, for example: \"In blind set 3, inside walls hold best; on B-002 they do not.\""
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The page's purpose line and the W1.542 done-means say \"no quantity of a firm\". The new B-002 door cells give counts from a second-firm job (\"of 41\", \"8 lie past the edge\"). AGENTS.md rule 1 allows eval counts, so the page now contradicts its own statement.",
+      "fix": "Either give the B-002 door results as shares, or reword the purpose line to match AGENTS.md rule 1: eval numbers only, no name, address or text of a firm."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The summary says \"Inside walls hold best\" with no limit. The same page's B-002 rows show inside walls at 27% and 26% gross against 11% for outside walls. Even without what lies past the edge of the job, inside walls (11%, 10%) are no better than outside walls. A reader could tell a builder the wrong strength for a refurbishment.",
+          "fix": "Limit the sentence to the set it holds for, for example: \"In blind set 3, inside walls hold best; on B-002 they do not.\""
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The page's purpose line and the W1.542 done-means say \"no quantity of a firm\". The new B-002 door cells give counts from a second-firm job (\"of 41\", \"8 lie past the edge\"). AGENTS.md rule 1 allows eval counts, so the page now contradicts its own statement.",
+          "fix": "Either give the B-002 door results as shares, or reword the purpose line to match AGENTS.md rule 1: eval numbers only, no name, address or text of a firm."
+        }
+      ],
+      "seconds": 37.2,
+      "tokens": {
+        "input": 79796,
+        "output": 5803
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 37.3,
+  "tokens": {
+    "input": 79796,
+    "output": 5803
+  }
+}
