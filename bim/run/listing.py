@@ -87,7 +87,9 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         lines = _stairs_unread(lines, {s.name for s in unread}, done)
     lines = _by_what_was_said(lines, storeys, done)           # each part of a line takes every doubt and word of the whole
     cut = _cut(lines, storeys, done)                          # the one place that knows of a part: all before it is of the whole floor
-    cut = replace(cut, theirs=_old_and_new(cut.theirs, storeys, done, doubts, all_new), rest=_old_and_new(cut.rest, storeys, done, doubts, all_new))
+    def old_and_new(of: list[li.Line]) -> list[li.Line]:
+        return _old_and_new(of, storeys, done, doubts, all_new)
+    cut = replace(cut, theirs=old_and_new(cut.theirs), aside={why: old_and_new(of) for why, of in cut.aside.items()})
     lines = _without(theirs.totals(cut, theirs.not_read(storeys)), out, done, cut.floors)
     missing = _gaps(out, unread) + theirs.there_too(work.not_measured(lines, theirs.floors(names, cut), left, not_yours), cut.rest, names)
     return replace(dr.draft(lines, missing, [d for d in theirs.asked(doubts, lines, cut) if work.bears(d, items)]), not_theirs=theirs.sheet(cut))
@@ -108,8 +110,8 @@ def parts(storeys: Sequence[Storey], done: Sequence[an.Work]) -> dict[str, scope
     return scope.floors_of(*_whose(storeys, done))
 
 
-def _whose(storeys: Sequence[Storey], done: Sequence[an.Work]) -> tuple[dict[str, held.Held], dict[str, scope.PartSaid]]:
-    return {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: s.part for s in storeys if s.part}
+def _whose(storeys: Sequence[Storey], done: Sequence[an.Work]) -> tuple[dict[str, held.Held], scope.Said]:
+    return {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: {scope.NOT_YOURS: s.part} for s in storeys if s.part}
 
 
 def _by_what_was_said(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:

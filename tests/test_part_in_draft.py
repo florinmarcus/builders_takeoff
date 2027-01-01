@@ -216,7 +216,7 @@ def test_the_third_stop_puts_no_place_that_bears_on_the_rest_alone():
     """Of the ceilings that of the store is not asked about. Nothing else goes, and where all of it is theirs all is asked."""
     of = [storey(three_on_the_right(), None, out) for out in (None, ("Store",))]
     works = listing.works(of[:1], {})
-    floors = scope.floors_of({G: works[0].both[0]}, {G: of[1].part})
+    floors = scope.floors_of({G: works[0].both[0]}, {G: {scope.NOT_YOURS: of[1].part}})
     whole, mine = (money.doubts(works, work.kept(()), x) for x in (None, floors))
     ceiling, its = (next(x for x in found if x.question == "ceiling") for found in (whole, mine))
     assert set(ceiling.places) - set(its.places) == {f"ceiling|{G}|R3"} and not set(its.places) - set(ceiling.places)

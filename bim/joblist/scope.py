@@ -1,5 +1,6 @@
-"""The one cut of a finished list into what is their work and the rest (W1.543; design: architecture/design/part-of-a-job.md). All that is worked out
-before it is of the whole floor and knows of no part. It reads the lines and the BIM model, and changes neither."""
+"""The one cut of a finished list. It asks one thing of each line: where does it go? Into the draft, or aside, and why (W1.543, W1.571; design:
+architecture/design/part-of-a-job.md). All that is worked out before it is of the whole floor and knows of no part. It reads the lines and the
+BIM model, and changes neither."""
 from __future__ import annotations
 
 from collections.abc import Collection, Iterator, Mapping, Sequence
@@ -18,6 +19,9 @@ from bim.joblist.held import Held
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
 WHOLE_FLOOR = "; of the whole floor, rooms that are not yours too"
 NO_ROOM = "; no room of this floor is yours, so its outside walls are here"
+YOURS, NOT_YOURS, NOT_HOME = ORDER = "of your part", "not yours", "not of this home"
+# where a thing goes; one between two rooms goes to the first of theirs here, and so does one beside none
+SAID_FIRST = (NOT_HOME, NOT_YOURS)        # of a room that was given two reasons the first holds
 NOT_HERE = "; a wall with a room of yours on one side is not here but in your part, and another firm may count it for its own side"
 INSIDE = (li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET)
 OUTSIDE = (li.OUTSIDE_WALL, li.ROUND, *li.PARTED.values())
@@ -43,100 +47,122 @@ def others(rooms: Collection[Room], said: PartSaid) -> frozenset[str]:
     return frozenset(r.id for r in rooms if has(r, said.others) and not has(r, said.theirs))
 
 
-THEIRS, OTHER, BARE = range(3)
-
-
-def _stretches(m: BimModel, w: Wall, not_theirs: Collection[str], but: Collection[str] = ()) -> Iterator[tuple[float, float, int]]:
-    """A wall from end to end: from where to where one of their rooms stands on either side, only other rooms do, or none is held. `but`: as `beside` has it."""
+def _stretches(m: BimModel, w: Wall, where: Mapping[str, str], but: Collection[str] = ()) -> Iterator[tuple[float, float, str]]:
+    """A wall from end to end: from where to where, and where that goes by the rooms on its two sides; "": no room is held there. `where`: of each room that
+    does not go into the draft. `but`: as `beside` has it."""
     u = tuple(c / w.length for c in g.sub(w.end, w.start))
-    on = []                                                   # (from, to, whether the room is theirs)
+    on = []                                                   # (from, to, where the room goes)
     for r in (r for r in m.rooms.values() if r.storey == w.storey and r.id not in but):
         for e in (e for loop in r.loops for e in loop if (e.kind, e.id) == ("wall", w.id)):
             lo, hi = sorted(min(max(g.dot(g.sub(p, w.start), u), 0.0), w.length) for p in (e.start, e.end))
-            on.append((lo, hi, r.id not in not_theirs))
+            on.append((lo, hi, where.get(r.id, YOURS)))
     for a, b in pairwise(sorted({0.0, w.length, *(x for y in on for x in y[:2])})):
-        whose = {x[2] for x in on if x[0] <= a and b <= x[1]}
-        yield a, b, THEIRS if True in whose else OTHER if whose else BARE
+        yield a, b, _first([x[2] for x in on if x[0] <= a and b <= x[1]])
+
+
+def _first(of: Collection[str], none: str = "") -> str:
+    """Where a thing between rooms that go there goes itself."""
+    return min(of, key=ORDER.index, default=none)
 
 
 def beside(m: BimModel, w: Wall, not_theirs: Collection[str], but: Collection[str] = ()) -> tuple[float, float, float]:
     """The length of a wall in three: where one of their rooms stands on either side; where only other rooms do; and where no room is held on either.
     `but`: spaces that are nobody's, as a stair."""
-    of = list(_stretches(m, w, not_theirs, but))
-    return tuple(sum(b - a for a, b, kind in of if kind == k) for k in (THEIRS, OTHER, BARE))
+    of = list(_stretches(m, w, dict.fromkeys(not_theirs, NOT_YOURS), but))
+    return tuple(sum(b - a for a, b, to in of if to == k) for k in (YOURS, NOT_YOURS, ""))
 
 
 @dataclass(frozen=True)
 class Part:
-    """One floor for one of the two lists: theirs, or the `rest`. `others`: its rooms that are not theirs."""
+    """One floor for one of the lists, `to`. `where`: of each room of it that does not go into the draft, where it goes."""
     h: Held
-    others: frozenset[str]
-    rest: bool = False
+    where: Mapping[str, str]
+    to: str = YOURS
+
+    @property
+    def others(self) -> frozenset[str]:
+        return frozenset(self.where)
 
     @property
     def nobodys(self) -> list[str]:
         return [i for i in self.h.model.rooms if not self.h.is_listed(i)]
 
     @cached_property
-    def is_none(self) -> bool:
-        """Whether no room listed on the floor is theirs: then all of it is of the rest, its outside walls too."""
+    def goes(self) -> frozenset[str]:
+        """Where the rooms of the floor go."""
         m = self.h.model
-        on = {m.rooms[i].storey for i in self.others}
-        return not any(r.storey in on and self.h.is_listed(i) and i not in self.others for i, r in m.rooms.items())
+        on = {m.rooms[i].storey for i in self.where}
+        return frozenset(self.where.get(i, YOURS) for i, r in m.rooms.items() if r.storey in on and self.h.is_listed(i))
+
+    @property
+    def is_none(self) -> bool:
+        """Whether no room listed on the floor is theirs: then nothing of it is, its outside walls neither."""
+        return YOURS not in self.goes
+
+    @property
+    def rest(self) -> bool:
+        return self.to != YOURS
 
     def wall(self, w: Wall) -> tuple[sp.Span, ...]:
-        """What of a wall this list counts. A stretch with no room beside it is theirs, unless the whole wall stands among other rooms."""
-        theirs, other, _ = beside(self.h.model, w, self.others, self.nobodys)
-        if theirs <= CRUMB_M or other <= CRUMB_M:             # it goes whole, to one of the two
-            return sp.whole(w) if (theirs <= CRUMB_M < other) == self.rest else ()
-        return self._where(w, (OTHER,) if self.rest else (THEIRS, BARE))
+        """What of a wall this list counts. A stretch with no room beside it goes with the first of those that stand along the wall."""
+        of = [(x, sp.joined((a, b) for a, b, to in self._along(w) if to == x)) for x in ORDER]
+        of = [(x, its) for x, its in of if sp.long(its) > CRUMB_M] or [(_first(self.goes), ())]
+        (main, _), *more = of
+        if self.to == main:
+            return sp.rest(w, [y for _, its in more for y in its])
+        return dict(more).get(self.to, ())
 
     def bare(self, w: Wall) -> tuple[sp.Span, ...]:
         """What of it has no room held on either side."""
-        return self._where(w, (BARE,))
+        return sp.joined((a, b) for a, b, to in self._along(w) if not to)
 
-    def _where(self, w: Wall, kinds: Collection[int]) -> tuple[sp.Span, ...]:
-        return sp.joined((a, b) for a, b, kind in _stretches(self.h.model, w, self.others, self.nobodys) if kind in kinds)
+    def _along(self, w: Wall) -> Iterator[tuple[float, float, str]]:
+        return _stretches(self.h.model, w, self.where, self.nobodys)
 
     def cuts(self, o: Opening) -> bool:
         """Whether an opening comes off the metres of its wall that are in this list: by where it stands, whoever the door is counted for. Two walls may stand
         back to back, and a door in the one looks through both."""
         w = self.h.model.walls[o.wall]
-        if (here := self.wall(w)) in ((), sp.whole(w)):
-            return bool(here)
-        t = o.offset.number + (o.width.number or 0.0) / 2
-        return self.rest == any(a <= t <= b and kind == OTHER for a, b, kind in _stretches(self.h.model, w, self.others, self.nobodys))
+        return sp.holds(w, self.wall(w), o)
 
     def has(self, i: str) -> bool:
-        """Whether a room, a wall, a door or a window is in this list, in part or whole. Of a thing between rooms: theirs where one of them is, or where no
-        room is held."""
+        """Whether a room, a wall, a door or a window is in this list, in part or whole. Of a thing between rooms: the first of where they go; where no room
+        is held, that of the whole floor."""
         m = self.h.model
-        if self.is_none:
-            return self.rest
+        if len(self.goes) == 1:
+            return self.to in self.goes
         if i in m.rooms:
-            return (i in self.others) == self.rest
+            return self.where.get(i, YOURS) == self.to
         if i in m.walls:
-            return bool(self.wall(m.walls[i])) if not m.walls[i].external else not self.rest
+            return bool(self.wall(m.walls[i])) if not m.walls[i].external else self.to == _first(self.goes)
         near = pl.doorway(m, m.openings[i]) if i in m.openings else ()
         if d := m.lone_doors.get(i):
             near = pl.rooms_near(m, d.storey, d.middle, pl.BESIDE_M)
-        of = [r for r in near if self.h.is_listed(r)]
-        return (bool(of) and all(r in self.others for r in of)) == self.rest
+        return _first([self.where.get(r, YOURS) for r in near if self.h.is_listed(r)], _first(self.goes)) == self.to
 
 
 @dataclass(frozen=True)
 class Cut:
-    """The two lists. `floors`: each floor that a person spoke of, as their part has it; none: all of it is theirs, and the list is as it was."""
+    """The lists: theirs, and what goes aside by its reason. `floors`: each floor that a person spoke of, as their part has it; none: all of it is theirs,
+    and the list is as it was."""
     theirs: list[li.Line]
-    rest: list[li.Line] = field(default_factory=list)
+    aside: Mapping[str, list[li.Line]] = field(default_factory=dict)
     floors: Mapping[str, Part] = field(default_factory=dict)
 
+    @property
+    def rest(self) -> list[li.Line]:
+        return [x for of in self.aside.values() for x in of]
 
-def floors_of(of: Mapping[str, Held], said: Mapping[str, PartSaid]) -> dict[str, Part]:
-    """Each floor that has a room which is not theirs, as their part has it."""
-    def not_theirs(st: str, h: Held) -> frozenset[str]:
-        return others([r for r in h.model.rooms.values() if r.storey == st and h.is_listed(r.id)], said[st])
-    return {st: Part(h, out) for st, h in of.items() if st in said and (out := not_theirs(st, h))}
+
+Said = Mapping[str, Mapping[str, PartSaid]]                   # by floor, and there by the reason a room goes aside
+
+
+def floors_of(of: Mapping[str, Held], said: Said) -> dict[str, Part]:
+    """Each floor that has a room which goes aside, as their part has it."""
+    def where(st: str, h: Held) -> dict[str, str]:
+        rooms = [r for r in h.model.rooms.values() if r.storey == st and h.is_listed(r.id)]
+        return {i: why for why in reversed(SAID_FIRST) if why in said[st] for i in others(rooms, said[st][why])}
+    return {st: Part(h, out) for st, h in of.items() if st in said and (out := where(st, h))}
 
 
 def are_in_theirs(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> bool:
@@ -147,11 +173,13 @@ def are_in_theirs(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> bool:
     return bool(lines) and (not floors or any(map(is_, [x for x in lines if x.what != li.TOTAL] or lines)))
 
 
-def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Mapping[str, PartSaid]) -> Cut:
-    """`of`: the floors as held; `said`: what a person said of them. Every line goes to one list or is cut between the two; every total is added up again."""
+def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Said) -> Cut:
+    """`of`: the floors as held; `said`: what a person said of them. Every line goes to one list or is cut between them; every total is added up again."""
     if not (floors := floors_of(of, said)):
         return Cut(list(lines))
-    return Cut(_list(lines, floors), _list(lines, {st: replace(p, rest=True) for st, p in floors.items()}), floors)
+    reasons = [why for why in ORDER[1:] if any(why in p.goes for p in floors.values())]
+    aside = {why: _list(lines, {st: replace(p, to=why) for st, p in floors.items()}) for why in reasons}
+    return Cut(_list(lines, floors), aside, floors)
 
 
 def _list(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> list[li.Line]:
@@ -166,15 +194,15 @@ def _list(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> list[li.Line]
 
 def _cut(x: li.Line, p: Part) -> li.Line | None:
     """What one list has of a line of the whole floor; None: nothing."""
-    if p.is_none:
-        return None if not p.rest else replace(x, how=x.how + NO_ROOM) if x.item in OUTSIDE else x
+    if len(p.goes) == 1:                                      # all of it goes one way
+        return None if p.to not in p.goes else replace(x, how=x.how + NO_ROOM) if x.item in OUTSIDE else x
     if x.room:
         return x if p.has(x.room) else None
     if x.item in INSIDE:
         return _walls(x, p)
     if x.unit == "nr" or x.item == li.DOORWAY:
         return _doors(x, p)
-    return None if p.rest else replace(x, how=x.how + WHOLE_FLOOR)
+    return replace(x, how=x.how + WHOLE_FLOOR) if p.to == _first(p.goes) else None
 
 
 def _doors(x: li.Line, p: Part) -> li.Line | None:
@@ -226,7 +254,7 @@ def _with(x: li.Line, p: Part, much: float, elements: Sequence[str], words: str,
     how = x.how
     for found in {d.found for d in x.doubts if d.found} - {d.found for d in doubts}:
         how = how.replace(f"; {found}", "")
-    how += f"; {'not yours' if p.rest else 'of your part'}: {words}{more}"
+    how += f"; {p.to}: {words}{more}"
     return replace(x, quantity=much, elements=tuple(elements), spans=spans, doubts=doubts, how=how)
 
 
@@ -236,5 +264,5 @@ def is_the_rests(p: Part, about: Collection[str]) -> bool:
     return bool(about) and all((i in m.rooms or i in m.walls or i in m.openings or i in m.lone_doors) and not p.has(i) for i in about)
 
 
-__all__ = ["NOT_HERE", "NO_ROOM", "WHOLE_FLOOR", "Cut", "Part", "PartSaid", "are_in_theirs", "beside", "floors_of", "is_the_rests", "others",
-           "parted", "place"]
+__all__ = ["NOT_HERE", "NOT_HOME", "NOT_YOURS", "NO_ROOM", "ORDER", "WHOLE_FLOOR", "YOURS", "Cut", "Part", "PartSaid", "are_in_theirs", "beside", "floors_of",
+           "is_the_rests", "others", "parted", "place"]

@@ -16,6 +16,8 @@ flowchart LR
     c -- "the rest" --> o["old from new,<br/>totals"] --> r["the sheet<br/>'Not your work'"]
 ```
 
+**The cut asks one thing of each line: where does it go?** Into the draft, or aside, with its reason (`scope.ORDER`): "not yours", or "not of this home" (W1.571, designed: nobody can say that yet). What stands between two rooms, a wall or a door, goes to the first of these three that one of them goes to, so the draft comes first. What stands beside no room goes with the first that the floor has. A room given two reasons is "not of this home".
+
 **Everything before the cut works on the whole floor and knows nothing of a part. What comes after it may read the part** (`Cut.floors`). A first build made the list for a part from the start, and five pieces of code that read the list took their part for the whole floor; `tests/test_part_in_draft.py` has a test for each.
 
 | A finished line | Goes |
@@ -76,7 +78,7 @@ flowchart TD
 
 | File | What |
 |---|---|
-| `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, whose a room, a door or a stretch of wall is |
+| `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, where a room, a door or a stretch of wall goes |
 | `bim/joblist/spans.py` | [which metres of a wall a line holds](#a-part-of-a-wall), and their sums |
 | `bim/run/listing.py` | `Storey.part`, out of what was said at the second stop; `_cut` in `draft`, and what follows it |
 | `bim/run/theirs.py` | what follows the cut: the words of the totals, what is asked, what is not measured |
