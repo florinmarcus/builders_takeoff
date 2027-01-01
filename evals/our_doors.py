@@ -1,4 +1,4 @@
-"""The doors of our own file, out of `list.json` (W1.551; design: architecture/design/evals.md, "Doors, one by one"). Used by `net_gross.plain`."""
+"""The doors of our own file, out of `list.json` (W1.551; design: architecture/design/evals-by-house.md, "Doors, one by one"). Used by `net_gross.plain`."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

@@ -1,4 +1,4 @@
-"""The table by house: how far our floor areas are off, net and gross, and how much of that the draft warned of (W1.551; design: architecture/design/evals.md,
+"""The table by house: how far our floor areas are off, net and gross, and how much of that the draft warned of (W1.551; design: architecture/design/evals-by-house.md,
 "The table by house"). It compares two plain files and measures nothing; the only part of the product it reads is the table of questions, `KINDS`.
 
     uv run python -m evals.net_gross plain OURS.json P-009=RUN [P-010=RUN ...]
@@ -425,13 +425,13 @@ def table(title: str, houses: Mapping[str, Sums]) -> list[str]:
 
 
 def blind(title: str, floors: Sequence[Floor], printed: Callable[[str, Mapping[str, Sums]], list[str]] = table, unit: str = "m2",
-          every: Sequence[Floor] | None = None) -> list[str]:
+          every: Sequence[Floor] | None = None, whose: str = "") -> list[str]:
     """Houses that the tool had never read, told as two things and never as one number (Florin, ticket 482): did it run, and how right is it where it ran."""
     here, floors = [x for x in floors if x.ran], sorted(every, key=lambda x: (x.house, x.number)) if every else floors
     ran, houses = [x for x in floors if x.ran], dict.fromkeys(x.house for x in floors)
     whole = [h for h in houses if all(x.ran for x in floors if x.house == h)]
     not_ = "; ".join(f"{x.house}, floor {x.number}: {x.true:.1f} {unit}, why: {x.why or 'not written down'}" for x in floors if not x.ran)
-    return [f"1. Did it run? {len(ran)} of {len(floors)} floors, and {len(whole)} of {len(houses)} houses whole.{f' Not: {not_}.' if not_ else ''}",
+    return [f"1. Did it run? {len(ran)} of {len(floors)} floors{whose}, and {len(whole)} of {len(houses)} houses whole.{f' Not: {not_}.' if not_ else ''}",
             "2. How right is it where it ran?", *printed(title, by_house(here))]
 
 
@@ -447,10 +447,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor]], printed: Callable[[str, Mapping[str, Sums]], list[str]], what: str, unit: str,
              unmeasured: Callable[[Mapping], list[str]] = lambda _: [], unproved: str = "",
-             every: Callable[[Mapping, Mapping], list[Floor]] | None = None) -> int:
+             every: Callable[[Mapping, Mapping], list[Floor]] | None = None, whose: str = "") -> int:
     """New files alone, each as a blind set; or old beside new, with the verdict. `count`: a measure and a file of ours to floors; `printed`: their table; `unmeasured`:
     the floors with no such measure, which are named; `unproved`: why no verdict can be given at all; `every`: all the
-    floors, where `count` gives a part of them: whether a house ran is told of all."""
+    floors, where `count` gives a part of them: whether a house ran is told of all; `whose`: which floors those are."""
     ap = argparse.ArgumentParser(description=f"Net and gross of {what} by house, and what of it the draft warned of.")
     ap.add_argument("measure", type=Path)
     ap.add_argument("--new", type=Path, nargs="+", required=True)
@@ -475,7 +475,7 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
         print(f"Not measured by us, so with no score: {'; '.join(none)}.\n")
     if not a.old:
         for n, p in enumerate(a.new, 1):
-            print("\n".join(blind(f"Ours, reading {n}" if len(a.new) > 1 else "Ours", floors[p], printed, unit, every(measure, ours[p]) if every else None)) + "\n")
+            print("\n".join(blind(f"Ours, reading {n}" if len(a.new) > 1 else "Ours", floors[p], printed, unit, every(measure, ours[p]) if every else None, whose)) + "\n")
         return 0
     old, new = ([by_house(floors[p]) for p in side] for side in (a.old, a.new))         # two versions: a floor that did not run is missed (ADR 0262)
     for title, side in (("Old", old), ("New", new)):

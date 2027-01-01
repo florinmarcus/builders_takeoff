@@ -1,4 +1,4 @@
-"""The number of doors by house, one by one, by place alone: inside doors and outside doors (W1.551; design: architecture/design/evals.md, "Doors, one by one"). Our file,
+"""The number of doors by house, one by one, by place alone: inside doors and outside doors (W1.551; design: architecture/design/evals-by-house.md, "Doors, one by one"). Our file,
 a blind set in two parts and the verdict are those of `net_gross.py`.
 
     uv run python -m evals.net_gross_doors MEASURE.json --new OURS.json [OURS_2.json] [--old OURS.json [OURS_2.json]] [--saved]
@@ -188,7 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         compared(sys.argv[1:] if argv is None else argv, lambda m, o, k=kind, n=by_number: score(m, o, k, n), lambda t, h, k=kind, n=by_number: table(t, h, k, n),
                  f"the number of {kind} doors{AT_LEAST if by_number else ''}", "doors", (lambda _: []) if by_number else not_measured,
                  "of numbers alone nobody knows the gross" if by_number else "",
-                 lambda m, o, k=kind: [*score(m, o, k), *score(m, o, k, True)])
+                 lambda m, o, k=kind: [*score(m, o, k), *score(m, o, k, True)], " whose doors were counted")
     return 0
 
 

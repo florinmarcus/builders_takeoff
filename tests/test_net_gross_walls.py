@@ -1,4 +1,4 @@
-"""The table by house for lengths of walls (W1.551, step 2; design: architecture/design/evals.md, "Walls, metre by metre"). Every size is invented, in metres
+"""The table by house for lengths of walls (W1.551, step 2; design: architecture/design/evals-by-house.md, "Walls, metre by metre"). Every size is invented, in metres
 with y up, and each sum is worked out by hand beside it."""
 from __future__ import annotations
 

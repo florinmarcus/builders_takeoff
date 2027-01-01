@@ -1,0 +1,91 @@
+{
+  "tree": "16abf1188922a27eace744e044f407a862de7d1b",
+  "head": "68258267d2b2ca2b2e1b9fbc01e358a0ef440304",
+  "base": "0440735211b42b93b0e81614bbde0023b9b3071d",
+  "branch": "claude/evals-w1.557",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:28:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.557.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/keep.py",
+      "kind": "remark",
+      "problem": "`_whole` only needs a `new ` folder, and every folder that is there to have fault-free rows. On a restart, `put_aside` can move away a faulted `was` play while a good `new` play stays. If the replay then ends with exit 1 before that `was` play is made again (for example `git worktree add` fails, or another house raises), the house is kept as `finished` with one compared version missing. No test covers this.",
+      "fix": "In `_whole` (or `pack`), require a whole `rows.json` for every role that `play.json` lists, through the same folder names `_work` makes. Add a test: a `was` play moved aside, then exit 1, must give `record-failed.json`."
+    },
+    {
+      "file": "evals/replay_parts.py",
+      "kind": "remark",
+      "problem": "The `playing` lock is held by `evals.replay` alone, and its child `proto/w1451/run.py` steps do not inherit it. If `evals.replay` is killed outright while a step runs, a restart can move that play aside and start a new one at the same path. The orphaned step still writes there by absolute path.",
+      "fix": "Let the replay's child steps inherit the lock's file descriptor (`pass_fds`), so the lock stays until they have ended."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "evals/replay.py",
+        "evals/replay_parts.py",
+        "tests/test_evals.py",
+        "tests/test_keep.py",
+        "tests/test_replay.py",
+        "tests/test_replay_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/keep.py",
+          "kind": "remark",
+          "problem": "`_whole` only needs a `new ` folder, and every folder that is there to have fault-free rows. On a restart, `put_aside` can move away a faulted `was` play while a good `new` play stays. If the replay then ends with exit 1 before that `was` play is made again (for example `git worktree add` fails, or another house raises), the house is kept as `finished` with one compared version missing. No test covers this.",
+          "fix": "In `_whole` (or `pack`), require a whole `rows.json` for every role that `play.json` lists, through the same folder names `_work` makes. Add a test: a `was` play moved aside, then exit 1, must give `record-failed.json`."
+        },
+        {
+          "file": "evals/replay_parts.py",
+          "kind": "remark",
+          "problem": "The `playing` lock is held by `evals.replay` alone, and its child `proto/w1451/run.py` steps do not inherit it. If `evals.replay` is killed outright while a step runs, a restart can move that play aside and start a new one at the same path. The orphaned step still writes there by absolute path.",
+          "fix": "Let the replay's child steps inherit the lock's file descriptor (`pass_fds`), so the lock stays until they have ended."
+        }
+      ],
+      "seconds": 106.2,
+      "tokens": {
+        "input": 527596,
+        "output": 13929
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.557.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.0,
+      "tokens": {
+        "input": 263185,
+        "output": 4044
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 137.3,
+  "tokens": {
+    "input": 790781,
+    "output": 17973
+  }
+}

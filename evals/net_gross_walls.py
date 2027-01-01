@@ -1,5 +1,5 @@
 """The tables by house for the lengths of walls, metre by metre, by place alone: inside walls, outside walls, and those shared with what is not of this job (W1.551,
-step 2; design: architecture/design/evals.md, "Walls, metre by metre").
+step 2; design: architecture/design/evals-by-house.md, "Walls, metre by metre").
 Our file, a blind set in two parts and the verdict are those of `net_gross.py`.
 
     uv run python -m evals.net_gross_walls MEASURE.json --new OURS.json [OURS_2.json] [--old OURS.json [OURS_2.json]] [--saved]

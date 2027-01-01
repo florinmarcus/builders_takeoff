@@ -1,4 +1,4 @@
-"""The table by house: net, gross, and what of the gross was warned of (W1.551; design: architecture/design/evals.md, "The table by house").
+"""The table by house: net, gross, and what of the gross was warned of (W1.551; design: architecture/design/evals-by-house.md, "The table by house").
 Every size is invented, and each sum is worked out by hand beside it. 1:50, so 20 mm of the page is 1 m."""
 from __future__ import annotations
 
