@@ -297,11 +297,15 @@ flowchart TD
 - **The walls of the rooms, to finish** (`li.ROOM_WALLS`), follow from the same height: round each room, less its doors, section 28 or 29, a line a room and a total a floor. They do not hang on the word on the inside walls.
   Nobody looks for windows in this run, so each room with an outside wall says "windows are not taken off, so it is too large", stands "In doubt", and its totals with it (`listing._windows_left_in`). No part is taken off as a guess.
 - **Nobody is asked twice**: the question on a storey's heights leaves the sheet "Questions" for each floor whose height was given. It stays for a room that was named with none.
-- **No area that still holds a door stands without a word.** A door whose height is not known stays in: its line and its total are called "less 1 of its 2 doors", or "with its 2 doors still in it", say "the height of 1 door is not known, so it is still in it: too large", and stand "In doubt" by a
+- **No area that still holds a door stands without a word.** A door whose height is not known, by a sheet or [by a person](#how-high-the-doors-are-w1534), stays in: its line and its total are called "less 1 of its 2 doors", or "with its 2 doors still in it", say "the height of 1 door is not known, so it is still in it: too large", and stand "In doubt" by a
   doubt of their own, whatever else is known of that door (`listing._doors_left_in`). "Less its doors" stands only where all are off. The area with the openings left in is right as it is, and gets none.
 - **A house total that lacks a whole floor names it** (W1.537, `listing._without`): "total of the whole house, without First floor", with the reason: "the First floor is not in it: no ceiling height". So for any total of the house: of a floor that was not measured, and of one with no line of that kind in it.
 - **The first sheet** says by floor what was typed ("You typed its ceiling height: 2.4 m; Garage 3 m. The inside walls stop there."), and among what most hangs on always the doors of no known size and the windows that nobody looked for, which are still in the walls.
 - It is not asked where neither the inside walls nor the wall finishes are the person's work. It reads no floor again, and goes with the answer it stands in.
+
+### How high the doors are (W1.534)
+
+The same question takes one line more, once for the house: how high the inside doors are, as no sheet gives it for most. The rule, its words and what takes no such height: [the height of the doors](run-door-height.md).
 
 ### A wall shared with a neighbour (W1.531)
 
@@ -450,7 +454,7 @@ flowchart LR
 | `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
-| `bim/run/how_high.py` | gate 2: how high the ceiling is, asked and taken |
+| `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |
 | `bim/run/shared.py`, `bim/joblist/sides.py` | gate 2: which sides join a neighbour's house, asked and taken; the sides, and a length in its two parts |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |

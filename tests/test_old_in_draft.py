@@ -160,7 +160,7 @@ def test_a_floor_whose_reading_stopped_can_still_be_replayed(tmp_path, why):
     if why == "a step failed":
         said = json.loads((job.ai / "said.json").read_text())
         (job.ai / "said.json").write_text(json.dumps({**said, "fails": {G: ["rooms"]}}))
-    job.sheets(**{G: {"old": OLD, "schedules": []}})          # a floor with no scale keeps no page of its schedules (P1451)
+    job.sheets(**{G: {"old": OLD, "schedules": []}})          # a floor with no scale keeps no page of its schedules (P1463)
     job.go()
     assert not list(job.run.rglob("old walls.json")) and not list((job.run / "list").glob("*"))
     given = rp.job("P-901", job.run, rp.saved_floors(job.run), tmp_path / "again")

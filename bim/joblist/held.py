@@ -131,6 +131,7 @@ class Held:
     screens: set[tuple[str, str]] = field(default_factory=set)                       # (storey, id) of each glass screen read
     high: dict[str, tuple[Source, ...]] = field(default_factory=dict)                # a room or an inside wall held: the sheets its height was read on
     given: set[Source] = field(default_factory=set)           # of those, the ones a person gave
+    door_by: dict[str, str] = field(default_factory=dict)     # an inside door held with a height that a person gave: how a line says it
     names: dict[str, str] = field(default_factory=dict)       # a room held: the name an answer gave it
     as_drawn: set[str] = field(default_factory=set)           # the inside doors held in no doubt whose width is the drawing's, as no size is printed (W1.532)
     two: set[str] = field(default_factory=set)                # the openings held that are two doors side by side, by an answer (W1.495)
@@ -442,7 +443,8 @@ def _find(r: Reading, ref: eye.Ref) -> list[str]:
 
 
 def _one_room_a_name(r: Reading, asks: Sequence[ak.Ask]) -> None:
-    for ref in (*(x for y in r.seen for x in (y.rooms if isinstance(y, (eye.Ceiling, eye.Height)) else () if isinstance(y, eye.Level) else (y.room,))),
+    rooms_of = {eye.Ceiling: lambda y: y.rooms, eye.Height: lambda y: y.rooms, eye.Level: lambda _: (), eye.DoorHeight: lambda _: ()}
+    for ref in (*(x for y in r.seen for x in rooms_of.get(type(y), lambda y: (y.room,))(y)),
                 *(ref for x in asks for st, ref in (*x.rooms, *x.units) if st == r.storey)):
         if len(both := _find(r, ref)) > 1:
             where = " or ".join("({:.1f}, {:.1f})".format(*r.up(n["at"])) for n in r.answers["names_read"] if n["name"] == ref)
@@ -929,7 +931,7 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             wall, d["kind"], Value(fits if abs(fits - start) <= 0.15 else start, *((Basis.ASSUMED, asked[0]) if LOOSE in d["doubts"] else (Basis.SCALED,))),
             Value(0.0, Basis.ASSUMED, none.question), width, value(d["hole_h"]), Source(r.sheet, r.page, d.get("source") or "place from the plan; size from the door schedule by its tag"),
             mark=d["mark"], leaf=d["leaf"], leaf_size=LeafSize(value(d["leaf_w"]), value(d.get("leaf_h"))) if d["leaf_w"] else None, fire=d.get("fire") or "not said", status_question=status)
-        got = m.add_opening(door)
+        got = _added(h, r, d, door)
         if not got.accepted and got.rule == "opening-in-height":                     # the heights given and the door do not fit: neither is dropped
             got, (kind, why) = m.add_opening(replace(door, height=none)), _not_sure(d, kind, cause, sizes, False, TOO_TALL)
         held = h.answer(got, st, d["id"])
@@ -968,6 +970,15 @@ def _noted(h: Held, st: str, kind: str, held: str, why: Sequence[str], more: boo
         h.as_drawn.add(held)
     for x in why:
         h.note(st, kind, about=(held, *pl.doorway(h.model, h.model.openings[held])), said=x)
+
+
+def _added(h: Held, r: Reading, d: dict, door: OpeningIn):
+    """A door into the BIM model, with the height a person gave where none was read and it fits (`Held.door_by`)."""
+    if given := hs.door_value(h, r.storey, r.seen, d, h.model.walls[door.wall]):
+        if (got := h.model.add_opening(replace(door, height=given[0]))).accepted:
+            h.door_by[got.id] = given[1]
+            return got
+    return h.model.add_opening(door)
 
 
 def _not_sure(d: dict, kind: str, cause: Sequence[str], sizes: Sequence, inside: bool, *more: str) -> tuple[str, list[str]]:

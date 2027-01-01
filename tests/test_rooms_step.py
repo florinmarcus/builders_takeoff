@@ -293,6 +293,37 @@ def test_a_print_larger_than_a_space_already_in_doubt_is_asked_about(tmp_path):
     assert sum("ZORBERY" in q["cause"] for q in got["questions"]) == 1
 
 
+def test_an_area_with_no_name_and_one_the_room_list_gives_otherwise_are_asked_about(tmp_path):
+    """W1.533: 4.1 m2 is printed on the plan far from any name, and 7.7 m2 beside the plan; the list gives the room 21 m2, and its name 20."""
+    rows = [(text, (x, 3.5 - 0.3 * n)) for n, row in enumerate((("Bedroom", "21.0 m2"), ("Pantry", "13.0 m2"), ("Cellar", "19.0 m2"), ("Hall", "15.0 m2"))) for x, text in zip((11, 13), row, strict=True)]
+    got = read(tmp_path, SIDES | WHOLE, words=[("20.0 m2", (2, 0.42)), ("4.1 m2", (3.5, 3)), ("7.7 m2", (11, -1.2)), *rows])
+    assert [(x["text"], x["on_plan"]) for x in got["area_read_no_name"]] == [("4.1 m2", True), ("7.7 m2", False)]
+    assert [q["cause"] for q in got["questions"] if "area read, no name" in q["cause"]] == ["area read, no name: which room is each? A1 4.1 m2"]
+    asked, = [q for q in got["questions"] if "the room list" in q["cause"]]
+    assert asked["cause"] == "Bedroom: the name prints 20.0 m2 and the room list 21.0 m2: which is right?" and asked["elements"] == ["Bedroom"]
+
+
+def again(tmp_path, name, what):
+    """The step run once more, with one file of its folder written anew."""
+    (tmp_path / "run" / name).write_text(json.dumps(what))
+    return subprocess.run([sys.executable, str(BUILD), str(tmp_path / "config.json"), str(tmp_path / "run")], capture_output=True, text=True, check=False)
+
+
+def test_a_line_that_may_be_a_glass_screen_is_asked_about_and_parts_no_room(tmp_path):
+    read(tmp_path, SIDES | WHOLE)
+    done = again(tmp_path, "glass.json", [{"id": "S1", "what": "not sure", "space": "RG1", "start": [0, 2], "end": [5, 2]}])
+    got = json.loads((tmp_path / "run" / "answers.json").read_text())
+    assert done.returncode == 0 and len(got["rooms"]) == 1
+    assert [(q["cause"], q["elements"]) for q in got["questions"] if "glass screen" in q["cause"]] == [
+        ("S1, a line drawn from wall to wall across RG1: is it a glass screen between two rooms?", ["S1"])]
+
+
+def test_the_ais_words_on_other_texts_than_the_plans_stop_the_step(tmp_path):
+    read(tmp_path, SIDES | WHOLE, said={"Bedroom": "room"})
+    done = again(tmp_path, "names.json", [{"id": "T1", "text": "Study", "box": [0, 0, 1, 1], "said": "room"}])
+    assert done.returncode != 0 and "names.json is of other texts than the plan's" in done.stderr
+
+
 def test_a_thing_no_one_takes_for_a_name_raises_no_doubt(tmp_path):
     got = read(tmp_path, SIDES | WHOLE, words=[("ZORBERY", (2, 3))], said={"Bedroom": "room", "ZORBERY": "no room name"})
     room, = got["rooms"].values()
