@@ -1,5 +1,5 @@
 """Scratch (W1.377): one close picture of each door drawn with no wall held, and what a fresh AI session says of it, by id
-(design: architecture/design/bim-reader-job.md, "A door with no wall"). Called by doors.py."""
+(design: architecture/design/reader-doors.md, "A door with no wall"). Called by doors.py."""
 from __future__ import annotations
 
 import json

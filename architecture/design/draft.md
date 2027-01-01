@@ -152,7 +152,7 @@ flowchart LR
 
 Four sheets: read me first; the draft take-off; questions; not measured; and, where a person answered, [your answers](#your-answers). No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
 
-**The scale, where a sheet is a little off** (W1.502, [the rule](bim-reader-job.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
+**The scale, where a sheet is a little off** (W1.502, [the rule](reader-scale.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
 
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 

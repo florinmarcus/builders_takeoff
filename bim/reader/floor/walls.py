@@ -1,5 +1,5 @@
 """The walls of one floor, read off what the finder found and what the AI traced: measured on the drawn lines, settled, and offered to the BIM model one by
-one (design: architecture/design/bim-reader-job.md). Metres, y up, but where a name says paper mm."""
+one (design: architecture/design/reader-walls.md). Metres, y up, but where a name says paper mm."""
 from __future__ import annotations
 
 import json

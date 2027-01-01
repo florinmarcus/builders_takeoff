@@ -1,4 +1,4 @@
-"""Every way a printed size can be unsure, for a window, an outside door and an inside door: the whole table of architecture/design/bim-reader-job.md, "When a
+"""Every way a printed size can be unsure, for a window, an outside door and an inside door: the whole table of architecture/design/reader-windows.md, "When a
 printed size is unsure" (W1.446), not examples of it. Each sheet is a drawn table read by the readers themselves; what is expected is worked out here from what was
 printed, not by the code under test. Invented sizes."""
 from __future__ import annotations

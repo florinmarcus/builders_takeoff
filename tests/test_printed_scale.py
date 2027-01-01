@@ -1,5 +1,5 @@
 """The printed scale is used where what the drawing measures lies within 2% of it, and an odd scale is never offered (W1.502; design:
-architecture/design/bim-reader-job.md, "A scale is a drawing's, and is proved on its lines"). Every sheet is drawn by code, its values made up."""
+architecture/design/reader-scale.md, "A scale is a drawing's, and is proved on its lines"). Every sheet is drawn by code, its values made up."""
 from __future__ import annotations
 
 import re

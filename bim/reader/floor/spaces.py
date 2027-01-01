@@ -1,5 +1,5 @@
 """The spaces of one floor: the lines that close the gaps between the walls held, and what stands between walls and lines
-(design: architecture/design/bim-reader-job.md)."""
+(design: architecture/design/reader-rooms.md)."""
 from __future__ import annotations
 
 import json

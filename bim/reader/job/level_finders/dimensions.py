@@ -1,5 +1,5 @@
 """VerticalDimensionFinder: a dimension mark turned upright: a line up the drawing, a tick, arrow head or dot at each
-end, and a number beside its middle (design: architecture/design/bim-reader-job.md, "Level finders as built")."""
+end, and a number beside its middle (design: architecture/design/reader-heights.md, "Level finders as built")."""
 from __future__ import annotations
 
 from bisect import bisect_left

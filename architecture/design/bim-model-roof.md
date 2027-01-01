@@ -1,6 +1,6 @@
 # Roofs in the BIM model: slopes, true area, sides (W1.330)
 
-**Purpose:** what a roof is in the BIM model, the checks on it, and the quantities read from it. How a roof is read off drawings: [the drawing reader, roofs](bim-reader-job.md#roofs).
+**Purpose:** what a roof is in the BIM model, the checks on it, and the quantities read from it. How a roof is read off drawings: [the drawing reader, roofs](reader-heights.md#roofs).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [bim model](bim-model.md) → **this page**. Code: `bim/bimmodel/roof_elements.py` (what is held),
 > `roof_adds.py` (the adds, a part of `BimModel`), `roof_rules.py` (the checks), `roof_quantities.py`. Why it is so: [ADR 0145](../../decisions/0145-a-roof-is-flat-slopes-picked-by-line-id.md).
@@ -91,7 +91,7 @@ The first rule broken is the one refused. Each call has its own order (`roof_add
 | `sides-shared` | close | along a slope's ridge, hip or valley, other slopes have a side of the same kind on the same line. For a slope on a dormer, what runs along the dormer's outline counts as shared with the slope under it | not shared: 5% of its length, or 0.3 m if that is more; one line: 0.02 m |
 | `slopes-meet` | close | along a shared hip or valley both slopes rise the same. A ridge is level, so it says nothing. Not judged where a pitch is missing or assumed | 2 degrees of pitch |
 
-**A doubt that stays is asked, not hidden.** `close_roof(name, question)` with a question the BIM model holds does not run `roof-cover` and `sides-shared`: [the reader](bim-reader-job.md#roof-part-not-held) asks them itself wherever a side is missing or a part is not held, and puts a gap in the cover, and each part that is not held, into that question. Every total of that roof is then `assumed`, also where nothing was wrong, or
+**A doubt that stays is asked, not hidden.** `close_roof(name, question)` with a question the BIM model holds does not run `roof-cover` and `sides-shared`: [the reader](reader-heights.md#roof-part-not-held) asks them itself wherever a side is missing or a part is not held, and puts a gap in the cover, and each part that is not held, into that question. Every total of that roof is then `assumed`, also where nothing was wrong, or
 `missing` where a part of it is. It names one question: the outline's own where that is `assumed`, else the one it was closed with; a `missing` total names the question on what is missing. `slopes-meet` has no such way: the reader marks the pitch of every slope in the clash `assumed`, with one question, because code cannot tell which is wrong.
 
 **What takes area off brings its doubt**: a slope under an `assumed` chimney or dormer has an `assumed` area. **Nothing read is not nought**: a roof closed with a question that holds no slope has `missing` slope area, plan area and lengths, and its flat area is `missing` too when it holds no flat.
@@ -102,7 +102,7 @@ worked out (`pitch_beside`) from the slope next to it:
 
 > tan(pitch B) = tan(pitch A) x (how far the side runs down A's fall) / (how far it runs down B's fall)
 
-The eaves may be at two levels; the side must be where the two slopes truly meet. When the reader takes that as sure, and when it asks: [the reader](bim-reader-job.md#roof-pitch-over-a-hip).
+The eaves may be at two levels; the side must be where the two slopes truly meet. When the reader takes that as sure, and when it asks: [the reader](reader-heights.md#roof-pitch-over-a-hip).
 
 <a id="roof-quantities"></a>
 ## The quantities

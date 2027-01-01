@@ -5,7 +5,7 @@
     python proto/w1232/stairs.py CONFIG.json RUN_DIR measure                 also writes RUN_DIR/stairs.json, which the list reads (W1.372)
 
 CONFIG: {"pdf": ..., "page": 0, "scale": 100, "box": [left, top, right, bottom] of the plan as parts of the page}. It and the run stay outside git.
-Design: architecture/design/bim-reader-job.md, "Stairs and their openings".
+Design: architecture/design/reader-rooms.md, "Stairs and their openings".
 """
 from __future__ import annotations
 
