@@ -1,0 +1,160 @@
+{
+  "tree": "2bc88b59dbba1c8df87c31cedbecb055406d5427",
+  "head": "bb7445f479b90184e40ceed31ac0cac6e74f8949",
+  "base": "0ac13c20b9294be2c1fd1bbc518ff162b8082ee2",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T16:10:24Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "A room beside something the AI was never shown is missed when only the middle of that thing is near it. `_places` returns only corner or end points (a strip has 4, a gap has 2), and `_near` tests only those points. Input: a long wall strip or gap whose place moved by more than 0.05 m, running alongside a room but with both ends more than 0.3 m from its outline. If that room then changes because the AI's word on the strip could not be carried over, it is reported as 'moved' instead of 'not comparable'. Its m2 is then added to 'm2 up' or 'm2 down' as if the code had moved it.",
+      "fix": "Test the whole thing, not only its ends: sample points along each face or gap line at steps of no more than NEAR_M, or measure segment-to-outline distance, before calling `_near`. Add a test with a long never-shown strip beside the middle of a room."
+    },
+    {
+      "file": "evals/replay_ai.py",
+      "kind": "wrong number",
+      "problem": "Printed heights that cannot be matched are never recorded as never shown. In `reply`, `log['never_shown']` covers only the call's own ids. In `answer`, a saved height with no match in `more['V']` silently becomes `\"\"`. Input: new code that moves a printed height label by one sheet unit, drops it, or lists an extra one. The room's ceiling is then built without the AI's height, or from a choice the AI never had, and is reported as 'moved' or 'same' rather than 'not comparable'.",
+      "fix": "Record unmatched or new `others['V']` entries in the log. Mark the affected spaces, or the whole floor where no space can be tied to the height, as not comparable. In particular, do this wherever a saved non-empty `height` maps to `\"\"`. Add a test with a height label that moved."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "The stand-in only takes the AI's place on a POSIX PATH: it is an extensionless `claude` script with a `#!` line. On Windows, which `proto/w1451/run.py` supports, the `[\"claude\", ...]` call in `bim/reader/floor/ask.py` does not run that script and finds the real `claude` if it is installed. The AI is then really asked, on real drawings. The call is not logged, so the floor gets no 'called' or 'never shown' mark, and rooms built from fresh answers are reported as 'same' or 'moved' on saved ones.",
+      "fix": "Stop at the start of `main`/`replay` when `os.name == \"nt\"`, or install a stand-in that Windows will run and check that it is the one found. Also fail a floor that has AI steps done but no logged call. Add a test for the refusal."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The \"On lines of their own, not in a room's result\" bullet lists \"another question to the AI\". This contradicts the table above it and `evals/replay.py` `_of_floor`: a changed question makes every room on that floor \"not comparable\".",
+      "fix": "Say that another question to the AI gets its own line and also makes the whole floor \"not comparable\". Keep \"not in a room's result\" for the stop, scale, strip count and pictures only."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"It ends with 0 only where every room is the same\" is false for the baseline comparison. `main()` sets the exit code from the `against` (main) comparison only, so rooms can move against `dcd6f546` and it still ends with 0.",
+      "fix": "Write: it ends with 0 only where, against `--against` (main), every room is the same, no house has a fault and no floor stopped. The baseline comparison does not change the exit code."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The text says `--out` inside this repo is refused, but `--drawn` turns that refusal off. Neither the text nor the usage line mentions the flag or its limit to drawn houses.",
+      "fix": "Add: `--out` inside this repo is refused, except with `--drawn`, which is only for houses drawn by code and never for a real saved run."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The stand-in diagram and text say a thing with no match, or two, gets a word that names nothing. For a door-schedule heading the code instead raises `Unasked` in `evals/replay_ai.py`, so the call fails.",
+      "fix": "Add one line: an unmatched heading of a schedule is the exception. The call fails, and the floor is \"not comparable\"."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "A fresh session cannot act on \"replayed on all known houses\". The section does not say who runs it on real saved runs or where `RUN` comes from. The brief says a developer cannot reach S3 and a separate runner session runs the command. It also does not say that the holdout and P-027 to P-029 are never given to it.",
+      "fix": "Add: the session with S3 access (the runner session) runs it on the known houses' saved runs from the firm storage in S3, never on the holdout or P-027 to P-029. Say whether any gate checks that it was run."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "A room beside something the AI was never shown is missed when only the middle of that thing is near it. `_places` returns only corner or end points (a strip has 4, a gap has 2), and `_near` tests only those points. Input: a long wall strip or gap whose place moved by more than 0.05 m, running alongside a room but with both ends more than 0.3 m from its outline. If that room then changes because the AI's word on the strip could not be carried over, it is reported as 'moved' instead of 'not comparable'. Its m2 is then added to 'm2 up' or 'm2 down' as if the code had moved it.",
+          "fix": "Test the whole thing, not only its ends: sample points along each face or gap line at steps of no more than NEAR_M, or measure segment-to-outline distance, before calling `_near`. Add a test with a long never-shown strip beside the middle of a room."
+        },
+        {
+          "file": "evals/replay_ai.py",
+          "kind": "wrong number",
+          "problem": "Printed heights that cannot be matched are never recorded as never shown. In `reply`, `log['never_shown']` covers only the call's own ids. In `answer`, a saved height with no match in `more['V']` silently becomes `\"\"`. Input: new code that moves a printed height label by one sheet unit, drops it, or lists an extra one. The room's ceiling is then built without the AI's height, or from a choice the AI never had, and is reported as 'moved' or 'same' rather than 'not comparable'.",
+          "fix": "Record unmatched or new `others['V']` entries in the log. Mark the affected spaces, or the whole floor where no space can be tied to the height, as not comparable. In particular, do this wherever a saved non-empty `height` maps to `\"\"`. Add a test with a height label that moved."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "The stand-in only takes the AI's place on a POSIX PATH: it is an extensionless `claude` script with a `#!` line. On Windows, which `proto/w1451/run.py` supports, the `[\"claude\", ...]` call in `bim/reader/floor/ask.py` does not run that script and finds the real `claude` if it is installed. The AI is then really asked, on real drawings. The call is not logged, so the floor gets no 'called' or 'never shown' mark, and rooms built from fresh answers are reported as 'same' or 'moved' on saved ones.",
+          "fix": "Stop at the start of `main`/`replay` when `os.name == \"nt\"`, or install a stand-in that Windows will run and check that it is the one found. Also fail a floor that has AI steps done but no logged call. Add a test for the refusal."
+        }
+      ],
+      "seconds": 95.5,
+      "tokens": {
+        "input": 585837,
+        "output": 12667
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The \"On lines of their own, not in a room's result\" bullet lists \"another question to the AI\". This contradicts the table above it and `evals/replay.py` `_of_floor`: a changed question makes every room on that floor \"not comparable\".",
+          "fix": "Say that another question to the AI gets its own line and also makes the whole floor \"not comparable\". Keep \"not in a room's result\" for the stop, scale, strip count and pictures only."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"It ends with 0 only where every room is the same\" is false for the baseline comparison. `main()` sets the exit code from the `against` (main) comparison only, so rooms can move against `dcd6f546` and it still ends with 0.",
+          "fix": "Write: it ends with 0 only where, against `--against` (main), every room is the same, no house has a fault and no floor stopped. The baseline comparison does not change the exit code."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The text says `--out` inside this repo is refused, but `--drawn` turns that refusal off. Neither the text nor the usage line mentions the flag or its limit to drawn houses.",
+          "fix": "Add: `--out` inside this repo is refused, except with `--drawn`, which is only for houses drawn by code and never for a real saved run."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The stand-in diagram and text say a thing with no match, or two, gets a word that names nothing. For a door-schedule heading the code instead raises `Unasked` in `evals/replay_ai.py`, so the call fails.",
+          "fix": "Add one line: an unmatched heading of a schedule is the exception. The call fails, and the floor is \"not comparable\"."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "A fresh session cannot act on \"replayed on all known houses\". The section does not say who runs it on real saved runs or where `RUN` comes from. The brief says a developer cannot reach S3 and a separate runner session runs the command. It also does not say that the holdout and P-027 to P-029 are never given to it.",
+          "fix": "Add: the session with S3 access (the runner session) runs it on the known houses' saved runs from the firm storage in S3, never on the holdout or P-027 to P-029. Say whether any gate checks that it was run."
+        }
+      ],
+      "seconds": 31.0,
+      "tokens": {
+        "input": 66191,
+        "output": 4378
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 126.6,
+  "tokens": {
+    "input": 652028,
+    "output": 17045
+  }
+}

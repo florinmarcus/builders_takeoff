@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pymupdf
 
-from bim.reader.floor.ask import NotRead, ask, one_object, said
+from bim.reader.floor.ask import AI, NotRead, answered_by, ask, one_object, said
 from bim.reader.job import schedule_sheets as sheets
 from bim.run.gates import Page
 from bim.run.job import FACTS, OLD, Found, found, no_answer, refused
@@ -25,7 +25,7 @@ PROMPT = Path(__file__).parent / "prompts" / "what_is_the_job.v3.md"          # 
 PT = 72 / 25.4
 NAME = "builders-takeoff what the job is"          # of the folder for passing files
 DAY_S = 24 * 3600
-MODEL, LOOKS = "opus", ("look_1", "look_2")
+LOOKS = ("look_1", "look_2")
 SCALE = re.compile(r"\b1\s?:\s?(?:5|10|20|25|50|75|100|125|200|250|500|1000|1250|2500)\b")
 PAPER_LETTERS = 1500                      # a guess: with this many letters a page that names a scale in passing is still a paper, if it holds little line work
 OURS = {"S", "D", "facts", "old", *FACTS, *OLD}          # all that an answer may hold, but for the ids
@@ -88,7 +88,7 @@ def what_job(folder: Path, pages: Sequence[Page], at: Path, through: Path, model
     at.mkdir(parents=True, exist_ok=True)
     try:
         with ThreadPoolExecutor(len(LOOKS)) as pool:
-            looks = list(pool.map(lambda name: _look(at / f"{name}.json", offered, model or MODEL, through / name), LOOKS))
+            looks = list(pool.map(lambda name: _look(at / f"{name}.json", offered, model or AI, through / name), LOOKS))
     except SystemExit as e:                                   # refused twice, or no answer: a person says it without us
         print(f"What the job is could not be read off the papers: {e}", flush=True)
         return no_answer(offered)
@@ -124,11 +124,12 @@ def _save(to: Path, what: dict) -> None:
 def bare(printed: str) -> dict:
     """The AI's answer as it came, refused or not, without a word that is not ours: a paper names people, and the AI may copy from it.
     What is left out is told by its length."""
+    by = answered_by(printed)
     try:
         text = said(printed, 0)
-        return {"letters": len(text), "answer": _bare(one_object(text))}
+        return {"answered_by": by, "letters": len(text), "answer": _bare(one_object(text))}
     except NotRead:
-        return {"letters": len(printed), "answer": "[no answer that can be read]"}
+        return {"answered_by": by, "letters": len(printed), "answer": "[no answer that can be read]"}
 
 
 def _bare(x: object) -> object:

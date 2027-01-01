@@ -348,7 +348,7 @@ flowchart LR
 | `bim/run/gates.py` | a question and its answer as files; what an answer may hold |
 | `bim/run/job.py` | what the job is: the facts, the kinds, the question in words, what the draft says of it |
 | `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
-| `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks |
+| `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks, by [the one version of the AI](model-calls.md#one-version-w1481) that every step asks (`--model` takes a full version only) |
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |

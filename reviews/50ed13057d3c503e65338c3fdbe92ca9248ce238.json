@@ -1,0 +1,114 @@
+{
+  "tree": "50ed13057d3c503e65338c3fdbe92ca9248ce238",
+  "head": "643383ad3a19892280223ff1558ca7009f629f19",
+  "base": "26eacdf970e6514fc06480d2e2e895d08364c2da",
+  "branch": "claude/bim-w1.494",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T23:18:03Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.494.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/keep.py",
+      "kind": "lost data",
+      "problem": "`start` runs the run command in its own session (`start_new_session=True`) and passes on only SIGINT and SIGTERM. If the terminal closes or the connection drops (SIGHUP), or `evals.keep` is SIGKILLed, the wrapper dies while the run command keeps going. `again` then checks only the wrapper's pid (`alive(begun['process'])`), packs the half-written RUN as \"failed\" and marks it sent. The answers and draft written after that are not kept in that start's folder. A new `run` on the same RUN is also allowed while the first is still writing. Where there is no /proc, `alive` is always False, so `again` does the same to a run that is wholly alive.",
+      "fix": "Handle SIGHUP like SIGINT and SIGTERM. Write the child's pid or process group into the local copy as soon as `Popen` returns, and have `again` refuse while either process is alive. Where liveness cannot be told (no /proc), refuse rather than answer False. Add a test that kills the wrapper, leaves the child running, and expects `again` to refuse."
+    },
+    {
+      "file": "evals/keep.py",
+      "kind": "remark",
+      "problem": "For a replay whose `--new` was a temporary worktree and that was killed outright, `again` calls `pack` after the code folder is gone. `_prompts(code)` then returns {}, so the record says the run had no prompts instead of \"not told\". `code_changed_while_it_ran` handles this case, `prompts` does not.",
+      "fix": "Write `NOT_TOLD` for `prompts` when `code.is_dir()` is False, or take the prompt hashes in `begin` while the code is still there."
+    },
+    {
+      "file": "requirements/briefs/W1.494.md",
+      "kind": "remark",
+      "problem": "The mark says no \"word of a paper\" is kept. The design keeps the list, the draft, the step logs (`log NN <step>.txt`, the full stdout and stderr of each reading step) and the floor `*_raw.json` answers byte for byte. These carry words read off the drawings, such as room and storey names, so the mark cannot be met as written. A runner checking real houses cannot tell which words would fail it.",
+      "fix": "Narrow the mark to what is really left out: no drawing or picture, and no AI words from the \"what is the job\" look. Say in data-map.md that step logs, lists and floor answers may hold words from the drawings."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "\"Over 10 MB nothing is sent\" is not exact. `begun.json` is already in S3 before the run starts (`begin` in evals/keep.py), so an oversize run shows in the list as begun and not kept.",
+      "fix": "Say: \"Over 10 MB nothing more is sent: only `begun.json` is in storage until `again --up-to MB`.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "evals/s3paths.py",
+        "tests/test_evals.py",
+        "tests/test_keep.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/keep.py",
+          "kind": "lost data",
+          "problem": "`start` runs the run command in its own session (`start_new_session=True`) and passes on only SIGINT and SIGTERM. If the terminal closes or the connection drops (SIGHUP), or `evals.keep` is SIGKILLed, the wrapper dies while the run command keeps going. `again` then checks only the wrapper's pid (`alive(begun['process'])`), packs the half-written RUN as \"failed\" and marks it sent. The answers and draft written after that are not kept in that start's folder. A new `run` on the same RUN is also allowed while the first is still writing. Where there is no /proc, `alive` is always False, so `again` does the same to a run that is wholly alive.",
+          "fix": "Handle SIGHUP like SIGINT and SIGTERM. Write the child's pid or process group into the local copy as soon as `Popen` returns, and have `again` refuse while either process is alive. Where liveness cannot be told (no /proc), refuse rather than answer False. Add a test that kills the wrapper, leaves the child running, and expects `again` to refuse."
+        },
+        {
+          "file": "evals/keep.py",
+          "kind": "remark",
+          "problem": "For a replay whose `--new` was a temporary worktree and that was killed outright, `again` calls `pack` after the code folder is gone. `_prompts(code)` then returns {}, so the record says the run had no prompts instead of \"not told\". `code_changed_while_it_ran` handles this case, `prompts` does not.",
+          "fix": "Write `NOT_TOLD` for `prompts` when `code.is_dir()` is False, or take the prompt hashes in `begin` while the code is still there."
+        }
+      ],
+      "seconds": 78.2,
+      "tokens": {
+        "input": 387306,
+        "output": 10771
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/flows.md",
+        "decisions/0241-every-run-keeps-itself.md",
+        "requirements/briefs/W1.494.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.494.md",
+          "kind": "remark",
+          "problem": "The mark says no \"word of a paper\" is kept. The design keeps the list, the draft, the step logs (`log NN <step>.txt`, the full stdout and stderr of each reading step) and the floor `*_raw.json` answers byte for byte. These carry words read off the drawings, such as room and storey names, so the mark cannot be met as written. A runner checking real houses cannot tell which words would fail it.",
+          "fix": "Narrow the mark to what is really left out: no drawing or picture, and no AI words from the \"what is the job\" look. Say in data-map.md that step logs, lists and floor answers may hold words from the drawings."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "\"Over 10 MB nothing is sent\" is not exact. `begun.json` is already in S3 before the run starts (`begin` in evals/keep.py), so an oversize run shows in the list as begun and not kept.",
+          "fix": "Say: \"Over 10 MB nothing more is sent: only `begun.json` is in storage until `again --up-to MB`.\""
+        }
+      ],
+      "seconds": 37.4,
+      "tokens": {
+        "input": 128917,
+        "output": 5375
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 115.6,
+  "tokens": {
+    "input": 516223,
+    "output": 16146
+  }
+}

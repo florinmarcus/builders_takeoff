@@ -61,6 +61,7 @@ flowchart LR
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |
 | `evals/s3paths.py` | `architecture/design/data-map.md` |
+| `evals/keep.py` | `architecture/design/data-map.md` |
 | `evals/answer_key.py` | `architecture/design/golden-set.md` |
 | `evals/team.py` | `architecture/design/golden-set.md` |
 | `evals/expected_set.py` | `architecture/design/golden-set.md` |
