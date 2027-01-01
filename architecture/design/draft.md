@@ -70,7 +70,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |
 | Sheet and page | each source once; one read by eye says what was seen |
 | How far to trust it | below |
-| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". A total says its own, and by number alone what reaches it from its lines |
+| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". A total says its own, and by number alone what reaches it from its lines. A line of inside walls may be in doubt by the question on the outside walls, which [names some of them](questions.md#walls-that-look-out) (W1.511) |
 
 ```mermaid
 flowchart LR
