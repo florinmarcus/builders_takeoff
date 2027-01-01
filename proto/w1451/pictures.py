@@ -283,10 +283,11 @@ def doubt(folder: Path, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], t
     page.get_pixmap(alpha=False).save(to)
 
 
-def only_rings(question: str, model: BimModel, name: str, wall: str) -> bool:
+def only_rings(question: str, model: BimModel, name: str, wall: str, rings: bool = True) -> bool:
     """Whether the picture leaves a wall unmarked: where it is asked if the outside walls meet, only the rings show where, and beside them the walls that the
-    question names: an inside wall that looks out of the house, or an outside wall that is no part of the way round (W1.505)."""
-    if question not in ("no_ring", "ring_bodies") or not model.walls[wall].external:
+    question names: an inside wall that looks out of the house, or an outside wall that is no part of the way round (W1.505). With no ring to draw, as where
+    the walls make two rings, every wall is marked."""
+    if not rings or question not in ("no_ring", "ring_bodies") or not model.walls[wall].external:
         return False
     ring = model.body_ring(name) if model.is_closed(name) else None
     return not ring or wall not in ring[0].left_out
@@ -305,7 +306,7 @@ def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> S
             if r := model.rooms.get(i):
                 s.shape([[at(p) for p in loop] for loop in r.points], ORANGE, 3, 0.3)
                 middles.append(_middle(r, at))
-            elif (w := model.walls.get(i)) and not only_rings(x.question, model, name, i):
+            elif (w := model.walls.get(i)) and not only_rings(x.question, model, name, i, any(y.at for y in spots)):
                 s.on.draw_line(at(w.start), at(w.end), color=ORANGE, width=7, stroke_opacity=0.7)
                 middles.append((at(w.start) + at(w.end)) / 2)
             elif h := model.holes.get(i):

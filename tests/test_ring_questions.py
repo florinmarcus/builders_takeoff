@@ -147,6 +147,7 @@ def test_the_picture_rings_the_places_and_marks_only_the_walls_that_the_question
     m = hold(read(b)).model
     assert {w.external for w in m.walls.values() if not pictures.only_rings("no_ring", m, G, w.id)} == {False}
     assert not any(pictures.only_rings("open_end", m, G, i) for i in m.walls)
+    assert not any(pictures.only_rings("no_ring", m, G, i, rings=False) for i in m.walls)            # two rings have no loose end: nothing to ring, so the walls are marked
 
 
 def test_a_porch_is_asked_about_and_in_no_length():
@@ -156,6 +157,20 @@ def test_a_porch_is_asked_about_and_in_no_length():
     now = run(porch(1.8), ring_bodies="yes")
     assert {x.basis for x in two(now).values()} == {Basis.ASSUMED}                       # the porch is a question of its own
     assert {x.basis for x in two(run(porch(1.8), ring_bodies="yes", beside="out")).values()} == {Basis.SAID}
+
+
+def test_a_porch_held_as_a_room_is_said_to_be_counted_and_no_answer_makes_its_floor_sure():
+    """Its walls are in no outside length, and its 3.60 m2 are still in the floor: the question says so, and "outside" takes nothing off."""
+    a, y = porch(1.8), -d.T
+    a["rooms"]["R9"] = d.room("RG9", ["Porch"], d.loop(((1.2, y - 2), "wall", "P2", "b"), ((3.0, y - 2), "wall", "P3", "a"), ((3.0, y), "wall", "S", "a"), ((1.2, y), "wall", "P1", "b")), 3.6)
+    a["names_read"].append({"name": "Porch", "at": d.at(2.1, y - 1)})
+    was = run(a)
+    spot, = asked(was, "beside")
+    assert "we hold it as a room and count it: Porch, 3.60 m2. Is it outside?" in spot.text and "in no floor" not in spot.text
+    now = run(a, ring_bodies="yes", beside="out")
+    floors = {x.what: x for x in now.lines if x.item == li.FLOOR}
+    assert floors["Porch"].quantity == pytest.approx(3.6) and {floors["Porch"].basis, floors[li.TOTAL].basis} == {Basis.ASSUMED}
+    assert [x.quantity for x in now.lines] == [x.quantity for x in was.lines] and not asked(now, "beside")
 
 
 def test_a_second_space_over_a_tenth_of_the_house_stays_open():

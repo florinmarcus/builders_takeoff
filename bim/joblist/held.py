@@ -66,6 +66,8 @@ WHY = {                                   # why a room is not held, in plain wor
     "rooms-overlap": "It lies over another room we hold."}
 MAY_BE_OUTSIDE = "One side of it is an outside wall that we could not hold, and no name is printed in it, so it may be outside the house."
 LEFT_OUT = " Not in that length, as no part of the way round: outside walls of {}."
+COUNTED = ("A shut space of {:.1f} m2 stands beside the house, such as an open porch. The walls round it alone are in no outside length, but we "
+           "hold it as a room and count it: {}. Is it outside?")
 FACES_OUT = "a part of these walls may be outside wall: the question on the outside walls says where"
 NO_FLOOR = "A space with no floor stood beside this one, and with the wall between them out they are one. Is there floor and ceiling all over it?"
 NOT_SURE = "Our reading was not sure of the size of this room. Does it look right?"
@@ -380,7 +382,9 @@ def _closed(h: Held, st: str) -> bool:
         _open_ring(h, st)
         return False
     for x in ring.beside:
-        h.note(st, "beside", f"{x.area:.1f} m2", about=x.walls, at=x.at)
+        rooms = [r for r in m.rooms.values() if r.storey == st and h.is_listed(r.id) and g.point_in(x.at, r.points)]
+        said = COUNTED.format(x.area, " and ".join(fs.called(r) for r in rooms)) if rooms else None
+        h.note(st, "beside", f"{x.area:.1f} m2", about=(*x.walls, *(r.id for r in rooms)), at=x.at, said=said)
     return True
 
 

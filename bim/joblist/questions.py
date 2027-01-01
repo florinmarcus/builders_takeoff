@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from bim.joblist.doubts import KINDS, US, Doubt
 
@@ -19,7 +19,8 @@ HOW_MUCH_MORE = "How many m2 have no floor beside the {:.2f} m2 already taken of
 HOW_MUCH_IN_ALL = "We took all {:.2f} m2 of this floor off. How many m2 have no floor in truth? Leave it out if you do not know."
 TWO = "two"
 ADDS = "adds"                             # a door drawn in front of an opening is a door of its own (W1.507)
-# of outside walls that do not meet, or only touch (W1.505)
+# of outside walls that do not meet, or only touch, and a space beside them (W1.505)
+STILL_COUNTED = "We write it down. We still count it as a room, so the floor, the ceiling and the skirting stay in doubt: take it off by hand."
 ONLY_ADDED_UP = "We write it down. The length stays in doubt, as it is only the walls that we read, added up: measure it on the plan. You are not asked again."
 NOT_CLOSED = "We leave the outside walls of this floor open: their length is only added up, and it stays in doubt. You are not asked again."
 THEN = {                                  # what the code does with an answer, as the person reads it
@@ -163,6 +164,8 @@ def choices(d: Doubt) -> tuple[Choice, ...]:
     out = ASKED[d.asks][1]
     if d.asks == "no_name" and (m := PRINTED.search(d.text)):
         return (C("printed", f'"{m[1]}", as printed there', NAMES, m[1]), *out[2:])
+    if d.asks == "beside" and any(i.startswith("R") for i in d.about):       # we count it as a room: an answer takes nothing off yet
+        return (replace(out[0], does=KEPT, did=STILL_COUNTED), *out[1:])
     return out
 
 
