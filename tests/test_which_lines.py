@@ -63,18 +63,15 @@ def test_an_open_doubt_that_no_line_holds_stands_where_it_did():
     assert items(on(got, x)) == {li.INSIDE_DOOR}
 
 
-def test_a_lost_inside_door_keeps_the_net_area_in_doubt_and_not_the_gross_one():
-    got = held()
-    x = doubt("inside_door_lost", [room(got, GARAGE)])
-    reached = {i for i in (li.WALL_NET, li.WALL_GROSS, li.INSIDE_WALL, li.INSIDE_DOOR, li.DOORWAY) if i in KINDS[x.kind].adds}
-    assert reached == {li.WALL_NET, li.INSIDE_DOOR, li.DOORWAY}
-    got.doubts.append(x)
-    assert {li.INSIDE_DOOR, li.DOORWAY, li.PERIMETER} <= items(on(got, x)) and {w for i, w in on(got, x) if i == li.PERIMETER} == {GARAGE}
-
-
-def test_an_outside_door_lost_leaves_the_inside_walls():
-    k = KINDS["outside_door_lost"]
-    assert not {li.WALL_NET, li.WALL_GROSS, li.INSIDE_WALL} & {*k.adds} and li.OUTSIDE_DOOR in k.adds
+@pytest.mark.parametrize(("kind", "on_net"), [("inside_door_lost", True), ("door_lost", True), ("outside_door_lost", False)])
+def test_a_lost_door_keeps_the_net_area_in_doubt_and_never_the_gross_one(kind, on_net):
+    """The inside walls 2.4 m high. The door may still be in their net area, and the gross one has its openings in. An outside door is in no inside wall."""
+    got = one(doors=d.doors(DOOR, SECOND), seen=(eye.Height(2.4, SEEN),))
+    got.doubts.append(x := doubt(kind, [room(got, GARAGE)]))
+    areas = {(y.item, y.what) for y in li.lines(got) if y.item in li.AREAS}
+    assert {i for i, _ in areas} == {li.WALL_GROSS, li.WALL_NET}
+    assert on(got, x) & areas == ({y for y in areas if y[0] == li.WALL_NET} if on_net else set())
+    assert {w for i, w in on(got, x) if i == li.PERIMETER} == {GARAGE} and (li.INSIDE_DOOR in items(on(got, x))) is on_net
 
 
 @pytest.mark.parametrize("kind", ["size_inside", "open_end", "roof_behind"])
