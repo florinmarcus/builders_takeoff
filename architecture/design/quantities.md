@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    r["one reading of each storey<br/>+ a look at other sheets<br/>+ the estimator's answers"] --> h["held.py: one BIM model,<br/>through the validator"]
+    r["one reading of each storey<br/>+ a look at other sheets<br/>+ the estimator's answers"] --> h["held/: one BIM model,<br/>through the validator"]
     h -- "numbers" --> l["lines.py: one line a quantity"]
     nr["nrm.py: which holes stay in<br/>(NRM 2 3.2.1, 28)"] --> l
     h -- "all not sure, not held,<br/>or possibly there" --> d[("doubts.py: one table<br/>kind, about, what it can change")]
@@ -521,7 +521,8 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 
 | File | What |
 |---|---|
-| `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
+| `bim/joblist/held/` | readings to one BIM model: one thing a file, `storey.py` their order |
+| `bim/joblist/doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
 | `bim/joblist/not_counted.py` | [spaces left out](#spaces-left-out) |
 | `bim/bimmodel/seen_through.py` | [is it inside?](#is-it-inside) |
 | `bim/joblist/walked_into.py` | [a room read as a stair or a void](#walked-into) |
@@ -531,6 +532,6 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 | `bim/joblist/door_said.py` | [a door is there](questions.md#a-door-is-there) |
 | `bim/joblist/no_floor.py` | [no floor there: how many m2](questions.md#no-floor-there) |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
-| `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
+| `bim/joblist/questions.py`, `answers/`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |
 | `proto/w1294/match.py` | scratch: which calibrated line each line stands beside, asked of a fresh session and frozen before the two are compared (W1.294) |
