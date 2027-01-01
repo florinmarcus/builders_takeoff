@@ -402,6 +402,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1306 | later | bim | W1.498: the check in `proto/w1272/house.py` that every room is a line or a question prints "MISSED" for a room that a person said has no floor at all. | Count such a room as answered. | a false alarm in a scratch tool; the draft names the room |
 | P1327 | later | bim | W1.507: two doors drawn in front of one opening are told apart by their places. Where the two readings do not see the same two, or round a place otherwise, one door has two names and is asked about twice. | Name the second reading's doors by the first's, as for doors in walls. | asked twice, never counted twice; not seen on a real house |
 | P1352 | later | bim | W1.512: on a floor whose stairs could not be read, a room that a person answered "no stair here" still says "In doubt". | Take the mark off by a live answer only, once it is worth it. | too careful, never silent; chosen, after two tries at more left holes |
+| P1390 | later | bim | W1.520: the words of a refused wall round to a whole mm ("from 306 to 281 mm, most 25 mm apart"), so the reason looks untrue, and the AI reads it at its second look. | One decimal, with the next version of that prompt. | the wall is refused or held the same; the words are part of what the AI is asked, so a change is evaluated |
 
 ## Dropped
 
