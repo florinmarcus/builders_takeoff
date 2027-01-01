@@ -228,6 +228,14 @@ def test_a_question_on_the_whole_job_is_refused_written_down_and_told(tmp_path, 
     assert "- P-901: 2 questions to the AI on the whole job were not answered" in rp.report(21, "t", [("P-901", a, b, rp.compare("P-901", a, b))])
 
 
+def test_the_stand_in_is_asked_its_version_and_that_is_no_question(tmp_path, monkeypatch, capsys):
+    (tmp_path / "settings.json").write_text(json.dumps({"saved": {}, "home": str(tmp_path / "home"), "first": None, "log": str(tmp_path / "calls")}))
+    monkeypatch.setenv("BT_REPLAY", str(tmp_path / "settings.json"))
+    monkeypatch.setattr(ai.sys, "argv", ["claude", "--version"])
+    ai.main()
+    assert capsys.readouterr().out == "" and not (tmp_path / "calls").exists()                  # saved answers: no program of today carried them
+
+
 def test_no_replay_where_the_stand_in_would_not_be_found(monkeypatch, tmp_path):
     """On Windows a script with no ending is not run: the AI itself would be asked."""
     monkeypatch.setattr(rp.sys, "platform", "win32")

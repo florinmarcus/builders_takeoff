@@ -48,11 +48,11 @@ One file of the product starts the AI: `ai/caller.py` ([ADR 0250](../../decision
 
 ```mermaid
 flowchart LR
-    a["ask (bim/reader/floor):<br/>is the answer usable?"] -- "question, version,<br/>folder" --> c["call (ai/):<br/>a fresh claude -p"]
+    a["ask (bim/reader/floor):<br/>is the answer usable?"] -- "question, version,<br/>folder" --> c["call (ai/): claude --version,<br/>then a fresh claude -p"]
     c --> b{"busy?"}
     b -- "yes: wait 30, 60,<br/>120, 240 s" --> c
     b -- "still, after the last" --> s["the step stops: the AI was<br/>busy for about 8 minutes"]
-    b -- no --> r["what it printed, its seconds,<br/>the waits"] --> a
+    b -- no --> r["what it printed, its seconds,<br/>the waits, the program's version"] --> a
     a --> l[("ai.jsonl:<br/>the record")]
 ```
 
@@ -85,7 +85,9 @@ flowchart LR
 | `find.py` | the first step of the run ("01 find"): is the page supported, its scale, the long strips the finders found (H1 ...), its texts, the pictures; writes `found.json`. Run with `python -m bim.reader.floor.find` |
 | `lines.py` | one wall measured on the page's own drawn lines: `traced` a trace, `square_cut` a strip that runs into a wall, `boxed` a pier (W1.504; [the rules](bim-reader-job.md)) |
 | `gaps.py` | the gaps at the free ends of the walls held, and the AI's word for each |
-| `walls.py`, `wall_ends.py` | the walls of a floor (W1.504): `read_walls` is the list of its parts, in their order; `FloorBuild` is what all the steps of one floor's build share, and the one way to ask and to offer a wall. The rooms are still in `proto/w1232/build.py`, which calls it |
+| `walls.py`, `wall_ends.py` | the walls of a floor (W1.504): `read_walls` is the list of its parts, in their order; `FloorBuild` is what all the steps of one floor's build share, and the one way to ask and to offer a wall. |
+| `names.py` | what the sheet prints (W1.533): `read` takes the names, the areas and the room list and asks what they leave open; `Names` is what they say of a space: `inside`, `rooms`, `printed` |
+| `spaces.py` | the spaces between the walls held (W1.533): `closing`, the lines that close the gaps, then `found`. The names change there twice, and each time new ones are handed on. What makes a space unsure and the rooms themselves are still in `proto/w1232/build.py`, which calls these |
 | `prompts/` | every prompt of the floor's reading, `*.vN.md`, never edited once used |
 | `pictures.py` | `tiles`: the plan cut into overlapping pictures with a grid and ids; `around`: the corners round two faces |
 | `texts.py` | the page's text lines, and the way from the reader's frame to the sheet as displayed |
@@ -108,7 +110,8 @@ flowchart LR
 
 - **To change the version**: change `AI` in `bim/reader/floor/ask.py`, in a commit of its own, and evaluate it like any change of what the reader finds ([five steps](evals-standard.md)). `--model` tries another one by hand, by its full version; a family name is refused, with the reason.
 - <a id="the-record"></a>**The record** is `ai.jsonl` in the folder of a floor's reading, the one with `steps.json`; for a step run by hand, in the step's own folder; for [what the job is](run.md#what-the-job-is-w1479), beside its two answers. It takes the place of `ai.json` (W1.514); a reading that has the old one goes on.
-  A line when a question is put: which one, the prompt's file, the version asked for, whether it is the second try. A line when its answer is there: good, refused, not read or busy; who answered; the AI's own seconds; how often and how long it waited. A question put and never answered, as the run was stopped, is counted, its time not known; what was asked before questions were counted is said too, so the sums say "at least". No word of a sheet, no path outside the reading, no money.
+  A line when a question is put: which one, the prompt's file, the version asked for, whether it is the second try. A line when its answer is there: good, refused, not read or busy; who answered; the AI's own seconds; how often and how long it waited; and the two things below. A question put and never answered, as the run was stopped, is counted, its time not known; what was asked before questions were counted is said too, so the sums say "at least". No word of a sheet, no path outside the reading, no money.
+- **Which program carried it** (W1.548): beside each answer stands the version of the `claude` program, as `claude --version` says it just before the question goes out: after any time in line for a slot, and again after a wait. That asks no AI. The program can change by itself in the middle of a house, and then an answer may be another one though the AI is the same. Two versions in one house: one line on the [draft's first sheet](run.md#minutes-and-calls-w1514). Beside it the **tokens in**: all that went in with the question, also what the service had kept from before. Neither can be had: "not told", and the run goes on.
 - **A question already answered is not put again**, in the single run alone: a step that stopped at its third question goes on without asking the first two. Only at the same place of the same reading (two looks that ask the same are two calls; a floor read again has a folder of its own), and only where the words, the pictures' bytes, the version and the flags are the same and the kept answer passes today's check. The record says "taken from before": no call, no seconds. By hand every step asks afresh.
 - **A reading is never by two versions**, in the single run. By hand this holds within one step's own folder: nobody checks an answer kept by an earlier step. One begun before there was a record is told by its raw answers. The floor's mark does not hold the version, so a saved reading, and every answer given on it, stays.
 - The draft says why a floor stopped, as for any step that is refused twice. The version does not stand on the draft's first sheet yet.

@@ -13,7 +13,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pymupdf
@@ -274,7 +274,7 @@ class Scripts:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
         stairs = {} if json.loads((at / "steps.json").read_text(encoding="utf-8"))["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
         return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}),
-                **({"height_said": vars(f.height)} if f.height else {}), "sheet": f.number, "page": f.plan.page}
+                **({"height_said": asdict(f.height)} if f.height else {}), "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
         return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text(encoding="utf-8"))["scale"])]}, 0)[0]

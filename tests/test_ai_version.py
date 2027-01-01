@@ -52,6 +52,8 @@ def answers(monkeypatch, *versions):
     left = list(versions)
 
     def run(cmd, **_):
+        if cmd == ["claude", "--version"]:                    # of the program: no question
+            return subprocess.CompletedProcess(cmd, 0, "9.9.9 (Claude Code)", "")
         v = left.pop(0)
         return subprocess.CompletedProcess(cmd, 0, json.dumps({"result": '{"ok": 1}', **({"modelUsage": {x: {} for x in v.split("+")}} if v else {})}), "")
     monkeypatch.setattr(slots.subprocess, "run", run)
