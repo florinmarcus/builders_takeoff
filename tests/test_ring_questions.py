@@ -146,7 +146,7 @@ def test_the_length_line_itself_names_the_outside_walls_that_are_not_in_it_whate
     assert {x.basis for x in of.values()} == {Basis.SAID if said.get("ring_bodies") == "yes" else Basis.ASSUMED}
     assert not any("not in it" in x.how for x in two(run(butted(), **said)).values())
     porch_ = two(run(porch(1.8), ring_bodies="yes", beside="out"))               # so too of a porch, all of whose walls are left out
-    assert all("outside walls of 2.00 m, 2.20 m and 2.00 m" in x.how for x in porch_.values())
+    assert all(x.how.partition("outside walls of ")[2].startswith("2.00 m and 2.00 m and 2.20 m;") for x in porch_.values())
 
 
 def test_the_picture_rings_the_places_and_marks_only_the_walls_that_the_question_names():

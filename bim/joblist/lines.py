@@ -462,12 +462,13 @@ def _weakest(walls: Sequence[Wall]) -> Basis:
 
 
 def _by_touch(h: Held, st: str) -> tuple[Basis | None, str]:
-    """A ring that only the touch of its walls closes is assumed, and its lines say so, and which outside walls are not in them: whatever is answered (W1.505)."""
+    """A ring that only the touch of its walls closes is assumed. Its lines say so, and which outside walls are not in them, whatever is answered (W1.505)."""
     if not (ring := h.model.body_ring(st)):
         return None, ""
-    long = [f"{h.model.walls[i].length:.2f} m" for i in ring[0].left_out]
-    out = f"; not in it, as no part of the way round: outside walls of {', '.join(long[:-1])}{' and ' if long[:-1] else ''}{long[-1]}" if long else ""
-    return Basis.ASSUMED, f", which touch all the way round and do not all meet end to end: see on the plan that they meet where the question has its rings{out}"
+    how = ", which touch all the way round and do not all meet end to end: see on the plan that they meet where the question has its rings"
+    if long := [f"{h.model.walls[i].length:.2f} m" for i in ring[0].left_out]:
+        how += f"; not in it, as no part of the way round: outside walls of {' and '.join(long)}"
+    return Basis.ASSUMED, how
 
 
 CHECK = "so the length may be too short or too long: measure it on the plan before you use it"
