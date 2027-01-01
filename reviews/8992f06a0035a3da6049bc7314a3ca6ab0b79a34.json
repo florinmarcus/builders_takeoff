@@ -1,0 +1,102 @@
+{
+  "tree": "8992f06a0035a3da6049bc7314a3ca6ab0b79a34",
+  "head": "91f4fd0c0969104382dd64b75552ad6bfd35fdc5",
+  "base": "4e0c36b8adfac38fc321ea59b0338e13c0f1b12a",
+  "branch": "claude/bim-w1.561",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T20:51:16Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.561.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/same_looks.py",
+      "kind": "remark",
+      "problem": "This tool is the proof for the brief's mark 'The same question' (a miss stops), but it can end 0 without having compared a look. `main` fails only if something differs or `got` is empty as a whole. With FOLDERs that hold no saved names answer and no run/answers.json, `names` prints '0 played' and the exit code is still 0. The same holds if old and new both fail before asking: 0 questions, nothing differs.",
+      "fix": "In `main`, also exit non-zero when any of the four looks moved in this change (walls, names, gaps, rooms) has no play that asked a question."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/look_gaps.py",
+        "bim/reader/floor/look_names.py",
+        "bim/reader/floor/look_rooms.py",
+        "bim/reader/floor/look_walls.py",
+        "bim/reader/floor/names.py",
+        "bim/reader/floor/pictures.py",
+        "bim/reader/floor/prompts/rooms.v1.md",
+        "bim/reader/floor/words.py",
+        "tests/code_size.txt",
+        "tests/planted.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_floor_ask.py",
+        "tests/test_looks.py",
+        "tests/test_replay.py",
+        "tests/test_run.py",
+        "tools/same_looks.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/same_looks.py",
+          "kind": "remark",
+          "problem": "This tool is the proof for the brief's mark 'The same question' (a miss stops), but it can end 0 without having compared a look. `main` fails only if something differs or `got` is empty as a whole. With FOLDERs that hold no saved names answer and no run/answers.json, `names` prints '0 played' and the exit code is still 0. The same holds if old and new both fail before asking: 0 questions, nothing differs.",
+          "fix": "In `main`, also exit non-zero when any of the four looks moved in this change (walls, names, gaps, rooms) has no play that asked a question."
+        }
+      ],
+      "seconds": 40.3,
+      "tokens": {
+        "input": 383077,
+        "output": 5489
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.561.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.1,
+      "tokens": {
+        "input": 84210,
+        "output": 3055
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 60.5,
+  "tokens": {
+    "input": 467287,
+    "output": 8544
+  }
+}
