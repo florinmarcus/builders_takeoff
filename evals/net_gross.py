@@ -281,12 +281,17 @@ def of_run(run: Path) -> list[dict]:
     first = run / "gate1" / "answer.json"
     if not first.exists():
         raise Stopped("there is no run in a folder that was given: its first stop has no answer")
+    if not list((run / "draft").glob("*.xlsx")):              # written last; what is no list yet is not "not measured"
+        raise Stopped("a run that was given has no draft: it waits at a stop, or broke off")
     made = {}
     for at in sorted((run / "list").rglob("list.json")):      # more than one where a floor between two was not measured
         storeys = json.loads(at.with_name("house.json").read_text(encoding="utf-8"))["storeys"]
         made |= {f["floor"]: f for f in plain(json.loads(at.read_text(encoding="utf-8")), {s["name"]: s["scale"] for s in storeys})}
     none = {"lines": [], "left_out": [], "points": [], "amounts": [], "told": "the draft says that it was not measured"}
-    return [made.get(f["name"], {"floor": f["name"], **none}) for f in json.loads(first.read_text(encoding="utf-8"))["floors"]]
+    names = [f["name"].strip() for f in json.loads(first.read_text(encoding="utf-8"))["floors"]]            # the run strips them too
+    if more := set(made) - set(names):
+        raise Stopped(f"a list has the floor {sorted(more)[0]}, and the first stop does not")
+    return [made.get(n, {"floor": n, **none}) for n in names]
 
 
 def _write(to: Path, houses: Sequence[str]) -> int:

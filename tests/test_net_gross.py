@@ -290,19 +290,33 @@ def test_a_question_that_only_two_readings_raise_is_in_the_list_as_data_too(tmp_
 
 # ---- the command -----------------------------------------------------------------------------------------------------------------------------
 
-def test_a_runs_folder_becomes_our_file_and_a_floor_that_is_on_no_list_is_told(tmp_path, capsys):
-    """Three floors at the first stop: the first and the third have a list each, as the one between them was not measured. The draft says so, so it is told."""
-    run = tmp_path / "run"
-    names = (F, "First floor", "Second floor")
+def a_run(at, typed=(F, "First floor", "Second floor"), draft=True):
+    """The folder of a run over three floors, of which the second was not measured."""
+    run = at / "run"
 
-    def file(at, x):
-        (run / at).parent.mkdir(parents=True, exist_ok=True)
-        (run / at).write_text(json.dumps(x))
-    file("gate1/answer.json", {"floors": [{"name": n} for n in names]})
+    def file(name, x):
+        (run / name).parent.mkdir(parents=True, exist_ok=True)
+        (run / name).write_text(json.dumps(x))
+    file("gate1/answer.json", {"floors": [{"name": n} for n in typed]})
     for n, st in ((1, F), (2, "Second floor")):
-        got = json.loads(json.dumps(listed()).replace(F, st))
-        file(f"list/{n}/list.json", got)
+        file(f"list/{n}/list.json", json.loads(json.dumps(listed()).replace(F, st)))
         file(f"list/{n}/house.json", {"storeys": [{"name": st, "scale": 50}]})
+    if draft:
+        file("draft/drawn draft take-off.xlsx", "")
+    return run
+
+
+@pytest.mark.parametrize(("more", "why"), [({"draft": False}, "no draft"), ({"typed": (F, "First floor")}, "Second floor")])
+def test_a_run_that_is_not_over_or_has_a_list_of_a_floor_nobody_named_stops_it(tmp_path, more, why):
+    """It waits at a stop, or broke off between its two lists: then no draft says of a floor that it was not measured."""
+    with pytest.raises(SystemExit, match=why):
+        ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={a_run(tmp_path, **more)}"])
+
+
+def test_a_runs_folder_becomes_our_file_and_a_floor_that_is_on_no_list_is_told(tmp_path, capsys):
+    """Three floors at the first stop: the first and the third have a list each, as the one between them was not measured. The draft says so, so it is told.
+    A person typed a space after one name, and the run takes none."""
+    run, names = a_run(tmp_path, typed=(F, "First floor", "Second floor ")), (F, "First floor", "Second floor")
     assert ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={run}"]) == 0
     got = json.loads((tmp_path / "ours.json").read_text())
     floors = got["houses"]["P-999"]["floors"]
@@ -321,10 +335,9 @@ def test_a_run_it_cannot_use_stops_it(tmp_path, argv, why):
 
 def test_our_file_is_never_written_into_a_checkout(tmp_path):
     (tmp_path / ".git").mkdir()
-    (tmp_path / "run" / "gate1").mkdir(parents=True)
-    (tmp_path / "run" / "gate1" / "answer.json").write_text('{"floors": [{"name": "Ground floor"}]}')
+    run = a_run(tmp_path)
     with pytest.raises(SystemExit, match="outside every checkout"):
-        ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={tmp_path / 'run'}"])
+        ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={run}"])
     assert not (tmp_path / "ours.json").exists()
 
 
