@@ -127,7 +127,7 @@ def _ours(got: Mapping, where: str, kind: str) -> list[_Ours]:
     out = []
     for x in got.get("walls", ()):
         if x["kind"] != "inside" and not {"outer", "near"} <= set(x):
-            if kind != "inside":
+            if kind != "inside" and not x.get("in_no_length"):
                 raise Stopped(f"{where}: the faces of the outside walls are not in our file: make it again with `net_gross plain`")
             x = {**x, "outer": x["line"], "near": x["line"]}
         out.append(_Ours(x["id"], x["kind"], tuple(x.get("asks", ())), {k: tuple(tuple(p) for p in x[LINE[k] if x["kind"] != "inside" else "line"]) for k in TABLES},
@@ -140,7 +140,7 @@ def _parted(ours: Sequence[_Ours], true: Sequence[_Wall], said: Sequence[Mapping
     more than were said; what is left of them lies where the side begins. It favours us, so the table says how many they are."""
     out = list(ours)
     for x in said:
-        left, mine = x["m"], [w for w in out if w.id in x["walls"]]
+        left, mine = x["m"], [w for w in out if w.id in x["walls"] and w.counts]
         for only_true in (True, False):
             for w in [w for w in mine if w in out]:
                 near = w.as_("shared")

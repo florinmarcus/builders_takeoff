@@ -426,6 +426,43 @@ def test_a_second_wall_behind_one_is_in_no_length_and_holds_nothing():
     assert [w["id"] for w in mine if w.get("in_no_length")] == ["W5"]
 
 
+def rings():
+    """Houses of `test_body_ring`, each shut in another way, and the wall on the north side of each: corners where one wall stops at the other's side, a leaf behind a
+    wall, a wall that runs on into the house, a corner that an inside wall's piece closes, a step of both faces, a thicker stretch, and a niche at a window."""
+    from tests import test_body_ring as br
+    half, rest = br.across(0, 5, 0, 0.3), (br.NORTH, br.WEST)
+    return {"butted": (br.model(br.BOX), "W3"), "second leaf": (br.model((*br.BOX, br.across(3, 6, 0.3, 0.5))), "W3"), "runs in": (br.spine(), "W4"),
+            "corner piece": (br.ell(br.upright(0.3, 5, 5.7, 6)), "W5"), "step": (br.model((half, br.across(5, 10, -0.1, 0.2), br.upright(0.2, 7.7, 9.7, 10), *rest)), "W4"),
+            "thicker": (br.model((half, br.across(5, 10, -0.1, 0.3), br.EAST, *rest)), "W4"),
+            "niche": (br.model((half, br.across(5, 7, 0.1, 0.3), br.across(7, 10, 0, 0.3), br.EAST, *rest)), "W5")}
+
+
+@pytest.mark.parametrize("which", ["butted", "second leaf", "runs in", "corner piece", "step", "thicker", "niche"])
+@pytest.mark.parametrize("part", ["none", "all", 2.0])
+def test_a_ring_laid_on_itself_is_off_by_nothing_in_any_table(which, part):
+    """The truth is our own way round, one wall of it shared: whole, or as somebody said of 2 m of it."""
+    from tests import test_body_ring as br
+    m, north = rings()[which]
+    got = of_model(br.closed(m))
+    told = None if part == "none" else said((a_side(got, north), None if part == "all" else part))
+    mine = ow.walls_of(got, "00", [], told)
+    plain = [w for w in ow.walls_of(got, "00", [])["walls"] if "outer" in w]
+    true = [wall(f"T{n}", *w["outer"][0], *w["outer"][1], "outside") for n, w in enumerate(plain) if part == "none" or w["id"] != north]
+    if part != "none":
+        it, = (w for w in plain if w["id"] == north)
+        (ax, ay), (bx, by) = it["near"]
+        cut = 1 if part == "all" else part / math.dist(*it["outer"])
+        true.append(wall("S", ax, ay, ax + (bx - ax) * cut, ay + (by - ay) * cut, "shared"))
+        if part != "all":
+            (ax, ay), (bx, by) = it["outer"]
+            true.append(wall("N", ax + (bx - ax) * cut, ay + (by - ay) * cut, bx, by, "outside"))
+    measured = measure(*true)
+    measured["houses"]["P-999"]["floors"][0]["shared_marked"] = True
+    for kind in ("outside", "shared"):
+        x, = nw.score(measured, {"form": ng.OURS, "houses": {"P-999": {"floors": [{"floor": F, "ran": True, **mine}]}}}, kind)
+        assert x.gross == pytest.approx(0, abs=0.01), (kind, x)
+
+
 @pytest.mark.parametrize("seed", range(25))
 def test_our_pieces_add_up_to_the_lists_own_length_on_any_drawn_house(seed):
     import random
