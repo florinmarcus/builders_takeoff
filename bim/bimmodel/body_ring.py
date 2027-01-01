@@ -95,7 +95,7 @@ def body_ring(walls: Sequence[Wall], inside: Sequence[Wall]) -> BodyRing | str:
     within = sum(math.dist(e.start, e.end) for e in house.loops[0]) - 2 * sum(m for _, m in runs_in)
     edges = _plain(_owned(shut.ways[0], names))
     joins, corners = _joins(edges, {w.id: w for w in walls}), tuple(dict.fromkeys(x.id for x in stubs))
-    return BodyRing(tuple(edges), within, house.area, joins, shut.beside, shut.left_out, corners, runs_in, _inner(shut, runs_in))
+    return BodyRing(tuple(edges), within, house.area, joins, shut.beside, shut.left_out, corners, runs_in, _inner(shut, runs_in, names))
 
 
 def _house(now: list[Wall], stubs: Sequence[Wall]) -> _Shut | str:
@@ -147,11 +147,26 @@ def _runs_in(shut: _Shut) -> tuple[tuple[str, float], ...] | str:
     return tuple(out)
 
 
-def _inner(shut: _Shut, runs_in: Sequence[tuple[str, float]]) -> tuple[tuple[str, float], ...]:
+def _inner(shut: _Shut, runs_in: Sequence[tuple[str, float]], stubs: set[str]) -> tuple[tuple[str, float], ...]:
     """What runs on into the house shows on two faces, and is none of it."""
-    far = dict(runs_in)
-    faces = [(w.id, sum(math.dist(e.start, e.end) for loop in shut.house.loops for e in loop if e.kind == "wall" and e.id == w.id)) for w in shut.walls]
-    return tuple((i, x - 2 * far.get(i, 0.0)) for i, x in faces)
+    far, shown = dict(runs_in), by_side(_owned(shut.house.loops[0], stubs))
+    return tuple((w.id, shown.get(w.id, 0.0) - 2 * far.get(w.id, 0.0)) for w in shut.walls)
+
+
+def by_side(loop: Sequence[Edge]) -> dict[str, float]:
+    """Of each wall, how much of this way round is its own: its face; and the end of a wall beside it that goes on in the line of that face, as where one
+    wall stops at the side of the next. An end that goes on from no face is a step, and stays with the wall that makes it. Together: the whole way."""
+    out: dict[str, float] = {}
+    for n, e in enumerate(loop):
+        beside = (loop[n - 1], loop[(n + 1) % len(loop)])
+        own = e.id if e.kind == "wall" else next((x.id for x in beside if x.kind == "wall" and x.id != e.id and _in_line(x, e)), e.id)
+        out[own] = out.get(own, 0.0) + math.dist(e.start, e.end)
+    return out
+
+
+def _in_line(a: Edge, b: Edge) -> bool:
+    d, e = g.sub(a.end, a.start), g.sub(b.end, b.start)
+    return abs(g.cross(d, e)) <= 0.05 * math.hypot(*d) * math.hypot(*e) and g.dot(d, e) > 0             # about 3 degrees
 
 
 def _only_a_point(walls: Sequence[Wall], loops: Sequence[Sequence[Edge]]) -> str | None:
@@ -299,4 +314,4 @@ def _touch(w: Wall, o: Wall) -> bool:
     return max(math.dist(p, q) for p in patch for q in patch) >= TOUCH_M
 
 
-__all__ = ["BESIDE_M2", "Beside", "BodyRing", "body_ring"]
+__all__ = ["BESIDE_M2", "Beside", "BodyRing", "body_ring", "by_side"]

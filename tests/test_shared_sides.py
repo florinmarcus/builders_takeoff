@@ -66,6 +66,29 @@ def test_a_box_has_four_sides_and_their_parts_make_up_both_lengths():
     assert sum(s.middle for s in of) == pytest.approx(qty.centre_line(m, G).number, abs=1e-6) and sum(s.outer for s in of) == pytest.approx(qty.outer_girth(m, G).number, abs=1e-6)
 
 
+def test_where_walls_only_touch_the_sides_are_as_long_as_with_whole_corners_and_add_up_too():
+    """The ends of the south and the north wall show 0.3 m on the east and the west side: they are a part of that side."""
+    m = model(butted())
+    of = sides_of(m, G)
+    assert sorted((round(s.middle, 2), round(s.outer, 2)) for s in of) == [(6.3, 6.6), (6.3, 6.6), (8.3, 8.6), (8.3, 8.6)]
+    assert sum(s.middle for s in of) == pytest.approx(qty.centre_line(m, G).number, abs=1e-6) and sum(s.outer for s in of) == pytest.approx(qty.outer_girth(m, G).number, abs=1e-6)
+
+
+def test_a_step_in_a_side_that_only_touches_is_a_part_of_the_wall_that_makes_it():
+    a = butted()
+    a["rooms"] = {}
+    s = a["walls"].pop("S")
+    for i, x0, x1, out in (("S1", -d.T, 3.0, 0.0), ("S2", 3.0, d.IN_X + d.T, 0.1)):
+        w = {f: [[x0, s[f][0][1]], [x1, s[f][1][1]]] for f in ("face_a", "face_b")}
+        low = min(w, key=lambda f: w[f][0][1])
+        w[low] = [[x, y - out] for x, y in w[low]]
+        a["walls"][i] = {**s, **w, "id": i}
+    m = model(a)
+    of = sides_of(m, G)
+    assert m.body_ring(G) and len(of) == 5 and sum(x.outer for x in of) == pytest.approx(qty.outer_girth(m, G).number, abs=1e-6)
+    assert sum(x.middle for x in of) == pytest.approx(qty.centre_line(m, G).number, abs=1e-6)
+
+
 def split(a, at, thick=None):
     """The south wall held as two that go on from one another at x = `at`; `thick`: how much thicker the second is, on its outside."""
     s = a["walls"].pop("S")
@@ -142,12 +165,17 @@ def test_an_open_floor_has_its_one_length_in_two_parts_and_both_are_in_doubt():
 
 
 def test_a_floor_closed_only_by_touching_is_parted_by_the_face_of_the_side_and_both_keep_the_question():
-    """The south wall is 8.6 m long there and its ends show on the other two sides, which they belong to."""
     a = butted()
     x = drafted(a, said(a, "S"))
     got = walls(x)
     assert {i: round(y.line.quantity, 2) for i, y in got.items()} == {OUT: 20.9, SHARED: 8.3, ROUND: 21.8, SHARED_ROUND: 8.6} and {y.state for y in got.values()} == {"In doubt"}
     assert all(any("touch all round" in w for w in y.words) for y in got.values())
+
+
+@pytest.mark.parametrize(("which", "want"), [(("E",), {OUT: 22.9, SHARED: 6.3, ROUND: 23.8, SHARED_ROUND: 6.6}), (("E", "W"), {OUT: 16.6, SHARED: 12.6, ROUND: 17.2, SHARED_ROUND: 13.2})])
+def test_such_a_floor_gives_the_same_metres_as_one_with_whole_corners(which, want):
+    a = butted()
+    assert {i: round(v, 2) for i, v in metres(drafted(a, said(a, *which))).items()} == want
 
 
 def test_a_job_that_is_not_all_new_says_so_on_both_parts():

@@ -13,6 +13,7 @@ from types import MappingProxyType
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.bimmodel import BimModel
+from bim.bimmodel.body_ring import by_side
 from bim.bimmodel.elements import (
     OPENING_KINDS,
     UNANSWERED,
@@ -234,16 +235,13 @@ def _shown(edges, walls, asked: Value) -> list[tuple[str, Pt, Pt, float, list[Va
 
 
 def ring_parts(model: BimModel, storey: str) -> dict[str, tuple[float, float]]:
-    """Of each wall on the way round a closed storey: its own part of the length along the middle, and of the length round the outside. Of a ring by bodies
-    the ends that show are no wall's part: they belong to the side they stand on. An open storey raises KeyError."""
+    """Of each wall on the way round a closed storey: its own part of the length along the middle, and of the length round the outside. Together
+    they are both lengths. Of a ring by bodies an end that shows is a part of the side it stands in (`by_side`). An open storey raises KeyError."""
     loop, by = model.loop(storey), model.body_ring(storey)
-    out: dict[str, tuple[float, float]] = {}
     if by:
         inner = dict(by[0].inner)
-        for i in dict.fromkeys(e.id for e in by[0].edges):
-            outer = sum(math.dist(e.start, e.end) for e in by[0].edges if (e.id, e.kind) == (i, "wall"))
-            out[i] = (outer + inner.get(i, 0.0)) / 2, outer
-        return out
+        return {i: ((outer + inner.get(i, 0.0)) / 2, outer) for i, outer in by_side(by[0].edges).items()}
+    out: dict[str, tuple[float, float]] = {}
     long = [math.dist(c, loop[(n + 1) % len(loop)][0]) for n, (c, _) in enumerate(loop)]
     for middle, (i, *_, outer, _) in zip(long, _mitred(loop, model.walls), strict=True):
         was = out.get(i, (0.0, 0.0))
