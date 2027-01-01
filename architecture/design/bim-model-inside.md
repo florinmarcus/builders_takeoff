@@ -327,7 +327,7 @@ flowchart TD
 ```
 
 - **Who asks.** `BimModel.ring_by_bodies` says whether there is one, and changes nothing. The caller asks a question and gives its id to `close_storey(..., by_bodies=...)`. With none, the floor stays refused by `walls-close`; with an id that is no question, `basis-unanswered`. Where the bodies make none either, the refusal's hint says why. The list asks ([how](questions.md#outside-walls-that-only-touch)); the reading does not.
-- **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name; `runs_in`, each outside wall that runs on into the house past the ring, with how far. `quantities` reads the lengths, `assumed`; the area of the outside walls names those left out, so it is "at least".
+- **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name; `runs_in`, each outside wall that runs on into the house past the ring, with how far; `inner`, the way round inside by wall, without those stretches ([for what stands](bim-model-old-walls.md)). `quantities` reads the lengths, `assumed`; the area of the outside walls names those left out, so it is "at least".
 - **`loop`** then has its corners on the outer faces, not on the middle lines. The floor check uses it to say what is inside.
 - **How exact.** Joins are closed with a 0.3 mm overlap, so a length may be a few millimetres long.
 - **Not told apart.** A false wall that stands in the ring's own line, or a bay left out, shuts as well as the true one. That is why the length is always asked about.
@@ -498,8 +498,7 @@ them would repeat the long build. So step 1 is rough, on the same terms as the
 The list says "rough" and how much of it is traced. Found against traced is also the first real measure of what step 6 needs.
 
 **Can wait:** fire rating and board layers on a wall type; height, width and girth bands; fair ends, deflection heads, beads;
-bulkheads, boxing and suspended ceiling types; reveals; finishes chosen room by room from a finishes schedule; status by
-laying the existing plan over the proposed one; curved walls; picture pages; the IFC file.
+bulkheads, boxing and suspended ceiling types; reveals; finishes chosen room by room from a finishes schedule; curved walls; picture pages; the IFC file.
 
 <a id="how-a-reading-is-scored"></a>
 ## How a reading is scored
