@@ -318,6 +318,7 @@ class Walls:
     off: float
     doors: tuple[str, ...]
     left_in: tuple[str, ...]
+    high: float | None = None             # a room's ceiling: a door comes off up to it
 
 
 def room_walls(h: Held, room: str) -> Walls | None:
@@ -330,7 +331,7 @@ def room_walls(h: Held, room: str) -> Walls | None:
     left = _unsized(m, off)
     tops = [min(high, (e.kind in ("wall", "end") and m.walls[e.id].height.number) or high) for e in drawn]
     return Walls(sum(g.length((e.start, e.end)) * top for e, top in zip(drawn, tops, strict=True)),
-                 sum(long * min(high, m.openings[i].height.number) for i, long in off.items() if i not in left), tuple(off), left)
+                 sum(long * min(high, m.openings[i].height.number) for i, long in off.items() if i not in left), tuple(off), left, high)
 
 
 def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
@@ -370,6 +371,7 @@ def _by_answer(h: Held, x: Walls) -> str:
     given: dict[str, int] = {}
     for y in off:
         if by := h.door_by.get(y.id):
+            by += ", up to this ceiling" if x.high and h.model.openings[y.id].height.number > x.high + rules.EPS else ""
             given[by] = given.get(by, 0) + y.count
     read = sum(y.count for y in off if y.id not in h.door_by)
     return ": " + "; ".join((*(f"{n} {by}" for by, n in given.items()), *([f"{read} at the height read"] if read else []))) if given else ""

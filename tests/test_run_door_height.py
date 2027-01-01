@@ -104,6 +104,23 @@ def test_a_door_higher_than_its_wall_comes_off_to_the_top_of_it(tmp_path):
     assert line(got, AREAS[0]).line.quantity - net.line.quantity == pytest.approx(2.16) and "1 to the top of its wall, as 2.900 m, as you gave it, is higher" in net.how
 
 
+def test_a_room_lower_than_the_door_says_up_to_this_ceiling(tmp_path):
+    """The garage is 3.0 m high and the kitchen 2.4: the wall between goes up to 3.0, and a door of 2.8 m comes off the kitchen up to 2.4 m."""
+    j = Job(tmp_path, Rooms({G: (d.ground(), d.doors(unread(1, 1.0))), F: (d.upper(), d.doors())}))
+    got = j.height(Ground={"ceiling_m": 2.4, "rooms": {"Garage": 3.0}, "doors": {"m": 2.8, "of": "hole"}}).end()
+    kitchen, garage = (line(got, li.ROOM_WALLS, what=x) for x in ("Kitchen", "Garage"))
+    assert kitchen.line.quantity == pytest.approx(52.8 - 0.9 * 2.4) and "1 at 2.800 m, as you gave it, up to this ceiling" in kitchen.how
+    assert "2.800 m, as you gave it" in garage.how and "up to this ceiling" not in garage.how
+
+
+@pytest.mark.parametrize("place", ["an open way", "an outside wall"])
+def test_an_open_way_and_a_door_in_an_outside_wall_take_no_given_height(tmp_path, place):
+    one = unread(1, 1.0, kind="opening", leaf="not said", leaf_w=None, leaf_h=None, mark=None) if place == "an open way" else {**unread(1, 1.0), "wall": "S", "at": [2.5, 0.15]}
+    got = house(tmp_path, one, first={"m": 2.05, "of": "hole"}).end()
+    kitchen = line(got, li.ROOM_WALLS, what="Kitchen")
+    assert len(kitchen.line.still_in) == 1 and kitchen.line.quantity == pytest.approx(52.8) and "as you gave it" not in kitchen.how
+
+
 def test_a_printed_height_that_cannot_be_is_not_hidden_by_a_given_one(tmp_path):
     """Printed 2.6 m, and a person gives the walls 2.4 m with a door up to it: the wall goes up to the door, as before, whatever is given."""
     (one := tmp_path / "one").mkdir()
