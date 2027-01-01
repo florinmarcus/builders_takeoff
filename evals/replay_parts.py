@@ -2,15 +2,17 @@
 Design: architecture/design/evals.md, "Replay". A play is taken up only where all that it stood on is the same; nothing is ever deleted."""
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import shutil
 import sys
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-PLAY, DONE, ROWS, ASIDE = "play.json", "done.json", "rows.json", "broken"
+PLAY, DONE, ROWS, ASIDE, BUSY = "play.json", "done.json", "rows.json", "broken", "playing"
+TOOL = ("evals/replay*.py", "bim/bimmodel/**/*.py")           # this checkout's own: the stand-in for the AI lays spaces over each other by the geometry of it
 CODE = ("ai", "bim", "proto", "takeoff")                      # what a version is, where it is given as a folder
 STANDS_ON = ("gate1/answer.json", "gate2/*/*.json", "list/**/house.json", "floors/**/*.json", "floors/**/*.pdf", "floors/**/*_raw.json")           # of a saved run
 
@@ -39,7 +41,7 @@ def made_by(versions: Mapping[str, str]) -> dict:
         library = [pymupdf.VersionBind, pymupdf.VersionFitz]
     except ImportError:
         library = []
-    return {"versions": {k: folders.get(v, v) for k, v in versions.items()}, "tool": _hash((p.name, p) for p in Path(__file__).parent.glob("replay*.py")),
+    return {"versions": {k: folders.get(v, v) for k, v in versions.items()}, "tool": _hash(_below(Path(__file__).resolve().parents[1], TOOL).items()),
             "with": [sys.version.split()[0], *library]}
 
 
@@ -64,11 +66,29 @@ def _whole(work: Path) -> dict | None:
     return done if done and (work / ROWS).exists() and done["rows"] == _hash([(ROWS, work / ROWS)]) else None
 
 
-def begin(out: Path, by: dict, names: Mapping[str, str], houses: Sequence[str], roles: Sequence[str]) -> None:
-    """What this folder holds: the plays of one pair of versions. Another pair, or a folder whose plays say nothing of it, is refused before anything is written."""
+@contextlib.contextmanager
+def alone(out: Path) -> Iterator[None]:
+    """One command at a time plays into a folder: what another has half written is no broken play. The lock goes with its process, however that ends."""
+    import fcntl
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / BUSY).open("w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SystemExit("Stopped: another replay is still playing into this folder. Nothing was changed.") from None
+        yield
+
+
+def may_begin(out: Path, by: dict, houses: Sequence[str]) -> None:
+    """A folder holds the plays of one pair of versions. Another pair, or a folder whose plays say nothing of it, is refused; nothing is written."""
     was = _read(out / PLAY)
     if there := [h for h in houses if (out / h).exists()] if was is None else [] if was["by"] == by else ["another version, or one made by another tool,"]:
         raise SystemExit(f"Stopped: a replay of {', '.join(there)} is there already under --out, and every run is kept. Nothing was changed. Give a new folder.")
+
+
+def begin(out: Path, by: dict, names: Mapping[str, str], houses: Sequence[str], roles: Sequence[str]) -> None:
+    """What this folder holds, written down."""
+    was = _read(out / PLAY)
     _save(out / PLAY, {"by": by, "names": dict(names), "roles": list(roles), "houses": list(dict.fromkeys((*(was["houses"] if was else ()), *houses)))})
 
 
@@ -111,4 +131,4 @@ def calls_mark(first: Path) -> str:
     return _hash([(at.name, at)]) if (at := first / "calls.json").exists() else ""
 
 
-__all__ = ["begin", "calls_mark", "joined", "made_by", "once", "saved_mark"]
+__all__ = ["alone", "begin", "calls_mark", "joined", "made_by", "may_begin", "once", "saved_mark"]

@@ -152,3 +152,26 @@ def test_a_drawn_house_that_is_taken_up_gives_the_same_page(saved, tmp_path, cap
     first = ask({"P-901": saved}, tmp_path / "out", "--drawn")
     was = capsys.readouterr().out
     assert ask({"P-901": saved}, tmp_path / "out", "--drawn") == first == 0 and capsys.readouterr().out == was and "No room moved." in was
+
+
+def test_a_second_command_into_the_same_folder_is_refused_while_the_first_still_plays(tmp_path, monkeypatch):
+    """One that went on alone after its parent was lost: its half-written play is not a broken one."""
+    plays, runs = Plays(monkeypatch), houses(tmp_path, "P-901")
+    with parts.alone(tmp_path / "out"):
+        (half := tmp_path / "out" / "P-901" / "first").mkdir(parents=True)
+        parts._save(tmp_path / "out" / parts.PLAY, {"by": parts.made_by(dict.fromkeys(("first", "baseline", "against", "new"), str(ROOT))), "names": {}, "roles": [], "houses": []})
+        with pytest.raises(SystemExit, match="still playing into this folder"):
+            ask(runs, tmp_path / "out")
+        assert half.exists() and not plays.made
+    assert ask(runs, tmp_path / "out") == 0 and plays.made                    # the first has ended
+
+
+def test_to_ask_whether_a_folder_may_be_played_into_writes_nothing(tmp_path, monkeypatch):
+    plays, runs = Plays(monkeypatch), houses(tmp_path, "P-901")
+    assert ask(runs, tmp_path / "out", "--may-begin") == 0
+    assert not (tmp_path / "out").exists() and not plays.made
+
+
+def test_the_geometry_by_which_the_stand_in_finds_an_answer_is_part_of_the_tool(monkeypatch):
+    here = set(parts._below(ROOT, parts.TOOL))
+    assert {"bim/bimmodel/geometry.py", "evals/replay_ai.py", "evals/replay.py", "evals/replay_parts.py"} <= here

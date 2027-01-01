@@ -364,9 +364,9 @@ uv run python -m evals.replay --parts FOLDER FOLDER               # the page of 
 
 ```mermaid
 flowchart LR
-    c["the same command<br/>again"] --> h{"a house's play:<br/>whole, and its mark<br/>is today's?"}
+    c["the same command<br/>again"] --> h{"a house's play:<br/>whole, no fault, and<br/>its mark is today's?"}
     h -- "yes" --> t["taken up"]
-    h -- "no, or half<br/>written" --> b["put aside in `broken/`,<br/>and played"]
+    h -- "no, half written,<br/>or a fault" --> b["put aside in `broken/`,<br/>and played"]
     t & b --> p["the page"]
     m["--parts A B:<br/>two machines"] --> s{"the same versions,<br/>every house done?"}
     s -- "yes" --> p
@@ -374,11 +374,12 @@ flowchart LR
 ```
 
 - **House by house**: all versions of one house, then it is put away. It says how long the house took, and how many are done of how many.
-- **The mark** (`done.json` beside `rows.json`, written last): the version's commit, or a hash of the folder it was given as; the files of this tool; Python and the PDF library; a hash of the saved run's answers, settings and sheets; the calls of the first play; and the hash of `rows.json` itself.
+- **The mark** (`done.json` beside `rows.json`, written last): the version's commit, or a hash of the folder it was given as; the files of this tool, and of the geometry by which it finds an answer's place; Python and the PDF library; a hash of the saved run's answers, settings and sheets; the calls of the first play; and the hash of `rows.json` itself.
 - **A play that ended in a fault** is played again: the machine may have been the fault. It stands on the page of `--parts`, as on any page.
-- **`play.json`** in `--out` holds the versions. Another pair of versions in the same folder is refused, and nothing is changed: every run is kept.
+- **`play.json`** in `--out` holds the versions. Another pair of versions in the same folder is refused, and nothing is changed: every run is kept. So is a second command while the first still plays (`playing`, a lock that goes with its process).
+- **Through `evals.keep replay`**, after a restart: first `python -m evals.keep again OUT`, which sends what was lost as failed, then the same command. It asks the replay first whether it may go on there (`--may-begin`).
 
-It ends with 0 only where every room, every length round the house and every count of doors is the same. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`, `evals/replay_parts.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
+It ends with 0 only where every room, every length round the house and every count of doors is the same. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`, `evals/replay_parts.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_parts.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
 
 <a id="two-kept-runs"></a>
 ## Two kept runs on one page (W1.536)

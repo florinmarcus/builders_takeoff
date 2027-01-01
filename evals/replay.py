@@ -555,6 +555,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--known", type=int, default=21)
     ap.add_argument("--at-once", type=int, default=2, help="houses replayed side by side; each reads two floors at a time")
     ap.add_argument("--drawn", action="store_true", help="houses drawn by code: their rows may stand in this repo")
+    ap.add_argument("--may-begin", action="store_true", help="only say whether this may be played into --out")
     a = ap.parse_args(argv)
     if a.parts:
         if a.houses or a.out:
@@ -574,8 +575,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     # also where it is the same code as another: what then moves is the replay's own fault
     plays = [("first", names["first"]), *dict.fromkeys((BY_PLACE + names[k], names[k]) for k in ("baseline", "against")), ("new", names["new"])]
     by, n = parts.made_by(names), itertools.count(1)
-    parts.begin(out, by, names, list(houses), [r for r, _ in plays])
-    with contextlib.ExitStack() as trees, ThreadPoolExecutor(a.at_once) as pool:
+    parts.may_begin(out, by, list(houses))
+    if a.may_begin:
+        return 0
+    with parts.alone(out), contextlib.ExitStack() as trees, ThreadPoolExecutor(a.at_once) as pool:
+        parts.begin(out, by, names, list(houses), [r for r, _ in plays])
         code = {v: trees.enter_context(tree(v)) for v in dict.fromkeys(names.values())}
 
         def played(house: str) -> dict[tuple[str, str], Replay]:

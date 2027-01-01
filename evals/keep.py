@@ -510,12 +510,15 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
         of[h] = said.get(h) or (mine[-1] if mine else "")
         if not re.fullmatch(r"[\w-]+", of[h]):
             raise SystemExit(f"Stopped: which kept reading of {h} is played is not known. Add --of {h}=KEPT_FOLDER, as `python -m evals.keep list` names it.")
-        if (out / h).exists() and not (out / PLAY).exists():           # one broken off goes on (W1.557); the replay itself looks at the versions
+        if (out / h).exists() and not (out / PLAY).exists():
             raise SystemExit(f"Stopped: a replay of {h} is there already under --out, and every run is kept. Give a new folder.")
+    asked = [*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more]
+    if (out / PLAY).exists() and subprocess.run([sys.executable, *asked, "--may-begin"], cwd=ROOT, check=False).returncode:          # one broken off goes on (W1.557)
+        raise SystemExit("Stopped: the replay does not go on in that folder, as it says above. Nothing was begun, and nothing kept.")
     with _code_of(a.new) as code:
         its = {"asked": [*more, "--new", a.new], "claude": "none: a stand-in gives the saved answers", "made_with": _made_with()}
         folders = {h: begin(at, h, f"replay-of-{of[h]}", code, {**its, "versions_of": of[h]}) for h in houses}
-        ended, broken = start([*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more], list(folders.values()))
+        ended, broken = start(asked, list(folders.values()))
         done = [_kept(f, a.out, lambda h=h, f=f: pack(f, out / h, ended, broken)) for h, f in folders.items()]          # every one is tried
     if not all(done):
         return NOT_KEPT
