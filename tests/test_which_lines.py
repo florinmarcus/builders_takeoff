@@ -47,7 +47,7 @@ def test_a_settled_answer_about_one_place_stands_on_no_line_of_another(kind):
     """The first of P-015: a yes about one opening stood beside all the doors of the floor."""
     got = held()
     got.doubts.append(x := doubt(kind, [room(got, GARAGE)], settled=True))
-    assert all(what == GARAGE for _, what in on(got, x))
+    assert on(got, x) == ({(i, GARAGE) for i in (li.FLOOR, li.CEILING, li.PERIMETER)} if kind == "space" else set() if kind == "window_lost" else {(li.PERIMETER, GARAGE)})     # no wall area is there for a window
     assert all(y.basis is not Basis.SAID for y in li.lines(got) if y.item in (*li.DOORS, *li.WALLS))
 
 
@@ -130,7 +130,13 @@ def test_an_open_end_whose_wall_is_not_found_again_keeps_every_wall_in_doubt_and
 
 
 def test_with_no_answer_and_no_doubt_the_lines_are_as_they_were():
-    assert {(x.item, x.what, round(x.quantity, 2)) for x in li.lines(one()) if x.basis is Basis.ASSUMED and x.item != li.CEILING} == set()
+    """By hand, off the drawn house. Nobody drew its ceilings flat, so those alone are a question."""
+    clear, guess = Basis.CALCULATED, Basis.ASSUMED
+    rooms = {OPEN: (25.59, 22.0), UTILITY: (4.0, 8.0), GARAGE: (17.4, 17.8), li.TOTAL: (46.99, 47.8)}
+    want = {(li.INSIDE_WALL, "60 to 120 mm thick"): (10.1, clear), (li.OUTSIDE_WALL, "all"): (29.2, clear), (li.ROUND, "all"): (30.4, clear)}
+    for name, (m2, m) in rooms.items():
+        want |= {(li.FLOOR, name): (m2, clear), (li.CEILING, name): (m2, guess), (li.PERIMETER, name): (m, clear)}
+    assert {(x.item, x.what): (round(x.quantity, 2), x.basis) for x in li.lines(one())} == want
 
 
 def test_an_open_ceiling_keeps_the_total_in_doubt_and_no_other_ceiling_and_says_which_room_it_is_of():
