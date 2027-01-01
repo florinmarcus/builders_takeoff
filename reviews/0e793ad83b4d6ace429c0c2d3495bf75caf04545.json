@@ -1,0 +1,122 @@
+{
+  "tree": "0e793ad83b4d6ace429c0c2d3495bf75caf04545",
+  "head": "c568cc03f4c30584c88958a4c9c47af22b6e0d49",
+  "base": "5b797fbef7e77e11594bc7c61a570281ce5dfb9d",
+  "branch": "claude/bim-w1.564",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:30:41Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.564.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/single_lines.py",
+      "kind": "wrong number",
+      "problem": "In `said()`, the Houses column counts only houses with drawn lines (`{x[0] for x in of}`). Answers at unjoined ends (E ids) get an end count and a floor count but no house count. For example, if two houses each have an end said to be \"glass wall\" and no line joins it, the row shows Houses = 0. The function's docstring promises houses, and the brief's decision rests on that number: the rule is not built if it is seen on fewer than two houses. The test line `| can not tell | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 |` shows this, with Houses 0 although an end on a real house was answered.",
+      "fix": "Count houses over the union of line rows and end rows for each kind (`{x[0] for x in of} | {x[0] for x in at}`), or add a separate \"Houses of those\" column for the ends. Add a test with the same kind said only at unjoined ends on two houses, asserting that 2 houses are reported."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "wrong number",
+      "problem": "The section says a check not made is told, and that a sheet with no drawn line is \"not looked\", never nought. `evals/single_lines.py` does not do this. Input: an open floor whose plan is a picture page. `report` says \"not looked\" only in the \"Would it close whole?\" column, and prints 0 under gaps, \"One line\", \"Lines close beside\", \"As a wall's other face\" and \"Edge of a mass\". `said` then counts all that floor's ends under \"At ends that no line joins\", though no line was looked for. It also says nothing about floors not looked, not counted or not checked. The count that decides whether the rule is built can so read as complete when floors are missing from it.",
+      "fix": "In `report`, print \"not looked\" in every line and gap cell when `no_lines` is set. In `said`, keep those floors' ends out of \"no line joins\" (or give them their own column), and print how many floors were not looked, not counted and not checked. Add a test for `--said` on a picture sheet. If the code stays as it is, narrow the doc sentence to what is really told."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "The decision rule is \"seen on fewer than two houses, the rule is not built\", but it does not say which answers count as \"seen\". It could be only \"outside wall\" and \"glass wall\", or also \"wall with both faces drawn\" (which evals.md says may be another fault), and it does not say whether ends that no line joins count. The `--said` table gives a house count for lines only, not for ends.",
+      "fix": "Say in Marks which answers count, and whether it is lines only or also ends that no line joins. If ends count, add a house count for them to the table."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "This count shapes a new reading rule and its marks, but the inputs say only \"known houses and jobs we may learn on\". The holdout (F-003, F-006, F-010, B-001, B-003, never tuned on) is not named as left out, and Out of scope names only unseen houses.",
+      "fix": "Add to Out of scope that the holdout houses F-003, F-006, F-010, B-001 and B-003 are not run or counted."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "The brief does not answer the template headings \"Design first\" and \"Report\". AGENTS.md says a brief answers every heading.",
+      "fix": "Add \"Design first\" (evals.md, \"Lines that would close a ring\") and \"Report\" (what goes to the manager: the table, the `--said` counts, what was not run and why)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/single_lines.py",
+        "tests/test_single_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/single_lines.py",
+          "kind": "wrong number",
+          "problem": "In `said()`, the Houses column counts only houses with drawn lines (`{x[0] for x in of}`). Answers at unjoined ends (E ids) get an end count and a floor count but no house count. For example, if two houses each have an end said to be \"glass wall\" and no line joins it, the row shows Houses = 0. The function's docstring promises houses, and the brief's decision rests on that number: the rule is not built if it is seen on fewer than two houses. The test line `| can not tell | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 |` shows this, with Houses 0 although an end on a real house was answered.",
+          "fix": "Count houses over the union of line rows and end rows for each kind (`{x[0] for x in of} | {x[0] for x in at}`), or add a separate \"Houses of those\" column for the ends. Add a test with the same kind said only at unjoined ends on two houses, asserting that 2 houses are reported."
+        }
+      ],
+      "seconds": 56.2,
+      "tokens": {
+        "input": 473517,
+        "output": 8151
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.564.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "wrong number",
+          "problem": "The section says a check not made is told, and that a sheet with no drawn line is \"not looked\", never nought. `evals/single_lines.py` does not do this. Input: an open floor whose plan is a picture page. `report` says \"not looked\" only in the \"Would it close whole?\" column, and prints 0 under gaps, \"One line\", \"Lines close beside\", \"As a wall's other face\" and \"Edge of a mass\". `said` then counts all that floor's ends under \"At ends that no line joins\", though no line was looked for. It also says nothing about floors not looked, not counted or not checked. The count that decides whether the rule is built can so read as complete when floors are missing from it.",
+          "fix": "In `report`, print \"not looked\" in every line and gap cell when `no_lines` is set. In `said`, keep those floors' ends out of \"no line joins\" (or give them their own column), and print how many floors were not looked, not counted and not checked. Add a test for `--said` on a picture sheet. If the code stays as it is, narrow the doc sentence to what is really told."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "The decision rule is \"seen on fewer than two houses, the rule is not built\", but it does not say which answers count as \"seen\". It could be only \"outside wall\" and \"glass wall\", or also \"wall with both faces drawn\" (which evals.md says may be another fault), and it does not say whether ends that no line joins count. The `--said` table gives a house count for lines only, not for ends.",
+          "fix": "Say in Marks which answers count, and whether it is lines only or also ends that no line joins. If ends count, add a house count for them to the table."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "This count shapes a new reading rule and its marks, but the inputs say only \"known houses and jobs we may learn on\". The holdout (F-003, F-006, F-010, B-001, B-003, never tuned on) is not named as left out, and Out of scope names only unseen houses.",
+          "fix": "Add to Out of scope that the holdout houses F-003, F-006, F-010, B-001 and B-003 are not run or counted."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "The brief does not answer the template headings \"Design first\" and \"Report\". AGENTS.md says a brief answers every heading.",
+          "fix": "Add \"Design first\" (evals.md, \"Lines that would close a ring\") and \"Report\" (what goes to the manager: the table, the `--said` counts, what was not run and why)."
+        }
+      ],
+      "seconds": 36.4,
+      "tokens": {
+        "input": 159107,
+        "output": 5615
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 92.7,
+  "tokens": {
+    "input": 632624,
+    "output": 13766
+  }
+}
