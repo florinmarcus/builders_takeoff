@@ -202,6 +202,21 @@ flowchart LR
 - **Only the lines that hold a named wall** are in doubt: the length and the areas of its thickness on that storey.
 - The single run asks it once for the house, and says which walls of which floor. On the draft's sheet "Questions" floors with other words are rows of their own.
 
+<a id="outside-walls-that-only-touch"></a>
+**Outside walls that only touch** (W1.505, [ADR 0187](../../decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md)). Where the outside walls do not meet end to end, and [their bodies touch all the way round](bim-model-inside.md#a-ring-by-bodies), the floor is closed, its two outside lengths are assumed, and one question a floor (`ring_bodies`) marks each place where only the bodies meet.
+
+```mermaid
+flowchart LR
+    q["do they meet at the<br/>places marked?"] -- "yes" --> y["the lengths stand,<br/>on that word"]
+    q -- "don't know,<br/>or no answer" --> d["in doubt"]
+    q -- "no" --> n["held again, open: one length,<br/>added up, in doubt; nothing<br/>more is asked of it"]
+```
+
+- **A yes is for the places that were shown.** The question's place holds them, to 0.1 m: joined elsewhere by a later reading, it is asked again.
+- **It names every outside wall left out** of the way round, with its length, and marks it: a dormer's piece, a wall round a pocket.
+- **A second shut space beside the house**, such as a porch, is a question of its own (`beside`), and its walls are in no length.
+- The floor check runs on such a floor, so it may ask what it could not before.
+
 **An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
 added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and
 counts in the words do not make them other words: they move with the answers. The page says so where a door's size is held as a guess. Known limits: P326.

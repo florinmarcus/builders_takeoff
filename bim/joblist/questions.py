@@ -19,6 +19,8 @@ HOW_MUCH_MORE = "How many m2 have no floor beside the {:.2f} m2 already taken of
 HOW_MUCH_IN_ALL = "We took all {:.2f} m2 of this floor off. How many m2 have no floor in truth? Leave it out if you do not know."
 TWO = "two"
 ADDS = "adds"                             # a door drawn in front of an opening is a door of its own (W1.507)
+# of outside walls that only touch (W1.505)
+NOT_CLOSED = "We leave the outside walls of this floor open: their length is only added up, and it stays in doubt. You are not asked again."
 THEN = {                                  # what the code does with an answer, as the person reads it
     SETTLES: "The number stands, on your word.",
     KEPT: "We write it down. We cannot work it into the numbers yet, so a number it is about stays in doubt. You are not asked again.",
@@ -104,6 +106,10 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "space": ("This space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
     "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap"), C("meet", "Yes, they meet all round"),
                 C("inside", "Yes, but you hold some of them as inside walls"))),
+    "ring_bodies": ("The outside walls touch all the way round the house, but not end to end. Do they meet at the places marked?",
+                    (C("yes", "Yes, they meet there", SETTLES), C("no", "No, they do not", did=NOT_CLOSED))),
+    "beside": ("Is this shut space beside the house outside, such as an open porch?",
+               (C("out", "Yes, it is outside", SETTLES), C("in", "No, it is part of the house"))),
     "roof_behind": ("Do some of the side walls of this storey have the roof space behind them, not open air?", (C("no", "No, all of them are outside walls", SETTLES), C("yes", "Yes, some of them do"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
     "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, it is a wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
@@ -173,7 +179,7 @@ SIZE = r", \d+\.\d\d m2 as read"                       # a lost room's size in i
 
 def place(d: Doubt, name) -> str:
     """The place a doubt is about, as every run and both readings call it. `name`: an element held to its lasting name."""
-    if d.who and d.asks.endswith("_lost"):
+    if d.who and (d.asks.endswith("_lost") or d.asks == "ring_bodies"):
         return "|".join((d.asks, d.storey, d.who))
     ways = [i for i in d.about if i.startswith("O")]
     on = [] if d.asks in (*WHOLE, "schedule") else sorted({name(i) for i in ways or d.about})

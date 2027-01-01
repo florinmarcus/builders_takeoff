@@ -326,7 +326,7 @@ flowchart TD
     look -- yes --> ring["the ring, along the outer faces:<br/>its lengths are assumed, on one question"]
 ```
 
-- **Who asks.** `BimModel.ring_by_bodies` says whether there is one, and changes nothing. The caller asks a question and gives its id to `close_storey(..., by_bodies=...)`. With none, the floor stays refused by `walls-close`; with an id that is no question, `basis-unanswered`. Where the bodies make none either, the refusal's hint says why. Nobody gives a question yet: the list comes next.
+- **Who asks.** `BimModel.ring_by_bodies` says whether there is one, and changes nothing. The caller asks a question and gives its id to `close_storey(..., by_bodies=...)`. With none, the floor stays refused by `walls-close`; with an id that is no question, `basis-unanswered`. Where the bodies make none either, the refusal's hint says why. The list asks ([how](questions.md#outside-walls-that-only-touch)); the reading does not.
 - **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name. `quantities` reads the lengths, `assumed`; the area of the outside walls names those left out, so it is "at least".
 - **`loop`** then has its corners on the outer faces, not on the middle lines. The floor check uses it to say what is inside.
 - **How exact.** Joins are closed with a 0.3 mm overlap, so a length may be a few millimetres long.

@@ -424,9 +424,10 @@ def _walls(h: Held, st: str) -> list[Line]:
     m = h.model
     walls, out = [w for w in m.walls.values() if w.storey == st], []
 
-    def line(item: str, what: str, of, number: float, how: str) -> None:
+    def line(item: str, what: str, of, number: float, how: str, known: Basis | None = None) -> None:
         t = sorted(round(w.thickness * 1000) for w in of)
-        out.append(Line(st, item, what, number, "m", next((b for b in WEAKEST if any(w.basis is b for w in of)), Basis.CALCULATED), tuple(w.id for w in of), _once(w.source for w in of),
+        known = known or _weakest(of)
+        out.append(Line(st, item, what, number, "m", known, tuple(w.id for w in of), _once(w.source for w in of),
                         f"{how}; openings not taken off; thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")))
     for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
         if band := [w for w in walls if not w.external and pl.wall_group(w.thickness) == what]:
@@ -442,11 +443,21 @@ def _walls(h: Held, st: str) -> list[Line]:
     outside = [w for w in walls if w.external]
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
-        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, "round the ring of outside walls, along the middle")
-        line(ROUND, "all", ring, qty.outer_girth(m, st).number, "round the outside face of the ring of outside walls")
+        by, how = _by_touch(h, st)
+        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, f"round the ring of outside walls, along the middle{how}", by)
+        line(ROUND, "all", ring, qty.outer_girth(m, st).number, f"round the outside face of the ring of outside walls{how}", by)
     elif outside:
         line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), f"the outside walls along the middle, added up as read: {_open(outside)}")
     return out
+
+
+def _weakest(walls: Sequence[Wall]) -> Basis:
+    return next((b for b in WEAKEST if any(w.basis is b for w in walls)), Basis.CALCULATED)
+
+
+def _by_touch(h: Held, st: str) -> tuple[Basis | None, str]:
+    """A ring that only the touch of its walls closes is assumed, and its lines say so (W1.505)."""
+    return (Basis.ASSUMED, ", which touch all the way round and do not all meet end to end") if h.model.body_ring(st) else (None, "")
 
 
 def _open(outside: Sequence[Wall]) -> str:

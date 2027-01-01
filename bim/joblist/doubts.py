@@ -93,7 +93,11 @@ KINDS = {
     # the walls
     "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?",
                  (OUTSIDE_WALL, ROUND), one_fact=True),
-    # the inside walls that the question above names, as they look out of the house: asked as `of` says, never by itself (W1.511)
+    "ring_bodies": K("The outside walls do not all meet end to end, but they touch all the way round the house. So this floor is taken as closed, and the "
+                     "length round it goes along their faces. Do they meet at the places marked, all the way round?", (OUTSIDE_WALL, ROUND)),
+    "beside": K("A shut space of {} stands beside the house, such as an open porch. We take it as outside: it is in no floor, and the walls round it "
+                "alone are in no length. Is it outside?", (OUTSIDE_WALL, ROUND), ROOM),
+    # the inside walls that the question on an open ring names, as they look out of the house: asked as `of` says, never by itself (W1.511)
     "faces_out": K(changes=(INSIDE_WALL, *AREAS), who=US),
     "roof_behind": K("The rooms under a sloping roof often stop at a wall with the roof space behind it, not open air. On this storey a ceiling slopes, or the storey is smaller than the one below both ways. "
                      "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long.", (OUTSIDE_WALL, ROUND), named_on=(OUTSIDE_DOOR,)),

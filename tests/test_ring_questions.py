@@ -1,0 +1,165 @@
+"""What the list and the draft say of a floor that is closed only because its outside walls touch (W1.505; design: architecture/design/questions.md, "Outside walls that only touch").
+The house is `joblist_house`, every value made up."""
+from __future__ import annotations
+
+import pytest
+
+from bim.bimmodel import Basis
+from bim.joblist import lines as li
+from bim.joblist.answers import work
+from bim.joblist.held import Reading, hold
+from bim.run import listing
+from bim.run.listing import Storey
+from tests import joblist_house as d
+from tests.test_run_parts import F, G, tagged
+
+TWO = (li.OUTSIDE_WALL, li.ROUND)
+
+
+def butted(a=None):
+    """The storey, its south and north walls full length, the east and west walls stopping at their sides."""
+    a = a or d.ground()
+    for i in ("E", "W"):
+        for f in ("face_a", "face_b"):
+            x = a["walls"][i][f][0][0]
+            up = a["walls"][i][f][0][1] < a["walls"][i][f][1][1]
+            a["walls"][i][f] = [[x, 0.0], [x, d.IN_Y]] if up else [[x, d.IN_Y], [x, 0.0]]
+    for i in ("S", "N"):
+        for f in ("face_a", "face_b"):
+            y = a["walls"][i][f][0][1]
+            right = a["walls"][i][f][0][0] < a["walls"][i][f][1][0]
+            a["walls"][i][f] = [[-d.T, y], [d.IN_X + d.T, y]] if right else [[d.IN_X + d.T, y], [-d.T, y]]
+    return a
+
+
+def add(a, **walls):
+    a["walls"].update({i: {**d.wall(*faces, True), "id": i} for i, faces in walls.items()})
+    return a
+
+
+def porch(wide, a=None):
+    """Against the south wall, `wide` by 2.0 m inside walls 0.2 m thick."""
+    y, x = -d.T, 1.2 + wide
+    return add(a or butted(), P1=(((1, y - 2), (1, y)), ((1.2, y - 2), (1.2, y))), P2=(((1, y - 2.2), (x + 0.2, y - 2.2)), ((1, y - 2), (x + 0.2, y - 2))),
+               P3=(((x, y - 2), (x, y)), ((x + 0.2, y - 2), (x + 0.2, y))))
+
+
+def read(a, st=G):
+    return (Reading(st, a, d.doors(), 50, "GF"),)
+
+
+def kinds(h):
+    return [x.kind for x in h.doubts]
+
+
+def run(a, **said):
+    r = read(a)
+    places = {q.id: s.place for q in work([r, r]).questions for s in q.spots}
+    return work([r, r], said={places[k]: v for k, v in said.items()})
+
+
+def two(w):
+    return {x.item: x for x in w.lines if x.item in TWO}
+
+
+def asked(w, kind="ring_bodies"):
+    return [s for q in w.open if q.id == kind for s in q.spots]
+
+
+def test_it_is_one_question_that_marks_each_place_and_the_lengths_are_assumed():
+    w = run(butted())
+    spot, = asked(w)
+    assert w.both[0].model.is_closed(G) and not {"no_ring", "unfilled"} & set(kinds(w.both[0]))
+    assert sorted((x > 4, y > 3) for x, y in spot.at) == [(False, False), (False, True), (True, False), (True, True)]          # the four corners
+    got = two(w)
+    assert got[li.ROUND].quantity == pytest.approx(30.4, abs=0.003) and got[li.OUTSIDE_WALL].quantity == pytest.approx(29.2, abs=0.003)
+    assert {(x.known, x.basis) for x in got.values()} == {(Basis.ASSUMED, Basis.ASSUMED)} and all("touch all the way round" in x.how for x in got.values())
+
+
+@pytest.mark.parametrize(("key", "basis"), [("yes", Basis.SAID), ("unknown", Basis.ASSUMED)])
+def test_a_yes_settles_it_and_dont_know_does_not(key, basis):
+    was, now = two(run(butted())), two(run(butted(), ring_bodies=key))
+    assert {x.basis for x in now.values()} == {basis} and [x.quantity for x in now.values()] == [x.quantity for x in was.values()]
+
+
+def test_a_no_leaves_the_floor_open_in_doubt_and_nothing_more_is_asked_of_it():
+    w = run(butted(), ring_bodies="no")
+    got = two(w)
+    assert set(got) == {li.OUTSIDE_WALL} and got[li.OUTSIDE_WALL].basis is Basis.ASSUMED and not w.both[0].model.is_closed(G)
+    x = got[li.OUTSIDE_WALL]
+    assert x.quantity == pytest.approx(8.6 * 2 + d.IN_Y * 2) and "added up as read" in x.how and x.how.count("you said: no, they do not") == 1
+    assert not asked(w) and not asked(w, "no_ring")
+    of = [Storey(G, read(butted())[0])]
+    place, = (s.place for v in listing.works(of, {}) for s in asked(v))
+    reply, = listing.draft(of, listing.works(of, {place: "no"})).replies
+    assert reply.said == "No, they do not" and reply.did.startswith("We leave the outside walls of this floor open")
+
+
+def test_a_yes_holds_for_the_places_that_were_shown():
+    """Another reading, in which the walls meet half a metre further on: it is asked again."""
+    place, = (s.place for s in asked(run(butted())))
+    a = butted()
+    a["rooms"] = {}
+    for w in a["walls"].values():
+        w["face_a"], w["face_b"] = ([[x + 0.5, y] for x, y in w[f]] for f in ("face_a", "face_b"))
+    r = read(a)
+    now = work([r, r], said={place: "yes"})
+    spot, = asked(now)
+    assert spot.place != place and {x.basis for x in two(now).values()} == {Basis.ASSUMED}
+
+
+def test_a_ring_that_meets_end_to_end_has_no_such_question():
+    h = hold(read(d.ground()))
+    assert not {"ring_bodies", "beside"} & set(kinds(h)) and {x.basis for x in li.lines(h) if x.item in TWO} == {Basis.CALCULATED}
+
+
+def test_a_wall_missing_is_still_the_old_question():
+    a = butted()
+    del a["walls"]["E"]
+    a["rooms"].pop("R3")
+    h = hold(read(a))
+    assert not h.model.is_closed(G) and "no_ring" in kinds(h) and "ring_bodies" not in kinds(h)
+
+
+def test_the_readings_own_question_on_it_reaches_nobody():
+    a = butted()
+    a["questions"] = [{"id": "Q1", "cause": "the outside walls do not close: external walls end near (8.15, 0.00) with no wall to meet", "elements": ["E"]}]
+    w, plain = run(a), run(butted())
+    assert [q.id for q in w.questions] == [q.id for q in plain.questions] and w.lines == plain.lines
+
+
+def test_an_outside_wall_left_out_of_the_way_round_is_named_with_its_length_and_marked():
+    """As on a known floor with two dormer pieces: two short outside walls shut a pocket of 0.64 m2 in a corner."""
+    a = add(butted(), N1=(((0.8, 0), (0.8, 0.9)), ((0.9, 0), (0.9, 0.9))), N2=(((0, 0.8), (0.8, 0.8)), ((0, 0.9), (0.8, 0.9))))
+    a["rooms"] = {}
+    spot, = asked(run(a))
+    assert "outside walls of 0.90 m and 0.80 m" in spot.text and {(0.85, 0.45), (0.4, 0.85)} <= {tuple(round(c, 2) for c in p) for p in spot.at}
+
+
+def test_a_porch_is_asked_about_and_in_no_length():
+    w = run(porch(1.8))
+    spot, = asked(w, "beside")
+    assert "3.6 m2" in spot.text and len(spot.about[0]) == 3 and spot.at and two(w)[li.ROUND].quantity == pytest.approx(30.4, abs=0.003)
+    now = run(porch(1.8), ring_bodies="yes")
+    assert {x.basis for x in two(now).values()} == {Basis.ASSUMED}                       # the porch is a question of its own
+    assert {x.basis for x in two(run(porch(1.8), ring_bodies="yes", beside="out")).values()} == {Basis.SAID}
+
+
+def test_a_second_space_over_a_tenth_of_the_house_stays_open():
+    h = hold(read(porch(2.6)))                                # 5.2 m2 beside 48.0
+    assert not h.model.is_closed(G) and "no_ring" in kinds(h)
+
+
+def test_no_floor_or_room_moves_by_it():
+    """Beside the same house with its corners whole."""
+    def rooms(a):
+        return [(x.item, x.what, round(x.quantity, 6)) for x in li.lines(hold(read(a))) if x.item in li.ROOM]
+    assert rooms(butted()) == rooms(d.ground())
+
+
+def test_the_draft_has_both_lengths_in_doubt_and_the_question_once():
+    of = [Storey(G, Reading(G, butted(), tagged(1, 1.5), 50, "P-1")), Storey(F, Reading(F, d.upper(), tagged(11, 1.5), 50, "P-2"))]
+    x = listing.draft(of, listing.works(of, {}))
+    got = {(y.line.storey, y.line.item): y for y in x.lines if y.line.item in TWO}
+    assert {k: y.state for k, y in got.items()} == {(G, i): "In doubt" for i in TWO} | {(F, i): "No doubt found" for i in TWO}
+    assert sum("touch all the way round" in c.text for c in x.causes) == 1
