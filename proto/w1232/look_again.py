@@ -4,7 +4,7 @@ by a trace. The whole job is then built again from the same candidates (design: 
     python proto/w1232/look_again.py CONFIG.json RUN_DIR [--model VERSION]
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. Writes RUN_DIR/again: the same found strips, the trace
-with the second look's walls and labels, and open.json, what was shown. build.py and label.py then run on it. The AI sees
+with the second look's walls and labels, and open.json, what was shown. build.py, look_gaps and look_rooms then run on it. The AI sees
 no count, and no number of rooms to expect. One look again, no more.
 """
 from __future__ import annotations
@@ -17,10 +17,9 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
-from trace_walls import LABELS
-
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.lines import stem
+from bim.reader.floor.look_walls import LABELS
 from bim.reader.floor.pictures import around, tiles
 
 PROMPT = PROMPTS / "look_again.v1.md"

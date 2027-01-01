@@ -45,11 +45,12 @@ from proto.w1272 import house
 from proto.w1451 import pictures
 
 READER = ROOT / "proto" / "w1232"
-MOVED = {"find": "bim.reader.floor.find"}          # the steps that are product code by now (#335), each still a process of its own
+# the steps that are product code by now (#335): each a module of `bim/reader/floor/`, and still a process of its own
+MOVED = {"find": "find", "trace_walls": "look_walls", "label names": "look_names", "label gaps": "look_gaps", "label rooms": "look_rooms"}
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
 STAIRS = "stairs"
 SHOWN = "shown.txt"                       # beside the question of what the job is: where its pictures were put
-ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by its name
+ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by the name it has in the log
 
 
 FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
@@ -183,13 +184,14 @@ class Scripts:
             steps = self._steps(f, at, plan, got["scale"])
         no_stairs = ""
         for n, (name, *args) in enumerate(steps, 1):
-            step = f"{n:02} {name}"
+            logged = name.split()[0]                          # "label" for all of its three looks, as when they were one script: a saved reading goes on
+            step = f"{n:02} {logged}"
             if step in got["done"]:
                 continue
             if not got["failed"]:
                 print(f"{f.name}: {step}", flush=True)
                 tell(step, STARTED)
-                model = ["--model", self.model] if self.model and name in ASKS else []
+                model = ["--model", self.model] if self.model and logged in ASKS else []
                 r = subprocess.run([sys.executable, *_script(name), *args, *model], capture_output=True, text=True, check=False, env=_env())
                 (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr, encoding="utf-8")
                 if r.returncode:
@@ -296,9 +298,9 @@ class Scripts:
         again, glass = first / "again", first / "again" / "glass"
 
         def rounds(run: Path, *before: str) -> list[list[str]]:
-            return [["build", c, str(run)], ["label", c, str(run), "gaps", *before], ["build", c, str(run)], ["label", c, str(run), "rooms", *before], ["build", c, str(run)]]
-        return [["find", c, str(first)], ["trace_walls", str(first)], ["label", c, str(first), "names"], *rounds(first), ["look_again", c, str(first)], *rounds(again, "--before", str(first)),
-                ["glass", c, str(again)], ["build", c, str(glass)], ["label", c, str(glass), "rooms", "--before", str(again)], ["build", c, str(glass)],
+            return [["build", c, str(run)], ["label gaps", str(run), *before], ["build", c, str(run)], ["label rooms", c, str(run), *before], ["build", c, str(run)]]
+        return [["find", c, str(first)], ["trace_walls", str(first)], ["label names", c, str(first)], *rounds(first), ["look_again", c, str(first)], *rounds(again, "--before", str(first)),
+                ["glass", c, str(again)], ["build", c, str(glass)], ["label rooms", c, str(glass), "--before", str(again)], ["build", c, str(glass)],
                 ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")], *([STAIRS, str(of_stairs), str(of_stairs.parent), x] for x in ("find", "ask", "measure"))]
 
     # ---- the readings, the list, the draft ---------------------------------------------------------------------------------------------------
@@ -345,7 +347,7 @@ class Scripts:
 
 
 def _script(name: str) -> list[str]:
-    return ["-P", "-m", MOVED[name]] if name in MOVED else [str(READER / f"{name}.py")]
+    return ["-P", "-m", f"bim.reader.floor.{MOVED[name]}"] if name in MOVED else [str(READER / f"{name}.py")]
 
 
 def _env() -> dict[str, str]:

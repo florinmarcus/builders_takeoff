@@ -544,21 +544,19 @@ if (at / "gaps.json").exists():
 def test_a_thing_the_ai_was_never_shown_makes_its_room_not_comparable_and_loses_none(saved, out, tmp_path, capsys):
     """New code asks about one text more, in the west room."""
     more = """
-if args[2] == "names":
-    import pymupdf
-    cfg = read(args[0])
-    (pdf := pymupdf.open(cfg["plan"]))[0].insert_text((300, 420), "Zanzibar", fontsize=8, overlay=False)
-    at = Path(args[1])
-    pdf.save(at / "more.pdf")
-    write(at / "more.json", cfg | {"plan": str(at / "more.pdf")})
-    args = [str(at / "more.json"), *args[1:]]
+import pymupdf
+cfg = read(args[0])
+(pdf := pymupdf.open(cfg["plan"]))[0].insert_text((300, 420), "Zanzibar", fontsize=8, overlay=False)
+at = Path(args[1])
+pdf.save(at / "more.pdf")
+write(at / "more.json", cfg | {"plan": str(at / "more.pdf")})
+args = [str(at / "more.json"), *args[1:]]
 """
     less = """
-if args[2] == "names":                                        # the next step counts the sheet's texts itself
-    at = Path(args[1]) / "names.json"
-    write(at, [x | {"id": f"T{n}"} for n, x in enumerate((x for x in read(at) if x["text"] != "Zanzibar"), 1)])
+at = Path(args[1]) / "names.json"                             # the next step counts the sheet's texts itself
+write(at, [x | {"id": f"T{n}"} for n, x in enumerate((x for x in read(at) if x["text"] != "Zanzibar"), 1)])
 """
-    ended, said = run(saved, out, tmp_path, capsys, ("label", "before", more), ("label", "after", less))
+    ended, said = run(saved, out, tmp_path, capsys, ("label names", "before", more), ("label names", "after", less))
     table = said.split("What |")[1]
     assert ended == 1 and "R1 | R1 | 30.00 | 30.00 | not comparable: the AI was never shown a thing beside it" in table and not re.search(r"gone|: new|; new|split|joined", table), said
 
@@ -584,12 +582,12 @@ def test_a_scale_that_a_person_gave_goes_with_the_floor(tmp_path):
 
 
 def test_another_question_to_the_ai_is_never_green(saved, out, tmp_path, capsys):
-    ended, said = run(saved, out, tmp_path, capsys, ("label", "question", "if 'Spaces: ' in said: said = said.replace('Spaces: ', 'Look twice. Spaces: ')"))
+    ended, said = run(saved, out, tmp_path, capsys, ("label rooms", "question", "if 'Spaces: ' in said: said = said.replace('Spaces: ', 'Look twice. Spaces: ')"))
     assert ended == 1 and "another question to the AI: room_words" in said and "| 0 | 0 | " in said, said
 
 
 def test_a_call_that_was_never_made_fails_the_replay_and_its_step_is_named(saved, out, tmp_path, capsys):
-    ended, said = run(saved, out, tmp_path, capsys, ("label", "question", "if 'Spaces: ' in said: ask('Is this a house?')"))
+    ended, said = run(saved, out, tmp_path, capsys, ("label rooms", "question", "if 'Spaces: ' in said: ask('Is this a house?')"))
     assert ended == 1 and re.search(r"stops at 07 label after; the AI was called there", said) and "not comparable: the AI was called" in said, said
 
 

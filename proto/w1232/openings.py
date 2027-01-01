@@ -23,15 +23,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1])]
 from doors import held_again
-from label import units
 from schedules import by_hand, sheets_of
-
-sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 
 from bim.bimmodel import Basis, OpeningIn, Source, Value
 from bim.bimmodel import geometry as g
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
-from bim.reader.floor.pictures import around, tiles
+from bim.reader.floor.pictures import around, tiles, units
 from bim.reader.job.door_offer import offset
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, point_on

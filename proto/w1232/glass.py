@@ -5,7 +5,7 @@ reader-rooms.md, "Glass screens").
     python proto/w1232/glass.py CONFIG.json RUN_DIR [--model VERSION]
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. Writes RUN_DIR/glass: the same strips, trace and words, and glass.json,
-the lines and their answers. build.py, then label.py rooms --before RUN_DIR, then build.py run on it: the reading with its screens.
+the lines and their answers. build.py, then look_rooms --before RUN_DIR, then build.py run on it: the reading with its screens.
 RUN_DIR stays the same reading without them.
 """
 from __future__ import annotations
@@ -18,12 +18,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1])]
-from label import units
-
 from bim.bimmodel.room_rules import AREA_PCT
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.lines import Lines
-from bim.reader.floor.pictures import around, tiles
+from bim.reader.floor.pictures import around, tiles, units
 from bim.reader.job.screens import candidates
 
 WHAT = {"glass screen", "not a screen", "not sure"}

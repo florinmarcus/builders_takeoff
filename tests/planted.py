@@ -62,7 +62,7 @@ Scripts.check = _check
 
 def plant(code: Path, plants: list[tuple[str, str, str]]) -> None:
     steps = code / "proto" / "w1451" / "steps.py"
-    known = {LIST, SCALE, *(s for s in ("find", "trace_walls", "label", "build", "look_again", "glass", "doors", "stairs"))}
+    known = {LIST, SCALE, *(s for s in ("find", "trace_walls", "label names", "label gaps", "label rooms", "build", "look_again", "glass", "doors", "stairs"))}
     assert {p[0] for p in plants} <= known and {p[1] for p in plants} <= {"before", "after", "question"}, plants
     steps.write_text(steps.read_text(encoding="utf-8") + HOOK.format(tests=str(Path(__file__).parent), plants=json.dumps(plants)), encoding="utf-8")
 
