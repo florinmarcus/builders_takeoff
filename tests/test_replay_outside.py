@@ -1,6 +1,8 @@
 """W1.515: a replay names what moved round the house and among its doors, by floor. Every size is invented."""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from evals import replay as rp
@@ -158,6 +160,23 @@ def test_a_total_that_no_longer_waits_for_an_answer_has_moved_though_its_size_is
     other = told()
     other["lines"][1] |= {"waits": [1], "item": "Floor area"}
     assert both(told(), other)["doubts on totals"].result == "same"          # a line of another item says nothing of this total
+
+
+@pytest.mark.parametrize("storey", [G, None])
+@pytest.mark.parametrize("second, says", [
+    (["ceiling"], "block 2, Ceiling area: a doubt less: no_stair"), (None, "block 2, Ceiling area: no total now"), (["ceiling", "no_stair"], "")])
+def test_what_one_block_loses_is_told_though_the_other_still_has_it(tmp_path, storey, second, says):
+    """A house in blocks has a list each, in a folder of its own, and the replay reads them as they are kept."""
+    def side(name, *blocks):
+        home = tmp_path / name
+        for n, doubts in enumerate(blocks, 1):
+            (at := home / "list" / str(n)).mkdir(parents=True)
+            lines = [] if doubts is None else [line("Ceiling area", 20.0, doubts, "m2", storey or "Whole house", what="All rooms listed")]
+            (at / "list.json").write_text(json.dumps({"lines": [*lines, line("Floor area", 9.0, unit="m2", what="Kitchen")], "rooms": {}, "not_measured": []}))
+        return rp.Replay("P-901", name, "", 1, {"g": rp._floor(G, home, "g", [], True)}, whole_house=rp.told_of_house(home))
+    full = ["ceiling", "no_stair"]
+    got = [x for x in rp.beside("P-901", side("was", full, full), side("new", full, second)) if x.of == "doubts on totals" and x.floor == (storey or "whole house")]
+    assert [(x.result, x.what) for x in got] == [("moved" if says else "same", says)]
 
 
 def test_what_makes_a_floor_not_comparable_counts_here_and_no_room_is_named():

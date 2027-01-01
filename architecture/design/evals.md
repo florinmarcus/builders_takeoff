@@ -339,6 +339,8 @@ flowchart LR
 | moved | on a total of an item, a kind of doubt less or more, a line of it that waits for an answer or waits no more, or the total itself gone or new; under "Not measured", one name less or more, or another name of the same kind. New wording of a doubt or of a reason is no move, nor is the size in the name of a space |
 | not comparable | what makes a whole floor not comparable; for the whole house, one such floor |
 
+A house in blocks has a list for each, and the totals of each stay apart: what one block loses is told though another still has it.
+
 What is printed of a name is what stands before its colon, our own words: behind it a room's name may stand, and of that only a hash is kept.
 
 It does not see an outside wall that moved and kept its length, nor a door's size or place: one door gone and another found is the same count. Of a house in blocks each has a list of its own; one of them open, and the floor is told as open.

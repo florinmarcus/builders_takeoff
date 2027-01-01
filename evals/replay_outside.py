@@ -38,7 +38,7 @@ class Outside:
 
 @dataclass
 class Told:
-    """What the list says of a floor, or of the whole house, beside its lines. `doubts`: by the item of each total, the kinds of doubt on it. `missing`: by what
+    """What the list says of a floor, or of the whole house, beside its lines. `doubts`: by the item of each total, and by its block where there are several, the kinds of doubt on it. `missing`: by what
     stands before the colon, our own words, a hash of each name under "Not measured": behind the colon a room's name may stand."""
     doubts: dict[str, list[str]] = field(default_factory=dict)
     missing: dict[str, list[str]] = field(default_factory=dict)
@@ -94,13 +94,13 @@ def compare(house: str, floor: str, a: Outside, b: Outside, whole: str, unsure: 
             yield Beside(house, floor, name, NOT if why else MOVED if what else SAME, "; ".join(x for x in (why, what) if x), str(n), str(m))
 
 
-def read_told(got: Mapping, storey: str | None, into: Told | None = None) -> Told:
-    """`storey` None: the whole house."""
+def read_told(got: Mapping, storey: str | None, into: Told | None = None, block: str = "") -> Told:
+    """`storey` None: the whole house. `block`: which list it is, of a house in blocks; the totals of each stay apart, so that what one loses is not hidden by another."""
     out = into or Told()
     for x in got["lines"]:
         if x["what"] == TOTAL and x["storey"] == (storey or "Whole house"):
             waits = any(y.get("waits") for y in got["lines"] if y["item"] == x["item"] and storey in (None, y["storey"]))          # `asked` leaves out what a person is asked
-            out.doubts[x["item"]] = sorted({*out.doubts.get(x["item"], ()), *x["asked"], *(["waits for an answer"] if waits else [])})
+            out.doubts[f"block {block}, {x['item']}" if block else x["item"]] = sorted({*x["asked"], *(["waits for an answer"] if waits else [])})
     for x in got.get("not_measured", ()):
         if x["storey"] == storey:
             kind, _, rest = x["name"].partition(":")

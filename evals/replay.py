@@ -190,14 +190,11 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
     calls = [json.loads(p.read_text()) for p in sorted(log.glob("*.json"))]
     (work / "calls.json").write_text(json.dumps({f"{c['floor']}|{c['call']}": c for c in calls}))
     names = {slug(f["name"]): f["name"] for f in json.loads((run / "gate1" / "answer.json").read_text())["floors"]}
-    whole = None
-    for f in sorted((home / "list").rglob("list.json")):
-        whole = outer.read_told(json.loads(f.read_text()), None, whole)
     out = {s: _floor(n, home, s, calls, s in floors) for s, n in names.items()}
     for s, n in names.items():
         out[s].unsaid = unsaid.get(n, 0)
     fault = _unheard(out, calls) if r.returncode == 0 else "the run itself broke off"
-    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, fault, of_job=sum(not c["floor"] for c in calls), whole_house=whole)
+    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, fault, of_job=sum(not c["floor"] for c in calls), whole_house=told_of_house(home))
 
 
 def _stand_in(work: Path, settings: Mapping, code: Path) -> dict[str, str]:
@@ -255,6 +252,14 @@ def _gate2(run: Path, home: Path, floors: Mapping[str, Path]) -> dict[str, int]:
     return lost
 
 
+def told_of_house(home: Path) -> outer.Told | None:
+    """What the lists say of the whole house; a house in blocks has one for each."""
+    out = None
+    for f in sorted((home / "list").rglob("list.json")):
+        out = outer.read_told(json.loads(f.read_text()), None, out, "" if f.parent.name == "list" else f.parent.name)
+    return out
+
+
 def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: bool) -> Floor:
     out, mine = Floor(name), [c for c in calls if c["floor"] == folder]
     for f in sorted((home / "list").rglob("list.json")):
@@ -265,7 +270,7 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
         if any(x["storey"] == name for x in got["lines"]):
             out.outside = outer.read(got, name, out.outside)
         if any(x["storey"] == name for x in (*got["lines"], *got.get("not_measured", ()))):
-            out.told = outer.read_told(got, name, out.told)
+            out.told = outer.read_told(got, name, out.told, mark.rstrip("/"))
         for i, r in got["rooms"].items():
             if r["storey"] == name:
                 out.rooms.append(Room(mark + i, r["loops"], round(_area(r["loops"]), 3), floor.get(i), ceiling.get(i), r["listed"], hashlib.sha256(r["name"].encode()).hexdigest()[:12], r["clear"],
