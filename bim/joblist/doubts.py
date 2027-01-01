@@ -96,9 +96,17 @@ KINDS = {
     "unfilled": K("The rooms and walls held on the {} do not fill it: {} m2 inside the outside walls, {} m2 held. A room or a wall is missing, or held twice.", adds=(FLOOR, CEILING), who=US,
                   warns="The floor and ceiling totals of a storey are in doubt."),
     # the walls
-    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?",
+    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. "
+                 "Do the walls meet where the rings are on the picture?",
                  (OUTSIDE_WALL, ROUND), one_fact=True),
-    # the inside walls that the question above names, as they look out of the house: asked as `of` says, never by itself (W1.511)
+    "ring_bodies": K("The outside walls do not all meet end to end, but they touch all the way round the house. So this floor is taken as closed, and the "
+                     "length round it goes along their faces. Do the walls meet where the rings are on the picture? If not, a room may be missing too.",
+                     (OUTSIDE_WALL, ROUND), (FLOOR, CEILING)),
+    "runs_in": K("Outside walls run on into the house, for {}. Each such stretch is an inside wall: it is in no length and no area here, so those of the "
+                 "inside walls are too small. Measure it on the plan.", adds=(INSIDE_WALL, *AREAS), who=US),
+    "beside": K("A shut space of {} stands beside the house. We take it as outside: it is in no floor, and the walls round it alone are in no "
+                "length. Is it outside, such as an open porch, and not a space under the roof that is part of the house?", (OUTSIDE_WALL, ROUND), ROOM),
+    # the inside walls that the question on an open ring names, as they look out of the house: asked as `of` says, never by itself (W1.511)
     "faces_out": K(changes=(INSIDE_WALL, *AREAS), who=US),
     "roof_behind": K("The rooms under a sloping roof often stop at a wall with the roof space behind it, not open air. On this storey a ceiling slopes, or the storey is smaller than the one below both ways. "
                      "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long.", (OUTSIDE_WALL, ROUND), named_on=(OUTSIDE_DOOR,)),

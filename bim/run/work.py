@@ -45,7 +45,7 @@ WORKS = (
     Work("Taking down and site set-up", ("Taking down, clearing, scaffold, site set-up, waste",)),
 )
 NAMES = tuple(w.name for w in WORKS)
-RULED_OUT, NOT_COVERED = "Ruled out at gate 1: a person said that it is not their work.", "The run does not cover it yet."
+RULED_OUT, NOT_COVERED = "Ruled out at the first stop: a person said that it is not their work.", "The run does not cover it yet."
 
 
 def kept(not_yours: Collection[str]) -> tuple[str, ...]:

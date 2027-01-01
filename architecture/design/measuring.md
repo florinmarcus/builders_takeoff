@@ -29,7 +29,7 @@ flowchart TD
 |---|---|---|---|---|
 | Room | the space its walls close: [below](#when-a-room-is-a-room) | - | ours | a question |
 | Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: our outline, assumed, with a question; a printed area is said beside it |
-| Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: [at least that, in doubt](questions.md#it-slopes) |
+| Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: [that, in doubt, and the slope adds to it](questions.md#it-slopes) |
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
 | Stair | not measured yet; its space is in no floor or ceiling. Where it starts: the drawn steps, first riser to the break line. Where it arrives: the whole opening, to the top riser and the room side of the rail. [What code does today](quantities.md#stair-opening) falls short of both by the strings and rails | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
 | Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |

@@ -439,6 +439,15 @@ def test_a_slope_keeps_the_area_of_the_plan_as_at_least_that_and_nothing_else_mo
     assert x.is_least and any(y.line.what == "Garage" and y.how.endswith("at least this much.") for y in draft_of(now).lines)
 
 
+def test_a_total_says_at_least_too_where_nothing_may_make_it_smaller():
+    from dataclasses import replace
+    now = run(read(d.ground()), said={f"ceiling|{G}|R3": "slopes"})
+    only = [replace(x, doubts=tuple(y for y in x.doubts if y.kind in li.ONLY_MORE), own=()) for x in now.lines]
+    total = get(li.with_totals(only), G, li.CEILING, li.TOTAL)
+    assert total.is_least and dr._how(total, {}).endswith("at least this much.")
+    assert not get(li.with_totals(only), G, li.FLOOR, li.TOTAL).is_least
+
+
 def test_at_least_is_not_said_where_a_hole_may_come_off():
     """The floor above may be open over the same ceiling: the slope adds to it and the hole takes away."""
     from dataclasses import replace

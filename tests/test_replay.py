@@ -13,6 +13,7 @@ import pytest
 
 from evals import replay as rp
 from evals import replay_ai as ai
+from tests.planted import LIST, SCALE, plant
 
 ROOT = Path(__file__).resolve().parents[1]
 G = "Ground floor"
@@ -405,8 +406,8 @@ def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_pa
     found = json.loads(next(job.run.glob("floors/*/*/run/found.json")).read_text())
     walls = [{"points": [[x / 20, -y / 20] for f in ("face_a", "face_b") for x, y in s[f]]} for s in found["strips"]]
     assert len(walls) == 10 and [i for i, x in enumerate(walls) if ai.alike(x, walls[8])] == [0, 1, 8]          # the case is there: H9 has two twins
-    turned = "    return [{**s, 'id': f'H{n}'} for n, s in enumerate(strips[::-1], 1)]\n"
-    new = code(tmp_path / "planted", (FIND, "    return strips\n", turned)) if other_numbers else ROOT
+    turned = "at = Path(args[-1]) / 'found.json'; got = read(at); got['strips'] = [{**s, 'id': f'H{n}'} for n, s in enumerate(got['strips'][::-1], 1)]; write(at, got)"
+    new = code(tmp_path / "planted", ("find", "after", turned)) if other_numbers else ROOT
     ended = rp.main([f"P-901={job.run}", "--out", str(tmp_path / "out"), "--new", str(new), "--against", str(ROOT), "--baseline", str(ROOT)])
     said = capsys.readouterr().out
     ids = [[s["finder_id"] for s in json.loads(next((tmp_path / "out" / "P-901").glob(f"{who} */run/floors/*/*/run/found.json")).read_text())["strips"]]
@@ -415,14 +416,11 @@ def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_pa
     assert ended == 0 and "not comparable:" not in said and "No room moved." in said, said
 
 
-def code(to: Path, *edits: tuple[str, str, str]) -> Path:
-    """A copy of the code with something planted in it: (file, words, other words)."""
+def code(to: Path, *plants: tuple[str, str, str]) -> Path:
+    """A copy of the code with something planted in what its steps write (`tests/planted.py`)."""
     for part in ("bim", "proto", "takeoff"):
         shutil.copytree(ROOT / part, to / part, ignore=shutil.ignore_patterns("__pycache__"))
-    for file, was, now in edits:
-        text = (to / file).read_text()
-        assert text.count(was) == 1, (file, was, text.count(was))
-        (to / file).write_text(text.replace(was, now))
+    plant(to, list(plants))
     return to
 
 
@@ -435,9 +433,9 @@ def out(tmp_path_factory) -> Path:
 PLAYED = {}
 
 
-def run(saved, out, tmp_path, capsys, *edits):
+def run(saved, out, tmp_path, capsys, *plants):
     """The planted code against ours: what is printed of that comparison, and how it ends. Ours is the same in every test here, so these tests play it once."""
-    new, once = code(tmp_path / "planted", *edits) if edits else ROOT, rp._once
+    new, once = code(tmp_path / "planted", *plants) if plants else ROOT, rp._once
 
     def ours_once(house, run, code, version, role, to):
         if role not in PLAYED and role != "new":
@@ -452,44 +450,47 @@ def run(saved, out, tmp_path, capsys, *edits):
     return ended, capsys.readouterr().out.split("**")[2]
 
 
-BUILD, WALLS, STEPS, LABEL = "proto/w1232/build.py", "bim/reader/floor/walls.py", "proto/w1451/steps.py", "proto/w1232/label.py"
-LAST = '        return json.loads((to / "list.json").read_text(encoding="utf-8"))["missed_marks"]'
-
-
 def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
     before = {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()}
     ended, said = run(saved, out, tmp_path, capsys)
     assert ended == 0 and "No room moved." in said and "not comparable" not in said.lower().replace("not comparable |", "")
-    assert "| outside walls | 1 | 0 | 0 |" in said and "| inside doors | 1 | 0 | 0 |" in said and "Of the outside walls and the doors nothing moved." in said
+    assert "| outside walls | 1 | 1 | 0 | 0 |" in said and "| inside doors | 1 | 1 | 0 | 0 |" in said and "| doubts on totals | 2 | 2 (1 with none on either side) | 0 | 0 |" in said and "| not measured | 2 | 2 (1 with none on either side) | 0 | 0 |" in said and "Of these nothing moved." in said, said
     assert {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()} == before              # the saved run is only read
 
 
-FIND = "bim/reader/floor/find.py"
-READS = '    b = FloorBuild.open(config, run)\n'
-LARGER = WALLS, "        return (p[0] * self.k, -p[1] * self.k)", "        return (p[0] * self.k * 1.01, -p[1] * self.k)"          # 1% wider: its door no longer stands in the wall, and is looked at alone
+BROKEN = 'raise SystemExit("broken on purpose")'
+# every wall 1% further along the sheet: the door no longer stands in one, and is looked at alone
+LARGER = "build", "after", """
+def wider(x):
+    if isinstance(x, list) and len(x) == 2 and all(isinstance(v, (int, float)) for v in x):
+        return [x[0] * 1.01, x[1]]
+    return [wider(v) for v in x] if isinstance(x, list) else {k: wider(v) for k, v in x.items()} if isinstance(x, dict) else x
+globals()["wider"] = wider
+got = read(Path(args[-1]) / "answers.json")
+got["walls"] = wider(got["walls"])
+write(Path(args[-1]) / "answers.json", got)
+"""
 
 
-@pytest.mark.parametrize("edit, says", [
-    (LARGER, r"the AI was called there \(near\)"),
-    # a step that runs out of bim/: each version by its own
-    ((FIND, "    return strips\n", '    raise ValueError("broken on purpose")\n'), "stops at 01 find after"),
-    ((BUILD, READS, '    raise ValueError("broken on purpose")\n'), "stops at 04 build after")])
-def test_a_fault_in_the_steps_is_caught(saved, out, tmp_path, capsys, edit, says):
-    ended, said = run(saved, out, tmp_path, capsys, edit)
+@pytest.mark.parametrize("fault, says", [
+    (LARGER, r"the AI was called there \(near\)"), (("find", "after", BROKEN), "stops at 01 find after"), (("build", "before", BROKEN), "stops at 04 build after")])
+def test_a_fault_in_the_steps_is_caught(saved, out, tmp_path, capsys, fault, says):
+    ended, said = run(saved, out, tmp_path, capsys, fault)
     assert ended == 1 and re.search(says, said), said
 
 
 def test_faults_in_the_list_are_caught_each_by_its_name(saved, out, tmp_path, capsys):
     """Put in as the last thing the run does with its list: another size, another name, a warning taken off, a room invented, and one gone."""
-    plant = """        got = json.loads((to / "list.json").read_text())
-        (west, _), (east, _) = sorted(got["rooms"].items(), key=lambda x: x[1]["loops"][0][0][0])
-        got["rooms"][west] |= {"name": "Zanzibar", "clear": True}
-        [x["asked"].clear() for x in got["lines"]]
-        next(x for x in got["lines"] if x["item"] == "Floor area" and x["elements"] == [west])["quantity"] -= 0.3
-        got["rooms"]["R9"] = {**got["rooms"].pop(east), "loops": [[[50, 0], [54, 0], [54, 5], [50, 5]]]}
-        (to / "list.json").write_text(json.dumps(got))
+    fault = """
+got = read(args[0])
+(west, _), (east, _) = sorted(got["rooms"].items(), key=lambda x: x[1]["loops"][0][0][0])
+got["rooms"][west] |= {"name": "Zanzibar", "clear": True}
+[x["asked"].clear() for x in got["lines"]]
+next(x for x in got["lines"] if x["item"] == "Floor area" and x["elements"] == [west])["quantity"] -= 0.3
+got["rooms"]["R9"] = {**got["rooms"].pop(east), "loops": [[[50, 0], [54, 0], [54, 5], [50, 5]]]}
+write(args[0], got)
 """
-    ended, said = run(saved, out, tmp_path, capsys, (STEPS, LAST, plant + LAST))
+    ended, said = run(saved, out, tmp_path, capsys, (LIST, "after", fault))
     assert ended == 1 and "on the list 30.00 to 29.70 m2; another name" in said and "a warning less: stair_in" in said and "moved: gone" in said and "moved: new" in said, said
     assert "Zanzibar" not in said
 
@@ -501,37 +502,49 @@ def test_faults_in_the_list_are_caught_each_by_its_name(saved, out, tmp_path, ca
     ('got["lines"] = [x for x in got["lines"] if x["item"] != "Inside door"]', r"\| inside doors \| 1 \| 0 \| moved: 1 less \|"),
     ('[x.update(item="Outer wall") for x in got["lines"] if x["item"].startswith("Outside wall")]', r"not comparable: a version holds outside walls, and its list has no line of a name we know")])
 def test_what_moves_round_the_house_or_among_its_doors_is_named_though_every_room_is_the_same(saved, out, tmp_path, capsys, fault, says):
-    plant = f"""        got = json.loads((to / "list.json").read_text())
-        {fault}
-        (to / "list.json").write_text(json.dumps(got))
-"""
-    ended, said = run(saved, out, tmp_path, capsys, (STEPS, LAST, plant + LAST))
+    ended, said = run(saved, out, tmp_path, capsys, (LIST, "after", f"got = read(args[0])\n{fault}\nwrite(args[0], got)"))
     assert ended == 1 and "No room moved." in said and re.search(says, said), said
 
 
 def test_spaces_numbered_the_other_way_round_are_the_same_rooms(saved, out, tmp_path, capsys):
     """The label "stair" was given to RG2. By its number alone it would now go to the other room."""
-    ended, said = run(saved, out, tmp_path, capsys, (BUILD, "    regions = opened.regions\n", "    regions = opened.regions[::-1]\n"))
+    turn = """
+at = Path(args[-1])
+if (at / "gaps.json").exists():
+    gaps, words = read(at / "gaps.json"), read(at / "words.json") if (at / "words.json").exists() else {"RG": {}}
+    other = {f"RG{n}": f"RG{len(gaps['regions']) + 1 - n}" for n in range(1, len(gaps["regions"]) + 1)}
+"""
+    here = turn + "    if words['RG']: write(at / 'words.json', words | {'RG': {other[i]: x for i, x in words['RG'].items()}})\n"
+    there = here + "    write(at / 'gaps.json', gaps | {'regions': [x | {'id': other[x['id']]} for x in gaps['regions']][::-1]})\n"
+    ended, said = run(saved, out, tmp_path, capsys, ("build", "before", here), ("build", "after", there))
     assert ended == 0 and "No room moved." in said, said
 
 
 def test_a_thing_the_ai_was_never_shown_makes_its_room_not_comparable_and_loses_none(saved, out, tmp_path, capsys):
     """New code asks about one text more, in the west room."""
-    was = "    return tuple((f\"T{i}\", t) for i, t in enumerate((t for t in dict.fromkeys(texts) if _inside(t, plan) and _is_words(t)), 1))\n"
-    more = """    got = [t for t in dict.fromkeys(texts) if _inside(t, plan) and _is_words(t)]
-    first = min(got, key=lambda t: t.box[0])
-    x0, y0, x1, y1 = first.box
-    return tuple((f"T{i}", t) for i, t in enumerate([Text(**{**vars(first), "text": "Zanzibar", "box": (x0, y0 + 9, x1, y1 + 9)}), *got], 1))
+    more = """
+if args[2] == "names":
+    import pymupdf
+    cfg = read(args[0])
+    (pdf := pymupdf.open(cfg["plan"]))[0].insert_text((300, 420), "Zanzibar", fontsize=8, overlay=False)
+    at = Path(args[1])
+    pdf.save(at / "more.pdf")
+    write(at / "more.json", cfg | {"plan": str(at / "more.pdf")})
+    args = [str(at / "more.json"), *args[1:]]
 """
-    ended, said = run(saved, out, tmp_path, capsys, ("bim/reader/job/room_names.py", was, more))
+    less = """
+if args[2] == "names":                                        # the next step counts the sheet's texts itself
+    at = Path(args[1]) / "names.json"
+    write(at, [x | {"id": f"T{n}"} for n, x in enumerate((x for x in read(at) if x["text"] != "Zanzibar"), 1)])
+"""
+    ended, said = run(saved, out, tmp_path, capsys, ("label", "before", more), ("label", "after", less))
     table = said.split("What |")[1]
     assert ended == 1 and "R1 | R1 | 30.00 | 30.00 | not comparable: the AI was never shown a thing beside it" in table and not re.search(r"gone|: new|; new|split|joined", table), said
 
 
 def test_a_scale_that_code_can_no_longer_read_stops_the_floor_and_is_not_handed_over(saved, out, tmp_path, capsys):
     """Nobody gave this floor a scale: the saved run read 1:50 off the sheet."""
-    ended, said = run(saved, out, tmp_path, capsys, ("bim/reader/scale.py", "    labels = [at for t, at in words", "    return []\n    labels = [at for t, at in words"),
-                      ("bim/reader/job/scale_check.py", "    if standard(s, SAME):\n", "    if False:\n"))
+    ended, said = run(saved, out, tmp_path, capsys, (SCALE, "after", "how = 'Nothing on the sheet says it.'"))
     assert ended == 1 and "stops at the scale after" in said and said.count("moved: gone") == 3, said
 
 
@@ -550,12 +563,12 @@ def test_a_scale_that_a_person_gave_goes_with_the_floor(tmp_path):
 
 
 def test_another_question_to_the_ai_is_never_green(saved, out, tmp_path, capsys):
-    ended, said = run(saved, out, tmp_path, capsys, (LABEL, "For each RG id say:", "For each RG id, tell us:"))
+    ended, said = run(saved, out, tmp_path, capsys, ("label", "question", "if 'Spaces: ' in said: said = said.replace('Spaces: ', 'Look twice. Spaces: ')"))
     assert ended == 1 and "another question to the AI: room_words" in said and "| 0 | 0 | " in said, said
 
 
 def test_a_call_that_was_never_made_fails_the_replay_and_its_step_is_named(saved, out, tmp_path, capsys):
-    ended, said = run(saved, out, tmp_path, capsys, (LABEL, "        got = ask(a.run, ROOMS + listed", '        ask(a.run, "Is this a house?", a.model, "house", lambda y: None)\n        got = ask(a.run, ROOMS + listed'))
+    ended, said = run(saved, out, tmp_path, capsys, ("label", "question", "if 'Spaces: ' in said: ask('Is this a house?')"))
     assert ended == 1 and re.search(r"stops at 07 label after; the AI was called there", said) and "not comparable: the AI was called" in said, said
 
 
@@ -565,6 +578,7 @@ def test_what_is_printed_holds_no_place_no_name_and_no_address(saved, out, tmp_p
     ended, said = run(saved, out, tmp_path, capsys, LARGER)
     rows = json.loads(next((out / "P-901").glob("was */rows.json")).read_text())["floors"]["ground-floor"]["rooms"]
     assert ended == 1 and rows and all(len(r["name"]) == 12 for r in rows)
+    said = said.replace("Kitchen, bathroom and other fittings; built-in cupboards", "")          # our own words for a kind of work, not the room's name
     for word in ("Kitchen", "Study", "P-101", str(saved), "4.0,", "-10.0", "[["):
         assert word not in said, (word, said)
 

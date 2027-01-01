@@ -28,7 +28,8 @@ SHORT = {                                 # each kind in few words, as a line sa
     "two_parts": "the sheet prints {0} m2 for this open space, and its two parts measure {1} m2 together", "at_hole": "about {0} m of it is beside a hole in the floor",
     "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "windows_in": "windows are not taken off, so it is too large", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",
     "space": "about {0} m2 between walls is in no room", "unfilled": "rooms and walls are not shown to fill the storey",
-    "no_ring": "the outside walls do not all meet", "faces_out": "a part of these inside walls may be outside wall", "roof_behind": "some side walls may have the roof space behind them", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
+    "no_ring": "the outside walls do not all meet", "ring_bodies": "the outside walls touch all round, and not end to end",
+    "runs_in": "outside walls run on into the house, and that stretch is in no length", "beside": "a shut space beside the house is taken as outside", "faces_out": "a part of these inside walls may be outside wall", "roof_behind": "some side walls may have the roof space behind them", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
     "doors_in": "doors or open ways of no known size are still in it: too large",
     "walls_go_on": "the inside walls do not stop at the ceiling, by your answer",
     "wall_wait": "some inside walls wait for a height", "wall_side": "a height on one side of a wall only", "wall_two": "an inside wall beside two ceiling heights or a slope", "wall_door": "a door taller than the ceiling beside its wall", "inside_wall_lost": "a wall was found and could not be held", "outside_wall_lost": "an outside wall was found and could not be held",
@@ -47,10 +48,12 @@ SHORT = {                                 # each kind in few words, as a line sa
     "ask skirting": "which rooms have skirting", "ask apart": "whether this room counts", "ask split": "one room or two", "ask parted": "where one room ends and the next starts", "ask ceiling": "whether the ceiling is flat",
     "differ": "our two readings are apart", "second": "a point the first reading does not have", "only_second": "only the second reading found something here", "looked": "seen by a look at the marked plans",
 }
+STILL_IN = tuple(SHORT[k] for k in ("doors_in", "windows_in"))           # what makes an area of walls too large
 LEAD = re.compile("(?:our second reading only: )?(?:" + "|".join(re.escape(w.partition("{")[0]) for w in SHORT.values() if ": {" in w) + ")")
 EACH = {k for k, words in SHORT.items() if "{" in words}      # one question a kind, whose lines each say their own case, in full
 LISTED = {k for k, kind in KINDS.items() if "{}" in kind.text and k not in EACH and not k.startswith("ask ")}      # one question a kind, whose cases stand at the question, each with a number the lines name
-HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used."}
+HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used.",
+        "runs_in": "Outside walls run on into the house. Each such stretch is an inside wall: it is in no length and no area here. Measure it on the plan."}
 
 
 @dataclass(frozen=True)
@@ -236,4 +239,4 @@ def _amounts(k: str, lines: Sequence[li.Line]) -> dict[str, tuple[str, float]]:
     return out
 
 
-__all__ = ["EACH", "LISTED", "SHORT", "Cause", "asked_as", "causes", "key", "moving", "naming", "parts", "short", "together"]
+__all__ = ["EACH", "LISTED", "SHORT", "STILL_IN", "Cause", "asked_as", "causes", "key", "moving", "naming", "parts", "short", "together"]

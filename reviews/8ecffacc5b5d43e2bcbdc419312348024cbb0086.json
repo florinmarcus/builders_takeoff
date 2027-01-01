@@ -1,0 +1,122 @@
+{
+  "tree": "8ecffacc5b5d43e2bcbdc419312348024cbb0086",
+  "head": "2e5c257c6f65f649571affe11100516c9aef87bd",
+  "base": "a458638bdec5a608c6079d237672d8464cc19527",
+  "branch": "claude/bim-w1.505-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:43:01Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.505.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/held.py",
+      "kind": "wrong number",
+      "problem": "`_closed` finds the rooms counted in a `beside` space by testing whether one representative point (`x.at`) lies inside a room outline. Take a porch of 1 m2 or more that an inside wall splits into two held rooms, or whose held room does not cover that point. A room counted in the floor is then not named. If the point is in no room, the question says the space \"is in no floor\" while its area is in the floor and ceiling totals. The choice \"Yes, it is outside\" then stays SETTLES, so the outside lengths are settled on a false statement and the counted floor is not put in doubt by this question.",
+      "fix": "Keep the shut space's outline in `Beside`. Take as counted every listed room of the storey whose outline overlaps it by area (`g.area_where([r.points, outline], all)` over a small floor), not only the room that holds `x.at`. Add a drawn case with a porch split by an inside wall into two rooms."
+    },
+    {
+      "file": "bim/joblist/held.py",
+      "kind": "remark",
+      "problem": "The `no_ring` and `ring_bodies` questions now always ask \"Do the walls meet where the rings are?\", but some floors have no ring. An open ring with no loose end (two separate loops) gets `at=None`. So does a ring by bodies with no joins and no left-out wall. With left-out walls and no joins, the rings sit on the middles of those walls, which are not places where walls meet.",
+      "fix": "When there is no join or loose end to ring, use wording that does not speak of rings, for example \"Do the outside walls meet all round on the plan?\". Ring left-out walls only where the text says that is what the ring shows."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/regions.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/looks_out.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "tests/code_size.txt",
+        "tests/test_body_ring.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_looks_out.py",
+        "tests/test_outside_in_draft.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/held.py",
+          "kind": "wrong number",
+          "problem": "`_closed` finds the rooms counted in a `beside` space by testing whether one representative point (`x.at`) lies inside a room outline. Take a porch of 1 m2 or more that an inside wall splits into two held rooms, or whose held room does not cover that point. A room counted in the floor is then not named. If the point is in no room, the question says the space \"is in no floor\" while its area is in the floor and ceiling totals. The choice \"Yes, it is outside\" then stays SETTLES, so the outside lengths are settled on a false statement and the counted floor is not put in doubt by this question.",
+          "fix": "Keep the shut space's outline in `Beside`. Take as counted every listed room of the storey whose outline overlaps it by area (`g.area_where([r.points, outline], all)` over a small floor), not only the room that holds `x.at`. Add a drawn case with a porch split by an inside wall into two rooms."
+        },
+        {
+          "file": "bim/joblist/held.py",
+          "kind": "remark",
+          "problem": "The `no_ring` and `ring_bodies` questions now always ask \"Do the walls meet where the rings are?\", but some floors have no ring. An open ring with no loose end (two separate loops) gets `at=None`. So does a ring by bodies with no joins and no left-out wall. With left-out walls and no joins, the rings sit on the middles of those walls, which are not places where walls meet.",
+          "fix": "When there is no join or loose end to ring, use wording that does not speak of rings, for example \"Do the outside walls meet all round on the plan?\". Ring left-out walls only where the text says that is what the ring shows."
+        }
+      ],
+      "seconds": 119.0,
+      "tokens": {
+        "input": 293557,
+        "output": 16397
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_ring_questions.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.4,
+      "tokens": {
+        "input": 35154,
+        "output": 1609
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md",
+        "proto/w1451/pictures.py",
+        "requirements/briefs/W1.505.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.4,
+      "tokens": {
+        "input": 194533,
+        "output": 5362
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 167.9,
+  "tokens": {
+    "input": 523244,
+    "output": 23368
+  }
+}

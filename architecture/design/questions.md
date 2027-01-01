@@ -188,7 +188,7 @@ flowchart TD
 - **After a yes about a room** the question on the walls beside it leaves these lengths alone (`size_inside`), as they were in no doubt. "No, something is wrong" is a person's word on those walls, and stands on them.
 
 <a id="walls-that-look-out"></a>
-**Walls that look out, in the question on an open ring** (W1.511). Where the outside walls do not all meet, one of them may be held as an inside wall. So that question, `no_ring`, also names each part of 0.5 m or more of an inside wall that [looks out of the house](bim-model-inside.md#it-looks-out), by its length and the rooms beside it, marks its middle, and asks if it is outside wall.
+**Walls that look out, in the question on an open ring** (W1.511). Where the outside walls do not all meet, one of them may be held as an inside wall. So that question, `no_ring`, also names each part of 0.5 m or more of an inside wall that [looks out of the house](bim-model-inside.md#it-looks-out), by its length and the rooms beside it, and asks if it is outside wall.
 
 ```mermaid
 flowchart LR
@@ -201,6 +201,23 @@ flowchart LR
 - **No new question, no number moved, no wall turned.** Each answer is only written down; one of them is "yes, but you hold some of them as inside walls".
 - **Only the lines that hold a named wall** are in doubt: the length and the areas of its thickness on that storey.
 - The single run asks it once for the house, and says which walls of which floor. On the draft's sheet "Questions" floors with other words are rows of their own.
+
+<a id="outside-walls-that-only-touch"></a>
+**Outside walls that only touch** (W1.505, [ADR 0187](../../decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md)). Where the outside walls do not meet end to end, and [their bodies touch all the way round](bim-model-inside.md#a-ring-by-bodies), the floor is closed, its two outside lengths are assumed, and one question a floor (`ring_bodies`) marks each place where only the bodies meet.
+
+```mermaid
+flowchart LR
+    q["do they meet at the<br/>places marked?"] -- "yes" --> y["the lengths stand,<br/>on that word"]
+    q -- "don't know,<br/>or no answer" --> d["in doubt"]
+    q -- "no" --> n["held again, open: one length,<br/>added up, in doubt; nothing<br/>more is asked of it"]
+```
+
+- **A yes is for the places that were shown.** The question's place holds them, to 0.1 m: joined elsewhere by a later reading, it is asked again.
+- **It names every outside wall left out** of the way round, with its length: a dormer's piece, a wall round a pocket. The length lines themselves name them too, whatever is answered: after a yes the question is gone, and no length may stand sure with a wall missing and no word of it.
+- **One plain question, here and for an open ring**: "Do the walls meet where the rings are?" The picture has a ring at each such place, and marks no wall but those the question names (`pictures.only_rings`); with no place to ring, it marks the walls. Where an answer cannot settle the length, "Your answers" says why: it is only walls added up.
+- **An outside wall that runs on into the house**, as a spine wall read as outside: that stretch is an inside wall, and in no length. It is told (`runs_in`), never asked, and the inside walls' lengths and areas of that floor stay in doubt: no answer adds it.
+- **A second shut space beside the house**, such as a porch, is a question of its own (`beside`), and its walls are in no length. Where we hold it as a room, the question says that it is counted, and no answer takes it off yet: the floor stays in doubt.
+- **The floor check runs on such a floor**, and says so if the rooms do not fill it. If they do, the floor and ceiling totals still rest on this one question, until a yes (the architect): a room and its outside walls may both be unread, the walls that were read touch without them, and the rooms fill what is left.
 
 **An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
 added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and

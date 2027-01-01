@@ -224,7 +224,8 @@ def _description(x: li.Line) -> str:
         less = f"less {its} {all_}" if not x.still_in else f"less {off} of {its} {doors}" if off else f"with {its} {doors} still in it"
         title = title.partition("less the ")[0] + less
     if x.what == li.TOTAL:
-        return f"{title}: total of the {'whole house' if x.storey == li.HOUSE else 'storey'}"
+        less = f", without {' and '.join(x.without)}" if x.without else ""
+        return f"{title}: total of the {'whole house' if x.storey == li.HOUSE else 'storey'}{less}"
     return f"{title}{'' if x.what == 'all' else f': {x.what}'}{' (listed apart, in no total)' if x.apart else ''}"
 
 

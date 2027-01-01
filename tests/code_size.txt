@@ -26,15 +26,15 @@ bim/joblist/by_eye.py: 3 wide lines
 bim/joblist/compare.py: 16 wide lines, compare 33 branches
 bim/joblist/doubts.py: 48 wide lines
 bim/joblist/floor_said.py: 7 wide lines
-bim/joblist/held.py: 71 wide lines, _doors 73 branches, _doors 85 lines, _printed 50 branches, _rooms 115 branches, _rooms 96 lines, _stairs 37 branches, _storey 73 branches, _storey 90 lines, _wall_heights 64 branches
-bim/joblist/lines.py: 37 wide lines, _rooms 58 branches, _totals 41 branches, _walls 41 branches
+bim/joblist/held.py: 70 wide lines, _doors 73 branches, _doors 85 lines, _printed 50 branches, _rooms 115 branches, _rooms 96 lines, _stairs 37 branches, _storey 73 branches, _storey 88 lines, _wall_heights 64 branches
+bim/joblist/lines.py: 36 wide lines, _rooms 58 branches, _totals 41 branches, _walls 40 branches
 bim/joblist/needs.py: 17 wide lines, left_out 44 branches
 bim/joblist/no_wall.py: 17 wide lines, _follow 34 branches, _room 39 branches, without 53 branches
 bim/joblist/not_counted.py: 12 wide lines, _in_no_room 26 branches
 bim/joblist/nrm.py: 2 wide lines
 bim/joblist/openings.py: 12 wide lines, hold 26 branches
 bim/joblist/places.py: 1 wide lines
-bim/joblist/questions.py: 39 wide lines
+bim/joblist/questions.py: 38 wide lines
 bim/joblist/stairs.py: 7 wide lines
 bim/joblist/walked_into.py: 5 wide lines
 bim/reader/expert.py: apply_answers 31 branches, apply_answers 67 lines, prepare_sheet 62 lines
@@ -88,7 +88,7 @@ bim/run/ask_job.py: 6 wide lines
 bim/run/clock.py: 2 wide lines
 bim/run/gates.py: 8 wide lines
 bim/run/job.py: 33 wide lines, notes 31 branches
-bim/run/listing.py: 6 wide lines, draft 30 branches
+bim/run/listing.py: 6 wide lines, draft 26 branches
 bim/run/money.py: 11 wide lines, doubts 36 branches
 bim/run/papers.py: 7 wide lines, offer 29 branches
 bim/run/run.py: 23 wide lines, _doubts 34 branches, _go 44 branches

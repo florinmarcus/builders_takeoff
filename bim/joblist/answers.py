@@ -516,6 +516,11 @@ def _written_down(both: Sequence[Held], of_rooms: Mapping[str, tuple]) -> dict[s
     return out
 
 
+def _do_not_meet(said: Mapping[str, str]) -> frozenset[str]:
+    """The floors whose outside walls only touch, by the places that were shown, of which a person said that they do not meet: held again, open (W1.505)."""
+    return frozenset(place for place, key in said.items() if place.startswith("ring_bodies|") and key == "no")
+
+
 def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: Sequence[Seen] = (), said: Mapping[str, str] | None = None,
          m2: Mapping[str, nf.M2] | None = None) -> Work:
     """The list, start to end, with these answers: `said` holds a choice for each place, and for each question by number ("ask 3").
@@ -528,14 +533,15 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     names = _called(base, lasting)
     _place_all(base, names, ({}, {}), says)
     spots = [_spots(h) for h in base]
+    apart = _do_not_meet(said)
 
     def run(without: Sequence[Iterable[Name]] = ((), ()), taken: Sequence[Sequence[Taken]] = ((), ()), rooms: Sequence[Sequence[RoomSaid]] = ((), ())) -> tuple[tuple[Held, Held], tuple[dict[str, Name], dict[str, Name]]]:
-        both = tuple(hold(r, asks, x, t, s) for r, x, t, s in zip(pair, without, taken, rooms, strict=True))
+        both = tuple(hold(r, asks, x, t, s, apart) for r, x, t, s in zip(pair, without, taken, rooms, strict=True))
         names = _called(both, lasting)
         _place_all(both, names, spots, says)
         return both, names
     both, own = base, {k.removeprefix(ASK): v for k, v in said.items() if k.startswith(ASK)}
-    if own:
+    if any((own, apart)):
         asks = ak.answered(asks, own)
         both, names = run()
     gone, taken, of_rooms = ([], []), ([], []), {}

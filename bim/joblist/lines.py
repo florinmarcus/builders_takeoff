@@ -85,6 +85,7 @@ class Line:
     doubts: tuple[Doubt, ...] = ()        # all that reach it, and the questions that only name it
     own: tuple[Doubt, ...] = ()           # a total's own, beyond its lines'
     left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
+    without: tuple[str, ...] = ()         # a house total: the floors that have nothing in it
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
 
     @property
@@ -476,9 +477,10 @@ def _walls(h: Held, st: str) -> list[Line]:
     m = h.model
     walls, out = [w for w in m.walls.values() if w.storey == st], []
 
-    def line(item: str, what: str, of, number: float, how: str) -> None:
+    def line(item: str, what: str, of, number: float, how: str, known: Basis | None = None) -> None:
         t = sorted(round(w.thickness * 1000) for w in of)
-        out.append(Line(st, item, what, number, "m", next((b for b in WEAKEST if any(w.basis is b for w in of)), Basis.CALCULATED), tuple(w.id for w in of), _once(w.source for w in of),
+        known = known or _weakest(of)
+        out.append(Line(st, item, what, number, "m", known, tuple(w.id for w in of), _once(w.source for w in of),
                         f"{how}; openings not taken off; thickness as drawn {t[0]} mm"
                         + (f" to {t[-1]} mm" if t[0] != t[-1] else "") + SHARED[item == INSIDE_WALL]))
     for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
@@ -497,21 +499,39 @@ def _walls(h: Held, st: str) -> list[Line]:
     outside = [w for w in walls if w.external]
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
-        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, "round the ring of outside walls, along the middle")
-        line(ROUND, "all", ring, qty.outer_girth(m, st).number, "round the outside face of the ring of outside walls")
+        by, how = _by_touch(h, st)
+        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, f"round the ring of outside walls, along the middle{how}", by)
+        line(ROUND, "all", ring, qty.outer_girth(m, st).number, f"round the outside face of the ring of outside walls{how}", by)
     elif outside:
         line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), f"the outside walls along the middle, added up as read: {_open(outside)}")
     return out
+
+
+def _weakest(walls: Sequence[Wall]) -> Basis:
+    return next((b for b in WEAKEST if any(w.basis is b for w in walls)), Basis.CALCULATED)
+
+
+def _by_touch(h: Held, st: str) -> tuple[Basis | None, str]:
+    """A ring that only the touch of its walls closes is assumed. Its lines say so, and which outside walls are not in them, whatever is answered (W1.505)."""
+    if not (ring := h.model.body_ring(st)):
+        return None, ""
+    how = ", which touch all the way round and do not all meet end to end: see on the plan that they meet where the question has its rings"
+    if long := [f"{h.model.walls[i].length:.2f} m" for i in ring[0].left_out]:
+        how += f"; not in it, as no part of the way round: outside walls of {' and '.join(long)}"
+    return Basis.ASSUMED, how
+
+
+CHECK = "so the length may be too short or too long: measure it on the plan before you use it"
 
 
 def _open(outside: Sequence[Wall]) -> str:
     """What an open ring lacks. Too short or too long: a wall may be missing, and one of a yard may be among them."""
     far = [far for _, far in rules.loose_ends(outside)]
     if not far:
-        return "they do not make one line round the house, so the length may be too short or too long"
+        return f"they do not make one line round the house, {CHECK}"
     ends = f"{len(far)} of their ends meet no other" if len(far) > 1 else "one of their ends meets no other"
     wide = max((x for x in far if x is not None), default=None)
-    return f"they do not all meet: {ends}{'' if wide is None else f', the widest {wide:.2f} m from the next'}, so the length may be too short or too long"
+    return f"they do not all meet: {ends}{'' if wide is None else f', the widest {wide:.2f} m from the next'}, {CHECK}"
 
 
 def _once(x: Iterable) -> tuple:

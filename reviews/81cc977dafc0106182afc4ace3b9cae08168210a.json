@@ -1,0 +1,91 @@
+{
+  "tree": "81cc977dafc0106182afc4ace3b9cae08168210a",
+  "head": "a3b2b0f2e87797eefd3d1f7b071fdaaf6e75e1eb",
+  "base": "ae377be717e6d468695c03ba808e29a8051718a6",
+  "branch": "claude/bim-w1.528",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:02:26Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.528.md",
+    "requirements/briefs/W1.525.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay_outside.py",
+      "kind": "wrong number",
+      "problem": "`read_told` takes a total's doubts only from `asked` and `waits`, and ignores its `status`. \"Read by eye\" is a line's basis (`Line.known`), not a doubt cause, so it is never in `asked`. Input: a new version turns a Skirting length or Ceiling area total from status \"read by eye\" to \"readings agree\", with the same sizes, rooms and causes. The replay then prints \"doubts on totals: same\" and no room moves, because room rows compare `clear` from Floor area lines only and never take skirting lines. The draft looks surer than before and nobody is told, which is what W1.525 is meant to catch.",
+      "fix": "In `read_told`, add the total line's `status` to its kinds when it is not \"readings agree\" (for example \"read by eye\", \"question\" or \"said by the estimator\"), so that losing one prints \"a doubt less\". Give the test's `line` helper a status and add a case where only the status of a Skirting length total goes from \"read by eye\" to \"readings agree\"."
+    },
+    {
+      "file": "requirements/briefs/W1.528.md",
+      "kind": "remark",
+      "problem": "The brief cites \"Parking row P1450\" as the source of the work. No row P1450 is in requirements/parking-lot.md or anywhere else in the repo outside this brief, so a fresh session cannot follow the reference.",
+      "fix": "Add row P1450 to requirements/parking-lot.md, marked as taken by W1.528, or drop the row number and state the source as the manager's messages and ticket #438."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_outside.py",
+        "tests/planted.py",
+        "tests/test_replay.py",
+        "tests/test_replay_outside.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay_outside.py",
+          "kind": "wrong number",
+          "problem": "`read_told` takes a total's doubts only from `asked` and `waits`, and ignores its `status`. \"Read by eye\" is a line's basis (`Line.known`), not a doubt cause, so it is never in `asked`. Input: a new version turns a Skirting length or Ceiling area total from status \"read by eye\" to \"readings agree\", with the same sizes, rooms and causes. The replay then prints \"doubts on totals: same\" and no room moves, because room rows compare `clear` from Floor area lines only and never take skirting lines. The draft looks surer than before and nobody is told, which is what W1.525 is meant to catch.",
+          "fix": "In `read_told`, add the total line's `status` to its kinds when it is not \"readings agree\" (for example \"read by eye\", \"question\" or \"said by the estimator\"), so that losing one prints \"a doubt less\". Give the test's `line` helper a status and add a case where only the status of a Skirting length total goes from \"read by eye\" to \"readings agree\"."
+        }
+      ],
+      "seconds": 78.5,
+      "tokens": {
+        "input": 570024,
+        "output": 10321
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.525.md",
+        "requirements/briefs/W1.528.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.528.md",
+          "kind": "remark",
+          "problem": "The brief cites \"Parking row P1450\" as the source of the work. No row P1450 is in requirements/parking-lot.md or anywhere else in the repo outside this brief, so a fresh session cannot follow the reference.",
+          "fix": "Add row P1450 to requirements/parking-lot.md, marked as taken by W1.528, or drop the row number and state the source as the manager's messages and ticket #438."
+        }
+      ],
+      "seconds": 30.0,
+      "tokens": {
+        "input": 224938,
+        "output": 3930
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 108.6,
+  "tokens": {
+    "input": 794962,
+    "output": 14251
+  }
+}
