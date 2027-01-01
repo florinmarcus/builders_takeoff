@@ -31,7 +31,8 @@ DECIDED = {
     "storey height and floor level not printed": OTHER, "ceiling height not printed": OTHER, "height not printed for this wall": ROOM,              # of a height: no word on where the wall stands
     "the sheet gives 2 m2": ROOM, "Is there a second space in it": ROOM, "Slightly uneven walls": WALL,
 }
-OF_BOTH = ("lies outside the outside walls", "height not printed for this wall")          # of a room, and it asks if an outside wall is in its place; of a height, on the wall itself
+# Of a room, and it asks if an outside wall is in its place; of a height, on the wall itself; of a whole floor, a part of which may not be read, so that the ring is too short
+OF_BOTH = ("lies outside the outside walls", "height not printed for this wall", "the homes or the storey print")
 PASSED_ON = {"a.cause", "cause", "spaces"}                    # words another writer of this list gave, handed on
 
 

@@ -183,6 +183,7 @@ flowchart TD
 ```
 
 - **Why by its words first**: the floor check lists all the walls round a room beside a question about its size, the outside ones too. The same test holds this list and `ABOUT_A_WALL` to what was decided by hand.
+- **A "no, something is wrong"** to such a question reaches the lengths if it names an outside wall. A print for the whole floor that does not fit stays on them too: a part of the floor may not be read.
 - **Words nobody thought of** stay on the length where they name an outside wall, or nothing at all.
 - **After a yes about a room** the question on the walls beside it leaves these lengths alone (`size_inside`), as they were in no doubt. "No, something is wrong" is a person's word on those walls, and stands on them.
 

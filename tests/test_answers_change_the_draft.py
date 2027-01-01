@@ -49,7 +49,7 @@ def test_a_yes_about_a_room_settles_the_room_and_leaves_its_walls_in_doubt(cause
     floor = get(now.lines, G, li.FLOOR, li.TOTAL if on == (G,) else "Landing")
     assert any(d.settled for d in (*floor.doubts, *floor.own)) and not any(d.moves(li.FLOOR) for d in (*floor.doubts, *floor.own))
     for x in (x for x in now.lines if x.item in WALLS):           # the length round the house was in no doubt: a room was asked about (W1.516)
-        assert x.basis is (Basis.ASSUMED if x.item == li.INSIDE_WALL else Basis.CALCULATED) and "you said" not in x.how and x.quantity == get(was.lines, G, x.item, x.what).quantity
+        assert x.basis is (Basis.ASSUMED if x.item == li.INSIDE_WALL or on == (G,) else Basis.CALCULATED) and "you said" not in x.how and x.quantity == get(was.lines, G, x.item, x.what).quantity
     assert place not in {s.place for q in now.open for s in q.spots}
 
 

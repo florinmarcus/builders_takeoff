@@ -227,14 +227,15 @@ def spares_the_walls(d: Doubt, walls: Collection[str]) -> bool:
 ABOUT_A_ROOM = (                          # the questions of the reading about a room's name or size: the walls they list stand round it
     r"a name is printed at \(", r"m2 between its walls and", r"is this text its space's name", r"not this space's own",
     r"gives more area than the space has", r"code reads these as rooms' names", r"no wall is held between them",
-    r"beside the room's name", r"the homes or the storey print", r"the name prints", r"is held as one space",
+    r"beside the room's name", r"the name prints", r"is held as one space",
     r"a glass screen: no room is named", r"^outline [\d.]+ m2, the sheet gives", r"is there a second space in it")
 
 
 def on_the_outside(d: Doubt, walls: Mapping[str, Wall]) -> bool:
     """Whether a doubt that can reach the outside walls is about one of them, and so stands on their lengths (W1.516). One that names walls: if one of
-    them is held as outside. One that names none is let off only where its words, or the rooms it names, say that it is about a room."""
-    if d.kind == "reader" and any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_ROOM):
+    them is held as outside. One that names none is let off only where its words, or the rooms it names, say that it is about a room.
+    Once a person said that something is wrong there, the walls it names count as named."""
+    if d.kind == "reader" and not d.is_kept and any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_ROOM):
         return False
     if on := [walls[i] for i in d.about if i in walls]:
         return any(w.external for w in on)

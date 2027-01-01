@@ -111,9 +111,9 @@ A_ROOM = [
     ("a name is printed at (2.00, 3.00) inside R1, which has another name: an inside wall missed, or open plan?", ROUND_A_ROOM),
     ("RG1 (Landing), 30.00 m2, is held as one space: no wall is read where a line of ours stood (1 place(s)). Is it one room?", ("RG1",)),
     ("code reads these as rooms' names and the AI says they are none; no room is named by them: Store", (F,)),
-    ("the homes or the storey print 60 = 60 m2 and this floor's spaces come to 47.4 m2: do they hold more than this floor?", (F,)),
     ("the 2 rooms along P are all larger than printed: is P in the right place?", ("P", "R1", "R2"))]
 A_WALL = [
+    ("the homes or the storey print 60 = 60 m2 and this floor's spaces come to 47.4 m2: do they hold more than this floor?", (F,)),
     ("the 2 rooms along S are all smaller than printed: is S in the right place?", ("S", "R1", "R2")),
     ("3.00 m2 of R1 lies outside the outside walls: a room of another building, or an outside wall in the wrong place?", ROUND_A_ROOM),
     ("T9, a wall that was read and is not held (too thick): the next wall's end stands open at it. Is it a wall, and how thick?", ("T9", "RG1")),
@@ -140,6 +140,13 @@ def test_a_question_about_a_room_is_no_doubt_of_the_outside_length_and_stays_on_
 @pytest.mark.parametrize(("cause", "on"), A_WALL)
 def test_a_question_that_names_an_outside_wall_or_that_nobody_knows_stays_on_its_length(cause, on):
     assert {x.state for (st, _), x in outside(drafted(asked(cause, on))).items() if st == F} == {"In doubt"}
+
+
+def test_a_no_about_a_room_that_names_an_outside_wall_reaches_its_length_and_one_that_names_none_does_not():
+    for (cause, on), state in ((A_ROOM[0], "In doubt"), (A_ROOM[2], "No doubt found")):
+        of = asked(cause, on)
+        place, = (s.place for w in listing.works(of, {}) for q in w.open if q.id == "reader" for s in q.spots)
+        assert {x.state for (st, _), x in outside(listing.draft(of, listing.works(of, {place: "no"}))).items() if st == F} == {state}
 
 
 @pytest.mark.parametrize(("key", "state"), [("yes", "No doubt found"), ("no", "In doubt")])
