@@ -51,6 +51,7 @@ class Metres(Sums):
     over_as: Counter = field(default_factory=Counter)      # of the over, what is truly of another kind: missed in that table
     earth: float = 0.0                    # of the true, what stands against earth
     part: float = 0.0                     # of ours, said to be shared, and nobody said which metres of their side
+    by_lost: float = 0.0                  # of the warned, what only a wall read and not held speaks of: how long that one is, the list does not say
     rings: int = 0                        # floors whose outside walls do not close
     crumbs: float = 0.0                   # of the gross, what is in pieces under 0.15 m
     stretches: list[tuple[str, str, float]] = field(default_factory=list)          # each silent one over 1 m: missed or over, whose, how long
@@ -244,12 +245,16 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str = "inside") -> Walls 
     out.true, out.ours = sum(w.long for w in these), sum(w.long for w in mine) - out.aside
     out.missed, out.over = (max(x - held, 0.0) for x in (out.true, out.ours))             # what is held has one length, that of the true metres: a slant is longer, and that little is over
     beside = {"outside": "shared", "shared": "outside"}.get(kind)           # one outside wall not held is one missed wall, in the one table or the other
-    told, ends = _told(these, missed, [w.as_(kind) for w in ours], got, item, _missed(*_laid(true, ours, beside)) if beside else []), () if kind == "inside" else got.get("ring_ends", ())
+    told, by_lost = _told(these, missed, [w.as_(kind) for w in ours], got, item, _missed(*_laid(true, ours, beside)) if beside else [])
+    ends = () if kind == "inside" else got.get("ring_ends", ())
     for w in mine:
         parts = over[w.id]
         out.add("over", w.id, parts, parts if warned[w.id] else _at_ends(w, parts, ends), warned[w.id] == {"reader"})
     for w in these:
-        out.add("missed", w.id, missed[w.id], _joined([*told[w.id], *_at_ends(w, missed[w.id], ends)]), False)
+        near = _joined([*told[w.id], *_at_ends(w, missed[w.id], ends)])
+        parts = list(missed[w.id]) if w.id in by_lost else near
+        out.add("missed", w.id, missed[w.id], parts, False)
+        out.by_lost += _sum(parts) - _sum(near)
     out.silent += max(out.gross - out.warned - out.silent, 0.0)         # the little that slants are longer than what they hold: no stretch shows it
     lacking, too_much = _pieces(these, missed), {w.id: over[w.id] for w in mine}
     for other in (k for k in TABLES if k != kind):
@@ -292,15 +297,15 @@ def _at_ends(w: _Wall, parts: Sequence[Part], ends: Sequence[Pt]) -> list[Part]:
 
 
 def _told(these: Sequence[_Wall], missed: Mapping[str, Sequence[Part]], ours: Sequence[_Wall], got: Mapping, item: str,
-          others: Sequence[tuple[_Wall, list[Part]]] = ()) -> dict[str, list[Part]]:
+          others: Sequence[tuple[_Wall, list[Part]]] = ()) -> tuple[dict[str, list[Part]], set[str]]:
     """Of each true wall, which of its missed parts the draft speaks of: all where it says that the floor was not measured; what is near a wall of ours, of any kind,
-    that a question names; and for each wall that it read and could not hold one missed wall: the one at its place, or with no place the one with the least missed.
+    that a question names; and which are warned of whole, for each wall that it read and could not hold one missed wall: the one at its place, or with no place the one with the least missed.
     `others`: what is missed in another table that such a wall may belong to: then it warns of nothing here."""
     if got.get("told") and not got["ran"]:                    # one that ran and holds no room is told so of its rooms alone
-        return {i: list(parts) for i, parts in missed.items()}
+        return {i: list(parts) for i, parts in missed.items()}, set()
     named = [o for o in ours if any(warns(k, lacks, item) for k in o.asks if k not in AT_ENDS for lacks in (False, True))]
     out = {t.id: _joined([x for p in missed[t.id] for o in named if (x := _near(t, p, o))]) for t in these}
-    lost = [x["at"] for x in got.get("lost_walls", ()) if warns(x["kind"], True, item)]
+    whole, lost = set(), [x["at"] for x in got.get("lost_walls", ()) if warns(x["kind"], True, item)]
     left = {t.id: (t, parts) for t, parts in (*((t, missed[t.id]) for t in these if missed[t.id]), *others)}
     for at in sorted(lost, key=lambda at: at is None):        # those with a place first
         def far(i: str, at: Sequence[float] | None = at) -> tuple[float, str]:
@@ -308,10 +313,9 @@ def _told(these: Sequence[_Wall], missed: Mapping[str, Sequence[Part]], ours: Se
             return (_sum(parts) if at is None else min(_off(tuple(at), t.at(a), t.at(b)) for a, b in parts)), i      # of two alike the same one for both tables
         if left and (at is None or min(map(far, left))[0] <= NEAR_M + EPS):
             i = min(left, key=far)
-            if i in out:
-                out[i] = list(missed[i])
+            whole.add(i)
             del left[i]
-    return out
+    return out, whole
 
 
 def _off(p: Pt, a: Pt, b: Pt) -> float:
@@ -379,6 +383,7 @@ def table(title: str, houses: Mapping[str, Metres], kind: str = "inside") -> lis
     same = [*(f"{m:.1f} m of the missed are called {k} by us" for k, m in all_.missed_as.items()), *(f"{m:.1f} m of the over are truly {k}" for k, m in all_.over_as.items())]
     more = [f"{all_.earth:.1f} m of the true stand against earth"] if all_.earth else []
     more += [f"{all_.part:.1f} m shared in part, place not said: they are laid where they fit best, which favours us"] if all_.part else []
+    more += [f"{all_.by_lost:.1f} m warned of by a wall read and not held alone, however long that one is: this favours us"] if all_.by_lost else []
     more += [f"ring open on {all_.rings:g} floor{'s' * (all_.rings != 1)}"] if all_.rings else []
     return [*out, f"Beside it: {all_.off_line:.1f} m held 100 to 300 mm off; {all_.asked_though_right:.1f} m held rightly, and asked about; {all_.crumbs:.1f} m of the gross in pieces "
             f"under 0.15 m; {all_.aside:.1f} m of ours on what is no wall and no mistake, or that nobody can tell{''.join(f'; {x}' for x in more)}.",

@@ -477,6 +477,7 @@ flowchart LR
 - **Boxing, or "either way" in the measure**: no wall and no mistake. Ours there come out of the count, but a true wall nearer by takes them first. So does "can not tell", where the sheet does not show whether an outside wall is shared.
 - **Beside the table** too: metres held 100 to 300 mm off; held rightly and asked about; silent stretches over 1 m, each by the id of its wall.
 - **Not measured is no 0.** A floor whose walls nobody measured has `walls: null`, and one where nobody marked what is shared has neither a shared wall nor `shared_marked`: no score, and it is named.
+- **Known limit: a wall not held has no length in the list** (P1463). So it warns of all that is missed of its one wall, also where it was a short piece. It favours us: beside the table stands how many metres are warned of by that alone.
 - **Known limit.** Of two pairs the nearer goes first by the middle of the stretch they share, not metre by metre: it differs only where two walls of ours cross beside one true wall.
 
 **Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py` and `evals/our_walls.py`, their tests `tests/test_net_gross_walls.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.

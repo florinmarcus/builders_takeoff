@@ -250,6 +250,14 @@ def test_the_mean_of_two_readings_holds_for_what_is_told_beside_the_table_too():
         assert (got.over, got.over_as) == (2, {"shared": 2})
 
 
+def test_beside_the_table_stands_what_a_wall_not_held_warns_of_alone():
+    """6 m of T1 are missed, and a lost wall of unknown length warns of all. Of these a question on W1, which ends where T1 begins, warns of 0.5 m by itself."""
+    lost = {"lost_walls": [{"kind": "inside_wall_lost", "at": [3.0, 0.0]}]}
+    x, y = score([T], [], **lost), score([wall("T0", -3, 0, 0, 0), T], [wall("W1", -3, 0, 0, 0, "inside", "not_new")], **lost)
+    assert (x.warned, x.by_lost) == (6, 6) and (round(y.warned, 3), round(y.by_lost, 3)) == (6, 5.5)
+    assert "6.0 m warned of by a wall read and not held alone" in "\n".join(nw.table("Ours", {"P-999": x}))
+
+
 def test_what_is_told_beside_the_outside_walls():
     """3 m of the 6 stand against earth; the ring is open; of a side 4 m are shared and nobody said which."""
     x = of_kind("outside", [wall("T1", 0, 0, 3, 0, "outside") | {"earth": True}, wall("T3", 3, 0, 6, 0, "outside"), N], [side("W1", 0, 10)],
