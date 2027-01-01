@@ -1,0 +1,85 @@
+{
+  "tree": "036da20593ee5afdda37d924fca87b78a42e0598",
+  "head": "6d0e681a24ae27708fd8ce3a27d22231cb330b83",
+  "base": "e960d27da597e65f93df4183c402e99293487aa1",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:56:32Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/src/house.js",
+      "kind": "remark",
+      "problem": "Page 3 colours a room with `p[e.type]`. The README now invites building with another house (`HOUSE=...`). If a room there has no `type`, or one outside the five kinds, the colour is undefined and three.js leaves the old colour in place. A room that was picked or dimmed then stays dark or grey. A fourth floor has no `p.floors` entry either.",
+      "fix": "Fall back in `tone()`: `p[e.type] || u.col` and `p.floors[e.f.i % p.floors.length]`. Say in the README that each room in `house.json` needs a `type`: living, sleeping, wet, circ or storage."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/README.md",
+      "kind": "remark",
+      "problem": "The README says pages 1 and 2 stay as they were. The shared code changes them too: the dimmed colour in `src/house.js` goes from `#dcdcd8` to `#e9e9e6` for all pages, and the wall card caption in `src/ui.js` now says \"Coloured: doors\" instead of \"Brown: doors\".",
+      "fix": "Either keep the old dim colour and caption when there is no palette, or say in the README that these two small shared changes also reach pages 1 and 2."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/src/palettes.js",
+      "kind": "remark",
+      "problem": "The comment says the palettes were \"checked by sums for three kinds of colour blindness\". No sums, script or result are in the change, so nobody can check the claim or rerun it after a colour changes.",
+      "fix": "Add the check as a small script or record its method and results in the README. Otherwise remove the claim."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/README.md",
+        "prototypes/bim-model-viewer/build.mjs",
+        "prototypes/bim-model-viewer/data/house-1.json",
+        "prototypes/bim-model-viewer/data/house-2.json",
+        "prototypes/bim-model-viewer/data/house-3.json",
+        "prototypes/bim-model-viewer/src/3.html",
+        "prototypes/bim-model-viewer/src/house.js",
+        "prototypes/bim-model-viewer/src/palettes.js",
+        "prototypes/bim-model-viewer/src/ui.js"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/src/house.js",
+          "kind": "remark",
+          "problem": "Page 3 colours a room with `p[e.type]`. The README now invites building with another house (`HOUSE=...`). If a room there has no `type`, or one outside the five kinds, the colour is undefined and three.js leaves the old colour in place. A room that was picked or dimmed then stays dark or grey. A fourth floor has no `p.floors` entry either.",
+          "fix": "Fall back in `tone()`: `p[e.type] || u.col` and `p.floors[e.f.i % p.floors.length]`. Say in the README that each room in `house.json` needs a `type`: living, sleeping, wet, circ or storage."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/README.md",
+          "kind": "remark",
+          "problem": "The README says pages 1 and 2 stay as they were. The shared code changes them too: the dimmed colour in `src/house.js` goes from `#dcdcd8` to `#e9e9e6` for all pages, and the wall card caption in `src/ui.js` now says \"Coloured: doors\" instead of \"Brown: doors\".",
+          "fix": "Either keep the old dim colour and caption when there is no palette, or say in the README that these two small shared changes also reach pages 1 and 2."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/src/palettes.js",
+          "kind": "remark",
+          "problem": "The comment says the palettes were \"checked by sums for three kinds of colour blindness\". No sums, script or result are in the change, so nobody can check the claim or rerun it after a colour changes.",
+          "fix": "Add the check as a small script or record its method and results in the README. Otherwise remove the claim."
+        }
+      ],
+      "seconds": 26.4,
+      "tokens": {
+        "input": 126031,
+        "output": 3561
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 26.5,
+  "tokens": {
+    "input": 126031,
+    "output": 3561
+  }
+}
