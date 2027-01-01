@@ -403,7 +403,7 @@ def report(floors: Sequence[Floor]) -> list[str]:
         told = f"{x.fit.share:.0%} | {x.fit.off_mm:.0f}" if x.fit else "- | -"
         out.append(f"| {x.house} | floor {number[x.house]} | {'no: ' + x.why_not if x.why_not else 'yes'} | {told} | {x.held_m:.1f} | {x.metres(STANDS):.1f} | {x.metres(NEW):.1f} | {x.metres(UNCLEAR):.1f} | "
                    f"{x.lent:.1f} | {'-' if x.why_not else f'{x.out_m:.1f}'} |")
-        if x.lent > MANY * (x.metres(STANDS) + x.metres(NEW)):
+        if sum(p.lent for p in x.pieces if p.state != UNCLEAR) > MANY * (x.metres(STANDS) + x.metres(NEW)):
             many.append(f"{x.house} floor {number[x.house]}")
     tried = [x for x in floors if x.tried]
     every, unclear, fits = sum(x.held_m for x in tried), sum(x.metres(UNCLEAR) for x in tried), sum(not x.why_not for x in tried)

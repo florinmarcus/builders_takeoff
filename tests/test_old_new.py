@@ -126,6 +126,15 @@ def test_the_metres_that_took_their_state_from_a_neighbour_are_told_and_a_floor_
         assert ("More than 5% of what is called took its state from a neighbour: P-901 floor 1" in said) is named
 
 
+def test_a_door_in_a_wall_that_is_not_clear_names_no_floor():
+    """What it lends is "not clear": of the metres that are called, none took its state from a neighbour."""
+    held = [OUT[0], OUT[1], OUT[2], INSIDE[0], INSIDE[1], wall("E", (11.05, 0), (11.05, 7.0), 0.4, True)]
+    x = lay(drawn(held, {"E": (2.0, 5.0)}), moved(drawn(ALL, {})), held)
+    assert states(x)["E"] == {"not clear": 7.0} and x.lent == pytest.approx(3.0, abs=0.11)
+    said = "\n".join(on.report([x]))
+    assert f"| {x.lent:.1f} |" in said and "took its state from a neighbour" not in said
+
+
 def test_an_extension_is_new_and_the_wall_it_goes_on_from_stands_in_its_old_part():
     wide = [wall("N", (0, 7.0), (15.0, 7.0), 0.3, True), wall("S", (0, 0), (15.0, 0), 0.3, True), OUT[2], wall("E", (15.0, 0), (15.0, 7.0), 0.3, True), *INSIDE]
     x = lay(drawn(wide), moved(drawn(ALL)), wide)
