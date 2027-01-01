@@ -135,7 +135,8 @@ def test_a_refused_number_adds_no_minutes_to_the_persons_time(tmp_path):
     j.say(folder, choice="some", m2={q["places"][0]: 30.5})
     with pytest.raises(Refused):
         j.go()
-    assert json.loads((tmp_path / "clock.json").read_text()) == before
+    after = json.loads((tmp_path / "clock.json").read_text())
+    assert len(after.pop("starts")) == len(before.pop("starts")) + 1 and after == before                # the machine's own minutes are apart
 
 
 def test_an_m2_for_a_place_that_nothing_asks_about_any_more_goes_with_its_answer():

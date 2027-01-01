@@ -104,7 +104,8 @@ def _look(done: Path, offered: Offer, model: str, at: Path) -> dict:
     at.mkdir(parents=True)
     try:
         (at / "lines.txt").write_text(lines, encoding="utf-8")                  # what a PDF prints may hold any letter, and Windows would write its own code page
-        got = ask(at, PROMPT.read_text(encoding="utf-8"), model, "job", lambda x: refused(x, offered.lines))
+        got = ask(at, PROMPT.read_text(encoding="utf-8"), model, "job", lambda x: refused(x, offered.lines), PROMPT.name,
+                  done.with_suffix("") / "job")
     finally:
         if raw := [bare(p.read_text(encoding="utf-8")) for p in (at / "job_refused_raw.json", at / "job_raw.json") if p.exists()]:
             _save(done.with_name(f"{done.stem}_raw.json"), {"by": by, "answers": raw})

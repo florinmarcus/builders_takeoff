@@ -246,6 +246,20 @@ flowchart LR
 - A line that is no fact is one cut short when a run was stopped: a reader passes over it.
 - It names a job's floors and files, so it stays outside git with the rest.
 
+## Minutes and calls (W1.514)
+
+```mermaid
+flowchart LR
+    c[("clock.json: each start<br/>of the run, its begin<br/>and its end")] --> h["the house took<br/>52 minutes, waiting at<br/>the stops left out"]
+    l[("ai.jsonl of each<br/>reading")] --> f["the AI worked 47 minutes<br/>on this floor, and was<br/>asked 12 times"]
+    h & f --> s["the draft's<br/>first sheet"]
+```
+
+- **Two times, each with its name.** The AI's on a floor is the seconds of its calls, at every scale the floor was read at, without the waits for a busy AI. The house's is the time that passed from each start of the run to its stop, the waits in it. Floors are read side by side, so the two never add up.
+- **A person's minutes are never in either**: the stops fall between two starts. They stay in the clock, in lines of their own.
+- **The house counts every question put**, also on a floor that had another name then or is left out now, and on earlier papers. Such a floor has no line of its own.
+- **Not kept is said, never a zero.** A start that was killed has a begin and no end: "at least". So a run or a floor begun before this was kept. Files: `bim/run/worked.py`, `clock.py`, [`asked.py`](model-calls.md#the-record).
+
 ## An answer
 
 One JSON file, `answer.json`, beside its question. The question says what it may hold. All have `shown` and `answered` (date, time and offset) and `pauses` (`[{"from", "to"}]`). An answer that cannot be used stops the run with the reason; a word it does not know, a name of a person among them, is refused.
@@ -253,7 +267,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | Gate | It holds |
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
-| 1, the sheets | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
 | 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](#how-high-the-ceiling-is-w1518), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
 
@@ -279,15 +293,42 @@ flowchart TD
   height, and no other one stands in for it.
 - **The limits** are the BIM model's own for a room, 1.8 to 6.0 m. "2400" is refused with the words "in metres".
 - **The word on the walls** goes to the list as the answer to its question (`wall_head`): so it is none of the ten, and stands on "Your answers".
-- A sloping ceiling gets no flat area, whatever is given for its floor. Beside one, and beside a door taller than the ceiling, the list asks [as before](quantities.md#wall-areas).
+- Walls under a sloping ceiling get no area, whatever is given for its floor, as their height is not known. Beside one, and beside a door taller than the ceiling, the list asks [as before](quantities.md#wall-areas).
 - **The walls of the rooms, to finish** (`li.ROOM_WALLS`), follow from the same height: round each room, less its doors, section 28 or 29, a line a room and a total a floor. They do not hang on the word on the inside walls.
   Nobody looks for windows in this run, so each room with an outside wall says "windows are not taken off, so it is too large", stands "In doubt", and its totals with it (`listing._windows_left_in`). No part is taken off as a guess.
 - **Nobody is asked twice**: the question on a storey's heights leaves the sheet "Questions" for each floor whose height was given. It stays for a room that was named with none.
-- **No area that still holds a door stands without a word.** A door whose height is not known stays in: its line and its total are called "less 1 of its 2 doors", or "with its 2 doors still in it", say "the height of 1 door is not known, so it is still in it: too large", and stand "In doubt" by a
+- **No area that still holds a door stands without a word.** A door whose height is not known, by a sheet or [by a person](#how-high-the-doors-are-w1534), stays in: its line and its total are called "less 1 of its 2 doors", or "with its 2 doors still in it", say "the height of 1 door is not known, so it is still in it: too large", and stand "In doubt" by a
   doubt of their own, whatever else is known of that door (`listing._doors_left_in`). "Less its doors" stands only where all are off. The area with the openings left in is right as it is, and gets none.
 - **A house total that lacks a whole floor names it** (W1.537, `listing._without`): "total of the whole house, without First floor", with the reason: "the First floor is not in it: no ceiling height". So for any total of the house: of a floor that was not measured, and of one with no line of that kind in it.
 - **The first sheet** says by floor what was typed ("You typed its ceiling height: 2.4 m; Garage 3 m. The inside walls stop there."), and among what most hangs on always the doors of no known size and the windows that nobody looked for, which are still in the walls.
 - It is not asked where neither the inside walls nor the wall finishes are the person's work. It reads no floor again, and goes with the answer it stands in.
+
+### How high the doors are (W1.534)
+
+On most drawings no height of an inside door is read: 0 of 255 on 20 known houses. So the same question takes one line more, once for the house ([ADR 0255](../../decisions/0255-a-person-gives-one-door-height-for-the-house.md)):
+"How high are the inside doors, in metres: the door itself, or the hole in the wall? If you do not know, say so."
+
+```mermaid
+flowchart TD
+    q["asked on the first floor<br/>that asks a ceiling height"] -- "the door itself" --> l["+ 50 mm for its frame<br/>(bim/bimmodel/leaf.py)"]
+    q -- "the hole in the wall" --> h["as given"]
+    q -- "not known" --> n["no such door comes off:<br/>'still in it: too large'"]
+    l --> t["the next floors show it and<br/>take it; a number changed<br/>there is that floor's alone"]
+    h --> t
+    t --> d{"an inside door:<br/>does a sheet print<br/>its height?"}
+    d -- "yes" --> r["its own, as before"]
+    d -- "no" --> g["the given one, into the BIM<br/>model, 'said by the estimator';<br/>never above its wall"]
+    g --> a["it comes off the walls,<br/>and the line says how many,<br/>and at what height"]
+```
+
+- **The answer file**: in `height`, `"doors": {"m": 2.0, "of": "door"}` or `"of": "hole"`, or `"unknown"`. 1.8 to 3.0 m ([a guess](rules-register.md#the-single-run)); anything else is refused in a plain sentence.
+- **The words**: "5 at 2.050 m, as you gave it; 2 at the height read", and of a door itself "at 2.030 m, the door of 1.980 m you gave and 50 mm for its frame". Two known houses print both: 49, 50 and once 70 mm. The area is "By your answer" where nothing else is in doubt.
+- In a room whose ceiling is lower than the door it comes off up to that ceiling, and the line says "up to this ceiling".
+- **The door's own line stays as it is**: a given height is no reading of that door.
+- **A printed height that cannot be** is a question about that door: the given one does not hide it, and the door stays in.
+- **The first sheet** says it by floor, also where it was given for another: "Its inside doors with no height read are taken as 2.050 m, as you gave it for the Ground floor." It speaks of a ceiling only where one was typed.
+- Outside doors, open ways and windows do not take it.
+- A floor that was answered before the height was given takes it at the next start, and is not asked again.
 
 ### How many m2 have no floor (W1.508)
 
@@ -329,6 +370,7 @@ flowchart TD
 - **"Is all of this new work?" is not asked here** (W1.479): [what the job is](#what-the-job-is-w1479) comes first. **Only a new house answers it**, with "all new". An extension, a refurbishment or a mix hands on no answer, and the question is not asked again either: "some of it is there already" would take a doubt off. Instead **every line and every total of such a job is in doubt** (`listing._some_stays`): "some of this may be there already, and all of it is counted as new". It is that one open question on "Questions", never a second, and no number moves. The draft's first sheet says that old and new are not told apart. Which part is old nobody has read (P1217); the second part of #422 brings a doubt of its own in place of this one. An answer to it from a run begun before is not used, and the first sheet says so. Nothing in the run reads off a sheet which walls, rooms or doors are there already. With `--no-answer`, and nobody to say what the job is, the first sheet says that some of it may be existing or to be demolished.
 - **A big or medium one that moves none is "To confirm"** (`money.to_confirm`): what we take for granted, in plain words, each once a job, on the draft's first sheet, such as "no floor, wall or ceiling finish is named". Its question stays on the sheet "Questions".
 - **One fact is asked once** ([how it is known](questions.md#one-fact)). A question that sets the same two sizes of the same room side by side in other words takes the answer of the one asked, so no line says yes and no, and the draft's first sheet says which answer went where. The flat ceiling is one question for all floors, floor by floor on one picture. It says that it takes one answer for all, or one for each room, so a loft that slopes is told apart from flat floors below; a room's answer moves nothing on another floor. A stair is asked on each floor.
+- **An inside door with no printed size is no question for that alone** (W1.532): the first sheet says once how many there are, and that their widths are as drawn (`listing.as_drawn`; [the rule](questions.md#a-door-as-drawn)).
 - **One answer for all, or one a place** (W1.478). Where an answer changes a room ("it slopes", "they are one space") and more places than one are marked, the question says so on one floor too (`money.EACH_PLACE`). It stays one question.
 - **Every answer ends in the draft** (W1.478, [what each does](questions.md#what-each-answer-does)): the sheet "Your answers" lists each with what we did. A question whose places became one, as by "they are one space", is not asked again where each part was answered.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
@@ -409,10 +451,11 @@ flowchart LR
 | `bim/run/job.py` | what the job is: the facts, the kinds, the question in words, what the draft says of it |
 | `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
 | `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks, by [the one version of the AI](model-calls.md#one-version-w1481) that every step asks (`--model` takes a full version only) |
-| `bim/run/clock.py` | the minutes, by gate and floor |
+| `bim/run/clock.py` | a person's minutes, by gate and floor; and apart, each start of the run with its begin and end |
+| `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
-| `bim/run/how_high.py` | gate 2: how high the ceiling is, asked and taken |
+| `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |

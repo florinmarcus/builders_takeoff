@@ -58,12 +58,14 @@ Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too sma
 ```mermaid
 flowchart LR
     pe["1. a person looked at the<br/>outline on the drawing"] --> ref{"the reference"}
-    ai["2. our own fresh measure:<br/>an AI, by our measuring rules,<br/>blind, sealed first"] --> ref
+    ai["2. our own fresh measure:<br/>an AI, by our measuring rules,<br/>made without sight of ours"] --> ref
     pr["the area printed<br/>on the drawing"] -. "a check: more than 5% off,<br/>someone looks" .-> ref
     ref --> sc["net and gross"]
 ```
 
 - The drawing reader's own number is never its own reference. A fresh measure is made without sight of it.
+- **A job the tool has never read** is measured before the run, by a session that builds nothing. The builders do not see the measure; its hash stands on the ticket. No more than that.
+- **A known job** needs no seal. The [replay](evals.md#replay) names the rooms that moved, not whether they are right: a moved room is held against a measure, made then if missing, without sight of ours. What a replay cannot play (a prompt, pictures, the AI's version) needs fresh readings, scored against a measure ([ADR 0257](../../decisions/0257-measured-before-the-run-for-new-jobs-only.md)).
 - What cannot be measured off the lines is read off the sheet: a name, a height, a level, a material.
 - When a reference is put right, the old and the new count are both shown: a better reference is not a better reader.
 - Not built: `evals.reader_compare` still holds a room against its printed area (P630).
