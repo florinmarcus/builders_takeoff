@@ -650,3 +650,19 @@ def test_a_question_that_goes_with_the_papers_is_kept_by_its_hash_alone_and_the_
         shutil.rmtree(folder)                                 # it cannot be written down: the question goes on all the same
         assert subprocess.run(["claude", "x"], cwd=home, env=env, capture_output=True, text=True, check=False).returncode == 4
     assert shutil.which("claude", path=env["PATH"]) == str(real)
+
+
+@pytest.mark.parametrize("folder", ["ai", "bim", "proto", "takeoff"])
+def test_a_change_not_committed_in_any_code_that_a_run_goes_through_stands_in_its_version(tmp_path, folder):
+    """W1.514: the reading asks the AI through `ai/`."""
+    def git(*words):
+        subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@b", *words], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q")
+    (tmp_path / folder).mkdir()
+    (tmp_path / folder / "a.py").write_text("1")
+    git("add", "."), git("commit", "-qm", "a")
+    was = keep._version_of(tmp_path)
+    (tmp_path / folder / "a.py").write_text("2")
+    (tmp_path / folder / "new.py").write_text("3")
+    now = keep._version_of(tmp_path)
+    assert was[1:] == ("", {}) and f"{folder}/a.py" in now[1] and list(now[2]) == [f"{folder}/new.py"]

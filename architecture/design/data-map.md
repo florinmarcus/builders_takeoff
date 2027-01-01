@@ -111,7 +111,7 @@ uv run python -m evals.keep try            # one harmless file: does the storage
 | In the folder | What |
 |---|---|
 | `begun.json` | written first: house, time, commit, and whether the code was committed. Alone, it says that a run began and was never kept |
-| `run/` | the run's own files, byte for byte: the questions and answers of the stops, every answer of the AI as it came (`*_raw.json`), also one refused, the logs, the list with each room's outline, floor, id, m2 and warnings, the draft, the clock and the status file |
+| `run/` | the run's own files, byte for byte: the questions and answers of the stops, every answer of the AI as it came (`*_raw.json`), also one refused, the record of each call (`ai.jsonl`), the logs, the list with each room's outline, floor, id, m2 and warnings, the draft, the clock and the status file |
 | `questions/` | every question to the AI, word for word as it was sent, with where in RUN it was asked and with which options. A script that stands before the `claude` program writes it down and hands over. Of "what is the job" only a hash: it goes with sentences of the papers |
 | `files.json` | each file of the run with its hash and size, and whether it is kept. Pages and pictures are not kept: the drawings are in S3, and the same code draws the pictures again |
 | `changes.diff`, `changes/` | what stood beside the commit, where something did |
