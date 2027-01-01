@@ -1,0 +1,85 @@
+{
+  "tree": "dcef3a36f31dd7724dc3e35146ba769096a3fbab",
+  "head": "f02682367fedfcaa29f8ce48c58a7ddc6fc625ae",
+  "base": "bab05d1af82e84f76f6d344c338da9ff701ec488",
+  "branch": "claude/bim-w1.528",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:49:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.528.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_replay.py",
+      "kind": "remark",
+      "problem": "`test_spaces_numbered_the_other_way_round_are_the_same_rooms` expects that nothing moves, and nothing in it shows the plant took effect. Both plants sit under `if (at / \"gaps.json\").exists():`. If that file is renamed or `build` writes it elsewhere, they silently do nothing and the test still passes without renumbering any space. Before this change, `code()` asserted that the planted words occurred exactly once, so the edit was sure to be applied.",
+      "fix": "Make the test prove the renumbering happened. For example, have the `after` plant write a marker file in `tmp_path` when it reverses the ids and assert that it exists, or compare the region ids in the `was` and `new` runs' `gaps.json` under `out` and `tmp_path / \"rows\"`, as the hatched-wall test does for its strip ids."
+    },
+    {
+      "file": "requirements/briefs/W1.528.md",
+      "kind": "remark",
+      "problem": "The brief gives \"Parking row P1450\" as a source of the work, but a search of requirements/ finds P1450 only in this brief, not in the parking lot. A fresh session cannot look up what the row says.",
+      "fix": "Add row P1450 to requirements/parking-lot.md, marked as taken by W1.528, or drop the row number and cite only the manager's messages and ticket #438."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/planted.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_replay.py",
+          "kind": "remark",
+          "problem": "`test_spaces_numbered_the_other_way_round_are_the_same_rooms` expects that nothing moves, and nothing in it shows the plant took effect. Both plants sit under `if (at / \"gaps.json\").exists():`. If that file is renamed or `build` writes it elsewhere, they silently do nothing and the test still passes without renumbering any space. Before this change, `code()` asserted that the planted words occurred exactly once, so the edit was sure to be applied.",
+          "fix": "Make the test prove the renumbering happened. For example, have the `after` plant write a marker file in `tmp_path` when it reverses the ids and assert that it exists, or compare the region ids in the `was` and `new` runs' `gaps.json` under `out` and `tmp_path / \"rows\"`, as the hatched-wall test does for its strip ids."
+        }
+      ],
+      "seconds": 22.8,
+      "tokens": {
+        "input": 88928,
+        "output": 3051
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.528.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.528.md",
+          "kind": "remark",
+          "problem": "The brief gives \"Parking row P1450\" as a source of the work, but a search of requirements/ finds P1450 only in this brief, not in the parking lot. A fresh session cannot look up what the row says.",
+          "fix": "Add row P1450 to requirements/parking-lot.md, marked as taken by W1.528, or drop the row number and cite only the manager's messages and ticket #438."
+        }
+      ],
+      "seconds": 11.6,
+      "tokens": {
+        "input": 60449,
+        "output": 1496
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 34.5,
+  "tokens": {
+    "input": 149377,
+    "output": 4547
+  }
+}
