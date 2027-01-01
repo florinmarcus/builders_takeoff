@@ -1,5 +1,7 @@
 # How high the inside doors are: a person gives it once (W1.534)
 
+> Where am I: [architecture](../ARCHITECTURE.md) → [the single run](run.md) → **this page**.
+
 A part of [the single run](run.md#how-high-the-ceiling-is-w1518), gate 2, beside the height of the ceiling.
 Code: `bim/run/how_high.py` (asked and taken), `bim/joblist/height_said.py` (which door takes it), `bim/joblist/held.py` (into the BIM model), `bim/joblist/lines.py` (what the line says). Tests: `tests/test_run_door_height.py`.
 
