@@ -28,11 +28,11 @@ from bim.joblist.not_counted import Space, asked, marks, named, not_counted
 from bim.joblist.stairs import Seen
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
-from bim.run import ask_job, large_gap
+from bim.run import ask_job, gates, large_gap
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
-from bim.run.run import AGAIN, Read, slug
+from bim.run.run import AGAIN, Read, read_anew, slug
 from bim.run.status import DONE, FAILED, STARTED
 from proto.w1232.schedules import closed
 from proto.w1272 import house
@@ -48,6 +48,7 @@ ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)         
 
 FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
 PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
+ANEW = "-again"                            # ends the mark of a floor's second reading
 ONCE = "Each floor stands on one reading, and that one is laid beside itself here. Where this says that two readings agree, it proves nothing."
 
 
@@ -83,10 +84,11 @@ def shared(failed: str) -> str:
     return f"{step}: the terminal says why" if PATH.search(said) else failed
 
 
-def _whole(reading: Path) -> bool:
-    """A floor's reading that got as far as the second stop, its scale known."""
-    asked_ = reading.parents[2] / "gate2" / f"{reading.parent.name}-{reading.name}" / "question.json"
-    return asked_.exists() and json.loads(asked_.read_text(encoding="utf-8"))["scale"] is not None
+def _stands(reading: Path) -> bool:
+    """A floor's first reading that got as far as the second stop, and no person gave another scale there."""
+    asked_ = reading.parents[2] / "gate2" / f"{reading.parent.name}-{reading.name}"
+    return not reading.name.endswith(ANEW) and (asked_ / gates.QUESTION).exists() and \
+        json.loads((asked_ / gates.QUESTION).read_text(encoding="utf-8"))["scale"] is not None and (gates.answered(asked_) or {}).get("says") != gates.SCALE
 
 
 class Scripts:
@@ -155,8 +157,8 @@ class Scripts:
         """The mark of all a reading stands on."""
         def sheet(p: Page | None) -> list | None:
             return [hashlib.sha256((self.folder / p.file).read_bytes()).hexdigest(), p.page] if p else None
-        on = [sheet(f.plan), f.box_mm, f.name, f.number, f.scale, f.sure, sheet(f.ceilings), *([sheet(p) for p in of] for of in (f.schedules, f.plans)), *([f.again] if f.again else [])]
-        return hashlib.sha256(json.dumps(on).encode()).hexdigest()[:10]
+        on = [sheet(f.plan), f.box_mm, f.name, f.number, f.scale, f.sure, sheet(f.ceilings), *([sheet(p) for p in of] for of in (f.schedules, f.plans))]
+        return hashlib.sha256(json.dumps(on).encode()).hexdigest()[:10] + (ANEW if f.again else "")
 
     # ---- one floor ---------------------------------------------------------------------------------------------------------------------------
 
@@ -208,28 +210,28 @@ class Scripts:
         with PDF:
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
-            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen | self._gap(f, at, held))
+            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen | self._gap(f, at, held, no_stairs))
 
-    def _gap(self, f: Floor, at: Path, held: Held) -> dict:
-        """What `large_gap` has to say of this reading, beside the first one where there are two."""
-        once = replace(f, again=0)
-        before = at.parent / self.key(once)
-        first = hold([self.reading(once, before)]) if f.again and _whole(before) else None
-        return large_gap.seen(held, f.name, first, bool(f.again), (at.parent / AGAIN).exists())
+    def _gap(self, f: Floor, at: Path, held: Held, no_stairs: str) -> dict:
+        """What `large_gap` has to say of this reading, beside the first one where there are two. Where the stairs failed, they come first."""
+        first = hold([self.reading(f, at.parent / at.name.removesuffix(ANEW))]) if f.again else None
+        return large_gap.seen(held, f.name, first, not (f.again or no_stairs or at.name in read_anew(at.parent)))
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole is read anew, once,
         under a mark of its own: the first reading stays on disk, and no answer that stood on it is used for the new one (W1.519)."""
-        n = 0
-        for log in (at / slug(name)).glob("*/steps.json"):
+        n, folder = 0, at / slug(name)
+        anew = read_anew(folder)
+        for log in folder.glob("*/steps.json"):
             got = json.loads(log.read_text(encoding="utf-8"))
             if got["failed"]:
                 _save(log, {**got, "failed": ""})
-                n += 1
-        folder = at / slug(name)
-        if not n and not (folder / AGAIN).exists() and any(map(_whole, folder.glob("*"))):
-            (folder / AGAIN).write_text("1", encoding="utf-8")
-            n = 1
+            elif log.parent.name not in anew and _stands(log.parent):
+                anew.add(log.parent.name)
+                (folder / AGAIN).write_text("\n".join(sorted(anew)), encoding="utf-8")
+            else:
+                continue
+            n += 1
         return n
 
     def _one(self, p: Page, to: Path) -> Path:

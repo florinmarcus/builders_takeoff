@@ -26,7 +26,7 @@ from bim.run.listing import Storey
 from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
-AGAIN = "read again.txt"                   # beside a floor's readings: how often a person had it read anew
+AGAIN = "read again.txt"                   # beside a floor's readings: which of them a person had read anew
 AT_ONCE = 2                               # floors read at the same time
 STATUS, RUN, READING, PAPERS = "status.jsonl", "run", "reading", "papers"
 ONCE = "Each floor stands on one reading, and nothing here says that two readings agree."
@@ -111,7 +111,6 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     if (got := gates.answered(first)) is None:
         return Stop(1, (first,))
     floors, not_yours = gates.sheets(got, pages, work.NAMES)
-    floors = _times_read(home, floors)
     if again := jb.stands_on_old(job, {f.name: f.plan for f in floors}, _beside(floors)):
         return Stop(1, (first,), f"{again} {jb.STAY}")        # before anything is read: at the draft's end it would be told too late
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
@@ -207,13 +206,9 @@ def _at(home: Path, f: Floor, key: str) -> Path:
     return home / "floors" / slug(f.name) / key
 
 
-def _times_read(home: Path, floors: Sequence[Floor]) -> tuple[Floor, ...]:
-    """Each floor with how often a person had it read again after it was read whole. It is part of its mark: so it is read anew, and nothing said of
-    the old one holds."""
-    def times(f: Floor) -> int:
-        path = home / "floors" / slug(f.name) / AGAIN
-        return int(path.read_text(encoding="utf-8")) if path.exists() else 0
-    return tuple(replace(f, again=times(f)) for f in floors)
+def read_anew(folder: Path) -> set[str]:
+    """The marks of a floor's readings that a person had read anew, once each, after they were read whole."""
+    return set((folder / AGAIN).read_text(encoding="utf-8").split()) if (folder / AGAIN).exists() else set()
 
 
 def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
@@ -233,17 +228,18 @@ def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
 
 def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> _Looked:
     """One floor read, looked at, and read again at each other scale a person gives."""
-    start, tried, short = replace(f, again=0), set(), ""           # `short`: what the draft must say of this floor besides
-    twice = bool(f.again)
+    tried, short, back = set(), "", False                     # `short`: what the draft must say of it besides; `back`: the first of two readings stands
+    anew = read_anew(home / "floors" / slug(f.name))
     while True:
-        key = steps.key(f)
+        twice = steps.key(f := replace(f, again=False)) in anew
+        key = steps.key(f := replace(f, again=twice and not back))
         at, here = _at(home, f, key), f"{f.number}, page {f.plan.page} of {f.plan.file}"
         got = _read(steps, home, f, key, status)
 
         def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
             return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits)
         if got.failed and f.again:                            # the first reading stands till the second is read whole
-            f, short = start, f" The second reading did not end: {got.failed.rstrip('.')}."
+            back, short = True, f" The second reading did not end: {got.failed.rstrip('.')}."
             continue
         if got.failed:
             return out(f"It could not be read: {got.failed}")
@@ -259,7 +255,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         a = gates.look(said_, f.name, says, got.seen.get("spaces", ()))
         clock.add(GATES[1], f.name, folder.name, said_)
         if a.says == gates.FIRST:                             # with its own answer at this stop, and those of the third that stood on it
-            f, tried = start, set()
+            back = True
             continue
         if a.says == gates.OUT:
             return out("A person left this floor out at gate 2.")
@@ -353,4 +349,4 @@ def _offers(w: an.Work, question: str, place: str, choice: str) -> bool:
     return of is not None and choice in (qs.UNKNOWN, *(c.key for c in of))
 
 
-__all__ = ["AGAIN", "ONCE", "STATUS", "Done", "Read", "Steps", "Stop", "go", "slug"]
+__all__ = ["AGAIN", "ONCE", "STATUS", "Done", "Read", "Steps", "Stop", "go", "read_anew", "slug"]

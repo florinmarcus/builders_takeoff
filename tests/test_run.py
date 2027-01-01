@@ -183,6 +183,21 @@ def test_a_refused_floor_and_one_with_a_wrong_outline_are_named_in_the_draft_wit
     assert job.code == 1 and "read twice already" in job.said and job.asked.count(("Ground floor", "trace")) == n + 1              # once a floor
 
 
+def test_a_second_reading_keeps_the_scale_that_a_person_gave_for_the_first(tmp_path):
+    """W1.519, from the review: no whole reading is paid for at a scale that was put right."""
+    job = Job(tmp_path, ("Ground floor",))
+    job.sheets()
+    job.go()
+    job.answer(job.open(2)["Ground floor"], says="another scale", scale=100, sure=True)
+    job.go()
+    job.yes()
+    n = job.asked.count(("Ground floor", "trace"))
+    job.go("--read-again", "Ground floor")
+    assert job.asked.count(("Ground floor", "trace")) == n + 1
+    q = json.loads((job.open(2)["Ground floor"] / "question.json").read_text())
+    assert q["scale"] == 100 and "This floor was read twice" in q["text"]
+
+
 def test_of_a_floor_read_twice_a_person_says_which_reading_stands(tmp_path):
     """W1.519. Only that floor is read anew; the first reading comes back with all that was said of it."""
     job = Job(tmp_path, ("Ground floor", "First floor"))

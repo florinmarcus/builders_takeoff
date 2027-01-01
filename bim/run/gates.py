@@ -42,7 +42,7 @@ class Floor:
     ceilings: Page | None = None
     schedules: tuple[Page, ...] = ()
     plans: tuple[Page, ...] = ()
-    again: int = 0                        # how often a person had it read again after it was read whole
+    again: bool = False                   # its second reading, which a person asked for after it was read whole
     said: tuple[FloorAnswer, ...] = ()    # gate 2, of its spaces that are not counted; no reading stands on it
 
     def at(self, scale: float, sure: bool, gate: int) -> Floor:

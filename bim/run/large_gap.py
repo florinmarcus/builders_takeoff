@@ -11,7 +11,6 @@ from bim.joblist.held import Held
 from bim.joblist.not_counted import Space, about, not_counted
 from bim.run.gates import Floor
 
-NOT_SO = "The first reading was not at this scale."
 LARGE = 0.25                              # of what the floor lists (a guess: rules-register.md)
 WAY_ON = " If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it."
 
@@ -39,16 +38,15 @@ def _of(h: Held, floor: str) -> tuple[float, list[float]]:
     return _sums(li.lines(h, nrm.HOLES), not_counted(h), floor)
 
 
-def seen(h: Held, floor: str, first: Held | None = None, second: bool = False, twice: bool = False) -> dict:
-    """What the second stop's question holds of it, for a floor just read; nothing where no large part is missing and it was read once. `second`: this is
-    the second reading, and `first` the one before it at this scale, if there is one; `twice`: there are two, so there is no third."""
+def seen(h: Held, floor: str, first: Held | None = None, offer: bool = True) -> dict:
+    """What the second stop's question holds of it, for a floor just read; nothing where no large part is missing and it was read once. `first`: the first
+    reading, where this is the second; `offer`: it can be read anew."""
     said = _said(*_of(h, floor), floor)
     out = {"large_gap": said} if said else {}
-    if said and not twice:
+    if said and offer:
         out["read_again"] = f"start the same run again with --read-again '{floor}'"
-    if second:
-        both = _both(_of(first, floor), _of(h, floor)) if first else NOT_SO
-        out["read_twice"] = f"This floor was read twice. {both} Which one stands? \"Yes\" is to this one."
+    if first:
+        out["read_twice"] = f"This floor was read twice. {_both(_of(first, floor), _of(h, floor))} Which one stands? \"Yes\" is to this one."
     return out
 
 
