@@ -1,0 +1,124 @@
+{
+  "tree": "79ebcca79ce542be6e8d54026da44d500cd4982a",
+  "head": "9db01a47d639355bab699baaf202fc82538e74a9",
+  "base": "adc103adf9ce18b20fe95c8058811be5571bbe5f",
+  "branch": "claude/bim-w1.536",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T08:05:55Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.536.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/two_runs.py",
+      "kind": "wrong number",
+      "problem": "The run record's `code_changed_while_it_ran` (written by `keep.pack`) is ignored. Take a run with `code.committed: true` and `code_changed_while_it_ran: true`, where the code was edited or committed during the run. Its rooms are laid out as that commit's, with no \"not a version of ours alone\" warning, so moved rooms are put down to a version that may not have made them.",
+      "fix": "In `fetch`/`Kept`, read `record.get(\"code_changed_while_it_ran\")`. If it is True, warn on the first line that the code changed while that run ran (not a version of ours alone). If it is \"not told\", say that. Add a test for each."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "remark",
+      "problem": "A pair named by hand may include a run whose record is `waiting` or `failed` but which holds a list. It is compared, and neither the first line nor the facts table says it did not finish, so rooms it never got to can read as gone.",
+      "fix": "Print each run's state in `facts`, and name any state other than finished on the first line."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "remark",
+      "problem": "`OLD NEW` with the same commit twice (for example to set reading 2 beside reading 1) pairs the latest run with itself and reports every room the same, exit 0.",
+      "fix": "In `main` or `chosen`, stop when both versions resolve to the same commit and tell the user to name the pair by folder."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The \"Two kept runs\" section says the first line carries every warning, including another version of Python or of the PDF library. The brief says the same. `evals/two_runs.py` `kind()` adds that warning only when the AI's answers are the same (`*(library if same else [])`). So for two readings made with different PDF libraries, the first line blames only the AI's luck and does not name the library.",
+      "fix": "Either make `kind()` add `library` in both cases, or say in evals.md and in the brief that the Python and PDF library warning appears only when the AI's answers are the same. For two readings, the difference then shows only in the \"Made with\" row."
+    },
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "The \"Which page a floor was read from\" paragraph says \"An equal picture proves the same page\". evals.md says a picture our code made is no such proof, and `page()` in `evals/two_runs.py` compares only the reading mark, the `plan.pdf` hashes, the drawing hash with the page number, and the shared reading. Two runs with only equal PNG pictures are therefore shown as \"not proved\".",
+      "fix": "Replace the sentence with the proofs listed under \"The same page\" in evals.md: the reading mark, the page's own `plan.pdf`, the drawing's hash with the page number, or the shared reading."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/two_runs.py",
+        "tests/test_ai_version.py",
+        "tests/test_two_runs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/two_runs.py",
+          "kind": "wrong number",
+          "problem": "The run record's `code_changed_while_it_ran` (written by `keep.pack`) is ignored. Take a run with `code.committed: true` and `code_changed_while_it_ran: true`, where the code was edited or committed during the run. Its rooms are laid out as that commit's, with no \"not a version of ours alone\" warning, so moved rooms are put down to a version that may not have made them.",
+          "fix": "In `fetch`/`Kept`, read `record.get(\"code_changed_while_it_ran\")`. If it is True, warn on the first line that the code changed while that run ran (not a version of ours alone). If it is \"not told\", say that. Add a test for each."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "remark",
+          "problem": "A pair named by hand may include a run whose record is `waiting` or `failed` but which holds a list. It is compared, and neither the first line nor the facts table says it did not finish, so rooms it never got to can read as gone.",
+          "fix": "Print each run's state in `facts`, and name any state other than finished on the first line."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "remark",
+          "problem": "`OLD NEW` with the same commit twice (for example to set reading 2 beside reading 1) pairs the latest run with itself and reports every room the same, exit 0.",
+          "fix": "In `main` or `chosen`, stop when both versions resolve to the same commit and tell the user to name the pair by folder."
+        }
+      ],
+      "seconds": 89.0,
+      "tokens": {
+        "input": 342429,
+        "output": 12348
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The \"Two kept runs\" section says the first line carries every warning, including another version of Python or of the PDF library. The brief says the same. `evals/two_runs.py` `kind()` adds that warning only when the AI's answers are the same (`*(library if same else [])`). So for two readings made with different PDF libraries, the first line blames only the AI's luck and does not name the library.",
+          "fix": "Either make `kind()` add `library` in both cases, or say in evals.md and in the brief that the Python and PDF library warning appears only when the AI's answers are the same. For two readings, the difference then shows only in the \"Made with\" row."
+        },
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "The \"Which page a floor was read from\" paragraph says \"An equal picture proves the same page\". evals.md says a picture our code made is no such proof, and `page()` in `evals/two_runs.py` compares only the reading mark, the `plan.pdf` hashes, the drawing hash with the page number, and the shared reading. Two runs with only equal PNG pictures are therefore shown as \"not proved\".",
+          "fix": "Replace the sentence with the proofs listed under \"The same page\" in evals.md: the reading mark, the page's own `plan.pdf`, the drawing's hash with the page number, or the shared reading."
+        }
+      ],
+      "seconds": 21.0,
+      "tokens": {
+        "input": 39883,
+        "output": 2939
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 110.1,
+  "tokens": {
+    "input": 382312,
+    "output": 15287
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "tree": "083432efa7ad140b721b24d2e84c2476ce475c10",
+  "head": "bc8a753a357076dcdb57c7c7d3706dc48aea9f90",
+  "base": "adc103adf9ce18b20fe95c8058811be5571bbe5f",
+  "branch": "claude/bim-w1.536",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T07:54:55Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.536.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/two_runs.py",
+      "kind": "wrong number",
+      "problem": "`read` takes each floor's scale, strip count and stop from `rp._floor`, which uses the last `floors/<floor>/*/steps.json` and `found.json` in mark-hash order, not the reading that was listed. `Kept.marks()` picks the listed one, but only `page` uses it. Input: a kept reading whose floor was read twice (read again, or a scale or box put right at a stop), so it holds two marks, and the stale mark sorts last. `lay` then drops a comparable floor as 'its scale was 1:100, and is 1:50', or misses a real scale change and counts its rooms as moved, lost or won. The printed strip counts and stops can also come from the stale reading. A replay has one fresh mark per floor, so it does not show this.",
+      "fix": "In `read`, set `scale`, `strips` and `stop` from the folder `x.marks()[floor]` names, for example by giving `_floor` a home that holds only the listed reading of each floor. Add a test with two marks per floor where the unlisted one sorts last and has another scale."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "wrong number",
+      "problem": "`facts` counts changed prompts only among paths present in both records. A changed prompt in this repo is a new `*.vN.md` file, never an edit. Input: the older run has `.../prompts/walls.v1.md` and the newer has `walls.v2.md`, with the other prompts unchanged. The page says '0 of the N in both are other ones', and with no shared path it says nothing about a difference. A new prompt is passed off as no change. The brief asks which prompts are other ones.",
+      "fix": "Compare the union of prompt paths. Name those that are only in the older run, only in the newer, or whose hash differs. Add a test with a v1 to v2 change."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "wrong number",
+      "problem": "`read` fills `seconds` with `x.rows.get(\"seconds\", 0)`. A kept reading has no `rows.json`, and neither does a hand-kept replay laid out flat. When such a run is the newer side, the replay's report prints '0' in its Seconds column: a measure nobody took, shown as if it were measured.",
+      "fix": "Where the run does not tell its seconds, print 'not told' in that cell, or drop the Seconds column from this page in `lay`. Do not default to 0. Add a test for the row of two readings."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "wrong number",
+      "problem": "The \"Two kept runs\" table says a floor is not compared when its drawing differs by hash, when the page number differs, or, with no hash, when the file has another name. This is not so when either run is a replay. `page()` in `evals/two_runs.py` returns (\"\", unproved) for a replay before it checks the drawing hash, page number or file name, and `replay.job` writes every sheet as page 1 of `<floor> plan.pdf`. Input: two replays of different readings whose floor was cut from different pages, with no equal mark or sheet hash. The floor is compared, and its rooms are counted as moved, lost or won instead of not comparable. The brief's floor row (a differing hash of the drawing or of its page, or a differing page number, refuses) is not met there either.",
+      "fix": "Either make the code refuse such a floor for replays, by taking the drawing and page from the saved reading the replay stands on and adding a test with two replays off different pages. Or state the exception in this table and in the brief's floor row, with the architect's agreement: where one run is a replay, the floor is never refused for its page; it is compared and the first line says \"not proved that both read the same page\"."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The doc says every warning is on the first line of a pair, including another version of Python or of the PDF library, and the brief says the same. `kind()` adds the library warning, and \"not told of both\", only when the AI answers are the same. For two readings the first line says nothing about it.",
+      "fix": "Say that the Python and PDF library warning is on the first line only where the AI answers are the same, and that for two readings the versions show only in the table. Or make `kind()` add it in both cases."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/two_runs.py",
+        "tests/test_ai_version.py",
+        "tests/test_two_runs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/two_runs.py",
+          "kind": "wrong number",
+          "problem": "`read` takes each floor's scale, strip count and stop from `rp._floor`, which uses the last `floors/<floor>/*/steps.json` and `found.json` in mark-hash order, not the reading that was listed. `Kept.marks()` picks the listed one, but only `page` uses it. Input: a kept reading whose floor was read twice (read again, or a scale or box put right at a stop), so it holds two marks, and the stale mark sorts last. `lay` then drops a comparable floor as 'its scale was 1:100, and is 1:50', or misses a real scale change and counts its rooms as moved, lost or won. The printed strip counts and stops can also come from the stale reading. A replay has one fresh mark per floor, so it does not show this.",
+          "fix": "In `read`, set `scale`, `strips` and `stop` from the folder `x.marks()[floor]` names, for example by giving `_floor` a home that holds only the listed reading of each floor. Add a test with two marks per floor where the unlisted one sorts last and has another scale."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "wrong number",
+          "problem": "`facts` counts changed prompts only among paths present in both records. A changed prompt in this repo is a new `*.vN.md` file, never an edit. Input: the older run has `.../prompts/walls.v1.md` and the newer has `walls.v2.md`, with the other prompts unchanged. The page says '0 of the N in both are other ones', and with no shared path it says nothing about a difference. A new prompt is passed off as no change. The brief asks which prompts are other ones.",
+          "fix": "Compare the union of prompt paths. Name those that are only in the older run, only in the newer, or whose hash differs. Add a test with a v1 to v2 change."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "wrong number",
+          "problem": "`read` fills `seconds` with `x.rows.get(\"seconds\", 0)`. A kept reading has no `rows.json`, and neither does a hand-kept replay laid out flat. When such a run is the newer side, the replay's report prints '0' in its Seconds column: a measure nobody took, shown as if it were measured.",
+          "fix": "Where the run does not tell its seconds, print 'not told' in that cell, or drop the Seconds column from this page in `lay`. Do not default to 0. Add a test for the row of two readings."
+        }
+      ],
+      "seconds": 75.8,
+      "tokens": {
+        "input": 271511,
+        "output": 10907
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "wrong number",
+          "problem": "The \"Two kept runs\" table says a floor is not compared when its drawing differs by hash, when the page number differs, or, with no hash, when the file has another name. This is not so when either run is a replay. `page()` in `evals/two_runs.py` returns (\"\", unproved) for a replay before it checks the drawing hash, page number or file name, and `replay.job` writes every sheet as page 1 of `<floor> plan.pdf`. Input: two replays of different readings whose floor was cut from different pages, with no equal mark or sheet hash. The floor is compared, and its rooms are counted as moved, lost or won instead of not comparable. The brief's floor row (a differing hash of the drawing or of its page, or a differing page number, refuses) is not met there either.",
+          "fix": "Either make the code refuse such a floor for replays, by taking the drawing and page from the saved reading the replay stands on and adding a test with two replays off different pages. Or state the exception in this table and in the brief's floor row, with the architect's agreement: where one run is a replay, the floor is never refused for its page; it is compared and the first line says \"not proved that both read the same page\"."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The doc says every warning is on the first line of a pair, including another version of Python or of the PDF library, and the brief says the same. `kind()` adds the library warning, and \"not told of both\", only when the AI answers are the same. For two readings the first line says nothing about it.",
+          "fix": "Say that the Python and PDF library warning is on the first line only where the AI answers are the same, and that for two readings the versions show only in the table. Or make `kind()` add it in both cases."
+        }
+      ],
+      "seconds": 35.1,
+      "tokens": {
+        "input": 104343,
+        "output": 4809
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 111.0,
+  "tokens": {
+    "input": 375854,
+    "output": 15716
+  }
+}
