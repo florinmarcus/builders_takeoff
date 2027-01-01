@@ -349,7 +349,7 @@ def test_a_floor_of_the_list_with_no_scale_stops_it():
 def test_the_names_it_looks_for_are_those_of_the_list():
     from bim.joblist import lines as li
     from bim.joblist.doubts import KINDS
-    assert (ng.FLOOR, ng.TOTAL, ow.INSIDE_WALL, ow.ROUND) == (li.FLOOR, li.TOTAL, li.INSIDE_WALL, li.ROUND) and {*ow.LOST_WALLS, *ow.AT_ENDS} <= set(KINDS)
+    assert (ng.FLOOR, ng.TOTAL, ow.INSIDE_WALL, ow.ROUND, ow.SHARED_ROUND) == (li.FLOOR, li.TOTAL, li.INSIDE_WALL, li.ROUND, li.SHARED_ROUND) and {*ow.LOST_WALLS, *ow.AT_ENDS} <= set(KINDS)
     assert set(ng.SAYS_NOTHING) <= set(KINDS)
 
 

@@ -363,6 +363,19 @@ def test_a_list_that_the_product_wrote_and_a_side_that_a_person_said_is_shared(t
         assert (x.ours, x.over) == (pytest.approx(mine), pytest.approx(over, abs=1e-6)), kind
 
 
+@pytest.mark.parametrize("metres", [8.6, 3.0])
+def test_a_list_that_parts_the_shared_length_off_already_has_the_same_way_round(tmp_path, metres):
+    """Today the draft parts it, after the list is written. A list that holds both lines has the same length in two."""
+    got = drawn_list(tmp_path)
+    line = next(x for x in got["lines"] if (x["storey"], x["item"]) == (F, ow.ROUND))
+    got["lines"].append({**line, "item": ow.SHARED_ROUND, "quantity": metres})
+    line["quantity"] -= metres
+    floor = ng.plain(got, {F: 50, "First floor": 50}, shared={F: said((a_place(got, 0), None if metres == 8.6 else metres))})[0]
+    assert floor["round"] == pytest.approx(30.4)
+    for kind in ("outside", "shared"):
+        assert nw.score(measure(*around(shared=[0])), {"form": ng.OURS, "houses": {"P-999": {"floors": [floor]}}}, kind)
+
+
 def test_a_side_that_is_not_held_now_counts_for_nothing_as_in_the_draft(tmp_path):
     floor = ng.plain(drawn_list(tmp_path), {F: 50, "First floor": 50}, shared={F: said(("9.99 m at 1.00;1.00", None))})[0]
     assert not [w for w in floor["walls"] if w["kind"] == "shared"] and "part_shared" not in floor

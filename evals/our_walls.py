@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 INSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length round the outside"
+SHARED_ROUND = "Wall shared with a neighbour, length round the outside"                 # once it is parted off, the two together are the way round
 LOST_WALLS = ("inside_wall_lost", "outside_wall_lost")
 AT_ENDS = ("no_ring", "ring_bodies")      # the questions on a ring that is open: each stands at one of its loose ends
 
@@ -31,7 +32,7 @@ def walls_of(got: Mapping, st: str, asked: Sequence[Mapping], said: object = Non
         mine = [{**x, **f, **({"id": f"{i}/{n}", "line": f["outer"]} if n > 1 else {})} for n, f in enumerate(faces, 1)]
         out, by_wall[i] = [*out, *mine], [y["id"] for y in mine]
     parts = [{**p, "walls": [y for i in p["walls"] for y in by_wall[i]]} for p in parts]
-    around = {"round": sum(x["quantity"] for x in lines)} if (lines := [x for x in got["lines"] if (x["storey"], x["item"]) == (st, ROUND)]) else {}
+    around = {"round": sum(x["quantity"] for x in lines)} if (lines := [x for x in got["lines"] if x["storey"] == st and x["item"] in (ROUND, SHARED_ROUND)]) else {}
     if any(w["external"] for w in held.values()) and not lines:
         around = {"ring_open": True}
     if any(w["external"] for w in held.values()) and "around" not in got:                  # made before W1.551
