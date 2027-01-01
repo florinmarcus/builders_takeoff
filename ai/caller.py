@@ -30,7 +30,7 @@ class Call:
         return f"the AI was busy for about {n} minute{'s' if n > 1 else ''}"
 
 
-def command(question: str, version: str, tools: str) -> list[str]:
+def command(question: str, version: str, tools: str = "Read") -> list[str]:
     """No hooks, no settings of this machine, no tool but `tools`, and no record under ~/.claude: nobody can turn that on. The question is the last word:
     `evals/keep.py` reads it there."""
     return ["claude", "-p", "--settings", '{"disableAllHooks": true}', "--setting-sources", "", "--tools", tools,

@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
-from ai.caller import Call, call
+from ai.caller import Call, call, command
 from bim.reader.floor import asked
 
 PROMPTS = Path(__file__).parent / "prompts"          # a prompt changed is a new version, never an edit
@@ -108,11 +108,14 @@ def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict],
     if others := _begun_by(folder) - {model}:
         raise SystemExit(f"{name}: this reading was begun by {' and '.join(sorted(others))}, and {model} is asked for now: "
                          "one reading is never by two versions of the AI. Ask for the first one, or read the floor afresh")
+    mark = asked.marked(command(prompt, model), run)
+    if (got := _from_before(folder, run / name, mark, refused)) is not None:
+        return got
     kept = {run / f"{name}{end}.json": run / f"{name}_refused{end}.json" for end in ("", "_raw")}
     for old in kept.values():
         old.unlink(missing_ok=True)
     try:
-        got, why = _tried(run, prompt, model, name, refused, lambda: asked.put(folder, run / name, file, model, False))
+        got, why = _tried(run, prompt, model, name, refused, lambda: asked.put(folder, run / name, file, model, False, mark))
         if why:
             print(f"{name}: asked twice, the first answer is refused: {why}")
             for now, old in kept.items():
@@ -121,11 +124,25 @@ def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict],
             if got is None:                                     # nothing to keep but why; doors.py and openings.py count the calls by this file
                 (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1), encoding="utf-8")
             got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused,
-                              lambda: asked.put(folder, run / name, file, model, True))
+                              lambda: asked.put(folder, run / name, file, model, True, mark))
     except Busy as x:                                           # no answer was refused: nothing is wrong but the hour
         raise SystemExit(f"{name}: {x}") from None
     if why:
         raise SystemExit(f"{name}: the answer is refused twice: {why}")
+    return got
+
+
+def _from_before(folder: Path, answer: Path, mark: str, refused: Callable[[dict], str | None]) -> dict | None:
+    """In the single run, the good answer to this very question, kept when a later one of its step stopped it, if it passes the check of today."""
+    if not asked.is_answered(folder, answer, mark):
+        return None
+    try:
+        got = json.loads(answer.with_name(f"{answer.name}.json").read_text(encoding="utf-8"))
+        if refused(got):
+            return None
+    except (OSError, KeyError, TypeError, AttributeError, ValueError):
+        return None
+    asked.taken(folder, answer)
     return got
 
 

@@ -2,10 +2,12 @@
 a question is put and one when its answer is there. No word of a sheet, no path outside the reading, and no money."""
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import threading
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,18 +16,38 @@ GOOD, REFUSED, NOT_READ, BUSY = "good", "refused", "not read", "busy"
 WRITES = threading.Lock()                 # two questions of one reading may end at once
 
 
-def put(reading: Path, answer: Path, prompt: str, version: str, second: bool) -> str:
-    """A question is put: `answer`, where its answer will stand; `prompt`, the prompt's file; `second`, asked once more as the first answer was refused.
-    Gives the id of its line."""
+def put(reading: Path, answer: Path, prompt: str, version: str, second: bool, mark: str = "") -> str:
+    """A question is put: `answer`, where its answer will stand; `prompt`, the prompt's file; `second`, asked once more as the first answer was refused;
+    `mark`, of all that decides its answer (`marked`). Gives the id of its line."""
     told = uuid.uuid4().hex[:12]
     at = answer.resolve().relative_to(reading).as_posix()
-    _add(reading, {"id": told, "state": "put", "question": at, "prompt": prompt, "version": version, "second": second})
+    _add(reading, {"id": told, "state": "put", "question": at, "prompt": prompt, "version": version, "second": second, "mark": mark})
     return told
 
 
 def came(reading: Path, told: str, how: str, by: Sequence[str], seconds: float, waits: Sequence[float]) -> None:
     """Its answer is there, or will not come. `seconds`: without the waits."""
     _add(reading, {"id": told, "state": "came", "how": how, "answered_by": list(by), "seconds": seconds, "waited": len(waits), "waited_seconds": sum(waits)})
+
+
+def marked(command: Iterable[str], folder: Path) -> str:
+    """One mark of all that decides an answer: the command with its words, version and flags, the effort this machine sets, and each picture's bytes."""
+    effort = sorted(f"{k}={v}" for k, v in os.environ.items() if k.startswith("CLAUDE") and "EFFORT" in k)
+    pictures = [(p.relative_to(folder).as_posix(), hashlib.sha256(p.read_bytes()).hexdigest()) for p in sorted(folder.rglob("*.png"))]
+    return hashlib.sha256(json.dumps([list(command), effort, pictures]).encode()).hexdigest()
+
+
+def is_answered(reading: Path, answer: Path, mark: str) -> bool:
+    """Whether the last question at this very place of the single run's reading was the same to the last dot, and answered well.
+    Never by the mark alone: two looks ask the same."""
+    at = answer.resolve().relative_to(reading).as_posix()
+    its = [x for x in questions(reading) if x.get("question") == at]
+    return (reading / "steps.json").exists() and bool(its) and its[-1].get("how") == GOOD and its[-1].get("mark") == mark
+
+
+def taken(reading: Path, answer: Path) -> None:
+    """Said in the record, and no question: no call, no seconds."""
+    _add(reading, {"state": "taken from before", "question": answer.resolve().relative_to(reading).as_posix()})
 
 
 def _add(reading: Path, fact: Mapping[str, object]) -> None:
@@ -65,4 +87,4 @@ def begun_by(reading: Path) -> set[str]:
     return its
 
 
-__all__ = ["BEFORE", "BUSY", "GOOD", "NAME", "NOT_READ", "REFUSED", "begun_by", "came", "keep", "put", "questions"]
+__all__ = ["BEFORE", "BUSY", "GOOD", "NAME", "NOT_READ", "REFUSED", "begun_by", "came", "is_answered", "keep", "marked", "put", "questions", "taken"]

@@ -108,6 +108,72 @@ def test_the_record_holds_no_word_of_the_sheet_no_path_and_no_money(tmp_path, sa
     assert "Quillfeather" not in got and str(tmp_path) not in got and "cost" not in got and "1.25" not in got
 
 
+# ---- a question that was answered already, in the single run ----------------------------------------------------------------------------------------
+
+@pytest.fixture
+def reading(tmp_path):
+    (tmp_path / "steps.json").write_text("{}")
+    for look in ("look1", "look2"):
+        (tmp_path / look).mkdir()
+        (tmp_path / look / "plan.png").write_bytes(b"the same dots")
+    return tmp_path
+
+
+def put(at, words="p", refused=lambda _: None, version=a.AI):
+    return a.ask(at, words, version, "said", refused, "a.v1.md")
+
+
+def test_an_answered_question_is_taken_from_before_and_is_no_call(reading, says):
+    seen = says(good(), good('{"ok": 2}'))
+    assert put(reading / "look1") == put(reading / "look1") == {"ok": 1} and len(seen) == 1 == len(asked.questions(reading))
+    assert json.loads((reading / asked.NAME).read_text().splitlines()[-1])["state"] == "taken from before"
+
+
+def test_two_looks_with_the_same_words_and_pictures_are_two_calls(reading, says):
+    seen = says(good(), good('{"ok": 2}'))
+    assert (put(reading / "look1"), put(reading / "look2"), len(seen)) == ({"ok": 1}, {"ok": 2}, 2)
+
+
+@pytest.mark.parametrize("change", ["words", "picture", "one more picture", "effort", "check", "gone", "cut short", "by hand", "another reading", "stopped"])
+def test_anything_that_differs_is_a_call(reading, says, monkeypatch, change):
+    seen, at, how = says(good(), good('{"ok": 2}')), reading / "look1", {}
+    put(at)
+    match change:
+        case "words":
+            how = {"words": "p."}
+        case "picture":
+            (at / "plan.png").write_bytes(b"another dot")
+        case "one more picture":
+            (at / "more.png").write_bytes(b"dots")
+        case "effort":
+            monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "low")
+        case "check":
+            how = {"refused": lambda y: "not that" if y == {"ok": 1} else None}
+        case "gone":
+            (at / "said.json").unlink()
+        case "cut short":
+            (at / "said.json").write_text('{"ok"')
+        case "by hand":
+            (reading / "steps.json").unlink()
+        case "another reading":                                                   # a floor read again has a folder of its own
+            at = reading / "of its own" / "look1"
+            at.mkdir(parents=True)
+            (at / "plan.png").write_bytes(b"the same dots")
+            (at.parent / "steps.json").write_text("{}")
+        case "stopped":
+            asked.put(reading, at / "said", "a.v1.md", a.AI, False, "x")
+    assert put(at, **how) == {"ok": 2} and len(seen) == 2
+
+
+def test_a_refused_answer_is_asked_again_and_another_version_still_stops(reading, says):
+    seen = says(good('{"no": 1}'), good('{"no": 1}'), good())
+    with pytest.raises(SystemExit, match="refused twice"):
+        put(reading / "look1", refused=a.lacks("ok"))
+    assert put(reading / "look1", refused=a.lacks("ok")) == {"ok": 1} and len(seen) == 3
+    with pytest.raises(SystemExit, match="begun by"):
+        put(reading / "look1", version="claude-made-0")
+
+
 # ---- the words on the first sheet ----------------------------------------------------------------------------------------------------------------
 
 def line(at, seconds, how=asked.GOOD):
