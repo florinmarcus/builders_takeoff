@@ -1,0 +1,79 @@
+{
+  "tree": "4e8b46fa49c4ab11319961acbc779d3f51b2df36",
+  "head": "6b0d45320d6b403fbc04eb67aae199302038a920",
+  "base": "7eab1c648c23fbd6fd4ca251860e7a643c85f594",
+  "branch": "claude/bim-w1.544",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:12:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.544.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.544.md",
+      "kind": "remark",
+      "problem": "The brief contradicts itself on the workbook. Out of scope lists \"the workbook\", and a STOPS mark says the Excel is byte for byte what it is without the page. Open item 2 adds the line \"The page beside this file was not made\" to the first sheet when the page check fails. In that case the Excel differs, so a developer cannot tell whether the line breaks the mark.",
+      "fix": "State the one exception in the mark and in Out of scope: with a page, the Excel and the list are byte for byte unchanged; with no page, the only difference is that one note on the first sheet."
+    },
+    {
+      "file": "requirements/briefs/W1.544.md",
+      "kind": "remark",
+      "problem": "The marks ask for \"three known houses looked at by eye\", but the next bullets say Known is the drawn houses and Fresh is \"the three real ones\". A fresh developer cannot tell whether the eye check is on drawn or real houses. The brief also does not say which three real jobs are meant.",
+      "fix": "Say which three houses the eye mark uses, drawn or real. If real, name them by F-0xx or B-0xx id and say who runs them and who looks."
+    },
+    {
+      "file": "requirements/briefs/W1.544.md",
+      "kind": "remark",
+      "problem": "The new page is one HTML file with the firm's plan picture inside it, and the brief plans runs on real jobs. It does not say that these pages, or screenshots of them, stay out of git and the PR. AGENTS.md's list of hook-blocked types (.pdf, .dwg, .dxf, images) does not name .html.",
+      "fix": "Add under In scope: \"A page made from a real job, and any picture of it, stays in the firm's storage: never in git, the PR or a report.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.544.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.544.md",
+          "kind": "remark",
+          "problem": "The brief contradicts itself on the workbook. Out of scope lists \"the workbook\", and a STOPS mark says the Excel is byte for byte what it is without the page. Open item 2 adds the line \"The page beside this file was not made\" to the first sheet when the page check fails. In that case the Excel differs, so a developer cannot tell whether the line breaks the mark.",
+          "fix": "State the one exception in the mark and in Out of scope: with a page, the Excel and the list are byte for byte unchanged; with no page, the only difference is that one note on the first sheet."
+        },
+        {
+          "file": "requirements/briefs/W1.544.md",
+          "kind": "remark",
+          "problem": "The marks ask for \"three known houses looked at by eye\", but the next bullets say Known is the drawn houses and Fresh is \"the three real ones\". A fresh developer cannot tell whether the eye check is on drawn or real houses. The brief also does not say which three real jobs are meant.",
+          "fix": "Say which three houses the eye mark uses, drawn or real. If real, name them by F-0xx or B-0xx id and say who runs them and who looks."
+        },
+        {
+          "file": "requirements/briefs/W1.544.md",
+          "kind": "remark",
+          "problem": "The new page is one HTML file with the firm's plan picture inside it, and the brief plans runs on real jobs. It does not say that these pages, or screenshots of them, stay out of git and the PR. AGENTS.md's list of hook-blocked types (.pdf, .dwg, .dxf, images) does not name .html.",
+          "fix": "Add under In scope: \"A page made from a real job, and any picture of it, stays in the firm's storage: never in git, the PR or a report.\""
+        }
+      ],
+      "seconds": 25.9,
+      "tokens": {
+        "input": 72123,
+        "output": 3522
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 25.9,
+  "tokens": {
+    "input": 72123,
+    "output": 3522
+  }
+}
