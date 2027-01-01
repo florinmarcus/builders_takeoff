@@ -22,5 +22,10 @@ Make the pages: `npm ci && node build.mjs`. The pages and the library are not in
 
 The house is shown as it was read, never tidied: nothing is snapped, joined or cleaned. What the checks threw out is shown too.
 
+**The readings are wrong on purpose.** The drawings (`data/plans.json`) are the same for all three pages. Each `data/house-N.json` is a
+made-up reading of them with five planted mistakes, in other places on each page, to test whether a person sees them. So the
+readings differ from the drawings and from each other, and their totals follow the wrong reading. The pages do not flag them, as
+the real tool would not know either. Which five they are is not written here: the product owner has the list.
+
 The browser draws and works nothing out. So the red gaps come with the data: what lies inside the outside walls and is no
 room, wall, stairs or space not counted.

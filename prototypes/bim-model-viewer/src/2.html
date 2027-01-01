@@ -9,7 +9,7 @@ body{display:grid;grid-template:"top top" auto "v list" 1fr/1fr 330px}
 #pop{position:absolute;right:12px;top:12px;width:250px;background:#fff;border:1px solid var(--ink);border-radius:8px;padding:14px 16px;z-index:5;max-height:calc(100% - 24px);overflow:auto}#pop[hidden]{display:none}
 #list ul{list-style:none;margin:0 0 16px;padding:0}#list li button{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;padding:8px 0;font-weight:400;display:block}#list li b{display:block}#list h3{font-size:15px;margin:0 0 4px}
 #help{background:#f0f0ed;border-radius:6px;padding:10px 12px}
-#list .card{position:relative;margin-bottom:16px}#list .x{right:-8px;top:-8px}#drag{display:none}
+#list summary{cursor:pointer;font-weight:600;min-height:40px;margin-bottom:10px}#list .card{position:relative;margin-bottom:16px}#list .x{right:-8px;top:-8px}#drag{display:none}
 @media(max-width:760px){body{grid-template:"top" auto "v" 1fr "list" 36%/1fr}#top{padding:8px;gap:6px}#top hgroup{display:none}#top button{padding:0 9px;font-size:14px}#list{border:0;border-top:2px solid var(--ink);padding:12px 16px}.side{bottom:auto;top:8px;font-size:13px}#pop{inset:8px;width:auto;max-height:none}}
 </style>
 <header id="top"><hgroup><h1>The drawing, and what we read from it</h1><p class="made">BIM model viewer. A made-up house, to try the page.</p></hgroup><div class="seg" id="which"></div><div class="seg" id="how"><button data-h="top">From above</button><button data-h="tilt">Tilted</button><button data-h="all">Whole house</button></div><button id="more" aria-pressed="false">Show…</button></header>
@@ -22,9 +22,9 @@ v.setPad({ t: 8, b: 8 }); let floor = 0, how = 'top';
 const sync = showBox($('#pop'), v, { after(d) { if (d.f) v.home(); } });
 const item = (e, t) => `<li><button data-e="${e.id}"><b>${e.name}${e.area && e.kind === 'nc' ? `, ${e.area.toFixed(1)} m²` : ''}</b>${t}</button></li>`;
 function list(c = '') {
-  const f = v.floors[floor], nc = f.els.filter((e) => e.kind === 'nc'), no = f.els.filter((e) => e.kind === 'no'), db = f.els.filter((e) => e.rank).sort((a, b) => a.rank - b.rank), rest = f.els.filter((e) => e.sure === 'doubt' && !e.rank).length;
+  const f = v.floors[floor], nc = f.els.filter((e) => e.kind === 'nc'), no = f.els.filter((e) => e.kind === 'no'), db = f.els.filter((e) => e.rank).sort((a, b) => a.rank - b.rank), rest = f.els.filter((e) => e.sure === 'doubt' && !e.rank);
   A.innerHTML = (c ? `<div class="card">${c}<button class="x" aria-label="Close">×</button></div>` : '') + (f.notMeasured ? (c ? '' : `<div class="card">${floorCard(f)}</div>`) : `${c ? '' : `<p id="help"><b>Drag the handle across.</b> Is something on the drawing, and not in our colours? Then we missed it. Red: we have nothing there.</p>`}
-  <h3>${f.name}: not counted</h3><ul>${nc.map((e) => item(e, e.why)).join('')}</ul>${no.length ? `<h3>Thrown out by our checks</h3><ul>${no.map((e) => item(e, e.why)).join('')}</ul>` : ''}<h3>Biggest doubts</h3><ul>${db.map((e) => item(e, e.ask)).join('')}</ul><p class="made">${rest} smaller doubts have a small “?”. Click one to read it.</p><br>
+  <h3>${f.name}: not counted</h3><ul>${nc.map((e) => item(e, e.why)).join('')}</ul>${no.length ? `<h3>Thrown out by our checks</h3><ul>${no.map((e) => item(e, e.why)).join('')}</ul>` : ''}<h3>Biggest doubts</h3><ul>${db.map((e) => item(e, e.ask)).join('')}</ul><details><summary>${rest.length} smaller doubts</summary><ul>${rest.map((e) => item(e, e.ask)).join('')}</ul></details>
   <h3>Numbers of this floor</h3><table>${f.lines.map((l) => `<tr><td>${l.text}<td>${l.n == null ? 'not known' : l.unit === 'doors' ? l.n : l.n.toFixed(1) + ' ' + l.unit}`).join('')}</table>`) + `<p class="made"><b>Not measured at all:</b> ${v.data.notMeasured.map((t) => t[0].toLowerCase()).join(', ')}.</p>`; A.scrollTop = 0;
 }
 A.onclick = (e) => { const b = e.target.closest('[data-e]'); if (b) { const q = v.byId[b.dataset.e]; v.pick(q.id, true); wipe(.22); list(card(q)); } if (e.target.closest('.x')) { v.pick(null); list(); v.home(); } if ('see' in e.target.dataset) { const q = v.byId[v.picked]; wipe(.999); list(card(q)); } };
