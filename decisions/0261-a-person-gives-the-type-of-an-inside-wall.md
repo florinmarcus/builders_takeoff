@@ -1,6 +1,6 @@
 # 0261. A person gives the type of an inside wall, and it belongs to its floor
 
-Date: 2027-01-01. Status: **proposed**; accepted when its pull request is merged. Brief: [W1.546](../requirements/briefs/W1.546.md). Design: [the type a person gave](../architecture/design/bim-model-inside.md#the-type-a-person-gave).
+Date: 2027-01-01. Status: **accepted**: its pull request is merged. Brief: [W1.546](../requirements/briefs/W1.546.md). Design: [the type a person gave](../architecture/design/bim-model-inside.md#the-type-a-person-gave).
 
 ## Context
 
