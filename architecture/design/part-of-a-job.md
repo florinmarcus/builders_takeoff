@@ -24,11 +24,12 @@ flowchart LR
 | of doors, or of windows | by its elements: theirs where one of their rooms is on one of the two sides, or where no room is held |
 | the floor in the doorways | door by door, as the doors |
 | of inside walls, by [type](wall-types.md) and thickness: metres, both areas | for the stretches where one of their rooms stands on either side. An opening comes off in the list that has the stretch it stands in. Where two walls stand back to back that may be the other list than the one that counts the door |
-| of outside walls, and a neighbour's side | theirs, not cut: it says that it is of the whole floor; and where no room of the floor is theirs, to take it only where its outside walls are their work |
+| of outside walls, and a neighbour's side | theirs, not cut: it says that it is of the whole floor |
 | a total | added up again for each list; of theirs it is called "total of your part of the house", or of the storey |
 
 - **Where nothing is said, or every room is theirs, the list is handed on as it is.**
 - **A line that is cut keeps the words of how the whole was measured**, then says what is here: "of your part: 4.00 m of these 13.00 m of wall, less 1.89 m2 for 1 opening(s)".
+- **A floor where no room is theirs goes to the rest whole**, its outside walls too, as if the first stop had said so; else metres of a floor that is not theirs would stand in the house's total. The sheet of the rest has those walls with the reason, and the first sheet names the floor.
 - **A wall between a room of theirs and one that is not** is in their part alone. The sheet of the rest says so, as another firm would miss it there. Counted on 22 floors of 10 known houses: the metres beside other rooms only are 9 to 45% of such walls for one room, 4 to 32% for two side by side. So they are not counted whole.
 - **A stretch with no room held on either side** is theirs, and the line says how many metres. Spaces on no floor line, as a stair, are nobody's rooms here. A wall that stands among other rooms alone goes with them whole.
 - **How much of a length stands already** ([by the old plan](bim-model-old-walls.md)) is told after the cut, on each list, as no length may move behind it. Where a line holds a wall that is parted between the two lists, nobody knows which of its metres stand: it says "not told apart by the old plan".

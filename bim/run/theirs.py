@@ -40,7 +40,7 @@ def not_read(storeys: Iterable[Floor]) -> list[str]:
 def totals(cut: scope.Cut, left_out: Sequence[str] = ()) -> list[li.Line]:
     """Their lines. No total of a part passes for that of the whole house, or of the whole floor. `left_out`: the floors of `not_read`."""
     of = {*cut.floors, *([li.HOUSE] if cut.floors or left_out else [])}
-    told = "".join(f"; the {st} is not in it: it is not your work" for st in left_out)
+    told = "".join(f"; the {st} is not in it: it is not your work" for st in (*left_out, *(st for st, p in cut.floors.items() if p.is_none)))
     return [replace(x, of_part=True, how=x.how + told * (x.storey == li.HOUSE)) if x.what == li.TOTAL and x.storey in of else x for x in cut.theirs]
 
 

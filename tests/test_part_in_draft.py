@@ -76,7 +76,8 @@ def test_the_draft_and_the_sheet_add_up_to_the_draft_of_the_whole_house(seed):
     assert a.keys() == b.keys() and dict(b) == pytest.approx(dict(a), abs=1e-6)
     lost = {y for y in told(whole) - told(got) if not y.settled}
     assert all(y.text in asked(got) for y in lost)
-    assert [x.line for x in got.lines if x.line.item in OF_THE_FLOOR and not x.is_total] or not [x for x in whole.lines if x.line.item in OF_THE_FLOOR]
+    walls = [{(x.line.storey, x.line.item, round(x.line.quantity, 6)) for x in lines if x.line.item in OF_THE_FLOOR} for lines in (whole.lines, got.lines, got.not_theirs)]
+    assert walls[0] == walls[1] | walls[2] and not walls[1] & walls[2]                            # of each floor in one list, whole
 
 
 def test_with_nothing_said_or_all_of_it_theirs_the_draft_is_the_one_it_was():
@@ -96,10 +97,11 @@ def test_no_total_of_their_part_passes_for_the_houses():
 def test_a_floor_where_no_room_is_theirs_is_no_gap_of_the_draft():
     got = drafted(storey(three_on_the_right(), None, ("Kitchen", "Utility", "Store", "Garage")), storey(d.upper(), None, (), F), storey(d.upper(), None, (), SECOND))
     assert not any(x.storey == G and x.name in ("Floor area", "Ceiling area", "Inside doors") for x in got.not_measured)
-    its = [x for x in got.lines if x.line.storey == G]
-    assert {x.line.item for x in its} == {*OF_THE_FLOOR} and all("no room of this floor is yours: take it only where its outside walls are your work" in x.how for x in its)
+    assert not any(x.line.storey == G for x in got.lines)
+    its = [x for x in got.not_theirs if x.line.item in OF_THE_FLOOR]
+    assert {x.line.item for x in its} == {*OF_THE_FLOOR} and all("no room of this floor is yours, so its outside walls are here" in x.how for x in its)
     x, = (x for x in got.lines if x.line.storey == li.HOUSE and x.line.item == li.FLOOR)
-    assert "Ground floor" not in x.how and not x.line.without
+    assert "the Ground floor is not in it: it is not your work" in x.how and not x.line.without
 
 
 @pytest.mark.parametrize("n", range(3))
@@ -228,3 +230,13 @@ def test_two_notes_that_are_of_the_whole_floor_say_so():
     assert "m2 of floor there." in was[0] and "m2 of floor there, of the whole floor, rooms that are not yours too." in now[0]
     done = listing.works([storey(three_on_the_right(), d.doors(drawn(1, 1.0, NOT_PRINTED)))], {})
     assert listing.as_drawn(done)[0].endswith("is as drawn.") and listing.as_drawn(done, in_part=True)[0].endswith("is as drawn, of the whole floor, rooms that are not yours too.")
+
+
+def test_a_floor_said_not_to_be_theirs_gives_the_same_lines_at_the_first_stop_and_at_the_second():
+    """Room by room, or as a whole floor."""
+    every = ("Landing", "Bathroom", "Bedroom 1", "Bedroom 2")
+    second = drafted(storey(d.ground()), storey(d.upper(), None, every, F), storey(d.upper(), st=SECOND))
+    first = drafted(storey(d.ground()), not_theirs(), storey(d.upper(), st=SECOND))
+    assert {x.line.storey for x in second.not_theirs} == {F} and {x.line.item for x in second.not_theirs} >= {li.OUTSIDE_WALL, li.ROUND, li.FLOOR}
+    both = [{(x.line.storey, x.line.item, x.description): round(x.line.quantity, 6) for x in got.lines} for got in (first, second)]
+    assert both[0] == both[1]

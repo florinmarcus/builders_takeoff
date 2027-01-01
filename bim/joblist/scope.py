@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from itertools import pairwise
 
 from bim.bimmodel import BimModel, Opening, Room, Wall
@@ -16,9 +17,10 @@ from bim.joblist.held import Held
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
 WHOLE_FLOOR = "; of the whole floor, rooms that are not yours too"
-NO_ROOM = "; no room of this floor is yours: take it only where its outside walls are your work"
+NO_ROOM = "; no room of this floor is yours, so its outside walls are here"
 NOT_HERE = "; a wall with a room of yours on one side is not here but in your part, and another firm may count it for its own side"
 INSIDE = (li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET)
+OUTSIDE = (li.OUTSIDE_WALL, li.ROUND, *li.PARTED.values())
 
 
 @dataclass(frozen=True)
@@ -82,9 +84,9 @@ class Part:
     def nobodys(self) -> list[str]:
         return [i for i in self.h.model.rooms if not self.h.is_listed(i)]
 
-    @property
+    @cached_property
     def is_none(self) -> bool:
-        """Whether no room listed on the floor is theirs."""
+        """Whether no room listed on the floor is theirs: then all of it is of the rest, its outside walls too."""
         m = self.h.model
         on = {m.rooms[i].storey for i in self.others}
         return not any(r.storey in on and self.h.is_listed(i) and i not in self.others for i, r in m.rooms.items())
@@ -111,6 +113,8 @@ class Part:
         """Whether a room, a wall, a door or a window is in this list, in part or whole. Of a thing between rooms: theirs where one of them is, or where no
         room is held."""
         m = self.h.model
+        if self.is_none:
+            return self.rest
         if i in m.rooms:
             return (i in self.others) == self.rest
         if i in m.walls:
@@ -164,13 +168,15 @@ def _list(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> list[li.Line]
 
 def _cut(x: li.Line, p: Part) -> li.Line | None:
     """What one list has of a line of the whole floor; None: nothing."""
+    if p.is_none:
+        return None if not p.rest else replace(x, how=x.how + NO_ROOM) if x.item in OUTSIDE else x
     if x.room:
         return x if p.has(x.room) else None
     if x.item in INSIDE:
         return _walls(x, p)
     if x.unit == "nr" or x.item == li.DOORWAY:
         return _doors(x, p)
-    return None if p.rest else replace(x, how=x.how + (NO_ROOM if p.is_none else WHOLE_FLOOR))
+    return None if p.rest else replace(x, how=x.how + WHOLE_FLOOR)
 
 
 def _doors(x: li.Line, p: Part) -> li.Line | None:

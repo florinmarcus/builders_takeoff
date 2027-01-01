@@ -54,3 +54,11 @@ def test_each_listed_room_is_asked_about_by_its_place_from_the_top_of_the_plan_d
     got = part.seen(hh.hold([hh.Reading(G, three_on_the_right(), d.doors(), 50, "P-1")]), G)
     assert len(got) == 4 == len({x["place"] for x in got}) and [round(x["at"][1]) for x in got] == sorted((round(x["at"][1]) for x in got), reverse=True)
     assert {x["called"].split(",")[0] for x in got} == {"Kitchen + Dining Room", "Utility", "Store", "Garage"}
+
+
+def test_the_first_sheet_names_what_is_out_floor_by_floor():
+    a, b = (1.0, 1.0), (2.0, 2.0)
+    said, = part.notes(("Loft",), {G: PartSaid((a,), (b,)), F: PartSaid((a, b), ()), "Second floor": PartSaid((), (a,))})
+    assert said.startswith("ONLY YOUR PART") and "Not your work, and not read, so its amounts are not known: Loft." in said
+    assert f"No room is yours on: {F}. So its outside walls are not in your part either" in said and f"Some rooms are not yours on: {G}." in said and "Second floor" not in said
+    assert part.notes(None, {}) == []

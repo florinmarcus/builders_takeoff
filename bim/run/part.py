@@ -2,8 +2,7 @@
 architecture/design/part-of-a-job.md). The cut that follows from it is `bim/joblist/scope.py`, and the words of the draft `bim/run/theirs.py`."""
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
-from typing import Protocol
+from collections.abc import Collection, Mapping, Sequence
 
 from bim.joblist import floor_said as fs
 from bim.joblist.held import Held, is_listed
@@ -19,11 +18,6 @@ HOW = ('With "yes" the answer may hold "not_mine": "none"; or a list, the "place
        'number.')
 NONE = "none"
 NOT_THEIRS = "You said at the first stop that this floor is not your work. It was not read."
-
-
-class Looked(Protocol):
-    """A floor after its second stop."""
-    floor: Floor
 
 
 def not_my_floors(got: Mapping, floors: Sequence[Floor]) -> tuple[str, ...] | None:
@@ -88,14 +82,21 @@ def typed(got: Mapping, said: PartSaid | None, question: Mapping) -> str:
     return f" Not your work here, as you said: {'; '.join(r['called'] for r in question['rooms'] if r['place'] in got['not_mine'])}."
 
 
-def notes(floors: Collection[str] | None, looked: Iterable[Looked]) -> list[str]:
-    """Once for the job, where only a part of it is theirs."""
+def notes(floors: Collection[str] | None, said: Mapping[str, PartSaid]) -> list[str]:
+    """Once for the job, where only a part of it is theirs. `said`: of each floor. One where no room is theirs is out whole, and is named, so that one who
+    does the outside alone sees it."""
     if floors is None:
         return []
-    rooms = [x.floor.name for x in looked if x.floor.part and x.floor.part.others]
-    return [" ".join(("ONLY YOUR PART of this job is in the numbers, as you said at the stops.",
-                      *([f"Not your work, and not read, so its amounts are not known: {', '.join(floors)}."] if floors else []),
-                      *([f"Some rooms are not yours on: {', '.join(rooms)}. Their amounts are on the sheet 'Not your work'."] if rooms else [])))]
+    parts = {st: p for st, p in said.items() if p.others}
+    whole, rooms = (", ".join(st for st, p in parts.items() if bool(p.theirs) == some) for some in (False, True))
+    out = ["ONLY YOUR PART of this job is in the numbers, as you said at the stops."]
+    if floors:
+        out.append(f"Not your work, and not read, so its amounts are not known: {', '.join(floors)}.")
+    if whole:
+        out.append(f"No room is yours on: {whole}. So its outside walls are not in your part either: they are on the sheet 'Not your work'.")
+    if rooms:
+        out.append(f"Some rooms are not yours on: {rooms}. Their amounts are on the sheet 'Not your work'.")
+    return [" ".join(out)]
 
 
 __all__ = ["ASK", "FIRST_ASK", "FIRST_HOW", "HOW", "NOT_THEIRS", "asked", "not_my_floors", "notes", "seen", "taken", "typed"]
