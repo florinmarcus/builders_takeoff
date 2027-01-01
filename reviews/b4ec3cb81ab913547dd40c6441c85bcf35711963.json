@@ -1,0 +1,67 @@
+{
+  "tree": "b4ec3cb81ab913547dd40c6441c85bcf35711963",
+  "head": "49a68d56caff566a9e0a916d4b18825c921bc6ae",
+  "base": "7eab1c648c23fbd6fd4ca251860e7a643c85f594",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:10:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.545.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.545.md",
+      "kind": "remark",
+      "problem": "\"Inputs: All in the repo\" is not true. The design (the seven-page table, the cut) and the list of what commit 2 removes are only in the architect's comment on GitHub issue 460. A developer in a new container who cannot read that comment cannot do scope item 2 or follow \"Design first\".",
+      "fix": "Under Inputs, say the cut table and the \"out\" list are in the architect's comment on issue 460 and give the way to read it, or copy both into the brief."
+    },
+    {
+      "file": "requirements/briefs/W1.545.md",
+      "kind": "remark",
+      "problem": "\"Principle 5: the pages follow the code as it is cut\" misstates principle 5. In ARCHITECTURE.md it says a new drawing style is a plug-in or data and the core stays closed, which says nothing about how design pages are split.",
+      "fix": "Write \"none, because this is a docs-only move and no rule changes\", as the template allows for docs-only tasks."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.545.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.545.md",
+          "kind": "remark",
+          "problem": "\"Inputs: All in the repo\" is not true. The design (the seven-page table, the cut) and the list of what commit 2 removes are only in the architect's comment on GitHub issue 460. A developer in a new container who cannot read that comment cannot do scope item 2 or follow \"Design first\".",
+          "fix": "Under Inputs, say the cut table and the \"out\" list are in the architect's comment on issue 460 and give the way to read it, or copy both into the brief."
+        },
+        {
+          "file": "requirements/briefs/W1.545.md",
+          "kind": "remark",
+          "problem": "\"Principle 5: the pages follow the code as it is cut\" misstates principle 5. In ARCHITECTURE.md it says a new drawing style is a plug-in or data and the core stays closed, which says nothing about how design pages are split.",
+          "fix": "Write \"none, because this is a docs-only move and no rule changes\", as the template allows for docs-only tasks."
+        }
+      ],
+      "seconds": 18.8,
+      "tokens": {
+        "input": 85714,
+        "output": 2558
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 18.8,
+  "tokens": {
+    "input": 85714,
+    "output": 2558
+  }
+}
