@@ -1,0 +1,67 @@
+{
+  "tree": "5281f2c585f8723f4177b0d38bc1aac8517999ac",
+  "head": "a21656fce5e0bcd83f0d17fd2b7acb8ed97e8bc0",
+  "base": "c73edc4cf024ef84e031d34b2faf782c0e981b3a",
+  "branch": "claude/bim-w1.520",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T00:17:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.520.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.520.md",
+      "kind": "remark",
+      "problem": "AGENTS.md says the marks and decision rule are fixed before the work. The brief only proposes them and lets the manager fix them \"before the first run\", which could be after the code is written. The brief's own stop before code covers only the runner's count and Florin's yes.",
+      "fix": "Add the manager's fixed marks and decision rule to the start condition: \"no code before the runner's count, Florin's yes, and the marks written here and pushed\"."
+    },
+    {
+      "file": "requirements/briefs/W1.520.md",
+      "kind": "remark",
+      "problem": "boxed.py keeps the 25 mm step while rule 6 loses its cap. The 'Walls curved on one face' row in rules-register.md says a new piece starts where the depth changed by more than rule 6 lets a wall be uneven, which will then be false. bim-reader-job.md has the same wording in a diagram. 'Design first' names only the `UNEVEN_M` mention in bim-reader-job.md and the 'Faces parallel, steady' register row.",
+      "fix": "In 'Design first', also list the 'Walls curved on one face' row of rules-register.md and the boxed-in diagram in bim-reader-job.md. Both should say the step keeps its own 25 mm cap under the new name."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.520.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.520.md",
+          "kind": "remark",
+          "problem": "AGENTS.md says the marks and decision rule are fixed before the work. The brief only proposes them and lets the manager fix them \"before the first run\", which could be after the code is written. The brief's own stop before code covers only the runner's count and Florin's yes.",
+          "fix": "Add the manager's fixed marks and decision rule to the start condition: \"no code before the runner's count, Florin's yes, and the marks written here and pushed\"."
+        },
+        {
+          "file": "requirements/briefs/W1.520.md",
+          "kind": "remark",
+          "problem": "boxed.py keeps the 25 mm step while rule 6 loses its cap. The 'Walls curved on one face' row in rules-register.md says a new piece starts where the depth changed by more than rule 6 lets a wall be uneven, which will then be false. bim-reader-job.md has the same wording in a diagram. 'Design first' names only the `UNEVEN_M` mention in bim-reader-job.md and the 'Faces parallel, steady' register row.",
+          "fix": "In 'Design first', also list the 'Walls curved on one face' row of rules-register.md and the boxed-in diagram in bim-reader-job.md. Both should say the step keeps its own 25 mm cap under the new name."
+        }
+      ],
+      "seconds": 28.4,
+      "tokens": {
+        "input": 190173,
+        "output": 4252
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 28.4,
+  "tokens": {
+    "input": 190173,
+    "output": 4252
+  }
+}

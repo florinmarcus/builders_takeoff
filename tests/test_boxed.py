@@ -6,8 +6,8 @@ import math
 import pytest
 
 from bim.bimmodel import geometry as g
-from bim.bimmodel.rules import JOIN_M, THICK_EXISTING_M, UNEVEN_M, faces_parallel
-from bim.reader.job.boxed import boxed_in
+from bim.bimmodel.rules import JOIN_M, THICK_EXISTING_M, faces_parallel
+from bim.reader.job.boxed import PIECE_M, boxed_in
 from bim.reader.job.curved import curved
 from tests.test_curved import SCALE, arc
 
@@ -66,7 +66,7 @@ def test_each_piece_is_a_wall_the_bim_model_takes_at_the_average_depth_of_its_st
         thick = g.distance_to_line(b[0], a) / MM
         assert THICK_EXISTING_M[0] <= thick <= THICK_EXISTING_M[1] and g.length(a) / MM > JOIN_M
         for p in (*a, g.midpoint(*a)):
-            assert abs(1.2 - math.sqrt(1 - ((p[1] - 200) / MM) ** 2) - thick) <= UNEVEN_M + 0.001
+            assert abs(1.2 - math.sqrt(1 - ((p[1] - 200) / MM) ** 2) - thick) <= PIECE_M + 0.001
         ends += [a[0], a[1]]
     assert all(math.dist(p, q) < 1e-6 for p, q in zip(ends[1:-1:2], ends[2:-1:2], strict=True))      # no slit between two pieces
 
