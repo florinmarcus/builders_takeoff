@@ -34,7 +34,7 @@ bim/joblist/not_counted.py: 12 wide lines, _in_no_room 26 branches
 bim/joblist/nrm.py: 2 wide lines
 bim/joblist/openings.py: 12 wide lines, hold 26 branches
 bim/joblist/places.py: 1 wide lines
-bim/joblist/questions.py: 39 wide lines
+bim/joblist/questions.py: 38 wide lines
 bim/joblist/stairs.py: 7 wide lines
 bim/joblist/walked_into.py: 5 wide lines
 bim/reader/expert.py: apply_answers 31 branches, apply_answers 67 lines, prepare_sheet 62 lines

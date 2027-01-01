@@ -19,7 +19,8 @@ HOW_MUCH_MORE = "How many m2 have no floor beside the {:.2f} m2 already taken of
 HOW_MUCH_IN_ALL = "We took all {:.2f} m2 of this floor off. How many m2 have no floor in truth? Leave it out if you do not know."
 TWO = "two"
 ADDS = "adds"                             # a door drawn in front of an opening is a door of its own (W1.507)
-# of outside walls that only touch (W1.505)
+# of outside walls that do not meet, or only touch (W1.505)
+ONLY_ADDED_UP = "We write it down. The length stays in doubt, as it is only the walls that we read, added up: measure it on the plan. You are not asked again."
 NOT_CLOSED = "We leave the outside walls of this floor open: their length is only added up, and it stays in doubt. You are not asked again."
 THEN = {                                  # what the code does with an answer, as the person reads it
     SETTLES: "The number stands, on your word.",
@@ -104,9 +105,10 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "room_lost": ("We read a room here and could not hold it, so it is in no total. Is it a room?", (C("nothing", "No, it is none", SETTLES), C("there", "Yes, it is a room"))),
     "no_rooms": ("We hold no room on this storey. Does it have any?", (C("nothing", "No, none", SETTLES), C("there", "Yes"))),
     "space": ("This space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
-    "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap"), C("meet", "Yes, they meet all round"),
-                C("inside", "Yes, but you hold some of them as inside walls"))),
-    "ring_bodies": ("The outside walls touch all the way round the house, but not end to end. Do they meet at the places marked?",
+    "no_ring": ("The outside walls, as we read them, do not all meet. Do the walls meet where the rings are?",
+                (C("gap", "No, there is a real gap", did=ONLY_ADDED_UP), C("meet", "Yes, they meet all round", did=ONLY_ADDED_UP),
+                C("inside", "Yes, but you hold some of them as inside walls", did=ONLY_ADDED_UP))),
+    "ring_bodies": ("The outside walls touch all the way round the house, but not end to end. Do the walls meet where the rings are?",
                     (C("yes", "Yes, they meet there", SETTLES), C("no", "No, they do not", did=NOT_CLOSED))),
     "beside": ("Is this shut space beside the house outside, such as an open porch?",
                (C("out", "Yes, it is outside", SETTLES), C("in", "No, it is part of the house"))),

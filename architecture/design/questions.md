@@ -188,7 +188,7 @@ flowchart TD
 - **After a yes about a room** the question on the walls beside it leaves these lengths alone (`size_inside`), as they were in no doubt. "No, something is wrong" is a person's word on those walls, and stands on them.
 
 <a id="walls-that-look-out"></a>
-**Walls that look out, in the question on an open ring** (W1.511). Where the outside walls do not all meet, one of them may be held as an inside wall. So that question, `no_ring`, also names each part of 0.5 m or more of an inside wall that [looks out of the house](bim-model-inside.md#it-looks-out), by its length and the rooms beside it, marks its middle, and asks if it is outside wall.
+**Walls that look out, in the question on an open ring** (W1.511). Where the outside walls do not all meet, one of them may be held as an inside wall. So that question, `no_ring`, also names each part of 0.5 m or more of an inside wall that [looks out of the house](bim-model-inside.md#it-looks-out), by its length and the rooms beside it, and asks if it is outside wall.
 
 ```mermaid
 flowchart LR
@@ -213,7 +213,8 @@ flowchart LR
 ```
 
 - **A yes is for the places that were shown.** The question's place holds them, to 0.1 m: joined elsewhere by a later reading, it is asked again.
-- **It names every outside wall left out** of the way round, with its length, and marks it: a dormer's piece, a wall round a pocket.
+- **It names every outside wall left out** of the way round, with its length: a dormer's piece, a wall round a pocket.
+- **One plain question, here and for an open ring**: "Do the walls meet where the rings are?" The picture has a ring at each such place, and marks no wall but those the question names (`pictures.only_rings`). Where an answer cannot settle the length, "Your answers" says why: it is only walls added up.
 - **A second shut space beside the house**, such as a porch, is a question of its own (`beside`), and its walls are in no length.
 - The floor check runs on such a floor, so it may ask what it could not before.
 

@@ -128,12 +128,25 @@ def test_the_readings_own_question_on_it_reaches_nobody():
     assert [q.id for q in w.questions] == [q.id for q in plain.questions] and w.lines == plain.lines
 
 
-def test_an_outside_wall_left_out_of_the_way_round_is_named_with_its_length_and_marked():
+def test_an_outside_wall_left_out_of_the_way_round_is_named_with_its_length():
     """As on a known floor with two dormer pieces: two short outside walls shut a pocket of 0.64 m2 in a corner."""
     a = add(butted(), N1=(((0.8, 0), (0.8, 0.9)), ((0.9, 0), (0.9, 0.9))), N2=(((0, 0.8), (0.8, 0.8)), ((0, 0.9), (0.8, 0.9))))
     a["rooms"] = {}
     spot, = asked(run(a))
-    assert "outside walls of 0.90 m and 0.80 m" in spot.text and {(0.85, 0.45), (0.4, 0.85)} <= {tuple(round(c, 2) for c in p) for p in spot.at}
+    assert "outside walls of 0.90 m and 0.80 m" in spot.text and len(spot.at) == 4
+
+
+def test_the_picture_rings_the_places_and_marks_only_the_walls_that_the_question_names():
+    pictures = pytest.importorskip("proto.w1451.pictures", reason="needs the PDF tools")
+    a = add(butted(), N1=(((0.8, 0), (0.8, 0.9)), ((0.9, 0), (0.9, 0.9))), N2=(((0, 0.8), (0.8, 0.8)), ((0, 0.9), (0.8, 0.9))))
+    a["rooms"] = {}
+    m = hold(read(a)).model
+    assert {round(w.length, 2) for w in m.walls.values() if not pictures.only_rings("ring_bodies", m, G, w.id) and w.external} == {0.9, 0.8}
+    b = d.ground()
+    b["walls"]["E"]["external"] = False                       # an open ring: an inside wall that looks out is marked, no outside wall is
+    m = hold(read(b)).model
+    assert {w.external for w in m.walls.values() if not pictures.only_rings("no_ring", m, G, w.id)} == {False}
+    assert not any(pictures.only_rings("open_end", m, G, i) for i in m.walls)
 
 
 def test_a_porch_is_asked_about_and_in_no_length():

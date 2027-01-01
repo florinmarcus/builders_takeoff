@@ -457,17 +457,22 @@ def _weakest(walls: Sequence[Wall]) -> Basis:
 
 def _by_touch(h: Held, st: str) -> tuple[Basis | None, str]:
     """A ring that only the touch of its walls closes is assumed, and its lines say so (W1.505)."""
-    return (Basis.ASSUMED, ", which touch all the way round and do not all meet end to end") if h.model.body_ring(st) else (None, "")
+    if not h.model.body_ring(st):
+        return None, ""
+    return Basis.ASSUMED, ", which touch all the way round and do not all meet end to end: see on the plan that they meet where the question has its rings"
+
+
+CHECK = "so the length may be too short or too long: measure it on the plan before you use it"
 
 
 def _open(outside: Sequence[Wall]) -> str:
     """What an open ring lacks. Too short or too long: a wall may be missing, and one of a yard may be among them."""
     far = [far for _, far in rules.loose_ends(outside)]
     if not far:
-        return "they do not make one line round the house, so the length may be too short or too long"
+        return f"they do not make one line round the house, {CHECK}"
     ends = f"{len(far)} of their ends meet no other" if len(far) > 1 else "one of their ends meets no other"
     wide = max((x for x in far if x is not None), default=None)
-    return f"they do not all meet: {ends}{'' if wide is None else f', the widest {wide:.2f} m from the next'}, so the length may be too short or too long"
+    return f"they do not all meet: {ends}{'' if wide is None else f', the widest {wide:.2f} m from the next'}, {CHECK}"
 
 
 def _once(x: Iterable) -> tuple:

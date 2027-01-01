@@ -373,7 +373,7 @@ def _closed(h: Held, st: str) -> bool:
     out = [m.walls[i] for i in ring.left_out]
     said = text("ring_bodies") + (LEFT_OUT.format(" and ".join(f"{w.length:.2f} m" for w in out)) if out else "")
     had = len(h.doubts)
-    for at in (*ring.joins, *(g.midpoint(w.start, w.end) for w in out)) or (None,):
+    for at in ring.joins or [g.midpoint(w.start, w.end) for w in out] or (None,):
         asked = h.note(st, "ring_bodies", about=[w.id for w in m.walls.values() if w.storey == st and w.external], at=at, said=said, who=who)
     if not m.close_storey(st, by_bodies=asked).accepted:      # a ring, and no house: its area cannot be
         del h.doubts[had:]
@@ -390,7 +390,7 @@ def _open_ring(h: Held, st: str, of: str = "", who: str = "") -> None:
     `of`: the question that a person answered so that it is open: then nothing more is asked."""
     around, out = [w.id for w in h.model.walls.values() if w.storey == st and w.external], named(h.model, st)
     said = text("no_ring") + out.words
-    for at in (*(p for p, _ in rules.loose_ends([h.model.walls[i] for i in around])), *out.at) or (None,):
+    for at in [p for p, _ in rules.loose_ends([h.model.walls[i] for i in around])] or (None,):
         h.note(st, "no_ring", about=around, at=at, said=said, who=who)
         h.doubts[-1] = replace(h.doubts[-1], of=of)
     if out.walls:
