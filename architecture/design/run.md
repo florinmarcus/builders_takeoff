@@ -435,12 +435,12 @@ flowchart LR
 ## Tests
 
 `tests/test_outside_in_draft.py`: every line the draft had, cell by cell, with the outside walls and without; the lengths against the list; an open ring; the loose ends against the check of the ring; which doubts stand on the lengths.
-`tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand; what the first real run found (W1.460), as drawn cases.
-`tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; the words of a doubt; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
+`tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the run from a PDF to the draft; a stop at each gate; a changed answer; a refused floor named; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand; what the first real run found (W1.460), as drawn cases.
+`tests/test_run_parts.py`, with no PDF, so CI runs it: every line against a list made by hand; the clock; the ten doubts cut by money; a floor out in the middle; the words of a doubt; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
 
 `tests/test_run_job.py`: what the job is. The table of facts and kinds, whole; papers that say nothing, a part or two things; two looks that differ; what a drawing may do; what an answer may hold; and from drawn PDFs, one job of each kind, to its question, its answer and the draft.
 
-**To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; about half a minute, no AI is asked). It takes two drawn floors through all the gates and names each picture, question and the draft. Its answers and their times are made up.
+**To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; half a minute, no AI). It takes two drawn floors through all the gates and names what to look at. Its answers are made up.
 
 ## Code map
 
@@ -461,6 +461,7 @@ flowchart LR
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
+| `bim/run/view.py` | [the viewer's file](viewer.md), and the draft's edition |
 | `bim/run/listing.py` | floors to the list, it to the draft, [their part](part-of-a-job.md) cut |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
 | `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates |

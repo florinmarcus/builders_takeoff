@@ -99,6 +99,12 @@ class Fake:
         (to / "draft.txt").write_text("\n".join(notes))
         return to / "draft.txt"
 
+    def names(self):
+        return {"made_by": "0000000", "job": "A made-up house", "run": "a1b2"}
+
+    def drawing(self, f, at):
+        return {"picture": "data:image/png;base64,AAAA", "box": [-1.0, -1.0, 9.0, 7.0]}
+
 
 class Job:
     def __init__(self, home: Path, steps: Fake, not_yours=(), kind="new", **more):

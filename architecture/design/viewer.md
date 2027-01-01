@@ -8,7 +8,7 @@
 flowchart LR
     m["BIM model,<br/>as held"] --> w["bim/viewer/scene.py"]
     d["the finished draft,<br/>after all answers"] --> w
-    w --> f["the viewer's file"] --> v["the viewer: draws,<br/>works nothing out"]
+    w --> f["viewer/house.3.js<br/>in the run's folder"] --> v["the viewer: draws,<br/>works nothing out"]
     c["a developer changes<br/>the BIM model"] --> t{"is each field on the<br/>writer's list?"}
     t -- yes --> ok["green"]
     t -- no --> r["red: put it in the contract,<br/>or write why not, and<br/>tell the product owner"]
@@ -16,15 +16,46 @@ flowchart LR
 
 Principles 1, 2 and 4. Nothing in `bim/bimmodel/`, `bim/joblist/` or `bim/draft/` imports it.
 
+## On disk
+
+The run writes it last, after the workbook (`bim/run/view.py`).
+
+| | |
+|---|---|
+| Where | `viewer/house.3.js` in the run's folder, one for each draft, never written twice. Beside `draft/` and not in it: each start of the run moves `draft/` aside, and an open page would lose its file |
+| What a page opens | `viewer/the-house.js`, the newest, put in place whole by a rename. `now.js` takes its place with [#552](https://github.com/florinmarcus/builders_takeoff/issues/552) |
+| Its form | JSON inside one call, `house({...})`, as a page opened from a folder may load a script and no data. Every "<" is `\u003c`, so that it may stand inside a page too |
+| Edition | one more than the drafts made before and the files there. The draft's first sheet and the file say the same |
+| A fault in it | told at the terminal and in the status file, by its kind alone. The draft stands: it is written before |
+
+**It is the firm's**, as the draft is: never in git. It holds the plans and the rooms' names.
+
+## What it holds
+
+Each field and its meaning: `bim/viewer/house.schema.json`. What the page cannot see by itself:
+
+- **Each number of the draft is a line, copied.** The writer adds up nothing. A size of one thing is no quantity; that of a space that is not counted is what a person has to measure.
+- **How sure we are of a thing** is worked out from the doubts about that thing, and not from its line. A line of eleven walls is in doubt for one of them, and ten would be shown so for nothing. So on a line of many things a doubt counts for a thing that it names, and for all of them where it names none. A room's lines are its own: every doubt on them is its doubt.
+- **Counted** means that a line of the draft has it. An open way and a hole have no line of their own: they are counted where they come off one.
+- **Not counted**, with the reason: a stair or a void, a scrap, a space in no room, a room that is not their work, and every kind that the draft does not cover, such as windows and outside doors today.
+- **Thrown out**: a room the BIM model refused, and what a person said is not there. Other refusals leave only a sentence, so the file says that they are missing ([#546](https://github.com/florinmarcus/builders_takeoff/issues/546)).
+- **A height that nobody read is null**, and so is that of a sloping ceiling. A floor's height stands on an outside wall with none of its own.
+- **How a floor lies over the one below**: by the corners of their outside walls, as the code that opens a ceiling under a stair does it (`bim/joblist/places.py`).
+- **The colour of a room** by whole words of its name (`bim/viewer/use.json`). No number hangs on it.
+- **Not worked out yet, and it says so**: the gaps, what changed since the edition before, where a thing was first seen.
+
 ## What turns red
 
 | A change | Test |
 |---|---|
 | a field of a storey, room, wall, opening, lone door or hole comes or goes | `bim/viewer/fields.py` lists each: where it goes in the file, or "left out, because". One that is not listed is red, and the message says whom to tell |
 | the BIM model takes a new kind of thing | red, with the same message |
+| the writer puts out a field the contract does not know, or leaves one out | the file of each drawn house is held to the schema |
+| a field of the contract goes, or is renamed or changed | the made-up example of the contract (`tests/data/viewer/house.json`) must fit as long as the first number of `contract` is 1. Then that number goes up, the page is mended in the same PR, and the example is made anew. A field more: the second number |
+| the file and the draft, or the BIM model, go apart | on houses drawn at random: every line of the draft once, same number, unit, words and state; every thing held once, its outline the BIM model's own to the mm |
 
 **What no test sees:** a field that keeps its name and changes its meaning.
 
-**Built so far:** the list of fields. The writer itself comes next.
+**Built, and run on drawn houses alone.** No real house yet.
 
-**Code:** `bim/viewer/fields.py`. **Tests:** `tests/test_viewer_fields.py`.
+**Code:** `bim/viewer/`, `bim/run/view.py`; the picture of a floor: `proto/w1451/pictures.py`. **Tests:** `tests/test_viewer_fields.py`, `test_viewer_scene.py`, `test_viewer_on_disk.py`.
