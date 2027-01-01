@@ -401,6 +401,40 @@ uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the p
 
 **Not here:** better or worse, which needs two readings a side and McNemar (#463); playing old code. It needs the storage's login and only reads; what it fetched is deleted at the end. The shut houses are refused. What is printed holds ids, floors, counts, m2, commits and dates. It ends with 0 where every pair was compared, with no floor left out. **Code:** `evals/two_runs.py`. **Tests:** `tests/test_two_runs.py`: one for each row above, and a drawn house whose two kept replays give the very rows that the replay prints of them.
 
+## The table by house (W1.551)
+
+How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, and the verdict.** Lengths of walls and the number of doors come next.
+
+```mermaid
+flowchart TD
+    m[("our own measure,<br/>a plain file")] --> r["rows, by place alone: ours<br/>beside the true rooms"]
+    l[("list.json")] --> p["plain(): our lines, their outlines,<br/>their open questions"] --> r
+    r --> s["over, under, missed<br/>= NET and GROSS"]
+    k["KINDS: what each<br/>question can move"] --> w
+    s --> w{"each m2 of the gross"}
+    w -- "a question is about<br/>that very room" --> a["warned of"]
+    w -- "within 5% and<br/>under 1 m2" --> b["small"]
+    w -- "else" --> c["SILENT"]
+    a & b & c --> h["the table by house"]
+    h -- "old beside new" --> v["better, worse,<br/>or not proven"]
+```
+
+```
+uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--old ...] [--saved]
+```
+
+- **A row.** A space of ours goes to the one true room it shares most area with, if at least a tenth of it lies there. A true room that one space of ours covers by half or more joins that space. What hangs together is one row, with one sum of ours and one true sum. So two rooms run together cost what their sum is off, and the table says beside it how many such rows there are.
+- **Which question warns** is read from `KINDS` in `bim/joblist/doubts.py`, by the architect's ruling on [#482](https://github.com/florinmarcus/builders_takeoff/issues/482): of a room we hold, one that can change a floor area and names that room; of a missed room, one that can add floor and points at it, or gives an amount, up to that amount; or a space that the draft names there as not counted. A question that would stand there even if we were right warns of nothing (`SAYS_NOTHING`). One such question on one line warns of its whole row.
+- **Small** is within 5% and under 1 m2: not warned of, and not called silent.
+- **A floor or a house we did not read is missed whole**; warned of only where the draft says that it was not measured.
+- **Ground that nobody measured** is in no sum. What we hold there is told beside.
+- **The verdict** is the table ["Is a change better?"](evals-standard.md#the-two-measures). Of two readings a side the mean counts, and the larger difference between two of one side is the noise.
+- **It stops** where the rows do not hold every m2 of both files once, where net is not ours less true, where warned, small and silent are not the gross, where the rooms of our list do not add up to its own total, and at a kind of question that `KINDS` does not have.
+- **Who runs it.** The scoring session: the measure stays shut to the builders. The tool opens the files it is given, and no storage. It prints house ids and m2, no name and no place.
+- **Not seen by it**: a question of the reading about a room's name alone counts as one about the room (kind `reader`), as `KINDS` does not tell them apart.
+
+**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
+
 ## Old or new: a try (W1.521)
 
 Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0253](../../decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).

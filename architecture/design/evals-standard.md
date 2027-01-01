@@ -70,7 +70,7 @@ flowchart LR
 - When a reference is put right, the old and the new count are both shown: a better reference is not a better reader.
 - Not built: `evals.reader_compare` still holds a room against its printed area (P630).
 
-No pass mark is set here: the brief sets it before the work. Not built: no tool in `evals/` prints net and gross yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
+No pass mark is set here: the brief sets it before the work. The tool that prints them for the floor of rooms: [the table by house](evals.md#the-table-by-house-w1551); for walls and doors none does yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
 
 ## The five steps
 
