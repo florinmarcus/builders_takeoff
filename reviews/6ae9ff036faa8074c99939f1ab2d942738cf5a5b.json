@@ -1,0 +1,58 @@
+{
+  "tree": "6ae9ff036faa8074c99939f1ab2d942738cf5a5b",
+  "head": "56ab077ae791cefef3ea44cf355311c9f5396627",
+  "base": "2faafa71c6129ec5fe2a45abb927e489c59199a7",
+  "branch": "claude/bim-w1.540",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:16:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.540.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/questions.md",
+      "kind": "remark",
+      "problem": "The closing rule reads two ways for a settled doubt. The flowchart says a settled doubt that no line holds goes to no line, only to 'Your answers'. ADR 0259 also says a settled one goes no further. But the text below says one that 'stands on no line by this rule stands where it did'. Take a settled 'no door here' answer that no line of an item holds. Read that way, it spreads to every door line again, which is the fault W1.540 is meant to fix.",
+      "fix": "Limit the fallback to open doubts: 'No doubt is lost: an open one that would stand on no line by this rule stands where it did. A settled one that no line holds stands on \"Your answers\" only.' Make the matching change to 'One that would stand nowhere stands as before' in ADR 0259 while it is still proposed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0259-a-doubt-about-one-thing-stands-on-the-lines-that-hold-it.md",
+        "requirements/briefs/W1.540.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/questions.md",
+          "kind": "remark",
+          "problem": "The closing rule reads two ways for a settled doubt. The flowchart says a settled doubt that no line holds goes to no line, only to 'Your answers'. ADR 0259 also says a settled one goes no further. But the text below says one that 'stands on no line by this rule stands where it did'. Take a settled 'no door here' answer that no line of an item holds. Read that way, it spreads to every door line again, which is the fault W1.540 is meant to fix.",
+          "fix": "Limit the fallback to open doubts: 'No doubt is lost: an open one that would stand on no line by this rule stands where it did. A settled one that no line holds stands on \"Your answers\" only.' Make the matching change to 'One that would stand nowhere stands as before' in ADR 0259 while it is still proposed."
+        }
+      ],
+      "seconds": 41.2,
+      "tokens": {
+        "input": 261190,
+        "output": 5860
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 41.4,
+  "tokens": {
+    "input": 261190,
+    "output": 5860
+  }
+}
