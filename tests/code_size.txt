@@ -36,7 +36,8 @@ bim/joblist/held/holes.py: 9 wide lines, _stairs 37 branches
 bim/joblist/held/reading.py: 3 wide lines
 bim/joblist/held/rooms.py: 15 wide lines, _printed 50 branches, _rooms 115 branches, _rooms 96 lines
 bim/joblist/held/state.py: 9 wide lines
-bim/joblist/held/storey.py: 8 wide lines, _storey 73 branches, _storey 88 lines
+bim/joblist/held/storey.py: 3 wide lines
+bim/joblist/held/walls.py: 1 wide lines
 bim/joblist/lines.py: 34 wide lines, _rooms 58 branches, _totals 41 branches
 bim/joblist/needs.py: 17 wide lines, left_out 44 branches
 bim/joblist/no_wall.py: 17 wide lines, _follow 34 branches, _room 39 branches, without 53 branches
