@@ -673,7 +673,7 @@ reason at a time, D9).
 | `storey-height` | - | add storey, when the height has a number | floor to floor 2.0 to 6.0 m, ends included | - | `height`, `min`, `max` |
 | `storeys-stack` | - | add storey, when its floor level and height have numbers | among the storeys of its part, sorted by floor level, each storey's floor is at or above the floor below plus that storey's height | 10 mm | `floor_level`, `below_top`, `overlap` |
 | `thickness-judged` | - | add wall, when `thickness_judged` | a thickness judged by the AI (not printed, not measured) is given, with basis `assumed` (so with a question, `basis-unanswered`), never `scaled` or any other | - | - |
-| `faces-parallel` | 6 | add wall | the two faces are parallel, and the thickness is steady along the wall; a little uneven is held, assumed, with a question ([below](#a-slightly-uneven-wall), W1.346) | angle 0.5 degrees; thickness at the two ends differs by 5 mm or less: steady; by more, up to 10% of the average and never over 25 mm: held as assumed; more: refused | `angle_deg`, `thickness_start`, `thickness_end` |
+| `faces-parallel` | 6 | add wall | the two faces do not cross, and the thickness is steady along the wall; a little uneven is held, assumed, with a question ([below](#a-slightly-uneven-wall), W1.520) | thickness at the two ends differs by 5 mm or less: steady; by more, up to 10% of the average: held as assumed, with no cap for thick walls; more: refused | `angle_deg`, `thickness_start`, `thickness_end` |
 | `type-twice`, `type-unknown`, `type-unanswered`, `status-unanswered`, `inside-height`, `type-thickness`, `lining-is-wall` | - | add wall type, add wall | [inside the building](bim-model-inside.md#the-checks) (W1.228) | there | there |
 | `rooms-held` | - | add wall | the storey holds no room ([inside the building](bim-model-inside.md#the-checks), W1.232) | - | `rooms` |
 | `room-assumed`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`, `rooms-overlap`, `room-area`, `room-height` | - | add room; `room-edge` (for edges that name no wall), `room-hides-wall`, `room-label`, `rooms-overlap` also at the close of a floor in parts | [inside the building](bim-model-inside.md#the-checks) (W1.232) | there | there |
@@ -707,15 +707,15 @@ reason at a time, D9).
 | `footprint-area` | 5 | close storey | the area inside the loop of external wall axes (of the storeys named) is positive and sane | 10 to 2,000 m2 | `area`, `min`, `max` |
 
 <a id="a-slightly-uneven-wall"></a>
-**A slightly uneven wall (W1.346, [ADR 0155](../../decisions/0155-a-slightly-uneven-wall-is-held-assumed.md)).** This shows what check 6 does with the difference between the thickness at a wall's two ends.
+**A slightly uneven wall (W1.346, [ADR 0155](../../decisions/0155-a-slightly-uneven-wall-is-held-assumed.md); W1.520, [ADR 0249](../../decisions/0249-one-rule-for-a-wall-a-little-out-of-true.md)).** What check 6 does with a wall's two ends:
 
 ```mermaid
 flowchart LR
-    w["a wall's two faces"] --> a{"over 0.5<br/>degrees apart?"}
+    w["a wall's two faces"] --> a{"do they cross?"}
     a -- yes --> r["Refused"]
     a -- no --> d{"thickness at the<br/>two ends differs by"}
     d -- "5 mm or less" --> ok["held, basis as offered"]
-    d -- "more, up to 10% of the average,<br/>never over 25 mm" --> h["held at its average thickness,<br/>assumed; the validator asks:<br/>one question a storey"]
+    d -- "more, up to 10%<br/>of the average" --> h["held at its average thickness,<br/>assumed; the validator asks:<br/>one question a storey"]
     d -- "more than that" --> r
 ```
 
@@ -725,7 +725,8 @@ flowchart LR
 - **Which number is used where.** The average thickness is the wall's one thickness: for its range (check 2), its match with its type (`type-thickness`), the outside girth, the thickness the list groups
   inside walls by, and a volume once one is built (none is). A thickness given apart from the faces stays the given one. Lengths, face areas and the rooms' edges follow the measured faces.
 - **What rests on it is as weak as it is**, by the rule that exists (missing, then assumed): its areas, the floor of the rooms along it, the net area with its doors. No exception.
-- No other check moves. The angle's 0.5 degrees is looked at first, so a short leaning wall is still refused.
+- **One number, 10%: no cap for thick walls, and no angle** (a short wall leans more for the same millimetres).
+- **The thickness keeps its sign**: faces that cross are as thick at both ends, but on two sides.
 
 <a id="inside-the-drawings-own-noise"></a>
 **Inside the drawing's own noise (W1.354, [ADR 0159](../../decisions/0159-a-thickness-inside-the-drawings-own-noise-breaks-no-limit.md)).** This shows what check 2 does with a wall measured just outside its range.
