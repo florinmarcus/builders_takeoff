@@ -496,9 +496,9 @@ def test_one_answer_may_say_flat_below_and_sloping_in_the_loft(tmp_path):
             job.say(got.folders[0], places={p: "slopes" if S in p else "flat" for p in q["places"]})
         else:
             job.say(got.folders[0], choice="unknown")
-    told = {st: {(d.answer, d.settled) for x in get(got.draft, st, li.CEILING) if x.what != li.TOTAL for d in x.doubts if d.kind == "ceiling"} for st in (G, F, S)}
-    assert told == {G: {("Yes, flat", True)}, F: {("Yes, flat", True)}, S: set()} and not get(got.draft, S, li.CEILING)                             # W1.478: no flat area for a slope
-    assert {x.name for x in got.draft.not_measured if x.storey == S and "slopes or steps" in x.why} == {"Ceiling: Landing", "Ceiling: Bathroom"}
+    told = {st: {(d.answer, d.settled) for x in get(got.draft, st, li.CEILING) if x.what != li.TOTAL for d in x.doubts if d.kind in ("ceiling", "slope_said")} for st in (G, F, S)}
+    assert told == {G: {("Yes, flat", True)}, F: {("Yes, flat", True)}, S: {("No, it slopes or steps all over", True)}}
+    assert {x.state for x in got.draft.lines if (x.line.storey, x.line.item) == (S, li.CEILING)} == {"In doubt"} and not any(x.name.startswith("Ceiling: ") for x in got.draft.not_measured)             # W1.522
 
 
 class Anew(Fake):
@@ -868,7 +868,7 @@ def test_an_answer_that_settles_changes_the_line_and_one_changed_later_the_same(
     places = json.loads((folder / "question.json").read_text())["places"]
     job.say(folder, places={places[0]: "flat", places[1]: "slopes"})
     states = [x.state for x in job.go().draft.lines if x.line.item == li.CEILING and x.line.what != li.TOTAL]
-    assert states == ["By your answer"]                       # the one that slopes has no area (W1.478)
+    assert states == ["By your answer", "In doubt"]           # the one that slopes is at least the plan under it (W1.522)
 
 
 def test_a_question_is_written_once_and_asked_again_unchanged(tmp_path):

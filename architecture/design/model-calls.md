@@ -80,7 +80,7 @@ flowchart LR
 
 | `bim/reader/floor/` | Job |
 |---|---|
-| `ask.py` | `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](bim-reader-job.md#two-looks)); `wrong`, `lacks`: the common checks |
+| `ask.py` | `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](reader-walls.md#two-looks)); `wrong`, `lacks`: the common checks |
 | `asked.py` | [the record](#the-record) of the questions put, `ai.jsonl` |
 | `find.py` | the first step of the run ("01 find"): is the page supported, its scale, the long strips the finders found (H1 ...), its texts, the pictures; writes `found.json`. Run with `python -m bim.reader.floor.find` |
 | `lines.py` | one wall measured on the page's own drawn lines: `traced` a trace, `square_cut` a strip that runs into a wall, `boxed` a pier (W1.504; [the rules](bim-reader-job.md)) |

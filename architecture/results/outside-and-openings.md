@@ -66,7 +66,7 @@ The same 156 openings, the same sealed count, the AI's saved answers of W1.318; 
 - **Held** (mark 95%, none lost that was held): 96.8%. The three gained are F-012's windows with thin piers; they are the whole gain. The five listed: four in F-012's courtyard walls, not held (P411), and F-007's bay window.
 - **A size wrong with no question** (mark 0): 0 of 111 sure. **Counted twice with no question** (mark 0): 0; two faces of the F-007 bay are held, each with a question. **Asked** (mark 10% over the five houses): 6.4%; F-012 alone 18%.
 - **A tag taken from more than 1.5 m out** is a doubt now: 2 openings, both on F-012 (2.5 and 2.8 m), their tags right. **A tag about as near to two openings** was given to one of them by a fault of W1.318: none on these ten floors, so no number moved.
-- **A line under a schedule row with no tag of its own** makes that row's size a question, whatever its shape: one row on the five houses (F-011: the line holds only a "*"), one more asked. Asking also about a size beside the tag under a heading we do not know: 13 asked (F-012 9 of 33), not done ([why](../design/bim-reader-job.md#outside-openings), P415). Every cell not used: 88 asked.
+- **A line under a schedule row with no tag of its own** makes that row's size a question, whatever its shape: one row on the five houses (F-011: the line holds only a "*"), one more asked. Asking also about a size beside the tag under a heading we do not know: 13 asked (F-012 9 of 33), not done ([why](../design/reader-windows.md#outside-openings), P415). Every cell not used: 88 asked.
 - **A second reading** by a fresh AI of two floors (F-012 first, F-011 ground), on the same held walls: all 239 labels the same, the 39 openings and their sizes the same.
 - **New questions, one a job:** the schedule's rows on none of the plans read, by name: F-005 8 rows, F-011 9, F-012 22. Only ground and first floors were read, so rows of a floor above, roof lights and inside doors are among them.
 - **Cannot show:** the other rules (a sill's height, "blocked up", a card with no size, a same tag far across) meet none of these sheets. They stand on drawn cases only.
@@ -74,7 +74,7 @@ The same 156 openings, the same sealed count, the AI's saved answers of W1.318; 
 <a id="which-sheets-print-the-sizes-w1415"></a>
 ### Code finds the schedule sheets (W1.415, 30 Dec 2026)
 
-Code looked at every page of the five known jobs but three files nobody may open. Known houses only: **this proves nothing on a new one.** [The rule](../design/bim-reader-job.md#which-sheets-print-the-sizes).
+Code looked at every page of the five known jobs but three files nobody may open. Known houses only: **this proves nothing on a new one.** [The rule](../design/reader-windows.md#which-sheets-print-the-sizes).
 
 | Job | Pages | With no words, not read | Left out for a price | Schedule sheets found (with copies) | By hand before | Time, one core |
 |---|---|---|---|---|---|---|
@@ -298,7 +298,7 @@ tester's own second working, not our calibrated line, which says no basis.**
 <a id="result-of-the-ring-shut"></a>
 ## The ring round the building closes on more floors (W1.331, 29 Dec 2026)
 
-Ten known floors, two readings each. The same saved answers, before and after [the ring shut](../design/bim-reader-job.md#the-ring-shut); no AI call. The length round the outside and the area inside were measured by hand by a fresh reader and
+Ten known floors, two readings each. The same saved answers, before and after [the ring shut](../design/reader-walls.md#the-ring-shut); no AI call. The length round the outside and the area inside were measured by hand by a fresh reader and
 sealed before any of the new code ran on a real floor. **Known houses only: the rules were made by looking at these floors.** The fresh test is still to come.
 
 | Floor | Closed before, 1 / 2 | Closed after, 1 / 2 | Length round the outside, ours beside the sealed, 1 / 2 | Area inside, 1 / 2 |

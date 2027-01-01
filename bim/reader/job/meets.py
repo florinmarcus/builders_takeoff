@@ -1,5 +1,5 @@
 """Walls that end at one point: each face runs to where it meets the face of the wall beside it, and no face leaves its drawn line.
-Plain geometry, any unit (design: architecture/design/bim-reader-job.md, "Slanted walls meet").
+Plain geometry, any unit (design: architecture/design/reader-walls.md, "Slanted walls meet").
 """
 from __future__ import annotations
 

@@ -49,7 +49,7 @@ Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too sma
 3. Count the items over and under. Nearly all one way: probably one fault, not chance.
 4. Never add units together: m2 with m2, m with m, doors with doors. Only money joins them ([principle 9](../ARCHITECTURE.md#principles)).
 5. **The house is the unit.** Rooms of one house go wrong together. Show every house, then the total. With five to eight houses only a large difference shows.
-6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. A house we could not read counts as all missed, never left out.
+6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. New houses are told in two parts, always together: did it run, and how right it is where it ran ([below](#a-blind-set)).
 7. Two spaces run together: one row against the sum of its rooms, and beside it the m2 that stand in the wrong room.
 8. Our own outline is scored, never a printed area we copied, and scored [against our own measure](#what-we-compare-with).
 
@@ -71,7 +71,7 @@ flowchart LR
 - When a reference is put right, the old and the new count are both shown: a better reference is not a better reader.
 - Not built: `evals.reader_compare` still holds a room against its printed area (P630).
 
-No pass mark is set here: the brief sets it before the work. Not built: no tool in `evals/` prints net and gross yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
+No pass mark is set here: the brief sets it before the work. The tool that prints them for the floor of rooms: [the table by house](evals.md#the-table-by-house-w1551); for walls and doors none does yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
 
 ## The five steps
 
@@ -99,10 +99,16 @@ A fix that helps no second job is never "better". Each try on the same floors is
 
 ## The two measures
 
+<a id="a-blind-set"></a>
+**A set the tool had never read is told in two parts, always together** ([ADR 0263](../../decisions/0263-a-blind-set-is-told-in-two-parts.md)):
+
+1. **Did it run?** Floors and houses read, of all; each that failed by name, with its m2 and why. A floor whose outline a person rightly called wrong has no draft: it stands here too.
+2. **How right is it where it ran?** Net, gross and the silent part, on the floors that gave a draft. A floor read badly has run, and stays in, however far off.
+
 <a id="better-or-worse"></a>
 **Is a change better?** The gross of each house, old beside new, and its silent part ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
 
-**Each kind of quantity by itself:** floor better and inside walls worse are two verdicts, never one. A floor that stops, or is not read, counts as all missed.
+**Each kind of quantity by itself:** floor better and inside walls worse are two verdicts, never one. Here a floor that stops, or is not read, counts as all missed: else a change that makes hard floors stop would look better.
 
 A house **moves** when its gross, or the silent part, changes by more than the noise. Saved answers played back: every move is our code's, and under 0.1 m2 or 0.1 m on a house is no move. Fresh readings, two a side: the noise is what the two readings of one side differ, the larger of the two sides.
 
@@ -112,7 +118,7 @@ A house **moves** when its gross, or the silent part, changes by more than the n
 | **better**, all are needed | the gross together goes down by more than the noise; it goes down on two houses or more; no house goes up |
 | **not proven** | all else, with the reason: one house only, nothing moved, or some houses down and others up: each is shown, and the manager decides. A house that got worse is always named to Florin, with its m2 |
 
-**How to get the table today:** no tool prints it (P531, P1461). The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
+**How to get the table today:** for the floor of rooms, [`evals/net_gross.py`](evals.md#the-table-by-house-w1551); for walls and doors no tool prints it yet (P531). The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
 
 `evals.reader_compare` still prints the two older measures below. They are no verdict any more (P1461):
 

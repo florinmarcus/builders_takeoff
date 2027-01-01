@@ -1,0 +1,105 @@
+{
+  "tree": "6b6bb13837a19c6a02ace74534c119565ed8dd3f",
+  "head": "92d04a90588c56fc97c97cd3905c4c6132f5d823",
+  "base": "3bf171673a04744026b1cb12d0abd9718115fbfc",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:52:44Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "remark",
+      "problem": "The new rule says the whole suite runs once at home, and after a join of `main` only the test files that both sides touched. AGENTS.md (task contract, part 3) still says `uv run pytest -q, all of it, after the last change`, and a join is a change. A developer cannot tell which rule holds.",
+      "fix": "Change AGENTS.md part 3 in the same change to name the exception for a join of `main` and link to this paragraph."
+    },
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "remark",
+      "problem": "After a join, `-m bim` runs only if `main` brings in something of `bim/reader/`. CI excludes the `bim` marker, and bim-marked tests also cover code outside the reader (for example `bim.plans` and `bim.sheets` in tests/test_bim_plans.py). A branch joined with such a change has those tests run by nobody on the joined tree.",
+      "fix": "Require `-m bim` after a join that brings in anything under `bim/`, and say that the CI run does not include `-m bim`."
+    },
+    {
+      "file": "decisions/0264-no-new-reading-rule-until-the-unseen-houses-are-scored.md",
+      "kind": "remark",
+      "problem": "The ADR never says which set 'the unseen houses' are: no set id, ticket or brief. The last blind test was already scored on 31 Dec 2026, so a fresh session cannot tell whether the pause is still on or which score ends it. The AGENTS.md line has the same gap.",
+      "fix": "The ADR is new in this change, so name the set and the ticket that will carry the score and the table, and put that ticket link on the AGENTS.md line."
+    },
+    {
+      "file": "decisions/0263-a-blind-set-is-told-in-two-parts.md",
+      "kind": "remark",
+      "problem": "For a blind set, stopped floors are now left out of net and gross. The accepted ADR 0153, point 5, says a house not read counts as all missed. The new ADR names only ADR 0262 and does not say that it narrows 0153.",
+      "fix": "Add to the header or to 'Not changed': narrows ADR 0153 point 5 for blind sets only; it still holds when two versions are compared."
+    },
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "remark",
+      "problem": "A rule on how often the test suite runs is mixed into a change about telling blind-test results and pausing reading rules (ADRs 0263 and 0264, item W1.555). Neither ADR mentions it.",
+      "fix": "Move the paragraph to its own piece with its own item ID, or name it in this piece's brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/testing.md",
+        "decisions/0263-a-blind-set-is-told-in-two-parts.md",
+        "decisions/0264-no-new-reading-rule-until-the-unseen-houses-are-scored.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "remark",
+          "problem": "The new rule says the whole suite runs once at home, and after a join of `main` only the test files that both sides touched. AGENTS.md (task contract, part 3) still says `uv run pytest -q, all of it, after the last change`, and a join is a change. A developer cannot tell which rule holds.",
+          "fix": "Change AGENTS.md part 3 in the same change to name the exception for a join of `main` and link to this paragraph."
+        },
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "remark",
+          "problem": "After a join, `-m bim` runs only if `main` brings in something of `bim/reader/`. CI excludes the `bim` marker, and bim-marked tests also cover code outside the reader (for example `bim.plans` and `bim.sheets` in tests/test_bim_plans.py). A branch joined with such a change has those tests run by nobody on the joined tree.",
+          "fix": "Require `-m bim` after a join that brings in anything under `bim/`, and say that the CI run does not include `-m bim`."
+        },
+        {
+          "file": "decisions/0264-no-new-reading-rule-until-the-unseen-houses-are-scored.md",
+          "kind": "remark",
+          "problem": "The ADR never says which set 'the unseen houses' are: no set id, ticket or brief. The last blind test was already scored on 31 Dec 2026, so a fresh session cannot tell whether the pause is still on or which score ends it. The AGENTS.md line has the same gap.",
+          "fix": "The ADR is new in this change, so name the set and the ticket that will carry the score and the table, and put that ticket link on the AGENTS.md line."
+        },
+        {
+          "file": "decisions/0263-a-blind-set-is-told-in-two-parts.md",
+          "kind": "remark",
+          "problem": "For a blind set, stopped floors are now left out of net and gross. The accepted ADR 0153, point 5, says a house not read counts as all missed. The new ADR names only ADR 0262 and does not say that it narrows 0153.",
+          "fix": "Add to the header or to 'Not changed': narrows ADR 0153 point 5 for blind sets only; it still holds when two versions are compared."
+        },
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "remark",
+          "problem": "A rule on how often the test suite runs is mixed into a change about telling blind-test results and pausing reading rules (ADRs 0263 and 0264, item W1.555). Neither ADR mentions it.",
+          "fix": "Move the paragraph to its own piece with its own item ID, or name it in this piece's brief."
+        }
+      ],
+      "seconds": 36.4,
+      "tokens": {
+        "input": 197236,
+        "output": 5202
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 36.4,
+  "tokens": {
+    "input": 197236,
+    "output": 5202
+  }
+}

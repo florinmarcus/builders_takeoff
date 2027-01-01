@@ -1,5 +1,5 @@
 """Room names, areas and sizes as a sheet prints them, and its own room list. Plain text and places in paper mm, no drawing file
-(design: architecture/design/bim-reader-job.md, "Room names, areas and sizes"). `asked` gives the texts the AI is asked about, by id; what it said goes
+(design: architecture/design/reader-rooms.md, "Room names, areas and sizes"). `asked` gives the texts the AI is asked about, by id; what it said goes
 into `room_names`, which with no answer decides alone.
 Every number is the page's own text. An area code cannot tie to a name or to a row of the room list is given back with an id.
 """

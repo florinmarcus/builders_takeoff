@@ -166,7 +166,7 @@ erDiagram
 
 This shows the elements after walls and levels, a to f in the order builders price, each tied to the route step
 that reads it (dashed: not built, or built in part as said here); one line each ([work plan](../../requirements/workplan.md)). Of b, rooms with their floor and ceiling area are built (W1.232); of c, type and status of inside walls (W1.228); of a, inside doors (W1.254) and windows and outside doors (W1.318), both
-a prototype step; of d, slopes and their edges (W1.330, a prototype step, which missed two of its four marks: what the AI picked is `assumed` until a person says yes or picks the sides; [the BIM model](bim-model-roof.md), [the reader](bim-reader-job.md#roofs)). The rest of b and c, wall finish and skirting above all, is designed, not built: [inside the building](bim-model-inside.md) (W1.227).
+a prototype step; of d, slopes and their edges (W1.330, a prototype step, which missed two of its four marks: what the AI picked is `assumed` until a person says yes or picks the sides; [the BIM model](bim-model-roof.md), [the reader](reader-heights.md#roofs)). The rest of b and c, wall finish and skirting above all, is designed, not built: [inside the building](bim-model-inside.md) (W1.227).
 
 ```mermaid
 flowchart LR
@@ -274,10 +274,10 @@ What is built, by element. "Rough": run by the rooms prototype, `proto/w1232/`, 
 |---|---|---|---|---|---|---|---|---|
 | External wall | built: four finders and the resolver | built: the drawing expert, in a session | built | built (`bim/reader/offer.py`); rough on real floors | built: checks 1 to 7 | built | built: 3 rounds, then a question | built: one JSON line a step |
 | Internal wall | the same finders; the AI traces what they miss, rough | rough | built (`bim/reader/job/faces.py`) | rough | built: element checks 2, 3, 4, 6 (1 and 5 look at external walls only), and [type, status, own height](bim-model-inside.md#the-checks) | built | rough | rough: each wall's answer |
-| Inside door | built ([as built](bim-reader-job.md#inside-doors)) | rough | built | rough (`proto/w1232/doors.py`) | as the next row, and `leaf-size`, `status-unanswered` | built | rough | rough |
+| Inside door | built ([as built](reader-doors.md#inside-doors)) | rough | built | rough (`proto/w1232/doors.py`) | as the next row, and `leaf-size`, `status-unanswered` | built | rough | rough |
 | Window, outside door | built on held outside walls (`bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`; W1.318) | built: a closed list, by id | built | built: `add_opening` (W1.216), offered by `proto/w1232/openings.py` | built: `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap` | built | not built | not built |
 | Room | built: the space between held walls (`bim/bimmodel/regions.py`) | built: names off the sheet's text; its ceiling, rough | built | rough (`bim/reader/floor/rooms.py`) | built: the room rules | built | rough | rough |
-| Roof | built ([as built](bim-reader-job.md#roofs)); the reading [missed two of four marks](../results/roofs.md) | rough (`proto/w1330/`) | built | built: `bim/reader/job/roof_offer.py`; run by the prototype only | built: [the roof checks](bim-model-roof.md#roof-checks) | built | rough: 3 rounds, then a question | not built |
+| Roof | built ([as built](reader-heights.md#roofs)); the reading [missed two of four marks](../results/roofs.md) | rough (`proto/w1330/`) | built | built: `bim/reader/job/roof_offer.py`; run by the prototype only | built: [the roof checks](bim-model-roof.md#roof-checks) | built | rough: 3 rounds, then a question | not built |
 
 ## Variation, stage by stage
 
@@ -407,8 +407,8 @@ black wall shape".
 - Built (W1.228): inside walls with a type, a status and their own height, and their length and gross area by type.
 - Built (W1.232): rooms between the walls held, their checks, floor and ceiling area by room, and the floor check
   ([inside the building](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds)); fed by the rough rooms reading (`proto/w1232/`).
-- Built (W1.254), a prototype step: inside doors, their size, tag and count ([as built](bim-reader-job.md#inside-doors)).
-- Built (W1.318, W1.325), a prototype step: windows and outside doors from the plan and the schedule ([as built](bim-reader-job.md#outside-openings)); its windows are [on the list](quantities.md#windows) (W1.389).
+- Built (W1.254), a prototype step: inside doors, their size, tag and count ([as built](reader-doors.md#inside-doors)).
+- Built (W1.318, W1.325), a prototype step: windows and outside doors from the plan and the schedule ([as built](reader-windows.md#outside-openings)); its windows are [on the list](quantities.md#windows) (W1.389).
 - Designed, not built: linings ([inside the building](bim-model-inside.md), W1.227).
 - Not built yet, no design doc: the NRM quantities from the BIM model (W1.160).
 - The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).

@@ -1,0 +1,104 @@
+{
+  "tree": "fafcc99831ce560b905d7f4624e874e23f3710b1",
+  "head": "5cb0f18d196472481d3fde94fc36c85f99db2767",
+  "base": "160e62bea595f8bd4c49ab21a44dd00e4441b61a",
+  "branch": "claude/evals-w1.551",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:21:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The section 'The table by house' gives `python -m evals.net_gross MEASURE.json --new OURS.json`, but does not say how to make OURS.json from `list.json`. `plain()` has no command line and returns only one house's list of floors, not the `w1551-ours-1` file with `form` and `houses`. It also needs each floor's scale and any 'not measured' reason. A fresh scoring session, which evals-standard.md says writes no code, cannot follow this without writing its own wrapper. The brief's architect decision 4 set out to avoid that.",
+      "fix": "Either add a command to `evals/net_gross.py` that writes OURS.json from each house's `list.json`, scales and 'not measured' reasons, and show it in the section, or state exactly who builds the file and how: its shape, where the scales come from, and how `told` is filled."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The brief still says 'No other: it reads results, and no product code calls it' and 'No score can change: it changes no product code and no reading'. Its decision 5 and this change edit the list writer (`proto/w1272/house.py`) and `bim/joblist/doubts.py` and `held.py`, so a reader could skip the checks that a product change needs.",
+      "fix": "Say that the only product change is the new `doubts` key in `list.json` (decision 5), that no other key or number changes, and how that is shown (the replay)."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The brief's 'Done means' asks for rows P531 and P1461 to be told as done for what is built. P531 names `evals/net_gross.py`, but P1461 in requirements/parking-lot.md still says the rooms table is only a scoring session's script to 'start there'.",
+      "fix": "Update the P1461 row: `evals/net_gross.py` now prints net, gross and the silent part by house for the floor of rooms, with the verdict. The older tools, walls and doors are still open."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 72.0,
+      "tokens": {
+        "input": 455674,
+        "output": 9907
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The section 'The table by house' gives `python -m evals.net_gross MEASURE.json --new OURS.json`, but does not say how to make OURS.json from `list.json`. `plain()` has no command line and returns only one house's list of floors, not the `w1551-ours-1` file with `form` and `houses`. It also needs each floor's scale and any 'not measured' reason. A fresh scoring session, which evals-standard.md says writes no code, cannot follow this without writing its own wrapper. The brief's architect decision 4 set out to avoid that.",
+          "fix": "Either add a command to `evals/net_gross.py` that writes OURS.json from each house's `list.json`, scales and 'not measured' reasons, and show it in the section, or state exactly who builds the file and how: its shape, where the scales come from, and how `told` is filled."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The brief still says 'No other: it reads results, and no product code calls it' and 'No score can change: it changes no product code and no reading'. Its decision 5 and this change edit the list writer (`proto/w1272/house.py`) and `bim/joblist/doubts.py` and `held.py`, so a reader could skip the checks that a product change needs.",
+          "fix": "Say that the only product change is the new `doubts` key in `list.json` (decision 5), that no other key or number changes, and how that is shown (the replay)."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The brief's 'Done means' asks for rows P531 and P1461 to be told as done for what is built. P531 names `evals/net_gross.py`, but P1461 in requirements/parking-lot.md still says the rooms table is only a scoring session's script to 'start there'.",
+          "fix": "Update the P1461 row: `evals/net_gross.py` now prints net, gross and the silent part by house for the floor of rooms, with the verdict. The older tools, walls and doors are still open."
+        }
+      ],
+      "seconds": 32.8,
+      "tokens": {
+        "input": 143196,
+        "output": 4751
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 104.8,
+  "tokens": {
+    "input": 598870,
+    "output": 14658
+  }
+}

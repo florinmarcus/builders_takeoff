@@ -1,0 +1,363 @@
+"""The table by house: net, gross, and what of the gross was warned of (W1.551; design: architecture/design/evals.md, "The table by house").
+Every size is invented, and each sum is worked out by hand beside it. 1:50, so 20 mm of the page is 1 m."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from evals import net_gross as ng
+
+F = "Ground floor"
+
+
+def box(x, y, wide, high):
+    """A rectangle in metres from the top left, as mm of the page."""
+    return [[20 * a, 20 * b] for a, b in ((x, y), (x + wide, y), (x + wide, y + high), (x, y + high))]
+
+
+def true(i, x, y, wide, high, kind="floor", m2=None):
+    return {"id": i, "kind": kind, "m2": None if kind == "not_measured" else m2 or wide * high, "outline_mm": box(x, y, wide, high), "holes_mm": []}
+
+
+def ours(i, x, y, wide, high, *asks, m2=None):
+    return {"id": i, "m2": m2 or wide * high, "outline_mm": box(x, y, wide, high), "holes_mm": [], "asks": list(asks)}
+
+
+def measure(*spaces, house="P-999", floor=F):
+    return {"form": ng.TRUTH, "houses": {house: {"floors": [{"floor": floor, "scale": 50, "spaces": list(spaces)}]}}}
+
+
+def reading(*lines, house="P-999", floor=F, **more):
+    return {"form": ng.OURS, "houses": {house: {"floors": [{"floor": floor, "lines": list(lines), **more}]}}}
+
+
+def score(spaces, lines, **more):
+    got, = ng.score(measure(*spaces), reading(*lines, **more))
+    return got
+
+
+def parts(x):
+    return tuple(round(v, 3) for v in (x.over, x.under, x.missed, x.net, x.gross, x.warned, x.small, x.silent))
+
+
+CASES = {
+    # what: (true, ours, more), (over, under, missed, net, gross, warned, small, silent)
+    "two rooms run together: 20 over 12 and 7, one row, 1 too many of 19, 5.3%": (
+        ([true("G1", 0, 0, 4, 3), true("G2", 4, 0, 3.5, 2)], [ours("R1", 0, 0, 7.5, 3, m2=20.0)], {}), (1, 0, 0, 1, 1, 0, 0, 1)),
+    "a space that is no room": (([], [ours("R1", 0, 0, 1.5, 1)], {}), (1.5, 0, 0, 1.5, 1.5, 0, 0, 1.5)),
+    "the same with a question on what it is": (([], [ours("R1", 0, 0, 1.5, 1, "walked")], {}), (1.5, 0, 0, 1.5, 1.5, 1.5, 0, 0)),
+    "a stair counted as floor": (([true("G1", 0, 0, 2, 2, "no_floor")], [ours("R1", 0, 0, 2, 2)], {}), (4, 0, 0, 4, 4, 0, 0, 4)),
+    "a missed room": (([true("G1", 0, 0, 2, 2)], [], {}), (0, 0, 4, -4, 4, 0, 0, 4)),
+    "a missed room that the draft names as not counted": (([true("G1", 0, 0, 2, 2)], [], {"left_out": [{"id": "R9", "outline_mm": box(0, 0, 1.2, 2)}]}), (0, 0, 4, -4, 4, 4, 0, 0)),
+    "one whose named space covers less than half of it": (([true("G1", 0, 0, 2, 2)], [], {"left_out": [{"id": "R9", "outline_mm": box(0, 0, 0.9, 2)}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
+    "a missed room, and a question at a point in it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20]}]}), (0, 0, 4, -4, 4, 4, 0, 0)),
+    "a question at a point beside it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [60, 20]}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
+    "two missed rooms, 4 and 6, and a question with an amount of 7": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 3, 2)], [], {"amounts": [{"kind": "unfilled", "m2": 7.0}]}), (0, 0, 10, -10, 10, 7, 0, 3)),
+    "an amount of 30 warns of no more than is missed": (([true("G1", 0, 0, 2, 2)], [], {"amounts": [{"kind": "unfilled", "m2": 30.0}]}), (0, 0, 4, -4, 4, 4, 0, 0)),
+    "two missed rooms of 3, one read as 3 and not held, and the floor not filled by the same 3": (
+        ([true("G1", 0, 0, 3, 1), true("G2", 3, 0, 3, 1)], [], {"amounts": [{"kind": "room_lost", "m2": 3.0}, {"kind": "unfilled", "m2": 3.0}]}), (0, 0, 6, -6, 6, 3, 0, 3)),
+    "a room of 4 that we hold and do not count, one of 6 missed, and 6 not filled": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 3, 2)], [], {"left_out": [{"id": "R9", "outline_mm": box(0, 0, 2, 2)}], "amounts": [{"kind": "unfilled", "m2": 6.0}]}),
+        (0, 0, 10, -10, 10, 10, 0, 0)),
+    "the same with a place for the first": (
+        ([true("G1", 0, 0, 3, 1), true("G2", 3, 0, 3, 1)], [], {"points": [{"kind": "room_lost", "at_mm": [30, 10]}], "amounts": [{"kind": "unfilled", "m2": 4.0}]}),
+        (0, 0, 6, -6, 6, 4, 0, 2)),
+    "two of ours on one true room, 9 and 2 of 12, a question on one of them": (
+        ([true("G1", 0, 0, 4, 3)], [ours("R1", 0, 0, 3, 3), ours("R2", 3, 0, 1, 2, "side")], {}), (0, 1, 0, -1, 1, 1, 0, 0)),
+    "a space that lies on a room by 9% only touches it": (
+        ([true("G1", 0, 0, 2, 2)], [ours("R1", 1.82, 0, 2, 2)], {}), (4, 0, 4, 0, 8, 0, 0, 8)),
+    "one that lies on it by 11% is that room": (([true("G1", 0, 0, 2, 2)], [ours("R1", 1.78, 0, 2, 2, m2=5.0)], {}), (1, 0, 0, 1, 1, 0, 0, 1)),
+    "a room covered by 49% is missed": (
+        ([true("G1", 0, 0, 4, 4), true("G2", 4, 0, 2, 2)], [ours("R1", 0, 0, 4.98, 4, m2=16.0)], {}), (0, 0, 4, -4, 4, 0, 0, 4)),
+    "a room covered by 51% is in that row: 16 of 20": (
+        ([true("G1", 0, 0, 4, 4), true("G2", 4, 0, 2, 2)], [ours("R1", 0, 0, 5.02, 4, m2=16.0)], {}), (0, 4, 0, -4, 4, 0, 0, 4)),
+    "0.4 of 10, 4% and under 1 m2, is small": (([true("G1", 0, 0, 5, 2)], [ours("R1", 0, 0, 5, 2, m2=10.4)], {}), (0.4, 0, 0, 0.4, 0.4, 0, 0.4, 0)),
+    "0.6 of 10, 6%, is silent": (([true("G1", 0, 0, 5, 2)], [ours("R1", 0, 0, 5, 2, m2=10.6)], {}), (0.6, 0, 0, 0.6, 0.6, 0, 0, 0.6)),
+    "1.2 of 30, 4% and over 1 m2, is silent": (([true("G1", 0, 0, 6, 5)], [ours("R1", 0, 0, 6, 5, m2=31.2)], {}), (1.2, 0, 0, 1.2, 1.2, 0, 0, 1.2)),
+    "over and under that cancel: net 0, gross 10": (
+        ([true("G1", 0, 0, 5, 4), true("G2", 5, 0, 5, 4)], [ours("R1", 0, 0, 5, 4, m2=25.0), ours("R2", 5, 0, 5, 4, m2=15.0)], {}), (5, 5, 0, 0, 10, 0, 0, 10)),
+    "a floor that stopped is missed whole, and told": (([true("G1", 0, 0, 2, 2)], [], {"told": "step 05 rooms"}), (0, 0, 4, -4, 4, 4, 0, 0)),
+}
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_each_drawn_case_gives_the_sum_by_hand(case):
+    (spaces, lines, more), want = CASES[case]
+    assert parts(score(spaces, lines, **more)) == want
+
+
+@pytest.mark.parametrize("kind", ["finish", "ceiling", "status", "ask apart", "no_name", "open_plan", "level", "at_hole", "no_stair", "ring_bodies"])
+def test_a_question_that_stands_there_anyway_or_moves_no_floor_warns_of_nothing(kind):
+    assert score([true("G1", 0, 0, 5, 4)], [ours("R1", 0, 0, 5, 4, kind, m2=25.0)]).silent == 5
+
+
+def test_a_kind_nobody_knows_stops_the_count():
+    with pytest.raises(ng.Stopped, match="wobble"):
+        score([true("G1", 0, 0, 5, 4)], [ours("R1", 0, 0, 5, 4, "wobble")])
+
+
+def test_what_lies_on_ground_nobody_measured_is_taken_out_and_told():
+    """Ours is 6 x 2 m: 4 m of it on the room, 2 m on ground not measured."""
+    x = score([true("G1", 0, 0, 4, 2), true("G2", 4, 0, 4, 2, "not_measured")], [ours("R1", 0, 0, 6, 2)])
+    assert parts(x) == (0, 0, 0, 0, 0, 0, 0, 0) and round(x.aside, 3) == 4
+
+
+def test_a_measured_room_wins_where_it_lies_on_such_ground():
+    x = score([true("G1", 0, 0, 4, 2), true("G2", 2, 0, 4, 2, "not_measured")], [ours("R1", 0, 0, 4, 2)])
+    assert parts(x) == (0, 0, 0, 0, 0, 0, 0, 0) and x.aside == 0
+
+
+def test_beside_it_stand_the_rooms_run_together_and_the_questions_on_what_was_right():
+    x = score([true("G1", 0, 0, 4, 3), true("G2", 4, 0, 4, 2), true("G3", 0, 5, 2, 2)], [ours("R1", 0, 0, 8, 3, m2=20.0), ours("R2", 0, 5, 2, 2, "side")])
+    assert (x.joined, x.asked_though_right) == (1, 1)
+
+
+def test_what_rests_on_the_catch_all_question_alone_is_told_by_house():
+    """Three rooms of 20, each 5 too large: one asked about by `reader` alone, one by it and by `side`, one by `side`. The row of two lines has `reader` on one of them
+    and a question that warns of nothing on the other: 3 of 20 too large."""
+    rooms = [true(f"G{n}", 5 * n, 0, 5, 4) for n in range(4)]
+    x = score(rooms, [ours("R0", 0, 0, 5, 4, "reader", m2=25.0), ours("R1", 5, 0, 5, 4, "reader", "side", m2=25.0), ours("R2", 10, 0, 5, 4, "side", m2=25.0),
+                      ours("R3", 15, 0, 3, 4, "reader", m2=15.0), ours("R4", 18, 0, 2, 4, "finish")])
+    assert (x.warned, x.vague) == (18, 8)
+    got = ng.table("Ours", ng.by_house([x]))
+    assert "by `reader` alone" in got[1] and "| 18.0 | 8.0 |" in got[3]
+
+
+def test_a_floor_and_a_house_that_were_not_read_are_missed_whole():
+    got = ng.score(measure(true("G1", 0, 0, 2, 2)), {"form": ng.OURS, "houses": {}})
+    assert [parts(x) for x in got] == [(0, 0, 4, -4, 4, 0, 0, 4)]
+    with pytest.raises(ng.Stopped, match="First floor"):                     # a floor that the measure does not have
+        ng.score(measure(true("G1", 0, 0, 2, 2)), reading(ours("R1", 0, 0, 2, 2), floor="First floor"))
+
+
+def test_a_kind_of_space_nobody_knows_stops_it():
+    with pytest.raises(ng.Stopped, match="room"):
+        score([true("G1", 0, 0, 2, 2, "room")], [ours("R1", 0, 0, 2, 2)])
+
+
+def test_a_house_the_measure_does_not_have_or_a_floor_named_twice_stops_it():
+    one, two = measure(true("G1", 0, 0, 2, 2)), reading(ours("R1", 0, 0, 2, 2))
+    with pytest.raises(ng.Stopped, match="P-998"):
+        ng.score(one, reading(ours("R1", 0, 0, 2, 2), house="P-998"))
+    for x in (one, two):
+        floors = x["houses"]["P-999"]["floors"]
+        floors.append(floors[0])
+        with pytest.raises(ng.Stopped, match="twice"):
+            ng.score(one, two)
+        floors.pop()
+    assert parts(ng.score(one, two)[0]) == (0,) * 8
+
+
+@pytest.mark.parametrize("wrong", [{"form": "other"}, {"form": ng.OURS, "houses": {"P-999": {"floors": [{"floor": F, "lines": [ours("R1", 0, 0, 2, 2), ours("R1", 2, 0, 2, 2)]}]}}}])
+def test_a_file_in_another_form_or_with_one_id_twice_stops_it(wrong):
+    with pytest.raises(ng.Stopped):
+        ng.score(measure(true("G1", 0, 0, 2, 2)), wrong)
+
+
+# ---- better, worse, not proven ---------------------------------------------------------------------------------------------------------------
+
+def houses(**gross_silent):
+    """Houses of 100 m2 true with this much gross, and this much of it silent."""
+    return {h.replace("_", "-"): ng.Sums(true=100.0, over=g, warned=g - s, silent=s) for h, (g, s) in gross_silent.items()}
+
+
+V = {
+    "better: two houses down, none up": ((houses(P_1=(10, 5), P_2=(8, 4), P_3=(3, 1)), houses(P_1=(7, 3), P_2=(6, 4), P_3=(3, 1))), "better", ""),
+    "one house only": ((houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(8, 4))), "not proven", "one house"),
+    "nothing moved": ((houses(P_1=(10, 5)), houses(P_1=(10.05, 5))), "not proven", "nothing moved"),
+    "some down and others up": ((houses(P_1=(10, 5), P_2=(8, 4), P_3=(3, 1)), houses(P_1=(7, 3), P_2=(6, 3), P_3=(4, 1))), "not proven", "P-3"),
+    "all together up": ((houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(9, 5), P_2=(12, 4))), "worse", "P-2"),
+    "the silent part of one house up, though its gross went down": ((houses(P_1=(10, 2), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(6, 4))), "worse", "P-1"),
+}
+
+
+@pytest.mark.parametrize("case", V)
+def test_the_verdict_on_saved_answers(case):
+    (old, new), verdict, why = V[case]
+    got = ng.verdict([old], [new], saved=True)
+    assert got.word == verdict and why in got.why
+
+
+def test_fresh_readings_need_two_a_side_and_their_own_difference_is_the_noise():
+    """P-1 goes from 10 and 14 to 9 and 9: 3 less on the mean, and two readings of the old side differ by 4."""
+    one, two, new = houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(14, 5), P_2=(8, 4)), houses(P_1=(9, 5), P_2=(5, 4))
+    assert ng.verdict([one], [new], saved=False).word == "not proven" and "two readings a side" in ng.verdict([one], [new], saved=False).why
+    got = ng.verdict([one, two], [new, new], saved=False)
+    assert got.word == "not proven" and got.noise["P-1"] == 4
+
+
+# ---- out of our own list ---------------------------------------------------------------------------------------------------------------------
+
+def doubt(kind, *names, floor=F, at=None, m2=None, settled=False):
+    return {"kind": kind, "storey": floor, "names": list(names), "whole_storey": False, "at": at, "m2": m2, "settled": settled}
+
+
+def listed(*doubts):
+    """What `list.json` holds of one floor: 4 x 3 m with a hole of 1 x 1 m, a garage listed apart, a stair not listed."""
+    square = [[0.0, 0.0], [4.0, 0.0], [4.0, -3.0], [0.0, -3.0]]
+    return {"lines": [
+        {"storey": F, "item": "Floor area", "what": "Hall", "quantity": 11.0, "elements": ["R1", "H1"], "apart": False},
+        {"storey": F, "item": "Floor area", "what": "Garage", "quantity": 4.0, "elements": ["R2"], "apart": True},
+        {"storey": F, "item": "Floor area", "what": "All rooms listed", "quantity": 11.0, "elements": ["R1", "H1"], "apart": False},
+        {"storey": F, "item": "Ceiling area", "what": "Hall", "quantity": 12.0, "elements": ["R1"], "apart": False}],
+        "rooms": {"R1": {"storey": F, "loops": [square]}, "R2": {"storey": F, "loops": [[[4.0, 0.0], [6.0, 0.0], [6.0, -2.0], [4.0, -2.0]]]},
+                  "R3": {"storey": F, "loops": [[[6.0, 0.0], [7.0, 0.0], [7.0, -2.0], [6.0, -2.0]]]}},
+        "holes": {"H1": {"storey": F, "outline": [[1.0, -1.0], [2.0, -1.0], [2.0, -2.0], [1.0, -2.0]]}}, "doubts": list(doubts)}
+
+
+def test_our_own_list_becomes_the_plain_file():
+    floor, = ng.plain(listed(doubt("stair_beside", "R1"), doubt("finish", "R1"), doubt("side", "R2"), doubt("space", at=[8.0, -1.0], m2=5.0)), {F: 50})
+    line, = floor["lines"]
+    assert line == {"id": "R1", "m2": 11.0, "outline_mm": [[0, 0], [80, 0], [80, 60], [0, 60]], "holes_mm": [[[20, 20], [40, 20], [40, 40], [20, 40]]], "asks": ["stair_beside", "finish"]}
+    assert [x["id"] for x in floor["left_out"]] == ["R2", "R3"] and floor["points"] == [{"kind": "space", "at_mm": [160, 20]}] and not floor["amounts"] and "told" not in floor
+
+
+def test_a_settled_question_is_none_and_each_floor_has_only_its_own():
+    up = "First floor"
+    got = listed(doubt("stair_beside", "R1", settled=True), doubt("space", at=[8.0, -1.0], settled=True), doubt("unfilled", m2=11.5, floor=up), doubt("room_lost", m2=3.2), doubt("room_lost"))
+    ground, first = ng.plain(got, {F: 50, up: 50})
+    assert ground["lines"][0]["asks"] == ground["points"] == [] and ground["amounts"] == [{"kind": "room_lost", "m2": 3.2}]
+    assert first["amounts"] == [{"kind": "unfilled", "m2": 11.5}]
+
+
+def test_a_list_made_before_its_questions_were_data_stops_it():
+    got = listed()
+    del got["doubts"]
+    with pytest.raises(ng.Stopped, match="play it again"):
+        ng.plain(got, {F: 50})
+
+
+def test_a_floor_of_the_list_with_no_scale_stops_it():
+    got = listed()
+    got["lines"].append({**got["lines"][0], "storey": "First floor"})
+    with pytest.raises(ng.Stopped, match="First floor"):
+        ng.plain(got, {F: 50})
+
+
+def test_the_names_it_looks_for_are_those_of_the_list():
+    from bim.joblist import lines as li
+    from bim.joblist.doubts import KINDS
+    assert (ng.FLOOR, ng.TOTAL) == (li.FLOOR, li.TOTAL) and set(ng.SAYS_NOTHING) <= set(KINDS)
+
+
+def test_the_lines_must_add_up_to_the_lists_own_total():
+    got = listed()
+    got["lines"][2]["quantity"] = 15.0
+    with pytest.raises(ng.Stopped, match="total"):
+        ng.plain(got, {F: 50})
+
+
+def test_a_floor_with_no_line_says_why_it_is_missed():
+    floor = ng.plain(listed(), {F: 50, "First floor": 50}, told={"First floor": "step 05 rooms"})[1]
+    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "told": "step 05 rooms"}
+
+
+def test_a_list_that_the_product_wrote_becomes_the_plain_file_and_is_scored(tmp_path):
+    """The drawn house of the list's own tests: 25.59 and 4.0 m2 on the ground floor, the garage listed apart; 30.0 and 17.4 m2 above. The measure is that, but for
+    the Utility, 5.0 there, which has a question, and the garage, missed and named."""
+    from pathlib import Path
+
+    from tests.test_joblist import drawn_house
+    house, setting, saved = drawn_house(tmp_path)
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    got = json.loads((tmp_path / "out" / "list.json").read_text())
+    floors = ng.plain(got, {F: 50, "First floor": 50})
+    size = {("R2", F): 5.0}
+    rooms = {F: [], "First floor": []}
+    for i, r in got["rooms"].items():
+        outline = [[x * 20, -y * 20] for x, y in r["loops"][0]]
+        m2 = next(x["quantity"] for x in got["lines"] if x["item"] == "Floor area" and x["elements"][0] == i and x["what"] != ng.TOTAL)
+        rooms[r["storey"]].append({"id": i, "kind": "floor", "m2": size.get((i, r["storey"]), m2), "outline_mm": outline, "holes_mm": []})
+    measured = {"form": ng.TRUTH, "houses": {"P-999": {"floors": [{"floor": st, "scale": 50, "spaces": of} for st, of in rooms.items()]}}}
+    ground, first = ng.score(measured, {"form": ng.OURS, "houses": {"P-999": {"floors": floors}}})
+    assert parts(ground) == (0, 1, 17.4, -18.4, 18.4, 18.4, 0, 0) and parts(first) == (0,) * 8
+
+
+def test_a_question_that_only_two_readings_raise_is_in_the_list_as_data_too(tmp_path):
+    """The second reading has the wall P 0.2 m further east, so the Garage is 1.2 m2 smaller there: that question stands on its line, and not among the doubts held."""
+    from pathlib import Path
+
+    from tests import joblist_house as d
+    from tests.test_joblist import drawn_house
+    house, setting, saved = drawn_house(tmp_path)
+    other = d.copy(d.ground())
+    for f in ("face_a", "face_b"):
+        other["walls"]["P"][f] = [[x + 0.2, y] for x, y in other["walls"]["P"][f]]
+    for r in other["rooms"].values():
+        for e in (e for loop in r["loops"] for e in loop):
+            for k in ("from", "to"):
+                if e[k][0] in (5.0, 5.1):
+                    e[k] = [e[k][0] + 0.2, e[k][1]]
+    one = setting["storeys"][0]["readings"][0]
+    setting["storeys"][0]["readings"], setting["asks"] = [one, [saved("other.json", other), *one[1:]]], []
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    got = json.loads((tmp_path / "out" / "list.json").read_text())
+    garage = next(x["elements"][0] for x in got["lines"] if x["what"] == "Garage" and x["item"] == "Floor area")
+    line, = (x for x in ng.plain(got, {F: 50, "First floor": 50})[0]["lines"] if x["id"] == garage)
+    assert "differ" in line["asks"] and ng.warns("differ", False)
+
+
+# ---- the command -----------------------------------------------------------------------------------------------------------------------------
+
+def a_run(at, typed=(F, "First floor", "Second floor"), draft=True):
+    """The folder of a run over three floors, of which the second was not measured."""
+    run = at / "run"
+
+    def file(name, x):
+        (run / name).parent.mkdir(parents=True, exist_ok=True)
+        (run / name).write_text(json.dumps(x))
+    file("gate1/answer.json", {"floors": [{"name": n} for n in typed]})
+    for n, st in ((1, F), (2, "Second floor")):
+        file(f"list/{n}/list.json", json.loads(json.dumps(listed()).replace(F, st)))
+        file(f"list/{n}/house.json", {"storeys": [{"name": st, "scale": 50}]})
+    if draft:
+        file("draft/drawn draft take-off.xlsx", "")
+    return run
+
+
+@pytest.mark.parametrize(("more", "why"), [({"draft": False}, "no draft"), ({"typed": (F, "First floor")}, "Second floor")])
+def test_a_run_that_is_not_over_or_has_a_list_of_a_floor_nobody_named_stops_it(tmp_path, more, why):
+    """It waits at a stop, or broke off between its two lists: then no draft says of a floor that it was not measured."""
+    with pytest.raises(SystemExit, match=why):
+        ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={a_run(tmp_path, **more)}"])
+
+
+def test_a_runs_folder_becomes_our_file_and_a_floor_that_is_on_no_list_is_told(tmp_path, capsys):
+    """Three floors at the first stop: the first and the third have a list each, as the one between them was not measured. The draft says so, so it is told.
+    A person typed a space after one name, and the run takes none."""
+    run, names = a_run(tmp_path, typed=(F, "First floor", "Second floor ")), (F, "First floor", "Second floor")
+    assert ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={run}"]) == 0
+    got = json.loads((tmp_path / "ours.json").read_text())
+    floors = got["houses"]["P-999"]["floors"]
+    assert got["form"] == ng.OURS and [(x["floor"], len(x["lines"]), "told" in x) for x in floors] == [(names[0], 1, False), (names[1], 0, True), (names[2], 1, False)]
+    (tmp_path / "m.json").write_text(json.dumps({"form": ng.TRUTH, "houses": {"P-999": {"floors": [
+        {"floor": n, "scale": 50, "spaces": [true("G1", 0, 0, 2, 2)]} for n in names]}}}))
+    assert ng.main([str(tmp_path / "m.json"), "--new", str(tmp_path / "ours.json")]) == 0
+    assert "P-999" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("argv", "why"), [(["plain", "{}/o.json", "the Smiths=run"], "no id"), (["plain", "{}/o.json", "P-999={}/none"], "no run")])
+def test_a_run_it_cannot_use_stops_it(tmp_path, argv, why):
+    with pytest.raises(SystemExit, match=why):
+        ng.main([x.format(tmp_path) for x in argv])
+
+
+def test_our_file_is_never_written_into_a_checkout(tmp_path):
+    (tmp_path / ".git").mkdir()
+    run = a_run(tmp_path)
+    with pytest.raises(SystemExit, match="outside every checkout"):
+        ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={run}"])
+    assert not (tmp_path / "ours.json").exists()
+
+
+def test_the_command_prints_the_table_and_the_verdict(tmp_path, capsys):
+    def file(name, x):
+        (tmp_path / name).write_text(json.dumps(x))
+        return str(tmp_path / name)
+    room = true("G1", 0, 0, 5, 4)
+    old, new = (reading(ours("R1", 0, 0, 5, 4, m2=m2)) for m2 in (25.0, 21.0))
+    assert ng.main([file("m.json", measure(room)), "--old", file("o.json", old), "--new", file("n.json", new), "--saved"]) == 0
+    got = capsys.readouterr().out
+    assert "P-999" in got and "+5.0 (+25%)" in got and "not proven" in got and "One house only" in got

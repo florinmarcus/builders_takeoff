@@ -1,5 +1,5 @@
 """The rooms of the floor: each space offered to the BIM model with what is in doubt of it, the storey closed, and the floor check
-(design: architecture/design/bim-reader-job.md)."""
+(design: architecture/design/reader-rooms.md)."""
 from __future__ import annotations
 
 import math

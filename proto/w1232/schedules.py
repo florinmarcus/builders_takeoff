@@ -1,5 +1,5 @@
 """Scratch (W1.415): which pages of a job print the sizes of its doors and windows. Code only, once a job, before doors.py and openings.py
-(design: bim-reader-job.md, "Which sheets print the sizes").
+(design: reader-windows.md, "Which sheets print the sizes").
 
     python proto/w1232/schedules.py OUT.json --floors CONFIG.json ... --files PDF ...
 

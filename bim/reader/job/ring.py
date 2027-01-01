@@ -1,6 +1,6 @@
 """An open ring of outside walls cut another way: at its corners the outside walls go first, and a thicker stretch is a wall and a pier. Kept
 only when the BIM model's own `walls-close` then finds one ring; else every wall stays as it was. Plain geometry in metres, no drawing and no AI
-(design: architecture/design/bim-reader-job.md, "The ring shut").
+(design: architecture/design/reader-walls.md, "The ring shut").
 """
 from __future__ import annotations
 

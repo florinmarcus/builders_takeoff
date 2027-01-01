@@ -1,0 +1,73 @@
+{
+  "tree": "8e558eb1d897b7b30a0deb3b434c4db52ee207c7",
+  "head": "f83ac983bce5b2edea8914bdca3b0087db8a55d6",
+  "base": "41b8cdc5697e86d32c8773dbcef498c25cf6ed60",
+  "branch": "claude/evals-w1.551",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:02:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "The new stop in `of_run` prints a floor's name as a person typed it at the first stop (`a list has the floor {sorted(more)[0]}, ...`). The module docstring says that what is printed holds house ids, floors by number and m2, and evals.md says no name and no place. A typed name such as \"Smith annexe\" would show in output that may be passed on.",
+      "fix": "Name the floor by its number instead, for example its position among the list's floors, as in `a list has a floor that the first stop does not name`. Keep the test matching on that message."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "The new stop in `of_run` prints a floor's name as a person typed it at the first stop (`a list has the floor {sorted(more)[0]}, ...`). The module docstring says that what is printed holds house ids, floors by number and m2, and evals.md says no name and no place. A typed name such as \"Smith annexe\" would show in output that may be passed on.",
+          "fix": "Name the floor by its number instead, for example its position among the list's floors, as in `a list has a floor that the first stop does not name`. Keep the test matching on that message."
+        }
+      ],
+      "seconds": 45.2,
+      "tokens": {
+        "input": 374870,
+        "output": 5923
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.9,
+      "tokens": {
+        "input": 153296,
+        "output": 2533
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 63.2,
+  "tokens": {
+    "input": 528166,
+    "output": 8456
+  }
+}

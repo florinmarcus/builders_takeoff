@@ -1,5 +1,5 @@
 """Heights on one elevation or section: the candidates the level finders give, and the differences between them.
-Plain code, no AI: a printed number is the text item's own (design: architecture/design/bim-reader-job.md,
+Plain code, no AI: a printed number is the text item's own (design: architecture/design/reader-heights.md,
 "5. Heights" and "Level finders as built").
 """
 from __future__ import annotations

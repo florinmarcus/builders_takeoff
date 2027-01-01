@@ -1,5 +1,5 @@
 """A gap at a wall's end that the AI calls "already closed" while it still stands open. Plain geometry in metres, no drawing and no AI
-(design: architecture/design/bim-reader-job.md, "Gaps left open").
+(design: architecture/design/reader-walls.md, "Gaps left open").
 """
 from __future__ import annotations
 
