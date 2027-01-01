@@ -1,0 +1,134 @@
+{
+  "tree": "0183beff7cd35f72fb82adb59b5220c12a35f05f",
+  "head": "24e2cec3d0ebb128745e49e66ff203fd3e494fc1",
+  "base": "7eab1c648c23fbd6fd4ca251860e7a643c85f594",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:05:06Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/build.mjs",
+      "kind": "remark",
+      "problem": "`process.env.DATA` is a very generic name, and the README does not mention it. If a shell already has `DATA` set, all three pages are built from that one file instead of their own `data/house-N.json`, and the build output does not say so.",
+      "fix": "Rename it to something specific such as `VIEWER_DATA`, pass it through `path.resolve`, print the data file used for each page, and document the override in the README."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/data/house-3.json",
+      "kind": "wrong number",
+      "problem": "Page 3 builds house-3.json with the shared plans.json, and the two disagree. (1) Loft: the drawing has a front bay (walls out to y=12.35). house-3 draws a straight front wall (e100) and a rectangular Bedroom 5. It shows loft floor area 40.3 m\u00b2, outside walls 30 m and skirting 48.7 m, where house-1 and house-2, read over the same drawing, show 42.4 m\u00b2, 32.4 m and 51.2 m. No gap or question flags the missing bay. (2) Ground floor: the drawing has a Hall to Boot room door (x 5.2 to 6) and a double door between Dining room and Study (x 8.1 to 9.6). house-3 has no such door in walls e34 and e37, so neither is taken off the skirting. For example, Dining room shows 16.4 m here and 14.9 m in house-1 and house-2, and ground skirting shows 117.3 m.",
+      "fix": "Regenerate house-3.json from the same drawings as plans.json, so that it includes the loft bay and the two doors, and recompute its totals. If these are deliberate reading misses, say so in the README and flag each one on the page (a question or a gap), so the totals do not pass as read correctly."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/src/2.html",
+      "kind": "wrong number",
+      "problem": "`rest` counts every unranked element with sure 'doubt', including walls and doors. The text then says that many smaller doubts \"have a small ?\". `house.js` `label()` draws the \"?\" only on rooms. In house-1.json the ground floor has many doubtful inside walls and a doubtful door with no rank. The page therefore states far more \"?\" marks than are on screen, and an estimator will think each doubt is visible when the wall and door doubts have no mark.",
+      "fix": "Either draw a \"?\" tag in `house.js` `label()` for every unranked doubtful wall and door, or list those doubts in the side panel as clickable items. The stated count must match what can be seen and clicked."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/src/1.html",
+      "kind": "remark",
+      "problem": "`round()` does `i = (i + 1) % list.length` with no guard for an empty list. With a house that has nothing thrown out or nothing not counted (possible through the `DATA` override in build.mjs), clicking the \"\u2026 0 \u203a\" button gives `list[NaN]` and `card(undefined)` throws. The committed houses have both kinds.",
+      "fix": "In `round()`, set `b.disabled = !list.length` and return early."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/.gitignore",
+        "prototypes/bim-model-viewer/README.md",
+        "prototypes/bim-model-viewer/build.mjs",
+        "prototypes/bim-model-viewer/data/house-1.json",
+        "prototypes/bim-model-viewer/data/house-2.json"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/build.mjs",
+          "kind": "remark",
+          "problem": "`process.env.DATA` is a very generic name, and the README does not mention it. If a shell already has `DATA` set, all three pages are built from that one file instead of their own `data/house-N.json`, and the build output does not say so.",
+          "fix": "Rename it to something specific such as `VIEWER_DATA`, pass it through `path.resolve`, print the data file used for each page, and document the override in the README."
+        }
+      ],
+      "seconds": 34.8,
+      "tokens": {
+        "input": 62332,
+        "output": 5046
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/data/house-3.json",
+        "prototypes/bim-model-viewer/data/plans.json",
+        "prototypes/bim-model-viewer/package-lock.json",
+        "prototypes/bim-model-viewer/package.json"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/data/house-3.json",
+          "kind": "wrong number",
+          "problem": "Page 3 builds house-3.json with the shared plans.json, and the two disagree. (1) Loft: the drawing has a front bay (walls out to y=12.35). house-3 draws a straight front wall (e100) and a rectangular Bedroom 5. It shows loft floor area 40.3 m\u00b2, outside walls 30 m and skirting 48.7 m, where house-1 and house-2, read over the same drawing, show 42.4 m\u00b2, 32.4 m and 51.2 m. No gap or question flags the missing bay. (2) Ground floor: the drawing has a Hall to Boot room door (x 5.2 to 6) and a double door between Dining room and Study (x 8.1 to 9.6). house-3 has no such door in walls e34 and e37, so neither is taken off the skirting. For example, Dining room shows 16.4 m here and 14.9 m in house-1 and house-2, and ground skirting shows 117.3 m.",
+          "fix": "Regenerate house-3.json from the same drawings as plans.json, so that it includes the loft bay and the two doors, and recompute its totals. If these are deliberate reading misses, say so in the README and flag each one on the page (a question or a gap), so the totals do not pass as read correctly."
+        }
+      ],
+      "seconds": 55.3,
+      "tokens": {
+        "input": 473199,
+        "output": 7229
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/src/1.html",
+        "prototypes/bim-model-viewer/src/2.html",
+        "prototypes/bim-model-viewer/src/3.html",
+        "prototypes/bim-model-viewer/src/base.css",
+        "prototypes/bim-model-viewer/src/house.js",
+        "prototypes/bim-model-viewer/src/progress.html",
+        "prototypes/bim-model-viewer/src/ui.js"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/src/2.html",
+          "kind": "wrong number",
+          "problem": "`rest` counts every unranked element with sure 'doubt', including walls and doors. The text then says that many smaller doubts \"have a small ?\". `house.js` `label()` draws the \"?\" only on rooms. In house-1.json the ground floor has many doubtful inside walls and a doubtful door with no rank. The page therefore states far more \"?\" marks than are on screen, and an estimator will think each doubt is visible when the wall and door doubts have no mark.",
+          "fix": "Either draw a \"?\" tag in `house.js` `label()` for every unranked doubtful wall and door, or list those doubts in the side panel as clickable items. The stated count must match what can be seen and clicked."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/src/1.html",
+          "kind": "remark",
+          "problem": "`round()` does `i = (i + 1) % list.length` with no guard for an empty list. With a house that has nothing thrown out or nothing not counted (possible through the `DATA` override in build.mjs), clicking the \"\u2026 0 \u203a\" button gives `list[NaN]` and `card(undefined)` throws. The committed houses have both kinds.",
+          "fix": "In `round()`, set `b.disabled = !list.length` and return early."
+        }
+      ],
+      "seconds": 48.2,
+      "tokens": {
+        "input": 273383,
+        "output": 5582
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 138.4,
+  "tokens": {
+    "input": 808914,
+    "output": 17857
+  }
+}
