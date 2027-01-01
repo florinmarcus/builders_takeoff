@@ -308,6 +308,8 @@ def _once_more(f: Floor, twice: bool, no_stairs: str) -> str:
     """The way on for a floor whose reading cannot be used. Stairs that failed come first, as the same words only mend those."""
     if no_stairs:
         return f"Its stairs could not be read either, and come first: {no_stairs.rstrip('.')}."
+    if f.again:
+        return f"It was read twice: to take the first reading, change the answer at the second stop to \"{gates.FIRST}\"."
     return "It was read twice." if twice else f"It can be read once more: start the same run again with --read-again '{f.name}'."
 
 

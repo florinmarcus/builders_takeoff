@@ -56,11 +56,12 @@ def test_a_door_height_typed_on_that_floor_is_still_the_houses(tmp_path):
 
 @pytest.mark.parametrize("twice", [False, True])
 def test_it_is_offered_to_read_it_once_more_only_where_it_was_read_once(twice):
-    from bim.run.gates import Floor, Page
+    from bim.run.gates import FIRST, Floor, Page
     from bim.run.run import _once_more
     said = _once_more(Floor(G, Page("a.pdf", 1), (0, 0, 1, 1), "P-1"), twice, "")
     assert ("--read-again 'Ground floor'" in said) is not twice and ("It was read twice." in said) is twice
     assert _once_more(Floor(G, Page("a.pdf", 1), (0, 0, 1, 1), "P-1"), twice, "a step failed") == "Its stairs could not be read either, and come first: a step failed."
+    assert f'"{FIRST}"' in _once_more(Floor(G, Page("a.pdf", 1), (0, 0, 1, 1), "P-1", again=True), True, "")
 
 
 def test_a_line_that_stays_near_the_plan_changes_nothing(tmp_path):
@@ -83,6 +84,7 @@ def test_the_limit_is_ground_and_not_length():
 def test_the_check_by_a_flood_is_not_run_on_such_a_floor(long):
     """3 km broke the job off; however far the line runs, no grid is laid out."""
     from bim.joblist.held import Reading, hold
+    pytest.importorskip("pymupdf")
     from proto.w1272.house import flood
     near, wide = ([*hold([Reading(G, a, d.doors(), 50, "P-1")]).model.walls.values()] for a in (d.ground(), far(long)))
     assert flood(wide, []) is None and flood(near, []) == pytest.approx(48.0, abs=0.5)
