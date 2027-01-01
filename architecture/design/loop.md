@@ -133,7 +133,7 @@ the way along; the picture shows the last one.
 
 - After the run neither the number nor the kind changes.
 - A wrong or missing number that stood on `main` before the change does not stop it: it goes to the known faults (ticket 468) with what it is worth, a silent one first. Not so for private data or a secret found on `main`, and a red `main`: private data or a secret is written on no ticket or other public page; the session stops and tells the manager, who tells Florin at once, so that it can be taken out. A red `main` is mended before the next merge.
-- **The mark a piece was made for** is a STOPS. Where the brief did not say so and it is missed, the product owner hears of it before the merge, with what the piece does all the same (W1.511 named 1 wall of 4, and they heard of it after).
+- **The mark a piece was made for** is a STOPS where its number has a reason. Where its number is a guess, or the brief did not say, a miss goes to the product owner before the merge, with what the piece does all the same (W1.511 named 1 wall of 4, and they heard of it after).
 - The product owner counts the misses that were told. Three of one kind: the thing itself is looked at, not the mark.
 
 **Is it worth it?** Before a mend that takes over half an hour, the developer answers four questions and tells the manager (Florin, 31 Dec 2026: good enough, with the known faults written down):
