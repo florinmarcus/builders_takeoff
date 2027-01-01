@@ -5,8 +5,9 @@ section here, only the choices.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from bim.bimmodel.type_said import FRAMED, MASONRY
 from bim.joblist import lines as li
 
 NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 23: "Windows and roof lights", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
@@ -48,9 +49,13 @@ ITEMS = {                                 # in the order they stand inside a sec
 }
 
 
-def place_of(item: str) -> Place:
-    """Where an item goes. One the table does not know is never forced into a section: it says so."""
-    return ITEMS.get(item, Place(item, None, "Our table has no section for this item yet."))
+SAID = {FRAMED: 20, MASONRY: 14}          # what a person says an inside wall is made of settles its section (W1.546)
+
+
+def place_of(item: str, made: str = "") -> Place:
+    """Where an item goes. One the table does not know is never forced into a section: it says so. `made`: what its walls are made of, as a person said."""
+    x = ITEMS.get(item, Place(item, None, "Our table has no section for this item yet."))
+    return replace(x, section=SAID[made], note=f"What it is made of is by your answer: {made}.{x.note.removeprefix(MADE_OF)}") if made else x
 
 
 __all__ = ["ITEMS", "NAMES", "Place", "place_of"]
