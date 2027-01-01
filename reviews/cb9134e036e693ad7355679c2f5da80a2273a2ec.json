@@ -1,0 +1,95 @@
+{
+  "tree": "cb9134e036e693ad7355679c2f5da80a2273a2ec",
+  "head": "540c4c1aaaf542ceada935aa8520a756e066b44b",
+  "base": "bbb7b659aefd79f17c27ab3fd030dd5af1079ed1",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:55:21Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "wrong number",
+      "problem": "The new text says the McNemar output of `evals.reader_compare` is no verdict. The working instructions still gate on it. Step 4 of the five steps runs `python -m evals.reader_compare` and stops on 'worse, or no gain'. `evals.md#reader-compare` still gives the McNemar p < 0.05 table as 'The verdict'. `loop.md` says 'Three verdicts: better, worse, not proven', and to report the tool's words. AGENTS.md says to report that verdict word for word. Input: a reader change whose gross falls in every house but whose McNemar result is 'not proven', for example all gains on one floor. A developer following step 4 stops or reports 'not proven', and a change with a McNemar 'better' but a worse gross passes.",
+      "fix": "In step 4 of evals-standard.md and of loop.md, say to compare the gross and silent part of each house, old beside new, by the rule under 'The two measures', and to stop when it is not better. Define there when better, worse and not proven apply under that rule, including houses that move in opposite directions. Say how to get the by-house table today, since `reader_compare` prints none (P531, P1461). Mark the verdict table and diagram in `evals.md#reader-compare` as old output that is not to be reported. Point the AGENTS.md and TEMPLATE.md 'verdict' lines to the new rule."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "wrong number",
+      "problem": "'One change at a time (a rung)' still says to keep a change to a draft take-off only if McNemar says better (pooled p < 0.05, no job significantly worse). 'Scores' still says 'Always a band with numbers (\"within 25%: 29/46 = 63%\")', and the top diagram still runs bands into a McNemar before-and-after. ADR 0262 forbids all of these. The changed line in loop.md sends readers here and says a rung is judged by the gross of each house. Input: a take-off change compared with `evals.compare`. A session following this section keeps or drops it by McNemar and quotes a within-25% share. The one-line note in the page header does not override these direct instructions.",
+      "fix": "Rewrite the rung paragraph to decide by the gross of each house and its silent part, with the fresh-readings noise rule of ADR 0262. Replace the 'Per firm line' bullet and the 'Always a band' sentence with net and gross by house. Label the bands and McNemar, in the text and the diagram, as old tool output that is no score and no verdict (P1461)."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "wrong number",
+      "problem": "The 'Score bands (ADR 0074, `judge_flow.band_of`)' row is left as a live rule marked 'sure (Florin)': report by band, and within 25% is the old quantity right. ADR 0262 supersedes ADR 0074. The change marked only the target and verdict-band row as replaced. A session looking up how to score a per-line result would report the share within 25% beside the new 'Scores' row that forbids it.",
+      "fix": "Mark the 'Score bands' row as replaced by 'Scores (W1.549, ADR 0262)', still printed by older tools and not a score (P1461), as done for the target row."
+    },
+    {
+      "file": "architecture/design/bim.md",
+      "kind": "remark",
+      "problem": "The BIM comparer section still states a headline of pairs with length and thickness within 10%, with the target 'all within 10%', and reports in ADR 0074 bands. ADR 0262 ends share-within-10% headlines and targets. It also says a limit used to judge our own ruler is not a score, and the page does not say which of the two this is.",
+      "fix": "Say in bim.md whether the comparer's 10% is a ruler check under ADR 0262 'Not changed'. If it is not, replace the headline and target with net and gross."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/testing.md",
+        "decisions/0262-scores-are-net-and-gross-alone.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "wrong number",
+          "problem": "The new text says the McNemar output of `evals.reader_compare` is no verdict. The working instructions still gate on it. Step 4 of the five steps runs `python -m evals.reader_compare` and stops on 'worse, or no gain'. `evals.md#reader-compare` still gives the McNemar p < 0.05 table as 'The verdict'. `loop.md` says 'Three verdicts: better, worse, not proven', and to report the tool's words. AGENTS.md says to report that verdict word for word. Input: a reader change whose gross falls in every house but whose McNemar result is 'not proven', for example all gains on one floor. A developer following step 4 stops or reports 'not proven', and a change with a McNemar 'better' but a worse gross passes.",
+          "fix": "In step 4 of evals-standard.md and of loop.md, say to compare the gross and silent part of each house, old beside new, by the rule under 'The two measures', and to stop when it is not better. Define there when better, worse and not proven apply under that rule, including houses that move in opposite directions. Say how to get the by-house table today, since `reader_compare` prints none (P531, P1461). Mark the verdict table and diagram in `evals.md#reader-compare` as old output that is not to be reported. Point the AGENTS.md and TEMPLATE.md 'verdict' lines to the new rule."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "wrong number",
+          "problem": "'One change at a time (a rung)' still says to keep a change to a draft take-off only if McNemar says better (pooled p < 0.05, no job significantly worse). 'Scores' still says 'Always a band with numbers (\"within 25%: 29/46 = 63%\")', and the top diagram still runs bands into a McNemar before-and-after. ADR 0262 forbids all of these. The changed line in loop.md sends readers here and says a rung is judged by the gross of each house. Input: a take-off change compared with `evals.compare`. A session following this section keeps or drops it by McNemar and quotes a within-25% share. The one-line note in the page header does not override these direct instructions.",
+          "fix": "Rewrite the rung paragraph to decide by the gross of each house and its silent part, with the fresh-readings noise rule of ADR 0262. Replace the 'Per firm line' bullet and the 'Always a band' sentence with net and gross by house. Label the bands and McNemar, in the text and the diagram, as old tool output that is no score and no verdict (P1461)."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "wrong number",
+          "problem": "The 'Score bands (ADR 0074, `judge_flow.band_of`)' row is left as a live rule marked 'sure (Florin)': report by band, and within 25% is the old quantity right. ADR 0262 supersedes ADR 0074. The change marked only the target and verdict-band row as replaced. A session looking up how to score a per-line result would report the share within 25% beside the new 'Scores' row that forbids it.",
+          "fix": "Mark the 'Score bands' row as replaced by 'Scores (W1.549, ADR 0262)', still printed by older tools and not a score (P1461), as done for the target row."
+        },
+        {
+          "file": "architecture/design/bim.md",
+          "kind": "remark",
+          "problem": "The BIM comparer section still states a headline of pairs with length and thickness within 10%, with the target 'all within 10%', and reports in ADR 0074 bands. ADR 0262 ends share-within-10% headlines and targets. It also says a limit used to judge our own ruler is not a score, and the page does not say which of the two this is.",
+          "fix": "Say in bim.md whether the comparer's 10% is a ruler check under ADR 0262 'Not changed'. If it is not, replace the headline and target with net and gross."
+        }
+      ],
+      "seconds": 32.0,
+      "tokens": {
+        "input": 133975,
+        "output": 4640
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 32.1,
+  "tokens": {
+    "input": 133975,
+    "output": 4640
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "tree": "19b92c621794c2c7abb88bda16aec15f759cb288",
+  "head": "c79968fd977173b77195ba9d1ba412ac6a3de09f",
+  "base": "bdcee20adaca2754c6f67c6639dfd0e28827ad72",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:29:41Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "kind": "wrong number",
+      "problem": "The new 'When to stop' text lets the architect and product owner make a fault 'a known limit on ticket 468', and bars this only for 'a silent wrong number on a usual drawing'. Input: a piece that, after two review rounds or 15 commits, still brings or enlarges a silent wrong number on a less usual drawing. By this text it can be recorded as a known limit and shipped. loop.md#what-a-missed-mark-means, and this template's own mark 2, say such a number always STOPS: only Florin lets it through, and the team does not ask. It is mended, taken out, or shown as in doubt.",
+      "fix": "Replace the last exception with: 'A silent wrong number that the change brings or makes bigger is never cut this way, on any drawing: it is mended, taken out, or the tool says it is in doubt (loop.md#what-a-missed-mark-means).' Keep 'known limit on ticket 468' for other faults."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The noise for fresh readings is defined per house, but the verdict table also tests 'the gross of all houses together' against 'the noise'. It does not say whether that is the difference between the two total readings of a side, or the sum of the house noises. The two can give different verdicts: house differences of +3 and -3 m2 give 0 one way and 6 the other. It also does not say that the silent part has its own noise.",
+      "fix": "Add: 'For all houses together, the noise is what the two totals of one side differ, the larger of the two sides. Gross and silent part each have their own noise.' If the sum of house noises is meant, say that instead."
+    },
+    {
+      "file": "architecture/ARCHITECTURE.md",
+      "kind": "remark",
+      "problem": "The new viewer row places the code at `prototypes/bim-model-viewer/` 'on its branch' but does not name the branch. A fresh session cannot find the folder from this page.",
+      "fix": "Name the branch in the row, or say that ticket #542 names it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals-standard.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "kind": "wrong number",
+          "problem": "The new 'When to stop' text lets the architect and product owner make a fault 'a known limit on ticket 468', and bars this only for 'a silent wrong number on a usual drawing'. Input: a piece that, after two review rounds or 15 commits, still brings or enlarges a silent wrong number on a less usual drawing. By this text it can be recorded as a known limit and shipped. loop.md#what-a-missed-mark-means, and this template's own mark 2, say such a number always STOPS: only Florin lets it through, and the team does not ask. It is mended, taken out, or shown as in doubt.",
+          "fix": "Replace the last exception with: 'A silent wrong number that the change brings or makes bigger is never cut this way, on any drawing: it is mended, taken out, or the tool says it is in doubt (loop.md#what-a-missed-mark-means).' Keep 'known limit on ticket 468' for other faults."
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The noise for fresh readings is defined per house, but the verdict table also tests 'the gross of all houses together' against 'the noise'. It does not say whether that is the difference between the two total readings of a side, or the sum of the house noises. The two can give different verdicts: house differences of +3 and -3 m2 give 0 one way and 6 the other. It also does not say that the silent part has its own noise.",
+          "fix": "Add: 'For all houses together, the noise is what the two totals of one side differ, the larger of the two sides. Gross and silent part each have their own noise.' If the sum of house noises is meant, say that instead."
+        },
+        {
+          "file": "architecture/ARCHITECTURE.md",
+          "kind": "remark",
+          "problem": "The new viewer row places the code at `prototypes/bim-model-viewer/` 'on its branch' but does not name the branch. A fresh session cannot find the folder from this page.",
+          "fix": "Name the branch in the row, or say that ticket #542 names it."
+        }
+      ],
+      "seconds": 27.7,
+      "tokens": {
+        "input": 83053,
+        "output": 4035
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 27.8,
+  "tokens": {
+    "input": 83053,
+    "output": 4035
+  }
+}
