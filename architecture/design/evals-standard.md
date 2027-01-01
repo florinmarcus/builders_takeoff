@@ -71,7 +71,7 @@ flowchart LR
 - When a reference is put right, the old and the new count are both shown: a better reference is not a better reader.
 - Not built: `evals.reader_compare` still holds a room against its printed area (P630).
 
-No pass mark is set here: the brief sets it before the work. The tool that prints them for the floor of rooms: [the table by house](evals.md#the-table-by-house-w1551); for walls and doors none does yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
+No pass mark is set here: the brief sets it before the work. The tool that prints them for the floor of rooms: [the table by house](evals.md#the-table-by-house-w1551); for [walls](evals.md#walls-metre-by-metre) and [doors](evals.md#doors-one-by-one) there is one each. The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
 
 ## The five steps
 
@@ -118,7 +118,7 @@ A house **moves** when its gross, or the silent part, changes by more than the n
 | **better**, all are needed | the gross together goes down by more than the noise; it goes down on two houses or more; no house goes up |
 | **not proven** | all else, with the reason: one house only, nothing moved, or some houses down and others up: each is shown, and the manager decides. A house that got worse is always named to Florin, with its m2 |
 
-**How to get the table today:** for the floor of rooms, [`evals/net_gross.py`](evals.md#the-table-by-house-w1551); for walls and doors no tool prints it yet (P531). The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
+**How to get the table today:** for the floor of rooms, [`evals/net_gross.py`](evals.md#the-table-by-house-w1551); for walls `evals/net_gross_walls.py`, for doors `evals/net_gross_doors.py`. The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
 
 `evals.reader_compare` still prints the two older measures below. They are no verdict any more (P1461):
 

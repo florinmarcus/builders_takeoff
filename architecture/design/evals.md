@@ -404,7 +404,7 @@ uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the p
 
 ## The table by house (W1.551)
 
-How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, the [lengths of walls](#walls-metre-by-metre), and the verdict.** The number of doors comes next.
+How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, the [lengths of walls](#walls-metre-by-metre), the [number of doors](#doors-one-by-one), and the verdict.**
 
 ```mermaid
 flowchart TD
@@ -474,14 +474,40 @@ flowchart LR
 - **What warns**: a question that can change that length and names that wall, for every metre of it that is over; for what is missed, such a question on any wall of ours within 0.5 m of it. A wall read and not held warns of one missed wall: the one at its place, or with no place the one with the least missed. An outside wall not held is one wall, outside or shared: it warns in one of the two tables, not in both.
 - **An open ring** warns of a whole straight stretch, missed or over, that comes within 0.5 m of a loose end. Its question names every outside wall of the floor, so those names count for nothing.
 - **A side shared only in part**: a person gave metres and no place. They are laid where the truth has shared metres beside that side, and what is left of them where the side begins. **It favours us**, so the table says how many metres they are.
-- **Ours, out of the list**: `around` holds the way round the outside of each floor as the draft's own line has it, and where those walls show in the rooms: wall, from, to, written by the code that makes the line (`quantities.way_round`). So our metres are the draft's. Bare faces will not do: where a wall stops at the side of the next, its end shows and is in no face. On 12 of 32 real floors they were off, by up to 3.67 m, and the line was right. A list made before has no such key and no score for outside walls, and the tool says so. Where the ring does not close there is no line: each wall counts by its face, and the table says "ring open". Which sides are shared stands in the answer of the [second stop](run.md#a-wall-shared-with-a-neighbour-w1531), not in the list (P1463).
+- **Ours, out of the list**: `around` holds the way round the outside of each floor as the draft's own line has it, and where those walls show in the rooms: wall, from, to, written by the code that makes the line (`quantities.way_round`). So our metres are the draft's. Bare faces will not do: where a wall stops at the side of the next, its end shows and is in no face. On 12 of 32 real floors they were off, by up to 3.67 m; an outline made apart from our code showed the line right on 10 of them, and can say nothing of the two with slanting walls. A list made before has no such key and no score for outside walls, and the tool says so. Where the ring does not close there is no line: each wall counts by its face, and the table says "ring open". Which sides are shared stands in the answer of the [second stop](run.md#a-wall-shared-with-a-neighbour-w1531), not in the list (P1463).
 - **Boxing, or "either way" in the measure**: no wall and no mistake. Ours there come out of the count, but a true wall nearer by takes them first. So does "can not tell", where the sheet does not show whether an outside wall is shared.
 - **Beside the table** too: metres held 100 to 300 mm off; held rightly and asked about; silent stretches over 1 m, each by the id of its wall.
 - **Not measured is no 0.** A floor whose walls nobody measured has `walls: null`, and one where nobody marked what is shared has neither a shared wall nor `shared_marked`: no score, and it is named.
 - **Known limit: a wall not held has no length in the list** (P1463). So it warns of all that is missed of its one wall, also where it was a short piece. It favours us: beside the table stands how many metres are warned of by that alone.
 - **Known limit.** Of two pairs the nearer goes first by the middle of the stretch they share, not metre by metre: it differs only where two walls of ours cross beside one true wall.
 
-**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py` and `evals/our_walls.py`, their tests `tests/test_net_gross_walls.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
+### Doors, one by one
+
+```
+uv run python -m evals.net_gross_doors MEASURE.json --new OURS.json [OURS_2.json] [--old ...] [--saved]
+```
+
+```mermaid
+flowchart LR
+    t["a true door"] --> n{"one of ours of the same kind<br/>0.5 m or less off?"}
+    n -- "yes, the nearest" --> h["held, each once"]
+    n -- no --> m["MISSED"]
+    o["one of ours<br/>that holds none"] --> v["OVER"]
+    m --> a{"does a question speak of<br/>a door that we lack there?"}
+    v --> b{"does a question<br/>name this door?"}
+    a & b -- yes --> w["warned of"]
+    a & b -- no --> s["SILENT"]
+```
+
+- **Two tables**, inside doors and outside doors, never added together. A pair of leaves is one door. Two doors side by side in one opening are two. Windows, and openings with no door in them, are in neither.
+- **By place**: the middle of the opening. The 0.5 m is a guess, so the table says how many were held further off than 0.25 m.
+- **Of the wrong kind**: missed in the one table and over in the other, and told beside both.
+- **What warns**: of a door that is over, a question that can change that number and names it. Of the missed, a question that can add such a door warns of one: the one within 0.5 m of its place, or with no place any one it may be; each question once over both tables. A question on all the openings of a floor (`openings_asked`) warns of nothing. Where the draft says that a floor was not measured, all its doors are warned of.
+- **"Either way" in the measure**: nobody can tell its kind. It is in neither table, nor is one of ours that holds it; both are told beside.
+- **Ours** is what stands on the draft's lines; the file stops where its doors do not add up to them. Size, type and mark are not scored. Where nobody counted there is no score, and never a 0.
+- **Known limit.** Two doors side by side have one place in the list, the middle of their opening, so a wide pair of them can lie over 0.5 m from both true doors.
+
+**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py` and `evals/our_walls.py`, their tests `tests/test_net_gross_walls.py`; `evals/net_gross_doors.py` and `evals/our_doors.py`, their tests `tests/test_net_gross_doors.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
 
 ## Old or new: a try (W1.521)
 

@@ -19,6 +19,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
+from evals.our_doors import DOORS, doors_of
 from evals.our_walls import INSIDE_WALL, said_of, walls_of
 
 Pt = tuple[float, float]
@@ -331,13 +332,17 @@ def _plain(got: Mapping, st: str, scale: float, told: str, shared: object) -> di
     long = sum(x["quantity"] for x in got["lines"] if (x["storey"], x["item"]) == (st, INSIDE_WALL))
     if abs(sum(math.dist(*w["line"]) for w in walls["walls"] if w["kind"] == "inside") - long) > 0.005:
         raise Stopped(f"{st}: the inside walls of our list do not add up to its own lines")
+    try:
+        doors = doors_of(got, st, asked, [k for k in {d["kind"] for d in asked} if any(warns(k, True, item) for item in DOORS.values())])
+    except ValueError as e:
+        raise Stopped(e) from e
     counted, missing = {x["elements"][0] for x in rooms}, [d for d in asked if warns(d["kind"], True)]
     ran = not told
     told = told or ("no room is held there" if any(d["kind"] == "no_rooms" for d in asked) else "")
     return {"floor": st, "lines": [line(x) for x in rooms],
             "left_out": [{"id": i, "outline_mm": mm(r["loops"][0])} for i, r in got["rooms"].items() if r["storey"] == st and i not in counted],
             "points": [{"kind": d["kind"], "at_mm": mm([d["at"]])[0], "m2": d["m2"]} for d in missing if d["at"]],
-            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], **walls, "ran": ran,
+            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], **walls, **doors, "ran": ran,
             "scale": scale, **({"told": told} if told else {}),
             **({"no_amounts": True} if any(d["kind"] == "space" and d["m2"] is None for d in missing) else {})}
 
@@ -374,7 +379,7 @@ def of_run(run: Path) -> dict:
     for at in sorted((run / "list").rglob("list.json")):      # more than one where a floor between two was not measured
         storeys = json.loads(at.with_name("house.json").read_text(encoding="utf-8"))["storeys"]
         made |= {f["floor"]: f for f in plain(json.loads(at.read_text(encoding="utf-8")), {s["name"]: s["scale"] for s in storeys}, shared=shared)}
-    none = {"lines": [], "left_out": [], "points": [], "amounts": [], "walls": [], "lost_walls": [], "ran": False, "told": "the draft says that it was not measured"}
+    none = {"lines": [], "left_out": [], "points": [], "amounts": [], "walls": [], "lost_walls": [], "doors": [], "lost_doors": [], "ran": False, "told": "the draft says that it was not measured"}
     names = [f["name"].strip() for f in json.loads(first.read_text(encoding="utf-8"))["floors"]]            # the run strips them too
     if more := set(made) - set(names):
         raise Stopped(f"a list has the floor {sorted(more)[0]}, and the first stop does not")
