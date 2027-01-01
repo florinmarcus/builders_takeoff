@@ -13,6 +13,7 @@ from bim.joblist.floor_said import PLACE, FloorAnswer
 from bim.joblist.height_said import HeightSaid
 from bim.run.clock import TIMES
 
+STOP = {1: "the first stop", 2: "the second stop", 3: "the third stop"}                  # as a person is told of a gate
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
 YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
 FIRST = "the first reading"                # of a floor read twice: that one stands, with what was said of it
@@ -94,7 +95,7 @@ class WhatJob:
 
 def what_job(got: Mapping, says: Sequence[str], kinds: Collection[str], pages: Collection[Page]) -> WhatJob:
     """Gate 1, first question. `says`: what it could be answered with; where no kind is offered there is nothing to say yes to."""
-    at, word = "gate 1, what the job is", got.get("says")
+    at, word = "the first stop, what the job is", got.get("says")
     if word not in says:
         raise Refused(f"{at}: says {word!r}; it is {' or '.join(map(repr, says))}")
     _known(got, ("says", *(("kind", "old") if word == PUT_RIGHT else ())), at)
@@ -118,36 +119,36 @@ def slug(name: str) -> str:
 
 def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple[tuple[Floor, ...], tuple[str, ...]]:
     """Gate 1: the floors, lowest first, and the kinds of work that are not the person's."""
-    _known(got, ("floors", "not_yours", "set_up"), "gate 1")
-    _known(got.get("set_up") or {}, (), "gate 1, set_up")
-    floors = tuple(_floor(x, pages) for x in _list(got.get("floors"), "gate 1, floors"))
+    _known(got, ("floors", "not_yours", "set_up"), "the first stop")
+    _known(got.get("set_up") or {}, (), "the first stop, set_up")
+    floors = tuple(_floor(x, pages) for x in _list(got.get("floors"), "the first stop, floors"))
     if not floors:
-        raise Refused("gate 1 names no floor")
+        raise Refused("the first stop names no floor")
     if len({f.name.casefold() for f in floors}) < len(floors):
-        raise Refused("gate 1: two floors have one name")
+        raise Refused("the first stop: two floors have one name")
     for n, f in enumerate(floors):                            # one folder would hold the readings of both
         if other := next((x.name for x in floors[:n] if slug(x.name) == slug(f.name)), None):
-            raise Refused(f"gate 1: the floors {other!r} and {f.name!r} differ in signs alone: give one of them another word")
-    out = tuple(_list(got.get("not_yours") or [], "gate 1, not_yours"))
+            raise Refused(f"the first stop: the floors {other!r} and {f.name!r} differ in signs alone: give one of them another word")
+    out = tuple(_list(got.get("not_yours") or [], "the first stop, not_yours"))
     if lost := [x for x in out if x not in works]:
-        raise Refused(f"gate 1, not_yours: {', '.join(map(str, lost))} is no kind of work; they are {', '.join(works)}")
+        raise Refused(f"the first stop, not_yours: {', '.join(map(str, lost))} is no kind of work; they are {', '.join(works)}")
     return floors, out
 
 
 def _floor(x: Mapping, pages: Collection[Page]) -> Floor:
     if not isinstance(x, Mapping):
-        raise Refused(f"gate 1: {x!r} is no floor")
-    name = _words(x.get("name"), "gate 1: a floor's name")
-    _known(x, ("name", "file", "page", "box_mm", "number", "scale", "sure", "ceilings", "schedules", "plans"), f"gate 1, {name}", timed=False)
+        raise Refused(f"the first stop: {x!r} is no floor")
+    name = _words(x.get("name"), "the first stop: a floor's name")
+    _known(x, ("name", "file", "page", "box_mm", "number", "scale", "sure", "ceilings", "schedules", "plans"), f"the first stop, {name}", timed=False)
 
     def page(p: object, what: str) -> Page:
-        return _page(p, pages, f"gate 1, {name}", what)
+        return _page(p, pages, f"the first stop, {name}", what)
     box = x.get("box_mm")
     if not isinstance(box, list) or len(box) != 4 or not all(_number(v) for v in box) or not (box[0] < box[2] and box[1] < box[3]):
-        raise Refused(f"gate 1, {name}: box_mm must be the plan's left, top, right and bottom on the sheet, in mm")
-    scale = _scale(x["scale"], f"gate 1, {name}") if x.get("scale") is not None else None
-    return Floor(name, page({"file": x.get("file"), "page": x.get("page", 1)}, "plan"), tuple(box), _words(x.get("number"), f"gate 1, {name}: the sheet's own number"), scale, _sure(x, f"gate 1, {name}"),
-                 1 if scale else None, page(x["ceilings"], "ceiling plan") if x.get("ceilings") else None, *(tuple(page(p, what) for p in _list(x.get(k) or [], f"gate 1, {name}, {k}"))
+        raise Refused(f"the first stop, {name}: box_mm must be the plan's left, top, right and bottom on the sheet, in mm")
+    scale = _scale(x["scale"], f"the first stop, {name}") if x.get("scale") is not None else None
+    return Floor(name, page({"file": x.get("file"), "page": x.get("page", 1)}, "plan"), tuple(box), _words(x.get("number"), f"the first stop, {name}: the sheet's own number"), scale, _sure(x, f"the first stop, {name}"),
+                 1 if scale else None, page(x["ceilings"], "ceiling plan") if x.get("ceilings") else None, *(tuple(page(p, what) for p in _list(x.get(k) or [], f"the first stop, {name}, {k}"))
                                                                                                                for k, what in (("schedules", "schedule"), ("plans", "plan"))))
 
 
@@ -164,7 +165,7 @@ class Look:
 
 def look(got: Mapping, floor: str, says: Sequence[str], spaces: Sequence[Mapping] = ()) -> Look:
     """Gate 2. `says`: what it could be answered with; where no scale is known, there is no outline to be right or wrong. `spaces`: those not counted, as the question has them."""
-    at, word = f"gate 2, {floor}", got.get("says")
+    at, word = f"the second stop, {floor}", got.get("says")
     if word not in says:
         raise Refused(f"{at}: says {word!r}; it is one of {', '.join(says)}")
     _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", "height")}.get(word, ())), at)
@@ -211,14 +212,14 @@ def when(got: Mapping, at: str, beside: str = "with the m2") -> str:
 
 def doubt(got: Mapping, places: Sequence[str], choices: Collection[str]) -> dict[str, str]:
     """Gate 3: a choice for each place. Its `m2` are for `how_many.taken` to read."""
-    _known(got, ("choice", "places", "m2"), "gate 3")
+    _known(got, ("choice", "places", "m2"), "the third stop")
     if ("choice" in got) == ("places" in got):
-        raise Refused("gate 3: give one choice for all its places, or a choice for each of its places")
+        raise Refused("the third stop: give one choice for all its places, or a choice for each of its places")
     said = dict.fromkeys(places, got["choice"]) if "choice" in got else got["places"]
     if not isinstance(said, Mapping) or set(said) != set(places):
-        raise Refused(f"gate 3: places must name each of {', '.join(places)}")
+        raise Refused(f"the third stop: places must name each of {', '.join(places)}")
     if lost := [c for c in said.values() if c not in choices]:
-        raise Refused(f"gate 3: {lost[0]!r} is no choice; they are {', '.join(choices)}")
+        raise Refused(f"the third stop: {lost[0]!r} is no choice; they are {', '.join(choices)}")
     return dict(said)
 
 
@@ -260,4 +261,4 @@ def _sure(x: Mapping, at: str) -> bool:
     return x.get("sure", False)
 
 
-__all__ = ["ALL", "ANSWER", "FIRST", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "slug", "what_job", "when"]
+__all__ = ["ALL", "ANSWER", "FIRST", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "STOP", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "slug", "what_job", "when"]

@@ -32,7 +32,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="A job's drawings to a draft take-off.")
     ap.add_argument("folder", type=Path)
     ap.add_argument("run", type=Path)
-    ap.add_argument("--no-answer", action="store_true", help="do not wait for what the job is, nor at gates 2 and 3: the draft says that nobody confirmed the job, a floor nobody looked at is not measured, a doubt stays a mark")
+    ap.add_argument("--no-answer", action="store_true", help="do not wait for what the job is, nor at the second and the third stop: the draft says that nobody confirmed the job, a floor nobody looked at is not measured, a doubt stays a mark")
     ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed; "
                     "one that was read: read it anew, once")
     ap.add_argument("--model", type=exact, help="another full version of the AI, for the whole run")
@@ -55,7 +55,7 @@ def main() -> None:
     except gates.Refused as e:
         raise SystemExit("\n".join(x for x in (f"Stopped: {e}", status.fault) if x)) from e
     if isinstance(got, single.Stop):
-        print(f"\nThe run waits at gate {got.gate}. To answer, write answer.json beside each of these questions, then start it again:")
+        print(f"\nThe run waits at {gates.STOP[got.gate]}. To answer, write answer.json beside each of these questions, then start it again:")
         for f in got.folders:
             print(f"  {f / gates.QUESTION}: {got.shown or json.loads((f / gates.QUESTION).read_text(encoding='utf-8'))['text']}")
     else:

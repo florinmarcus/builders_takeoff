@@ -1,0 +1,123 @@
+{
+  "tree": "ae30f42fa4831a905253bb03fb6615413e7d4652",
+  "head": "1453c0f623f1db7fc748e25b76e66bd59a78f934",
+  "base": "ff3835317d567eaeab241c93e8f40fc5605b9e9c",
+  "branch": "claude/bim-w1.505-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:33:05Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.505.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/body_ring.py",
+      "kind": "wrong number",
+      "problem": "`_runs_in` accepts an outside wall that runs on into the house when any part of it shows on the way round. The run-on stretch is taken out of `within` and is counted nowhere else, because the wall is external and so is in no inside wall line. Input: the drawn box with its south wall in two pieces (x 0 to 5 and x 5.3 to 10), and an 'outside' wall at x 5 to 5.3 running from the outer face y 0 to y 4, such as a spine wall read as outside. Only 0.3 m of it shows outside, so the floor closes. The other 3.7 m drops out of every wall length. The question does not name the wall, and a 'yes' settles the outside length.",
+      "fix": "Keep in `BodyRing` which walls run on and how far. In `held._closed`, name each one with that length in the `ring_bodies` question, and keep the inside wall length in doubt under it. Or refuse the ring when `in_house` exceeds `NIB_M`. Add a drawn test with this spine wall."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The \"a wall not sure\" row now includes outside walls that only touch, and says the doubt reaches that wall's length and the skirting along it. The `ring_bodies` doubt in `bim/joblist/doubts.py` covers the outside wall lines, the length round, and the floor and ceiling totals. It does not cover skirting.",
+      "fix": "Give \"outside walls that only touch\" its own row: in doubt are the outside walls' lengths and areas, the length round, and the floor and ceiling totals, until a yes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/regions.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/looks_out.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "tests/code_size.txt",
+        "tests/test_body_ring.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_looks_out.py",
+        "tests/test_outside_in_draft.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/body_ring.py",
+          "kind": "wrong number",
+          "problem": "`_runs_in` accepts an outside wall that runs on into the house when any part of it shows on the way round. The run-on stretch is taken out of `within` and is counted nowhere else, because the wall is external and so is in no inside wall line. Input: the drawn box with its south wall in two pieces (x 0 to 5 and x 5.3 to 10), and an 'outside' wall at x 5 to 5.3 running from the outer face y 0 to y 4, such as a spine wall read as outside. Only 0.3 m of it shows outside, so the floor closes. The other 3.7 m drops out of every wall length. The question does not name the wall, and a 'yes' settles the outside length.",
+          "fix": "Keep in `BodyRing` which walls run on and how far. In `held._closed`, name each one with that length in the `ring_bodies` question, and keep the inside wall length in doubt under it. Or refuse the ring when `in_house` exceeds `NIB_M`. Add a drawn test with this spine wall."
+        }
+      ],
+      "seconds": 108.5,
+      "tokens": {
+        "input": 545201,
+        "output": 15064
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_ring_questions.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.3,
+      "tokens": {
+        "input": 34559,
+        "output": 1059
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md",
+        "proto/w1451/pictures.py",
+        "requirements/briefs/W1.505.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The \"a wall not sure\" row now includes outside walls that only touch, and says the doubt reaches that wall's length and the skirting along it. The `ring_bodies` doubt in `bim/joblist/doubts.py` covers the outside wall lines, the length round, and the floor and ceiling totals. It does not cover skirting.",
+          "fix": "Give \"outside walls that only touch\" its own row: in doubt are the outside walls' lengths and areas, the length round, and the floor and ceiling totals, until a yes."
+        }
+      ],
+      "seconds": 40.3,
+      "tokens": {
+        "input": 203737,
+        "output": 6027
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 157.2,
+  "tokens": {
+    "input": 783497,
+    "output": 22150
+  }
+}
