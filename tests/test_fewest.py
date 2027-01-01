@@ -1,5 +1,6 @@
 """W1.558: the smallest set of walls that a floor has to do without, by halves."""
 import random
+from itertools import combinations
 
 import pytest
 
@@ -33,6 +34,17 @@ def test_what_the_fault_had_in_hand_is_tried_first():
 
 def test_two_causes_in_different_halves_are_both_left_out_and_nothing_else():
     assert fewest(NAMES, Step(["T3"], ["T60"])) == {"T3", "T60"}
+
+
+def test_how_many_tries_it_takes_with_64_walls():
+    """The numbers that reader-walls.md tells."""
+    def tries(causes):
+        out = []
+        for c in causes:
+            fewest(NAMES, step := Step(*([x] for x in c)))
+            out.append(len(step.tried))
+        return round(sum(out) / len(out)), max(out)
+    assert tries([(x,) for x in NAMES]) == (10, 13) and tries(combinations(NAMES, 2)) == (17, 23)
 
 
 def test_of_two_walls_that_trip_only_together_the_cheaper_one_goes():

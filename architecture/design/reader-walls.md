@@ -339,7 +339,7 @@ flowchart LR
     half -->|"nothing helps, or<br/>no time is left"| no["the floor is refused,<br/>with the first fault"]
 ```
 
-No try is made twice. Of 64 walls one cause is found in 10 tries on average (13 at most), two in 17 (22). Code: `bim/reader/floor/fewest.py`. The rest: [the brief](../../requirements/briefs/W1.558.md).
+No try is made twice. Of 64 walls one cause is found in 10 tries on average (13 at most), two in 17 (23). Code: `bim/reader/floor/fewest.py`. The rest: [the brief](../../requirements/briefs/W1.558.md).
 
 ### Pieces and traces settled (built, W1.237)
 
