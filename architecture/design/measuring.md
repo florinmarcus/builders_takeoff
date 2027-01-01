@@ -29,7 +29,7 @@ flowchart TD
 |---|---|---|---|---|
 | Room | the space its walls close: [below](#when-a-room-is-a-room) | - | ours | a question |
 | Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: our outline, assumed, with a question; a printed area is said beside it |
-| Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
+| Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: [that, in doubt, and the slope adds to it](questions.md#it-slopes) |
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
 | Stair | not measured yet; its space is in no floor or ceiling. Where it starts: the drawn steps, first riser to the break line. Where it arrives: the whole opening, to the top riser and the room side of the rail. [What code does today](quantities.md#stair-opening) falls short of both by the strings and rails | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
 | Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |
@@ -66,7 +66,7 @@ flowchart TD
 - **Where an outline comes from:** a space the drawing closes and that has no floor, or a hole read by eye with two printed sizes; or a stair as drawn in the room, on any storey, always assumed and asked about ([W1.372](quantities.md#stair-opening)). Never from the word "Lift" alone.
 - **The ceiling under a space with no floor** comes off only where the sheet itself prints what the space is (void, lift, stair) inside its outline. The AI's label alone will not do: it calls
   a dead space between two walls a void too. With no word nothing comes off, and the question stays: [the whole rule](bim-model-inside.md#a-hole-in-a-floor).
-- **A roof light** the BIM model holds goes by the same rule, on the plan of its own room. No reading offers one yet ([design](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed)).
+- **A roof light** the BIM model holds goes by the same rule, on the plan of its own room. No reading offers one yet ([design](reader-windows.md#roof-lights-w1419-element-built-reader-designed)).
 - **Where:** `nrm.HOLES`, handed to `lines.lines`. The BIM model and the plain quantities take every hole off and know no limit.
 
 <a id="doorway"></a>
@@ -135,9 +135,9 @@ So nothing counts twice, and the depth of the floor between is not lost. That fl
 | On the sheet | What it means | What we do |
 |---|---|---|
 | "do not scale", beside a scale | the architect's note. The drawing is to scale | measure it like any other ([ADR 0134](../../decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md)) |
-| "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](bim-reader-job.md#2-the-scale-of-every-drawing) |
+| "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](reader-scale.md#2-the-scale-of-every-drawing) |
 
-On a drawing with a scale, the list goes by a printed size for a door; elsewhere it measures. A floor is our own outline wherever the room has one: [a printed area is a check and a note](bim-model-inside.md#a-print-larger-than-its-space). The scale must still [hold for its paper](bim-reader-job.md#page-scale).
+On a drawing with a scale, the list goes by a printed size for a door; elsewhere it measures. A floor is our own outline wherever the room has one: [a printed area is a check and a note](bim-model-inside.md#a-print-larger-than-its-space). The scale must still [hold for its paper](reader-scale.md#page-scale).
 The note makes no question and no doubt, in the list or in the review file (W1.334). A scale that nothing checked is another thing: it is said once for each sheet, on [the first page](draft.md#the-workbook).
 Where nobody knows the scale, no list is made (`proto/w1272/house.py`).
 

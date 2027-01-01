@@ -15,7 +15,7 @@ manager to start the product owner and the architect, the first message that quo
 | Talks to | Florin | the manager | whoever asked for the check |
 | Does | plans, writes briefs, checks, merges, archives a session once its work is merged | builds one piece on its own branch, tests it, opens the PR, reports back | checks work it did not write |
 | Never | writes product code | merges, changes scope, starts the next piece, asks Florin directly unless Florin writes to it first | changes anything |
-| Reads first | [handover](requirements/handover.md), [the tickets](requirements/epics.md), [work plan](requirements/workplan.md), [parking lot](requirements/parking-lot.md) | its brief (`requirements/briefs/`), the design page of the code it touches | the brief, the design page, the diff |
+| Reads first | [handover](requirements/handover.md), [the tickets](requirements/epics.md), [work plan](requirements/workplan.md), `python tools/parking.py` | its brief (`requirements/briefs/`), the design page of the code it touches | the brief, the design page, the diff |
 | When stuck | decides, or asks Florin if it is strategic | stops and tells the manager: `BLOCKED: <reason>` | says so in its verdict |
 
 **Tickets** are [GitHub issues](https://github.com/florinmarcus/builders_takeoff/issues), under eight epics ([how they work](requirements/epics.md)). The product owner orders them and closes each after checking it on `main`: merged is not closed.
@@ -71,8 +71,10 @@ the **BIM model** is the building we build, the **IFC file** its saved format, a
 
 ## Scoring ([evals](architecture/design/evals.md))
 
-- Any amount is scored **net and gross**, by house, names apart, silent mistakes always counted: [what we measure](architecture/design/evals-standard.md#what-we-measure).
-- Scores are bands, by number only: within 10%, 25%, 50%. Target: 100% within 10%. Never quote a full-set number.
+- Every amount and count is scored **net and gross, nothing else**: by house, names apart, and how much of the gross was silent: [what we measure](architecture/design/evals-standard.md#what-we-measure).
+- No share "within 10%" as headline, target or mark ([ADR 0262](decisions/0262-scores-are-net-and-gross-alone.md)). Never quote a full-set number.
+- New houses are told in two parts, always together: did it run, and how right it is where it ran ([ADR 0263](decisions/0263-a-blind-set-is-told-in-two-parts.md)).
+- No new or changed reading rule until the unseen houses are scored ([ADR 0264](decisions/0264-no-new-reading-rule-until-the-unseen-houses-are-scored.md)).
 - Holdout, never tune on it: F-003, F-006, F-010, B-001, B-003.
 - A Claude session runs `evals.expected_judge` without `--golden`. The scorers that take `--golden`, `evals.compare` and the ledger
   run only from Florin's own terminal (until P238).
@@ -98,7 +100,7 @@ asks before any code. The eval, the marks and the decision rule are fixed before
 - **Evaluate** any change that can alter what the drawing reader finds: [five steps](architecture/design/evals-standard.md), stop at the first
   failure. Walls, and which check for which change: [testing](architecture/design/testing.md#which-check). Output identical: show it, no eval.
   Cannot run it here? Say so; not done until the manager has it run.
-- **Report** the verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not run and why;
+- **Report** [the verdict](architecture/design/evals-standard.md#better-or-worse) (better, worse, not proven), net and gross by house, per job, known and fresh floors apart; what was not run and why;
   "helps one job only" if so.
 
 **4. Verify (manager), before a merge.**

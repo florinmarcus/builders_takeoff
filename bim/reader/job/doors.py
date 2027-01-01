@@ -1,5 +1,5 @@
 """Where an inside door may stand: a swing that shuts in a held wall, or a door-wide break in both faces of one. Plain geometry in metres; the AI
-then says of each place, by id, what it is (design: architecture/design/bim-reader-job.md, "Inside doors").
+then says of each place, by id, what it is (design: architecture/design/reader-doors.md, "Inside doors").
 """
 from __future__ import annotations
 

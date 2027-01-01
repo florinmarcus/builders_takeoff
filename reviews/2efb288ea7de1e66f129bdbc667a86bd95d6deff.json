@@ -1,0 +1,56 @@
+{
+  "tree": "2efb288ea7de1e66f129bdbc667a86bd95d6deff",
+  "head": "0942e4c75f4e4dce3471945fd81a990b2f8d6ecb",
+  "base": "09a47e666292b3657d364f91fec80bc421c51cd4",
+  "branch": "claude/bim-w1.533",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:47:47Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.533.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The code map row for `bim/reader/job/open_lines.py` says it covers \"which rooms rest on one\" and is \"called by `floor/spaces.py`\". `spaces.py` calls only `open_lines`, `along_walls` and `not_held`. The rooms that rest on an open line are still found by `splits`, which `proto/w1232/build.py:81` calls, and `build.py` also imports `fits` and `no_length` from this file. A session changing that rule would look in the wrong caller.",
+      "fix": "Write: \"called by `floor/spaces.py` (the lines and outlines) and by `proto/w1232/build.py` (`splits`: which rooms rest on an open line)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The code map row for `bim/reader/job/open_lines.py` says it covers \"which rooms rest on one\" and is \"called by `floor/spaces.py`\". `spaces.py` calls only `open_lines`, `along_walls` and `not_held`. The rooms that rest on an open line are still found by `splits`, which `proto/w1232/build.py:81` calls, and `build.py` also imports `fits` and `no_length` from this file. A session changing that rule would look in the wrong caller.",
+          "fix": "Write: \"called by `floor/spaces.py` (the lines and outlines) and by `proto/w1232/build.py` (`splits`: which rooms rest on an open line)\"."
+        }
+      ],
+      "seconds": 20.4,
+      "tokens": {
+        "input": 124131,
+        "output": 2833
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 20.4,
+  "tokens": {
+    "input": 124131,
+    "output": 2833
+  }
+}

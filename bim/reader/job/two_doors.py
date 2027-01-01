@@ -1,4 +1,4 @@
-"""One place that may be two doors side by side (design: architecture/design/bim-reader-job.md, "Two doors side by side"). Two doors close together
+"""One place that may be two doors side by side (design: architecture/design/reader-doors.md, "Two doors side by side"). Two doors close together
 in one wall become one place, and it was listed as one door with no word of it. Here code looks up the rooms all along the place and says why it is
 no sure door. It never says that there are two: a person does. Plain numbers in metres.
 """

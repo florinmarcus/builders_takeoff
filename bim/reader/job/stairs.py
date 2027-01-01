@@ -1,6 +1,6 @@
 """Stairs on one floor plan, found by their treads: a run of drawn lines where the step from one to the next repeats, then round a corner about the
 tread's inner end. Plain geometry in metres, y up, no AI (W1.320). By itself its outlines were not good enough: `stair_labels.py` measures the lines the AI
-names, and uses the places, the signs and the outline from here (design: architecture/design/bim-reader-job.md, "Stairs and their openings").
+names, and uses the places, the signs and the outline from here (design: architecture/design/reader-rooms.md, "Stairs and their openings").
 """
 from __future__ import annotations
 

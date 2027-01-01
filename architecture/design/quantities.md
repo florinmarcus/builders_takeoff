@@ -42,7 +42,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | what a thing is | finish, wall type, a name, more names in one space, what a screen is made of | nothing: its number stands beside the line |
 | where a room ends | a side our code drew, two spaces with no wall between them, a printed area against the measured one | floor, ceiling, skirting |
 | a hole taken off, as assumed (W1.372) | [a stair drawn in the room](#stair-opening) | floor |
-| a hole not taken off | stair, lift or void printed in a room, with no outline and no size read; [a crossed box](bim-reader-job.md#second-space) the reading takes for a void (W1.336); a hole we could not place | those, and the ceiling of the room under it |
+| a hole not taken off | stair, lift or void printed in a room, with no outline and no size read; [a crossed box](reader-rooms.md#second-space) the reading takes for a void (W1.336); a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | no flat ceiling height is read beside a wall, or only for a part of what stands there | the same; the length stands, and carries the question |
@@ -60,7 +60,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a part of a space given as floor with a ceiling, where some of the space is open to the floor above (W1.470) | nobody said which part | that ceiling |
 | a wall not sure | an open end; outside walls that do not meet, or [only touch](questions.md#outside-walls-that-only-touch); [walls that look out](questions.md#walls-that-look-out) | that wall's length; skirting along it |
 | a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
-| a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
+| a wall taken to [run on through an opening](reader-walls.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
 | a wall [a hair outside its range](bim-model.md#inside-the-drawings-own-noise), held as assumed (W1.354) | 49.7 mm where 50 is the least, on a grid of 0.5 mm. The same question as the uneven walls' | as for an uneven wall |
@@ -79,7 +79,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line. On the outside lengths only [a doubt about an outside wall](questions.md#the-length-round-the-house) stands (W1.516).
 **Clear** does not mean checked.
 
-**No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](bim-reader-job.md#second-space)). Every doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
+**No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](reader-rooms.md#second-space)). Every doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
 assumed for two reasons, of which only one can change the floor, shows that one alone on its floor line; answered, the floor is clear (P611). By design on none:
 
 | Kind | Why |
@@ -103,13 +103,13 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Item | How it is worked out |
 |---|---|
 | Floor area, by room and in total | inside the room's outline, to the wall faces as drawn, less the holes in it, [but for a small one inside](measuring.md#holes), and the line says which and why. With a side in doubt: still our outline, assumed, with its question. A printed area is [a check and a note](bim-model-inside.md#a-print-larger-than-its-space): both areas are on the line |
-| Ceiling area, the same | less the holes in the floor above and the roof lights in it (W1.419), by the same rule; all open, or [said by a person to slope](questions.md#it-slopes): no line, but named |
+| Ceiling area, the same | less the holes in the floor above and the roof lights in it (W1.419), by the same rule; one that [slopes](questions.md#it-slopes): that, and the slope adds to it; all open: no line, but named |
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
-| Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
+| Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**, [no doubt by itself](questions.md#a-door-as-drawn). Never that a size is not printed (W1.308) |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
-| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
+| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](reader-doors.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
-| Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
+| Inside walls, length | along the middle, openings not taken off, by [type](bim-model-inside.md#the-type-a-person-gave) where given, and drawn thickness, cut at 60, 120, 200, 280 mm |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length | along the middle of the closed ring; open: the walls added up, in doubt |
@@ -210,7 +210,7 @@ flowchart TD
 - **What a room's name is** (`room_names.names_a_room`). It holds a word we know for a room, and the last word known decides: "Lift lobby", "Stair hall" and "Riser cupboard" are rooms; "Plant riser", "Stair core" and "Lift shaft" are none. "Area" says nothing: "Void area" is a void. A name that speaks of another space is none, whatever else it holds: "Void over hall", "Kitchen / dining below", "Double height living room". So is a double name with a hole in it: "Landing / void". A stair in it is no hole: "Stairs and landing" is a room. The words are data, `room` and `no_floor` in `room_words.json`.
 - **A word we do not know brings nothing back**: "Liftshaft", "Zephyr", "Open plan". The space stays out and is named, where a person can answer. We do not list every word for a hole: no list is ever whole, and a missed one would count a floor that is not there.
 - **The door** is found by its place in a wall of the space, not by the room numbers saved with it. An open way is no door here, nor is a door an answer took off. A door does not overrule the sheet: where any word that is no known room's name is printed in a space with no name, or a crossed box is saved for it, the door says nothing and the space stays out. That is so for "Void", and for "UP" or "Loft hatch" too: under, and named as left out.
-- **The drawn stair** is what the [stairs step](bim-reader-job.md#stairs) found (`Reading.stairs`), sure or not. In a space labelled a stair where it found none, or where it did not run, what is beside it is not known: the space stays out. A void with none in it is clear all over, where the step ran.
+- **The drawn stair** is what the [stairs step](reader-rooms.md#stairs) found (`Reading.stairs`), sure or not. In a space labelled a stair where it found none, or where it did not run, what is beside it is not known: the space stays out. A void with none in it is clear all over, where the step ran.
 - **What comes off** goes by [the rule for any room](#stair-opening): a stair we are sure of, once. One we are not sure of stays in, asked: over and asked is better than under. So a landing whose stair fills over three quarters of it is listed whole (P1199).
 - **The question** (`walked`) names the label and the sign. The word of that same label printed in the space asks nothing more; another one does: "Void" on a landing labelled a stair.
 - **Gate 2** asks how much is floor only of [a space left out](#floor-that-a-person-gave), so not of one that this rule counts. An answer given before it was counted is not used, and said: never both.
@@ -240,7 +240,7 @@ flowchart TD
 
 ### Windows on the list (W1.389)
 
-[The openings' step](bim-reader-job.md#outside-openings) looks once at each plan and saves what it finds in the outside walls (`openings.json`). `bim/joblist/openings.py` puts its windows into the BIM model. With no such file the list is as it was, and says that windows are not read.
+[The openings' step](reader-windows.md#outside-openings) looks once at each plan and saves what it finds in the outside walls (`openings.json`). `bim/joblist/openings.py` puts its windows into the BIM model. With no such file the list is as it was, and says that windows are not read.
 
 ```mermaid
 flowchart LR
@@ -359,7 +359,7 @@ flowchart TD
 - **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `held._stairs` offers the hole. `Reading.stairs` is None where the stairs step did not run: then nothing changes.
 - **Each floor by its own plan.** No other floor is looked at, and no place between floors is used. So it opens no ceiling below: that one keeps the question it had.
 - **A room under a stair keeps its floor** (Florin). Where the outline runs into a second room by over a tenth of the stair, or fills three quarters of a room, nothing comes off and it is asked.
-- **Where it starts,** only its drawn steps come off, to the break line; the floor past it, and in front of the first step, stays. The stairs step often measures the whole flight, past that line too. Over 0.15 of it past the line, the outline is cut there (W1.416, [how](bim-reader-job.md#up-to-the-break-line), `stairs.where_it_starts`), before anything is asked of the rooms it lies over: a room or a cupboard past the line keeps its floor. Where the drawing does not tell the side, or shows no break line on the lowest floor read, it is a question and nothing comes off: never the whole flight.
+- **Where it starts,** only its drawn steps come off, to the break line; the floor past it, and in front of the first step, stays. The stairs step often measures the whole flight, past that line too. Over 0.15 of it past the line, the outline is cut there (W1.416, [how](reader-rooms.md#up-to-the-break-line), `stairs.where_it_starts`), before anything is asked of the rooms it lies over: a room or a cupboard past the line keeps its floor. Where the drawing does not tell the side, or shows no break line on the lowest floor read, it is a question and nothing comes off: never the whole flight.
 - **Between two floors** a stair may arrive or start, and either may have a break line. It is cut only where its numbers or its arrow run up to that line; else asked (P1101).
 - **Where it arrives,** the whole opening comes off with the quarter landings of the climb; the landing floor beside the top step stays. On the top floor read a break line stops nothing.
 - **Where the outline stops short of the manager's rule:** strings and rails are outside it, on both floors, and so is an open space beside the steps up to the rail (P431). The room keeps that little too much floor; the question says so of the open space.
@@ -438,12 +438,12 @@ flowchart TD
   prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
-- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run.md#how-high-the-ceiling-is-w1518). A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
+- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run.md#how-high-the-ceiling-is-w1518). A person [may give one](run.md#how-high-the-doors-are-w1534). One read taller than its wall, where that does not go up to it, is counted, asked about, and
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind
   looks of the [heights step](heights.md#5-handed-on) picked one printed number for that room. The height stands and the ceiling is held as flat, both assumed, with one question a room that says both signs (`held._drops`).
-  A sum, one look, or a height given only for the storey does not do this; a section that draws the slope, or a ceiling question written by hand for the job (`asks.py`), wins. A "no" to the question this rule asks says that it slopes: [no area for it](questions.md#it-slopes) (W1.478). A bulkhead's own sides are not measured.
+  A sum, one look, or a height given only for the storey does not do this; a section that draws the slope, or a ceiling question written by hand for the job (`asks.py`), wins. A "no" to the question this rule asks says [that it slopes](questions.md#it-slopes). A bulkhead's own sides are not measured.
   A space found again [without a false wall](questions.md#a-wall-that-is-none) whose parts were all seen to slope goes so only where each has that one height; else the slope stands. Where one part is flat and the heights differ, the space has no height, and the ordinary question asks if it is flat.
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
 - A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
@@ -473,10 +473,10 @@ Which questions, in what order, and what an answer does: [questions.md](question
 | `skirting` | every room; not the wet rooms (left out by name); nor behind units (the line stays a question) |
 | `apart` | the room is in the totals; listed apart; or in, without skirting |
 | `split` | one line; or two rooms, parted by a straight line from a corner; an area printed for the whole is checked against their sum |
-| `ceiling` | flat; or sloping: [no area](questions.md#it-slopes), as nobody has read how steep it is, and named under "not measured" (W1.478) |
+| `ceiling` | flat; or sloping: [the plan under it, and the slope adds](questions.md#it-slopes) (W1.522) |
 
 - **The scale** in HOUSE.json must be the one each reading was measured at, or no list is made. A scale taken from the user's setting, or a paper size
-  nothing could check, stands on the first page, once for each sheet it was read from, with its storeys ([the rule](bim-reader-job.md#page-scale)). A drawing whose scale nobody knows: no list.
+  nothing could check, stands on the first page, once for each sheet it was read from, with its storeys ([the rule](reader-scale.md#page-scale)). A drawing whose scale nobody knows: no list.
 - A "do not scale" note is [no question](measuring.md#do-not-scale). A HOUSE.json that still holds the old question about it (`scaling`) is read without it.
 - An answer goes into an answers file, never the list; one command makes all again: `proto/w1272/house.py HOUSE.json OUT ANSWERS.json`.
 - A name that two rooms have stops the run, as does an unknown storey.

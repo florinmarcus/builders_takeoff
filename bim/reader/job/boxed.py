@@ -1,6 +1,6 @@
 """A traced wall with a straight line along one face and an arc along the other, as round a stair boxed in square: each face measured on what is
 drawn along it, held as short pieces end to end. Plain geometry in paper mm, no drawing file and no AI (design:
-architecture/design/bim-reader-job.md, "Walls curved on one face").
+architecture/design/reader-walls.md, "Walls curved on one face").
 """
 from __future__ import annotations
 

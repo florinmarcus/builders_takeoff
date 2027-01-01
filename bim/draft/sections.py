@@ -5,8 +5,9 @@ section here, only the choices.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from bim.bimmodel.type_said import FRAMED, MASONRY
 from bim.joblist import lines as li
 
 NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 23: "Windows and roof lights", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
@@ -27,7 +28,8 @@ OUTSIDE = "14 if it is brick or block: what the outside wall is made of was not 
 SHARED = "14 if it is brick or block: what it is made of was not read. Who pays for a shared wall is for you to say."
 SAME_WALLS = " Two lines measure the same walls, one with the openings left in and one less them: use one of the two."
 # a framed wall is one item with its boards, and this area holds both faces of each inside wall (W1.538)
-BOARDS = "For skim and paint. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: do not count them here again."
+BOARDS = ("For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: "
+          "do not count them here again.")
 ITEMS = {                                 # in the order they stand inside a section
     li.WINDOW: Place("Window", 23, "Looked for once. Sills and lintels are not read."),
     li.INSIDE_DOOR: Place("Inside door", 24),
@@ -48,9 +50,13 @@ ITEMS = {                                 # in the order they stand inside a sec
 }
 
 
-def place_of(item: str) -> Place:
-    """Where an item goes. One the table does not know is never forced into a section: it says so."""
-    return ITEMS.get(item, Place(item, None, "Our table has no section for this item yet."))
+SAID = {FRAMED: 20, MASONRY: 14}          # what a person says an inside wall is made of settles its section (W1.546)
+
+
+def place_of(item: str, made: str = "") -> Place:
+    """Where an item goes. One the table does not know is never forced into a section: it says so. `made`: what its walls are made of, as a person said."""
+    x = ITEMS.get(item, Place(item, None, "Our table has no section for this item yet."))
+    return replace(x, section=SAID[made], note=f"What it is made of is by your answer: {made}.{x.note.removeprefix(MADE_OF)}") if made else x
 
 
 __all__ = ["ITEMS", "NAMES", "Place", "place_of"]

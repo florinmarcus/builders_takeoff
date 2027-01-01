@@ -1,5 +1,5 @@
 """A door schedule printed as a ruled table: each row's mark, rooms and sizes. A column counts only for what its own heading says, every word of it
-understood; a size is sure only when every cell of its row is accounted for, and one with words beside it is held with them as its doubt (design: architecture/design/bim-reader-job.md, "Inside doors").
+understood; a size is sure only when every cell of its row is accounted for, and one with words beside it is held with them as its doubt (design: architecture/design/reader-doors.md, "Inside doors").
 """
 from __future__ import annotations
 

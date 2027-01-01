@@ -1,0 +1,128 @@
+{
+  "tree": "58c0cdb49fd9dbf5fafa9c86605ef43983a15dd3",
+  "head": "282235409ab0fcd9cbbdc01e781b0e3a3c78462d",
+  "base": "1b226c4d4a244ea1660471729a202fa6f12dfe87",
+  "branch": "claude/bim-w1.532",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:00:49Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.532.md",
+    "requirements/briefs/W1.514.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0250-one-place-starts-the-ai-and-each-question-is-recorded.md",
+      "kind": "remark",
+      "problem": "The change decides that a question already answered in the single run is not put again (W1.514 brief, point 6; model-calls.md, \"The record\"). ADR 0250 does not record this decision in its Decision list.",
+      "fix": "While the ADR is still proposed, add a decision point: in the single run, a good kept answer is reused only at the same place with the same words, pictures, version and flags, after passing today's check, and is recorded as \"taken from before\"."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "evals.md now says a change in `ai/` needs the replay, and points to testing.md#the-replay. That section lists only `bim/` and the parts of `proto/` that the run uses, so the two pages disagree.",
+      "fix": "Add `ai/` to the replay rule in architecture/design/testing.md, under \"The replay\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/caller.py",
+        "ai/slots.py",
+        "bim/joblist/lines.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/asked.py",
+        "bim/run/ask_job.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "bim/run/worked.py",
+        "evals/keep.py",
+        "evals/replay.py",
+        "tests/code_size.txt",
+        "tests/run_house.py",
+        "tests/test_ai_caller.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_floor_ask.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_keep.py",
+        "tests/test_missing_tools.py",
+        "tests/test_replay.py",
+        "tests/test_run.py",
+        "tests/test_run_no_floor.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 93.2,
+      "tokens": {
+        "input": 549453,
+        "output": 12859
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/heights.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0250-one-place-starts-the-ai-and-each-question-is-recorded.md",
+        "proto/w1228/label.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/stairs.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1268/count.py",
+        "proto/w1332/heights.py",
+        "requirements/briefs/W1.514.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0250-one-place-starts-the-ai-and-each-question-is-recorded.md",
+          "kind": "remark",
+          "problem": "The change decides that a question already answered in the single run is not put again (W1.514 brief, point 6; model-calls.md, \"The record\"). ADR 0250 does not record this decision in its Decision list.",
+          "fix": "While the ADR is still proposed, add a decision point: in the single run, a good kept answer is reused only at the same place with the same words, pictures, version and flags, after passing today's check, and is recorded as \"taken from before\"."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "evals.md now says a change in `ai/` needs the replay, and points to testing.md#the-replay. That section lists only `bim/` and the parts of `proto/` that the run uses, so the two pages disagree.",
+          "fix": "Add `ai/` to the replay rule in architecture/design/testing.md, under \"The replay\"."
+        }
+      ],
+      "seconds": 49.5,
+      "tokens": {
+        "input": 618822,
+        "output": 6656
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 142.9,
+  "tokens": {
+    "input": 1168275,
+    "output": 19515
+  }
+}

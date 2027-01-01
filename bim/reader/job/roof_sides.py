@@ -1,4 +1,4 @@
-"""A roof's parts from the line ids the AI picked: code finds the corners (design: architecture/design/bim-reader-job.md, "Roofs").
+"""A roof's parts from the line ids the AI picked: code finds the corners (design: architecture/design/reader-heights.md, "Roofs").
 
 The AI gives ids and words only. A side is a whole line; a corner is where two sides in a row cross. Metres on plan, up is up.
 """

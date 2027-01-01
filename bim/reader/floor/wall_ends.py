@@ -1,5 +1,5 @@
 """The ends of the walls, for `read_walls` (walls.py): what was done to each, the stretches over openings, and the piers with what is asked of the ends
-that stay as measured (design: architecture/design/bim-reader-job.md)."""
+that stay as measured (design: architecture/design/reader-walls.md)."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

@@ -321,6 +321,19 @@ def test_no_wall_area_that_still_holds_a_door_stands_without_a_word(tmp_path, he
     assert gross.state == "By your answer" and not any(DOORS_IN in w for x in (gross, utility) for w in x.words)
 
 
+def test_a_door_as_drawn_is_in_no_doubt_and_each_wall_area_it_is_still_in_is(tmp_path):
+    """W1.532 with W1.518: its width is the plan's and no height is read, so it comes off no wall. Clearing the door clears no area."""
+    door = d.door(1, "P", (5.05, 3.0), hole_w=[0.9, "scaled"], hole_h=[None, "missing"], leaf_w=None, leaf_h=None, mark=None, doubts=["no size is printed for it"])
+    got = Job(tmp_path, Rooms({G: (d.ground(), d.doors(door)), F: (d.upper(), d.doors())})).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+    of = {(x.line.item, x.line.what): x for x in got.draft.lines if x.line.storey == G}
+    clear = [x.state for (item, _), x in of.items() if item in (li.INSIDE_DOOR, li.DOORWAY)]
+    assert len(clear) == 2 and set(clear) == {"No doubt found"}
+    held = [x for x in got.draft.lines if x.line.still_in]
+    assert {x.line.item for x in held} >= {li.WALL_NET, li.ROOM_WALLS} and {x.state for x in held} == {"In doubt"}
+    assert all(any("doors or open ways of no known size are still in it: too large" in w for w in x.words) for x in held if x.line.what != li.TOTAL)
+    assert areas(got)[li.WALL_NET][0] == areas(got)[li.WALL_GROSS][0]             # nothing came off
+
+
 def test_doors_of_two_floors_are_two_though_the_floor_between_was_not_read_and_a_pair_is_two():
     """Each part of the list numbers its doors anew, so both have an O1."""
     from bim.draft import takeoff
@@ -354,3 +367,12 @@ def test_the_real_steps_hand_the_height_on_to_the_list():
     from proto.w1272 import house
     x = HeightSaid(2.4, True, "2026-01-02T03:04+00:00", (((6.5, 3.0), None),))
     assert house.height_of(json.loads(json.dumps(vars(x))), "P-1", 1) == seen(x, "P-1", 1)
+
+
+def test_what_a_slope_leaves_out_is_named_under_not_measured(tmp_path):
+    """The ceiling itself is in the draft, as at least the plan under it: what is missing is its walls and the slope (W1.522)."""
+    up = d.upper()
+    up["rooms"]["R1"]["ceiling"] = "sloping or stepped"
+    got = job(tmp_path, upper=up).height(First={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+    assert any(x.storey == F and x.name.startswith("Walls up to a ceiling that slopes") for x in got.draft.not_measured)
+    assert any(x.line.item == li.CEILING and x.line.what == "Landing" and li.ALL_MORE in x.line.how for x in got.draft.lines)

@@ -113,6 +113,12 @@ import json, os, re, sys
 from pathlib import Path
 here, prompt = Path(os.environ["RUN_HOUSE_AI"]), sys.argv[-1]
 said = json.loads((here / "said.json").read_text())
+if sys.argv[1:] == ["--version"]:                             # of the program, and no question: the next in the list each time it is asked, and the last stays
+    of = said.get("programs", ["9.9.9"])
+    n = len(list(here.glob("carried *")))
+    (here / f"carried {{n}}").touch()
+    print(f"{{of[min(n, len(of) - 1)]}} (Claude Code)")
+    sys.exit()
 if prompt.startswith("An estimator is about to measure"):      # what the job is: by the words of each line, as said.json has them for this look or for both
     look = Path.cwd().name
     with (here / "asked.jsonl").open("a") as f:

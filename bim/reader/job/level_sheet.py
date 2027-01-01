@@ -2,7 +2,7 @@
 small filled shapes (arrow heads, dots), cut to the drawing's box. Plain code, no AI.
 
 Paper mm in the page as it is shown (a turned page is turned back, so up is up), origin top-left, y down. Design:
-architecture/design/bim-reader-job.md, "Level finders as built".
+architecture/design/reader-heights.md, "Level finders as built".
 """
 from __future__ import annotations
 

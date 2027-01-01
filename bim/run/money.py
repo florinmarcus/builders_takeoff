@@ -108,7 +108,7 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
         if size == MEDIUM and all(_cupboard(w, s) for w, s in of):
             size = SMALL
         floors_, places = {s.storey for _, s in of}, {s.place for _, s in of}
-        words = texts[key] + (EACH_FLOOR if key[0] != ALWAYS and len(floors_) > 1 else EACH_PLACE if len(places) > 1 and any(c.does in (qs.ONE_SPACE, qs.SLOPES) for c in of[0][1].choices) else "")
+        words = texts[key] + (EACH_FLOOR if key[0] != ALWAYS and len(floors_) > 1 else EACH_PLACE if len(places) > 1 and any(c.does in (qs.ONE_SPACE, *qs.SLOPING) for c in of[0][1].choices) else "")
         out.append(Asked(key[0], words, tuple(dict.fromkeys(_plain(s.text) for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
     return sorted(out, key=lambda x: x.order)
 

@@ -1,5 +1,5 @@
 """Scratch (W1.254): the inside doors of a floor. Code finds each place on a held wall where a door may stand; a fresh AI session says, by id,
-what it is; code gives the wall, the place, the tag and the printed size, and offers it to the BIM model (design: bim-reader-job.md, "Inside doors").
+what it is; code gives the wall, the place, the tag and the printed size, and offers it to the BIM model (design: reader-doors.md, "Inside doors").
 
     python proto/w1232/doors.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model VERSION] [--saved | --keep EARLIER_OUT_DIR]
 

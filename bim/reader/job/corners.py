@@ -1,6 +1,6 @@
 """Outside walls that meet at a corner, both run to where their middle lines cross, so that the BIM model can judge whether they
 close; and scraps, found or traced, that a longer outside wall covers left out. Plain geometry in metres, no drawing and no AI
-(design: architecture/design/bim-reader-job.md, "Outside corners").
+(design: architecture/design/reader-walls.md, "Outside corners").
 """
 from __future__ import annotations
 

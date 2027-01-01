@@ -14,9 +14,11 @@ from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.joblist import scope
 from bim.joblist.held import Reading
+from bim.joblist.wall_types import TypesSaid
 from tests import joblist_house as d
 from tests.test_draft import HIGH
 from tests.test_joblist_answers import random_house
+from tests.test_joblist_doubts import NO_SWING, NOT_PRINTED, drawn
 from tests.test_run_parts import G
 
 
@@ -278,3 +280,24 @@ def test_with_nothing_said_every_line_is_as_it_was():
     r = Reading(G, three_on_the_right(), d.doors(*DOORS), 50, "P-1", seen=(HIGH,))
     every = scope.PartSaid((), tuple(scope.place(x) for x in hh.hold([r]).model.rooms.values()))
     assert li.lines(hh.hold([r])) == li.lines(hh.hold([replace(r, part=every)]))
+
+
+def test_a_clear_door_as_drawn_is_found_in_the_whole_where_it_stands_with_one_in_doubt_of_the_rest():
+    """The whole has both on one line, in doubt; in their part the clear one stands alone (W1.532)."""
+    whole, part, rest = three(three_on_the_right(), "Store", "Garage",
+                              doors=(drawn(1, 1.0, NOT_PRINTED), drawn(2, 2.05, NO_SWING, NOT_PRINTED, wall="Q", x=6.5)))
+    one, mine, other = ([x for x in li.lines(h) if x.item == li.INSIDE_DOOR and x.what != li.TOTAL] for h in (whole, part, rest))
+    assert [(x.quantity, x.doubt) for x in one] == [(2, True)] and [(x.quantity, x.doubt) for x in mine] == [(1, False)] and [(x.quantity, x.doubt) for x in other] == [(1, True)]
+    assert mine[0].elements == (part.ids[G, "D1"],) and not any("door" == x.kind for x in mine[0].doubts) and any("door" == x.kind for x in other[0].doubts)
+
+
+def test_a_type_that_was_given_is_parted_as_its_wall_is():
+    """P is S1, 6.0 m: the store stands beside 2.0 m of it, and beside all of it the kitchen does on the other side; Q, 2.85 m, and V have no type."""
+    types = TypesSaid("2027-01-01T09:00:00+00:00", (("S1", "framed", ("P",)),))
+    for others, mine in ((("Store",), 6.0), (("Kitchen", "Dining Room", "Utility", "Garage"), 2.0)):
+        whole, part, rest = (amounts(h, but=OF_THE_FLOOR) for h in three(three_on_the_right(), *others, doors=DOORS, seen=(HIGH,), types=types))
+        s1, = {w for i, w in whole if "type S1" in w}
+        assert part[li.INSIDE_WALL, s1] == pytest.approx(mine) and rest.get((li.INSIDE_WALL, s1), 0.0) == pytest.approx(6.0 - mine)
+        assert any("type not given" in w for _, w in part) and {k: part.get(k, 0.0) + rest.get(k, 0.0) for k in whole} == pytest.approx(whole, abs=1e-6)
+    x = next(x for x in li.lines(three(three_on_the_right(), *others, types=types)[1]) if "type S1" in x.what)
+    assert x.made == "framed" and "its type by your answer" in x.how and "4.00 m more as thick stand beside rooms that are not yours alone" in x.how

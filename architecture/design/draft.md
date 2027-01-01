@@ -46,13 +46,13 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt; where a door is still in it: "less 1 of its 2 doors", in doubt; a house total names each floor that is not in it (W1.518, W1.537, [how high the ceiling is](run.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
-| Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
-| Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
+| Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling. One that slopes says that the slope adds to it, and "at least this much" where no other open question may make it smaller (W1.522) |
+| Inside walls: length, both areas. Where a person gave their type (W1.546): 20 if they said "framed", 14 if "brick or block" | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
 | Wall shared with a neighbour: both lengths (W1.531: [by a person's word](run.md#a-wall-shared-with-a-neighbour-w1531)) | not settled: 14 | whether it is brick or block; who pays for it is for the firm to say |
 | Skirting | not settled: 22 or 28 | timber or not |
 
-**What a line is not to be used for** stands first in its "how it was measured", on each total too, and once on the first sheet (`Place.says`). Today one item has it, the walls of the rooms (W1.538): "For skim and paint. By the standard (NRM 2, 20) the boards of a framed
+**What a line is not to be used for** stands first in its "how it was measured", on each total too, and once on the first sheet (`Place.says`). Today one item has it, the walls of the rooms (W1.538): "For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed
 inside wall go with that wall: do not count them here again." That area holds both faces of every inside wall, and nobody has read which walls are framed. Linings on a line of their own: not built (#532).
 
 An item the table does not know goes there too, and says that the table has no section for it. The list and the BIM model never import this step; a test checks it.
@@ -147,13 +147,12 @@ flowchart LR
 
 - **A1, A2 and on** (`Cause.answer`, `takeoff.Reply`): first those only written down, as lines name them ("A1: a door to check: two tags. You said: ..."), then those that closed their question. The same answer to the same question is one row.
 - **The sheet is there only where there are answers.** With none the draft is, cell by cell, as it was.
-- A storey where a person said that every ceiling slopes says that under "Ceiling area", never "nothing was found".
 
 ## The workbook
 
 Four sheets: read me first; the draft take-off; questions; not measured; and, where a person answered, [your answers](#your-answers). No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
 
-**The scale, where a sheet is a little off** (W1.502, [the rule](bim-reader-job.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
+**The scale, where a sheet is a little off** (W1.502, [the rule](reader-scale.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
 
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 

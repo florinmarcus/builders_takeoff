@@ -105,7 +105,7 @@ For `stair_off`, "Yes, about as marked" settles it, and "No, or not all of it" i
 **A space our reading took for a stair, a void or a lift, and that a person walks into** (`walked`, W1.462, [which ones](quantities.md#walked-into)) is asked about as a whole, once a room. "Yes, but for the stair you took off, if any" settles it; "No, some or all of it has no floor" is written down and the lines stay a question.
 
 <a id="one-door-or-two"></a>
-**One door, or two side by side** (`two_doors`, W1.495, [which places](bim-reader-job.md#two-doors-side-by-side)). It stands in place of "Is this door
+**One door, or two side by side** (`two_doors`, W1.495, [which places](reader-doors.md#two-doors-side-by-side)). It stands in place of "Is this door
 right?" at that door, and says all else that is in doubt there, so one place is one question.
 
 | Answer | What it does |
@@ -161,7 +161,7 @@ flowchart LR
 ```
 
 - **Which questions**: every one that a saved reading holds as words of its own (`reader`), but for a short list of those about a wall (`doubts.ABOUT_A_WALL`), such as "a wall's end stops short of the next: do they meet?". A yes to one on the list settles the walls it names; asked on a room alone, it settles none. The floor check lists a room's walls beside many questions about the room ("is it the name of the room?"), so the walls a question lists say nothing. **A wording nobody thought of leaves the walls in doubt**, never the other way.
-- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py`, `walls.py`, `wall_ends.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
+- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py`, `walls.py`, `wall_ends.py`, `names.py`, `spaces.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
 - **A look at the marked plans** (`looked`) that marks a room and a wall together follows the same rule. One that marks walls alone is about them, and one with choices written for it settles what it marks. Our own kinds of question, as `not_new`, settle what the table of doubts says they can change. A question that names nothing reaches every wall of the floor, and those stay in doubt too.
 - **On the old page of questions** the walls are asked about by themselves. It is the second half of a doubt that was asked before, not a new one.
 - **Split when the yes comes, not when the doubt is made.** Two doubts from the start would be two questions in a draft that nobody has answered, and would give the first a new place, so answers saved before would not fit it.
@@ -238,7 +238,7 @@ reads it in the same words (`THEN`):
 | `names` | the room gets its name; no number changes |
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `one space` | two spaces with no wall between them become one line, the m2 once: [below](#one-space) |
-| `slopes` | the ceiling is not counted flat: no line for it, and "not measured" says what is missing: [below](#it-slopes) |
+| `slopes`, `slopes in part` | the ceiling keeps the area of the plan under it, and stays in doubt: [below](#it-slopes) |
 | `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. One exception: "some of it is there already" marks no line yet, and the first sheet says it. The single run hands on no such answer: there every line and total of a job that is not all new [is in doubt](run.md#which-doubts) |
 
 <a id="what-each-answer-does"></a>
@@ -264,7 +264,7 @@ The questions this was built on. A test gives each of their choices once, on a d
 |---|---|---|---|
 | `status` | "yes, all new": closed, and the first sheet says it | | "some of it is there already": the first sheet says it |
 | `joined` | "yes, about there" | "they are one space": `one space` | "the line is somewhere else" |
-| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes` | |
+| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes`; of `ceiling` also "only a part of it": `slopes in part`. The ceiling keeps its m2; the walls of that room go, as their height is not known | |
 | `not_new` | "yes, it is a wall" | "no": `no wall` | |
 | `door_before_way`, `door_in_front` | "no door", "one door" | "there is one", "two doors": [a door is there](#a-door-is-there) | the same, where the BIM model refuses the door |
 | `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
@@ -288,8 +288,23 @@ It holds where every part that was asked has an answer: a line of ours on the si
 
 <a id="it-slopes"></a>
 
-**It slopes** (`slopes`). The room is held in the BIM model with a sloping ceiling, said by a person. Nobody has read how steep, so there is **no area**: no line, and the totals, the house's too, say which rooms they are without. "Not measured" names each room and what would let us measure it. A room's walls up to such a ceiling have none either; the wall beside it goes by [the wall rule](quantities.md#wall-areas).
-A sloping ceiling that the reading or a section shows, with no answer, is as before: its flat area, in doubt.
+**It slopes, in a part or all over** (`slopes`, `slopes in part`; W1.522, [ADR 0251](../../decisions/0251-a-ceiling-that-slopes-is-at-least-the-plan-under-it.md)).
+
+```mermaid
+flowchart LR
+    s["read off a sheet:<br/>sloping or stepped"] --> k
+    p["a person: 'only a part<br/>of it slopes or steps'"] --> k
+    a["a person: 'it slopes<br/>or steps all over'"] --> k
+    k["one rule: the area of the plan<br/>under it, 'In doubt', and<br/>the slope adds to it"] --> t{"may another open question<br/>make it smaller, as a hole<br/>that is not taken off?"}
+    t -- "no" --> l["'at least this much'"]
+    t -- "yes" --> m["not said"]
+```
+
+- A sloping ceiling is never smaller than the plan under it, so that area is a floor under the number and no guess. The line, and the totals with it, say that the slope adds to it: "a part of it slopes or steps", or "it slopes or steps, and how steep was not read" (`lines._more`).
+- **"At least this much"** is said only where no other open question may make the ceiling smaller (`Line.is_least`), on a line and on a total. Else the slope and the other question stand side by side.
+- Whoever saw the slope, the line says the same. Before, a person's answer took the whole ceiling away, and one read off a sheet stayed.
+- Where a person said that one part of a space slopes, and not the other, the space slopes in a part. Where a sheet shows it of one part only, the space is asked about, as before.
+- A room's walls up to such a ceiling have no area, as their height is not known; the wall beside it goes by [the wall rule](quantities.md#wall-areas). "Not measured" names them.
 
 <a id="no-floor-there"></a>
 
@@ -320,6 +335,24 @@ flowchart TD
 - **A space that a person parted in two** takes no m2: its parts have one name, so no number could say which it is of (P1289).
 - **What a person is asked** names what is off already, else they give the whole stair and it comes off twice: "How many m2 have no floor beside the 2.70 m2 already taken off?" Of `all_hole`: "We took all 30.00 m2 of this floor off. How many m2 have no floor in truth?"
 - **For the stops**: `Choice.takes_m2`; at a place of one room `Spot.ask_m2`, its words, and `Spot.most_m2`, the most; at a place of several `Spot.rooms_m2`: each room's lasting name (`room`), what it is called, its most and its words. Neither: it takes no m2. `no_floor.refused` says in a plain sentence why an answer cannot be taken, before anything of it is kept. The answer is `4.2`, or `{"R1": 3.0, "R3": 1.2}` by those names. The third stop of the single run [asks for it](run.md#how-many-m2-have-no-floor-w1508).
+
+<a id="a-door-as-drawn"></a>
+### A door as drawn is no question (W1.532)
+
+```mermaid
+flowchart LR
+    d["an inside door"] --> w{"is 'no printed size read'<br/>all there is to say?"}
+    w -- "no" --> q["in doubt,<br/>and asked"]
+    w -- "yes" --> b{"its width scaled<br/>off the plan?"}
+    b -- "no" --> q
+    b -- "yes" --> c["no doubt, no question:<br/>the line says how the<br/>width is known"] --> f["once on the<br/>draft's first sheet:<br/>how many"]
+```
+
+- **Why**: a width scaled off the plan is known as well as the length of every wall, and no wall is in doubt because its length is not printed. So the floor in the doorway, the skirting and the walls beside it are in no doubt for it either.
+- **By the reason, never by the kind.** On 20 known houses 197 inside doors had this reason alone, and none was wrong, by eye. 30 had a further one ("no swing is drawn and no tag stands by it", "the drawing does not show clearly what stands here"), and two of those are not there: all 30 stay in doubt. For a new house, 0 of 197 means at most about 2 in 100.
+- **Words**: "width as drawn, no printed size read". Never that the sheet prints none: we may not have read it (W1.308).
+- **Two readings**: a door clear in one and in doubt in the other is one door, and its line is in doubt. They are paired by `Line.key`, where both words are one name.
+- A line that holds more such doors stays one line, in doubt while one of them has a further reason. Code: `_not_sure` and `_noted` in `bim/joblist/held.py`, `_doors` in `lines.py`, `as_drawn` in `bim/run/listing.py`.
 
 <a id="a-door-is-there"></a>
 

@@ -1,0 +1,117 @@
+{
+  "tree": "009f44236c0b71d18ab3f488f6a4096050e225f9",
+  "head": "e9b8264a40f968c974a88918f6022ccfe95921d5",
+  "base": "160e62bea595f8bd4c49ab21a44dd00e4441b61a",
+  "branch": "claude/evals-w1.551",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:03:38Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`plain` takes every open question from `list.json`'s `doubts`, but `proto/w1272/house.py` writes that key from `as_data(both[0].doubts)` only. The two-reading and marked-plan questions (`differ`, `second`, `only_second`, `looked`) are put only on lines (`compare.compare` and `answers._looked`, via `li.doubted`), never into `both[0].doubts`; `answers.py:126` has to join the two sets for this reason. Input: a house with two readings where a room is more than 2% apart, so its line has an open `differ` question, and our number is 10% off. The room's m2 is printed as SILENT instead of warned of. A right row with such a question is also not counted in `asked_though_right`.",
+      "fix": "In `house.py`, write every doubt once: `as_data(dict.fromkeys((*both[0].doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))`. Add a test with two readings that disagree on one room, run through the product's `list.json`, then `plain` and `score`, and assert that the room is warned of."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`_told` adds together every amount with no place, though they can speak of the same floor area. A lost room leaves a `room_lost` amount (its m2 as read), and the gap it leaves also raises `unfilled` with an amount that includes those m2. Input: true rooms A 3 m2 and B 3 m2 are both missed, A is reported as `room_lost` with 3 m2, and `unfilled` says 3 m2 (the same gap). The tool gives warned 6 and silent 0, but B's 3 m2 is silent. The same double count happens when a lost room is already warned of by its point and the `unfilled` amount is then spent on another missed room.",
+      "fix": "Do not sum overlapping amounts. Treat the `unfilled` gap as the ceiling that already includes lost rooms: take the larger of `unfilled` and the sum of the other amounts, and first take off from `unfilled` the m2 already counted in `here`. Add a drawn case with `room_lost` and `unfilled` over the same missed room beside a second missed room."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new section \"The table by house\" gives a command that takes OURS.json, but does not say how to make that file from list.json. `plain()` has no command line and returns only a list of floors. The caller must also supply each floor's scale, any `told` reason, and the `{\"form\": \"w1551-ours-1\", \"houses\": {id: {\"floors\": [...]}}}` wrapper. The scoring session is said to write no code, so a fresh session would have to guess.",
+      "fix": "Add the exact steps from list.json to OURS.json to the section: the call to `plain` with its scales and `told`, and the wrapper with the form name. Alternatively, add a subcommand to `evals.net_gross` that writes the file and document it."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "\"Done means\" asks for rows P531 and P1461 to be told as done for what is built. P531 names `evals/net_gross.py`, but P1461 in requirements/parking-lot.md does not. It still says to start from the scoring session's script for rooms.",
+      "fix": "Update the P1461 row: `evals/net_gross.py` now prints net, gross, silent and the verdict for the floor of rooms. What remains is the older tools that still print shares and McNemar."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`plain` takes every open question from `list.json`'s `doubts`, but `proto/w1272/house.py` writes that key from `as_data(both[0].doubts)` only. The two-reading and marked-plan questions (`differ`, `second`, `only_second`, `looked`) are put only on lines (`compare.compare` and `answers._looked`, via `li.doubted`), never into `both[0].doubts`; `answers.py:126` has to join the two sets for this reason. Input: a house with two readings where a room is more than 2% apart, so its line has an open `differ` question, and our number is 10% off. The room's m2 is printed as SILENT instead of warned of. A right row with such a question is also not counted in `asked_though_right`.",
+          "fix": "In `house.py`, write every doubt once: `as_data(dict.fromkeys((*both[0].doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))`. Add a test with two readings that disagree on one room, run through the product's `list.json`, then `plain` and `score`, and assert that the room is warned of."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`_told` adds together every amount with no place, though they can speak of the same floor area. A lost room leaves a `room_lost` amount (its m2 as read), and the gap it leaves also raises `unfilled` with an amount that includes those m2. Input: true rooms A 3 m2 and B 3 m2 are both missed, A is reported as `room_lost` with 3 m2, and `unfilled` says 3 m2 (the same gap). The tool gives warned 6 and silent 0, but B's 3 m2 is silent. The same double count happens when a lost room is already warned of by its point and the `unfilled` amount is then spent on another missed room.",
+          "fix": "Do not sum overlapping amounts. Treat the `unfilled` gap as the ceiling that already includes lost rooms: take the larger of `unfilled` and the sum of the other amounts, and first take off from `unfilled` the m2 already counted in `here`. Add a drawn case with `room_lost` and `unfilled` over the same missed room beside a second missed room."
+        }
+      ],
+      "seconds": 51.8,
+      "tokens": {
+        "input": 544421,
+        "output": 7172
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new section \"The table by house\" gives a command that takes OURS.json, but does not say how to make that file from list.json. `plain()` has no command line and returns only a list of floors. The caller must also supply each floor's scale, any `told` reason, and the `{\"form\": \"w1551-ours-1\", \"houses\": {id: {\"floors\": [...]}}}` wrapper. The scoring session is said to write no code, so a fresh session would have to guess.",
+          "fix": "Add the exact steps from list.json to OURS.json to the section: the call to `plain` with its scales and `told`, and the wrapper with the form name. Alternatively, add a subcommand to `evals.net_gross` that writes the file and document it."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "\"Done means\" asks for rows P531 and P1461 to be told as done for what is built. P531 names `evals/net_gross.py`, but P1461 in requirements/parking-lot.md does not. It still says to start from the scoring session's script for rooms.",
+          "fix": "Update the P1461 row: `evals/net_gross.py` now prints net, gross, silent and the verdict for the floor of rooms. What remains is the older tools that still print shares and McNemar."
+        }
+      ],
+      "seconds": 23.0,
+      "tokens": {
+        "input": 85784,
+        "output": 3158
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 74.9,
+  "tokens": {
+    "input": 630205,
+    "output": 10330
+  }
+}

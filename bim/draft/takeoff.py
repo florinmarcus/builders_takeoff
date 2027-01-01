@@ -19,7 +19,7 @@ from bim.draft.causes import (
 from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
-from bim.joblist.needs import SLOPES_BY_ANSWER, NotMeasured
+from bim.joblist.needs import NotMeasured
 
 IN_DOUBT, WAITS, BY_EYE, SAID, NO_DOUBT = "In doubt", "Waits for an answer", "Read by eye", "By your answer", "No doubt found"
 MONEY = (                                 # what the list does not hold, biggest first (architecture/results/money.md, "Whole jobs"); shares there, not here
@@ -82,7 +82,10 @@ class Group:
     @property
     def items(self) -> tuple[tuple[Place, tuple[DraftLine, ...]], ...]:
         """Its lines, item by item."""
-        return tuple((place_of(i), tuple(x for x in self.lines if x.line.item == i)) for i in dict.fromkeys(x.line.item for x in self.lines))
+        of: dict[tuple[str, str], list[DraftLine]] = {}
+        for x in self.lines:
+            of.setdefault((x.line.item, x.line.made), []).append(x)
+        return tuple((place_of(*k), tuple(its)) for k, its in of.items())
 
 
 @dataclass(frozen=True)
@@ -115,12 +118,14 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
         _check(x)
     order = list(ITEMS)
     kept = sorted((x for x in lines if not _nothing(x)), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
-    numbers = sorted({place_of(x.item).section for x in kept}, key=lambda n: (n is None, n))
-    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate((x for x in kept if place_of(x.item).section == n), 1)] for n in numbers}
+    by: dict[int | None, list[li.Line]] = {}
+    for x in kept:
+        by.setdefault(place_of(x.item, x.made).section, []).append(x)
+    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate(by[n], 1)] for n in sorted(by, key=lambda n: (n is None, n))}
     all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
     every = [d for d in all_ if not d.settled]
     missing = list(not_measured)
-    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(_none_flat(x, missing), every) for x in missing)), key=_money)
+    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(x, every) for x in missing)), key=_money)
     entries = [replace(x, ref=f"N.{n}") for n, x in enumerate(entries, 1)]
     drawn = [(x.ref, x.line) for g in of.values() for x in g]
     told = {d for _, x in drawn for d in (x.own if x.what == li.TOTAL else x.doubts)} | {d for x in entries for d in x.doubts}
@@ -212,7 +217,8 @@ def _check(x: li.Line) -> None:
 
 def _how(x: li.Line, asks: Mapping[int, str]) -> str:
     """How it was measured, after what its lines are not to be used for."""
-    return f"{place_of(x.item).says} {_sentence(_by_name(x.how, asks))}".strip()
+    how = f"{x.how}; {li.AT_LEAST}" if x.is_least else x.how
+    return f"{place_of(x.item).says} {_sentence(_by_name(how, asks))}".strip()
 
 
 def _description(x: li.Line) -> str:
@@ -240,12 +246,6 @@ def _gap(x: NotMeasured, doubts: Iterable[Doubt]) -> Gap:
     """What the list does not hold. Where the reason is an open doubt's own words, the doubt stands there and its question says them."""
     said = tuple(d for d in doubts if d.text == x.why and x.storey in (None, d.storey))
     return Gap(x.name, x.storey, "" if said else x.why, x.where, doubts=said)
-
-
-def _none_flat(x: NotMeasured, all_: Sequence[NotMeasured]) -> NotMeasured:
-    """A storey with no ceiling line, where a person said that its ceilings slope: they were found."""
-    sloping = [y for y in all_ if y.storey == x.storey and y.why == SLOPES_BY_ANSWER]
-    return replace(x, why="You said that these ceilings slope or step, so none is counted flat: each is named by its room.") if x.name == "Ceiling area" and x.storey and sloping else x
 
 
 def _money(x: NotMeasured) -> int:

@@ -170,7 +170,7 @@ fetch a public file once, so on a new machine run `tests/test_bim_plans.py` alon
   manager the failing cases, worst first, at most ten: sheet and page, the place on the paper, what the count says, what we say, the cause. The manager shows them to Florin one at a
   time: the plain drawing first, then the count's answer and ours. Florin's answer is a human label: it says whose the error is. Ours: back to the code, or stop. The count's, or the [measuring rule](measuring.md)'s: that is
   put right, and both sides are counted again against the same mark. The mark's: the miss stands, and a better mark goes into the next brief. The mark and the decision rule never move for the piece in hand. The branch waits, other work goes on. Never a holdout or a blind set.
-- **Three verdicts: better, worse, not proven.** "Not proven" comes with its reason. Such a change is kept only if it fixes a known, named fault and harms nothing, and it is labelled so.
+- **Three verdicts: better, worse, not proven**, by [the gross of each house](evals-standard.md#better-or-worse). "Not proven" comes with its reason. Such a change is kept only if it fixes a known, named fault and harms nothing, and it is labelled so.
 - On known floors the tool says "better on known floors: helps us decide, not proof". Report it in those words, in the order the
   tool prints, with every floor that got worse.
 - It must help on a second job. If not, the result says "helps one job only".
@@ -244,7 +244,7 @@ flowchart LR
 ## Rungs and deep dives (the evals loop)
 
 The evaluate step above judges the drawing reader; the evals loop decides whether a change to the take-off is better. It lives in
-[evals](evals.md): a rung (one change, two drafts, McNemar), then a deep dive by stage, whose findings brief the next
+[evals](evals.md): a rung (one change, two drafts, the gross of each house), then a deep dive by stage, whose findings brief the next
 fix; every bug a run finds gets a technical golden case first. Never edit a prompt in place: each change is a new `*.vN.md`.
 
 Shortcuts in this set-up are in the [parking lot](../../requirements/parking-lot.md).

@@ -7,11 +7,13 @@ import json
 import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 
 from bim.joblist.floor_said import PLACE, FloorAnswer
 from bim.joblist.height_said import HeightSaid
 from bim.joblist.sides import SharedSaid
+from bim.joblist.wall_types import TypesSaid
 from bim.run.clock import TIMES
 
 STOP = {1: "the first stop", 2: "the second stop", 3: "the third stop"}                  # as a person is told of a gate
@@ -50,6 +52,7 @@ class Floor:
     said: tuple[FloorAnswer, ...] = ()    # gate 2, of its spaces that are not counted; no reading stands on it
     height: HeightSaid | None = None      # gate 2: how high its ceiling is; no reading stands on it either
     shared: SharedSaid | None = None      # gate 2: which of its sides join a neighbour's house; nor on this
+    types: TypesSaid | None = None        # gate 2: the types of its inside walls; nor on this
 
     def at(self, scale: float, sure: bool, gate: int) -> Floor:
         return replace(self, scale=scale, sure=sure, scale_gate=gate)
@@ -73,13 +76,22 @@ def ask(folder: Path, question: Mapping, picture: Callable[[Path], None] | None)
     path.write_text(words, encoding="utf-8")
 
 
+def _once(path: Path, pairs: list[tuple[str, object]]) -> dict:
+    """A name that stands twice in one place of an answer: JSON would keep the last and lose the first without a word."""
+    if len(out := dict(pairs)) < len(pairs):
+        raise Refused(f"{path}: one name stands twice in one place of the answer. Write it once, with all that belongs to it")
+    return out
+
+
 def answered(folder: Path) -> dict | None:
     """The answer on file, as it was written. None: nobody answered yet."""
     path = folder / ANSWER
     if not path.exists():
         return None
     try:
-        got = json.loads(path.read_text(encoding="utf-8"))
+        got = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=partial(_once, path))
+    except Refused:
+        raise
     except ValueError as e:
         raise Refused(f"{path}: it is no JSON ({e})") from e
     if not isinstance(got, dict):
@@ -121,7 +133,7 @@ def slug(name: str) -> str:
 
 def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple[tuple[Floor, ...], tuple[str, ...]]:
     """Gate 1: the floors, lowest first, and the kinds of work that are not the person's."""
-    _known(got, ("floors", "not_yours", "set_up"), "the first stop")
+    _known(got, ("floors", "not_yours", "set_up", "by_type"), "the first stop")
     _known(got.get("set_up") or {}, (), "the first stop, set_up")
     floors = tuple(_floor(x, pages) for x in _list(got.get("floors"), "the first stop, floors"))
     if not floors:
@@ -170,7 +182,7 @@ def look(got: Mapping, floor: str, says: Sequence[str], spaces: Sequence[Mapping
     at, word = f"the second stop, {floor}", got.get("says")
     if word not in says:
         raise Refused(f"{at}: says {word!r}; it is one of {', '.join(says)}")
-    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", "height", "shared")}.get(word, ())), at)
+    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", "height", "shared", "types")}.get(word, ())), at)
     if word == SCALE:
         return Look(word, _scale(got.get("scale"), at), _sure(got, at))
     if word == YES and got.get("spaces"):

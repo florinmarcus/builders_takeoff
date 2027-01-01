@@ -13,7 +13,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pymupdf
@@ -25,11 +25,13 @@ from bim.draft import workbook
 from bim.joblist.answers import Answer
 from bim.joblist.held import Held, Reading, hold
 from bim.joblist.height_said import rooms_of
+from bim.joblist.wall_types import runs_of
 from bim.joblist.not_counted import Space, asked, marks, named, not_counted
 from bim.joblist.stairs import Seen
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run import ask_job, large_gap
+from bim.run import by_type
 from bim.run import shared as shared_sides
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
@@ -207,7 +209,7 @@ class Scripts:
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
             seen["height"] = {"rooms": rooms_of(held)}
-            seen["sides"] = shared_sides.seen(held.model, f.name)
+            seen["sides"], seen["inside_walls"] = shared_sides.seen(held.model, f.name), runs_of(held, f.name)
             seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
@@ -274,13 +276,15 @@ class Scripts:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
         stairs = {} if json.loads((at / "steps.json").read_text(encoding="utf-8"))["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
         return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}),
-                **({"height_said": vars(f.height)} if f.height else {}), "sheet": f.number, "page": f.plan.page}
+                **{k: asdict(x) for k, x in (("height_said", f.height), ("types_said", f.types)) if x}, "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
         return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text(encoding="utf-8"))["scale"])]}, 0)[0]
 
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None:
         pictures.floor(at / "plan.pdf", f, self.reading(f, at) if got.scale else None, got.seen, to)
+        if walls := got.seen.get("inside_walls"):
+            pictures.walls(at / "plan.pdf", f, self.reading(f, at), walls, to.with_name(by_type.PICTURE))
 
     def show_doubt(self, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
         pictures.doubt(self.folder, x, floors, to)

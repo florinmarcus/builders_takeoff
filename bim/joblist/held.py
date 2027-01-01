@@ -39,6 +39,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist import door_said as ds
 from bim.joblist import floor_said as fs
 from bim.joblist import height_said as hs
+from bim.joblist import wall_types as wt
 from bim.joblist import no_floor as nf
 from bim.joblist import openings as op
 from bim.joblist import places as pl
@@ -62,8 +63,10 @@ HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
+NOT_PRINTED = ["no size is printed for it"]                # of an inside door with its width scaled off the plan: no doubt, if nothing else is said (W1.532)
 TOO_TALL = "it is taller than the height given for its wall, so its size comes off no wall"
-SLOPES, BY_ANSWER = "sloping or stepped", "you said that it slopes or steps"
+SLOPES, BY_ANSWER, IN_PART = "sloping or stepped", "you said that it slopes or steps", "you said that a part of it slopes or steps"
+SAID_SLOPES = {qs.SLOPES: BY_ANSWER, qs.SLOPES_IN_PART: IN_PART}
 WHY = {                                   # why a room is not held, in plain words, by the BIM model's rule; the others say it in their own
     "room-edge": "A side of it does not stand on the wall we hold there.", "room-closed": "The line round it is broken, or crosses itself.", "room-hides-wall": "A wall we hold stands inside it.",
     "rooms-overlap": "It lies over another room we hold."}
@@ -90,7 +93,7 @@ class Taken:
 class RoomSaid:
     """What an answer says of rooms of a reading, by the reading's own ids: that they are one space, or that their ceiling slopes (W1.478)."""
     storey: str
-    does: str                             # `questions.ONE_SPACE`, `SLOPES`, `NO_FLOOR` or `ADDS`
+    does: str                             # `questions.ONE_SPACE`, one of `SLOPING`, `NO_FLOOR` or `ADDS`
     rooms: tuple[str, ...]
     m2: tuple[nf.Part, ...] = ()          # NO_FLOOR: how many m2 have none, by room (`no_floor.by_room`)
     asks: str = ""                        # and the kind of question it answers, with its words, the answer's and its place
@@ -113,7 +116,8 @@ class Reading:
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
     floor_said: tuple[fs.FloorAnswer, ...] = ()               # what a person said at gate 2 of its spaces on no floor line
-    slopes: frozenset[str] = frozenset()                      # the rooms whose ceiling a person said slopes
+    slopes: dict[str, str] = field(default_factory=dict)      # the rooms whose ceiling a person said slopes, and the words: `SAID_SLOPES`
+    types: wt.TypesSaid | None = None                         # the types a person gave its inside walls
     part: PartSaid | None = None                              # which of its rooms are their work, and for which of the two parts the list is made
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
@@ -131,7 +135,9 @@ class Held:
     screens: set[tuple[str, str]] = field(default_factory=set)                       # (storey, id) of each glass screen read
     high: dict[str, tuple[Source, ...]] = field(default_factory=dict)                # a room or an inside wall held: the sheets its height was read on
     given: set[Source] = field(default_factory=set)           # of those, the ones a person gave
+    door_by: dict[str, str] = field(default_factory=dict)     # an inside door held with a height that a person gave: how a line says it
     names: dict[str, str] = field(default_factory=dict)       # a room held: the name an answer gave it
+    as_drawn: set[str] = field(default_factory=set)           # the inside doors held in no doubt whose width is the drawing's, as no size is printed (W1.532)
     two: set[str] = field(default_factory=set)                # the openings held that are two doors side by side, by an answer (W1.495)
     bare: set[str] = field(default_factory=set)               # the rooms with no skirting beside the hole in their floor, by an answer
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
@@ -156,15 +162,15 @@ class Held:
     rest: bool = False                                        # the list is made for those, and not for their own
     stair_not: set[str] = field(default_factory=set)          # those where all it found is, the AI says, no stair: asked about, and no sign of where the storey's stair is (W1.452)
 
-    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "") -> str:
-        """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's.
+    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "", m2: float | None = None) -> str:
+        """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's. `m2`: how much may be missing.
         Over several things that an answer to it may take off or change, it is one doubt a thing: such an answer is for one (W1.388)."""
         about = tuple(dict.fromkeys(about))
         held = getattr(self.model, t) if (t := qs.touches(kind)) and waits is None else {}
         if len(things := [i for i in about if i in held]) > 1:
             others = [i for i in about if i not in held]
             return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at, who=who) for i in things][0]
-        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at, who=who)
+        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at, who=who, m2=m2)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
@@ -175,20 +181,21 @@ class Held:
         if have or not known:
             self.note(low, kind, about=have)
 
-    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None, who: str = "") -> str:
+    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None, who: str = "",
+             m2: float | None = None) -> str:
         """Something found and not held: the doubt's words. Two lost in the same words, but for a room's size, are two."""
         first = said = text(kind, *words)
         n = 1
         while any((d.storey, re.sub(qs.SIZE, "", d.text)) == (st, re.sub(qs.SIZE, "", said)) for d in self.doubts):
             n += 1
             said = f"{first} (Number {n} like this.)"
-        self.note(st, kind, about=about, said=said, at=at, who=who)
+        self.note(st, kind, about=about, said=said, at=at, who=who, m2=m2)
         return said
 
     def lost_room(self, st: str, names: Sequence[str], m2: float | None, rule: str | None, why: str, at: tuple[float, float] | None = None) -> None:
         """A room found and not held, whoever refused it: asked about by its name, its size as read and why (W1.417)."""
         called = f"{' + '.join(names) or 'a space with no name read'}{f', {m2:.2f} m2 as read' if m2 else ''}"
-        self.lost_rooms[st, self.lost(st, "room_lost", f"{called}. {WHY.get(rule or '', why)}", at=at)] = called, m2
+        self.lost_rooms[st, self.lost(st, "room_lost", f"{called}. {WHY.get(rule or '', why)}", at=at, m2=m2)] = called, m2
 
     def question(self, words: str, st: str, *on: str) -> str:
         return self.model.ask(words, st, on or (st,)).id
@@ -278,12 +285,16 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
             h.note_below(low.storey, "open_above", below, shift is not None and (room, at) != (None, None))
 
 
+def _said_to_slope(h: Held, st: str) -> dict[str, str]:
+    return {i: SAID_SLOPES[x.does] for x in h.rooms_said if x.storey == st and x.does in SAID_SLOPES for i in x.rooms}
+
+
 def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, tallest: float) -> Reading:
     st, m = r.storey, h.model
     crosses = [tuple(v["at"]) for v in r.answers.get("voids", ()) if v["what"] == CROSS]
     left = [d for d in r.doors["doors"] if (st, d["id"]) not in h.without]
     r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], left, r.stairs, _texts(r), crosses, SCRAP_M2)},
-                slopes=frozenset(i for x in h.rooms_said if (x.storey, x.does) == (st, qs.SLOPES) for i in x.rooms))
+                slopes=_said_to_slope(h, st))
     _one_room_a_name(r, h.asks)
     highs, own = _heights(h, r)
     r = _drops(r, h.asks, highs)
@@ -317,7 +328,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         if (thick := m.walls[now].thickness) > rules.new_range(w["external"])[1] + rules.EPS:
             h.note(st, "not_new", f"{thick:.3f}", about=(now,))
     if inside := [w.id for w in m.walls.values() if w.storey == st and not w.external]:
-        h.note(st, "type", about=inside)
+        wt.hold(h, r, inside)
         if head:
             h.note(st, head, about=inside)
         for (kind, words), walls in sides.items():
@@ -362,7 +373,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     if _closed(h, st):
         c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in a["piers"]])
         if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
-            h.note(st, "unfilled", st, f"{c.space:.1f}", f"{c.rooms + c.bodies:.1f}")
+            h.note(st, "unfilled", st, f"{c.space:.1f}", f"{c.rooms + c.bodies:.1f}", m2=max(c.space - c.rooms - c.bodies, 0.0))
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r
@@ -443,7 +454,8 @@ def _find(r: Reading, ref: eye.Ref) -> list[str]:
 
 
 def _one_room_a_name(r: Reading, asks: Sequence[ak.Ask]) -> None:
-    for ref in (*(x for y in r.seen for x in (y.rooms if isinstance(y, (eye.Ceiling, eye.Height)) else () if isinstance(y, eye.Level) else (y.room,))),
+    rooms_of = {eye.Ceiling: lambda y: y.rooms, eye.Height: lambda y: y.rooms, eye.Level: lambda _: (), eye.DoorHeight: lambda _: ()}
+    for ref in (*(x for y in r.seen for x in rooms_of.get(type(y), lambda y: (y.room,))(y)),
                 *(ref for x in asks for st, ref in (*x.rooms, *x.units) if st == r.storey)):
         if len(both := _find(r, ref)) > 1:
             where = " or ".join("({:.1f}, {:.1f})".format(*r.up(n["at"])) for n in r.answers["names_read"] if n["name"] == ref)
@@ -599,19 +611,19 @@ def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | 
 
 
 def _as_seen(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | str | None]:
-    """An answer, before a section, before the look at the rooms. A slope said of one part of a space is one of the whole."""
+    """An answer, before a section, before the look at the rooms. A slope said of one part of a space is one of the whole, in a part."""
     def about(refs) -> bool:
         return any(i in _find(r, ref) for ref in refs)
     if parts := r.answers["rooms"][i].get("parts"):           # found again without a wall: what is said of one part is not said of the whole
         got = [_as_seen(replace(r, answers={**r.answers, "rooms": parts}), asks, p) for p in parts]
-        if (SLOPES, BY_ANSWER) in got:
-            return SLOPES, BY_ANSWER
+        if any(by in SAID_SLOPES.values() for _, by in got):
+            return SLOPES, BY_ANSWER if all(by == BY_ANSWER for _, by in got) else IN_PART
         return got[0] if all(x == got[0] for x in got) else ("not said", None)
     word = r.answers["rooms"][i]["ceiling"]
     if word == "none":
         return word, None
     if i.split("/")[0] in r.slopes:                           # said of a space, and so of the parts another answer parts it in
-        return SLOPES, BY_ANSWER
+        return SLOPES, r.slopes[i.split("/")[0]]
     if over := next((y for y in asks if y.kind == ak.CEILING and about(ref for s, ref in y.rooms if s == r.storey)), None):
         return "flat" if over.choice == "flat" else "sloping or stepped", over
     drawn = next((x for x in r.seen if isinstance(x, eye.Ceiling) and about(x.rooms)), None)
@@ -656,9 +668,9 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         (word, says), told, high = _ceiling(r, h.asks, i), None, highs.get(region[i])
         if isinstance(says, ak.Ask):
             told = Told(Basis.ASSUMED if says.waits else Basis.SAID, Source(r.sheet, r.page, f"question {says.number}"), h.question(says.text, st))
-        elif says == BY_ANSWER:
+        elif says in SAID_SLOPES.values():
             h.model.answer(q := h.question(text("slope_said"), st), BY_ANSWER)
-            told = Told(Basis.SAID, Source(r.sheet, r.page, BY_ANSWER), q)
+            told = Told(Basis.SAID, Source(r.sheet, r.page, says), q)
         elif says:
             told = Told(Basis.BY_EYE, says.source)
         drop = None
@@ -918,7 +930,7 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         sizes = [x for x in (d["hole_w"], d["leaf_w"]) if x]
         kind = "door" if d["kind"] == "door" else "way"
         cause = [x for x in d["doubts"] if x in shared and x in d.get("by_schedule", ())]
-        kind, why = _not_sure(d, kind, cause, sizes)
+        kind, why = _not_sure(d, kind, cause, sizes, not m.walls[wall].external)
         asked = [h.question(x, st) for x in (*why, *(text("schedule", x) for x in cause))]
 
         def value(pair, q=asked[0] if asked else none.question) -> Value:
@@ -930,15 +942,14 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             wall, d["kind"], Value(fits if abs(fits - start) <= 0.15 else start, *((Basis.ASSUMED, asked[0]) if LOOSE in d["doubts"] else (Basis.SCALED,))),
             Value(0.0, Basis.ASSUMED, none.question), width, value(d["hole_h"]), Source(r.sheet, r.page, d.get("source") or "place from the plan; size from the door schedule by its tag"),
             mark=d["mark"], leaf=d["leaf"], leaf_size=LeafSize(value(d["leaf_w"]), value(d.get("leaf_h"))) if d["leaf_w"] else None, fire=d.get("fire") or "not said", status_question=status)
-        got = m.add_opening(door)
+        got = _added(h, r, d, door)
         if not got.accepted and got.rule == "opening-in-height":                     # the heights given and the door do not fit: neither is dropped
-            got, (kind, why) = m.add_opening(replace(door, height=none)), _not_sure(d, kind, cause, sizes, TOO_TALL)
+            got, (kind, why) = m.add_opening(replace(door, height=none)), _not_sure(d, kind, cause, sizes, False, TOO_TALL)
         held = h.answer(got, st, d["id"])
         if held is None:
             lost(gone, f"{name} was found and could not be held, so it is not counted: {got.message}", d)
             continue
-        for x in why:
-            h.note(st, kind, about=(held, *pl.doorway(m, m.openings[held])), said=x)
+        _noted(h, st, kind, held, why, d["doubts"] and not cause)
         for x in cause:
             shared[x] += held, *pl.doorway(m, m.openings[held])
         if d["hole_w"] is None or any(x[0] is None for x in sizes):
@@ -964,9 +975,28 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
 
 
-def _not_sure(d: dict, kind: str, cause: Sequence[str], sizes: Sequence, *more: str) -> tuple[str, list[str]]:
+def _noted(h: Held, st: str, kind: str, held: str, why: Sequence[str], more: bool) -> None:
+    """Each question at a door or an open way held. None, and `more` was said of it: its width is as drawn, and no size is printed."""
+    if more and not why:
+        h.as_drawn.add(held)
+    for x in why:
+        h.note(st, kind, about=(held, *pl.doorway(h.model, h.model.openings[held])), said=x)
+
+
+def _added(h: Held, r: Reading, d: dict, door: OpeningIn):
+    """A door into the BIM model, with the height a person gave where none was read and it fits (`Held.door_by`)."""
+    if given := hs.door_value(h, r.storey, r.seen, d, h.model.walls[door.wall]):
+        if (got := h.model.add_opening(replace(door, height=given[0]))).accepted:
+            h.door_by[got.id] = given[1]
+            return got
+    return h.model.add_opening(door)
+
+
+def _not_sure(d: dict, kind: str, cause: Sequence[str], sizes: Sequence, inside: bool, *more: str) -> tuple[str, list[str]]:
     """The kind of question at a door or an open way, and the words of each: all that is in doubt there but the `cause` it shares with other doors.
     One that may be two doors side by side is one question, which says all of it (W1.495)."""
+    if kind == "door" and inside and d["doubts"] == NOT_PRINTED and [x[1] for x in sizes] == ["scaled"]:
+        return kind, []
     said = [CHECKS.get(x, x) for x in d["doubts"] if x not in cause and x != d.get("two_doors")]
     if two := d.get("two_doors"):
         return "two_doors", [text("two_doors", "; ".join((two[0].upper() + two[1:], *said, *more)))]

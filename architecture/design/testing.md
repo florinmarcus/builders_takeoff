@@ -37,6 +37,8 @@ better ([the eval standard](evals-standard.md)). A guard that passes is never a 
 | walls, by any of these | as its row | the five steps, with two things at step 4: `python -m evals.reader_compare` on rooms and doors, since a wall moves both; and `python proto/w1268/score.py RUN_DIR COUNT.json` on every known floor, before and after, two readings a side |
 | documents, gates, a scorer | the tests | none: say so in one line |
 
+**How often the whole suite runs at home:** once, after the last change and before the PR opens. After a join of `main` only the test files that both sides touched, and `-m bim` only where the join brings in something of `bim/reader/`: CI runs the whole again on every push. The joining commit says `Docs: no change, because what main brings in has its own docs.`
+
 <a id="the-replay"></a>
 **The replay comes before the merge** of any change that can move a room, a wall, a door or a doubt: any code in `bim/`, and in the parts of `proto/` that the run uses, that can reach the list. Most often that is `bim/reader/job/`, `bim/reader/floor/`, `bim/bimmodel/`, `bim/joblist/` and `proto/w1232/`; a finder, a habit, the core, a tolerance or the run itself can do it too. It is the guard on real houses: `main` against the branch, on the known houses, on the AI's saved answers ([how, and what it does not see](evals.md#replay-which-rooms-moved-w1486-step-1a-of-438)).
 
@@ -50,7 +52,7 @@ flowchart LR
 
 - **The PR lists every move** and says of each whether it was meant. One that was not stops the merge. "Not comparable" is told by house, and never counted as the same.
 - **A move that was meant is not yet better.** Right or wrong comes from the measures: the five steps. A loss goes in only once the product owner has accepted it, by room, in writing, never by the word of the one who merges ([who says yes](evals.md#replay-which-rooms-moved-w1486-step-1a-of-438)).
-- **Not for** a new prompt, other pictures or another version of the AI: those need fresh readings, two a side, and McNemar. Nor for code that cannot reach the list: the PR says so in one line.
+- **Not for** a new prompt, other pictures or another version of the AI: those need fresh readings, two a side, compared by [the gross of each house](evals-standard.md#the-two-measures). Nor for code that cannot reach the list: the PR says so in one line.
 - **Who runs it**: the scorer or the runner session, once a PR, on its last head; about 50 minutes for 16 houses.
 
 **A change to walls gets no verdict from a tool** (P308): `proto/w1268/score.py` gives lengths for a floor, not items passed or not. Report

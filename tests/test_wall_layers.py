@@ -1,5 +1,5 @@
 """An outside wall drawn in layers is one wall (W1.266). Every case is a few strips drawn here in metres with made-up sizes; no firm's sheet.
-Design: architecture/design/bim-reader-job.md, "One wall of several layers"."""
+Design: architecture/design/reader-walls.md, "One wall of several layers"."""
 from __future__ import annotations
 
 import math

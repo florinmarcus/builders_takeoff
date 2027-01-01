@@ -1,7 +1,7 @@
 """The step of the grid a sheet's lines are drawn on (W1.354): the noise in every length measured on that sheet.
 
 A PDF printer rounds each line's ends to a fixed grid, so a face lies up to half a step off, and a thickness, one face to
-the other, up to one step. Plain code. Design: architecture/design/bim-reader-job.md, "The step of a sheet's grid".
+the other, up to one step. Plain code. Design: architecture/design/reader-walls.md, "The step of a sheet's grid".
 """
 from __future__ import annotations
 
