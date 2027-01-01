@@ -1,0 +1,79 @@
+{
+  "tree": "ff5d10e66ce330d69967a100c6172c8eb1ed1795",
+  "head": "32d04b81d5324f2b27dc4c21e0c31db32bd6efb8",
+  "base": "96a33c2c6f8e0190d16258755909d9ef386b6c17",
+  "branch": "claude/w1.542-jobs-page-4",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:43:18Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "wrong number",
+      "problem": "In the new walls table, the row 'Known new houses, first firm' gives inside walls as -2.4%, 3.1% over 'six houses'. The detailed row (line 139) shows the six are F-005, F-007, F-008, F-009, F-011 and F-012. F-008 is not a new house here: the kind table puts it under Flats, with a workshop. The first firm has only five known new houses (line 24), so a score that includes a flats job is reported as the new-house score.",
+      "fix": "In that cell, write 'five new houses and F-008 (flats with a workshop), 27 Dec 2026'. Or give the figure for the five new houses only, if a saved score for those five exists. Do not call the six 'houses' under 'Known new houses'."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The big-picture row 'Known new houses, public, 14' shows 'all' ran and +2.0%, 3.5%. It does not say that there are 16 known public houses and that P-020 and P-022 are left out. The page says further down (line 126) that the row looks better without them.",
+      "fix": "In that row, write '14 of 16; P-020 and P-022 are not in it, see below'."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "Line 38-39 says 'the three rows are no one line of progress', but the floor-area table now has two rows for blind set 3, so tests 1, 2 and set 3 take four rows.",
+      "fix": "Write 'so the three blind sets are no one line of progress'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "wrong number",
+          "problem": "In the new walls table, the row 'Known new houses, first firm' gives inside walls as -2.4%, 3.1% over 'six houses'. The detailed row (line 139) shows the six are F-005, F-007, F-008, F-009, F-011 and F-012. F-008 is not a new house here: the kind table puts it under Flats, with a workshop. The first firm has only five known new houses (line 24), so a score that includes a flats job is reported as the new-house score.",
+          "fix": "In that cell, write 'five new houses and F-008 (flats with a workshop), 27 Dec 2026'. Or give the figure for the five new houses only, if a saved score for those five exists. Do not call the six 'houses' under 'Known new houses'."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The big-picture row 'Known new houses, public, 14' shows 'all' ran and +2.0%, 3.5%. It does not say that there are 16 known public houses and that P-020 and P-022 are left out. The page says further down (line 126) that the row looks better without them.",
+          "fix": "In that row, write '14 of 16; P-020 and P-022 are not in it, see below'."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "Line 38-39 says 'the three rows are no one line of progress', but the floor-area table now has two rows for blind set 3, so tests 1, 2 and set 3 take four rows.",
+          "fix": "Write 'so the three blind sets are no one line of progress'."
+        }
+      ],
+      "seconds": 32.4,
+      "tokens": {
+        "input": 77559,
+        "output": 4827
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 32.4,
+  "tokens": {
+    "input": 77559,
+    "output": 4827
+  }
+}
