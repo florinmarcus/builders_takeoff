@@ -272,7 +272,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
             short += "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
             return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{large_gap.which(f, twice)}{short}")
         tried.add((f.scale, f.sure))
-        f = f.at(a.scale, a.sure, 2)
+        f, short, back = f.at(a.scale, a.sure, 2), "", False                  # what came of a second reading is of that scale alone
         if (f.scale, f.sure) in tried:
             raise Refused(f"gate 2, {f.name}: 1:{f.scale:g} was given before, and another scale after it. Change one of the answers in {home / 'gate2'}")
 
