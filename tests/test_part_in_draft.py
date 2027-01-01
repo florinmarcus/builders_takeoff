@@ -73,6 +73,7 @@ def test_the_draft_and_the_sheet_add_up_to_the_draft_of_the_whole_house(seed):
     whole, got = drafted(*(replace(s, part=None) for s in of)), drafted(*of)
     a, b = sums(whole.lines), sums((*got.lines, *got.not_theirs))
     assert a.keys() == b.keys() and dict(b) == pytest.approx(dict(a), abs=1e-6)
+    assert all(x.line.quantity >= 0 for x in (*got.lines, *got.not_theirs))                       # as a door that straddles the end of a stretch could do
     lost = {y for y in told(whole) - told(got) if not y.settled}
     assert all(y.text in asked(got) for y in lost)
     assert [x.line for x in got.lines if x.line.item in OF_THE_FLOOR and not x.is_total] or not [x for x in whole.lines if x.line.item in OF_THE_FLOOR]
