@@ -20,7 +20,7 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.regions import body_of
 from bim.reader.floor import names, spaces
 from bim.reader.floor.pictures import tiles
-from bim.reader.floor.rooms import rooms_of
+from bim.reader.floor.rooms import read_rooms
 from bim.reader.floor.space_doubts import doubts
 from bim.reader.floor.walls import FloorBuild, read_walls
 from bim.reader.job.grid_step import grid_step
@@ -46,8 +46,8 @@ def main(config: Path, run: Path) -> None:
     shut, glass, printed, named, doubtful, too_large = closing.shut, closing.glass, read.sheet, s.names, s.doubtful, s.too_large
     opened, regions, was_seen = s.opened, s.regions, s.was_seen
     d = doubts(b, w, closing, read, s)
-    got = rooms_of(b, w, read, s, d)
-    rooms, area_from, closed, check = got.rooms, got.area_from, got.closed, got.check
+    got = read_rooms(b, w, read, s, d)
+    rooms, area_from, closed, check = got.rooms, {x.id: x.area_from for x in got.spaces}, got.closed, got.check
 
     out = {"walls": {i: {**held[i], "external": w.external, "status": w.status,
                          "type": model.wall_types[w.type].mark if w.type else None, "length_m": w.length,
@@ -72,7 +72,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": names.inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_at_a_refused_wall": d.at_refused, "closed_at_a_held_corner": d.at_corner, "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "seen_with_no_length": [i for i, f in was_seen.items() if no_length(f)], "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "boxed": [vars(w) for w in odd], "said_closed_still_open": d.still_open, "glass": glass, "second_space": [vars(s) for s in d.second], "voids": d.voids,
+           "open_at_a_refused_wall": d.ends.at_refused, "closed_at_a_held_corner": d.ends.at_corner, "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "seen_with_no_length": [i for i, f in was_seen.items() if no_length(f)], "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "boxed": [vars(w) for w in odd], "said_closed_still_open": d.ends.still_open, "glass": glass, "second_space": [vars(s) for s in d.second], "voids": d.voids,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),
@@ -90,14 +90,15 @@ def main(config: Path, run: Path) -> None:
                "left_out": [vars(x) for x in getattr(t, n).left_out]} for n in ("floor", "ceiling")},
                "no_floor": t.no_floor} for t in qty.rooms_by_storey(model)]}
     (run / "answers.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
-    (run / "gaps.json").write_text(json.dumps({"gaps": gaps, "regions": got.offered}, indent=1), encoding="utf-8")
+    (run / "gaps.json").write_text(json.dumps({"gaps": gaps, "regions": [
+        {"id": x.id, "names": x.names, "area_m2": x.region.area, "at": x.middle, "is": x.word.get("is"), "points": x.region.points} for x in got.spaces]}, indent=1), encoding="utf-8")
     pics = run / "pictures2"
     pics.mkdir(exist_ok=True)
     drawings = [([down(p) for p in (*body_of(w), body_of(w)[0])], (0.9, 0.4, 0) if held[i]["how_found"] == "traced" else (
         0.6, 0, 0.6)) for i, w in walls.items()] + [([down(p) for p in (*x.corners, x.corners[0])], (0, 0.5, 0.9))
                                                     for x in piers]
     tags = [(down(g.midpoint(x["start"], x["end"]) if x["end"] else x["start"]), x["id"]) for x in gaps] + [
-        (down(x["at"]), x["id"]) for x in got.offered]
+        (down(x.middle), x.id) for x in got.spaces]
     tiles(Path(cfg["plan"]), cfg["plan_box_mm"], tags, pics, "plan", drawings)
     share = Counter()
     for w in out["walls"].values():

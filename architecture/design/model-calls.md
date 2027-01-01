@@ -66,7 +66,9 @@ flowchart LR
 | `gaps.py` | the gaps at the free ends of the walls held, and the AI's word for each |
 | `walls.py`, `wall_ends.py` | the walls of a floor (W1.504): `read_walls` is the list of its parts, in their order; `FloorBuild` is what all the steps of one floor's build share, and the one way to ask and to offer a wall. |
 | `names.py` | what the sheet prints (W1.533): `read` takes the names, the areas and the room list and asks what they leave open; `Names` is what they say of a space: `inside`, `rooms`, `printed` |
-| `spaces.py` | the spaces between the walls held (W1.533): `closing`, the lines that close the gaps, then `found`. The names change there twice, and each time new ones are handed on. What makes a space unsure and the rooms themselves are still in `proto/w1232/build.py`, which calls these |
+| `spaces.py` | the spaces between the walls held (W1.533): `closing`, the lines that close the gaps, then `found`. The names change there twice, and each time new ones are handed on. |
+| `space_doubts.py` | what makes a space unsure (W1.533): `doubts` is the list of the causes in their order. Each asks once, and the first question on a space stands |
+| `rooms.py` | the rooms (W1.533): `read_rooms` offers each space to the BIM model with its doubt, closes the storey and asks what the floor check finds. `proto/w1232/build.py` calls all of these in turn, and writes the answers and the pictures |
 | `prompts/` | every prompt of the floor's reading, `*.vN.md`, never edited once used |
 | `pictures.py` | `tiles`: the plan cut into overlapping pictures with a grid and ids; `around`: the corners round two faces |
 | `texts.py` | the page's text lines, and the way from the reader's frame to the sheet as displayed |
