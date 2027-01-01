@@ -123,7 +123,7 @@ if prompt.startswith("An estimator is about to measure"):      # what the job is
     lines = dict(re.findall(r"^([SD]\\d+) (.*)$", Path("lines.txt").read_text(encoding="utf-8"), re.MULTILINE))
     none = {{"facts": [], "old": "no"}}
     got = {{"S": {{i: known[w] for i, w in lines.items() if i[0] == "S" and w in known}}, "D": {{i: known.get(w, none) for i, w in lines.items() if i[0] == "D"}}}}
-    print(json.dumps({{"result": json.dumps(got)}}))
+    print(json.dumps({{"result": json.dumps(got), "modelUsage": {{said.get("version") or sys.argv[sys.argv.index("--model") + 1]: {{}}}}}}))
     sys.exit()
 STEPS = {{"You trace the walls": "trace", "You read the words": "names", "You label a building plan": None, "You look once more": "look", "You look at one floor plan of a building, in": "doors", "You look at one small part of a floor plan": "stairs"}}
 step = next((s for k, s in STEPS.items() if prompt.startswith(k)), "unknown")
@@ -155,7 +155,8 @@ answer = {{"stairs": of_stair, "trace": lambda: said["trace"][floor["storey"]], 
           "rooms": lambda: {{"RG": {{i: {{**({{"is": "stair", "ceiling": "none"}} if i in said.get("stairs", {{}}).get(floor["storey"], ()) else {{"is": "room", "ceiling": "cannot tell"}}), "height": "", "why": ""}} for i in re.findall(r"RG\\d+(?= at)", prompt)}}}},
           "look": lambda: {{"open": {{i: {{"what": "nothing there"}} for i in ids if i[0] in "AE"}}, "H": {{}}, "drop": [], "walls": [], "piers": [], "doubts": []}},
           "doors": lambda: {{"K": {{i: {{"what": "single door", "why": ""}} for i in ids}}}}}}[step]()
-print(json.dumps({{"result": json.dumps(answer)}}))
+version = said.get("version") or sys.argv[sys.argv.index("--model") + 1]
+print(json.dumps({{"result": json.dumps(answer), "modelUsage": {{version: {{}}}}}}))
 """
 
 

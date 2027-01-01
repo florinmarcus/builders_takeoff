@@ -1,6 +1,6 @@
 """Scratch (W1.228): a fresh AI session labels the ids measure.py found, and traces what it missed.
 
-    python proto/w1228/label.py RUN_DIR [--model opus]
+    python proto/w1228/label.py RUN_DIR [--model VERSION]
 
 It sees the pictures only: no count, no measured length. Writes labels.json and the raw answer beside it.
 """
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from bim.reader.floor.ask import ask, wrong
+from bim.reader.floor.ask import AI, ask, exact, wrong
 
 PROMPT = """You label a building plan for an estimator. In ./pictures: plan_r*_c*.png are overlapping tiles of one plan
 sheet; legend.png its wall types legend; context.png the same floor's general plan; sections.png sections through it.
@@ -51,7 +51,7 @@ Answer with ONE JSON object only:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("run", type=Path)
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     a = ap.parse_args()
     measured = json.loads((a.run / "measured.json").read_text())
     chains = "\nPrinted height chains on sections.png (parts top down; place in % of the sheet from its top left):\n" + \
