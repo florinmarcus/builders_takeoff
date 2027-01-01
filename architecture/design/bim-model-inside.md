@@ -281,6 +281,20 @@ flowchart LR
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
+<a id="the-type-a-person-gave"></a>
+### The type a person gave (W1.546)
+
+```mermaid
+flowchart LR
+    a["a person: these walls of<br/>this floor are S1, framed"] -- "say_type" --> c{"type-said"}
+    c -- "fails" --> r["Refused"]
+    c -- "passes" --> h[("types_said, by wall")]
+```
+
+- **A record beside the wall**: its name as the person writes it, what it is made of ("framed", "brick or block", or not said), and that it is their answer. `Wall.type` stays what a drawing says. No wall, length, room or close changes.
+- **A name belongs to its floor.** One known refurbishment has one tag for two build-ups, each on its own floor. So nothing compares a name with another floor's.
+- `type-said` refuses: an outside wall; a second type of one wall; no name, or "not given", which the walls with none are called; another word for what it is made of; on one floor two names that differ in capitals or spaces alone, or one name made of two things. `bim/bimmodel/type_said.py`, `tests/test_type_said.py`.
+
 <a id="it-looks-out"></a>
 
 ### An inside wall that looks out (W1.511)

@@ -99,6 +99,7 @@ classDiagram
         add_ceiling_hole(CeilingHoleIn) Result
         say_floor(FloorSaidIn) Result
         add_wall_parts(WallPartsIn) Result
+        say_type(TypeSaidIn) Result
         add_roof(RoofIn) Result
         add_roof_part(RoofPartIn) Result
         close_roof(name, question) Result
@@ -116,6 +117,7 @@ classDiagram
         ceiling_holes: dict id to CeilingHole
         floor_said: dict room id to FloorSaid
         wall_parts: dict wall id to WallPartsIn
+        types_said: dict wall id
         roofs: dict name to Roof
         roof_parts: dict id to RoofPart
         dimensions: dict id to DimensionString
@@ -654,7 +656,7 @@ stateDiagram-v2
     open --> open: close_storey refused (parts-apart, floor-levels, no-crossing, lining-is-wall, room rules across parts, walls-close, footprint-area)
     open --> closed: close_storey accepted
     closed --> closed: any add refused (storey-closed)
-    closed --> closed: add_wall_parts
+    closed --> closed: add_wall_parts, say_type
 ```
 
 ## Rules and tolerances (written before the code)
