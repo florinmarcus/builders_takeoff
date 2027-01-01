@@ -1,0 +1,116 @@
+{
+  "tree": "7eed9298ac4358fd24755c7e1d18b2c321fe24bc",
+  "head": "6ec3e4a195a1aba2668c4b4ba5a0d43fa06925d3",
+  "base": "09ccb44b0c84c53e2819f2916fb419ba79ac86e1",
+  "branch": "claude/bim-w1.516",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T00:15:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.516.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/doubts.py",
+      "kind": "wrong number",
+      "problem": "`on_the_outside` returns False for any `reader` doubt whose words match ABOUT_A_ROOM, even after a person answers it \"No, something is wrong\". Input: a floor with a closed ring and the question \"R1 is 30.00 m2 between its walls and 33.00 m2 printed: a wall that is none, or in the wrong place?\", which names outside walls, answered \"no\". No `size_walls` doubt is made, because only a yes makes one. So both outside lengths stay \"No doubt found\" although a person said something is wrong, and the misplaced wall may be an outside one.",
+      "fix": "Apply the ABOUT_A_ROOM exemption only while no kept \"no\" stands on the doubt. If `d.is_kept` and `d.about` names an external wall, `on_the_outside` should return True. Add a test that answers the room question itself \"no\" and expects \"In doubt\" on both outside lengths."
+    },
+    {
+      "file": "bim/joblist/doubts.py",
+      "kind": "wrong number",
+      "problem": "ABOUT_A_ROOM includes `the homes or the storey print`, which is a question about the whole floor's area, not a room's name or size. Input: \"the homes or the storey print 60 = 60 m2 and this floor's spaces come to 47.4 m2: do they hold more than this floor?\" on a floor whose ring closes. If part of the floor was not read, the ring runs round only the rest. The outside lengths are then too short and shown as \"No doubt found\".",
+      "fix": "Remove `the homes or the storey print` from ABOUT_A_ROOM, at least where the printed area is larger than the spaces read. Move that wording in tests/test_outside_in_draft.py from A_ROOM to A_WALL."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The Doubts section says no code reads a question's words to know what it does, except through the `READER` table. That is false after this change: `doubts.on_the_outside` matches a question's text against `ABOUT_A_ROOM` and `ABOUT_A_WALL` to decide whether it stands on the outside-wall lengths. `spares_the_walls` also reads `ABOUT_A_WALL`.",
+      "fix": "Say that `READER` turns a saved reading's words into kinds, and that `ABOUT_A_WALL` and `ABOUT_A_ROOM` also read a question's words, to decide which walls and lengths it reaches. Link to questions.md, \"The length round the house\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/questions.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_outside_in_draft.py",
+        "tests/test_run_parts.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/doubts.py",
+          "kind": "wrong number",
+          "problem": "`on_the_outside` returns False for any `reader` doubt whose words match ABOUT_A_ROOM, even after a person answers it \"No, something is wrong\". Input: a floor with a closed ring and the question \"R1 is 30.00 m2 between its walls and 33.00 m2 printed: a wall that is none, or in the wrong place?\", which names outside walls, answered \"no\". No `size_walls` doubt is made, because only a yes makes one. So both outside lengths stay \"No doubt found\" although a person said something is wrong, and the misplaced wall may be an outside one.",
+          "fix": "Apply the ABOUT_A_ROOM exemption only while no kept \"no\" stands on the doubt. If `d.is_kept` and `d.about` names an external wall, `on_the_outside` should return True. Add a test that answers the room question itself \"no\" and expects \"In doubt\" on both outside lengths."
+        },
+        {
+          "file": "bim/joblist/doubts.py",
+          "kind": "wrong number",
+          "problem": "ABOUT_A_ROOM includes `the homes or the storey print`, which is a question about the whole floor's area, not a room's name or size. Input: \"the homes or the storey print 60 = 60 m2 and this floor's spaces come to 47.4 m2: do they hold more than this floor?\" on a floor whose ring closes. If part of the floor was not read, the ring runs round only the rest. The outside lengths are then too short and shown as \"No doubt found\".",
+          "fix": "Remove `the homes or the storey print` from ABOUT_A_ROOM, at least where the printed area is larger than the spaces read. Move that wording in tests/test_outside_in_draft.py from A_ROOM to A_WALL."
+        }
+      ],
+      "seconds": 73.6,
+      "tokens": {
+        "input": 406965,
+        "output": 10294
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "requirements/briefs/W1.516.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The Doubts section says no code reads a question's words to know what it does, except through the `READER` table. That is false after this change: `doubts.on_the_outside` matches a question's text against `ABOUT_A_ROOM` and `ABOUT_A_WALL` to decide whether it stands on the outside-wall lengths. `spares_the_walls` also reads `ABOUT_A_WALL`.",
+          "fix": "Say that `READER` turns a saved reading's words into kinds, and that `ABOUT_A_WALL` and `ABOUT_A_ROOM` also read a question's words, to decide which walls and lengths it reaches. Link to questions.md, \"The length round the house\"."
+        }
+      ],
+      "seconds": 49.8,
+      "tokens": {
+        "input": 402824,
+        "output": 7332
+      },
+      "turns": 23
+    }
+  ],
+  "seconds": 123.5,
+  "tokens": {
+    "input": 809789,
+    "output": 17626
+  }
+}

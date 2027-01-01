@@ -1,0 +1,124 @@
+{
+  "tree": "d71ac5453f99eadc6cd07920f19d4fba86e609e4",
+  "head": "2762e43858c5954722c5a5ae07358e3ec26f25a4",
+  "base": "0ac13c20b9294be2c1fd1bbc518ff162b8082ee2",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T16:26:24Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "`_gate2` keys the saved answers by floor name over `sorted((run/'gate2').glob('*/answer.json'))`, so the last folder by hash order wins. Input: a saved floor where a person answered \"another scale\" and then \"yes\" with `spaces`, which gives two `gate2/<floor>-<key>` folders. If the older one sorts last, the replay answers a bare \"yes\". The person's space floors are dropped, `unsaid` stays 0, and the m2 differ from the saved run. Both versions drop them alike, so those rooms show \"same\", and a change that breaks how space answers are applied is reported as nothing moved. An older \"leave it out\" or \"outline wrong\" from an earlier reading can win in the same way.",
+      "fix": "Take only the answer of the listed reading, `run/gate2/{slug(floor)}-{saved_floors(run)[slug].name}/answer.json`, not whichever sorts last. If that file is missing while other answers for the floor hold `spaces`, count them as `unsaid`. Add a test with two gate2 folders for one floor, the older one sorting last."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "leak",
+      "problem": "The `--out` guard in `main` refuses only paths under `ROOT`, the checkout the tool is run from. Input: run it from a git worktree with `--out` inside the main checkout, or inside another clone of this repo. It is accepted, and `rows.json`, the working folders and the copied sheets of real drawings are written inside the repo. The brief says a path inside the repo is refused.",
+      "fix": "Unless `--drawn` is given, also refuse `--out` when it or any of its parents holds a `.git` file or folder, or lies under any path listed by `git worktree list`. Add a test with `--out` inside a second checkout."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The \"On lines of their own, not in a room's result\" bullet lists \"another question to the AI\". This contradicts the table above it and `_of_floor` in `evals/replay.py`: a changed question makes every room on that floor \"not comparable\". It gets its own line as well.",
+      "fix": "Remove \"another question to the AI\" from that bullet, or say it is shown on its own line and also makes the whole floor's rooms \"not comparable\"."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "A fresh session cannot run the replay from this section without guessing. It does not say which houses are \"known\" or where their saved runs are. It omits the brief's limit: never the holdout, nor P-027 to P-029. It also omits that F-012 has its own baseline (`da9e5275`). With the default `--read-with`, F-012 would report that its answers were not given to that version.",
+      "fix": "Add where the list of known houses and their saved runs is held, and who can fetch them. State \"never the holdout, nor P-027 to P-029\". State that F-012 is run separately with `--read-with da9e5275 --baseline da9e5275`."
+    },
+    {
+      "file": "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+      "kind": "remark",
+      "problem": "The ADR and design page say a change that can move a measurement is replayed before it merges. The task contract in AGENTS.md (parts 3 and 4) and `loop.md` do not mention the replay, so a developer or manager following them would merge without it. No gate checks it either, and the ADR is still \"proposed\".",
+      "fix": "Once the ADR is accepted, add the replay step to the task contract in AGENTS.md and `loop.md` with a link to `evals.md#replay`. Until then, say on the design page that it is a proposed, written rule that no gate checks."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "`_gate2` keys the saved answers by floor name over `sorted((run/'gate2').glob('*/answer.json'))`, so the last folder by hash order wins. Input: a saved floor where a person answered \"another scale\" and then \"yes\" with `spaces`, which gives two `gate2/<floor>-<key>` folders. If the older one sorts last, the replay answers a bare \"yes\". The person's space floors are dropped, `unsaid` stays 0, and the m2 differ from the saved run. Both versions drop them alike, so those rooms show \"same\", and a change that breaks how space answers are applied is reported as nothing moved. An older \"leave it out\" or \"outline wrong\" from an earlier reading can win in the same way.",
+          "fix": "Take only the answer of the listed reading, `run/gate2/{slug(floor)}-{saved_floors(run)[slug].name}/answer.json`, not whichever sorts last. If that file is missing while other answers for the floor hold `spaces`, count them as `unsaid`. Add a test with two gate2 folders for one floor, the older one sorting last."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "leak",
+          "problem": "The `--out` guard in `main` refuses only paths under `ROOT`, the checkout the tool is run from. Input: run it from a git worktree with `--out` inside the main checkout, or inside another clone of this repo. It is accepted, and `rows.json`, the working folders and the copied sheets of real drawings are written inside the repo. The brief says a path inside the repo is refused.",
+          "fix": "Unless `--drawn` is given, also refuse `--out` when it or any of its parents holds a `.git` file or folder, or lies under any path listed by `git worktree list`. Add a test with `--out` inside a second checkout."
+        }
+      ],
+      "seconds": 97.2,
+      "tokens": {
+        "input": 966631,
+        "output": 13011
+      },
+      "turns": 24
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The \"On lines of their own, not in a room's result\" bullet lists \"another question to the AI\". This contradicts the table above it and `_of_floor` in `evals/replay.py`: a changed question makes every room on that floor \"not comparable\". It gets its own line as well.",
+          "fix": "Remove \"another question to the AI\" from that bullet, or say it is shown on its own line and also makes the whole floor's rooms \"not comparable\"."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "A fresh session cannot run the replay from this section without guessing. It does not say which houses are \"known\" or where their saved runs are. It omits the brief's limit: never the holdout, nor P-027 to P-029. It also omits that F-012 has its own baseline (`da9e5275`). With the default `--read-with`, F-012 would report that its answers were not given to that version.",
+          "fix": "Add where the list of known houses and their saved runs is held, and who can fetch them. State \"never the holdout, nor P-027 to P-029\". State that F-012 is run separately with `--read-with da9e5275 --baseline da9e5275`."
+        },
+        {
+          "file": "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+          "kind": "remark",
+          "problem": "The ADR and design page say a change that can move a measurement is replayed before it merges. The task contract in AGENTS.md (parts 3 and 4) and `loop.md` do not mention the replay, so a developer or manager following them would merge without it. No gate checks it either, and the ADR is still \"proposed\".",
+          "fix": "Once the ADR is accepted, add the replay step to the task contract in AGENTS.md and `loop.md` with a link to `evals.md#replay`. Until then, say on the design page that it is a proposed, written rule that no gate checks."
+        }
+      ],
+      "seconds": 32.3,
+      "tokens": {
+        "input": 108235,
+        "output": 4431
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 129.6,
+  "tokens": {
+    "input": 1074866,
+    "output": 17442
+  }
+}

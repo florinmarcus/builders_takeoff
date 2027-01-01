@@ -81,8 +81,8 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - some_there fcshiowergndu finish - type - stair +fch said_walls +hs said_ceiling +c said_part +c said_open c no_floor f round_it csh under_it c open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh lift_in fcsh void_in fcsh walked fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
-    outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd room_right fcsh size_walls wergnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er faces_out wgn roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
+    outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd room_right fcsh size_walls wergnd size_inside wgnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
     two_doors iosnhd two_wide snhd
     lone_door i lone_door_out - one_space fcsh slope_said - screen_door - door_in_front +i door_before_way +i door_said i lone_wide -
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
@@ -201,9 +201,9 @@ def test_a_storey_with_no_room_is_asked_for_its_rooms_and_not_for_its_stair():
     assert "no_rooms" in {x.kind for x in held.doubts} and "no_stair" not in {x.kind for x in held.doubts}
 
 
-def test_a_question_of_the_reading_we_do_not_know_may_change_the_room_and_the_walls():
+def test_a_question_of_the_reading_we_do_not_know_may_change_the_room_and_the_inside_walls():
     got = in_doubt(one(changed(questions=asked("What nobody foresaw?", "RG3"))))
-    assert got == {(FLOORS, "Garage"), (SKIRT, "Garage"), (FLOORS, ALL), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick"), (li.OUTSIDE_WALL, "all"), (li.ROUND, "all")}
+    assert got == {(FLOORS, "Garage"), (SKIRT, "Garage"), (FLOORS, ALL), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}       # it names a room and no wall: no doubt of the length round the house (W1.516)
 
 
 def test_the_ids_of_the_reading_are_said_in_words():

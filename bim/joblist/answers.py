@@ -34,6 +34,7 @@ from bim.joblist.doubts import (
     KINDS,
     US,
     Doubt,
+    on_the_outside,
     spares_the_walls,
     text,
     told,
@@ -248,7 +249,7 @@ def _needless(both: Sequence[Held], said: Mapping[str, str], asked: Mapping[str,
 def _walls_needless(both: Sequence[Held], names: Sequence[Mapping[str, Name]], said: Mapping[str, str], reached: Sequence[Mapping[str, set[Name]]]) -> None:
     """What was said of the walls beside a part of a space that is one now, where no question on them is left, in either reading, that took it over. A "no" stays on the walls it was
     about (`reached`): that two spaces are one is no word on them. A yes has nothing left to settle: told as not used. A look at the marked plans has walls of its own (`_looked`)."""
-    now = {d.place: d for h in both for d in h.doubts if d.kind == "size_walls"}
+    now = {d.place: d for h in both for d in h.doubts if d.asks == "size_walls"}
     used = {x for p, d in now.items() if d.answer for x in qs.asked_before(p, said) if qs.pick(qs.ASKED["size_walls"][1], said[x]).words == d.answer}
     for place, key in said.items():
         if not place.startswith("size_walls|") or place.startswith("size_walls|looked|") or place in now or place in used or not (c := qs.pick(qs.ASKED["size_walls"][1], key)).then:
@@ -396,20 +397,23 @@ def _walls_reached(h: Held, names: Mapping[str, Name], had: Mapping[str, set[Nam
 
 def _walls_left_open(h: Held, names: Mapping[str, Name], doubts: Sequence[Doubt], said: Mapping[str, str]) -> list[Doubt]:
     """A yes settles the walls only where the question is about one (`doubts.ABOUT_A_WALL`). Any other the question reached stay in doubt, in words of their own: nobody was asked about them (W1.474)."""
-    out, left = [], {}
+    out, left, outside = [], {}, set()
     for d in doubts:
         if not (d.settled and spares_the_walls(d, h.model.walls)):
             out.append(d)
             continue
         out.append(replace(d, kind="room_right", of=d.asks))
         left.setdefault((d.storey, _walls_place(h, names, d)), {}).update(dict.fromkeys(d.about))
+        outside |= {(d.storey, _walls_place(h, names, d))} if on_the_outside(d, h.model.walls) else set()
     for (st, place), about in left.items():                   # two wordings of one room: one doubt on its walls
         h.question(text("size_walls"), st, *about)
         d = Doubt("size_walls", st, text("size_walls"), tuple(about), place=place)
         if place not in said and (of := {said[x]: x for x in qs.asked_before(place, said)}):                 # said of the walls of a part: a "no" holds for the whole, a yes only where every part has one
             key = next((k for k in of if k not in ("yes", qs.UNKNOWN)), None) or ("yes" if set(of) == {"yes"} and _every_part(place, said) else None)
             said = said | {place: key} if key else said
-        out.append(_put(d, {}, said)[0])
+        # a length round the house that was in no doubt is in none by a yes; a "no" is a person's word on these walls
+        d = _put(d, {}, said)[0]
+        out.append(d if (st, place) in outside or d.is_kept else replace(d, kind="size_inside", of=d.asks))
     return out
 
 

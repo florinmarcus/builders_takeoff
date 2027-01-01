@@ -1,0 +1,148 @@
+{
+  "tree": "66a20de7b959107e91a01c05a0a5d061092a5023",
+  "head": "8c8c20290fe6bc38ea0b18a6af17bd45cd85f61c",
+  "base": "805914c70709d7e97c7a0d01ea8a7f3d6192f330",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:38:14Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "The stand-in is an extensionless `#!` script named `claude`, put first on PATH (replay.py:176). On Windows, which the single run supports, `subprocess.run([\"claude\", ...])` in bim/reader/floor/ask.py does not run such a script. It finds a real `claude.exe` further along PATH. The real AI is then asked about the drawings and nothing is logged, so no floor is flagged as not comparable. Rooms built from fresh answers are reported as same or moved as if they came from the saved ones.",
+      "fix": "In `main` (or `replay`), stop on `os.name == \"nt\"` with a plain message, or install a stand-in that Windows will run. Also fail a house whose run used saved floors but left no call log. Add a test for the refusal."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "With `--keep`, the reuse mark in `_once` holds the version string, a hash of the `*_raw.json` files only, and a hash of the tool. It leaves out what else the replay reads from the saved run: gate1/answer.json (scales), gate2 answers, config.json and the sheets. For a folder version it holds only the path, not the code. After a person's scale or space answer changes, or the folder's code is edited, the old `was` rows are reused while `new` is played afresh. Rooms are then reported as moved, or a real move against the edited folder is hidden.",
+      "fix": "Hash all the replay's inputs into the mark (gate1 and gate2 answers, each floor's config.json and PDFs). Never keep a replay whose version is a folder, or hash that folder's code. Add a test that changes a gate answer and reruns with `--keep`."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"It ends with 0 only where every room is the same\" is not true for the baseline comparison. `evals/replay.py` `main` sets the exit code from the `against` comparison only, so rooms that moved against `dcd6f546` still end with 0. A floor that stops also gives 1.",
+      "fix": "Write: \"It ends with 0 only where, against `--against`, every room is the same and no floor stops. The baseline comparison never changes the exit code.\""
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The diagram asks \"better, or accepted by name?\", but the text never says who may call a move \"better\". The tool does not say what is right, so the one who merges could call a moved room better and skip the product owner. \"Too many: a new AI look\" also gives no number and no decider.",
+      "fix": "Say who decides that a move is better, and on what evidence, or send every moved room to the product owner for acceptance. Name who decides that there are too many \"not comparable\" rooms."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new merge rule (replay before merge, one at a time, losses accepted by the product owner) appears only here and in the ADR. The task contract a manager follows (AGENTS.md part 4 and loop.md) does not mention it. The section also does not say that the saved runs are in S3, so a developer cannot run the replay and must ask the session that can.",
+      "fix": "Add one line to the Verify step in loop.md and AGENTS.md that links to #replay, once the ADR is accepted. In this section, say who runs the command and where the saved runs come from."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"Only one thing is not its own: `claude`\" is incomplete. `evals/replay.py` also writes the gate 1 answer itself (`job`) and writes the gate 2 answers (`_gate2`): \"yes\" by default, or the saved reply carried over.",
+      "fix": "Say that the answers at stops 1 and 2 are also filled in from the saved run, with \"yes\" where nothing else was said at stop 2."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"`--out` inside this repo is refused\" leaves out that `evals/replay.py` has a `--drawn` flag that lifts this refusal. The usage line omits the flag too.",
+      "fix": "Add: \"except with `--drawn`, only for houses drawn by code; never use it with a real saved run.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "The stand-in is an extensionless `#!` script named `claude`, put first on PATH (replay.py:176). On Windows, which the single run supports, `subprocess.run([\"claude\", ...])` in bim/reader/floor/ask.py does not run such a script. It finds a real `claude.exe` further along PATH. The real AI is then asked about the drawings and nothing is logged, so no floor is flagged as not comparable. Rooms built from fresh answers are reported as same or moved as if they came from the saved ones.",
+          "fix": "In `main` (or `replay`), stop on `os.name == \"nt\"` with a plain message, or install a stand-in that Windows will run. Also fail a house whose run used saved floors but left no call log. Add a test for the refusal."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "With `--keep`, the reuse mark in `_once` holds the version string, a hash of the `*_raw.json` files only, and a hash of the tool. It leaves out what else the replay reads from the saved run: gate1/answer.json (scales), gate2 answers, config.json and the sheets. For a folder version it holds only the path, not the code. After a person's scale or space answer changes, or the folder's code is edited, the old `was` rows are reused while `new` is played afresh. Rooms are then reported as moved, or a real move against the edited folder is hidden.",
+          "fix": "Hash all the replay's inputs into the mark (gate1 and gate2 answers, each floor's config.json and PDFs). Never keep a replay whose version is a folder, or hash that folder's code. Add a test that changes a gate answer and reruns with `--keep`."
+        }
+      ],
+      "seconds": 102.6,
+      "tokens": {
+        "input": 637340,
+        "output": 13768
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"It ends with 0 only where every room is the same\" is not true for the baseline comparison. `evals/replay.py` `main` sets the exit code from the `against` comparison only, so rooms that moved against `dcd6f546` still end with 0. A floor that stops also gives 1.",
+          "fix": "Write: \"It ends with 0 only where, against `--against`, every room is the same and no floor stops. The baseline comparison never changes the exit code.\""
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The diagram asks \"better, or accepted by name?\", but the text never says who may call a move \"better\". The tool does not say what is right, so the one who merges could call a moved room better and skip the product owner. \"Too many: a new AI look\" also gives no number and no decider.",
+          "fix": "Say who decides that a move is better, and on what evidence, or send every moved room to the product owner for acceptance. Name who decides that there are too many \"not comparable\" rooms."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new merge rule (replay before merge, one at a time, losses accepted by the product owner) appears only here and in the ADR. The task contract a manager follows (AGENTS.md part 4 and loop.md) does not mention it. The section also does not say that the saved runs are in S3, so a developer cannot run the replay and must ask the session that can.",
+          "fix": "Add one line to the Verify step in loop.md and AGENTS.md that links to #replay, once the ADR is accepted. In this section, say who runs the command and where the saved runs come from."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"Only one thing is not its own: `claude`\" is incomplete. `evals/replay.py` also writes the gate 1 answer itself (`job`) and writes the gate 2 answers (`_gate2`): \"yes\" by default, or the saved reply carried over.",
+          "fix": "Say that the answers at stops 1 and 2 are also filled in from the saved run, with \"yes\" where nothing else was said at stop 2."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"`--out` inside this repo is refused\" leaves out that `evals/replay.py` has a `--drawn` flag that lifts this refusal. The usage line omits the flag too.",
+          "fix": "Add: \"except with `--drawn`, only for houses drawn by code; never use it with a real saved run.\""
+        }
+      ],
+      "seconds": 32.3,
+      "tokens": {
+        "input": 66392,
+        "output": 4453
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 135.0,
+  "tokens": {
+    "input": 703732,
+    "output": 18221
+  }
+}

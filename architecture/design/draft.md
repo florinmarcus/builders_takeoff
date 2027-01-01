@@ -48,7 +48,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Room walls, less their doors | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
-| Outside walls: both lengths | not settled: 14 | whether they are brick or block |
+| Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
 | Skirting | not settled: 22 or 28 | timber or not |
 
 An item the table does not know goes there too, and says that the table has no section for it. The list and the BIM model never import this step; a test checks it.
@@ -70,7 +70,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |
 | Sheet and page | each source once; one read by eye says what was seen |
 | How far to trust it | below |
-| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". A total says its own, and by number alone what reaches it from its lines |
+| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". A total says its own, and by number alone what reaches it from its lines. A line of inside walls may be in doubt by the question on the outside walls, which [names some of them](questions.md#walls-that-look-out) (W1.511) |
 
 ```mermaid
 flowchart LR

@@ -12,7 +12,7 @@ import pytest
 from bim.bimmodel import Basis, rules
 from bim.joblist import answers as an
 from bim.joblist import lines as li
-from bim.joblist.doubts import ABOUT_A_WALL, Doubt, of_reader, spares_the_walls
+from bim.joblist.doubts import ABOUT_A_ROOM, ABOUT_A_WALL, Doubt, of_reader, on_the_outside, spares_the_walls
 from tests.test_answers_change_the_draft import WALLS, draft_of, landing
 from tests.test_joblist_answers import read, run
 from tests.test_joblist_doubts import G, get
@@ -32,6 +32,8 @@ DECIDED = {
     "storey height and floor level not printed": OTHER, "ceiling height not printed": OTHER, "height not printed for this wall": ROOM,              # of a height: no word on where the wall stands
     "the sheet gives 2 m2": ROOM, "Is there a second space in it": ROOM, "Slightly uneven walls": WALL,
 }
+# Of a room, and it asks if an outside wall is in its place; of a height, on the wall itself; of a whole floor, a part of which may not be read, so that the ring is too short
+OF_BOTH = ("lies outside the outside walls", "height not printed for this wall", "the homes or the storey print")
 PASSED_ON = {"a.cause", "cause", "spaces"}                    # words another writer of this list gave, handed on
 
 
@@ -82,7 +84,11 @@ def test_every_question_written_is_decided_and_the_code_says_the_same():
         if about != OTHER:
             assert spares_the_walls(Doubt("reader", G, said, ("R1", "W1")), {"W1"}) == (about == ROOM), words
             assert spares_the_walls(Doubt("reader", G, said, ("R1",)), {"W1"}), words                # asked on a room alone
+            on, here = type("W", (), {"external": True}), [x for x in ABOUT_A_ROOM if re.search(x, said, re.IGNORECASE)]
+            assert on_the_outside(Doubt("reader", G, said, ("R1", "W1")), {"W1": on}) == (about == WALL or any(x in words for x in OF_BOTH)), words       # W1.516
+            assert len(here) <= 1 and not (here and about == WALL), (words, here)
     assert used == set(DECIDED)
+    assert all(any(re.search(x, w, re.IGNORECASE) for w in written()) for x in ABOUT_A_ROOM)
     assert all(any(re.search(x, w, re.IGNORECASE) for w in written()) for x in ABOUT_A_WALL)       # none on the short list that nobody asks
 
 
@@ -99,7 +105,9 @@ def test_a_yes_to_a_question_that_lists_the_walls_of_a_room_settles_none_of_them
     place, = (s.place for q in run(r).open if q.id == "reader" for s in q.spots)
     now = run(r, said={place: "yes"})
     assert get(now.lines, G, li.FLOOR, "Landing").basis is Basis.SAID
-    assert {x.basis for x in now.lines if x.item in WALLS} == {Basis.ASSUMED} and not any("you said" in x.how for x in now.lines if x.item in WALLS)
+    sure = {li.OUTSIDE_WALL, li.ROUND} if cause.startswith("a name is printed") else set()         # it is about the room alone, so the length round the house was in no doubt (W1.516)
+    assert {x.basis for x in now.lines if x.item in WALLS and x.item not in sure} == {Basis.ASSUMED} and {x.basis for x in now.lines if x.item in sure} <= {Basis.CALCULATED}
+    assert not any("you said" in x.how for x in now.lines if x.item in WALLS)
     assert "size_walls" in {q.id for q in now.open} and [x.said for x in draft_of(now).replies] == ["Yes, it looks right"]
 
 

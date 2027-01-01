@@ -1,0 +1,112 @@
+{
+  "tree": "ce8add40b31a1112dea015c84bf13cd009f62219",
+  "head": "ad30295f49bed097cc7f876e47dd2fe388e18845",
+  "base": "ad6f7b25c7d5df0d467c9cdb0c19015d63c7cb42",
+  "branch": "claude/bim-w1.511",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T21:50:04Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.511.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/looks_out.py",
+      "kind": "remark",
+      "problem": "The per-wall `roof_behind` field can never be true. `_roof_behind` in `held.py` puts only external walls in that doubt's `about`, and `found` holds only inside walls (`not w.external`). So the count shows `roof_behind: false` for every named wall, even on a storey that is already asked about roof space. It cannot support the brief's mark \"never two questions on one wall (`roof_behind`)\". The storey-level flag does work, and no test covers a storey where it is true.",
+      "fix": "Drop the per-wall `roof_behind` and judge the mark from the storey-level flag, or define how a named inside wall overlaps the roof-space question. Add a drawn case where the storey is asked `roof_behind` and also has a wall that looks out."
+    },
+    {
+      "file": "architecture/design/bim-model-inside.md",
+      "kind": "remark",
+      "problem": "\"It gives the part, never the whole wall\" is false. When all of a wall stands outside, `looks_out` gives its whole length: tests/test_looks_out.py expects 8.0 m for the 8.0 m wall S.",
+      "fix": "Write: \"It gives only the parts that look out, which may be less than the whole wall.\""
+    },
+    {
+      "file": "architecture/design/bim-model-inside.md",
+      "kind": "remark",
+      "problem": "The diagram says the look passes at \"the outer face of an outside wall\" and leaves out the second condition. `_is_open` also needs a room right behind that wall. Without one, the wall says nothing.",
+      "fix": "Change the edge label to \"nothing held to the edge of the plan, or an outside wall met with a room right behind it\"."
+    },
+    {
+      "file": "requirements/briefs/W1.511.md",
+      "kind": "remark",
+      "problem": "The brief says 15.5 m of outside wall is held as inside wall on 4 floors. The design page says that on 3 of those floors only 0.4 to 0.75 m of a wall of 2 to 4 m stands outside. A reader cannot tell whether 15.5 m is the outside part or the full length of the named walls.",
+      "fix": "Say in the brief what the 15.5 m measures (full wall lengths or only the outside parts). If it is full lengths, also give the outside metres from the count."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/seen_through.py",
+        "bim/joblist/looks_out.py",
+        "tests/test_looks_out.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/looks_out.py",
+          "kind": "remark",
+          "problem": "The per-wall `roof_behind` field can never be true. `_roof_behind` in `held.py` puts only external walls in that doubt's `about`, and `found` holds only inside walls (`not w.external`). So the count shows `roof_behind: false` for every named wall, even on a storey that is already asked about roof space. It cannot support the brief's mark \"never two questions on one wall (`roof_behind`)\". The storey-level flag does work, and no test covers a storey where it is true.",
+          "fix": "Drop the per-wall `roof_behind` and judge the mark from the storey-level flag, or define how a named inside wall overlaps the roof-space question. Add a drawn case where the storey is asked `roof_behind` and also has a wall that looks out."
+        }
+      ],
+      "seconds": 40.7,
+      "tokens": {
+        "input": 218337,
+        "output": 5647
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/quantities.md",
+        "requirements/briefs/W1.511.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-inside.md",
+          "kind": "remark",
+          "problem": "\"It gives the part, never the whole wall\" is false. When all of a wall stands outside, `looks_out` gives its whole length: tests/test_looks_out.py expects 8.0 m for the 8.0 m wall S.",
+          "fix": "Write: \"It gives only the parts that look out, which may be less than the whole wall.\""
+        },
+        {
+          "file": "architecture/design/bim-model-inside.md",
+          "kind": "remark",
+          "problem": "The diagram says the look passes at \"the outer face of an outside wall\" and leaves out the second condition. `_is_open` also needs a room right behind that wall. Without one, the wall says nothing.",
+          "fix": "Change the edge label to \"nothing held to the edge of the plan, or an outside wall met with a room right behind it\"."
+        },
+        {
+          "file": "requirements/briefs/W1.511.md",
+          "kind": "remark",
+          "problem": "The brief says 15.5 m of outside wall is held as inside wall on 4 floors. The design page says that on 3 of those floors only 0.4 to 0.75 m of a wall of 2 to 4 m stands outside. A reader cannot tell whether 15.5 m is the outside part or the full length of the named walls.",
+          "fix": "Say in the brief what the 15.5 m measures (full wall lengths or only the outside parts). If it is full lengths, also give the outside metres from the count."
+        }
+      ],
+      "seconds": 22.9,
+      "tokens": {
+        "input": 57661,
+        "output": 3399
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 63.7,
+  "tokens": {
+    "input": 275998,
+    "output": 9046
+  }
+}

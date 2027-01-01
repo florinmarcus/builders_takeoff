@@ -1,0 +1,55 @@
+{
+  "tree": "01e2efc7ded1f0b50db6de78fd4f37f7a204d63a",
+  "head": "901eda41d6f989010925929e702c0d301bdc1196",
+  "base": "f97cc5ae5a9265246b3fd822a6335e06cd5aff2e",
+  "branch": "claude/bim-w1.511",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T21:57:51Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.511.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.511.md",
+      "kind": "remark",
+      "problem": "Points 1 and 4(a) say a refused wall's row comes from `offer`, has only `id`, `what`, `rule` and `message`, and that one line in `offer` writes the side. `proto/w1232/build.py` also adds wall rows to `not_held` outside `offer`: the bent traces that could not be measured (rule `not measured`, with `where`, message e.g. \"no drawn line along a face\"). Those rows would still have no side after mend (a). They seem to be the kind in the table's \"no line drawn there\" row, whose rule is given as \"not known\".",
+      "fix": "Say that mend (a) must write the side in two places: in `offer`, and in the `not measured` rows built from `bent` (there the side is `t[\"side\"] == \"outside\"`). Check the saved rows of the 5 \"no line drawn\" pieces and give their rule in the table."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.511.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.511.md",
+          "kind": "remark",
+          "problem": "Points 1 and 4(a) say a refused wall's row comes from `offer`, has only `id`, `what`, `rule` and `message`, and that one line in `offer` writes the side. `proto/w1232/build.py` also adds wall rows to `not_held` outside `offer`: the bent traces that could not be measured (rule `not measured`, with `where`, message e.g. \"no drawn line along a face\"). Those rows would still have no side after mend (a). They seem to be the kind in the table's \"no line drawn there\" row, whose rule is given as \"not known\".",
+          "fix": "Say that mend (a) must write the side in two places: in `offer`, and in the `not measured` rows built from `bent` (there the side is `t[\"side\"] == \"outside\"`). Check the saved rows of the 5 \"no line drawn\" pieces and give their rule in the table."
+        }
+      ],
+      "seconds": 18.4,
+      "tokens": {
+        "input": 123243,
+        "output": 2632
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 18.4,
+  "tokens": {
+    "input": 123243,
+    "output": 2632
+  }
+}

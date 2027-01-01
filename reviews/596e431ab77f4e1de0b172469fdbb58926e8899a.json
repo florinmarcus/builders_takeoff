@@ -1,0 +1,54 @@
+{
+  "tree": "596e431ab77f4e1de0b172469fdbb58926e8899a",
+  "head": "dd18916ef064150c1b1316d93b44c2fc125206be",
+  "base": "9bbafd1c2212b7b2370b759acbaf2f6f26f7cdc5",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:20:07Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The change alters the merge rule: what STOPS a merge, and that a wrong or missing number already on `main` does not stop a change. AGENTS.md says a decision made or changed is a new ADR. The highest ADR in `decisions/` is 0228, and a search there for STOPS, ticket 468 and the missed-mark anchor found no ADR that records this rule.",
+      "fix": "Add a new ADR under the next free number (`python tools/next_id.py adr`) that records the STOPS and TOLD rule and the treatment of faults already on `main`. Leave accepted ADRs unedited."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The change alters the merge rule: what STOPS a merge, and that a wrong or missing number already on `main` does not stop a change. AGENTS.md says a decision made or changed is a new ADR. The highest ADR in `decisions/` is 0228, and a search there for STOPS, ticket 468 and the missed-mark anchor found no ADR that records this rule.",
+          "fix": "Add a new ADR under the next free number (`python tools/next_id.py adr`) that records the STOPS and TOLD rule and the treatment of faults already on `main`. Leave accepted ADRs unedited."
+        }
+      ],
+      "seconds": 19.4,
+      "tokens": {
+        "input": 68634,
+        "output": 2470
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 19.4,
+  "tokens": {
+    "input": 68634,
+    "output": 2470
+  }
+}

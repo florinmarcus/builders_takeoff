@@ -1,0 +1,91 @@
+{
+  "tree": "51ab9b8b83613b6ef6748f205d7d8e6ee9b851d5",
+  "head": "672bb076d2ce3cb1b6b39f2c7da0ec1b3b18261b",
+  "base": "09ccb44b0c84c53e2819f2916fb419ba79ac86e1",
+  "branch": "claude/bim-w1.516",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T00:25:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.516.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/work.py",
+      "kind": "remark",
+      "problem": "Outside walls are now covered, so the draft's 'Not measured' uses the reason in `needs.NEEDS` for the length round the outside face. On a floor where no outside wall was read, it therefore says that the outside walls as read do not all meet, although none was read.",
+      "fix": "In `needs.not_measured`, or with a second need text, give NOT_FOUND for `li.ROUND` on a storey with no outside-wall line, and keep the 'do not all meet' reason for a storey that has the middle-length line but no ROUND line. Add that assertion to `test_a_floor_with_no_outside_wall_is_named_and_never_nought`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/questions.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_outside_in_draft.py",
+        "tests/test_run_parts.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/work.py",
+          "kind": "remark",
+          "problem": "Outside walls are now covered, so the draft's 'Not measured' uses the reason in `needs.NEEDS` for the length round the outside face. On a floor where no outside wall was read, it therefore says that the outside walls as read do not all meet, although none was read.",
+          "fix": "In `needs.not_measured`, or with a second need text, give NOT_FOUND for `li.ROUND` on a storey with no outside-wall line, and keep the 'do not all meet' reason for a storey that has the middle-length line but no ROUND line. Add that assertion to `test_a_floor_with_no_outside_wall_is_named_and_never_nought`."
+        }
+      ],
+      "seconds": 90.6,
+      "tokens": {
+        "input": 437033,
+        "output": 12394
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "requirements/briefs/W1.516.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 53.9,
+      "tokens": {
+        "input": 602180,
+        "output": 7518
+      },
+      "turns": 27
+    }
+  ],
+  "seconds": 144.6,
+  "tokens": {
+    "input": 1039213,
+    "output": 19912
+  }
+}
