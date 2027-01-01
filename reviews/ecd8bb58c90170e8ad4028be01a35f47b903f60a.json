@@ -1,0 +1,86 @@
+{
+  "tree": "ecd8bb58c90170e8ad4028be01a35f47b903f60a",
+  "head": "2fbbc6f83f3173617df3c1d6c8fd137741372128",
+  "base": "5b797fbef7e77e11594bc7c61a570281ce5dfb9d",
+  "branch": "claude/bim-w1.564",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:22:45Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.564.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/single_lines.py",
+      "kind": "wrong number",
+      "problem": "In `look`, a closed floor keeps `names_outside = 0` when the name check was never made. One such input is a saved run whose list.json has the round-the-outside line but no `around` for the storey, such as a list made before W1.551, which `evals/our_walls.py` already allows for. Another is a reading with no `answers.json` under run/again/glass, run/again or run, or with no `names_read` in it (`.get(\"names_read\", [])`). The table then prints 0 under \"Names outside a closed ring\", and the summary counts the floor as having no room name outside. An unchecked floor looks like a checked, clean one.",
+      "fix": "Make `names_outside` `int | None`, with None until the ring and `names_read` have both been read; do not default `names_read` to `[]`. Print \"not checked\" for None, and say in the summary how many closed floors were not checked. Add a test with a closed run that lacks `around` and one that lacks `answers.json`."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "The brief leaves out two headings of requirements/briefs/TEMPLATE.md: \"Design first\" and \"Report\". AGENTS.md's task contract says a brief answers every heading of the template.",
+      "fix": "Add \"## Design first\" naming the evals.md section \"Lines that would close a ring\". Add \"## Report\" saying who gets the count table and the step 2 brief, and what else is reported (changes, tests, what was not run)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/single_lines.py",
+        "tests/test_single_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/single_lines.py",
+          "kind": "wrong number",
+          "problem": "In `look`, a closed floor keeps `names_outside = 0` when the name check was never made. One such input is a saved run whose list.json has the round-the-outside line but no `around` for the storey, such as a list made before W1.551, which `evals/our_walls.py` already allows for. Another is a reading with no `answers.json` under run/again/glass, run/again or run, or with no `names_read` in it (`.get(\"names_read\", [])`). The table then prints 0 under \"Names outside a closed ring\", and the summary counts the floor as having no room name outside. An unchecked floor looks like a checked, clean one.",
+          "fix": "Make `names_outside` `int | None`, with None until the ring and `names_read` have both been read; do not default `names_read` to `[]`. Print \"not checked\" for None, and say in the summary how many closed floors were not checked. Add a test with a closed run that lacks `around` and one that lacks `answers.json`."
+        }
+      ],
+      "seconds": 45.9,
+      "tokens": {
+        "input": 199383,
+        "output": 6519
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.564.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "The brief leaves out two headings of requirements/briefs/TEMPLATE.md: \"Design first\" and \"Report\". AGENTS.md's task contract says a brief answers every heading of the template.",
+          "fix": "Add \"## Design first\" naming the evals.md section \"Lines that would close a ring\". Add \"## Report\" saying who gets the count table and the step 2 brief, and what else is reported (changes, tests, what was not run)."
+        }
+      ],
+      "seconds": 16.1,
+      "tokens": {
+        "input": 119419,
+        "output": 2290
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 62.0,
+  "tokens": {
+    "input": 318802,
+    "output": 8809
+  }
+}
