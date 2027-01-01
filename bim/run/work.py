@@ -21,7 +21,7 @@ class Work:
 
 WORKS = (
     Work("Floors", ("Floor area",), (li.FLOOR, li.DOORWAY), ("Floor: ", li.DOORWAY)),
-    Work("Ceilings", ("Ceiling area",), (li.CEILING,), ("Ceiling: ", "Ceiling and wall areas", "Roof lights")),
+    Work("Ceilings", ("Ceiling area",), (li.CEILING,), ("Ceiling: ", "Walls up to a ceiling that slopes", "Roof lights")),
     Work("Inside walls", ("Inside walls, length", "Inside walls, area"), (li.INSIDE_WALL, *AREAS), ("Inside walls that wait",)),
     Work("Inside doors", ("Inside doors",), (li.INSIDE_DOOR,)),
     Work("Skirting", ("Skirting length",), (), ("Skirting: ", "Kitchen units along")),

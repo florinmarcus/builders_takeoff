@@ -279,7 +279,7 @@ flowchart TD
   height, and no other one stands in for it.
 - **The limits** are the BIM model's own for a room, 1.8 to 6.0 m. "2400" is refused with the words "in metres".
 - **The word on the walls** goes to the list as the answer to its question (`wall_head`): so it is none of the ten, and stands on "Your answers".
-- A sloping ceiling gets no flat area, whatever is given for its floor. Beside one, and beside a door taller than the ceiling, the list asks [as before](quantities.md#wall-areas).
+- Walls under a sloping ceiling get no area, whatever is given for its floor, as their height is not known. Beside one, and beside a door taller than the ceiling, the list asks [as before](quantities.md#wall-areas).
 - **The walls of the rooms, to finish** (`li.ROOM_WALLS`), follow from the same height: round each room, less its doors, section 28 or 29, a line a room and a total a floor. They do not hang on the word on the inside walls.
   Nobody looks for windows in this run, so each room with an outside wall says "windows are not taken off, so it is too large", stands "In doubt", and its totals with it (`listing._windows_left_in`). No part is taken off as a guess.
 - **Nobody is asked twice**: the question on a storey's heights leaves the sheet "Questions" for each floor whose height was given. It stays for a room that was named with none.

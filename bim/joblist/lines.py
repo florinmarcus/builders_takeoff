@@ -40,7 +40,7 @@ from bim.joblist.doubts import (
     Doubt,
     on_the_outside,
 )
-from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
+from bim.joblist.held import FLAT, IN_PART, SCRAP_M2, SLOPES, Held, is_listed
 from bim.joblist.not_counted import Space, added_up, not_counted
 from bim.joblist.stairs import DRAWN
 
@@ -87,6 +87,12 @@ class Line:
     left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
     without: tuple[str, ...] = ()         # a house total: the floors that have nothing in it
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
+
+    @property
+    def is_least(self) -> bool:
+        """A ceiling that slopes, or a total with one, where no other open doubt may make it smaller, as a hole that is not taken off (W1.522)."""
+        open_ = [d for d in self.doubts if not d.settled and d.moves(self.item)]
+        return self.item == CEILING and any(d.kind == "slopes" for d in open_) and all(d.kind in ONLY_MORE for d in open_)
 
     @property
     def still_in(self) -> tuple[str, ...]:
@@ -206,7 +212,7 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line], 
         said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in all_ if x.apart]
         aside = tuple(left) if item in (FLOOR, CEILING) else ()
         said += [f"not in it: {added_up(aside)}, named under 'Not measured'"] if aside else []
-        said += [d.found for x in of for d in x.own if d.kind == "slope_said" and d.found]                    # a whole house's total says too which rooms it is without
+        said += ["a ceiling in it slopes or steps, which adds to it"] if item == CEILING and any(d.kind == "slopes" for d in doubts) else []
         said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
         late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
         out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any((Basis.SAID if x.basis is Basis.SAID else x.known) is b for x in parts)), Basis.CALCULATED),
@@ -225,9 +231,17 @@ def called(h: Held, r: Room) -> str:
     return "Room with no name read" + (f' (sheet prints "{prints.replace(chr(34), "")}")' if prints else "")
 
 
-def is_said_to_slope(r: Room) -> bool:
-    """Whether a person said that its ceiling slopes or steps. How steep it is is on no sheet we read."""
-    return r.ceiling not in FLAT and r.ceiling_told is not None and r.ceiling_told.basis is Basis.SAID
+AT_LEAST = "at least this much"
+PART_MORE = "a part of it slopes or steps, which adds to this: how much was not read"
+ALL_MORE = "it slopes or steps, which adds to this: how steep was not read"
+ONLY_MORE = ("slopes", "ceiling", "drop")  # the doubts on a ceiling whose answer can only add to it
+
+
+def _more(r: Room) -> str:
+    """What the line of a ceiling that is not flat says, whoever saw it: it is never smaller than the plan under it (W1.522). Flat: nothing."""
+    if r.ceiling != SLOPES:
+        return ""
+    return f"; {PART_MORE if r.ceiling_told and r.ceiling_told.source.how == IN_PART else ALL_MORE}"
 
 
 def no_skirting(h: Held, room: str) -> ak.Ask | None:
@@ -251,8 +265,6 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
         for item, v, holes, where, shape in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it", "outline"), (CEILING, qty.ceiling_area(m, r.id), {**over, **lights}, "the hole in the floor above", "below")):
             stays = {i: off for i, off in holes.items() if rule and rule.stays(r, of[i].outline if i in lights else getattr(of[i], shape))}
             v = replace(v, number=v.number + sum(stays.values())) if stays else v
-            if item == CEILING and is_said_to_slope(r):
-                continue                                      # how steep it is nobody has read: no flat area stands in for it (W1.478)
             if v.number < nf.LEAST.get(item in said, SCRAP_M2):
                 continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
             why = {i: "the roof light in it" if i in lights else "the stair drawn in it" if item == FLOOR and m.holes[i].source.how == DRAWN else where for i in holes}
@@ -262,7 +274,8 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
             how += f"; {rule.words}" if rule and holes else ""
             how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
             if item == CEILING:
-                how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"
+                how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat" if r.ceiling in FLAT else ""
+                how += _more(r)
             line(item, v, "m2", (r.id, *holes), (*(of[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
         if walls := room_walls(h, r.id):
             line(ROOM_WALLS, Value(walls.gross - walls.off, r.height.basis, r.height.question), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
@@ -545,5 +558,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "DoorIn", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "is_said_to_slope", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "DoorIn", "HoleRule", "Line", "Walls", "ALL_MORE", "AT_LEAST", "PART_MORE", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]

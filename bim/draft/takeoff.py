@@ -19,7 +19,7 @@ from bim.draft.causes import (
 from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
-from bim.joblist.needs import SLOPES_BY_ANSWER, NotMeasured
+from bim.joblist.needs import NotMeasured
 
 IN_DOUBT, WAITS, BY_EYE, SAID, NO_DOUBT = "In doubt", "Waits for an answer", "Read by eye", "By your answer", "No doubt found"
 MONEY = (                                 # what the list does not hold, biggest first (architecture/results/money.md, "Whole jobs"); shares there, not here
@@ -120,7 +120,7 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
     every = [d for d in all_ if not d.settled]
     missing = list(not_measured)
-    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(_none_flat(x, missing), every) for x in missing)), key=_money)
+    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(x, every) for x in missing)), key=_money)
     entries = [replace(x, ref=f"N.{n}") for n, x in enumerate(entries, 1)]
     drawn = [(x.ref, x.line) for g in of.values() for x in g]
     told = {d for _, x in drawn for d in (x.own if x.what == li.TOTAL else x.doubts)} | {d for x in entries for d in x.doubts}
@@ -128,7 +128,7 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     asks = {d.waits: found[key(d)].name for d in every if d.waits is not None}
     by_hand = {key(d) for d in every if d.waits is not None}
     found = {k: c if k in by_hand else replace(c, text=_by_name(c.text, asks)) for k, c in found.items()}
-    return Draft(tuple(Group(n, tuple(replace(x, how=_sentence(_by_name(x.line.how, asks)), words=_doubts(x.line, found)) for x in g)) for n, g in of.items()),
+    return Draft(tuple(Group(n, tuple(replace(x, how=_how(x.line, asks), words=_doubts(x.line, found)) for x in g)) for n, g in of.items()),
                  tuple(replace(x, why=_by_name(x.why, asks), words=tuple(_named(x.doubts, found))) for x in entries), tuple(c for c in found.values() if not c.answer),
                  _replies([c for c in found.values() if c.answer], [d for d in all_ if d.settled and d.did], drawn))
 
@@ -210,6 +210,10 @@ def _check(x: li.Line) -> None:
         raise NoSource(f"{named}: its number has no basis")
 
 
+def _how(x: li.Line, asks: Mapping[int, str]) -> str:
+    return _sentence(_by_name(f"{x.how}; {li.AT_LEAST}" if x.is_least else x.how, asks))
+
+
 def _description(x: li.Line) -> str:
     """What the line is called. Of walls it says how many of their doors are off: never "less its doors" where one is still in it (W1.518)."""
     title = place_of(x.item).title
@@ -235,12 +239,6 @@ def _gap(x: NotMeasured, doubts: Iterable[Doubt]) -> Gap:
     """What the list does not hold. Where the reason is an open doubt's own words, the doubt stands there and its question says them."""
     said = tuple(d for d in doubts if d.text == x.why and x.storey in (None, d.storey))
     return Gap(x.name, x.storey, "" if said else x.why, x.where, doubts=said)
-
-
-def _none_flat(x: NotMeasured, all_: Sequence[NotMeasured]) -> NotMeasured:
-    """A storey with no ceiling line, where a person said that its ceilings slope: they were found."""
-    sloping = [y for y in all_ if y.storey == x.storey and y.why == SLOPES_BY_ANSWER]
-    return replace(x, why="You said that these ceilings slope or step, so none is counted flat: each is named by its room.") if x.name == "Ceiling area" and x.storey and sloping else x
 
 
 def _money(x: NotMeasured) -> int:

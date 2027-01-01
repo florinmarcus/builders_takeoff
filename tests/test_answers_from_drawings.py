@@ -97,13 +97,12 @@ def test_the_three_answers_go_from_the_drawings_to_the_draft(tmp_path):
     assert m2[G, f"Floor {one}"] == m2[G, f"Ceiling {one}"] == (47.6, "By your answer")          # 30.00 + 17.40 + 0.20, once
     assert [k for k in m2 if k[0] == G and k[1].startswith("Floor ") and "total" not in k[1] and k[1] != "Floor in the doorways"] == [(G, f"Floor {one}")]
     assert m2["Whole house", "Floor total of the whole house"][0] == 95.0                        # and 30.00 + 17.40 upstairs
-    assert not [k for k in m2 if k[0] == F and k[1].startswith("Ceiling")] and m2["Whole house", "Ceiling total of the whole house, without First floor"] == (47.6, "In doubt")
-    missing = {(r[1], r[2]): r[3] for r in got["missing"]}
-    assert all("How steep it is nobody has read" in missing[f"Ceiling: {x}", F] for x in ("Bedroom", "Office")) and "nothing was found" not in missing["Ceiling area", F]
+    assert {m2[F, f"Ceiling {x}"] for x in ("Bedroom", "Office")} == {(30.0, "In doubt"), (17.4, "In doubt")} and m2["Whole house", "Ceiling total of the whole house"] == (95.0, "In doubt")
+    assert not [r for r in got["missing"] if r[1].startswith("Ceiling: ")]
     assert "The job: a new house in place of an old one, by your answer" in got["first"] and "Some of this may be existing" not in got["first"]
     book = openpyxl.load_workbook(next((j.run / "draft").glob("*.xlsx")))
     answers = {(r[1].value, r[2].value) for r in book["Your answers"].iter_rows(min_row=4)}
-    assert answers >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here?", "Yes, flat"), ("Is the ceiling flat here?", "No, it slopes or steps"),
+    assert answers >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here?", "Yes, flat"), ("Is the ceiling flat here?", "No, it slopes or steps all over"),
                        ("No wall is drawn between these spaces. Did we part them in the right place?", "They are one space: add them together")}
     still = " ".join(str(r[1].value) for r in book["Questions"].iter_rows(min_row=4))
     assert not [x for x in ("all of this new work", "Is this ceiling flat", "No wall is drawn between") if x in still]
