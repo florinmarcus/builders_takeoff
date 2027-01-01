@@ -1,0 +1,114 @@
+{
+  "tree": "6c923a796ba07a187aeaea41a21938f9a94f8f28",
+  "head": "57cb2a3f278996c9d022c48e780459e856a2b10e",
+  "base": "49ce7c17eb48450f214497ba214f59129f001cd9",
+  "branch": "claude/bim-w1.519",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:44:32Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.519.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_run_large_gap.py",
+      "kind": "remark",
+      "problem": "The new test works out `on_it` itself and passes `on_picture=on_it` straight to `large_gap.seen`. No test covers the wiring in `proto/w1451/steps.py`, where `Scripts.read` derives the flag from the EDGE suffix and `_gap` passes it on. If that argument is dropped or inverted, the second stop sends the person to the wrong place and this test still passes.",
+      "fix": "Add a case that goes through `Scripts._gap`, or through a small helper in steps.py that both `read` and the test call. Assert 'look at the picture' for a box that holds every space and 'look at the plan' for one that does not."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "`on_picture` is read from the EDGE suffix in `seen[\"not_counted\"]`. `not_counted.named` folds scraps into one summary string that drops each space's `called`. So a scrap beyond the picture's edge leaves the flag True. `large_gap._sums` still weighs that space, and the stop says 'look at the picture' although it has no mark there.",
+      "fix": "Work the flag out from the spaces, not from the words: have `left_out` say whether every space with a place is shown (`all(is_shown(s) for s in not_counted(held) if s.at)`), and pass that to `_gap`. Add a case with a scrap outside the box."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "\"A large one is said first\" follows the rule that a space of 4 m2 or more is large. It is not what is said first. `bim/run/large_gap.py` weighs the sum of all sized spaces in no room on a storey, whatever each one's size, against a quarter of the floor listed. A single 4 m2 space under that share is not said first, and several small ones over it are.",
+      "fix": "Replace the sentence with: \"Where the spaces in no room on a floor come to over a quarter of the floor listed, [this is said first](run.md#a-large-part-is-missing-w1519).\""
+    },
+    {
+      "file": "requirements/briefs/W1.519.md",
+      "kind": "remark",
+      "problem": "The mark set before the work counts over \"the 36 floors\", but the added result counts \"39 known floors\". Nothing says why the set differs, so a reader cannot tell whether the mark was met as written.",
+      "fix": "Add a few words to the counted line saying what the 3 extra floors are, or why the known set is 39 and not 36."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/large_gap.py",
+        "tests/test_run_large_gap.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_run_large_gap.py",
+          "kind": "remark",
+          "problem": "The new test works out `on_it` itself and passes `on_picture=on_it` straight to `large_gap.seen`. No test covers the wiring in `proto/w1451/steps.py`, where `Scripts.read` derives the flag from the EDGE suffix and `_gap` passes it on. If that argument is dropped or inverted, the second stop sends the person to the wrong place and this test still passes.",
+          "fix": "Add a case that goes through `Scripts._gap`, or through a small helper in steps.py that both `read` and the test call. Assert 'look at the picture' for a box that holds every space and 'look at the plan' for one that does not."
+        },
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "`on_picture` is read from the EDGE suffix in `seen[\"not_counted\"]`. `not_counted.named` folds scraps into one summary string that drops each space's `called`. So a scrap beyond the picture's edge leaves the flag True. `large_gap._sums` still weighs that space, and the stop says 'look at the picture' although it has no mark there.",
+          "fix": "Work the flag out from the spaces, not from the words: have `left_out` say whether every space with a place is shown (`all(is_shown(s) for s in not_counted(held) if s.at)`), and pass that to `_gap`. Add a case with a scrap outside the box."
+        }
+      ],
+      "seconds": 22.7,
+      "tokens": {
+        "input": 125296,
+        "output": 2975
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.519.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "\"A large one is said first\" follows the rule that a space of 4 m2 or more is large. It is not what is said first. `bim/run/large_gap.py` weighs the sum of all sized spaces in no room on a storey, whatever each one's size, against a quarter of the floor listed. A single 4 m2 space under that share is not said first, and several small ones over it are.",
+          "fix": "Replace the sentence with: \"Where the spaces in no room on a floor come to over a quarter of the floor listed, [this is said first](run.md#a-large-part-is-missing-w1519).\""
+        },
+        {
+          "file": "requirements/briefs/W1.519.md",
+          "kind": "remark",
+          "problem": "The mark set before the work counts over \"the 36 floors\", but the added result counts \"39 known floors\". Nothing says why the set differs, so a reader cannot tell whether the mark was met as written.",
+          "fix": "Add a few words to the counted line saying what the 3 extra floors are, or why the known set is 39 and not 36."
+        }
+      ],
+      "seconds": 30.9,
+      "tokens": {
+        "input": 171029,
+        "output": 4148
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 53.6,
+  "tokens": {
+    "input": 296325,
+    "output": 7123
+  }
+}
