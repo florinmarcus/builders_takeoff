@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
@@ -187,16 +188,16 @@ def test_windows_are_spoken_of_only_at_a_room_with_an_outside_wall_and_where_nob
     r = j.steps.reading(next(x for x in j.steps.asked if x.name == G), tmp_path)
     w = an.work([[r], [r]])
 
-    def marked():
-        got = [x for x in listing._windows_left_in(w, [replace(x, doubts=()) for x in w.lines]) if x.doubts and x.what != li.TOTAL]
+    def marked(of=w):
+        got = [x for x in listing._windows_left_in(of, [replace(x, doubts=()) for x in w.lines]) if x.doubts and x.what != li.TOTAL]
         assert {x.item for x in got} <= {li.ROOM_WALLS}
         return {x.what.split(" (")[0] for x in got}
     assert marked() == {"Kitchen + Dining Room", "Utility", "Garage"}
     h = w.both[0]
     room = next(x for x in w.lines if x.item == li.ROOM_WALLS and x.what.startswith("Utility"))
-    for i in set(room.elements) & set(h.model.walls):
-        h.model.walls[i] = replace(h.model.walls[i], external=False)
-    assert "Utility" not in marked()
+    walls = {i: SimpleNamespace(external=x.external and i not in room.elements) for i, x in h.model.walls.items()}              # as if none of its own were an outside wall
+    inner = SimpleNamespace(both=(SimpleNamespace(model=SimpleNamespace(walls=walls, storeys=h.model.storeys), looked=set()),))
+    assert "Utility" not in marked(inner)
     h.looked.add(G)
     assert marked() == set()
 
