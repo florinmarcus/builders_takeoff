@@ -100,7 +100,7 @@ bim/run/clock.py: 2 wide lines
 bim/run/gates.py: 8 wide lines
 bim/run/job.py: 33 wide lines, notes 31 branches
 bim/run/listing.py: 5 wide lines
-bim/run/money.py: 11 wide lines, doubts 36 branches
+bim/run/money.py: 10 wide lines, doubts 35 branches
 bim/run/papers.py: 7 wide lines, offer 29 branches
 bim/run/run.py: 23 wide lines, _doubts 34 branches, _go 43 branches
 bim/run/status.py: 2 wide lines

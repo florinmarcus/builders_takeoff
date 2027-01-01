@@ -612,7 +612,7 @@ def test_a_stair_under_a_floor_nobody_measured_leaves_the_ceiling_below_it_in_do
     up = h.upper()
     up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
     of = [Storey(n, Reading(n, a, h.doors(), 50, "P")) for n, a in ((G, h.ground()), (F, up))]
-    text = listing.STAIR_ABOVE.format(F)
+    text = listing.STAIR_ABOVE.format(F, "not measured")
 
     def doubted(storeys):
         d = listing.draft(storeys, listing.works(storeys, {}))

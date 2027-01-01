@@ -29,6 +29,7 @@ flowchart LR
 
 - **Where nothing is said, or every room is theirs, the list is handed on as it is.**
 - **A line that is cut keeps the words of how the whole was measured**, then says what is here: "of your part: 4.00 m of these 13.00 m of wall, less 1.89 m2 for 1 opening(s)".
+- **A floor where no room is theirs goes to the rest whole**, its outside walls too, as if the first stop had said so; else metres of a floor that is not theirs would stand in the house's total. The sheet of the rest has those walls with the reason, and the first sheet names the floor.
 - **A wall between a room of theirs and one that is not** is in their part alone. The sheet of the rest says so, as another firm would miss it there. Counted on 22 floors of 10 known houses: the metres beside other rooms only are 9 to 45% of such walls for one room, 4 to 32% for two side by side. So they are not counted whole.
 - **A stretch with no room held on either side** is theirs, and the line says how many metres. Spaces on no floor line, as a stair, are nobody's rooms here. A wall that stands among other rooms alone goes with them whole.
 - **How much of a length stands already** ([by the old plan](bim-model-old-walls.md)) is told after the cut, on each list, as no length may move behind it. Of a wall that is parted between the two lists each has the word on its own metres.
@@ -76,6 +77,9 @@ flowchart TD
 | `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, whose a room, a door or a stretch of wall is |
 | `bim/joblist/spans.py` | [which metres of a wall a line holds](#a-part-of-a-wall), and their sums |
 | `bim/run/listing.py` | `Storey.part`; `_cut` in `draft`, and what follows it |
+| `bim/run/theirs.py` | what follows the cut: the words of the totals, what is asked, what is not measured |
+| `bim/run/part.py` | what the two stops ask of a part, and what they take; not in the run yet |
+| `bim/run/money.py` | `doubts`: no place that bears on lines of the rest alone |
 | `bim/draft/takeoff.py`, `workbook.py` | `not_theirs`, and its sheet |
 
 ## Tests
