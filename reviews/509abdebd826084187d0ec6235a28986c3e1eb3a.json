@@ -1,0 +1,20 @@
+{
+  "tree": "509abdebd826084187d0ec6235a28986c3e1eb3a",
+  "head": "489f2b0466f274d4edb3175a049f90f2e90db88b",
+  "base": "8686d034acb870ed39641a613ba85c1005e2cfc1",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T15:25:45Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}

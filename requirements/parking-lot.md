@@ -427,6 +427,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1453 | later | bim | W1.534: "for 3 opening(s): 2 at 2.050 m, as you gave it": the 3 counts a window too, and two doors side by side as one; the 2 counts doors. | Say "of them 2 doors at ...". | the areas are right; the words do not add up |
 | P1458 | later | bim | W1.546: a straight run of inside wall has one type. Where it changes type half way, as at a wet room, the person gives the type of most of it, or none. | Let an answer give metres of a run, as a shared side does. | the lines add up either way; how often it happens is not counted |
 | P1459 | later | bim | W1.546: where some walls of a floor have a type and some none, the question "Is each thickness of inside wall one type of wall?" is still asked of the others, in words that do not speak of types given. | Word it for the walls left. | it changes no number, and is asked only late by money |
+| P1463 | later | evals | W1.529: a floor whose scale nobody finds keeps no page of its schedules, its ceiling plan or its other plans, as the run cuts them out only once it has a scale. `evals/replay.py` then stops for the whole house: "the saved run holds no schedules 1.pdf". | Cut them out beside the plan, before the scale is looked for, as the old plan is. | a floor with no scale is asked about at the second stop, and known houses have one on every floor |
 
 ## Dropped
 
