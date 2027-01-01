@@ -19,7 +19,7 @@ from bim.run.listing import Storey
 from bim.run.run import Stop
 from tests import joblist_house as d
 from tests.test_outside_in_draft import short
-from tests.test_ring_questions import add, butted
+from tests.test_ring_questions import add, butted, with_spine
 from tests.test_run_parts import Fake, F, G, tagged
 from tests.test_run_parts import Job as Base
 
@@ -87,6 +87,15 @@ def test_a_step_in_a_side_that_only_touches_is_a_part_of_the_wall_that_makes_it(
     of = sides_of(m, G)
     assert m.body_ring(G) and len(of) == 5 and sum(x.outer for x in of) == pytest.approx(qty.outer_girth(m, G).number, abs=1e-6)
     assert sum(x.middle for x in of) == pytest.approx(qty.centre_line(m, G).number, abs=1e-6)
+
+
+def test_a_wall_that_runs_on_into_the_house_leaves_no_metre_out_of_the_sides():
+    """Its own width shows inside, at its far end, and is a part of the side it starts from: 8.0 m inside, 8.6 m outside."""
+    m = model(with_spine(G, 2.0))
+    south = [s for s in sides_of(m, G) if s.at[1] < 0]
+    assert m.is_closed(G) and m.body_ring(G)[0].runs_in
+    assert sum(s.middle for s in south) == pytest.approx(8.3, abs=0.001) and sum(s.outer for s in south) == pytest.approx(8.6, abs=0.002)
+    assert sum(s.middle for s in sides_of(m, G)) == pytest.approx(qty.centre_line(m, G).number, abs=1e-6)
 
 
 def split(a, at, thick=None):

@@ -7,7 +7,7 @@ Pure code, standard library.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import geometry as g
@@ -43,7 +43,8 @@ class BodyRing:
     """The way round the house. `edges`: along the outer faces, in order, each with its outside wall. `inside`: the length round the space
     within. `joins`: each place on the way round where one wall goes over into the next and no two of their ends meet, so that it is the bodies that join
     there. `left_out`: outside walls that are no part of the ring; `corners`: inside walls that stand in a corner of it.
-    `runs_in`: the outside walls of the ring that run on into the house past it, each with how far: that stretch is an inside wall's, and in no length here."""
+    `runs_in`: the outside walls of the ring that run on into the house past it, each with how far: that stretch is an inside wall's, and in no length here.
+    `inner`: along the space within, each side with its outside wall, without those stretches: together `inside`."""
     edges: tuple[Edge, ...]
     inside: float
     space: float
@@ -52,7 +53,7 @@ class BodyRing:
     left_out: tuple[str, ...] = ()
     corners: tuple[str, ...] = ()
     runs_in: tuple[tuple[str, float], ...] = ()
-    inner: tuple[tuple[str, float], ...] = ()                 # of each outside wall of the ring, how much of its face shows inside the house
+    inner: tuple[Edge, ...] = ()
 
     @property
     def outer(self) -> float:
@@ -95,7 +96,8 @@ def body_ring(walls: Sequence[Wall], inside: Sequence[Wall]) -> BodyRing | str:
     within = sum(math.dist(e.start, e.end) for e in house.loops[0]) - 2 * sum(m for _, m in runs_in)
     edges = _plain(_owned(shut.ways[0], names))
     joins, corners = _joins(edges, {w.id: w for w in walls}), tuple(dict.fromkeys(x.id for x in stubs))
-    return BodyRing(tuple(edges), within, house.area, joins, shut.beside, shut.left_out, corners, runs_in, _inner(shut, runs_in, names))
+    return BodyRing(tuple(edges), within, house.area, joins, shut.beside, shut.left_out, corners, runs_in,
+                    tuple(_inner(_owned(house.loops[0], names), {w.id: w for w in shut.walls}, runs_in, shut.house.loops)))
 
 
 def _house(now: list[Wall], stubs: Sequence[Wall]) -> _Shut | str:
@@ -147,10 +149,19 @@ def _runs_in(shut: _Shut) -> tuple[tuple[str, float], ...] | str:
     return tuple(out)
 
 
-def _inner(shut: _Shut, runs_in: Sequence[tuple[str, float]], stubs: set[str]) -> tuple[tuple[str, float], ...]:
-    """What runs on into the house shows on two faces, and is none of it."""
-    far, shown = dict(runs_in), by_side(_owned(shut.house.loops[0], stubs))
-    return tuple((w.id, shown.get(w.id, 0.0) - 2 * far.get(w.id, 0.0)) for w in shut.walls)
+def _inner(edges: Sequence[Edge], walls: Mapping[str, Wall], runs_in: Sequence[tuple[str, float]], loops: Sequence[Sequence[Edge]]) -> Iterator[Edge]:
+    """The way round the space within, and of a wall that runs on into it only what has the space on one side."""
+    cuts = {i: _stretches(walls[i], loops) for i, _ in runs_in}
+    for e in edges:
+        if e.id not in cuts or e.kind != "wall":
+            yield e
+            continue
+        a, b = (_at(walls[e.id], p) for p in (e.start, e.end))
+        stops = [a, *sorted((min(max(t, min(a, b)), max(a, b)) for s in cuts[e.id] for t in s), reverse=a > b), b]
+        for s, t in zip(stops[::2], stops[1::2], strict=True):
+            if s != t:
+                p, q = (tuple(u + (v - u) * (x - a) / (b - a) for u, v in zip(e.start, e.end, strict=True)) for x in (s, t))
+                yield replace(e, start=p, end=q)
 
 
 def by_side(loop: Sequence[Edge]) -> dict[str, float]:
@@ -280,13 +291,20 @@ def _along(loops: Sequence[Sequence[Edge]], i: str) -> float:
 
 def _both_sides(w: Wall, loops: Sequence[Sequence[Edge]]) -> float:
     """How much of the wall has this one space on both its faces."""
-    d = g.sub(w.face_a[1], w.face_a[0])
-    long = math.hypot(*d)
+    return sum(hi - lo for lo, hi in _stretches(w, loops))
 
+
+def _stretches(w: Wall, loops: Sequence[Sequence[Edge]]) -> list[tuple[float, float]]:
+    """Each stretch of it that has, from its start along face a."""
     def spans(face: str) -> list[tuple[float, float]]:
-        return [tuple(sorted(g.dot(g.sub(p, w.face_a[0]), d) / long for p in (e.start, e.end)))
-                for loop in loops for e in loop if (e.kind, e.id, e.face) == ("wall", w.id, face)]
-    return sum(max(0.0, min(a[1], b[1]) - max(a[0], b[0])) for a in spans("a") for b in spans("b"))
+        return [tuple(sorted(_at(w, p) for p in (e.start, e.end))) for loop in loops for e in loop if (e.kind, e.id, e.face) == ("wall", w.id, face)]
+    both = ((max(a[0], b[0]), min(a[1], b[1])) for a in spans("a") for b in spans("b"))
+    return [(lo, hi) for lo, hi in both if hi > lo]
+
+
+def _at(w: Wall, p: Pt) -> float:
+    d = g.sub(w.face_a[1], w.face_a[0])
+    return g.dot(g.sub(p, w.face_a[0]), d) / math.hypot(*d)
 
 
 def _touch(w: Wall, o: Wall) -> bool:

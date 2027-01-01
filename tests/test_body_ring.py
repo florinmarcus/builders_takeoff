@@ -7,6 +7,7 @@ import pytest
 
 from bim.bimmodel import Basis, BimModel, Source, StoreyIn, Value, WallIn
 from bim.bimmodel import quantities as qty
+from bim.bimmodel.body_ring import by_side
 
 SRC = Source("drawn", 1, "drawn by the test")
 
@@ -116,7 +117,7 @@ def test_a_piece_of_an_inside_wall_stands_in_where_two_stop_at_it_in_their_corne
     m = closed(ell(upright(0.3, 5, 5.7, 6)))
     ring, _ = m.body_ring("00")
     assert outer(m) == pytest.approx(36, abs=0.003) and ring.corners == ("W7",)
-    assert sum(x for _, x in ring.inner) == pytest.approx(ring.inside, abs=1e-6)          # what shows of W7 inside is a part of a side too
+    assert sum(by_side(ring.inner).values()) == pytest.approx(ring.inside, abs=1e-6)          # what shows of W7 inside is a part of a side too
     assert "W7" not in {i for _, i in m.loop("00")} | {e.id for e in ring.edges} | {w.id for w in qty.outer_wall_areas(m, "00").walls}
 
 
