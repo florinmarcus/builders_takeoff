@@ -1,0 +1,103 @@
+{
+  "tree": "e4312f03a755372dc450e8ed0b2e940a1e9d0b0f",
+  "head": "1d3b066279a97b638c5254ecdc0e7ecae352b8bf",
+  "base": "0031720e8e637d291e27685a9629c516090a711d",
+  "branch": "claude/bim-w1.523",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:26:24Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.523.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "wrong number",
+      "problem": "Point 4 asks for the person's yes on an answer that takes off, adds or changes a thing. The diagram asks only 'does it take off or add, or is it big money?'. The STOPS mark for wrong carried answers also names only takes off, adds or big kind. Input: 'No, it slopes or steps all over' is carried to a `ceiling` place (a medium kind) that the person had answered 'flat'. A developer following the diagram takes it with no yes. The mark does not stop it, so a changed ceiling line gets through.",
+      "fix": "Write 'takes off, adds or changes' in the diagram's decision and in the 'Carried answers that the person had answered otherwise' mark, as in point 4."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "wrong number",
+      "problem": "Point 6 makes one question for a kind on a floor. This includes taking-off kinds, which today are one question a place (`money.doubts`, ADR 0183). The brief does not say whether the existing `choice` for all places is still allowed there, and the refusals and the yes cover only `also`. Input: two `lone_door` places on one floor and the answer {\"choice\": \"no\"}. Both doors come off on an answer given about one of them, with no yes and no reason.",
+      "fix": "State in point 6 that a grouped question whose answers take off, add or change a thing accepts only `places`, one answer for each numbered place, and refuses a single `choice`. Add a drawn STOPS mark for this."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "wrong number",
+      "problem": "Point 9 puts 'what share of the measured work the open doubts can still move' into the question's file and the draft, with no formula and no mark. The only measure in the code, `Asked.weight` in `bim/run/money.py`, adds up fractions over items, and doubts can share lines. Adding it over the open doubts can give well over 100%, or count the same line several times.",
+      "fix": "Either leave point 9 out of the draft until the count is done, or define it: the unit, each line counted once, how items in different units are combined, and a drawn mark for it."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "The first STOPS mark says that with no `also` no line or word of the draft moves but for points 6 to 8. Point 9 adds a share to the draft with or without `also`, so building point 9 fails the mark.",
+      "fix": "Name point 9 as an exception in that mark, or take the share out of the draft."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "`also` lets one yes carry a take-off answer to many places. ADR 0183 (status proposed) says its rule 4 page-wide 'same answer' does not carry such an answer. The brief links ADR 0183 but does not say that this piece changes that rule.",
+      "fix": "Say in the brief that the new ADR replaces ADR 0183 rule 4 for `also`, under a listed yes, or keep take-off answers out of `also`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.523.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "wrong number",
+          "problem": "Point 4 asks for the person's yes on an answer that takes off, adds or changes a thing. The diagram asks only 'does it take off or add, or is it big money?'. The STOPS mark for wrong carried answers also names only takes off, adds or big kind. Input: 'No, it slopes or steps all over' is carried to a `ceiling` place (a medium kind) that the person had answered 'flat'. A developer following the diagram takes it with no yes. The mark does not stop it, so a changed ceiling line gets through.",
+          "fix": "Write 'takes off, adds or changes' in the diagram's decision and in the 'Carried answers that the person had answered otherwise' mark, as in point 4."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "wrong number",
+          "problem": "Point 6 makes one question for a kind on a floor. This includes taking-off kinds, which today are one question a place (`money.doubts`, ADR 0183). The brief does not say whether the existing `choice` for all places is still allowed there, and the refusals and the yes cover only `also`. Input: two `lone_door` places on one floor and the answer {\"choice\": \"no\"}. Both doors come off on an answer given about one of them, with no yes and no reason.",
+          "fix": "State in point 6 that a grouped question whose answers take off, add or change a thing accepts only `places`, one answer for each numbered place, and refuses a single `choice`. Add a drawn STOPS mark for this."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "wrong number",
+          "problem": "Point 9 puts 'what share of the measured work the open doubts can still move' into the question's file and the draft, with no formula and no mark. The only measure in the code, `Asked.weight` in `bim/run/money.py`, adds up fractions over items, and doubts can share lines. Adding it over the open doubts can give well over 100%, or count the same line several times.",
+          "fix": "Either leave point 9 out of the draft until the count is done, or define it: the unit, each line counted once, how items in different units are combined, and a drawn mark for it."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "The first STOPS mark says that with no `also` no line or word of the draft moves but for points 6 to 8. Point 9 adds a share to the draft with or without `also`, so building point 9 fails the mark.",
+          "fix": "Name point 9 as an exception in that mark, or take the share out of the draft."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "`also` lets one yes carry a take-off answer to many places. ADR 0183 (status proposed) says its rule 4 page-wide 'same answer' does not carry such an answer. The brief links ADR 0183 but does not say that this piece changes that rule.",
+          "fix": "Say in the brief that the new ADR replaces ADR 0183 rule 4 for `also`, under a listed yes, or keep take-off answers out of `also`."
+        }
+      ],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 138079,
+        "output": 5477
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 38.6,
+  "tokens": {
+    "input": 138079,
+    "output": 5477
+  }
+}
