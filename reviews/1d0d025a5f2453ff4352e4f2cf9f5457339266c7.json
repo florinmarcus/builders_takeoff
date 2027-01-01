@@ -1,0 +1,60 @@
+{
+  "tree": "1d0d025a5f2453ff4352e4f2cf9f5457339266c7",
+  "head": "079879ef4ddad05daba8de3f172959f7d06e56dd",
+  "base": "7637c33a9957eaca236af9789e1f11bc94cdf7cf",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T12:01:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_old_in_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.6,
+      "tokens": {
+        "input": 57683,
+        "output": 947
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/draft.md",
+        "architecture/design/run.md",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.3,
+      "tokens": {
+        "input": 226213,
+        "output": 3607
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 34.9,
+  "tokens": {
+    "input": 283896,
+    "output": 4554
+  }
+}

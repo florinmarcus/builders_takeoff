@@ -95,6 +95,8 @@ flowchart LR
 | `bim/bimmodel/wall_parts.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/reader/job/old_plan.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/reader/job/plan_lines.py` | `architecture/design/bim-model-old-walls.md` |
+| `bim/joblist/old_walls.py` | `architecture/design/bim-model-old-walls.md` |
+| `bim/run/old_plans.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/bimmodel/seen_through.py` | `architecture/design/quantities.md` |
 | `bim/bimmodel/roof_*.py` | `architecture/design/bim-model-roof.md` |
 | `bim/bimmodel/ceiling_*.py` | `architecture/design/bim-model-ceiling.md` |
@@ -102,7 +104,7 @@ flowchart LR
 | `bim/bimmodel/floor_check.py` | `architecture/design/bim-model-inside.md` |
 | `bim/joblist/` | `architecture/design/quantities.md` |
 | `bim/joblist/questions.py` | `architecture/design/questions.md` |
-| `bim/joblist/answers.py` | `architecture/design/questions.md` |
+| `bim/joblist/answers/` | `architecture/design/questions.md` |
 | `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
 | `bim/draft/` | `architecture/design/draft.md` |

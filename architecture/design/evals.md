@@ -348,6 +348,7 @@ It does not see an outside wall that moved and kept its length, nor a door's siz
 
 - **It needs replaying**: any code in `bim/`, in `ai/` or in the parts of `proto/` that the run uses, that can reach the list ([which check for which change](testing.md#the-replay)). Such changes merge one at a time. Nothing else waits. A new prompt, other pictures or another version of the AI cannot be replayed: they need fresh readings.
 - **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo, or any other checkout, is refused.
+- **A floor's old plan** ([W1.529](bim-model-old-walls.md#in-the-run-and-the-draft)) goes along with its box, as the other sheets do. A version from before it refuses an answer that names one: that house breaks off, and is told as not compared.
 - **What a person said at stop 2** is taken from the reading that was listed, never from another reading of that floor.
 - **It stops rather than miss a move**: where changes here are not committed, as a replay of `HEAD` would not see them; and where two floors' names give one folder.
 - **Nobody but the stand-in answers.** Before each replay it is asked who it is; where it is not found or cannot run, the tool stops. On Windows it stops at once. A house with rooms on a floor for which no call was written down is not compared.
@@ -502,7 +503,7 @@ flowchart LR
 uv run --group bim python -m evals.old_new P-036=RUN ... --old OLD.json --out FOLDER
 ```
 
-It prints ids, floors by number, counts and metres. `rows.json` holds each piece with its place, for the scorer: outside every checkout. **Code:** `evals/old_new.py`. **Tests:** `tests/test_old_new.py`, pairs of plans drawn by code.
+It prints ids, floors by number, counts and metres. `rows.json` holds each piece with its place, for the scorer: outside every checkout. **Code:** `evals/old_new.py`; since W1.529 the rule itself is the product's, [`bim/reader/job/old_plan.py`](bim-model-old-walls.md). **Tests:** `tests/test_old_new.py`, pairs of plans drawn by code.
 
 <a id="how-far-we-trust-the-count"></a>
 ## How far we trust the count

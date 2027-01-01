@@ -398,7 +398,6 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1313 | later | bim | W1.492: where a space in no room is not found again between the held walls, a refused room at the same spot is named beside it, with no word that they may be the same (`not_counted._in_one`). | The refused room's own place near the point counts too. | nothing is added up; not seen on a real job |
 | P1314 | later | bim | W1.492: the words of a mark may hide what the sheet prints there: a printed size on P-022, a part of a room's name on P-015 (`Sheet.marks` gives way to our own words only). | The words also give way to the page's text. | the size is in the question; the printed one is on the sheet |
 | P1315 | later | bim | W1.491: a space of 2.5 m2 on P-015 is named as in no room and inside the house, and stands on a flat roof: the walls round it say inside. | With #438's look at what a place is. | about 2.5 m2 named, never counted |
-| P1208 | later | bim | W1.474: four functions on the walls beside a room (`_walls_*`) stand in `answers.py`, which is long. | A file of their own when they are next touched. | tidy code, no wrong number |
 | P1211 | later | bim | W1.491: where the same question on a space in no room is held twice, the space is named twice in the list of what we did not count. | One place, one space, in `not_counted._in_no_room`: a drawn case first. | said twice, no wrong number |
 | P1286 | later | bim | W1.498: a second number for one room, in answer to another question (a stair, then a void), is not added to the first: they may be the same m2. It is told, and the floor stays in doubt. | One number for the room, asked once for all that has no floor there. | said, never silent |
 | P1350 | later | tools | W1.505: GitHub's gates job on a push compares with the branch's previous head, so files that a join of `main` brings in count as the branch's own, and the merge gate refuses a green pull request (seen on PR 478, 486, 487; `sync_problems` in `tools/gates.py`). | On a branch that is not `main`, drift is counted from the merge base with `main`. Until then the joining commit says "Docs: no change, because what main brings in has its own docs." | about ten minutes a piece; a gate file, so Florin merges |
@@ -427,6 +426,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1453 | later | bim | W1.534: "for 3 opening(s): 2 at 2.050 m, as you gave it": the 3 counts a window too, and two doors side by side as one; the 2 counts doors. | Say "of them 2 doors at ...". | the areas are right; the words do not add up |
 | P1458 | later | bim | W1.546: a straight run of inside wall has one type. Where it changes type half way, as at a wet room, the person gives the type of most of it, or none. | Let an answer give metres of a run, as a shared side does. | the lines add up either way; how often it happens is not counted |
 | P1459 | later | bim | W1.546: where some walls of a floor have a type and some none, the question "Is each thickness of inside wall one type of wall?" is still asked of the others, in words that do not speak of types given. | Word it for the walls left. | it changes no number, and is asked only late by money |
+| P1463 | later | evals | W1.529: a floor whose scale nobody finds keeps no page of its schedules, its ceiling plan or its other plans, as the run cuts them out only once it has a scale. `evals/replay.py` then stops for the whole house: "the saved run holds no schedules 1.pdf". | Cut them out beside the plan, before the scale is looked for, as the old plan is. | a floor with no scale is asked about at the second stop, and known houses have one on every floor |
 
 ## Dropped
 
@@ -434,6 +434,7 @@ Stale, superseded or no longer wanted. The ID stays taken.
 
 | ID | Why dropped | Date |
 |---|---|---|
+| P1208 | built (W1.550): the walls beside a room stand in `bim/joblist/answers/walls.py` | 2027-01-01 |
 | P1371 | built (W1.534, ADR 0255): a person gives one door height for the house | 2027-01-01 |
 | P622 | two lengths short by their arrow heads: it was made for P-017's tight box, which the drawing's own extent settles (W1.374) | 2026-12-29 |
 | P19 | the integration branch is gone: PRs merge straight into main (manager or Florin) | 2026-12-17 |
