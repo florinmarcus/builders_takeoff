@@ -507,7 +507,7 @@ Two cases have no door question that reaches this line, so they count as a diffe
 
 ## Not measured, NRM and the `takeoff/` file
 
-`needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0.
+`needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0. [Of a part of a job](part-of-a-job.md#the-sheet): what that part needs.
 `nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted; inside walls with their openings 2.7.1; room walls 3.1.1, where NRM 1 leaves
 doors in, so the line says how much came off. `nrm.HOLES` is NRM 2's rule on [holes in floors and ceilings](measuring.md#holes). Less their openings has no NRM 1 code; its NRM 2 section is 14 or 20, by what the wall is made of. Nothing else has an NRM 1 code yet.
 The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They do not fit the [review file](review-file.md#does-the-draft-fit) (P320).
