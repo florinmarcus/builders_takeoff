@@ -1,0 +1,88 @@
+{
+  "tree": "a930fb75dc286b266505b7ecc617c8e9a73fa27c",
+  "head": "924e79c77d5d9cfb24f949cdb74208e095395b58",
+  "base": "66277d664df9b7db628891fdb831447ba2386132",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:07:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "\"The second stop speaks of rooms only after a yes at the first\" can be read backwards. The first stop asks \"Is the whole job yours, or only a part of it?\", so a \"yes\" reads as \"the whole is mine\", the one case where nothing more is asked. ADR 0260 says \"Only after 'a part'\".",
+      "fix": "Write: \"The second stop speaks of rooms only after the answer 'only a part' at the first.\""
+    },
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "Point 3 of \"Decided by the architect\" still says the wall's line states how many of the doors taken off it are not theirs. The new section \"The count\" says a door of theirs always stands in a stretch of theirs, so no line has to speak of doors that are not. A developer could build either.",
+      "fix": "Add to point 3 of \"Decided\" that it is replaced by \"The count\": walls count only beside their rooms, so the wall's line says nothing about doors that are not theirs."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/scope.py",
+        "tests/test_part_of_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.1,
+      "tokens": {
+        "input": 89421,
+        "output": 1617
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run.md",
+        "decisions/0260-the-list-is-made-twice-for-a-part-of-a-job.md",
+        "requirements/briefs/W1.543.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "\"The second stop speaks of rooms only after a yes at the first\" can be read backwards. The first stop asks \"Is the whole job yours, or only a part of it?\", so a \"yes\" reads as \"the whole is mine\", the one case where nothing more is asked. ADR 0260 says \"Only after 'a part'\".",
+          "fix": "Write: \"The second stop speaks of rooms only after the answer 'only a part' at the first.\""
+        },
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "Point 3 of \"Decided by the architect\" still says the wall's line states how many of the doors taken off it are not theirs. The new section \"The count\" says a door of theirs always stands in a stretch of theirs, so no line has to speak of doors that are not. A developer could build either.",
+          "fix": "Add to point 3 of \"Decided\" that it is replaced by \"The count\": walls count only beside their rooms, so the wall's line says nothing about doors that are not theirs."
+        }
+      ],
+      "seconds": 22.0,
+      "tokens": {
+        "input": 58254,
+        "output": 2883
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 36.1,
+  "tokens": {
+    "input": 147675,
+    "output": 4500
+  }
+}
