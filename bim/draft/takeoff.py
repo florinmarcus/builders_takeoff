@@ -128,7 +128,7 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     asks = {d.waits: found[key(d)].name for d in every if d.waits is not None}
     by_hand = {key(d) for d in every if d.waits is not None}
     found = {k: c if k in by_hand else replace(c, text=_by_name(c.text, asks)) for k, c in found.items()}
-    return Draft(tuple(Group(n, tuple(replace(x, how=_sentence(_by_name(x.line.how, asks)), words=_doubts(x.line, found)) for x in g)) for n, g in of.items()),
+    return Draft(tuple(Group(n, tuple(replace(x, how=_how(x.line, asks), words=_doubts(x.line, found)) for x in g)) for n, g in of.items()),
                  tuple(replace(x, why=_by_name(x.why, asks), words=tuple(_named(x.doubts, found))) for x in entries), tuple(c for c in found.values() if not c.answer),
                  _replies([c for c in found.values() if c.answer], [d for d in all_ if d.settled and d.did], drawn))
 
@@ -208,6 +208,11 @@ def _check(x: li.Line) -> None:
         raise NoSource(f"{named}: it does not say how it was measured")
     if x.basis is Basis.MISSING:
         raise NoSource(f"{named}: its number has no basis")
+
+
+def _how(x: li.Line, asks: Mapping[int, str]) -> str:
+    """How it was measured, after what its lines are not to be used for."""
+    return f"{place_of(x.item).says} {_sentence(_by_name(x.how, asks))}".strip()
 
 
 def _description(x: li.Line) -> str:
