@@ -1,0 +1,100 @@
+{
+  "tree": "fd52f6faef18f02491602dfadad275079fdfbecc",
+  "head": "25fe55f36b2d0e22c695699a60f4062c9577c006",
+  "base": "89b1590c68fedf6ebddfc9a94e48dc106de11a89",
+  "branch": "claude/bim-w1.521",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:28:27Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.521.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/old_new.py",
+      "kind": "wrong number",
+      "problem": "`lay` reads `old.get(\"page\", 1)`, so a missing page is guessed and never asked about. Input: an OLD.json entry with `file` set to a multi-page old drawing set and no `page`. Page 1 is read, even if it is another floor with the same outer walls. That floor can still fit, and its stands, new and not clear metres are then judged against the wrong plan with no warning.",
+      "fix": "Stop in `main` or `lay`, naming the house id only, when an old-sheet entry has no `page` (for example use `old[\"page\"]` with a clear SystemExit), or allow the omission only when the file has exactly one page. Add a test with a two-page file and no `page`."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "`lay` checks only that some `list/**/list.json` exists. A house with two buildings writes `list/1` and `list/2`. If the run stopped after `list/1`, the floors of the second building read \"no wall is held on it\" with 0.0 m, count as tried, and drop out of the \"not clear\" share.",
+      "fix": "Treat a run with no finished draft under `RUN/draft` as not done (`tried = False`, named as stopped), and add a test with one of two lists missing."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "wrong number",
+      "problem": "The 'Old or new' table states the crowd rule wrongly. It says a piece is 'not clear' when six or more other lines run along it within half a metre. The code applies that test only to a piece that would otherwise be 'stands' (evals/old_new.py:255). Take a held wall among boards or tiles with no old line within 50 mm of either drawn face. By the table it is 'not clear' (and the 'new' row also matches it), but the script counts its metres as 'new'. That changes the 'new' and 'not clear' metres that the 25% and 90% marks are judged on.",
+      "fix": "Make the design page and the code agree before the run on the 11 floors. Either word the table as 'would stand, but six or more other lines run along it within half a metre' and say that a crowded piece with no line under either face is 'new'. Or apply the crowd test to NEW pieces too in judge(), with a drawn test for that case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/old_new.py",
+        "tests/test_evals.py",
+        "tests/test_old_new.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/old_new.py",
+          "kind": "wrong number",
+          "problem": "`lay` reads `old.get(\"page\", 1)`, so a missing page is guessed and never asked about. Input: an OLD.json entry with `file` set to a multi-page old drawing set and no `page`. Page 1 is read, even if it is another floor with the same outer walls. That floor can still fit, and its stands, new and not clear metres are then judged against the wrong plan with no warning.",
+          "fix": "Stop in `main` or `lay`, naming the house id only, when an old-sheet entry has no `page` (for example use `old[\"page\"]` with a clear SystemExit), or allow the omission only when the file has exactly one page. Add a test with a two-page file and no `page`."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "`lay` checks only that some `list/**/list.json` exists. A house with two buildings writes `list/1` and `list/2`. If the run stopped after `list/1`, the floors of the second building read \"no wall is held on it\" with 0.0 m, count as tried, and drop out of the \"not clear\" share.",
+          "fix": "Treat a run with no finished draft under `RUN/draft` as not done (`tried = False`, named as stopped), and add a test with one of two lists missing."
+        }
+      ],
+      "seconds": 92.4,
+      "tokens": {
+        "input": 537903,
+        "output": 12483
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md",
+        "requirements/briefs/W1.521.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "wrong number",
+          "problem": "The 'Old or new' table states the crowd rule wrongly. It says a piece is 'not clear' when six or more other lines run along it within half a metre. The code applies that test only to a piece that would otherwise be 'stands' (evals/old_new.py:255). Take a held wall among boards or tiles with no old line within 50 mm of either drawn face. By the table it is 'not clear' (and the 'new' row also matches it), but the script counts its metres as 'new'. That changes the 'new' and 'not clear' metres that the 25% and 90% marks are judged on.",
+          "fix": "Make the design page and the code agree before the run on the 11 floors. Either word the table as 'would stand, but six or more other lines run along it within half a metre' and say that a crowded piece with no line under either face is 'new'. Or apply the crowd test to NEW pieces too in judge(), with a drawn test for that case."
+        }
+      ],
+      "seconds": 30.6,
+      "tokens": {
+        "input": 76750,
+        "output": 4359
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 123.1,
+  "tokens": {
+    "input": 614653,
+    "output": 16842
+  }
+}
