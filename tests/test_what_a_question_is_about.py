@@ -34,7 +34,7 @@ DECIDED = {
 }
 # Of a room, and it asks if an outside wall is in its place; of a height, on the wall itself; of a whole floor, a part of which may not be read, so that the ring is too short
 OF_BOTH = ("lies outside the outside walls", "height not printed for this wall", "the homes or the storey print")
-PASSED_ON = {"a.cause", "cause", "spaces"}                    # words another writer of this list gave, handed on
+PASSED_ON = {"a.cause", "cause", "corners"}                    # words another writer of this list gave, handed on
 
 
 def ways(n: ast.expr, given: dict[str, list[ast.expr]]) -> list[str]:

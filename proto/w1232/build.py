@@ -28,8 +28,7 @@ from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import body_of
 from bim.bimmodel.room_rules import AREA_PCT
 from bim.bimmodel.rules import JOIN_M
-from bim.reader.floor import names as names_read
-from bim.reader.floor import spaces as spaces_read
+from bim.reader.floor import names, spaces
 from bim.reader.floor.gaps import word_at
 from bim.reader.floor.lines import (
     END_MM,
@@ -73,15 +72,14 @@ def main(config: Path, run: Path) -> None:
     model, ask, up, down, held, not_held, log, refused = b.model, b.ask, b.up, b.down, b.held, b.not_held, b.log, b.refused
     gaps, ends, cut, ring, over = w.ends.gaps, w.ends.run, w.cut, w.cut.outside, w.over
     walls, piers, arcs, odd, judged, by_hatch, layers, done = model.walls, w.piers, w.arcs, w.odd, w.judged, w.by_hatch, w.layers, w.done
-    closed_by = spaces_read.closing(b, w, run)
-    said = names_read.read(b, run)
-    s = spaces_read.found(b, w, closed_by, said)
-    shut, glass, texts, printed, names, doubtful, too_large = closed_by.shut, closed_by.glass, said.texts, said.printed, s.names, s.doubtful, s.too_large
-    opened, regions, outlines, floor_m2, read_in, says, place = s.opened, s.opened.regions, s.outlines, s.floor_m2, s.read_in, s.says, s.place
-    drawn, leaves, was_seen, unheld = s.drawn, s.leaves, s.was_seen, s.unheld
+    closing = spaces.closing(b, w, run)
+    read = names.read(b, run)
+    s = spaces.found(b, w, closing, read)
+    shut, glass, texts, printed, named, doubtful, too_large = closing.shut, closing.glass, read.texts, read.sheet, s.names, s.doubtful, s.too_large
+    opened, regions, outlines, floor_m2, drawn, leaves, was_seen, unheld = s.opened, s.regions, s.outlines, s.floor_m2, s.drawn, s.leaves, s.was_seen, s.unheld
     unproven = {}                                             # W1.245: a room that rests on an open line, and its first question
-    for s in splits(regions, outlines, list(walls.values()), says):
-        who = {i: f"RG{i + 1} ({', '.join(n.name for n in read_in(regions[i])[1]) or 'no name'})" for i in s.whole}
+    for s in splits(regions, outlines, list(walls.values()), named.printed):
+        who = {i: f"RG{i + 1} ({', '.join(n.name for n in named.rooms(regions[i])) or 'no name'})" for i in s.whole}
         q = ask(f"{s.line}, an open line: where does it stand? Nothing printed checks {' or '.join(who[i] for i in s.marked)}. Beside it: "
                 f"{', '.join(who[i] for i in s.sides)}. " + (
                     f"Sure: {', '.join(who.values())} together, {s.area:.2f} m2; only the split is assumed" if s.area else
@@ -90,8 +88,8 @@ def main(config: Path, run: Path) -> None:
             unproven.setdefault(i, q)
     for i, r in enumerate(regions):                           # W1.336, W1.349: one space by its walls, where a line of ours stood
         if stood := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]:
-            given = says(r).area                              # the sum, where every name in it has an area or a size
-            q = ask(f"RG{i + 1} ({', '.join(n.name for n in read_in(r)[1]) or 'no name'}), {r.area:.2f} m2, is held as one space: no wall is read "
+            given = named.printed(r).area                              # the sum, where every name in it has an area or a size
+            q = ask(f"RG{i + 1} ({', '.join(n.name for n in named.rooms(r)) or 'no name'}), {r.area:.2f} m2, is held as one space: no wall is read "
                     f"where a line of ours stood ({len(stood)} place(s)). " + (
                         "Not every name in it prints an area, so none is compared" if given is None else
                         f"The areas printed in it come to {given:g} m2, which {'agrees' if fits(r.area, given) else 'does not agree'}")
@@ -100,9 +98,8 @@ def main(config: Path, run: Path) -> None:
     for why, sides in {(x.why, x.sides): None for x in opened.kept}:
         ids = [f"RG{i + 1}" for i in sides]
         ask(f"{' and '.join(ids)}: no wall is held between them, but {why}. Is it open there, or do they stay two?", *ids)
-    named = [len(read_in(r)[1]) > 0 for r in regions]
-    for i, s in one_side_unnamed(regions, named, {x["id"] for x in glass}).items():
-        if i not in unproven and not fits(regions[i].area, says(regions[i]).area):
+    for i, s in one_side_unnamed(regions, [len(named.rooms(r)) > 0 for r in regions], {x["id"] for x in glass}).items():
+        if i not in unproven and not fits(regions[i].area, named.printed(regions[i]).area):
             unproven[i] = ask(f"{s}, a glass screen: no room is named on one side of it, and no printed area says so. Does it stand inside a room?", f"RG{i + 1}")
     # W1.250: "already closed", said of a gap that still stands open: asked by its id, and no room it touches is sure
     # W1.395: where a wall that was seen and refused touches the end, the question is about that wall, once; at a corner that is held there is none
@@ -131,29 +128,29 @@ def main(config: Path, run: Path) -> None:
             q = ask(f"{gap['id']}, a wall's end that stands open, {wide}: the AI calls it already closed, and nothing held closes it. What stands there?",
                     gap["id"], *still_open[gap["id"]])
         for i in there:
-            if not fits(regions[i].area, says(regions[i]).area):
+            if not fits(regions[i].area, named.printed(regions[i]).area):
                 unproven.setdefault(i, q)
     # W1.265: a sign that a second space stands inside a room held under one name. A printed area that fits does not clear it: it says how
     # large the whole is, not that it is one room. No name, or two, is a question already
-    spaces = {f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)}
-    second, asked = second_space.ask(spaces,
-                                     {f"RG{i + 1}": [n.name for n in read_in(r)[1]] for i, r in enumerate(regions)},
+    corners = {f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)}
+    second, asked = second_space.ask(corners,
+                                     {f"RG{i + 1}": [n.name for n in named.rooms(r)] for i, r in enumerate(regions)},
                                      [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, leaves, sheet.ink(found["scale"]), ask)
     for i in range(len(regions)):
         if f"RG{i + 1}" in asked:
             unproven.setdefault(i, asked[f"RG{i + 1}"])
     # W1.336: a void inside a room: its floor is not all of the space. Not asked of a space that is the void itself
     voids = []
-    for v in second_space.voids(spaces, [(t.text, place(t)) for t in texts], drawn):
+    for v in second_space.voids(corners, [(t.text, names.place(b, t)) for t in texts], drawn):
         r = regions[i := int(v.space[2:]) - 1]
-        called = [n.name for n in read_in(r)[1] if n.at not in doubtful]      # a text the AI cannot tell does not say that the space is a void
+        called = [n.name for n in named.rooms(r) if n.at not in doubtful]      # a text the AI cannot tell does not say that the space is a void
         if all(second_space.VOID.fullmatch(n) for n in called) and (called or words["RG"].get(v.space, {}).get("is") == "void"):
             continue
         q = ask(f"{v.space} ({', '.join(called) or 'no name'}), {r.area:.2f} m2: {v.what}. Part of this space looks like a void: is there floor there?", v.space)
         voids.append(vars(v))
         unproven.setdefault(i, q)
     # W1.337: beside a room's name, a text that may be a second one: the AI cannot tell, or denies what code reads. As above, one room or two?
-    beside = {i: also for i, r in enumerate(regions) if (mine := read_in(r)[0]) and (also := [
+    beside = {i: also for i, r in enumerate(regions) if (mine := named.inside(r)) and (also := [
         n for n in (*printed.maybe, *printed.denied) if n.at not in {m.at for m in mine} and g.point_in(up(n.at), r.points)])}
     if beside:
         q = ask("beside the room's name the sheet prints a text that may name a second room: is a wall missed there? " + "; ".join(
@@ -166,21 +163,21 @@ def main(config: Path, run: Path) -> None:
         return dict.fromkeys(each, q)
     code_drew = [any(e.kind == "assumed" or (e.kind in ("wall", "end") and e.id in over.values()) for loop in loops for e in loop) for loops in outlines]
     not_sure = ask_of("is this text its space's name? The AI cannot tell:", {
-        i: mine[0].name for i, r in enumerate(regions) if (mine := read_in(r)[0]) and mine[0].at in doubtful and len(read_in(r)[1]) == 1})
-    placed = {t for n in (*(read_in(regions[i])[0][0] for i in not_sure), *(n for also in beside.values() for n in also)) for t in n.lines}
-    placed |= {t for _, t in printed.unsure if second_space.VOID.search(t.text) and any(g.point_in(place(t), spaces[v["space"]]) for v in voids)}
+        i: mine[0].name for i, r in enumerate(regions) if (mine := named.inside(r)) and mine[0].at in doubtful and len(named.rooms(r)) == 1})
+    placed = {t for n in (*(named.inside(regions[i])[0] for i in not_sure), *(n for also in beside.values() for n in also)) for t in n.lines}
+    placed |= {t for _, t in printed.unsure if second_space.VOID.search(t.text) and any(g.point_in(names.place(b, t), corners[v["space"]]) for v in voids)}
     if left := [f"{i} {t.text}" for i, t in printed.unsure if t not in placed]:        # those asked about at their space are not asked again
         ask("which of these printed texts is a room's name? " + "; ".join(left), st)
     not_its = ask_of("the sheet prints an area here that is not this space's own: whose is it, or is a wall here none?", {
         i: f"prints {' and '.join(f'{n.name} {n.area:g} m2' for n in ns)}, the space is {regions[i].area:.2f} m2" for i, ns in too_large.items()})
     larger = ask_of("the sheet gives more area than the space has: which is right?", {
         i: f"{own[0]:g} m2 ({own[1]}), the space is {r.area:.2f} m2" for i, r in enumerate(regions)
-        if i not in too_large and (code_drew[i] or i in unproven) and (own := area_to_check(read_in(r)[1])) and own[0] > r.area * (1 + AREA_PCT / 100)})
+        if i not in too_large and (code_drew[i] or i in unproven) and (own := area_to_check(named.rooms(r))) and own[0] > r.area * (1 + AREA_PCT / 100)})
     print_asked = larger | not_its
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
-        mine, who = read_in(r)
+        mine, who = named.inside(r), named.rooms(r)
         labels, check_m2 = [n.name for n in who], area_to_check(who)
         area = Value(check_m2[0], PRINTED[check_m2[1].split(":")[0]]) if check_m2 else None
         area_from[rid] = check_m2[1] if check_m2 else None
@@ -229,7 +226,7 @@ def main(config: Path, run: Path) -> None:
     closed = model.close_storey(st)                           # after the rooms: a closed storey takes no more
     if not closed.accepted:
         ask("the outside walls do not close: " + closed.message, *(x.end[0] for x in ring.loose) or (st,))
-    check = floor_check(model, st, names_read=[(n.name, up(n.at)) for n in names], piers=piers,
+    check = floor_check(model, st, names_read=[(n.name, up(n.at)) for n in named.all], piers=piers,
                         refused=refused)
     before = len(model.questions)
     for a in check.asks:
@@ -251,11 +248,11 @@ def main(config: Path, run: Path) -> None:
                          "ceiling": r.ceiling, "height_m": r.height.number, "loops": [[
                              {"from": e.start, "to": e.end, "kind": e.kind, "id": e.id, "face": e.face} for e in loop]
                              for loop in r.loops], "source": r.source.how} for i, r in model.rooms.items()},
-           "names_read": [plain(n) for n in names], "names_in_doubt": [plain(n) for n in doubtful.values()], "homes": [plain(n) for n in printed.homes], "names_denied": [plain(n) for n in printed.denied], "names_asked": (run / "names.json").exists(),
+           "names_read": [plain(n) for n in named.all], "names_in_doubt": [plain(n) for n in doubtful.values()], "homes": [plain(n) for n in printed.homes], "names_denied": [plain(n) for n in printed.denied], "names_asked": (run / "names.json").exists(),
            "prints_not_own": [{"region": f"RG{i + 1}", "space_m2": regions[i].area, "names": [plain(n) for n in ns]} for i, ns in too_large.items()],
            "room_list": [vars(x) for x in printed.room_list],
            "unsure_texts": [{"id": i, "text": t.text, "box": t.box} for i, t in printed.unsure],
-           "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": names_read.inside(t.box, cfg["plan_box_mm"])}
+           "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": names.inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
            "open_at_a_refused_wall": at_refused, "closed_at_a_held_corner": at_corner_, "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "seen_with_no_length": [i for i, f in was_seen.items() if no_length(f)], "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "boxed": [vars(w) for w in odd], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
