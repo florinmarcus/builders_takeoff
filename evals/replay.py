@@ -1,5 +1,5 @@
-"""Replay (W1.486, issue 438 step 1a): two versions of our code run on the same saved answers of the AI, and every room that moved named. Design:
-architecture/design/evals.md, "Replay".
+"""Replay (W1.486, issue 438 step 1a): two versions of our code run on the same saved answers of the AI, and every room that moved named,
+and beside the rooms the outside walls and the doors by floor. Design: architecture/design/evals.md, "Replay".
 
     uv run python -m evals.replay ID=SAVED_RUN [ID=SAVED_RUN ...] --out FOLDER [--new HEAD] [--against origin/main] [--baseline dcd6f546] [--read-with COMMIT]
 
@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from evals import replay_outside as outer
 from evals.replay_ai import WHO
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,6 +69,8 @@ class Floor:
     pictures: int = 0                     # calls whose pictures differ from those the AI saw
     scale: float | None = None
     strips: int | None = None
+    outside: outer.Outside | None = None                             # its outside walls and doors, where it is on the list
+    never_shown_of: list[str] = field(default_factory=list)          # of each of the places in `never_shown`, the kind of call
 
 
 @dataclass
@@ -254,6 +257,8 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
         floor, ceiling = (_by_room(got["lines"], name, item) for item in ("Floor area", "Ceiling area"))
         apart = {(x["elements"][0], x["item"]) for x in got["lines"] if x.get("apart") and x["storey"] == name and x["elements"]}
         mark = "" if f.parent.name == "list" else f"{f.parent.name}/"
+        if any(x["storey"] == name for x in got["lines"]):
+            out.outside = outer.read(got, name, out.outside)
         for i, r in got["rooms"].items():
             if r["storey"] == name:
                 out.rooms.append(Room(mark + i, r["loops"], round(_area(r["loops"]), 3), floor.get(i), ceiling.get(i), r["listed"], hashlib.sha256(r["name"].encode()).hexdigest()[:12], r["clear"],
@@ -279,7 +284,8 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
     out.pictures = sum(bool(c.get("other_pictures")) for c in mine)
     nowhere = [c for c in mine if c.get("new_heights") or any(not _places(c["items"][i]) for i in c.get("never_shown", ()))]
     out.nowhere = sorted({c["call"].rsplit("/", 1)[-1] for c in nowhere})
-    out.never_shown = [p for c in mine for i in c.get("never_shown", ()) for p in _places(c["items"][i])]
+    unsure = [(c["call"].rsplit("/", 1)[-1], p) for c in mine for i in c.get("never_shown", ()) for p in _places(c["items"][i])]
+    out.never_shown_of, out.never_shown = [k for k, _ in unsure], [p for _, p in unsure]
     return out
 
 
@@ -360,15 +366,31 @@ def compare(house: str, old: Replay, new: Replay) -> list[Change]:
     return out
 
 
+def beside(house: str, old: Replay, new: Replay) -> list[outer.Beside]:
+    """The outside walls and the doors of each floor that either version lists."""
+    out = []
+    for folder in dict.fromkeys((*old.floors, *new.floors)):
+        a, b = old.floors.get(folder), new.floors.get(folder)
+        if a and b and (a.outside or b.outside):
+            unsure = [x for f in (a, b) for x in zip(f.never_shown_of, f.never_shown, strict=True)]
+            out += outer.compare(house, a.name, a.outside or outer.Outside(), b.outside or outer.Outside(), _whole(a, b), unsure)
+    return out
+
+
+def _whole(a: Floor, b: Floor) -> str:
+    """Why nothing of a floor can be compared, if so."""
+    return f"a call failed in the version its answers were given to ({a.unfit})" if a.unfit else \
+        "the AI was called" if a.asked or b.asked else "the question to the AI is another one" if a.changed or b.changed else \
+        "the AI was never shown a thing whose place is not known" if a.nowhere or b.nowhere else "what a person said of a space fits none now" if a.unsaid or b.unsaid else ""
+
+
 def _of_floor(house: str, a: Floor, b: Floor) -> list[Change]:
     from bim.bimmodel import geometry as g
     shapes = [[[tuple(p) for p in loop] for loop in r.outline] for r in (*a.rooms, *b.rooms)]
     n, out = len(a.rooms), []
     size = [g.shared_area(x, x) for x in shapes]
     pairs = [(i, j) for i in range(n) for j in range(n, len(shapes)) if g.shared_area(shapes[i], shapes[j]) >= HALF * min(size[i], size[j]) > 0]
-    whole = f"a call failed in the version its answers were given to ({a.unfit})" if a.unfit else \
-        "the AI was called" if a.asked or b.asked else "the question to the AI is another one" if a.changed or b.changed else \
-        "the AI was never shown a thing whose place is not known" if a.nowhere or b.nowhere else "what a person said of a space fits none now" if a.unsaid or b.unsaid else ""
+    whole = _whole(a, b)
     unsure = [*a.never_shown, *b.never_shown]
     for old, new in _groups(n, len(shapes), pairs):
         was, now = [a.rooms[i] for i in old], [b.rooms[j - n] for j in new]
@@ -441,9 +463,7 @@ def _near(p: Sequence[float], loops: Sequence) -> bool:
         for a, b in zip(loop, [*loop[1:], loop[0]], strict=True):
             if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]:
                 inside = not inside
-            n2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
-            t = max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / n2)) if n2 else 0.0
-            if math.dist(p, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))) <= NEAR_M:
+            if outer.to_side(p, a, b) <= NEAR_M:
                 return True
     return inside
 
@@ -459,7 +479,7 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
     """Ids, floors, counts and m2: no place, no room's name, nothing off a sheet."""
     sound = [x for x in houses if x[1] and x[2] and not x[1].fault and not x[2].fault]
     done = [x for x in sound if x[3]]                         # where every floor stops, nothing is compared
-    out = [f"{len(done)} of {known} known houses compared, rooms only. It shows what changed. It says nothing of new houses.", "", f"**{title}**", "",
+    out = [f"{len(done)} of {known} known houses compared: rooms, outside walls and the count of doors. It shows what changed. It says nothing of new houses.", "", f"**{title}**", "",
            "| House | Rooms before | after | Same | Moved | Not comparable | m2 up | m2 down | Seconds |", "|---|---|---|---|---|---|---|---|---|"]
     for house, old, new, found in houses:
         if not old or not new or old.fault or new.fault:
@@ -471,25 +491,26 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
         n, move = Counter(x.result for x in found), [x.m2_after - x.m2_before for x in found if x.result == MOVED]
         out.append(f"| {house} | {_count(old)} | {_count(new)} | {n[SAME]} | {n[MOVED]} | {n[NOT]} | {sum(x for x in move if x > 0):.2f} | {-sum(x for x in move if x < 0):.2f} | {new.seconds:.0f} |")
     every = [x for *_, found in done for x in found if x.result != SAME]            # of a house with a fault nothing was compared: its row above says why
-    number = {(h, f.name): n for h, old, *_ in done for n, f in enumerate(old.floors.values(), 1)}
-    none = "Nothing moved." if len(done) == len(houses) else "Nothing moved in the houses compared." if done else "No house was compared."
+    number = {(h, f.name): n for h, old, *_ in sound for n, f in enumerate(old.floors.values(), 1)}
+    none = "No room moved." if len(done) == len(houses) else "No room moved in the houses compared." if done else "No house was compared."
     out += ["", "| House | Floor | Before | After | m2 before | after | What |", "|---|---|---|---|---|---|---|"] if every else ["", none]
     for x in sorted(every, key=lambda x: (x.result == NOT, -abs(x.m2_after - x.m2_before))):
         out.append(f"| {x.house} | {shown(x.floor, number[x.house, x.floor])} | {x.before or '-'} | {x.after or '-'} | {x.m2_before:.2f} | {x.m2_after:.2f} | {x.result}: {x.what} |")
-    beside = []
+    out += outer.report([(shown(x.floor, number[x.house, x.floor]), x) for house, old, new, _ in sound for x in beside(house, old, new)])
+    also = []
     for house, old, new, _ in sound:
-        beside += [f"- {house}: {new.of_job} questions to the AI on the whole job were not answered"] if new.of_job else []
+        also += [f"- {house}: {new.of_job} questions to the AI on the whole job were not answered"] if new.of_job else []
         for n, (folder, a) in enumerate(old.floors.items(), 1):
             b = new.floors[folder]
             at = f"{house}, {shown(a.name, n)}"
-            beside += [f"- {at}: stops at {x.stop} {when}{f'; the AI was called there ({x.asked})' if x.asked else ''}" for x, when in ((a, "before"), (b, "after")) if x.stop]
-            beside += [f"- {at}: the scale 1:{a.scale:g} is 1:{b.scale:g} now"] if a.scale and b.scale and a.scale != b.scale else []
-            beside += [f"- {at}: {a.strips} wall strips found before, {b.strips} now"] if None not in (a.strips, b.strips) and a.strips != b.strips else []
-            beside += [f"- {at}: another question to the AI: {', '.join(b.changed)}"] if b.changed else []
-            beside += [f"- {at}: a thing the AI was never shown, and nobody knows where: {', '.join(b.nowhere)}"] if b.nowhere else []
-            beside += [f"- {at}: what a person said of {b.unsaid} spaces at stop 2 fits none now"] if b.unsaid else []
-            beside += [f"- {at}: the pictures of {b.pictures} calls are not those the AI saw"] if b.pictures else []
-    return out + (["", "Beside the rooms:", *beside] if beside else [])
+            also += [f"- {at}: stops at {x.stop} {when}{f'; the AI was called there ({x.asked})' if x.asked else ''}" for x, when in ((a, "before"), (b, "after")) if x.stop]
+            also += [f"- {at}: the scale 1:{a.scale:g} is 1:{b.scale:g} now"] if a.scale and b.scale and a.scale != b.scale else []
+            also += [f"- {at}: {a.strips} wall strips found before, {b.strips} now"] if None not in (a.strips, b.strips) and a.strips != b.strips else []
+            also += [f"- {at}: another question to the AI: {', '.join(b.changed)}"] if b.changed else []
+            also += [f"- {at}: a thing the AI was never shown, and nobody knows where: {', '.join(b.nowhere)}"] if b.nowhere else []
+            also += [f"- {at}: what a person said of {b.unsaid} spaces at stop 2 fits none now"] if b.unsaid else []
+            also += [f"- {at}: the pictures of {b.pictures} calls are not those the AI saw"] if b.pictures else []
+    return out + (["", "Beside these:", *also] if also else [])
 
 
 def _count(x: Replay) -> int:
@@ -540,7 +561,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         rows = [(h, x := _fit(got[h, f"by place {names[was]}"], got[h, "first"]), y := got[h, "new"], compare(h, x, y)) for h in houses]
         print("\n".join(report(a.known, title, rows)), end="\n\n")
         if was == "against":
-            moved = any(x.result != SAME for *_, found in rows for x in found) or any(x.fault or y.fault or any(f.stop for f in (*x.floors.values(), *y.floors.values())) for _, x, y, _ in rows)
+            moved = any(x.result != SAME for h, x, y, found in rows for x in (*found, *beside(h, x, y))) or any(x.fault or y.fault or any(f.stop for f in (*x.floors.values(), *y.floors.values())) for _, x, y, _ in rows)
     return int(moved)
 
 
