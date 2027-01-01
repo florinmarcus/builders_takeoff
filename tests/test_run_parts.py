@@ -736,7 +736,7 @@ def test_the_first_sheet_says_once_how_many_doors_have_no_printed_size_read(tmp_
     got = {(x.line.storey, x.line.what): (x.line.quantity, x.state) for x in done.draft.lines if x.line.item == li.INSIDE_DOOR and "900 mm" in x.line.what}
     size = "opening 900 mm wide, height not read, "
     assert got == ({(G, size + "as drawn: no printed size read"): (2, "In doubt"), (F, size + "width as drawn, no printed size read"): (1, "No doubt found")} if says else {})
-    assert [len(x.refs) > 0 for x in done.draft.causes if x.text.startswith("Is this door right?")] == ([True] if says else [])
+    assert [len(x.refs) > 0 for x in done.draft.causes if x.text.startswith("Is this door right?")] == [True]          # the one with a further reason: also where the doors are not ours, as skirting stops at it
 
 
 # ---- kinds of work ---------------------------------------------------------------------------------------------------------------------------
