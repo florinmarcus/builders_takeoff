@@ -1,0 +1,87 @@
+{
+  "tree": "d4f04470031872b11f3750645598eac0795a035a",
+  "head": "f5278ff54194e06abcd8bbb5948d9ea0f29d9200",
+  "base": "a7a63fb2d00c6a30989acf913c734c864f3ee738",
+  "branch": "claude/bim-w1.512",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T22:35:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.512.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/listing.py",
+      "kind": "wrong number",
+      "problem": "`_spoken_for` counts any settled doubt whose `asks` is stair_in, stair_beside, walked or no_stair, and leaves out only kind `no_floor`. That includes kind `no_effect`: `answers._needless` builds `told(Doubt(\"no_effect\", ..., of=d.asks), ..., True, NEEDLESS)`, with `settled=True`, an answer and `about=()`. Input: stairs not read on a floor, and an earlier `no_stair` answer on it (even \"Yes, one of them holds it\", which has a `then`) whose question is no longer asked. The doubt has `asks == \"no_stair\"`, so every room on that storey is treated as said to hold no stair. All their floor and ceiling marks go, and a room that may still hold the stair can show \"No doubt found\" and be too big, on the strength of an answer the draft says is not used. I found this by reading the code; I did not run it.",
+      "fix": "In `_spoken_for`, skip `d.kind == \"no_effect\"` as well as `no_floor`, or better, accept only doubts where `d.kind == d.asks` or the kind is otherwise a live settled question. Add a test with a needless `no_stair` answer on a floor with unread stairs, asserting that its rooms stay \"In doubt\"."
+    },
+    {
+      "file": "requirements/briefs/W1.512.md",
+      "kind": "remark",
+      "problem": "The new brief says it is W1.490's brief under a new number. requirements/briefs/W1.490.md is still in the repo with the same title and scope, and nothing in it says it is replaced. A session pointed at it, or searching for _stairs_unread, could build the same piece again under the old ID.",
+      "fix": "Add one line at the top of requirements/briefs/W1.490.md: 'Not to be built: replaced by W1.512.md.' Or remove that file, if W1.490 now means nothing else."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/listing.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/listing.py",
+          "kind": "wrong number",
+          "problem": "`_spoken_for` counts any settled doubt whose `asks` is stair_in, stair_beside, walked or no_stair, and leaves out only kind `no_floor`. That includes kind `no_effect`: `answers._needless` builds `told(Doubt(\"no_effect\", ..., of=d.asks), ..., True, NEEDLESS)`, with `settled=True`, an answer and `about=()`. Input: stairs not read on a floor, and an earlier `no_stair` answer on it (even \"Yes, one of them holds it\", which has a `then`) whose question is no longer asked. The doubt has `asks == \"no_stair\"`, so every room on that storey is treated as said to hold no stair. All their floor and ceiling marks go, and a room that may still hold the stair can show \"No doubt found\" and be too big, on the strength of an answer the draft says is not used. I found this by reading the code; I did not run it.",
+          "fix": "In `_spoken_for`, skip `d.kind == \"no_effect\"` as well as `no_floor`, or better, accept only doubts where `d.kind == d.asks` or the kind is otherwise a live settled question. Add a test with a needless `no_stair` answer on a floor with unread stairs, asserting that its rooms stay \"In doubt\"."
+        }
+      ],
+      "seconds": 59.6,
+      "tokens": {
+        "input": 243574,
+        "output": 7783
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "requirements/briefs/W1.512.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.512.md",
+          "kind": "remark",
+          "problem": "The new brief says it is W1.490's brief under a new number. requirements/briefs/W1.490.md is still in the repo with the same title and scope, and nothing in it says it is replaced. A session pointed at it, or searching for _stairs_unread, could build the same piece again under the old ID.",
+          "fix": "Add one line at the top of requirements/briefs/W1.490.md: 'Not to be built: replaced by W1.512.md.' Or remove that file, if W1.490 now means nothing else."
+        }
+      ],
+      "seconds": 32.2,
+      "tokens": {
+        "input": 132440,
+        "output": 4263
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 91.9,
+  "tokens": {
+    "input": 376014,
+    "output": 12046
+  }
+}

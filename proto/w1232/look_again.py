@@ -1,7 +1,7 @@
 """Scratch (W1.242): one look again. Code shows what is still open, each with an id; a fresh AI session answers by id or
 by a trace. The whole job is then built again from the same candidates (design: bim-reader-job.md, "Look again").
 
-    python proto/w1232/look_again.py CONFIG.json RUN_DIR [--model opus]
+    python proto/w1232/look_again.py CONFIG.json RUN_DIR [--model VERSION]
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. Writes RUN_DIR/again: the same found strips, the trace
 with the second look's walls and labels, and open.json, what was shown. build.py and label.py then run on it. The AI sees
@@ -19,7 +19,8 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from trace_walls import LABELS
 
-from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
+from bim.reader.floor.lines import stem
 from bim.reader.floor.pictures import around, tiles
 
 PROMPT = PROMPTS / "look_again.v1.md"
@@ -35,11 +36,6 @@ SAYS = {"leak": "a name is printed here and its space runs out between the walls
 WHAT = {"wall missed", "wall held in part", "wall in the wrong place", "no wall", "open by design", "nothing there",
         "cannot tell"}
 CLOSED = {"already closed"}
-
-
-def stem(i: str) -> str:
-    """The strip or trace a held wall came from: T3.2/1 is of T3."""
-    return re.split(r"[./]", i)[0]
 
 
 def still_open(answers: dict, regions: list[dict], words: dict) -> list[dict]:
@@ -152,6 +148,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("config", type=Path)
     ap.add_argument("run", type=Path)
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     a = ap.parse_args()
     main(a.config, a.run, a.model)

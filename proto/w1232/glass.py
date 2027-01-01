@@ -2,7 +2,7 @@
 than one name, or is larger than its printed area; a fresh AI session says, by id, whether it is a glass screen (design:
 bim-reader-job.md, "Glass screens").
 
-    python proto/w1232/glass.py CONFIG.json RUN_DIR [--model opus]
+    python proto/w1232/glass.py CONFIG.json RUN_DIR [--model VERSION]
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. Writes RUN_DIR/glass: the same strips, trace and words, and glass.json,
 the lines and their answers. build.py, then label.py rooms --before RUN_DIR, then build.py run on it: the reading with its screens.
@@ -20,11 +20,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1])]
 from label import units
 
-sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
-from build import Lines
-
 from bim.bimmodel.room_rules import AREA_PCT
-from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
+from bim.reader.floor.lines import Lines
 from bim.reader.floor.pictures import around, tiles
 from bim.reader.job.screens import candidates
 
@@ -80,6 +78,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("config", type=Path)
     ap.add_argument("run", type=Path)
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     a = ap.parse_args()
     main(a.config, a.run, a.model)

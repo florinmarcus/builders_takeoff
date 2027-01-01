@@ -539,7 +539,7 @@ flowchart TD
 - **The AI says which wall, the arcs say where.** No number of the trace is kept, its ends neither: a wall ends where one of its two arcs does, or at the wall it meets there.
 - **Two walls on one circle.** A round landing may have a wall on its left and one on its right, with one centre. An opening wider than two door leaves (`DOORS_M`, 2 m) is a way through between
   them, and no wall is held over it. One trace may run over such an opening: it is then the wall on both sides of it (W1.452).
-- **At its ends** (`run_together`, and `at_faces` in `build.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall, for a straight stub goes on from it. Every face stays on its
+- **At its ends** (`run_together`, and `at_faces` in `bim/reader/floor/lines.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall, for a straight stub goes on from it. Every face stays on its
   own drawn line; a corner moves by 1.6 mm on paper at most (`END_MM`). A stub shorter than that reach is no longer cut to nothing at its other end.
 - **No check and no tolerance of the BIM model changed.** The two faces of a piece are cut at the same angles, so they are parallel and the pieces share their corners. 5 mm is half a join (`JOIN_M`): on
   a curve 2.5 m round that is a piece about 0.3 m long. A room beside the wall is out by less than 0.2% for it.
@@ -573,7 +573,7 @@ flowchart TD
 - **Where the wall stops.** The AI's stretches, end to end along one side of the box, are one wall. An end runs on to the next held wall for as long as line and arc are both drawn, to the further of the two corners of that wall's end,
   or to its side, so that no slit is left. Where the AI traced the solid corner of the box as a pier, the pieces may run into it.
 - **Thickness 50 mm to 1 m,** the range of an existing wall (`THICK_EXISTING_M`), as what is behind the arc may be boxing. Hence the question.
-- **A pier's side** that ends beside many short pieces is run just into the nearest of them (`boxed` in `build.py`); before, each piece pushed it further.
+- **A pier's side** that ends beside many short pieces is run just into the nearest of them (`boxed` in `bim/reader/floor/lines.py`); before, each piece pushed it further.
 - **Limits.** Seen on one house. An arc that meets a wall square, or whose wall is not held, stays not measured, and is said. One side of the box is 11 to 27 pieces; they are one wall to a builder (P513).
 
 Code: `bim/reader/job/boxed.py` (`boxed_in`), called by `proto/w1232/build.py`.
@@ -605,7 +605,7 @@ flowchart TD
 - **Thickness 50 mm to 1 m,** the range of an existing wall (`THICK_EXISTING_M`). For a trace as thick as a wall, the edge lies within 1.2 mm on paper of where the AI put that face (`FACE_MM`).
 - **Limits.** Seen on one house. A lining with no hatch behind it stays not measured, and is said. A hatch drawn in dashes, or as one picture, gives no strokes from side to side. Where two lines give the wall, none of this runs.
 
-Code: `bim/reader/job/hatched.py` (`hatched`), called by `traced` in `proto/w1232/build.py`.
+Code: `bim/reader/job/hatched.py` (`hatched`), called by `traced` in `bim/reader/floor/lines.py`.
 
 <a id="slanted-walls-meet"></a>
 ### Slanted walls meet (built, W1.367)
@@ -1173,7 +1173,7 @@ flowchart LR
   `NAME_refused.json` says why (`not_read`). `once` is for `ask` alone.
 
 - **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
-- **The prompts** are files with a version: `bim/reader/floor/prompts/`. The first look is v2; v1 is the wording used up to W1.241.
+- **The prompts** are files with a version: `bim/reader/floor/prompts/`. The first look is v2 (v1: up to W1.241). All ask [one version of the AI](model-calls.md#one-version-w1481).
 
 Result on nine floors, three of them jobs never run before: [rooms](../results/inside.md#result-of-two-looks).
 

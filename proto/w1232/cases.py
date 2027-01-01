@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import math
 
-from build import Lines, boxed, square_cut, traced
 from look_again import checked, second, still_open
 
+from bim.reader.floor.lines import Lines, boxed, square_cut, traced
 from bim.reader.floor.pictures import around
 
 

@@ -16,7 +16,7 @@ from bim.reader.job import scale_check as finder
 from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.run.gates import Floor, Page
-from bim.run.job import Found, as_it_was, named
+from bim.run.job import Found, as_it_was
 from bim.run.money import Asked
 
 PT = 72 / 25.4
@@ -26,6 +26,8 @@ SIDE = 1400                               # points: the longest side of a plan's
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
 WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a file name: "FirstFloor_02" holds three
 PROVED = re.compile(r"\bby (\d+ printed dimensions(?: alone)?)")            # in the scale finder's words: a scale that printed dimensions prove
+# in the same words: what was read is a little off the scale that is used (W1.502)
+OFF = re.compile(r"\bby what we could measure (.+?) about [\d.]+% off\b")
 WIDE, HEAD, MARGIN = 420, 22, 24          # one page on the picture of all of them, points
 MOST_PX = 6000
 RING = 12                                 # points: the mark of a space that has no outline
@@ -143,22 +145,18 @@ def job(folder: Path, x: Found, to: Path) -> None:
             here = pymupdf.Rect(left, top, left + wide, top + high)
             page.insert_image(here, stream=png)
             page.draw_rect(here, color=BLUE if note else GREY, width=3 if note else 0.6)
-            page.insert_text((left, top - 8), f"{_middle_out(named(p), 60)}{f': {note}' if note else ''}", fontname="hebo", fontsize=13, color=BLUE if note else INK)
+            page.insert_text((left, top - 8), _short("", p.file, f", page {p.page}{note and f': {note}'}", {q.file for q, _ in of}, 13, wide), fontname="hebo", fontsize=13, color=BLUE if note else INK)
             for b in ([v * z for v in b] for s in x.because if s.page == p for b in s.boxes):
                 page.draw_rect(pymupdf.Rect(left + b[0] - 4, top + b[1] - 2, left + b[2] + 4, top + b[3] + 2) & here, color=RED, width=2.5)
     zoom = min(2.0, MOST_PX / max(page.rect.width, page.rect.height))
     page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(to)
 
 
-def _middle_out(name: str, most: int) -> str:
-    return name if len(name) <= most else f"{name[:most // 2 - 2]}...{name[-(most // 2 - 1):]}"
-
-
-def _short(before: str, name: str, after: str, names: Collection[str]) -> str:
+def _short(before: str, name: str, after: str, names: Collection[str], size: float = 9, wide: float = WIDE) -> str:
     """A long file name, cut so that it stays over its own page. The words that all of the job's files (`names`) hold go first and together, then those that most of them hold: what is left tells two sheets apart.
     No word goes that would leave only what another file's name holds too."""
     def fits(x: str) -> bool:
-        return pymupdf.get_text_length(before + x + after, "hebo", 9) <= WIDE
+        return pymupdf.get_text_length(before + x + after, "hebo", size) <= wide
     at = list(WORD.finditer(name))
     words, others = _words(name), [_words(x) for x in set(names) - {name}]
     rivals = [x for x in others if not _in_order(words, x)]
@@ -216,6 +214,9 @@ def longest(plan: Path, box: Sequence[float], scale: float, how: str) -> dict:
     """The longest printed size that the scale finder took as proof of this scale, in metres, what we measure for it, and its line in paper mm. `how`: the finder's own words.
     Any other number by a line may be a note, a level or a step: it is never set beside a measurement of ours."""
     none = {"printed_m": None, "measured_m": None, "line_mm": None}
+    if off := OFF.search(how):
+        what = "The printed sizes are" if "sizes" in off[1] else "A scale bar is"
+        return {**none, "scale_check": f"{what} a little off this scale; how much stands in the question."}
     if not (by := PROVED.search(how)):
         return {**none, "scale_check": "No printed size checks this scale."}
     near = finder._cut_to(read_level_sheet(plan, 0, None, None, ""), tuple(box))
