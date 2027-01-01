@@ -1,0 +1,79 @@
+{
+  "tree": "dc07a61b1c52b21ac2a49d72296b81709abd9de6",
+  "head": "445f5d0188abcce36b2a28f7fc99a5872e7a2b43",
+  "base": "08b93201fee4728d8ae4db63652b3ae638c32d78",
+  "branch": "claude/bim-w1.560",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T20:13:22Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.560.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.560.md",
+      "kind": "remark",
+      "problem": "PR 2 and its STOPS mark rely on `evals/net_gross_doors.py`, its `SAYS_NO_DOOR` table and parking row P1464. None of these is in the repo at this commit: `evals/` has only `net_gross.py` and `net_gross_walls.py`. The brief waits for PR 575 but does not say where these three come from. A fresh session cannot read the known limit or run `evals.net_gross_doors`.",
+      "fix": "Under \"Read first\" or in the \"No code before ...\" line, name the PR or branch that brings `net_gross_doors.py` and P1464. Say that PR 2 waits for it to be on `main`."
+    },
+    {
+      "file": "requirements/briefs/W1.560.md",
+      "kind": "remark",
+      "problem": "The old tables must be rebuilt from the records, each in today's order, and PR 1's first mark STOPS on that. One list of records by subject has only one order. It cannot by itself give each table its own order. For example, `bim/run/money.py` builds `RANK` from the order of `SIZES`, which is grouped by money size, not by subject. The brief does not say how the order is kept, so the developer has to guess between order fields in the records and separate order lists.",
+      "fix": "Say how each ordered table keeps its order, for instance an explicit rank field in the record or a named order list in `kinds/__init__.py`. Say which tables have an order that is used."
+    },
+    {
+      "file": "requirements/briefs/W1.560.md",
+      "kind": "remark",
+      "problem": "PR 2 parts `door` in two but does not give the new kind's name, its line and question words, its answers or its money size. It only says that the unclear case stays `door` with the larger money. The STOPS mark allows words to change, but there are no agreed words to check them against.",
+      "fix": "Add the new kind's name, short words, question with answers, and money size to the PR 2 section, or say that they go to the architect before PR 2's code."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.560.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.560.md",
+          "kind": "remark",
+          "problem": "PR 2 and its STOPS mark rely on `evals/net_gross_doors.py`, its `SAYS_NO_DOOR` table and parking row P1464. None of these is in the repo at this commit: `evals/` has only `net_gross.py` and `net_gross_walls.py`. The brief waits for PR 575 but does not say where these three come from. A fresh session cannot read the known limit or run `evals.net_gross_doors`.",
+          "fix": "Under \"Read first\" or in the \"No code before ...\" line, name the PR or branch that brings `net_gross_doors.py` and P1464. Say that PR 2 waits for it to be on `main`."
+        },
+        {
+          "file": "requirements/briefs/W1.560.md",
+          "kind": "remark",
+          "problem": "The old tables must be rebuilt from the records, each in today's order, and PR 1's first mark STOPS on that. One list of records by subject has only one order. It cannot by itself give each table its own order. For example, `bim/run/money.py` builds `RANK` from the order of `SIZES`, which is grouped by money size, not by subject. The brief does not say how the order is kept, so the developer has to guess between order fields in the records and separate order lists.",
+          "fix": "Say how each ordered table keeps its order, for instance an explicit rank field in the record or a named order list in `kinds/__init__.py`. Say which tables have an order that is used."
+        },
+        {
+          "file": "requirements/briefs/W1.560.md",
+          "kind": "remark",
+          "problem": "PR 2 parts `door` in two but does not give the new kind's name, its line and question words, its answers or its money size. It only says that the unclear case stays `door` with the larger money. The STOPS mark allows words to change, but there are no agreed words to check them against.",
+          "fix": "Add the new kind's name, short words, question with answers, and money size to the PR 2 section, or say that they go to the architect before PR 2's code."
+        }
+      ],
+      "seconds": 50.5,
+      "tokens": {
+        "input": 356736,
+        "output": 7089
+      },
+      "turns": 26
+    }
+  ],
+  "seconds": 50.5,
+  "tokens": {
+    "input": 356736,
+    "output": 7089
+  }
+}
