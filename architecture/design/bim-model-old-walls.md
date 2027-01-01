@@ -1,9 +1,9 @@
 # Which part of a wall stands (W1.529)
 
-**Purpose:** on a house that is altered, how the BIM model holds which part of each wall stands already, is new, or is not clear, and the lengths read from it. Built; no run calls it yet.
+**Purpose:** on a house that is altered, how the BIM model holds which part of each wall stands already, is new, or is not clear, and how the run, the draft and its first sheet say it.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [bim model](bim-model.md) → **this page**. Code: `bim/reader/job/plan_lines.py`, `bim/reader/job/old_plan.py`, `bim/bimmodel/wall_parts.py`, and the three `_by_state` of `bim/bimmodel/quantities.py`.
-> Tests: `tests/test_old_plan.py`, `tests/test_wall_parts.py`. Why it is so: [ADR 0254](../../decisions/0254-a-held-wall-says-which-part-of-it-stands.md).
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [bim model](bim-model.md) → **this page**. Code: `bim/reader/job/plan_lines.py`, `bim/reader/job/old_plan.py`, `bim/bimmodel/wall_parts.py`, and the three `_by_state` of `bim/bimmodel/quantities.py`; `bim/joblist/old_walls.py` from there to the list. In the run: `bim/run/gates.py`, `bim/run/old_plans.py`, `proto/w1451/`.
+> Tests: `tests/test_old_plan.py`, `tests/test_wall_parts.py`, `tests/test_old_in_draft.py`. Why it is so: [ADR 0254](../../decisions/0254-a-held-wall-says-which-part-of-it-stands.md).
 
 On an altered house some walls stand already, and one wall may be old for half its length. The plan of the floor as it is now, laid over the new one, tells them apart ([ADR 0254](../../decisions/0254-a-held-wall-says-which-part-of-it-stands.md)). Code alone does it; the AI is not asked.
 
@@ -11,7 +11,7 @@ On an altered house some walls stand already, and one wall may be old for half i
 flowchart LR
     m[("the walls held,<br/>their ends moved<br/>and joined")] --> l
     n["the lines of<br/>the new plan"] --> l
-    o["the lines of the old plan<br/>of this very floor"] --> l{"old_plan.lay: one place where both faces<br/>of a third of the held walls or more<br/>lie on old lines, 50 mm off at most,<br/>and no other place<br/>comes within 90% of it?"}
+    o["the lines of the old plan<br/>of this very floor"] --> l{"old_plan.lay: do half of the walls' faces lie<br/>on the new plan's own lines, and is there<br/>one place where both faces<br/>of a third of the held walls or more<br/>lie on old lines, 50 mm off at most,<br/>and no other place<br/>comes within 90% of it?"}
     l -- "no" --> w["why not, in words;<br/>no wall gets a part"]
     l -- "yes" --> p["each wall from its start:<br/>stands, new, not clear"]
     p -- "add_wall_parts" --> c{"wall-parts"}
@@ -26,6 +26,28 @@ flowchart LR
 - **The three make up the length of today.** Along the middle each side of the ring is split by its own wall. Round the outside a corner goes with the end of its own wall, and the step between two walls in one line with the part at that end of the thicker one. A thickness that is missing leaves the outside unknown by state too. In [a ring by bodies](bim-model-inside.md#a-ring-by-bodies) each side of it is its wall's, a step that of the wall whose end shows; the middle is half of the outer and half of the inner sides; what a wall runs on into the house, and a wall left out of the ring, is in no part.
 - **A floor where the old plan does not fit, or that has none, has no parts**: then the three are not given at all, and it is as today. So each of the three `_by_state` answers metres by state, or `None`, and no `Value`: the length itself has the basis and the question. A wall with none among others that have some is "not clear".
 - In code: `bim/reader/job/plan_lines.py` (the lines of a sheet, by the way they run), `bim/reader/job/old_plan.py` (where the old plan lies, and what each wall is), `bim/bimmodel/wall_parts.py`. Not in the IFC file.
+
+<a id="in-the-run-and-the-draft"></a>
+## In the run and the draft
+
+```mermaid
+flowchart LR
+    g["stop 1: a floor's answer<br/>may name its old plan:<br/>file, page, box, scale"] --> r["the floor is read,<br/>as today"]
+    r --> h["its walls are held, once,<br/>and the old plan is laid<br/>over the new one"]
+    h --> f[("old walls.json:<br/>the parts by wall,<br/>or why not")]
+    f --> s["stop 2: the walls in<br/>three colours, or why not"]
+    f --> m[("the BIM model")] --> l["the list: each wall length<br/>with its parts"]
+    l --> d["the draft: under the line<br/>up to three rows 'of it'"]
+    f --> n["the first sheet: each floor<br/>not told apart, and why"]
+```
+
+- **The old plan is named by a person**, at the first stop beside the ceiling plan and the schedules: `"old": {"file", "page", "box_mm"}`, and `scale` only where it is not the new plan's. It is in no floor's mark: naming one reads no floor again. None named: as today. It may stand on the new plan's own page, in a box of its own; a box that takes in half of the other is refused, as a plan laid on itself says that all of it stands.
+- **Judged once.** The parts are worked out on the walls as the reading holds them, before any answer, and saved by wall. An answer that takes a wall out takes its parts along; a wall that an answer makes otherwise has none, and is "not clear". Only a floor that is read again, or given another old plan, is judged again.
+- **The second stop asks nothing new.** The picture has each part in its colour (brown stands, orange is new, purple is not clear), and the question says what they mean; where the old plan does not fit it says why, and the picture is as today.
+- **The line of today stays as it is**, with its number and its place in every total. Under it up to three rows "of it", each with its metres, in no total, with no ref, each "by the old plan" and its sheet. Areas and doors have none: step 1 is of wall lengths alone.
+- **In doubt.** On a job that is not all new every line says that some of it may be there already. On a wall length whose parts leave under a millimetre not clear, that one doubt goes; all others stay, and it goes off no other line. Where some is not clear, the doubt says how many metres.
+- **The first sheet names each floor** where old and new could not be told apart, and why; also, where a person named pages of the old house for the job, each floor with no old plan. It says which floors were told apart, for their walls alone, and that every other number counts all as new work.
+- **Not here:** floors, ceilings and rooms (step 2), walls taken out, openings made now.
 
 | Id | Rule | Tolerance | Must refuse |
 |---|---|---|---|

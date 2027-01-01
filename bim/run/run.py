@@ -18,7 +18,17 @@ from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
-from bim.run import gates, how_high, how_many, large_gap, listing, money, work
+from bim.joblist.old_walls import OldWalls
+from bim.run import (
+    gates,
+    how_high,
+    how_many,
+    large_gap,
+    listing,
+    money,
+    old_plans,
+    work,
+)
 from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
@@ -139,11 +149,16 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         faults += steps.check(of, answers[n - 1], home / "list" / str(n) if len(blocks) > 1 else home / "list")
     used = {p for f in floors for p in f.pages}
     gone = [s.name for s in storeys if s.reading is None]
-    read_ = [x.floor for x in looked if x.storey.reading]
-    notes = [*large_gap.notes(works), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_)), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+    read_, old = [x.floor for x in looked if x.storey.reading], _old(looked)
+    notes = [*large_gap.notes(works), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old)), *old_plans.notes(job, old), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+
+
+def _old(looked: Sequence[_Looked]) -> dict[str, OldWalls | None]:
+    """Of each floor that is measured, what its old plan says."""
+    return {x.storey.name: x.storey.reading.old for x in looked if x.storey.reading}
 
 
 # ---- gate 1, first: what the job is ------------------------------------------------------------------------------------------------------------
@@ -287,7 +302,8 @@ def _question(f: Floor, got: Read, says: Sequence[str], high: Mapping) -> dict:
     known, seen = got.scale is not None, {k: v for k, v in got.seen.items() if k != "height"}
     text = _right(seen.get("not_counted", ()), seen.get("spaces", ())) + large_gap.words(seen) if known else f"What is the scale of this drawing? {got.how}"
     how = [*([SPACES] if known and seen.get("spaces") else []), *([how_high.HOW] if high else [])]
-    return {"gate": 2, "floor": f.name, "text": text + how_high.ASK * bool(high), "scale": got.scale, "scale_how": _how(f, got), **seen, **high,
+    return {"gate": 2, "floor": f.name, "text": text + seen.get("old_walls", "") + how_high.ASK * bool(high),
+            "scale": got.scale, "scale_how": _how(f, got), **seen, **high,
             "says": list(says), **({"how_to_answer": " ".join(how)} if how else {})}
 
 

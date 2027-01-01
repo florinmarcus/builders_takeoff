@@ -140,6 +140,7 @@ def job(house: str, run: Path, floors: Mapping[str, Path], to: Path) -> dict:
             shutil.copy(at / name, to / f"{floor} {name}")
             return {"file": f"{floor} {name}", "page": 1}
         here |= {**put("plan.pdf"), **told, **({"ceilings": put("ceilings.pdf")} if f.get("ceilings") else {})}
+        here |= {"old": {**f["old"], **put("old plan.pdf")}} if f.get("old") else {}
         here |= {k: [put(f"{k} {n}.pdf") for n in range(1, len(f[k]) + 1)] for k in ("schedules", "plans") if f.get(k)}
         out.append(here)
     return {**{k: v for k, v in given.items() if k != "floors"}, "floors": out}

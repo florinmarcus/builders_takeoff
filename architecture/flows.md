@@ -48,6 +48,8 @@ flowchart LR
 | `bim/bimmodel/wall_parts.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/reader/job/old_plan.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/reader/job/plan_lines.py` | `architecture/design/bim-model-old-walls.md` |
+| `bim/joblist/old_walls.py` | `architecture/design/bim-model-old-walls.md` |
+| `bim/run/old_plans.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/bimmodel/seen_through.py` | `architecture/design/quantities.md` |
 | `bim/bimmodel/roof_*.py` | `architecture/design/bim-model-roof.md` |
 | `bim/bimmodel/ceiling_*.py` | `architecture/design/bim-model-ceiling.md` |

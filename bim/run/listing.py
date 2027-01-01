@@ -20,6 +20,7 @@ NO_FLOOR = "Everything on this floor"
 NO_STAIRS = "The stairs drawn on this floor"
 UNREAD = "the stairs could not be read, no stair is taken off this floor"
 SOME_STAYS = "some of this may be there already, and all of it is counted as new"
+NOT_CLEAR = "of {:.2f} m the old plan does not say whether it stands already, and it is counted as new"
 STAIR_ABOVE = "The floor above the {0} is not measured, so nobody can say whether the stair or shaft drawn on the {0} also opens this ceiling."
 
 
@@ -150,9 +151,10 @@ def _stairs_unread(lines: list[li.Line], of: Collection[str], done: Sequence[an.
 
 
 def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt]) -> list[li.Line]:
-    """A job that is not all new, and nothing tells the old from the new: every line and every total says so. It is the open question "Is all of this new work?" itself, now on what it bears on, so it stands on "Questions" once."""
+    """A job that is not all new, and nothing tells the old from the new: every line and every total says so. It is the open question "Is all of this new work?" itself, now on what it bears on, so it stands on "Questions" once.
+    A length of walls that the old plan parts says how much of it is not clear; where nothing of it is, this one doubt does not reach it (W1.529)."""
     new = [replace(d, kind="some_there", of=d.asks, found=SOME_STAYS) for d in doubts if d.asks == "status"][:1]
-    return li.doubted(lines, lambda _: new)
+    return li.doubted(lines, lambda x: new if not x.of_it else [] if x.of_it.is_clear else [replace(d, found=NOT_CLEAR.format(x.of_it.unclear)) for d in new])
 
 
 def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:

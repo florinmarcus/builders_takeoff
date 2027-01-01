@@ -20,6 +20,7 @@ from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
 from bim.joblist.needs import SLOPES_BY_ANSWER, NotMeasured
+from bim.joblist.old_walls import CLEAR_M
 
 IN_DOUBT, WAITS, BY_EYE, SAID, NO_DOUBT = "In doubt", "Waits for an answer", "Read by eye", "By your answer", "No doubt found"
 MONEY = (                                 # what the list does not hold, biggest first (architecture/results/money.md, "Whole jobs"); shares there, not here
@@ -52,6 +53,14 @@ class DraftLine:
     def sheets(self) -> tuple[str, ...]:
         """Each sheet and page it was read from; one read by eye says what was seen."""
         return tuple(dict.fromkeys(f"{s.drawing}, page {s.page}" + (f" ({s.how})" if s.how.startswith("read by eye") else "") for s in self.line.sources))
+
+    @property
+    def of_it(self) -> tuple[tuple[str, float, str], ...]:
+        """Of a length of walls, by its old plan: what stands, is new or is not clear, each with its metres and the old plan's sheet."""
+        if not (x := self.line.of_it):
+            return ()
+        sheet = f"{x.source.drawing}, page {x.source.page}"
+        return tuple((what, n, sheet) for what, n in (("stands already", x.stands), ("new", x.new), ("not clear whether it stands", x.unclear)) if n >= CLEAR_M)
 
     @property
     def state(self) -> str:
