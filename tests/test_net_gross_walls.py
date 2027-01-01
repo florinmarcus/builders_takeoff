@@ -236,6 +236,13 @@ def test_outside_and_shared_walls_are_two_tables_by_one_rule(case):
     assert [tuple(round(v, 3) for v in (x.over, x.missed, x.warned, x.silent)) for x in got] == want
 
 
+def test_a_wall_in_two_pieces_and_shared_in_the_middle_of_one_keeps_each_metre_once():
+    """W1 shows outside in two places, 10 m and 2 m. 4 m in the middle of the first are shared, and so was said: 8 m stay outside, and all is right."""
+    true = [wall("T1", 0, 0, 3, 0, "outside"), wall("T2", 3, 0.3, 7, 0.3, "shared"), wall("T3", 7, 0, 10, 0, "outside"), wall("T4", 12, 0, 14, 0, "outside")]
+    got = {k: of_kind(k, true, [side("W1", 0, 10), side("W1/2", 12, 14)], part_shared=[{"walls": ["W1", "W1/2"], "m": 4.0}]) for k in ("outside", "shared")}
+    assert [(x.true, round(x.ours, 6), round(x.gross, 6)) for x in got.values()] == [(8, 8, 0), (4, 4, 0)]
+
+
 def test_the_same_metres_in_two_tables_are_told_beside_both():
     got = {k: of_kind(k, [O, N], [side("W1", 0, 10)]) for k in ("outside", "shared")}
     assert got["outside"].over_as == {"shared": 4.0} and got["outside"].missed_as == {} and got["shared"].missed_as == {"outside": 4.0}

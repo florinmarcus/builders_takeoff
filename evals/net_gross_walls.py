@@ -156,10 +156,12 @@ def _parted(ours: Sequence[_Ours], true: Sequence[_Wall], said: Sequence[Mapping
                 rest = [(lo, hi)]
                 for c in cuts:
                     rest = [(a, b) for p, q in rest for a, b in ((p, min(q, c[0])), (max(p, c[1]), q)) if b - a > EPS]
-                new = [*(replace(w, kind="shared", of=c, id=f"{w.id}/{n}") for n, c in enumerate(cuts)), *(replace(w, of=c, id=f"{w.id}/{len(cuts) + n}") for n, c in enumerate(rest))]
+                new = [*(replace(w, kind="shared", of=c, id=f"{w.id}#{n}") for n, c in enumerate(cuts)), *(replace(w, of=c, id=f"{w.id}#{len(cuts) + n}") for n, c in enumerate(rest))]
                 if cuts:
                     out[out.index(w):out.index(w) + 1] = new
                     mine += [y for y in new if y.kind != "shared"]
+    if len({w.id for w in out}) < len(out):                   # a metre would count for two walls
+        raise Stopped("a part of a wall of ours has the id of another")
     return out
 
 
@@ -362,7 +364,7 @@ def _joined(parts: Sequence[Part]) -> list[Part]:
 
 
 def _pieces(walls: Sequence[_Wall], parts: Mapping[str, Sequence[Part]]) -> list[_Wall]:
-    return [_Wall(f"{w.id}/{n}", w.kind, w.at(a), w.at(b)) for w in walls for n, (a, b) in enumerate(parts[w.id])]
+    return [_Wall(f"{w.id}~{n}", w.kind, w.at(a), w.at(b)) for w in walls for n, (a, b) in enumerate(parts[w.id])]
 
 
 # ---- all floors, and what is printed -----------------------------------------------------------------------------------------------------------------
