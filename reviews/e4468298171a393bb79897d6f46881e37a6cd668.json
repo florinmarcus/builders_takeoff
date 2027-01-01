@@ -1,0 +1,73 @@
+{
+  "tree": "e4468298171a393bb79897d6f46881e37a6cd668",
+  "head": "851da3fc1246a066be2036ac592ffeef27bb3d62",
+  "base": "2533c524149fa1aa8d39e6288c26837ea0a9680a",
+  "branch": "claude/bim-w1.540",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:59:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.540.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The Questions section says an `end_lost` doubt reads \"a wall ends with nothing drawn at its end\", in words of its own. The code does not do this. `held.py` builds it with `of=\"open_end\"`, so `Doubt.asks` is `open_end`. `causes.short()` and `_name()` look up `SHORT[d.asks]`. An open end whose wall is not found again therefore reads \"a wall ends with nothing drawn to close it\", and `SHORT[\"end_lost\"]` is never used.",
+      "fix": "Either make `causes.short()` and `_name()` use `SHORT[d.kind]` for `end_lost`, with a test on the line's words, or remove the \"few words of their own\" claim from draft.md and delete the unused `SHORT[\"end_lost\"]` entry. If the entry is removed, check that the kind-coverage test still passes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.2,
+      "tokens": {
+        "input": 378949,
+        "output": 3722
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/questions.md",
+        "requirements/briefs/W1.540.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The Questions section says an `end_lost` doubt reads \"a wall ends with nothing drawn at its end\", in words of its own. The code does not do this. `held.py` builds it with `of=\"open_end\"`, so `Doubt.asks` is `open_end`. `causes.short()` and `_name()` look up `SHORT[d.asks]`. An open end whose wall is not found again therefore reads \"a wall ends with nothing drawn to close it\", and `SHORT[\"end_lost\"]` is never used.",
+          "fix": "Either make `causes.short()` and `_name()` use `SHORT[d.kind]` for `end_lost`, with a test on the line's words, or remove the \"few words of their own\" claim from draft.md and delete the unused `SHORT[\"end_lost\"]` entry. If the entry is removed, check that the kind-coverage test still passes."
+        }
+      ],
+      "seconds": 33.9,
+      "tokens": {
+        "input": 410024,
+        "output": 4906
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 62.1,
+  "tokens": {
+    "input": 788973,
+    "output": 8628
+  }
+}
