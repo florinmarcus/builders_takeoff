@@ -35,8 +35,12 @@ class Storey:
     no_stairs: str = ""                   # read, but for its stairs: why
     note: str = ""                        # what every line of it says besides, as a scale a person gave
     told: Mapping[str, object] = field(default_factory=dict)            # what a person said of it, by the key of each question of `floor_questions`
-    part: scope.PartSaid | None = None                        # which of its rooms are not their work, as a person said
     is_theirs: bool = True                                    # no: a person said at the first stop that it is not their work, so it was not read
+
+    @property
+    def part(self) -> scope.PartSaid | None:
+        """Which of its rooms are not their work, as a person said (`part.QUESTION`)."""
+        return self.told.get("not_mine") if self.reading else None
 
 
 def blocks(storeys: Sequence[Storey]) -> list[list[Storey]]:
@@ -96,7 +100,16 @@ def _gaps(out: Sequence[Storey], unread: Sequence[Storey]) -> list[NotMeasured]:
 
 def _cut(lines: Sequence[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> scope.Cut:
     """What is their work, and the rest."""
-    return scope.parted(lines, {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: s.part for s in storeys if s.reading and s.part})
+    return scope.parted(lines, *_whose(storeys, done))
+
+
+def parts(storeys: Sequence[Storey], done: Sequence[an.Work]) -> dict[str, scope.Part]:
+    """Each floor with a room that is not their work, as their part has it."""
+    return scope.floors_of(*_whose(storeys, done))
+
+
+def _whose(storeys: Sequence[Storey], done: Sequence[an.Work]) -> tuple[dict[str, held.Held], dict[str, scope.PartSaid]]:
+    return {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: s.part for s in storeys if s.part}
 
 
 def _by_what_was_said(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:

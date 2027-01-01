@@ -8,6 +8,7 @@ from bim.joblist import floor_said as fs
 from bim.joblist.held import Held, is_listed
 from bim.joblist.scope import PartSaid, place
 from bim.run.gates import Floor, Refused
+from bim.run.question import FloorQuestion
 
 FIRST_ASK = " Is the whole job yours, or only a part of it? If only a part: which floors are not yours? Which rooms are not is asked at the second stop."
 # for the one who writes the answer file, never read out to a person
@@ -101,4 +102,8 @@ def notes(floors: Collection[str] | None, said: Mapping[str, PartSaid]) -> list[
     return [" ".join(out)]
 
 
-__all__ = ["ASK", "FIRST_ASK", "FIRST_HOW", "HOW", "NOT_THEIRS", "asked", "not_my_floors", "notes", "seen", "taken", "typed"]
+QUESTION = FloorQuestion(
+    "not_mine", ("rooms",), how=HOW, seen=lambda h, st: {"rooms": seen(h, st)}, asked=lambda seen_, at: asked(seen_, bool(at.first.get("only_a_part"))),
+    words=lambda question, _: ASK * bool(question), taken=lambda got, question, at: taken(got, at.floor, question), typed=typed)
+
+__all__ = ["ASK", "FIRST_ASK", "FIRST_HOW", "HOW", "NOT_THEIRS", "QUESTION", "asked", "not_my_floors", "notes", "seen", "taken", "typed"]

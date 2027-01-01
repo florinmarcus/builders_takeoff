@@ -35,7 +35,7 @@ def storey(ground, doors=None, out=None, st=G, **more):
     r = hh.Reading(st, ground, doors or d.doors(), 50, "P-1", **more)
     here = [x for x in hh.hold([r]).model.rooms.values() if hh.is_listed(x)]
     gone = [x for x in here if out and set(x.names) & set(out)]
-    return listing.Storey(st, r, part=None if out is None else PartSaid(tuple(map(place, gone)), tuple(place(x) for x in here if x not in gone)))
+    return listing.Storey(st, r, told={"not_mine": None if out is None else PartSaid(tuple(map(place, gone)), tuple(place(x) for x in here if x not in gone))})
 
 
 def drafted(*of, said=None):
@@ -70,8 +70,8 @@ def test_the_draft_and_the_sheet_add_up_to_the_draft_of_the_whole_house(seed):
     for r in readings:
         here = [x for x in hh.hold([r]).model.rooms.values() if hh.is_listed(x)]
         gone = [x for x in here if by.random() < 0.4]
-        of.append(listing.Storey(r.storey, r, part=PartSaid(tuple(map(place, gone)), tuple(place(x) for x in here if x not in gone))))
-    whole, got = drafted(*(replace(s, part=None) for s in of)), drafted(*of)
+        of.append(listing.Storey(r.storey, r, told={"not_mine": PartSaid(tuple(map(place, gone)), tuple(place(x) for x in here if x not in gone))}))
+    whole, got = drafted(*(replace(s, told={}) for s in of)), drafted(*of)
     a, b = sums(whole.lines), sums((*got.lines, *got.not_theirs))
     assert a.keys() == b.keys() and dict(b) == pytest.approx(dict(a), abs=1e-6)
     assert all(x.line.quantity >= 0 for x in (*got.lines, *got.not_theirs))                       # as a door that straddles the end of a stretch could do
@@ -114,7 +114,7 @@ def test_each_of_two_rooms_of_one_name_and_one_with_none_is_left_out_by_itself(n
     rooms = list(hh.hold([of.reading]).model.rooms.values())
     its = [x for x in rooms if "Store" in x.names or not x.names]
     assert len(rooms) == 4 and len(its) == 3
-    got = drafted(replace(of, part=PartSaid((place(its[n]),), tuple(place(x) for x in rooms if x is not its[n]))))
+    got = drafted(replace(of, told={"not_mine": PartSaid((place(its[n]),), tuple(place(x) for x in rooms if x is not its[n]))}))
     assert [round(x.line.quantity, 2) for x in got.not_theirs if x.line.item == li.FLOOR and not x.is_total] == [round(its[n].outline_area, 2)]
 
 

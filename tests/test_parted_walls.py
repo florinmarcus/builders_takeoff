@@ -158,7 +158,7 @@ def test_the_parts_make_up_every_run_with_a_part_of_the_job_and_an_old_plan_at_o
         gone = {x.id for x in rooms if by.random() < 0.4}
         part = PartSaid(tuple(place(x) for x in rooms if x.id in gone), tuple(place(x) for x in rooms if x.id not in gone))
         types = some_types(by, asked_of(r))
-        of.append((listing.Storey(r.storey, r), listing.Storey(r.storey, replace(r, types=by_type.taken({**AT, "types": types}, r.storey, asked_of(r)) if types else None), part=part)))
+        of.append((listing.Storey(r.storey, r), listing.Storey(r.storey, replace(r, types=by_type.taken({**AT, "types": types}, r.storey, asked_of(r)) if types else None), told={"not_mine": part})))
 
     def sums(storeys):
         got = listing.draft(storeys, listing.works(storeys, {}), all_new=False)
