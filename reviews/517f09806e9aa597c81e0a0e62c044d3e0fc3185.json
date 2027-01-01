@@ -1,0 +1,67 @@
+{
+  "tree": "517f09806e9aa597c81e0a0e62c044d3e0fc3185",
+  "head": "967f6e0e5bd229ddba139445f39b826ed28517d6",
+  "base": "6bc5a1196e32447a6dbb4aadc975ceab1aeef9b9",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T12:28:40Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/src/3.html",
+      "kind": "remark",
+      "problem": "While the drawing is laid over, wipe() disables #draw. The card for a gap or a thrown-out thing can still be opened on the right of the handle. Its \"Show the drawing under it\" button calls $('#draw').click(), which does nothing on a disabled button.",
+      "fix": "In C.onclick, when v.wipe is not null, take the drawing away first (wipe(null), reset the #lay label) and then toggle the fade. Or hide the card's see button while the handle is shown."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/LOOK.md",
+      "kind": "remark",
+      "problem": "The Signs table says a black \"?\" marks one of the biggest doubts. In 3.html the quiet \"?\" is also black text (.tags .rm:not(.big) i{color:var(--ink)}). The biggest doubts are a white \"?\" in a black dot (.rm.big i in base.css). A builder of the real viewer could draw the two signs the wrong way.",
+      "fix": "Write: \"A '?' in a black dot is one of the biggest doubts; a plain '?' is any other doubt.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/LOOK.md",
+        "prototypes/bim-model-viewer/src/3.html",
+        "prototypes/bim-model-viewer/src/progress.html"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/src/3.html",
+          "kind": "remark",
+          "problem": "While the drawing is laid over, wipe() disables #draw. The card for a gap or a thrown-out thing can still be opened on the right of the handle. Its \"Show the drawing under it\" button calls $('#draw').click(), which does nothing on a disabled button.",
+          "fix": "In C.onclick, when v.wipe is not null, take the drawing away first (wipe(null), reset the #lay label) and then toggle the fade. Or hide the card's see button while the handle is shown."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/LOOK.md",
+          "kind": "remark",
+          "problem": "The Signs table says a black \"?\" marks one of the biggest doubts. In 3.html the quiet \"?\" is also black text (.tags .rm:not(.big) i{color:var(--ink)}). The biggest doubts are a white \"?\" in a black dot (.rm.big i in base.css). A builder of the real viewer could draw the two signs the wrong way.",
+          "fix": "Write: \"A '?' in a black dot is one of the biggest doubts; a plain '?' is any other doubt.\""
+        }
+      ],
+      "seconds": 33.2,
+      "tokens": {
+        "input": 173805,
+        "output": 4530
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 33.3,
+  "tokens": {
+    "input": 173805,
+    "output": 4530
+  }
+}
