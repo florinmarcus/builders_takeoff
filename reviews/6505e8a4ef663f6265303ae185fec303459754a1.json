@@ -1,0 +1,75 @@
+{
+  "tree": "6505e8a4ef663f6265303ae185fec303459754a1",
+  "head": "91dfa2c0ea9084b3c95c629e34ed77cbfca74bdb",
+  "base": "cb01eaec8097ba5312848945565e46486db43617",
+  "branch": "claude/bim-w1.540",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:57:59Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.540.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/questions.md",
+      "kind": "remark",
+      "problem": "In the table under 'On which lines a doubt stands', the row for `reader`, `looked` and `space` says 'as before W1.540: every item it may change'. That holds only while the doubt is open. For a settled answer, say on a `space` doubt that names rooms we hold, `lines._reached` adds no further lines (`[] if held and d.settled and not gone`), unlike before W1.540. The brief counts 246 `space` lines that changed state for this reason.",
+      "fix": "Change the row to: 'open: as before W1.540: every item it may change, ...; settled: its own lines only, and the total of a room with no line, as the chart says'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_which_lines.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.7,
+      "tokens": {
+        "input": 115904,
+        "output": 2675
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "requirements/briefs/W1.540.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/questions.md",
+          "kind": "remark",
+          "problem": "In the table under 'On which lines a doubt stands', the row for `reader`, `looked` and `space` says 'as before W1.540: every item it may change'. That holds only while the doubt is open. For a settled answer, say on a `space` doubt that names rooms we hold, `lines._reached` adds no further lines (`[] if held and d.settled and not gone`), unlike before W1.540. The brief counts 246 `space` lines that changed state for this reason.",
+          "fix": "Change the row to: 'open: as before W1.540: every item it may change, ...; settled: its own lines only, and the total of a room with no line, as the chart says'."
+        }
+      ],
+      "seconds": 27.5,
+      "tokens": {
+        "input": 119802,
+        "output": 4063
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 49.2,
+  "tokens": {
+    "input": 235706,
+    "output": 6738
+  }
+}
