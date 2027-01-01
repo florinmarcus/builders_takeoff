@@ -156,7 +156,7 @@ flowchart LR
 <a id="result-of-the-settling"></a>
 ### Result of settling pieces and traces first (W1.237, 26 Dec 2026)
 
-One change: a found piece and a trace that are one wall are [settled into one set](../design/bim-reader-job.md#pieces-and-traces-settled) before any
+One change: a found piece and a trace that are one wall are [settled into one set](../design/reader-walls.md#pieces-and-traces-settled) before any
 wall is offered. No check, tolerance or prompt changed. Same scorer and same frozen counts as above.
 
 **Read this with the numbers:**
@@ -217,7 +217,7 @@ settles what lies on one another; round 2 also stops a trace's end at the face o
 <a id="result-of-one-line-faces"></a>
 ### Result of measuring each face on one drawn line (W1.239, 26 Dec 2026)
 
-One change: [each face is measured on one drawn line](../design/bim-reader-job.md#faces-on-one-drawn-line), and a wall is cut where a face steps. No check,
+One change: [each face is measured on one drawn line](../design/reader-walls.md#faces-on-one-drawn-line), and a wall is cut where a face steps. No check,
 tolerance or prompt changed. Same scorer, same frozen counts. The code was frozen before the fresh readings and the unseen floors.
 
 **Read this with the numbers:**
@@ -296,7 +296,7 @@ The fresh readings of W1.237 held 38 / 31. F-012 fell from 5 / 2 to 2 / 1: its r
 <a id="result-of-room-names"></a>
 ### Result of reading the names and areas a sheet prints (W1.240, 26 Dec 2026)
 
-One change: [names, areas, sizes and the room list](../design/bim-reader-job.md#room-names) are read from the page's text, and a held room with nothing
+One change: [names, areas, sizes and the room list](../design/reader-rooms.md#room-names) are read from the page's text, and a held room with nothing
 printed to check it is listed as "not checked". No check, tolerance or prompt changed. All 30 saved readings were built again; no new AI call. Two rounds:
 the second mended a list row that gave a bare count as a room's number.
 
@@ -339,7 +339,7 @@ Held, not assumed, before and after; then checked and not checked. Each row adds
 <a id="result-of-two-looks"></a>
 ### Result of asking for whole walls, then looking again once (W1.242, 26 Dec 2026)
 
-One change: [how the AI is asked](../design/bim-reader-job.md#two-looks). No check, tolerance, finder or measuring code changed. Written on two trial readings of
+One change: [how the AI is asked](../design/reader-walls.md#two-looks). No check, tolerance, finder or measuring code changed. Written on two trial readings of
 the F-012 ground floor, then prompts and code were frozen with hashes and committed before any reading below. Two fresh readings a floor.
 
 **Read this with the numbers:**
@@ -424,7 +424,7 @@ The en-suite above is counted as held on the F-012 first floor, and left out of 
 <a id="result-of-the-open-lines"></a>
 ### Result of ending open lines at the rooms the sheet prints (W1.244, 26 Dec 2026)
 
-One change: [open lines and edges along a wall](../design/bim-reader-job.md#open-lines). The 18 readings above were built again from the AI's saved answers: no new look at a drawing,
+One change: [open lines and edges along a wall](../design/reader-rooms.md#open-lines). The 18 readings above were built again from the AI's saved answers: no new look at a drawing,
 and nothing in `bim/bimmodel` changed. One round.
 
 **Read this with the numbers:**
@@ -482,7 +482,7 @@ The first row is up by 4 / 2: rooms counted under P280 before, whose missing wal
 <a id="result-of-the-marks"></a>
 ### Result of marking the rooms that rest on an open line (W1.245, 26 Dec 2026)
 
-One change: [a room beside an open line, with nothing printed to check it, is held as assumed](../design/bim-reader-job.md#open-lines), not as sure. The same 18 readings, built again from the saved
+One change: [a room beside an open line, with nothing printed to check it, is held as assumed](../design/reader-rooms.md#open-lines), not as sure. The same 18 readings, built again from the saved
 answers. Nothing in `bim/bimmodel` changed.
 
 **No room was lost: "found" is the same for every floor and reading.** What moved is from sure to assumed. Reading 1 / reading 2:
@@ -509,7 +509,7 @@ answers. Nothing in `bim/bimmodel` changed.
 <a id="result-of-ends-run-on"></a>
 ### Result of running wall ends on over a slit (W1.246, 26 Dec 2026)
 
-One change: [a wall's end that stops under 50 mm short of the wall it meets is run on to it](../design/bim-reader-job.md#ends-run-on), where the AI had said the gap is already closed. The same 18 readings,
+One change: [a wall's end that stops under 50 mm short of the wall it meets is run on to it](../design/reader-walls.md#ends-run-on), where the AI had said the gap is already closed. The same 18 readings,
 built again from the saved answers. Nothing in `bim/bimmodel` changed. One round.
 
 **This is no blind test.** The tester had looked at these 18 readings first, room by room, and knew which slits cost rooms before the rule was written. It shows what the rule repairs, not
@@ -540,7 +540,7 @@ Reading 1 / reading 2. "Found" is sure and assumed together:
 <a id="result-of-outside-corners"></a>
 ### Result of running outside walls to their corners (W1.247, 26 Dec 2026)
 
-One change: [two outside walls that meet at a corner end where their middle lines cross, and a scrap a longer one covers is not offered](../design/bim-reader-job.md#outside-corners). After its rooms, the
+One change: [two outside walls that meet at a corner end where their middle lines cross, and a scrap a longer one covers is not offered](../design/reader-walls.md#outside-corners). After its rooms, the
 storey is closed. The same 18 readings, built again from the saved answers. Nothing in `bim/bimmodel` changed. **No blind test:** the tester knew these readings and their outside walls first.
 
 - **Rooms do not move.** Found, reading 1 / 2: new jobs 45 / 45 of 48, six floors 112 / 116 of 124, as before. Sure: 33 / 33 and 100 / 99, as before. No room lost. Wrong areas with no flag 1 / 1, as before ([corrected](#result-of-no-silent-gap): it said none).
@@ -577,9 +577,9 @@ Two changes, scored one after the other on the same 18 readings, built again fro
 |---|---|---|---|
 | before (W1.247): new jobs (48) | 45 / 45 | 33 / 33 | 0 / 0 |
 | before: six floors (124) | 112 / 116 | 100 / 99 | 5 / 4 |
-| [a word counts only on its own slit](../design/bim-reader-job.md#ends-run-on): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
+| [a word counts only on its own slit](../design/reader-walls.md#ends-run-on): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
 | the same: six floors | 115 / 116 | **106 / 105** | 0 / 0 |
-| then [a scrap in a corner gives way](../design/bim-reader-job.md#pieces-and-traces-settled): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
+| then [a scrap in a corner gives way](../design/reader-walls.md#pieces-and-traces-settled): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
 | the same: six floors | 116 / 116 | **107 / 105** | 1 / 0 |
 
 - All of the gain is on B-004's two floors. No room lost. Wrong areas with no flag 1 / 1, before and after ([corrected](#result-of-no-silent-gap): it said none). Length added by the words on the six floors 0.213 / 0.251 m to 0.346 / 0.353 m.
@@ -646,7 +646,7 @@ Nothing is printed to check on either. F-009's two new rooms also rest on an ope
 In the older runs of W1.240 it finds 3 more in 30 readings (F-012 twice, F-009 once), where none was said. **The F-012 one** is a room and the cupboard in it, whose front nobody traced (P279). The two together are 4% under the area
 printed for the room, so the sheet may count the cupboard in; the frozen count parts them, and the count decides.
 
-**Gaps said "already closed" that stand open** are [asked about by id](../design/bim-reader-job.md#gaps-left-open), and a room they touch is assumed unless its printed area fits. All 30 saved readings built again, **all of them known floors now**:
+**Gaps said "already closed" that stand open** are [asked about by id](../design/reader-walls.md#gaps-left-open), and a room they touch is assumed unless its printed area fits. All 30 saved readings built again, **all of them known floors now**:
 
 | Reading 1 / 2 | Found, before and after | Sure, before and after | Rooms lost | Wrong with no flag, before | **After** |
 |---|---|---|---|---|---|
@@ -665,7 +665,7 @@ readings; those 18 readings never had the glass question, so no AI was asked abo
 <a id="result-of-inside-doors"></a>
 ### Result of the inside doors on two jobs (W1.254, 27 Dec 2026)
 
-[How a door is read](../design/bim-reader-job.md#inside-doors). Saved walls and rooms, two readings, a fresh AI session for each floor and reading (10 calls). Scored on the frozen count and a list of printed widths frozen before any code. **Not a blind run:** the finder was
+[How a door is read](../design/reader-doors.md#inside-doors). Saved walls and rooms, two readings, a fresh AI session for each floor and reading (10 calls). Scored on the frozen count and a list of printed widths frozen before any code. **Not a blind run:** the finder was
 built on these five floors, and code was fitted while the count of doors was in view. The widths and tags were opened only after code and prompt were committed. Reading 1 / 2:
 
 | Floor | Doors | At the right place | **Found, in the right wall** | Sure | With a printed width | **Held within 10%** |
@@ -749,7 +749,7 @@ What this says of the first run: B-004 and F-007 draw their swings as whole line
 <a id="result-of-the-schedule-reader"></a>
 ### Result of the schedule read whole, every cell accounted for, on all 13 known floors (W1.258 and W1.259, 27 Dec 2026)
 
-[The rule](../design/bim-reader-job.md#inside-doors). The 26 saved readings run again with their saved AI answers: no AI call, the same places and the same doors. **Not blind:** these schedules were seen. From here on mark 2 counts only widths **read off a schedule**; a width measured on the plan is counted apart. Reading 1 / 2:
+[The rule](../design/reader-doors.md#inside-doors). The 26 saved readings run again with their saved AI answers: no AI call, the same places and the same doors. **Not blind:** these schedules were seen. From here on mark 2 counts only widths **read off a schedule**; a width measured on the plan is counted apart. Reading 1 / 2:
 
 | Step, each on top of the one above | Five floors built on (118 doors, 111 widths): sure | widths read, within 10% | Eight floors of five more jobs (133 doors, 105 widths): sure | widths read, within 10% |
 |---|---|---|---|---|
@@ -793,7 +793,7 @@ What this says of the first run: B-004 and F-007 draw their swings as whole line
 <a id="result-of-the-dashed-swings"></a>
 ### Result of the dashed swings (W1.260, 27 Dec 2026)
 
-[The rule](../design/bim-reader-job.md#inside-doors): dashes on one circle with even gaps are joined, then the tests of a whole curve. All 13 known floors, two saved readings. The saved answers of the AI stand; it was asked, with the same prompt, only about places that are new or changed. **Not blind:** these floors were seen. Reading 1 / 2:
+[The rule](../design/reader-doors.md#inside-doors): dashes on one circle with even gaps are joined, then the tests of a whole curve. All 13 known floors, two saved readings. The saved answers of the AI stand; it was asked, with the same prompt, only about places that are new or changed. **Not blind:** these floors were seen. Reading 1 / 2:
 
 | | Five floors built on, before | now | Eight floors of five more jobs, before | now |
 |---|---|---|---|---|
@@ -839,7 +839,7 @@ Why the doors still missed are missed (31 / 27), and why a printed width is not 
 <a id="result-of-openings-between-two-jambs"></a>
 ### Result of openings between two jambs (W1.328, 29 Dec 2026)
 
-Design: [an opening between two jambs](../design/bim-reader-job.md#between-two-jambs). Ten floors of five new houses, two readings each. **All five were known: this proves nothing on a new house.**
+Design: [an opening between two jambs](../design/reader-doors.md#between-two-jambs). Ten floors of five new houses, two readings each. **All five were known: this proves nothing on a new house.**
 The count was made first and sealed (hash `b6a6f906`): one fresh AI session a floor, from the pictures alone. An AI count, not a person's. 114 inside doors: 103 with a usual swing, 9 in a pocket, 1 part open, 1 shut.
 "Found": held within 0.3 m of the counted place, in a wall that runs the counted way. The two rooms of a door were not checked. "Before" and "after" share the walls, rooms and earlier answers of their reading; the AI was asked only about the new places.
 
@@ -994,7 +994,7 @@ Code as merged at `3ff9694`; marks, rules and hashes [written and pushed first](
 <a id="result-of-a-second-space"></a>
 ### Result of the signs of a second space (W1.265, 27 Dec 2026)
 
-**No area is wrong with no flag any more on the floors read so far. The cost is one sure room in each reading.** [What the signs are](../design/bim-reader-job.md#second-space). All 19 floors are known floors, the six of W1.264 now too: **nothing here is blind**, and a rule made after seeing two cases will catch those two.
+**No area is wrong with no flag any more on the floors read so far. The cost is one sure room in each reading.** [What the signs are](../design/reader-rooms.md#second-space). All 19 floors are known floors, the six of W1.264 now too: **nothing here is blind**, and a rule made after seeing two cases will catch those two.
 
 The 37 saved readings built again by code, no AI call. Reading 1 / 2; F-002 ground has one reading only:
 
@@ -1019,7 +1019,7 @@ The 37 saved readings built again by code, no AI call. Reading 1 / 2; F-002 grou
 <a id="result-of-layered-walls"></a>
 ### Result of one wall of several layers (W1.266, 27 Dec 2026)
 
-**7 more rooms are sure in each reading, all on one floor of one job, B-004's fourth, and it is not blind. No room changes on any other job, so for rooms the rule is not proved on a second job.** [What the rule is](../design/bim-reader-job.md#one-wall-of-layers). All 19 floors are known floors: **nothing here is blind.**
+**7 more rooms are sure in each reading, all on one floor of one job, B-004's fourth, and it is not blind. No room changes on any other job, so for rooms the rule is not proved on a second job.** [What the rule is](../design/reader-walls.md#one-wall-of-layers). All 19 floors are known floors: **nothing here is blind.**
 
 The 37 saved readings built again by code; the AI was asked only about gaps and spaces that are new or changed. Reading 1 / 2; F-002 ground has one reading only:
 
@@ -1050,7 +1050,7 @@ The 37 saved readings built again by code; the AI was asked only about gaps and 
 ### Result of lines on nothing and curved walls (W1.336, 29 Dec 2026)
 
 **On our own check, 9 (saved) and 8 (fresh) of the 18 wrong rooms we have a figure for are now within 5% by these two rules, and one more in the fresh reading by chance; none was. Whether the marks hold is not known yet: another session, which holds the sealed truths, scores all 206 rooms.**
-[Open lines](../design/bim-reader-job.md#open-lines), [curved walls](../design/bim-reader-job.md#curved-walls), [ADR 0151](../../decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md).
+[Open lines](../design/reader-rooms.md#open-lines), [curved walls](../design/reader-walls.md#curved-walls), [ADR 0151](../../decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md).
 All floors are known floors: **nothing here is blind.** The figures come from an AI measurer's count, checked by no person.
 **These are the figures of W1.336's last code.** Two rules came after it: an open line over 2 m parts nothing, whatever is printed, and a sign of a wall or a door keeps a line. What they change is [below](#result-of-w1349).
 
@@ -1098,7 +1098,7 @@ All floors are known floors: **nothing here is blind.** The figures come from an
 ### Result of open lines past a printed area (W1.349, 29 Dec 2026)
 
 **In the first run the rule joined two floors that were parted before: one right, one wrong. The wrong one gave the rule its sign of a wall. With its signs the rule joins the right one only, and parts one place more: the mouth of a stair.**
-[Design](../design/bim-reader-job.md#open-lines). The 32 saved readings of 22 known floors (22 saved, 10 fresh), built again with no new AI answer: W1.336's last code against the first form of W1.349's rule, without the signs of a wall or a door. No sealed truth was used.
+[Design](../design/reader-rooms.md#open-lines). The 32 saved readings of 22 known floors (22 saved, 10 fresh), built again with no new AI answer: W1.336's last code against the first form of W1.349's rule, without the signs of a wall or a door. No sealed truth was used.
 
 | Mark of the [brief](../../requirements/briefs/W1.349.md) | First run |
 |---|---|
@@ -1217,7 +1217,7 @@ Scorer and count: `proto/w1268/`; tests: `tests/test_score_walls.py`.
 
 > **Do not read this alone.** It holds only for the five houses the code was mended on. On five others it failed: [the next section](#result-of-the-stairs-on-new-houses) (W1.340).
 
-29 Dec 2026. [Design](../design/bim-reader-job.md#stairs); briefs [W1.320](../../requirements/briefs/W1.320.md), [W1.326](../../requirements/briefs/W1.326.md).
+29 Dec 2026. [Design](../design/reader-rooms.md#stairs); briefs [W1.320](../../requirements/briefs/W1.320.md), [W1.326](../../requirements/briefs/W1.326.md).
 
 **Truth:** 18 outlines and 23 flights on 14 floors of five new houses, drawn by a blind look (an AI look, not a human one) and sealed before W1.320's code was run on them. The same for both pieces.
 **These floors are known and were used to mend both pieces.** The result shows that the way can work, not how often it is right on a new house. That test is not made (P430).
@@ -1272,7 +1272,7 @@ After the two readings the review found two faults. Places could be dropped with
 <a id="result-of-the-stairs-on-new-houses"></a>
 ## Result of the stairs on houses not used for them (W1.340)
 
-29 Dec 2026. **Verdict: the stairs code is fitted to the five houses it was mended on. It is joined to no reading.** Brief [W1.340](../../requirements/briefs/W1.340.md); code `proto/w1232/stairs.py` at commit 99c635b, unchanged; [design](../design/bim-reader-job.md#stairs).
+29 Dec 2026. **Verdict: the stairs code is fitted to the five houses it was mended on. It is joined to no reading.** Brief [W1.340](../../requirements/briefs/W1.340.md); code `proto/w1232/stairs.py` at commit 99c635b, unchanged; [design](../design/reader-rooms.md#stairs).
 
 | Mark | Needed | Mended on: F-005, F-007, F-009, F-011, F-012 (W1.326) | Not used before, reading 1 | Reading 2 | |
 |---|---|---|---|---|---|
@@ -1315,7 +1315,7 @@ On two floors of F-008 they divided the stairs otherwise; a third look settled t
 
 ## Result of a wall through its opening (W1.356)
 
-29 Dec 2026. **Verdict: better, on one floor of one house in one of its two readings. Nothing found before is lost.** Brief [W1.356](../../requirements/briefs/W1.356.md); [design](../design/bim-reader-job.md#on-through-an-opening).
+29 Dec 2026. **Verdict: better, on one floor of one house in one of its two readings. Nothing found before is lost.** Brief [W1.356](../../requirements/briefs/W1.356.md); [design](../design/reader-walls.md#on-through-an-opening).
 The last wall, room and door steps ran again on 46 saved readings (ten known floors, thirteen planning floors, two each), with main as it stood after W1.346 and with this change on it. On five floors main's newly held walls had moved gaps; those gaps were labelled again, once, for both. The reference is our own sealed count of inside doors.
 
 | Mark | Needed | Got | |
@@ -1359,7 +1359,7 @@ Two more readings have one labelled gap each that is not run on, a question each
 
 ## Result of a door with no wall (W1.377)
 
-29 Dec 2026. **Verdict: better on known and open houses only; not proven on fresh ones.** The rule was tuned on these very houses, so a pass here is weak. Its proof is the second blind test. Brief [W1.377](../../requirements/briefs/W1.377.md); [design](../design/bim-reader-job.md#a-door-with-no-wall).
+29 Dec 2026. **Verdict: better on known and open houses only; not proven on fresh ones.** The rule was tuned on these very houses, so a pass here is weak. Its proof is the second blind test. Brief [W1.377](../../requirements/briefs/W1.377.md); [design](../design/reader-doors.md#a-door-with-no-wall).
 The doors step ran on 46 saved readings (ten known floors, thirteen planning floors, two each), before and after. A door counts as found within 0.3 m of our own sealed count.
 
 **Three runs, all told.** The AI was asked in the first; the other two used its words again.
@@ -1397,7 +1397,7 @@ Reading 1 / reading 2; houses not named do not change. Net is too many less too 
 ## Result of the stairs after the second mend (W1.345)
 
 29 Dec 2026. **Verdict: better than `main`, on known houses only. It proves nothing on a new house**: every floor here was looked at while the code was mended. It is joined to no reading until a second blind test (P430).
-Brief [W1.345](../../requirements/briefs/W1.345.md), its marks and way of counting fixed before any run; [design](../design/bim-reader-job.md#stairs); [ADR 0154](../../decisions/0154-every-row-of-treads-is-its-own-stair.md).
+Brief [W1.345](../../requirements/briefs/W1.345.md), its marks and way of counting fixed before any run; [design](../design/reader-rooms.md#stairs); [ADR 0154](../../decisions/0154-every-row-of-treads-is-its-own-stair.md).
 
 **The 40 are outlines as drawn, not staircases.** Each is a run, or a stair with its turn, on one floor plan. Florin's rule, given after this was scored (29 Dec 2026): a staircase is one object for each floor climbed, all its runs together; a run is a part of it, never a stair of its own. By that rule:
 

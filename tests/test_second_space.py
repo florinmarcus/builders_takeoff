@@ -1,5 +1,5 @@
 """Signs of a second space inside a held room (W1.265). Every case is a small plan drawn here in metres with made-up sizes; no firm's sheet.
-Design: architecture/design/bim-reader-job.md, "Signs of a second space"."""
+Design: architecture/design/reader-rooms.md, "Signs of a second space"."""
 from __future__ import annotations
 
 import math

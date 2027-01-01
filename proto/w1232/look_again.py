@@ -1,5 +1,5 @@
 """Scratch (W1.242): one look again. Code shows what is still open, each with an id; a fresh AI session answers by id or
-by a trace. The whole job is then built again from the same candidates (design: bim-reader-job.md, "Look again").
+by a trace. The whole job is then built again from the same candidates (design: reader-walls.md, "then looks again once").
 
     python proto/w1232/look_again.py CONFIG.json RUN_DIR [--model VERSION]
 

@@ -1,4 +1,4 @@
-"""W1.415: code lists the sheets that print sizes, and the drawn width picks between two (design: architecture/design/bim-reader-job.md,
+"""W1.415: code lists the sheets that print sizes, and the drawn width picks between two (design: architecture/design/reader-windows.md,
 "Which sheets print the sizes"). Every table here is made up."""
 from __future__ import annotations
 

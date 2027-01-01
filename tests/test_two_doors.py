@@ -1,5 +1,5 @@
 """Two doors side by side that became one place (W1.495). Every case is drawn here in metres, with made-up sizes; no firm's sheet.
-Design: architecture/design/bim-reader-job.md, "Two doors side by side"."""
+Design: architecture/design/reader-doors.md, "Two doors side by side"."""
 from __future__ import annotations
 
 import json

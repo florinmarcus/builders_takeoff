@@ -15,7 +15,7 @@ manager to start the product owner and the architect, the first message that quo
 | Talks to | Florin | the manager | whoever asked for the check |
 | Does | plans, writes briefs, checks, merges, archives a session once its work is merged | builds one piece on its own branch, tests it, opens the PR, reports back | checks work it did not write |
 | Never | writes product code | merges, changes scope, starts the next piece, asks Florin directly unless Florin writes to it first | changes anything |
-| Reads first | [handover](requirements/handover.md), [the tickets](requirements/epics.md), [work plan](requirements/workplan.md), [parking lot](requirements/parking-lot.md) | its brief (`requirements/briefs/`), the design page of the code it touches | the brief, the design page, the diff |
+| Reads first | [handover](requirements/handover.md), [the tickets](requirements/epics.md), [work plan](requirements/workplan.md), `python tools/parking.py` | its brief (`requirements/briefs/`), the design page of the code it touches | the brief, the design page, the diff |
 | When stuck | decides, or asks Florin if it is strategic | stops and tells the manager: `BLOCKED: <reason>` | says so in its verdict |
 
 **Tickets** are [GitHub issues](https://github.com/florinmarcus/builders_takeoff/issues), under eight epics ([how they work](requirements/epics.md)). The product owner orders them and closes each after checking it on `main`: merged is not closed.

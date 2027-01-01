@@ -89,7 +89,7 @@ One main cause a room, by the scorer from the outlines and the notes, not from a
 ## After the names piece (W1.337, 29 Dec 2026): not proven on area; names better on nine known houses
 
 The nine houses that can be read, all known by now: nothing here is a blind result. Main's code of the day against commit 822ca0b, fresh readings for both, two each; the worse one counts. Scored by the
-session that ran the blind test, which did not write the code. The rule was fixed before: rooms with an area within 5%. What changed: [room names](../design/bim-reader-job.md#room-names).
+session that ran the blind test, which did not write the code. The rule was fixed before: rooms with an area within 5%. What changed: [room names](../design/reader-rooms.md#room-names).
 
 | Before > after | Rooms | Area within 5% | Within 10% | Net | Gross | Wrong, silent | Named right | Name and area right |
 |---|---|---|---|---|---|---|---|---|

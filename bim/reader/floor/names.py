@@ -1,4 +1,4 @@
-"""What the sheet prints on and beside the plan: the rooms' names, their areas and the room list (design: architecture/design/bim-reader-job.md)."""
+"""What the sheet prints on and beside the plan: the rooms' names, their areas and the room list (design: architecture/design/reader-rooms.md)."""
 from __future__ import annotations
 
 import json

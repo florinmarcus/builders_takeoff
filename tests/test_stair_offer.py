@@ -1,6 +1,6 @@
 """The opening a stair makes, offered to the BIM model (W1.326). The floor of `test_bim_holes.py`: the west room 3.0 x 4.0 m on two storeys, storey 01 drawn 20 m
 east of storey 00; the stairs are drawn here with made-up sizes.
-Design: architecture/design/bim-reader-job.md, "Stairs and their openings"."""
+Design: architecture/design/reader-rooms.md, "Stairs and their openings"."""
 from __future__ import annotations
 
 from dataclasses import replace

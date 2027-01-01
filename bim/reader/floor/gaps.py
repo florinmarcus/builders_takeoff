@@ -1,4 +1,4 @@
-"""The gaps at the free ends of the walls held, and the AI's word for each (design: architecture/design/bim-reader-job.md)."""
+"""The gaps at the free ends of the walls held, and the AI's word for each (design: architecture/design/reader-walls.md)."""
 from __future__ import annotations
 
 import math

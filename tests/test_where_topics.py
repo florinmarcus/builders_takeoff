@@ -17,8 +17,9 @@ START = {"bim": "architecture/design/bim.md", "ifc file": "architecture/design/b
          "golden set": "architecture/design/evals.md", "answer key": "architecture/design/golden-set.md",
          "dictionary": "architecture/design/golden-set.md", "line check": "architecture/design/golden-set.md", "parking": "requirements/parking-lot.md",
          "validator": "architecture/design/bim-model.md", "wall height": "architecture/design/bim-model.md",
-         "inside wall height": "architecture/design/bim-model-inside.md", "room": "architecture/design/bim-model-inside.md",
-         "door": "architecture/design/bim-reader-job.md"}
+         "inside wall height": "architecture/design/bim-model-inside.md", "room": "architecture/design/reader-rooms.md",
+         "door": "architecture/design/reader-doors.md", "walls": "architecture/design/reader-walls.md", "scale": "architecture/design/reader-scale.md",
+         "heights": "architecture/design/reader-heights.md"}
 
 
 @pytest.fixture(scope="module")
