@@ -20,7 +20,7 @@ flowchart TD
 ```
 
 - **The answer file**: in `height`, `"doors": {"m": 2.0, "of": "door"}` or `"of": "hole"`, or `"unknown"`. 1.8 to 3.0 m ([a guess](rules-register.md#the-single-run)); anything else is refused in a plain sentence.
-- **The words**: "5 at 2.050 m, as you gave it; 2 at the height read", and of a door itself "at 2.030 m, the door of 1.980 m you gave and 50 mm for its frame". Two known houses print both: 49, 50 and once 70 mm. The area is "By your answer" where nothing else is in doubt.
+- **The words**: "5 at 2.050 m, as you gave it; 2 at the height read", and of a door itself "at 2.030 m, the door of 1.980 m you gave and 50 mm for its frame". Two known houses print both the door and its hole: the hole is 49, 50 and once 70 mm higher. The area is "By your answer" where nothing else is in doubt. Where the ceiling height was read off a sheet it stays "Read by eye": of two sources the weaker one names the state, and the words name both.
 - In a room whose ceiling is lower than the door it comes off up to that ceiling, and the line says "up to this ceiling".
 - **The door's own line stays as it is**: a given height is no reading of that door.
 - **A printed height that cannot be** is a question about that door: the given one does not hide it, and the door stays in.
