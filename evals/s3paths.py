@@ -5,6 +5,7 @@ No firm names and no job names: a job's folder is the job id (F-0xx, B-0xx) adde
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import tempfile
@@ -22,6 +23,7 @@ PREFIXES = {
     "job_cards": BT + "job-cards/",            # one job card per job: kind, scope, buildings
     "outlines": BT + "outlines/",              # hand outlines, outlines/<job>.json
     "proto": BT + "proto-w1.206/",             # the outside-wall prototype's runs and scores (scratch)
+    "runs": BT + "runs/",                      # every run on a real house, one new folder each (evals/keep.py)
     "real_run": BT + "real-run-",              # drawing reader runs on real plans (a prefix, not a folder)
     "old": BT + "old/",                        # older versions, history only: never scored
     "drawings": ROOT + "drawings/",            # the firms' drawings, drawings/<job>/
@@ -63,4 +65,43 @@ def local_dir(where: Path | str | None) -> Path:
     return into
 
 
-__all__ = ["BUCKET", "CALIBRATED", "MARKER", "POINTER", "PREFIXES", "REGION", "ROOT", "in_bucket", "local_dir", "uri"]
+class NotDone(OSError):
+    """The storage did not do it, and its last words."""
+
+
+class There(NotDone):
+    """A file of that name is there already, and the storage refused to write over it."""
+
+
+def _api(command: str, *more: str) -> str:
+    try:
+        r = subprocess.run([AWS, "s3api", command, "--bucket", BUCKET, "--region", REGION, "--output", "json", *more], capture_output=True, text=True, check=False)
+    except OSError as x:
+        raise NotDone(f"{AWS} could not be started ({type(x).__name__})") from None
+    if r.returncode:
+        said = (r.stderr.strip().splitlines() or ["it gave no reason"])[-1]
+        raise (There if "PreconditionFailed" in r.stderr else NotDone)(said)
+    return r.stdout
+
+
+def _ours(key: str) -> str:
+    if not key.startswith(ROOT):
+        raise ValueError(f"refused: {key} is not under {ROOT}")
+    return key
+
+
+def put_new(key: str, body: Path) -> None:
+    """One file, only where none of that name is: S3 itself refuses otherwise, and checks what arrived."""
+    _api("put-object", "--key", _ours(key), "--body", str(body), "--if-none-match", "*", "--checksum-algorithm", "SHA256")
+
+
+def get(key: str, to: Path) -> None:
+    _api("get-object", "--key", _ours(key), str(to))
+
+
+def keys(prefix: str) -> list[str]:
+    return [x["Key"] for x in (json.loads(_api("list-objects-v2", "--prefix", _ours(prefix)) or "{}").get("Contents") or [])]
+
+
+__all__ = ["BUCKET", "CALIBRATED", "MARKER", "POINTER", "PREFIXES", "REGION", "ROOT", "NotDone", "There", "get", "in_bucket", "keys", "local_dir", "put_new",
+           "uri"]

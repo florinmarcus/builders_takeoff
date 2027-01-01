@@ -1,0 +1,136 @@
+{
+  "tree": "5de99c46da15dac4417ea0c24157ee4c2192056e",
+  "head": "4aeac02f3c3b6ef5035e12d590490d97f08fee4b",
+  "base": "0ac13c20b9294be2c1fd1bbc518ff162b8082ee2",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T15:57:09Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "A house with a fault is still listed room by room. This happens when `first` finds the saved answers were not given to that version (`_fit` copies the fault to the old side), or when run.py breaks off for one side. `main` calls `compare()` anyway, and `report()` builds `every` from all houses' changes. Only the summary table skips faulted houses. So the room table, which is meant for the issue, shows 'moved: gone' or 'moved' rows with m2 before and after for a house the same report says was not compared. `_fit` says nothing is compared in that case.",
+      "fix": "In `report()` (or `main`), leave a faulted house's changes out of the room table and the 'Beside the rooms' lines, so it shows only its fault row. Keep the exit code non-zero. Add a test with a faulted side that asserts no room row is printed for that house."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "With --keep, `_once` reuses a replay when its `mark` matches, but the mark holds only the version, the *_raw.json hash and the tool hash. Run once, then run again into the same --out with a different --read-with: `first` is played again, but the 'was X' replays are loaded from rows carried over with the old first version's calls.json. The table then compares against stale rows. A changed gate1 or gate2 answer.json, or a changed config.json, in the saved run is also reused stale.",
+      "fix": "Put into the mark the first version (or a hash of the `first` calls.json) and a hash of every saved input the replay reads: gate1/answer.json, gate2/*/question.json and answer.json, each floor's config.json and sheets. Add a test that changes one of these and checks the replay is played again."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The bullet 'On lines of their own, not in a room's result' lists 'another question to the AI'. The table above says another question makes the whole floor's rooms 'not comparable', and `evals/replay.py` `_of_floor` does that through `b.changed`. It is also printed on its own line, so the two statements contradict each other.",
+      "fix": "Say that another question is told on a line of its own and also makes every room of that floor 'not comparable'. Keep 'not in a room's result' only for the stop, the scale, the strip count and the pictures."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The diagram says that where no saved thing, or two, stands at a place, the stand-in gives a word that closes and names nothing. For a schedule heading never shown to the AI, `evals/replay_ai.py` `reply` raises `Unasked` instead, so the step fails. A traced strip with no match is left out.",
+      "fix": "Add under the diagram: a schedule heading the AI never saw fails the step, and a traced strip with no match is left out."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "'It ends with 0 only where every room is the same' does not say which comparison counts. `main()` in `evals/replay.py` sets the exit code from the comparison with `--against` only, so rooms moved against the baseline still end with 0.",
+      "fix": "Write: 'It ends with 0 only where every room is the same as in `--against` (main), and no floor stops and no replay faults.'"
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The section says a change that can move a measurement is replayed on the known houses before it merges, but not who runs it or how they get the saved runs. The brief says developers cannot reach S3 and a runner session runs the command. The manager's merge checks in AGENTS.md and loop.md do not mention the replay, so a fresh session could merge without it.",
+      "fix": "State in the section that the session with S3 access runs it on request, and where the saved runs are. Add one line to the Verify step in `architecture/design/loop.md` that links to #replay."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "A house with a fault is still listed room by room. This happens when `first` finds the saved answers were not given to that version (`_fit` copies the fault to the old side), or when run.py breaks off for one side. `main` calls `compare()` anyway, and `report()` builds `every` from all houses' changes. Only the summary table skips faulted houses. So the room table, which is meant for the issue, shows 'moved: gone' or 'moved' rows with m2 before and after for a house the same report says was not compared. `_fit` says nothing is compared in that case.",
+          "fix": "In `report()` (or `main`), leave a faulted house's changes out of the room table and the 'Beside the rooms' lines, so it shows only its fault row. Keep the exit code non-zero. Add a test with a faulted side that asserts no room row is printed for that house."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "With --keep, `_once` reuses a replay when its `mark` matches, but the mark holds only the version, the *_raw.json hash and the tool hash. Run once, then run again into the same --out with a different --read-with: `first` is played again, but the 'was X' replays are loaded from rows carried over with the old first version's calls.json. The table then compares against stale rows. A changed gate1 or gate2 answer.json, or a changed config.json, in the saved run is also reused stale.",
+          "fix": "Put into the mark the first version (or a hash of the `first` calls.json) and a hash of every saved input the replay reads: gate1/answer.json, gate2/*/question.json and answer.json, each floor's config.json and sheets. Add a test that changes one of these and checks the replay is played again."
+        }
+      ],
+      "seconds": 96.4,
+      "tokens": {
+        "input": 693037,
+        "output": 12890
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The bullet 'On lines of their own, not in a room's result' lists 'another question to the AI'. The table above says another question makes the whole floor's rooms 'not comparable', and `evals/replay.py` `_of_floor` does that through `b.changed`. It is also printed on its own line, so the two statements contradict each other.",
+          "fix": "Say that another question is told on a line of its own and also makes every room of that floor 'not comparable'. Keep 'not in a room's result' only for the stop, the scale, the strip count and the pictures."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The diagram says that where no saved thing, or two, stands at a place, the stand-in gives a word that closes and names nothing. For a schedule heading never shown to the AI, `evals/replay_ai.py` `reply` raises `Unasked` instead, so the step fails. A traced strip with no match is left out.",
+          "fix": "Add under the diagram: a schedule heading the AI never saw fails the step, and a traced strip with no match is left out."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "'It ends with 0 only where every room is the same' does not say which comparison counts. `main()` in `evals/replay.py` sets the exit code from the comparison with `--against` only, so rooms moved against the baseline still end with 0.",
+          "fix": "Write: 'It ends with 0 only where every room is the same as in `--against` (main), and no floor stops and no replay faults.'"
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The section says a change that can move a measurement is replayed on the known houses before it merges, but not who runs it or how they get the saved runs. The brief says developers cannot reach S3 and a runner session runs the command. The manager's merge checks in AGENTS.md and loop.md do not mention the replay, so a fresh session could merge without it.",
+          "fix": "State in the section that the session with S3 access runs it on request, and where the saved runs are. Add one line to the Verify step in `architecture/design/loop.md` that links to #replay."
+        }
+      ],
+      "seconds": 37.5,
+      "tokens": {
+        "input": 251164,
+        "output": 5356
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 134.0,
+  "tokens": {
+    "input": 944201,
+    "output": 18246
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "tree": "a50c13db9a42cbffa2c48b42740904624418425e",
+  "head": "ce9be55958c528d478ad06b25854f3b686fa7292",
+  "base": "43d5a5b75a6a005557a7e06eeeb87e045997255e",
+  "branch": "claude/bim-w1.494",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T23:49:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.494.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/keep.py",
+      "kind": "remark",
+      "problem": "In the `ASKED` script, any failure to write a question (`except Exception: pass`) leaves no trace. The run is still kept as finished, and `ai.questions` in the record counts only the files that got written. The data map says every question is kept. A missing or half-written question therefore cannot be told from one that was never asked. The test that removes the folder checks only that the question still goes on.",
+      "fix": "Keep the hand-over to `claude` unconditional, but make the failure visible. In the `except`, print a line to stderr and touch a marker file in the copy folder, outside `questions/`. Have `pack` record the number of questions not written, or \"not told\", and print it. Add a test that makes the write fail and checks the record."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The command list offers `evals.keep try` as \"one harmless file\" but does not say where it writes. `attempt()` in evals/keep.py writes to `takeoff/bt-cloud/runs/_try/<time>-<random>/try.txt`. That is neither `runs/<house>/<run>/`, as the prefix table describes it, nor the standing yes of ADR 0241, which covers a folder for each run under `runs/<house>/`. A session running `try` would write to S3 outside what the doc says is allowed without a yes.",
+      "fix": "Say on the `try` line and in the `bt-cloud/runs/` table row that it writes `runs/_try/<time>/try.txt`, and name whose yes covers that write. If there is none, say that `try` needs the architect's yes first."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "tests/test_keep.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/keep.py",
+          "kind": "remark",
+          "problem": "In the `ASKED` script, any failure to write a question (`except Exception: pass`) leaves no trace. The run is still kept as finished, and `ai.questions` in the record counts only the files that got written. The data map says every question is kept. A missing or half-written question therefore cannot be told from one that was never asked. The test that removes the folder checks only that the question still goes on.",
+          "fix": "Keep the hand-over to `claude` unconditional, but make the failure visible. In the `except`, print a line to stderr and touch a marker file in the copy folder, outside `questions/`. Have `pack` record the number of questions not written, or \"not told\", and print it. Add a test that makes the write fail and checks the record."
+        }
+      ],
+      "seconds": 59.0,
+      "tokens": {
+        "input": 415581,
+        "output": 7909
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The command list offers `evals.keep try` as \"one harmless file\" but does not say where it writes. `attempt()` in evals/keep.py writes to `takeoff/bt-cloud/runs/_try/<time>-<random>/try.txt`. That is neither `runs/<house>/<run>/`, as the prefix table describes it, nor the standing yes of ADR 0241, which covers a folder for each run under `runs/<house>/`. A session running `try` would write to S3 outside what the doc says is allowed without a yes.",
+          "fix": "Say on the `try` line and in the `bt-cloud/runs/` table row that it writes `runs/_try/<time>/try.txt`, and name whose yes covers that write. If there is none, say that `try` needs the architect's yes first."
+        }
+      ],
+      "seconds": 24.4,
+      "tokens": {
+        "input": 181428,
+        "output": 3469
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 83.5,
+  "tokens": {
+    "input": 597009,
+    "output": 11378
+  }
+}

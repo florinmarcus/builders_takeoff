@@ -1,0 +1,148 @@
+{
+  "tree": "e148f5efb9e0019d2fe2cd8b0368f4cce93abdc2",
+  "head": "c5e4cf0bcfc9c5bba9576de6d9e29655baa505de",
+  "base": "805914c70709d7e97c7a0d01ea8a7f3d6192f330",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:56:19Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "`job()` removes gate 1's `scale` and `sure`, then gives each floor the scale the saved reading arrived at (`config.json` \"scale\"), including a scale the old code read from the sheet itself. The version under test therefore gets it as `told`, and `decide()` treats that as a person's answer. Input: a floor where gate 1 gave no scale, and a change after which the reader can no longer find the scale. In production that floor stops and asks. In the replay it is handed the old scale, every room comes out \"same\" and the command ends 0. The brief asks that every code step runs again, and that the scale has a line of its own.",
+      "fix": "Pass through only what the saved `gate1/answer.json` itself gave (`scale` and `sure`), and give no scale where the person gave none, so each version reads its own. Add a drawn-house test that plants a broken scale reading and expects a non-zero exit with the scale named."
+    },
+    {
+      "file": "evals/replay_ai.py",
+      "kind": "remark",
+      "problem": "For `words` calls, `items()` keeps only \"nothing ahead\" as a thing's words. A tag line (`the code \"D1\" at (x, y)`) with another code at the same place is treated as the same thing, so it gets the answer given about the old code and is not listed as never shown.",
+      "fix": "For tag lines, put the quoted code into `words`, so a changed code counts as never shown to the AI."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "With `--keep`, the `mark` covers only the version string, the `*_raw.json` answers and the two tool files. A changed `gate2/answer.json`, gate 1 answer, `config.json` or sheet in the saved run reuses the old rows. So does an edited checkout folder given as `--against` or `--baseline`, because its version string is only its path.",
+      "fix": "Hash every input `job()` and `_gate2()` read into the mark, and never keep a replay of a folder version."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The Replay section says each version runs its own steps and \"Only one thing is not its own: `claude`\". This is false. `evals/replay.py` also writes the gate 1 answer itself (`job()`, with sheets re-made as one-page files). It answers gate 2 itself (`_gate2`): \"yes\" where nothing was saved, else what the person said. A reader would think no person's answer is stood in for.",
+      "fix": "Say that three things are not the version's own: `claude`, the gate 1 answer (copied from the saved run) and the gate 2 answers (what the person said then, else \"yes\")."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The section says `--out` inside this repo is refused, without exception. `evals/replay.py` accepts it when `--drawn` is given, and `--drawn` is not in the documented command.",
+      "fix": "Add: \"except with `--drawn`, for houses drawn by code only; never use it on a saved run of a real drawing\"."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The brief says F-012 has a baseline of its own, `da9e5275`. The doc names only `dcd6f546`, and the command takes one `--baseline` for all houses. A session following the doc would compare F-012 with the wrong baseline.",
+      "fix": "State that F-012's baseline is `da9e5275` and that it is replayed in a separate command with `--baseline da9e5275`."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The diagram says \"not comparable\" rooms that are \"too many\" need a new AI look, and only moved rooms block the merge. No number or decider is given for \"too many\". A prompt change needs replaying but makes its whole floor not comparable, so a manager cannot tell whether it may merge.",
+      "fix": "Say who decides whether not-comparable rooms stop a merge, and by what rule (for example: the product owner accepts them by room, as for a loss)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "`job()` removes gate 1's `scale` and `sure`, then gives each floor the scale the saved reading arrived at (`config.json` \"scale\"), including a scale the old code read from the sheet itself. The version under test therefore gets it as `told`, and `decide()` treats that as a person's answer. Input: a floor where gate 1 gave no scale, and a change after which the reader can no longer find the scale. In production that floor stops and asks. In the replay it is handed the old scale, every room comes out \"same\" and the command ends 0. The brief asks that every code step runs again, and that the scale has a line of its own.",
+          "fix": "Pass through only what the saved `gate1/answer.json` itself gave (`scale` and `sure`), and give no scale where the person gave none, so each version reads its own. Add a drawn-house test that plants a broken scale reading and expects a non-zero exit with the scale named."
+        },
+        {
+          "file": "evals/replay_ai.py",
+          "kind": "remark",
+          "problem": "For `words` calls, `items()` keeps only \"nothing ahead\" as a thing's words. A tag line (`the code \"D1\" at (x, y)`) with another code at the same place is treated as the same thing, so it gets the answer given about the old code and is not listed as never shown.",
+          "fix": "For tag lines, put the quoted code into `words`, so a changed code counts as never shown to the AI."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "With `--keep`, the `mark` covers only the version string, the `*_raw.json` answers and the two tool files. A changed `gate2/answer.json`, gate 1 answer, `config.json` or sheet in the saved run reuses the old rows. So does an edited checkout folder given as `--against` or `--baseline`, because its version string is only its path.",
+          "fix": "Hash every input `job()` and `_gate2()` read into the mark, and never keep a replay of a folder version."
+        }
+      ],
+      "seconds": 111.1,
+      "tokens": {
+        "input": 958389,
+        "output": 15240
+      },
+      "turns": 32
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The Replay section says each version runs its own steps and \"Only one thing is not its own: `claude`\". This is false. `evals/replay.py` also writes the gate 1 answer itself (`job()`, with sheets re-made as one-page files). It answers gate 2 itself (`_gate2`): \"yes\" where nothing was saved, else what the person said. A reader would think no person's answer is stood in for.",
+          "fix": "Say that three things are not the version's own: `claude`, the gate 1 answer (copied from the saved run) and the gate 2 answers (what the person said then, else \"yes\")."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The section says `--out` inside this repo is refused, without exception. `evals/replay.py` accepts it when `--drawn` is given, and `--drawn` is not in the documented command.",
+          "fix": "Add: \"except with `--drawn`, for houses drawn by code only; never use it on a saved run of a real drawing\"."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The brief says F-012 has a baseline of its own, `da9e5275`. The doc names only `dcd6f546`, and the command takes one `--baseline` for all houses. A session following the doc would compare F-012 with the wrong baseline.",
+          "fix": "State that F-012's baseline is `da9e5275` and that it is replayed in a separate command with `--baseline da9e5275`."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The diagram says \"not comparable\" rooms that are \"too many\" need a new AI look, and only moved rooms block the merge. No number or decider is given for \"too many\". A prompt change needs replaying but makes its whole floor not comparable, so a manager cannot tell whether it may merge.",
+          "fix": "Say who decides whether not-comparable rooms stop a merge, and by what rule (for example: the product owner accepts them by room, as for a loss)."
+        }
+      ],
+      "seconds": 32.9,
+      "tokens": {
+        "input": 138829,
+        "output": 4697
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 144.0,
+  "tokens": {
+    "input": 1097218,
+    "output": 19937
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "tree": "e9a2ef6e0314fecba3f0d80b648d2ce46f7ebc74",
+  "head": "4c9f988c5471ba02e9ec02d1d09f9fe5ce98c9f3",
+  "base": "2eecee447daf9877a261776398402c6f744ea73c",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:03:28Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "lost data",
+      "problem": "`replay()` starts with `shutil.rmtree(work, ignore_errors=True)`, and `work` is a fixed path, `--out/<house>/{first, was <commit>, new <commit>}`. Run the command a second time with the same `--out` and the earlier run's `rows.json`, `calls.json` and `said.txt` are deleted without a word, as are the working folders. The same happens to `first/` even when the versions differ. The brief says every run of these files is kept, in a new folder each, with nothing overwritten. If they were not yet copied to S3, that run's record is gone.",
+      "fix": "Give each invocation its own new folder under `--out`, for example `--out/<UTC time>/<house>/...` created with `exist_ok=False`, or stop when a house's work folder already exists. Never remove an earlier run's folder. Add a test that runs twice into one `--out` and checks that the first run's `rows.json` is still there."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "`_floor` collects a room's questions only from its \"Floor area\" and \"Ceiling area\" lines. A warning that sits on another line of the room, such as skirting, can appear or vanish and the room is still reported \"same\". The brief and the design table say any warning less or more is a move.",
+      "fix": "Collect `asked` from every line of the storey whose `elements` include the room, apart from the totals. Or say in the design table that only floor and ceiling warnings are compared."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "`unlike_saved` checks the places in found.json, the three words.json files and doors.json, but nothing of the stairs (`stairs/P*/place.json`). If the `--read-with` version numbers or places a stair's lines differently from the version that answered, the house is still compared, with stair answers that may sit on other lines.",
+      "fix": "Also compare each saved `stairs/P*/place.json` (its box and lines) with the one from the first replay, and add a planted case to tests/test_replay.py."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The page says \"It ends with 0 only where every room is the same\". In `evals/replay.py` the exit code is set only from the comparison against `--against` (`if was == \"against\"`, line 529). A room that moved against the fixed baseline alone still ends with 0.",
+      "fix": "Write: \"It ends with 0 only where, against `--against` (main), every room is the same, no floor stops and no house has a fault. The baseline comparison never changes the exit code.\""
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The page says an `--out` inside this repo or any checkout is refused, without exception. The command has a `--drawn` flag that turns this refusal off (`evals/replay.py` line 506), and the page does not mention it.",
+      "fix": "Add: \"Only with `--drawn`, for houses drawn by code, may `--out` stand inside a checkout. Never use it with a real house.\""
+    },
+    {
+      "file": "requirements/briefs/W1.486.md",
+      "kind": "remark",
+      "problem": "The brief now sends `calls.json`, `rows.json` and `said.txt` to the new S3 prefix `takeoff/bt-cloud/runs/`. `architecture/design/data-map.md`, the one place that says what is in S3 and who writes and reads it, has no row for that prefix. A session cannot tell who uploads these files or who may read them.",
+      "fix": "Add a `bt-cloud/runs/` row and diagram node to `data-map.md`. Say what is in it (the layout of real drawings), that the runner session writes a new folder each time (nothing overwritten, 10 MB at most), who may read it, and whose yes allows the write."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "lost data",
+          "problem": "`replay()` starts with `shutil.rmtree(work, ignore_errors=True)`, and `work` is a fixed path, `--out/<house>/{first, was <commit>, new <commit>}`. Run the command a second time with the same `--out` and the earlier run's `rows.json`, `calls.json` and `said.txt` are deleted without a word, as are the working folders. The same happens to `first/` even when the versions differ. The brief says every run of these files is kept, in a new folder each, with nothing overwritten. If they were not yet copied to S3, that run's record is gone.",
+          "fix": "Give each invocation its own new folder under `--out`, for example `--out/<UTC time>/<house>/...` created with `exist_ok=False`, or stop when a house's work folder already exists. Never remove an earlier run's folder. Add a test that runs twice into one `--out` and checks that the first run's `rows.json` is still there."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "`_floor` collects a room's questions only from its \"Floor area\" and \"Ceiling area\" lines. A warning that sits on another line of the room, such as skirting, can appear or vanish and the room is still reported \"same\". The brief and the design table say any warning less or more is a move.",
+          "fix": "Collect `asked` from every line of the storey whose `elements` include the room, apart from the totals. Or say in the design table that only floor and ceiling warnings are compared."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "`unlike_saved` checks the places in found.json, the three words.json files and doors.json, but nothing of the stairs (`stairs/P*/place.json`). If the `--read-with` version numbers or places a stair's lines differently from the version that answered, the house is still compared, with stair answers that may sit on other lines.",
+          "fix": "Also compare each saved `stairs/P*/place.json` (its box and lines) with the one from the first replay, and add a planted case to tests/test_replay.py."
+        }
+      ],
+      "seconds": 130.3,
+      "tokens": {
+        "input": 691670,
+        "output": 17263
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_replay.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.4,
+      "tokens": {
+        "input": 129526,
+        "output": 3483
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+        "requirements/briefs/W1.486.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The page says \"It ends with 0 only where every room is the same\". In `evals/replay.py` the exit code is set only from the comparison against `--against` (`if was == \"against\"`, line 529). A room that moved against the fixed baseline alone still ends with 0.",
+          "fix": "Write: \"It ends with 0 only where, against `--against` (main), every room is the same, no floor stops and no house has a fault. The baseline comparison never changes the exit code.\""
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The page says an `--out` inside this repo or any checkout is refused, without exception. The command has a `--drawn` flag that turns this refusal off (`evals/replay.py` line 506), and the page does not mention it.",
+          "fix": "Add: \"Only with `--drawn`, for houses drawn by code, may `--out` stand inside a checkout. Never use it with a real house.\""
+        },
+        {
+          "file": "requirements/briefs/W1.486.md",
+          "kind": "remark",
+          "problem": "The brief now sends `calls.json`, `rows.json` and `said.txt` to the new S3 prefix `takeoff/bt-cloud/runs/`. `architecture/design/data-map.md`, the one place that says what is in S3 and who writes and reads it, has no row for that prefix. A session cannot tell who uploads these files or who may read them.",
+          "fix": "Add a `bt-cloud/runs/` row and diagram node to `data-map.md`. Say what is in it (the layout of real drawings), that the runner session writes a new folder each time (nothing overwritten, 10 MB at most), who may read it, and whose yes allows the write."
+        }
+      ],
+      "seconds": 43.1,
+      "tokens": {
+        "input": 415478,
+        "output": 6061
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 199.9,
+  "tokens": {
+    "input": 1236674,
+    "output": 26807
+  }
+}
