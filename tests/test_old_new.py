@@ -321,6 +321,26 @@ def test_a_floor_whose_old_sheet_nobody_named_was_not_tried(tmp_path, capsys):
     assert "1 of 2 floors tried." in capsys.readouterr().out
 
 
+def test_a_line_that_runs_on_past_the_box_counts_for_its_part_inside(tmp_path):
+    """As the front wall of a terrace, drawn in one line with the house next door's."""
+    run, old = made(tmp_path)
+    on_ = [((-1.5, y), (16.0, y)) for y in (6.85, 7.15)]
+    pdf(tmp_path / "old.pdf", moved(drawn([w for w in ALL if w.id != "N"], more=on_), (1.1, 0.7)))
+    left, right = 40 + (1.1 - 0.3) * 20, 40 + (1.1 + 11.3) * 20
+    old.write_text(json.dumps({"P-901": {"Ground floor": {"file": str(tmp_path / "old.pdf"), "box_mm": [left, 0, right, 297]}}}))
+    assert on.main([f"P-901={run}", "--old", str(old), "--out", str(tmp_path / "out")]) == 0
+    rows = json.loads((tmp_path / "out" / "rows.json").read_text())
+    assert {(p["wall"], p["state"]) for p in rows[0]["pieces"]} == {("A", "new"), *((w.id, "stands") for w in ALL)}
+
+
+@pytest.mark.parametrize("a, b, inside", [
+    ((-5, 5), (15, 5), ((0, 5), (10, 5))), ((5, 15), (5, 5), ((5, 10), (5, 5))), ((2, 2), (3, 3), ((2, 2), (3, 3))), ((-5, 5), (5, 15), None), ((-2, 3), (4, 9), ((0, 5), (4, 9))),
+    ((11, 0), (11, 9), None), ((-1, 5), (-3, 5), None)])
+def test_what_is_kept_of_a_line(a, b, inside):
+    got = on.inside(a, b, (0, 0, 10, 10))
+    assert got == inside if inside is None else got == tuple(pytest.approx(p) for p in inside)
+
+
 def test_an_old_sheet_of_several_pages_with_no_page_named_stops_before_anything_is_judged(tmp_path, capsys):
     run, old = made(tmp_path)
     import pymupdf

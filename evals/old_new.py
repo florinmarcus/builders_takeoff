@@ -340,14 +340,27 @@ def sheet(pdf: Path, page: int, box: Sequence[float], scale: float) -> tuple[Lin
         with pymupdf.open(one) as doc:
             show = displayed(doc[0])
         found = candidates(one, vec, scale)
-        k, (x0, y0, x1, y1) = scale / 1000, box
+        k = scale / 1000
 
         def line(a: Pt, b: Pt) -> Line | None:
-            a, b = show(a), show(b)
-            return ((a[0] * k, -a[1] * k), (b[0] * k, -b[1] * k)) if all(x0 <= p[0] <= x1 and y0 <= p[1] <= y1 for p in (a, b)) else None
+            part = inside(show(a), show(b), box)
+            return ((part[0][0] * k, -part[0][1] * k), (part[1][0] * k, -part[1][1] * k)) if part else None
         edges = [(s.a, s.b) for s in vec.segments] + [x for o in vec.outlines for x in pairwise((*o.corners, o.corners[0]))]
         strips = [(line(*c.face_a), line(*c.face_b)) for c in found]
         return Lines([x for e in edges if (x := line(*e))]), [Wall("", (a, b)) for a, b in strips if a and b]
+
+
+def inside(a: Pt, b: Pt, box: Sequence[float]) -> Line | None:
+    """The part of a line that lies in the box: a wall may be drawn in one line with the house next door's."""
+    t0, t1, d = 0.0, 1.0, (b[0] - a[0], b[1] - a[1])
+    for i in (0, 1):
+        if not d[i]:
+            if not box[i] <= a[i] <= box[i + 2]:
+                return None
+            continue
+        enters, leaves = sorted(((box[i] - a[i]) / d[i], (box[i + 2] - a[i]) / d[i]))
+        t0, t1 = max(t0, enters), min(t1, leaves)
+    return ((a[0] + d[0] * t0, a[1] + d[1] * t0), (a[0] + d[0] * t1, a[1] + d[1] * t1)) if t0 < t1 else None
 
 
 def slug(name: str) -> str:
