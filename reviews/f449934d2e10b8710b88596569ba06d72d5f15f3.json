@@ -1,0 +1,55 @@
+{
+  "tree": "f449934d2e10b8710b88596569ba06d72d5f15f3",
+  "head": "22d25c9c7596724ce5c63c464b99ba0900d4bd49",
+  "base": "444bccc6d2a9b33bdf0442abe2d9ddc7bd6d32e1",
+  "branch": "claude/bim-w1.559",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:58:44Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.559.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.559.md",
+      "kind": "remark",
+      "problem": "\"When to stop\" leaves out the stop that the brief template says always applies: a stop at 15 commits. A developer following only this brief would keep going past it.",
+      "fix": "Add to \"When to stop\": \"A stop at 15 commits, or after two review rounds with new holes in one part: then the architect and the product owner choose.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.559.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.559.md",
+          "kind": "remark",
+          "problem": "\"When to stop\" leaves out the stop that the brief template says always applies: a stop at 15 commits. A developer following only this brief would keep going past it.",
+          "fix": "Add to \"When to stop\": \"A stop at 15 commits, or after two review rounds with new holes in one part: then the architect and the product owner choose.\""
+        }
+      ],
+      "seconds": 35.5,
+      "tokens": {
+        "input": 185978,
+        "output": 5190
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 35.6,
+  "tokens": {
+    "input": 185978,
+    "output": 5190
+  }
+}
