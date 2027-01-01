@@ -1,0 +1,165 @@
+{
+  "tree": "23c706d8a4c4972534999bfc853bd43c7acdee0e",
+  "head": "ab467fc7d1687990b46f65d1442c2151f23b3cca",
+  "base": "031e26c1e32ec01c85934814972175c3e27116f9",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:06:48Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/listing.py",
+      "kind": "wrong number",
+      "problem": "`_asked` drops every open doubt that stands on a line of the rest and on no line of theirs, even when it is about their own rooms or may be about their part. Doors, windows and inside walls have no total. Input: the rooms that are theirs on a floor have no inside-door line, the other rooms do, and one of their rooms has a `door_before_way` doubt (\"Is it a door of the house? It is not counted.\"), or the floor has a door that may be missing. In the list of the whole, `_missing_from` puts the doubt on all inside-door lines. The part has none, so it lands only on 'Not your work'. `_asked` then removes it from the questions, so a door that may be missing from their part is never asked about.",
+      "fix": "In `_asked`, drop a doubt only when `d.about` names rooms or elements and every one of them is of the rest. Keep a doubt that names the storey or nothing we hold, or that names a room or element of theirs; it then stands on 'Questions' with no line. Add a drawn case: their rooms have no door line, a door doubt names one of their rooms, and the question must still be in the draft."
+    },
+    {
+      "file": "bim/joblist/needs.py",
+      "kind": "wrong number",
+      "problem": "`left_out` now filters the per-room entries with `li.of_list(h)`, but 'Inside walls that wait for a height, area' still adds the whole `w.length` of every waiting wall on the floor. Input: a person says two bedrooms are not theirs, and the wall between them has no height. The draft's 'Not measured' sheet then gives those metres as a gap in their part. A wall that is only partly theirs is also given at its full length, although the inside-wall lines count only `scope.of_wall(h, w).long`.",
+      "fix": "In `left_out`, take each waiting wall's length from `scope.of_wall(h, w).long` and skip walls where it is 0. Name only rooms that fit the part. Add a drawn case with a waiting wall between two rooms that are not theirs and one partly theirs."
+    },
+    {
+      "file": "tests/test_part_at_the_stops.py",
+      "kind": "remark",
+      "problem": "`test_an_answer_at_the_third_stop_holds_on_both_sheets` asserts only which questions were put and that `only_a_part` was saved. The final `got` is never read, so the test would still pass if a third-stop answer were lost from the part's draft or from the 'Not your work' sheet.",
+      "fix": "After the loop, call `run.end()` and assert that an answered doubt shows its answer on the matching lines of both `draft.lines` and `draft.not_theirs` (for example the ceiling answered 'flat')."
+    },
+    {
+      "file": "tests/test_part_at_the_stops.py",
+      "kind": "remark",
+      "problem": "`test_two_rooms_of_one_name_and_one_with_none_are_left_out_each_by_itself` asserts `(bare or len(asked) < 4)`. This passes when the room with no name is not offered at all, so the brief's stopping mark (a room with no name can be left out by itself) is not held by the test.",
+      "fix": "Assert `len(bare) == 1` (and `len(asked) == 4`) so the unnamed room must be listed and is left out in the loop."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The page says the checks in `proto/w1272/house.py` report any door, room or wall that is in neither list or in both. That is true for doors and windows only. The room check compares sets (`set(a.rooms) == roomed | asked`), so a room with a floor line in both lists passes. The wall check is also a set comparison, so metres counted twice pass too.",
+      "fix": "Either make the room check count floor lines per room (a Counter over the non-total floor lines in `all_`, each at most 1), or reword the sentence. The new wording: doors and windows are counted once; rooms and walls are only checked for being in at least one list."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The page says a refusal never says a room's name because it goes into the status file. In `bim/run/part.py` (`taken`), an answer where `not_mine` is a bare string, such as \"Kitchen\" instead of a list, is refused with `{x!r}`. That puts the room's name into the refusal, and so into the status file.",
+      "fix": "In `taken`, write the value through `_shown(x)` in the \"is no answer\" refusal, and add a case for a bare room name to `tests/test_part_at_the_stops.py`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/scope.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/part.py",
+        "bim/run/run.py",
+        "tests/code_size.txt"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/listing.py",
+          "kind": "wrong number",
+          "problem": "`_asked` drops every open doubt that stands on a line of the rest and on no line of theirs, even when it is about their own rooms or may be about their part. Doors, windows and inside walls have no total. Input: the rooms that are theirs on a floor have no inside-door line, the other rooms do, and one of their rooms has a `door_before_way` doubt (\"Is it a door of the house? It is not counted.\"), or the floor has a door that may be missing. In the list of the whole, `_missing_from` puts the doubt on all inside-door lines. The part has none, so it lands only on 'Not your work'. `_asked` then removes it from the questions, so a door that may be missing from their part is never asked about.",
+          "fix": "In `_asked`, drop a doubt only when `d.about` names rooms or elements and every one of them is of the rest. Keep a doubt that names the storey or nothing we hold, or that names a room or element of theirs; it then stands on 'Questions' with no line. Add a drawn case: their rooms have no door line, a door doubt names one of their rooms, and the question must still be in the draft."
+        },
+        {
+          "file": "bim/joblist/needs.py",
+          "kind": "wrong number",
+          "problem": "`left_out` now filters the per-room entries with `li.of_list(h)`, but 'Inside walls that wait for a height, area' still adds the whole `w.length` of every waiting wall on the floor. Input: a person says two bedrooms are not theirs, and the wall between them has no height. The draft's 'Not measured' sheet then gives those metres as a gap in their part. A wall that is only partly theirs is also given at its full length, although the inside-wall lines count only `scope.of_wall(h, w).long`.",
+          "fix": "In `left_out`, take each waiting wall's length from `scope.of_wall(h, w).long` and skip walls where it is 0. Name only rooms that fit the part. Add a drawn case with a waiting wall between two rooms that are not theirs and one partly theirs."
+        }
+      ],
+      "seconds": 129.1,
+      "tokens": {
+        "input": 1089382,
+        "output": 17987
+      },
+      "turns": 27
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_part_at_the_stops.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_part_at_the_stops.py",
+          "kind": "remark",
+          "problem": "`test_an_answer_at_the_third_stop_holds_on_both_sheets` asserts only which questions were put and that `only_a_part` was saved. The final `got` is never read, so the test would still pass if a third-stop answer were lost from the part's draft or from the 'Not your work' sheet.",
+          "fix": "After the loop, call `run.end()` and assert that an answered doubt shows its answer on the matching lines of both `draft.lines` and `draft.not_theirs` (for example the ceiling answered 'flat')."
+        },
+        {
+          "file": "tests/test_part_at_the_stops.py",
+          "kind": "remark",
+          "problem": "`test_two_rooms_of_one_name_and_one_with_none_are_left_out_each_by_itself` asserts `(bare or len(asked) < 4)`. This passes when the room with no name is not offered at all, so the brief's stopping mark (a room with no name can be left out by itself) is not held by the test.",
+          "fix": "Assert `len(bare) == 1` (and `len(asked) == 4`) so the unnamed room must be listed and is left out in the loop."
+        }
+      ],
+      "seconds": 21.6,
+      "tokens": {
+        "input": 122009,
+        "output": 2818
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The page says the checks in `proto/w1272/house.py` report any door, room or wall that is in neither list or in both. That is true for doors and windows only. The room check compares sets (`set(a.rooms) == roomed | asked`), so a room with a floor line in both lists passes. The wall check is also a set comparison, so metres counted twice pass too.",
+          "fix": "Either make the room check count floor lines per room (a Counter over the non-total floor lines in `all_`, each at most 1), or reword the sentence. The new wording: doors and windows are counted once; rooms and walls are only checked for being in at least one list."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The page says a refusal never says a room's name because it goes into the status file. In `bim/run/part.py` (`taken`), an answer where `not_mine` is a bare string, such as \"Kitchen\" instead of a list, is refused with `{x!r}`. That puts the room's name into the refusal, and so into the status file.",
+          "fix": "In `taken`, write the value through `_shown(x)` in the \"is no answer\" refusal, and add a case for a bare room name to `tests/test_part_at_the_stops.py`."
+        }
+      ],
+      "seconds": 54.2,
+      "tokens": {
+        "input": 214651,
+        "output": 7776
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 205.0,
+  "tokens": {
+    "input": 1426042,
+    "output": 28581
+  }
+}
