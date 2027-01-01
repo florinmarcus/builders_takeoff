@@ -1,0 +1,57 @@
+{
+  "tree": "d6adab6f2986f474d0dc8188f44e2258ab51584c",
+  "head": "658ecf1b25463f44583b56de3e0a078b27fa2698",
+  "base": "eb8f8ebbe22640bd51bcde12db6810c601175593",
+  "branch": "claude/bim-w1.511",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:27:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.511.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.511.md",
+      "kind": "remark",
+      "problem": "Out of scope on paper: the change decides which m2 answers take the 'stairs could not be read' mark off a room's floor (`SAYS_THE_STAIR`, used by `listing._given`). The W1.511 brief covers only outside walls held as inside walls and does not mention this rule, although run.md credits it to W1.511.",
+      "fix": "Add a dated line to requirements/briefs/W1.511.md saying that the stair-mark rule for m2 answers is part of this piece and who asked for it. If nobody did, move it to its own item ID."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/run/listing.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.511.md",
+          "kind": "remark",
+          "problem": "Out of scope on paper: the change decides which m2 answers take the 'stairs could not be read' mark off a room's floor (`SAYS_THE_STAIR`, used by `listing._given`). The W1.511 brief covers only outside walls held as inside walls and does not mention this rule, although run.md credits it to W1.511.",
+          "fix": "Add a dated line to requirements/briefs/W1.511.md saying that the stair-mark rule for m2 answers is part of this piece and who asked for it. If nobody did, move it to its own item ID."
+        }
+      ],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 293105,
+        "output": 4404
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 34.4,
+  "tokens": {
+    "input": 293105,
+    "output": 4404
+  }
+}

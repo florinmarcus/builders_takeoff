@@ -1,0 +1,66 @@
+{
+  "tree": "075e464dc48fa44651e7e202fa95c5ef91129c9b",
+  "head": "73264724be5109c7011a227ed8911570a83b6e04",
+  "base": "9bbafd1c2212b7b2370b759acbaf2f6f26f7cdc5",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:14:05Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "leak",
+      "problem": "The new bullet has no exception: any fault already on main does not stop the change and goes to the known faults (ticket 468). Private data is one of the faults this section covers. A session that finds a firm name, price or drawing text already on main would carry on, leave it in the public repo, and list it on a public GitHub issue.",
+      "fix": "Add the exception to the bullet: private data or a secret found on main is never written on ticket 468 or any public issue. The session stops and tells the manager, who tells Florin at once so it can be removed."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "This changes what stops a merge: what the change brings or makes bigger always stops, and a fault already on main does not. AGENTS.md says a decision made or changed is a new ADR. The diff adds none, and no ADR found by search records the STOPS/TOLD rule.",
+      "fix": "Add a new ADR for the STOPS/TOLD rule, including the rule for faults already on main, and link it from this section."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "leak",
+          "problem": "The new bullet has no exception: any fault already on main does not stop the change and goes to the known faults (ticket 468). Private data is one of the faults this section covers. A session that finds a firm name, price or drawing text already on main would carry on, leave it in the public repo, and list it on a public GitHub issue.",
+          "fix": "Add the exception to the bullet: private data or a secret found on main is never written on ticket 468 or any public issue. The session stops and tells the manager, who tells Florin at once so it can be removed."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "This changes what stops a merge: what the change brings or makes bigger always stops, and a fault already on main does not. AGENTS.md says a decision made or changed is a new ADR. The diff adds none, and no ADR found by search records the STOPS/TOLD rule.",
+          "fix": "Add a new ADR for the STOPS/TOLD rule, including the rule for faults already on main, and link it from this section."
+        }
+      ],
+      "seconds": 23.0,
+      "tokens": {
+        "input": 87369,
+        "output": 2948
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 23.1,
+  "tokens": {
+    "input": 87369,
+    "output": 2948
+  }
+}

@@ -40,7 +40,7 @@ OF_REPLAY = {"rows.json", "calls.json", "said.txt"}
 KINDS = {".json", ".jsonl", ".txt", ".xlsx"}          # the rest, pages and pictures, by hash alone
 PASSING = "shown.txt"                     # only says where a picture of the papers passed through
 CODE = ("bim", "proto", "takeoff")
-HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)-([0-9a-f]{8})-([\w-]+)")
+HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)(\d\d)?-([0-9a-f]{8})-([\w-]+)")
 # no run here opens one of these. This is the one list; architecture/design/evals.md shows it, and a test holds the two together. A blind test opens a
 # house by a commit that takes it off. Of P-016 and P-018 nobody knows what they are: shut until somebody does
 SHUT = HOLDOUT | {"P-002", "P-004", "P-005", "P-006", "P-007", "P-008", "P-013", "P-016", "P-018", "P-027", "P-028", "P-029",
@@ -123,11 +123,11 @@ def key(folder: Path) -> str:
 
 
 def begin(at: Path, house: str, what: str, code: Path, more: Mapping) -> Path:
-    """The folder's local copy, once S3 holds its first file. One that is there already is somebody else's: the next minute is ours."""
+    """The folder's local copy, once S3 holds its first file. One that is there already is somebody else's: the next second is ours."""
     commit, diff, new = _version_of(code)
     while True:
         t = now()
-        folder = at / house / f"{t:%Y-%m-%d-%H%M}-{commit[:8]}-{what}"
+        folder = at / house / f"{t:%Y-%m-%d-%H%M%S}-{commit[:8]}-{what}"
         if not folder.exists():
             with tempfile.TemporaryDirectory() as tmp:
                 _save(first := Path(tmp) / BEGUN, {
@@ -145,8 +145,8 @@ def begin(at: Path, house: str, what: str, code: Path, more: Mapping) -> Path:
                     _running(folder)
                     shutil.copy(first, folder / BEGUN)
                     break
-        print("A run of this minute is there already: this one begins with the next.", flush=True)
-        sleep(60 - t.second)
+        print("A run of this second is there already: this one begins with the next.", flush=True)
+        sleep(1 - t.microsecond / 1e6)
     if diff:
         (folder / "changes.diff").write_text(diff, encoding="utf-8")
     for x in new:
@@ -400,9 +400,13 @@ def _of_reading(folder: Path, home: Path) -> dict:
 
 
 def _version(raw: Path) -> str:
-    """Which version gave an answer, as the answer itself says."""
+    """Which version gave an answer, as the answer itself says; of what the job is, as each of the answers kept there says, for no more of them is kept."""
     from bim.reader.floor.ask import answered_by
-    return ", ".join(answered_by(raw.read_text(encoding="utf-8"))) or NOT_TOLD
+    printed = raw.read_text(encoding="utf-8")
+    with contextlib.suppress(ValueError, KeyError, TypeError):
+        each = [x.get("answered_by") or [NOT_TOLD] for x in json.loads(printed)["answers"]]
+        return ", ".join(sorted({v for by in each for v in by})) or NOT_TOLD
+    return ", ".join(answered_by(printed)) or NOT_TOLD
 
 
 # ---- sent, or said loudly ----------------------------------------------------------------------------------------------------------------------------
@@ -545,10 +549,12 @@ def listed(keys: Sequence[str]) -> list[str]:
         none = "begun, and not kept: still running, or lost" if BEGUN in files else "kept by hand"
         ended = next((f[7:-5] for f in files if re.fullmatch(r"record-\w+\.json", f)), none)
         m = FOLDER.fullmatch(name)
-        out.append(f"| {m[1]} {m[2]}:{m[3]} | {at} | {m[4]} | {m[5]} | {ended} |" if m else f"| not told | {at} | {NOT_TOLD} | {name} | {ended} |")
+        when = f"{m[1]} {m[2]}:{m[3]}{f':{m[4]}' if m[4] else ''}" if m else NOT_TOLD
+        out.append(f"| {when} | {at} | {m[5] if m else NOT_TOLD} | {m[6] if m else name} | {ended} |")
     if not runs:
         raise SystemExit("Stopped: the storage names no run. There are some, so this is the wrong place or the wrong login.")
-    return [*out, "", f"{len(runs)} runs."]
+    return [*out, "", f"{len(runs)} starts and replays.",
+            "The start that holds a run whole, to its draft, is the last one \"finished\"; those \"waiting\" before it hold less."]
 
 
 # ---- the command -------------------------------------------------------------------------------------------------------------------------------------

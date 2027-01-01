@@ -1,0 +1,56 @@
+{
+  "tree": "d120c7bbd4f61684b2b05bee6a92945049af7a60",
+  "head": "b828bdbfed1f304ca20c1ac1b44cca62ebed3551",
+  "base": "9631634ed3572039b47a1bb3620bb5c7a71ea996",
+  "branch": "claude/bim-w1.511",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T23:05:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.511.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.511.md",
+      "kind": "remark",
+      "problem": "The new \"What is built instead\" says there is no new question and `no_ring` names the walls only where the ring is open. \"In scope\" point 3 and \"Marks\" still order one new question a floor, where \"no\" settles it and \"yes\" is written down. A fresh session has two plans to follow. The new plan also does not say what answers settle the wall question: `no_ring` in `bim/joblist/questions.py` offers only \"there is a real gap\" or \"they meet all round\".",
+      "fix": "Mark \"In scope\" point 3 and the old question mark as replaced by \"What is built instead\". In that section, state the done-means for the new plan and which answers `no_ring` takes about the named walls, or that answers are left to the next piece."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "requirements/briefs/W1.511.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.511.md",
+          "kind": "remark",
+          "problem": "The new \"What is built instead\" says there is no new question and `no_ring` names the walls only where the ring is open. \"In scope\" point 3 and \"Marks\" still order one new question a floor, where \"no\" settles it and \"yes\" is written down. A fresh session has two plans to follow. The new plan also does not say what answers settle the wall question: `no_ring` in `bim/joblist/questions.py` offers only \"there is a real gap\" or \"they meet all round\".",
+          "fix": "Mark \"In scope\" point 3 and the old question mark as replaced by \"What is built instead\". In that section, state the done-means for the new plan and which answers `no_ring` takes about the named walls, or that answers are left to the next piece."
+        }
+      ],
+      "seconds": 19.1,
+      "tokens": {
+        "input": 72328,
+        "output": 2134
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 19.2,
+  "tokens": {
+    "input": 72328,
+    "output": 2134
+  }
+}

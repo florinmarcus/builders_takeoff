@@ -120,7 +120,7 @@ def test_a_ring_that_does_not_close_is_a_rough_length_and_the_outside_face_is_no
     broken["names_read"].pop()
     _, got = lines(readings(ground=broken))
     x = get(got, G, li.OUTSIDE_WALL)
-    assert x.quantity == pytest.approx(8.3 + 8.3 + 6.3) and not x.clear and text("no_ring") in x.questions
+    assert x.quantity == pytest.approx(8.3 + 8.3 + 6.3) and not x.clear and any(q.startswith(text("no_ring")) for q in x.questions)
     assert [(n.name, n.storey) for n in needs.not_measured(got, (G, F)) if "round the outside" in n.name] == [("Outside walls, length round the outside face", G)]
 
 
