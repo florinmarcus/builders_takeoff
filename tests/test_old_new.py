@@ -76,6 +76,16 @@ def test_a_wall_added_is_new_and_one_taken_out_is_told_apart():
     assert x.out_m == pytest.approx(3.8, abs=0.2)
 
 
+@pytest.mark.parametrize("y", [2.99, 3.0, 3.05, 3.1])
+def test_one_old_wall_found_as_a_leaf_and_as_a_whole_counts_once_and_two_beside_each_other_twice(y):
+    leaf, whole = wall("G", (0.15, y), (3.95, y), 0.1), wall("G", (0.15, y + 0.1), (3.95, y + 0.1), 0.3)
+    other = wall("H", (0.15, y + 0.6), (3.95, y + 0.6), 0.1)
+    strips = [on.Wall("", tuple(moved(w.faces))) for w in (leaf, whole, other)]
+    before = moved(drawn([*ALL, leaf, whole, other]))
+    assert lay(drawn(ALL), before, ALL, strips[:2]).out_m == pytest.approx(3.8, abs=0.2)
+    assert lay(drawn(ALL), before, ALL, strips).out_m == pytest.approx(7.6, abs=0.3)
+
+
 def test_a_doorway_closed_up_is_new_there_alone_and_one_made_now_is_part_of_the_wall_that_stands():
     x = lay(drawn(ALL, {}), moved(drawn(ALL)), ALL)
     assert states(x)["P"] == {"stands": pytest.approx(5.8, abs=0.11), "new": pytest.approx(0.9, abs=0.11)}
@@ -216,6 +226,30 @@ def test_from_the_files_of_a_run_and_an_old_sheet_to_what_is_said(tmp_path, caps
     assert {p: p.read_bytes() for p in run.rglob("*") if p.is_file()} == before
     with pytest.raises(SystemExit, match="every run is kept"):
         on.main([f"P-901={run}", "--old", str(old), "--out", str(tmp_path / "out")])
+
+
+def test_an_old_plan_on_a_later_page_is_read_from_that_page_alone(tmp_path, monkeypatch):
+    """Its first page holds a picture: nothing of it may come in."""
+    import pymupdf
+
+    from bim.reader.floor import find
+    made(tmp_path)
+    doc = pymupdf.open()
+    shot = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 40))
+    shot.clear_with(0)
+    doc.new_page(width=420 * PT, height=297 * PT).insert_image(pymupdf.Rect(100, 100, 400, 130), pixmap=shot, keep_proportion=False)
+    doc.insert_pdf(pymupdf.open(tmp_path / "old.pdf"))
+    doc.save(tmp_path / "two.pdf")
+    seen, was = [], find.candidates
+
+    def spy(pdf, vec, scale):
+        with pymupdf.open(pdf) as it:
+            seen.append((len(it), len(it[0].get_images())))
+        return was(pdf, vec, scale)
+    monkeypatch.setattr(find, "candidates", spy)
+    one, two = (on.sheet(tmp_path / f, n, [0, 0, 420, 297], 50) for f, n in (("old.pdf", 1), ("two.pdf", 2)))
+    assert seen == [(1, 0), (1, 0)]
+    assert one[0].all == two[0].all and [w.faces for w in one[1]] == [w.faces for w in two[1]]
 
 
 def test_rows_in_a_checkout_an_address_for_a_house_and_a_floor_of_no_run_are_refused(tmp_path):

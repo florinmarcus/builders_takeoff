@@ -13,6 +13,7 @@ import json
 import math
 import re
 import sys
+import tempfile
 from collections import defaultdict
 from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, field, replace
@@ -273,18 +274,23 @@ def judge(wall: Wall, at: Fit, new: Lines, old: Lines) -> list[Piece]:
 
 def taken_out(strips: Sequence[Wall], at: Fit, new: Lines, old: Lines) -> float:
     """Metres of what may be a wall on the old plan, where the new one draws neither face. Not proved: nobody was asked whether it is a wall."""
-    u, total, seen = _unit(-at.turn), 0.0, set()
+    u, total, counted = _unit(-at.turn), 0.0, []
     for w in sorted(strips, key=lambda w: -w.length):         # one wall may be found twice, as a leaf and as a whole: the longest counts
-        mine = set()
         for n, pts in w.places():
             back = [(x * u[0] - y * u[1], x * u[1] + y * u[0]) for x, y in ((p[0] - at.move[0], p[1] - at.move[1]) for p in pts)]
-            cell = tuple(round((a + b) / 2 / 0.2) for a, b in zip(*back, strict=True))
             is_drawn = all(old.off(p, way(*f)) is not None for p, f in zip(pts, w.faces, strict=True))          # no door stood there
-            if cell not in seen and is_drawn and all(new.off(p, way(*f) - at.turn) is None for p, f in zip(back, w.faces, strict=True)):
+            if is_drawn and not any(_covers(c, pts) for c in counted) and all(new.off(p, way(*f) - at.turn) is None for p, f in zip(back, w.faces, strict=True)):
                 total += n
-            mine.add(cell)
-        seen |= mine
+        counted.append(w)
     return total
+
+
+def _covers(w: Wall, pts: tuple[Pt, Pt]) -> bool:
+    """Whether this strip lies over a place of another one that runs the same way: the two are one wall."""
+    (a, b), (c, _) = w.faces
+    u, across = _unit(way(a, b)), (way(*pts) - 90) % 180
+    t, sides, its = sorted((_dot(u, a), _dot(u, b))), sorted((_across(u, a), _across(u, c))), sorted(_across(u, p) for p in pts)
+    return _apart(way(a, b), across) <= TURNED and t[0] <= _dot(u, pts[0]) <= t[1] and min(sides[1], its[1]) > max(sides[0], its[0])
 
 
 # ---- the files -----------------------------------------------------------------------------------------------------------------------------------
@@ -310,16 +316,21 @@ def sheet(pdf: Path, page: int, box: Sequence[float], scale: float) -> tuple[Lin
     from bim.reader.floor.find import candidates
     from bim.reader.floor.texts import displayed
     from bim.reader.sheet_vectors import read_vectors
-    vec = read_vectors(pdf, page - 1)
-    with pymupdf.open(pdf) as doc:
-        show = displayed(doc[page - 1])
+    # the page as a file of its own, as the finders look at a file's first page; in the machine's folder for passing files, and gone after
+    with tempfile.TemporaryDirectory(prefix="bt-old-") as tmp, pymupdf.open(pdf) as whole:
+        whole.select([page - 1])
+        whole.save(one := Path(tmp) / "page.pdf")
+        vec = read_vectors(one, 0)
+        with pymupdf.open(one) as doc:
+            show = displayed(doc[0])
+        found = candidates(one, vec, scale)
         k, (x0, y0, x1, y1) = scale / 1000, box
 
         def line(a: Pt, b: Pt) -> Line | None:
             a, b = show(a), show(b)
             return ((a[0] * k, -a[1] * k), (b[0] * k, -b[1] * k)) if all(x0 <= p[0] <= x1 and y0 <= p[1] <= y1 for p in (a, b)) else None
         edges = [(s.a, s.b) for s in vec.segments] + [x for o in vec.outlines for x in pairwise((*o.corners, o.corners[0]))]
-        strips = [(line(*c.face_a), line(*c.face_b)) for c in candidates(pdf, vec, scale)]
+        strips = [(line(*c.face_a), line(*c.face_b)) for c in found]
         return Lines([x for e in edges if (x := line(*e))]), [Wall("", (a, b)) for a, b in strips if a and b]
 
 

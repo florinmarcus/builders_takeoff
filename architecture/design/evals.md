@@ -300,7 +300,7 @@ flowchart LR
 
 - **An opening** in the new plan goes with the wall on both its sides. A doorway closed up is new, in its own length. A piece under 0.3 m between two of one kind goes with them.
 - **It fits** where both faces of at least a third of the held wall lie on the old plan, no other place more than 0.3 m away or turned comes within 90% of it, and four in five of the lines that answer one another lie within 50 mm. The old plan may be turned by right angles and a little more; it must be at the same scale, or at one that is named.
-- **Taken out, not proved**: metres of what the finders take for a wall on the old plan, where the new one draws nothing. Nobody was asked whether each is a wall.
+- **Taken out, not proved**: metres of what the finders take for a wall on the old plan, where the new one draws nothing. Nobody was asked whether each is a wall; and on a sheet drawn in one line weight the finders find few or none, so this number may be far too small.
 - **It cannot tell** a wall rebuilt in the same place, a wall only plastered or lined where one face moved, or anything where the old plan is a picture.
 
 ```
