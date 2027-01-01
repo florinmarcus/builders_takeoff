@@ -1,0 +1,87 @@
+{
+  "tree": "0ea82a5110f34f669d765f29880eae06d8d7b8f4",
+  "head": "7dd294174c085310970b8352328ff216481f0377",
+  "base": "89b1590c68fedf6ebddfc9a94e48dc106de11a89",
+  "branch": "claude/bim-w1.521",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:19:13Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.521.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/old_new.py",
+      "kind": "wrong number",
+      "problem": "The floor warning compares two different sets of metres. `Floor.lent` sums `lent` over all pieces, including `not clear` ones, but `report` compares it with stands + new only (`x.lent > MANY * (x.metres(STANDS) + x.metres(NEW))`). Input: a wall that is not clear on both sides of a door, for example over old boards or tiles. `_settled` lends `not clear` to the opening and counts it as lent. The report can then say that more than 5% of what is called took its state from a neighbour when none of the called metres did. This also happens on a floor with nothing called at all.",
+      "fix": "For the warning, sum `lent` only over pieces whose state is STANDS or NEW. The column can keep the total. Add a test with a door in a wall that is not clear on both sides, and assert that the floor is not named."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "The design table (architecture/design/evals.md, 'Old or new') says a piece is not clear where six or more other lines run along it within half a metre. `judge` applies the crowd test only when the state is STANDS, so a crowded piece with no line under either face is still called `new`.",
+      "fix": "In the design table, say that the crowd rule only holds back `stands`. If crowded `new` pieces should also be not clear, apply the test to them too and add a drawn case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/old_new.py",
+        "tests/test_evals.py",
+        "tests/test_old_new.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/old_new.py",
+          "kind": "wrong number",
+          "problem": "The floor warning compares two different sets of metres. `Floor.lent` sums `lent` over all pieces, including `not clear` ones, but `report` compares it with stands + new only (`x.lent > MANY * (x.metres(STANDS) + x.metres(NEW))`). Input: a wall that is not clear on both sides of a door, for example over old boards or tiles. `_settled` lends `not clear` to the opening and counts it as lent. The report can then say that more than 5% of what is called took its state from a neighbour when none of the called metres did. This also happens on a floor with nothing called at all.",
+          "fix": "For the warning, sum `lent` only over pieces whose state is STANDS or NEW. The column can keep the total. Add a test with a door in a wall that is not clear on both sides, and assert that the floor is not named."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "The design table (architecture/design/evals.md, 'Old or new') says a piece is not clear where six or more other lines run along it within half a metre. `judge` applies the crowd test only when the state is STANDS, so a crowded piece with no line under either face is still called `new`.",
+          "fix": "In the design table, say that the crowd rule only holds back `stands`. If crowded `new` pieces should also be not clear, apply the test to them too and add a drawn case."
+        }
+      ],
+      "seconds": 73.1,
+      "tokens": {
+        "input": 452789,
+        "output": 9909
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md",
+        "requirements/briefs/W1.521.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.5,
+      "tokens": {
+        "input": 87803,
+        "output": 2831
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 93.7,
+  "tokens": {
+    "input": 540592,
+    "output": 12740
+  }
+}

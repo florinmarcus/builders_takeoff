@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 ON_THE_ROUTE = ("bim", "proto/w1232", "proto/w1272", "proto/w1451")          # what the single run starts
-NO_TEXT = {"pymupdf", "ifcopenshell", "zipfile"}                             # their open() is no text file's
+NO_TEXT = {"pymupdf", "ifcopenshell", "zipfile", "FloorBuild"}                             # their open() is no text file's
 
 
 def without(source: str) -> list[int]:

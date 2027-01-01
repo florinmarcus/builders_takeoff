@@ -170,7 +170,7 @@ def test_an_open_line_with_a_wall_seen_or_a_door_on_it_joins_nothing_and_asks(tm
 BODY = level(1.8, 2.1, 5.9, 9.4)
 SKEWED = {                                                                    # its faces lean by 2 mm, and one end of it stands in BODY
     "run away": (((5.6, 2.102), (8.0, 2.0998)), ((5.6, 2.202), (8.0, 2.2022))),
-    "run away, and taken when tried alone": (((5.6, 2.10025), (8.0, 2.09975)), ((5.6, 2.2), (8.0, 2.2005))),      # refused later, by the wall it now crosses
+    "run away by a hair": (((5.6, 2.10025), (8.0, 2.09975)), ((5.6, 2.2), (8.0, 2.2005))),      # until W1.520, and refused by the wall it crossed; now its own faces cross
     "nothing left": (((6.5, 2.102), (8.0, 2.0985)), ((6.5, 2.0985), (8.0, 2.102)))}
 
 
@@ -313,6 +313,30 @@ def test_a_wall_found_in_layers_is_held_as_one(tmp_path):
     assert sorted(round(w["thickness_m"], 2) for w in got["walls"].values()) == [0.3, 0.3, 0.3, 0.35]
     room, = got["rooms"].values()
     assert room["outline_basis"] == "calculated" and room["outline_m2"] == pytest.approx(20, abs=0.05)
+
+
+def test_layers_with_an_inside_wall_between_them_are_asked_about_and_not_joined(tmp_path):
+    """W1.504: no drawn floor asked this before."""
+    got = read(tmp_path, SIDES | {"H4": level(-0.35, -0.25), "H5": level(-0.1, 0), "H6": level(-0.21, -0.14)}, inside=("H6",))
+    asked, = (q for q in got["questions"] if "strips of an outside wall side by side" in q["cause"])
+    assert "an inside wall stands between them. Are they one wall?" in asked["cause"] and sorted(asked["elements"]) == ["H4", "H5"] and got["layers"]["walls"] == {}
+
+
+def test_a_wall_that_stops_just_short_of_the_next_with_no_word_for_its_end_is_asked_about_and_stays_as_drawn(tmp_path):
+    """W1.504: no drawn floor asked this before."""
+    got = read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0.03, 5)}, inside=("H5",), gaps={})
+    asked, = (q for q in got["questions"] if "a wall's end stops" in q["cause"])
+    assert "stops 30 mm short of the next wall (no word for an end): do they meet?" in asked["cause"] and asked["elements"] == ["H5", "H2"]
+    assert got["ends_run_on"]["ran"] == [] and [w["length_m"] for w in got["walls"].values() if w["id"] == "H5"] == [pytest.approx(4.97)]
+
+
+@pytest.mark.parametrize(("out", "basis"), [(0.027, "assumed"), (0.04, None)])
+def test_the_room_beside_an_outside_wall_a_little_out_of_true_is_held(tmp_path, out, basis):
+    """W1.520: the wall was refused by a hair, and its room was gone. 27 mm over 4 m is 9% of it; 40 mm is 14%: no wall is made of that."""
+    got = read(tmp_path, {"H1": SIDES["H1"], "H3": SIDES["H3"], **WHOLE, "H2": (((-0.3 - out / 2, 0), (-0.3 + out / 2, 4)), ((0, 0), (0, 4)))})
+    assert [x["rule"] for x in got["not_held"] if x["what"] == "wall"] == ([] if basis else ["faces-parallel"])
+    assert [(r["names"], r["floor_basis"]) for r in got["rooms"].values()] == ([(["Bedroom"], basis)] if basis else [])
+    assert any("Slightly uneven walls" in q["cause"] for q in got["questions"]) is bool(basis)
 
 
 def schedule(tmp_path, leaf, width="Leaf Width", height="Leaf Height", other="826", high="2040"):

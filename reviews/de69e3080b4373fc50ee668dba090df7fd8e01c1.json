@@ -1,0 +1,99 @@
+{
+  "tree": "de69e3080b4373fc50ee668dba090df7fd8e01c1",
+  "head": "1e8fb949beea99e87a5f3b67610e3b642cdb032c",
+  "base": "65e047e73b14c7f3cc099ebdcc7151c5c8d7776f",
+  "branch": "claude/bim-w1.519",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:35:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.519.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "Input: a floor already confirmed \"yes\" at gate 2, then started with `--read-again FLOOR --no-answer` (`command()` keeps `--no-answer`). The second reading's stop has no answer, so `_floor` returns `out(\"Nobody answered ...\")`. The confirmed first reading's numbers leave the draft and the floor is listed as not measured. The draft also does not say it was read twice or which reading stands, which brief item 3 asks for. No test covers this.",
+      "fix": "In `_floor`, when `f.again`, the second stop has no answer and `no_answer` is set, set `back = True` and `continue`, so the first reading and its answer stand. Add to `short` that the second reading was not looked at, and add a test for it."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "`again()` counts a failed `steps.json` under any of the floor's reading folders, not only the one that stop 2 showed last. Take a reading that failed, then a change at gate 1 (box or sheet) that made a new reading, which was read whole. `--read-again FLOOR` then only clears the old failure and returns 1. The floor that stands is not read anew, and the person is not told.",
+      "fix": "Count failures only for the reading that stands: the key in `stands.txt` and its `-again` folder, or the newest failed key when that floor has never reached stop 2. Otherwise go on to mark the standing reading in `read again.txt`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/not_counted.py",
+        "bim/run/gates.py",
+        "bim/run/large_gap.py",
+        "bim/run/run.py",
+        "tests/code_size.txt",
+        "tests/test_run.py",
+        "tests/test_run_large_gap.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "Input: a floor already confirmed \"yes\" at gate 2, then started with `--read-again FLOOR --no-answer` (`command()` keeps `--no-answer`). The second reading's stop has no answer, so `_floor` returns `out(\"Nobody answered ...\")`. The confirmed first reading's numbers leave the draft and the floor is listed as not measured. The draft also does not say it was read twice or which reading stands, which brief item 3 asks for. No test covers this.",
+          "fix": "In `_floor`, when `f.again`, the second stop has no answer and `no_answer` is set, set `back = True` and `continue`, so the first reading and its answer stand. Add to `short` that the second reading was not looked at, and add a test for it."
+        }
+      ],
+      "seconds": 93.0,
+      "tokens": {
+        "input": 411905,
+        "output": 12515
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0248-a-floor-with-a-large-part-missing-may-be-read-again.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.519.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "`again()` counts a failed `steps.json` under any of the floor's reading folders, not only the one that stop 2 showed last. Take a reading that failed, then a change at gate 1 (box or sheet) that made a new reading, which was read whole. `--read-again FLOOR` then only clears the old failure and returns 1. The floor that stands is not read anew, and the person is not told.",
+          "fix": "Count failures only for the reading that stands: the key in `stands.txt` and its `-again` folder, or the newest failed key when that floor has never reached stop 2. Otherwise go on to mark the standing reading in `read again.txt`."
+        }
+      ],
+      "seconds": 62.3,
+      "tokens": {
+        "input": 180658,
+        "output": 8513
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 156.7,
+  "tokens": {
+    "input": 592563,
+    "output": 21028
+  }
+}

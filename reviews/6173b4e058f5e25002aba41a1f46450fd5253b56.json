@@ -1,0 +1,87 @@
+{
+  "tree": "6173b4e058f5e25002aba41a1f46450fd5253b56",
+  "head": "dbcaeb9eb59a62757e174a46920ae88e7dbd9470",
+  "base": "9c80c4e4b723109d97aa4cacce9ea17b08b5ef11",
+  "branch": "claude/bim-w1.521",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:46:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.521.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "`lay` does not try a floor when more than one `floors/<slug>/*/config.json` stands in the run, for example after the gate 1 answer for a floor changed. The list was made from only one of those readings, so a floor with held walls is left out and no mark is worked out. This fails loudly, not silently.",
+      "fix": "Take the reading that the run's `list/**/house.json` names, as `evals/replay.py` does, and refuse only if that does not settle it. Add a test with a stale second reading folder."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The section \"Old or new: a try\" leaves out one way a floor does not fit. In `laid()` (evals/old_new.py), if fewer than half of the places on the held walls lie on lines of the floor's own new plan, the floor is marked \"does not fit\" and all its metres are \"not clear\". This changes the counts held against the 9 of 11 and 25% marks. Neither the \"It fits where\" bullet nor the diagram mentions it.",
+      "fix": "Add to the \"It fits\" bullet: \"A floor does not fit either where fewer than half of the places along its held walls lie on lines of its own new plan; all its metres are then not clear.\" Add the same condition to the diagram's \"does not fit\" branch."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/old_new.py",
+        "tests/test_old_new.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "`lay` does not try a floor when more than one `floors/<slug>/*/config.json` stands in the run, for example after the gate 1 answer for a floor changed. The list was made from only one of those readings, so a floor with held walls is left out and no mark is worked out. This fails loudly, not silently.",
+          "fix": "Take the reading that the run's `list/**/house.json` names, as `evals/replay.py` does, and refuse only if that does not settle it. Add a test with a stale second reading folder."
+        }
+      ],
+      "seconds": 67.6,
+      "tokens": {
+        "input": 312455,
+        "output": 9210
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md",
+        "requirements/briefs/W1.521.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The section \"Old or new: a try\" leaves out one way a floor does not fit. In `laid()` (evals/old_new.py), if fewer than half of the places on the held walls lie on lines of the floor's own new plan, the floor is marked \"does not fit\" and all its metres are \"not clear\". This changes the counts held against the 9 of 11 and 25% marks. Neither the \"It fits where\" bullet nor the diagram mentions it.",
+          "fix": "Add to the \"It fits\" bullet: \"A floor does not fit either where fewer than half of the places along its held walls lie on lines of its own new plan; all its metres are then not clear.\" Add the same condition to the diagram's \"does not fit\" branch."
+        }
+      ],
+      "seconds": 31.7,
+      "tokens": {
+        "input": 99502,
+        "output": 4336
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 99.4,
+  "tokens": {
+    "input": 411957,
+    "output": 13546
+  }
+}

@@ -452,7 +452,7 @@ def run(saved, out, tmp_path, capsys, *edits):
     return ended, capsys.readouterr().out.split("**")[2]
 
 
-BUILD, STEPS, LABEL = "proto/w1232/build.py", "proto/w1451/steps.py", "proto/w1232/label.py"
+BUILD, WALLS, STEPS, LABEL = "proto/w1232/build.py", "bim/reader/floor/walls.py", "proto/w1451/steps.py", "proto/w1232/label.py"
 LAST = '        return json.loads((to / "list.json").read_text(encoding="utf-8"))["missed_marks"]'
 
 
@@ -465,15 +465,15 @@ def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
 
 
 FIND = "bim/reader/floor/find.py"
-READS = '    cfg = json.loads(config.read_text(encoding="utf-8"))\n    found, trace'
-LARGER = BUILD, "        return (p[0] * k, -p[1] * k)", "        return (p[0] * k * 1.01, -p[1] * k)"          # 1% wider: its door no longer stands in the wall, and is looked at alone
+READS = '    b = FloorBuild.open(config, run)\n'
+LARGER = WALLS, "        return (p[0] * self.k, -p[1] * self.k)", "        return (p[0] * self.k * 1.01, -p[1] * self.k)"          # 1% wider: its door no longer stands in the wall, and is looked at alone
 
 
 @pytest.mark.parametrize("edit, says", [
     (LARGER, r"the AI was called there \(near\)"),
     # a step that runs out of bim/: each version by its own
     ((FIND, "    return strips\n", '    raise ValueError("broken on purpose")\n'), "stops at 01 find after"),
-    ((BUILD, READS, '    raise ValueError("broken on purpose")\n    found, trace'), "stops at 04 build after")])
+    ((BUILD, READS, '    raise ValueError("broken on purpose")\n'), "stops at 04 build after")])
 def test_a_fault_in_the_steps_is_caught(saved, out, tmp_path, capsys, edit, says):
     ended, said = run(saved, out, tmp_path, capsys, edit)
     assert ended == 1 and re.search(says, said), said
