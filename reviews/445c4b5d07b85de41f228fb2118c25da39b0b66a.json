@@ -1,0 +1,151 @@
+{
+  "tree": "445c4b5d07b85de41f228fb2118c25da39b0b66a",
+  "head": "0d8c4ab94cc5af32ec721655fcb171decc6e41ae",
+  "base": "840f8f8dd47f7e462e6d1920ed9f5ef019084b65",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:54:20Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "lost data",
+      "problem": "`_as_in_the_whole` only adds doubts to lines the part already has, so a doubt can vanish from their list. Input: a floor where every listed room is said to be not theirs, and one room was found but not held (`room_lost`). That room had no number, so nobody could say whose it is. Their part has no room line or storey total on that floor. Their house total takes storey doubts only from storey totals it has, and its `y.own` does not hold this one. The doubt then stands only on the rest's sheet, whose questions the brief says are not asked. A lost door on a floor where the part has no door line goes the same way. The docstring's claim that a doubt naming nothing of its line is on both lists is then false. The 40-house test checks only the union of the two lists, so it passes.",
+      "fix": "For each doubt of the whole list that names nothing belonging only to the other part, check that their list holds it. If their part has no line of that storey and item, put it on their house total of that item, or another line of that storey and item family, or keep it as a question of their list so it is still asked. Add a drawn case with a lost room on a floor whose held rooms are all not theirs, and assert the doubt is on the part's list."
+    },
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "The brief's table says a wall or a door with no room held on either side stays in, and the line says so. Only the inside-wall lines say it (`_of_part`). The door, window, lone-door and doorway lines of a part keep such openings (`scope.has_rooms` with no listed room) and say nothing.",
+      "fix": "In `_doors`, `_lone_doors`, `_windows` and `_doorways`, when the job is parted, add to `how` the number of openings on the line that have no listed room beside them, with a drawn case. Otherwise, narrow the brief and design page to metres of wall only."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The page says a wall between a room of theirs and one that is not is in their part alone, and that the sheet of the rest says so. The code says so only in the `how` of an inside-wall line in the rest (`NOT_HERE`, through `_of_part`). `_inside` returns no line when no wall of that thickness goes to the rest. Example: `three_on_the_right` with only the Garage not theirs. The rest has no inside-wall line (test_part_of_job.py:144), so nothing tells the other firm about wall Q.",
+      "fix": "Say on the page that the note appears only where the rest has an inside-wall line of that thickness. Make it a requirement of the designed 'Not your work' sheet to say it for each floor with a wall between the two, or make the code carry the note when there is no such line."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The table says that for a stretch or a door with no room held on either side, 'the line says how many metres'. Only inside-wall lines say this (`_of_part`, from `Stretch.bare`). A door with no room held is counted as theirs by `has_rooms`, and its door, doorway or lone-door line says nothing of it. The brief asks that the line says so.",
+      "fix": "Split the row: a bare stretch is theirs and its line gives the metres; a door with no room held is theirs and its line does not yet say so. Park that gap, or add the words to the door lines."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The status line names only 'the list' as built and 'the questions, and the sheet' as designed. The bullet 'A floor that is not theirs' states as fact that it is not read, asks no AI, and that a house total says 'of your part'. No code does this yet, so a fresh session would take it as built.",
+      "fix": "Add to the status line, and to that bullet, that leaving a floor unread and the 'of your part' total are designed, not built."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The 'Is theirs' table has no row for windows, yet `_windows` parts them with `scope.has_opening`. A window of a room that is not theirs leaves their list, and the page does not say so.",
+      "fix": "Add windows to the door row: theirs where a room of theirs is beside it, or where no room is held."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The page records a 'Known limit' (some lines carry a doubt too many), but no parking row holds it. The brief also cites P1455 (areas that do not stand on one another), and no file outside the brief has P1455 to P1457. AGENTS.md says a shortcut goes into the parking lot with an ID and a priority.",
+      "fix": "Add parking rows from the kept numbers P1455 to P1457 for the doubt limit and the areas case, and cite the ID beside 'Known limit'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "tests/code_size.txt",
+        "tests/test_part_of_job.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "lost data",
+          "problem": "`_as_in_the_whole` only adds doubts to lines the part already has, so a doubt can vanish from their list. Input: a floor where every listed room is said to be not theirs, and one room was found but not held (`room_lost`). That room had no number, so nobody could say whose it is. Their part has no room line or storey total on that floor. Their house total takes storey doubts only from storey totals it has, and its `y.own` does not hold this one. The doubt then stands only on the rest's sheet, whose questions the brief says are not asked. A lost door on a floor where the part has no door line goes the same way. The docstring's claim that a doubt naming nothing of its line is on both lists is then false. The 40-house test checks only the union of the two lists, so it passes.",
+          "fix": "For each doubt of the whole list that names nothing belonging only to the other part, check that their list holds it. If their part has no line of that storey and item, put it on their house total of that item, or another line of that storey and item family, or keep it as a question of their list so it is still asked. Add a drawn case with a lost room on a floor whose held rooms are all not theirs, and assert the doubt is on the part's list."
+        },
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "The brief's table says a wall or a door with no room held on either side stays in, and the line says so. Only the inside-wall lines say it (`_of_part`). The door, window, lone-door and doorway lines of a part keep such openings (`scope.has_rooms` with no listed room) and say nothing.",
+          "fix": "In `_doors`, `_lone_doors`, `_windows` and `_doorways`, when the job is parted, add to `how` the number of openings on the line that have no listed room beside them, with a drawn case. Otherwise, narrow the brief and design page to metres of wall only."
+        }
+      ],
+      "seconds": 74.9,
+      "tokens": {
+        "input": 178023,
+        "output": 10237
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The page says a wall between a room of theirs and one that is not is in their part alone, and that the sheet of the rest says so. The code says so only in the `how` of an inside-wall line in the rest (`NOT_HERE`, through `_of_part`). `_inside` returns no line when no wall of that thickness goes to the rest. Example: `three_on_the_right` with only the Garage not theirs. The rest has no inside-wall line (test_part_of_job.py:144), so nothing tells the other firm about wall Q.",
+          "fix": "Say on the page that the note appears only where the rest has an inside-wall line of that thickness. Make it a requirement of the designed 'Not your work' sheet to say it for each floor with a wall between the two, or make the code carry the note when there is no such line."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The table says that for a stretch or a door with no room held on either side, 'the line says how many metres'. Only inside-wall lines say this (`_of_part`, from `Stretch.bare`). A door with no room held is counted as theirs by `has_rooms`, and its door, doorway or lone-door line says nothing of it. The brief asks that the line says so.",
+          "fix": "Split the row: a bare stretch is theirs and its line gives the metres; a door with no room held is theirs and its line does not yet say so. Park that gap, or add the words to the door lines."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The status line names only 'the list' as built and 'the questions, and the sheet' as designed. The bullet 'A floor that is not theirs' states as fact that it is not read, asks no AI, and that a house total says 'of your part'. No code does this yet, so a fresh session would take it as built.",
+          "fix": "Add to the status line, and to that bullet, that leaving a floor unread and the 'of your part' total are designed, not built."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The 'Is theirs' table has no row for windows, yet `_windows` parts them with `scope.has_opening`. A window of a room that is not theirs leaves their list, and the page does not say so.",
+          "fix": "Add windows to the door row: theirs where a room of theirs is beside it, or where no room is held."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The page records a 'Known limit' (some lines carry a doubt too many), but no parking row holds it. The brief also cites P1455 (areas that do not stand on one another), and no file outside the brief has P1455 to P1457. AGENTS.md says a shortcut goes into the parking lot with an ID and a priority.",
+          "fix": "Add parking rows from the kept numbers P1455 to P1457 for the doubt limit and the areas case, and cite the ID beside 'Known limit'."
+        }
+      ],
+      "seconds": 27.8,
+      "tokens": {
+        "input": 82292,
+        "output": 3989
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 102.8,
+  "tokens": {
+    "input": 260315,
+    "output": 14226
+  }
+}
