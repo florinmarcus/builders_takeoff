@@ -37,6 +37,21 @@ better ([the eval standard](evals-standard.md)). A guard that passes is never a 
 | walls, by any of these | as its row | the five steps, with two things at step 4: `python -m evals.reader_compare` on rooms and doors, since a wall moves both; and `python proto/w1268/score.py RUN_DIR COUNT.json` on every known floor, before and after, two readings a side |
 | documents, gates, a scorer | the tests | none: say so in one line |
 
+<a id="the-replay"></a>
+**The replay comes before the merge** of any change that can move a room, a wall, a door or a doubt: code in `bim/reader/job/`, `bim/reader/floor/`, `bim/bimmodel/`, `bim/joblist/` or `proto/w1232/`. It is the guard on real houses: `main` against the branch, on the known houses, on the AI's saved answers ([how, and what it does not see](evals.md#replay-which-rooms-moved-w1486-step-1a-of-438)).
+
+```mermaid
+flowchart LR
+    pr["a PR whose code can<br/>reach the list"] --> rep["the replay, one run,<br/>on its last head"] --> l["the PR lists<br/>every move"] --> m{"meant?"}
+    m -- "no" --> stop["no merge"]
+    m -- "yes" --> five["better, or only other?<br/>the five steps say"]
+```
+
+- **The PR lists every move** and says of each whether it was meant. One that was not stops the merge. "Not comparable" is told by house, and never counted as the same.
+- **A move that was meant is not yet better.** Right or wrong comes from the measures: the five steps.
+- **Not for** a new prompt, other pictures or another version of the AI: those need fresh readings, two a side, and McNemar. Nor for code that cannot reach the list: the PR says so in one line.
+- **Who runs it**: the scorer or the runner session, once a PR, on its last head; about 50 minutes for 16 houses.
+
 **A change to walls gets no verdict from a tool** (P308): `proto/w1268/score.py` gives lengths for a floor, not items passed or not. Report
 found, missed and extra lengths and whether the outside ring closes, for each floor and job, with every floor that got worse.
 Rooms and doors each get their own verdict; for the walls themselves say "not proven", and the manager decides.
