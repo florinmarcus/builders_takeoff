@@ -12,6 +12,7 @@ from bim.bimmodel.elements import Line, Wall
 from bim.bimmodel.wall_parts import NEW, STANDS, UNCLEAR, by_state
 from bim.joblist import spans as sp
 from bim.joblist.doubts import SHARED_ROUND, SHARED_WALL, WALLS
+from bim.joblist.wall_types import STANDS as SAID
 from bim.reader.job import old_plan
 from bim.reader.job.old_plan import GRAIN_M
 from bim.reader.job.plan_lines import Lines
@@ -78,6 +79,10 @@ def on_lines(lines: Sequence[L], of: Mapping[str, tuple[BimModel, OldWalls | Non
             out.append(x)
             continue
         by = _by_state(model, x)
+        if x.made == SAID:                           # a person's word holds over the old plan's
+            new = by[NEW] if by else 0.0
+            out.append(replace(x, how=f"{x.how}; by the old plan {new:.2f} m of it is new: your word holds") if new >= CLEAR_M else x)
+            continue
         if by and abs(sum(by.values()) - x.quantity) < CLEAR_M:
             out.append(replace(x, of_it=OfIt(by[STANDS], by[NEW], by[UNCLEAR], old.source, old.is_same)))
         else:

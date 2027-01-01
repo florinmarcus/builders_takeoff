@@ -52,6 +52,15 @@ def common(one: Sequence[Span], other: Sequence[Span]) -> tuple[Span, ...]:
     return joined((max(a, c), min(b, d)) for a, b in one for c, d in other if min(b, d) - max(a, c) > HAIR_M)
 
 
+def rest(w: Wall, of: Iterable[Span]) -> tuple[Span, ...]:
+    """What of a wall is in none of them."""
+    at, out = 0.0, []
+    for a, b in (*joined(of), (w.length, w.length)):
+        out += [(at, min(a, w.length))] if min(a, w.length) - at > HAIR_M else []
+        at = max(at, b)
+    return tuple(out)
+
+
 def long(of: Iterable[Span]) -> float:
     return sum(b - a for a, b in of)
 
@@ -73,4 +82,4 @@ def pieces(m: BimModel, of: Spans) -> list[tuple[str, Pt, Pt]]:
     return [(i, at(m.walls[i], a), at(m.walls[i], b)) for i, s in of.items() for a, b in s]
 
 
-__all__ = ["Span", "Spans", "common", "holds", "joined", "length", "long", "of_line", "parts", "pieces", "whole"]
+__all__ = ["Span", "Spans", "common", "holds", "joined", "length", "long", "of_line", "parts", "pieces", "rest", "whole"]

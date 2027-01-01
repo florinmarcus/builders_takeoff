@@ -63,7 +63,7 @@ def test_an_answer_goes_by_the_places_and_one_type_takes_many_walls():
 @pytest.mark.parametrize(("bad", "words"), [
     ("S1", "is no answer"), ({}, "is no answer"), ({" ": {"walls": [P]}}, "has no name"), ({"Not given": {"walls": [P]}}, "are called so"), ({"S1": {"walls": []}}, "has no walls"), ({"S1": [P]}, "has no walls"),
     ({"S1": {"walls": ["3"]}}, "not by its number"), ({"S1": {"walls": [3]}}, "not by its number"), ({"S1": {"walls": [P, P]}}, "type 1: wall 3 has type 1 already"), ({"S1": {"walls": [P]}, "S2": {"walls": [P]}}, "type 2: wall 3 has type 1 already"),
-    ({"S1": {"walls": [P]}, "s 1": {"walls": [U]}}, "capitals or spaces alone"), ({"S1": {"walls": [P], "made": "glass"}}, "made of is 'framed' or"), ({"S1": {"walls": [P], "by": "somebody"}}, "no more than walls and made")])
+    ({"S1": {"walls": [P]}, "s 1": {"walls": [U]}}, "capitals or spaces alone"), ({"S1": {"walls": [P], "made": "glass"}}, "made of is 'framed' or"), ({"S1": {"walls": [P], "by": "somebody"}}, "no more than walls, parts and made")])
 def test_what_cannot_be_is_refused_in_a_plain_sentence(bad, words):
     with pytest.raises(Refused, match=words):
         by_type.taken({**AT, "types": bad}, G, QUESTION)

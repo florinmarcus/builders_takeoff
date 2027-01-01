@@ -283,6 +283,7 @@ def walls(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: P
             s.shape([[at(p) for p in body_of(w)]], RED, 1.5, 0.25)
     for x in runs:
         s.beside(at(x["at"]), str(x["wall"]), RED)
+        s.on.draw_circle(at(x["from"]), 7, color=RED, fill=RED)          # its metres count from here (W1.572)
     s.save(to)
 
 
