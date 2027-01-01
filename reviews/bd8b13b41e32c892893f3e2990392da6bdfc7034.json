@@ -1,0 +1,108 @@
+{
+  "tree": "bd8b13b41e32c892893f3e2990392da6bdfc7034",
+  "head": "64134c34ce6e24900aaff558dc700e44f273126f",
+  "base": "444bccc6d2a9b33bdf0442abe2d9ddc7bd6d32e1",
+  "branch": "claude/evals-w1.551-f",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:34:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/our_walls.py",
+      "kind": "crash",
+      "problem": "`walls_of` takes `round` from the `ROUND` (\"Outside wall, length round the outside\") lines only. Input: a real run where a person said at the second stop that a side is shared. `listing._shared` calls `sides.parted`, which takes the shared metres off that line in `list.json` and puts them on a `SHARED_ROUND` line. Our pieces (outside plus shared) still add up to the whole way round. `net_gross_walls._floor` therefore raises \"the pieces of our way round do not add up\", and the run stops at the outside-walls table, with no outside or shared score. The test for a shared side uses a list made with nothing shared, so it does not catch this.",
+      "fix": "In `walls_of`, sum the lines of both `ROUND` and `SHARED_ROUND` (`doubts.SHARED_ROUND`, \"Wall shared with a neighbour, length round the outside\") into `around[\"round\"]`, and add that name to the name check in `tests/test_net_gross.py`. Add a test that scores a `list.json` written with a side said to be shared (`SharedSaid` given to the list writer, in whole and in part) through `plain` and `score(..., \"outside\")`."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "Lines 74 and 121 still say that no tool prints net and gross for walls (P531). The changed evals.md, parking row P531 and `evals/net_gross_walls.py` say it is now built for inside, outside and shared walls. A scoring session that reads evals-standard.md would count walls by its own script.",
+      "fix": "In both places, point to evals.md#walls-metre-by-metre for walls, and say that only the number of doors has no tool yet."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "\"Marks and evaluation\" and \"Principles that apply\" still say the only product change, and the only new key of `list.json`, is `doubts`. This change also adds the key `around` (proto/w1272/house.py). The brief states no check that shows the other keys and numbers of a list are unchanged with it.",
+      "fix": "Name `around` beside `doubts` in both places. Add its check to Marks: on the drawn houses' drafts, no other key or number of `list.json` changes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "evals/our_walls.py",
+        "tests/test_body_ring.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/our_walls.py",
+          "kind": "crash",
+          "problem": "`walls_of` takes `round` from the `ROUND` (\"Outside wall, length round the outside\") lines only. Input: a real run where a person said at the second stop that a side is shared. `listing._shared` calls `sides.parted`, which takes the shared metres off that line in `list.json` and puts them on a `SHARED_ROUND` line. Our pieces (outside plus shared) still add up to the whole way round. `net_gross_walls._floor` therefore raises \"the pieces of our way round do not add up\", and the run stops at the outside-walls table, with no outside or shared score. The test for a shared side uses a list made with nothing shared, so it does not catch this.",
+          "fix": "In `walls_of`, sum the lines of both `ROUND` and `SHARED_ROUND` (`doubts.SHARED_ROUND`, \"Wall shared with a neighbour, length round the outside\") into `around[\"round\"]`, and add that name to the name check in `tests/test_net_gross.py`. Add a test that scores a `list.json` written with a side said to be shared (`SharedSaid` given to the list writer, in whole and in part) through `plain` and `score(..., \"outside\")`."
+        }
+      ],
+      "seconds": 52.0,
+      "tokens": {
+        "input": 520731,
+        "output": 7151
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "Lines 74 and 121 still say that no tool prints net and gross for walls (P531). The changed evals.md, parking row P531 and `evals/net_gross_walls.py` say it is now built for inside, outside and shared walls. A scoring session that reads evals-standard.md would count walls by its own script.",
+          "fix": "In both places, point to evals.md#walls-metre-by-metre for walls, and say that only the number of doors has no tool yet."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "\"Marks and evaluation\" and \"Principles that apply\" still say the only product change, and the only new key of `list.json`, is `doubts`. This change also adds the key `around` (proto/w1272/house.py). The brief states no check that shows the other keys and numbers of a list are unchanged with it.",
+          "fix": "Name `around` beside `doubts` in both places. Add its check to Marks: on the drawn houses' drafts, no other key or number of `list.json` changes."
+        }
+      ],
+      "seconds": 41.4,
+      "tokens": {
+        "input": 234751,
+        "output": 6235
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 93.5,
+  "tokens": {
+    "input": 755482,
+    "output": 13386
+  }
+}
