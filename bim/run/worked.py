@@ -9,15 +9,16 @@ from bim.reader.floor import asked
 from bim.run.clock import Clock
 
 
-def said(clock: Clock, job: Path, floors: Mapping[str, Sequence[Path]]) -> list[str]:
-    """`job`: where the question of what the job is keeps its record; `floors`: for each floor the folders of its readings, one for each scale."""
+def said(clock: Clock, others: Sequence[Path], floors: Mapping[str, Sequence[Path]]) -> list[str]:
+    """`floors`: for each floor of this draft the folders of its readings, one for each scale; `others`: where else the run asked, which counts for the house
+    alone: what the job is, and a floor that was called by another name or left out since."""
     of = {name: [x for at in folders for x in asked.questions(at)] for name, folders in floors.items()}
     untold = {name for name, folders in floors.items() if any(map(asked.is_short, folders))}
     out = [_floor(name, its, name in untold) for name, its in of.items() if its or name in untold]
     took, whole = clock.worked()
-    calls = [x for its in (*of.values(), asked.questions(job)) for x in its]
+    calls = [x for its in (*of.values(), *map(asked.questions, others)) for x in its]
     return [*out, f"The house took {_minutes(took, not whole)}, waiting at the stops left out. "
-            f"The AI was asked {_least(bool(untold) or asked.is_short(job))}{_times(len(calls))}."]
+            f"The AI was asked {_least(bool(untold) or any(map(asked.is_short, others)))}{_times(len(calls))}."]
 
 
 def _floor(name: str, its: Sequence[Mapping], untold: bool) -> str:

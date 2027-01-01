@@ -144,7 +144,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     notes = [*large_gap.notes(works), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_)), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
-             *_took(steps, home, floors, clock)]
+             *_took(home, floors, clock)]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
 
 
@@ -205,9 +205,11 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "floor"
 
 
-def _took(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock) -> list[str]:
-    """The minutes and the calls of this draft, all its starts together."""
-    return worked.said(clock, home / "job" / steps.mark(), {f.name: sorted((home / "floors" / slug(f.name)).glob("*/")) for f in floors})
+def _took(home: Path, floors: Sequence[Floor], clock: Clock) -> list[str]:
+    """The minutes and the calls of this house, all its starts together, whatever the papers or the floors' names were then."""
+    of = {f.name: sorted((home / "floors" / slug(f.name)).glob("*/")) for f in floors}
+    now = {x for its in of.values() for x in its}
+    return worked.said(clock, [*sorted((home / "job").glob("*/")), *(x for x in sorted((home / "floors").glob("*/*/")) if x not in now)], of)
 
 
 def _at(home: Path, f: Floor, key: str) -> Path:

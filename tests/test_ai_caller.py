@@ -5,12 +5,14 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from ai import caller, slots
 from bim.reader.floor import ask as a
 from bim.reader.floor import asked
+from bim.run import run as runner
 from bim.run import worked
 from bim.run.clock import Clock
 
@@ -216,7 +218,7 @@ def test_the_minutes_say_which_they_are_and_the_time_at_the_stops_is_in_none(tmp
     line(tmp_path / "f", 30, asked.REFUSED)                                      # half a minute is not "0 minutes"
     line(tmp_path / "job", 30)
     c = clock(tmp_path, ("09:00", "09:40"), ("11:00", "11:12"))
-    assert worked.said(c, tmp_path / "job", {"Ground": [tmp_path / "g" / "one", tmp_path / "g" / "another scale"], "First": [tmp_path / "f"], "Loft": []}) == [
+    assert worked.said(c, [tmp_path / "job"], {"Ground": [tmp_path / "g" / "one", tmp_path / "g" / "another scale"], "First": [tmp_path / "f"], "Loft": []}) == [
         "Ground: the AI worked 47 minutes on this floor, and was asked 3 times.", "First: the AI worked less than a minute on this floor, and was asked once.",
         "The house took 52 minutes, waiting at the stops left out. The AI was asked 5 times."]
 
@@ -226,7 +228,7 @@ def test_what_nobody_timed_is_said_and_is_no_zero(tmp_path):
     line(tmp_path / "g", 0, how="")                                              # put when the run was killed
     (tmp_path / "old").mkdir()
     (tmp_path / "old" / "trace_raw.json").write_text("{}")
-    got = worked.said(clock(tmp_path, ("09:00", None), ("10:00", "10:30")), tmp_path / "job", {"Ground": [tmp_path / "g"], "First": [tmp_path / "old"]})
+    got = worked.said(clock(tmp_path, ("09:00", None), ("10:00", "10:30")), [tmp_path / "job"], {"Ground": [tmp_path / "g"], "First": [tmp_path / "old"]})
     assert got == ["Ground: the AI worked at least 10 minutes on this floor, and was asked 2 times.", "First: how long the AI worked on this floor was not kept.",
                    "The house took at least 30 minutes, waiting at the stops left out. The AI was asked at least 2 times."]
 
@@ -237,10 +239,23 @@ def test_a_reading_or_a_job_question_begun_before_this_was_kept_says_at_least(tm
         (tmp_path / of / "trace_raw.json").write_text("{}")
     c, job, floors = clock(tmp_path, ("09:00", "09:40")), tmp_path / "job", {"Ground": [tmp_path / "g"]}
     line(tmp_path / "f", 600)
-    assert worked.said(c, job, {"First": [tmp_path / "f"]})[-1].endswith("The AI was asked at least once.")
+    assert worked.said(c, [job], {"First": [tmp_path / "f"]})[-1].endswith("The AI was asked at least once.")
     line(tmp_path / "g", 600)                                                    # it went on since: its line does not hide what was before
-    assert worked.said(c, tmp_path / "none", floors) == ["Ground: the AI worked at least 10 minutes on this floor, and was asked at least once.",
+    assert worked.said(c, [], floors) == ["Ground: the AI worked at least 10 minutes on this floor, and was asked at least once.",
                                                          "The house took 40 minutes, waiting at the stops left out. The AI was asked at least once."]
+
+
+def test_the_house_counts_what_was_asked_under_an_earlier_name_of_a_floor_and_of_earlier_papers(tmp_path):
+    """Gate 1 was answered again, and the floor has another name; the papers changed, and the job was asked about again."""
+    for at in ("floors/ground/k1", "floors/ground/k1", "floors/ground-floor/k2", "job/old", "job/new"):
+        line(tmp_path / at, 600)
+    (tmp_path / "floors" / "ground AGAIN").write_text("k1")
+    floor, c = SimpleNamespace(name="Ground floor"), clock(tmp_path, ("09:00", "09:40"))
+    assert runner._took(tmp_path, [floor], c) == ["Ground floor: the AI worked 10 minutes on this floor, and was asked once.",
+                                                  "The house took 40 minutes, waiting at the stops left out. The AI was asked 5 times."]
+    (tmp_path / "floors" / "ground" / "k1" / "ai.jsonl").unlink()
+    (tmp_path / "floors" / "ground" / "k1" / "trace_raw.json").write_text("{}")
+    assert runner._took(tmp_path, [floor], c)[-1].endswith("The AI was asked at least 3 times.")
 
 
 def test_a_question_in_a_passing_folder_is_told_at_once_where_it_stays(tmp_path, monkeypatch):
@@ -261,7 +276,7 @@ def test_a_short_time_that_is_not_all_is_never_at_least_less_than_a_minute(tmp_p
     line(tmp_path / "g", 0, how="")
     line(tmp_path / "f", 5)
     line(tmp_path / "f", 0, how="")
-    got = worked.said(clock(tmp_path, ("09:00", None), ("10:00", "10:00")), tmp_path / "job", {"Ground": [tmp_path / "g"], "First": [tmp_path / "f"]})
+    got = worked.said(clock(tmp_path, ("09:00", None), ("10:00", "10:00")), [tmp_path / "job"], {"Ground": [tmp_path / "g"], "First": [tmp_path / "f"]})
     assert got == ["Ground: the AI worked a time that was not kept on this floor, and was asked once.", "First: the AI worked a time that was not kept in full on this floor, and was asked 2 times.",
                    "The house took a time that was not kept in full, waiting at the stops left out. The AI was asked 3 times."]
 
