@@ -1,5 +1,5 @@
 """What an answer does to the walls beside a room, and what stays open there
-(design: architecture/design/questions.md). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/questions.md)."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import doubts as db
-from bim.joblist import held, needs, old_walls, scope, sides
+from bim.joblist import held, needs, old_walls, scope
 from bim.joblist import lines as li
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
 from bim.joblist.not_counted import not_counted
+from bim.run import floor_questions as fq
 from bim.run import work
 
 NO_FLOOR = "Everything on this floor"
@@ -33,7 +34,7 @@ class Storey:
     where: str = ""                       # its sheet and page
     no_stairs: str = ""                   # read, but for its stairs: why
     note: str = ""                        # what every line of it says besides, as a scale a person gave
-    shared: sides.SharedSaid | None = None                    # which of its sides join a neighbour's house, as a person said
+    told: Mapping[str, object] = field(default_factory=dict)            # what a person said of it, by the key of each question of `floor_questions`
     part: scope.PartSaid | None = None                        # which of its rooms are not their work, as a person said
 
 
@@ -78,7 +79,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     lines = li.with_totals([*lines, *own.values()], [s for w in done for s in not_counted(w.both[0])])
     if unread := [s for s in storeys if s.no_stairs]:
         lines = _stairs_unread(lines, {s.name for s in unread}, done)
-    lines = _shared(lines, storeys, done)                     # both parts take every doubt and word of the whole
+    lines = _by_what_was_said(lines, storeys, done)           # each part of a line takes every doubt and word of the whole
     cut = _cut(lines, storeys, done)                          # the one place that knows of a part: all before it is of the whole floor
     cut = replace(cut, theirs=_old_and_new(cut.theirs, storeys, done, doubts, all_new), rest=_old_and_new(cut.rest, storeys, done, doubts, all_new))
     lines = _without(_of_part(cut), out, done, cut.floors)
@@ -119,10 +120,13 @@ def _there_too(missing: Sequence[NotMeasured], rest: Sequence[li.Line], storeys:
     return [replace(x, why=f"{x.why} {SOME_THERE}") if any((x.name, st) in has for st in ([x.storey] if x.storey else storeys)) else x for x in missing]
 
 
-def _shared(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
-    """Each length of the outside walls of a floor whose shared sides a person gave, in its two parts (W1.531)."""
-    said, of = {s.name: s.shared for s in storeys if s.reading and s.shared}, {st: w.both[0].model for w in done for st in w.both[0].model.storeys}
-    return [y for x in lines for y in (sides.parted(x, of[x.storey], said[x.storey]) if x.item in li.PARTED and x.storey in said else [x])]
+def _by_what_was_said(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
+    """The finished lines of a floor as an answer of the second stop changes them, as a wall shared with a neighbour stands on a line of its own (W1.531)."""
+    models = {st: w.both[0].model for w in done for st in w.both[0].model.storeys}
+    for q in (q for q in fq.QUESTIONS if q.onto_lines):
+        for s in (s for s in storeys if s.reading and s.told.get(q.key)):
+            lines = q.onto_lines(lines, s.name, models[s.name], s.told[q.key])
+    return lines
 
 
 def _old_and_new(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work], doubts: Sequence[db.Doubt], all_new: bool) -> list[li.Line]:
@@ -133,7 +137,7 @@ def _old_and_new(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence
 
 def _by_old_plan(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
     """What of each length of walls stands by the old plan of its floor (W1.529)."""
-    part = {s.name: n for s in storeys if s.shared for _, n, metres in s.shared.sides if metres is not None}
+    part = {s.name: n for s in storeys if (x := s.told.get("shared")) for _, n, metres in x.sides if metres is not None}
     return old_walls.on_lines(lines, {st: (h.model, old) for w in done for h in w.both[:1] for st, old in h.old.items()}, part)
 
 

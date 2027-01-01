@@ -103,7 +103,7 @@ class Walls(Fake):
         return replace(got, seen={**got.seen, "inside_walls": runs_of(hh.hold([super().reading(f, at)]), f.name)})
 
     def reading(self, f, at):
-        return replace(super().reading(f, at), types=f.types)
+        return replace(super().reading(f, at), types=f.told.get("types"))
 
     def show_floor(self, f, at, got, to):
         self.shown.append(len(got.seen["inside_walls"]))

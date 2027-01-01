@@ -1,5 +1,5 @@
 """Straight runs of walls, as a person points at one on a picture: by its number there, kept by its place (W1.531, W1.546; design:
-architecture/design/run.md, "A wall shared with a neighbour")."""
+architecture/design/run-questions.md, "A wall shared with a neighbour")."""
 from __future__ import annotations
 
 import math

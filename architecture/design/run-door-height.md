@@ -2,7 +2,7 @@
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the single run](run.md) → **this page**.
 
-A part of [the single run](run.md#how-high-the-ceiling-is-w1518), gate 2, beside the height of the ceiling.
+A part of [the questions of the second stop](run-questions.md#how-high-the-ceiling-is-w1518), gate 2, beside the height of the ceiling.
 Code: `bim/run/how_high.py` (asked and taken), `bim/joblist/height_said.py` (which door takes it), `bim/joblist/held/doors.py` (into the BIM model), `bim/joblist/lines.py` (what the line says). Tests: `tests/test_run_door_height.py`.
 
 On most drawings no height of an inside door is read: 0 of 255 on 20 known houses. So the same question takes one line more, once for the house ([ADR 0255](../../decisions/0255-a-person-gives-one-door-height-for-the-house.md)):

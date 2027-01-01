@@ -30,13 +30,14 @@ bim/joblist/by_eye.py: 3 wide lines
 bim/joblist/compare.py: 16 wide lines, compare 33 branches
 bim/joblist/doubts.py: 48 wide lines
 bim/joblist/floor_said.py: 7 wide lines
-bim/joblist/held/doors.py: 15 wide lines, _doors 73 branches, _doors 84 lines
-bim/joblist/held/heights.py: 11 wide lines, _wall_heights 64 branches
-bim/joblist/held/holes.py: 9 wide lines, _stairs 37 branches
+bim/joblist/held/doors.py: 9 wide lines
+bim/joblist/held/heights.py: 7 wide lines
+bim/joblist/held/holes.py: 9 wide lines, hold_stairs 37 branches
 bim/joblist/held/reading.py: 3 wide lines
-bim/joblist/held/rooms.py: 15 wide lines, _printed 50 branches, _rooms 115 branches, _rooms 96 lines
+bim/joblist/held/rooms.py: 13 wide lines, hold_printed 50 branches
 bim/joblist/held/state.py: 9 wide lines
-bim/joblist/held/storey.py: 8 wide lines, _storey 73 branches, _storey 88 lines
+bim/joblist/held/storey.py: 3 wide lines
+bim/joblist/held/walls.py: 1 wide lines
 bim/joblist/lines.py: 34 wide lines, _rooms 58 branches, _totals 41 branches
 bim/joblist/needs.py: 17 wide lines, left_out 44 branches
 bim/joblist/no_wall.py: 17 wide lines, _follow 34 branches, _room 39 branches, without 53 branches
@@ -113,7 +114,7 @@ proto/w1232/openings.py: 14 wide lines, main 103 branches, main 137 lines
 proto/w1232/schedules.py: 9 wide lines
 proto/w1232/sheet.py: 1 wide lines, main 30 branches, main 81 lines
 proto/w1232/stairs.py: 4 wide lines
-proto/w1272/house.py: 34 wide lines, main 134 branches, main 119 lines
+proto/w1272/house.py: 33 wide lines, main 134 branches, main 119 lines
 proto/w1272/marked.py: 2 wide lines, main 46 branches, main 79 lines
 proto/w1272/page.py: 7 wide lines, shapes 31 branches
 proto/w1272/workbook.py: 20 wide lines, main 67 branches, main 86 lines

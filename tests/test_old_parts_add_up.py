@@ -44,7 +44,7 @@ def read(ground, new=("E",)):
 
 
 def draft(ground, shared=None, new=("E",), all_new=False):
-    of = [Storey(G, read(ground, new), shared=shared)]
+    of = [Storey(G, read(ground, new), told={"shared": shared})]
     return {x.line.item: x.line for x in listing.draft(of, listing.works(of, {}), all_new=all_new).lines if x.line.item in LENGTHS}
 
 
