@@ -1,0 +1,127 @@
+{
+  "tree": "1e8942ed8749e1127778254ec67f2a7cc8e03e58",
+  "head": "9e1cd414e5b93b1cfd8641db73f4436b08762551",
+  "base": "840f8f8dd47f7e462e6d1920ed9f5ef019084b65",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T12:02:47Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "The brief's table and part-of-a-job.md say a door with no room held on either side stays in their part and the line says so. Only inside-wall length and area lines say it, through `_of_part`. The door, lone-door, window and doorway lines say nothing when `scope.has_rooms` keeps an opening because no listed room is beside it.",
+      "fix": "In `_doors`, `_lone_doors`, `_windows` and `_doorways`, when a part is said, add to `how` how many of the openings have no listed room beside them and are kept as theirs, with a drawn test. Or change the design row and the brief so that only wall metres are told."
+    },
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "A floor that a person gave for a space on no floor line (`fs.given` in `_rooms`) is always in their list, even when every room round it is not theirs. It has no room number to leave it out by, and neither the line nor the design page says this. No test covers a given floor in a part list.",
+      "fix": "Say on such a line, when a part is said, that it is counted as theirs because the space has no room number. State this in part-of-a-job.md and add a drawn case with a `floor_said` space to tests/test_part_of_job.py."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The table says a stretch or a door with no room held on either side is theirs, \"and the line says how many metres\". Only inside-wall stretches say this. `has_rooms` in `bim/joblist/scope.py` keeps such a door in their part, but the door, window and doorway lines in `bim/joblist/lines.py` say nothing about it.",
+      "fix": "Write: \"theirs. A wall's line says how many metres have no room beside them; a door's line does not say it.\""
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The bullet on a floor that is not theirs says in the present tense that it is not read, asks no AI, and that a house total says \"of your part\". No code does any of this: \"of your part\" is found nowhere in `bim/`. The status line names only \"the questions, and the sheet\" as designed, so a session would take this as built.",
+      "fix": "Mark that bullet \"(designed, not built)\", or add the floor that is not theirs and the \"of your part\" total to the \"Designed\" list in the status line."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The list is now parted in `bim/joblist/lines.py`, but that file's design page, `quantities.md`, has no word of it and no link to this page. The brief's \"Design first\" asked for one clause there. A builder reading \"What each line is\" would take an inside wall's line to hold every metre of the group.",
+      "fix": "Add one clause with a link to `part-of-a-job.md` under \"What each line is\" in `architecture/design/quantities.md`, without making that page longer."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "tests/code_size.txt",
+        "tests/test_part_of_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "The brief's table and part-of-a-job.md say a door with no room held on either side stays in their part and the line says so. Only inside-wall length and area lines say it, through `_of_part`. The door, lone-door, window and doorway lines say nothing when `scope.has_rooms` keeps an opening because no listed room is beside it.",
+          "fix": "In `_doors`, `_lone_doors`, `_windows` and `_doorways`, when a part is said, add to `how` how many of the openings have no listed room beside them and are kept as theirs, with a drawn test. Or change the design row and the brief so that only wall metres are told."
+        },
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "A floor that a person gave for a space on no floor line (`fs.given` in `_rooms`) is always in their list, even when every room round it is not theirs. It has no room number to leave it out by, and neither the line nor the design page says this. No test covers a given floor in a part list.",
+          "fix": "Say on such a line, when a part is said, that it is counted as theirs because the space has no room number. State this in part-of-a-job.md and add a drawn case with a `floor_said` space to tests/test_part_of_job.py."
+        }
+      ],
+      "seconds": 77.2,
+      "tokens": {
+        "input": 176772,
+        "output": 10211
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The table says a stretch or a door with no room held on either side is theirs, \"and the line says how many metres\". Only inside-wall stretches say this. `has_rooms` in `bim/joblist/scope.py` keeps such a door in their part, but the door, window and doorway lines in `bim/joblist/lines.py` say nothing about it.",
+          "fix": "Write: \"theirs. A wall's line says how many metres have no room beside them; a door's line does not say it.\""
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The bullet on a floor that is not theirs says in the present tense that it is not read, asks no AI, and that a house total says \"of your part\". No code does any of this: \"of your part\" is found nowhere in `bim/`. The status line names only \"the questions, and the sheet\" as designed, so a session would take this as built.",
+          "fix": "Mark that bullet \"(designed, not built)\", or add the floor that is not theirs and the \"of your part\" total to the \"Designed\" list in the status line."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The list is now parted in `bim/joblist/lines.py`, but that file's design page, `quantities.md`, has no word of it and no link to this page. The brief's \"Design first\" asked for one clause there. A builder reading \"What each line is\" would take an inside wall's line to hold every metre of the group.",
+          "fix": "Add one clause with a link to `part-of-a-job.md` under \"What each line is\" in `architecture/design/quantities.md`, without making that page longer."
+        }
+      ],
+      "seconds": 26.8,
+      "tokens": {
+        "input": 157293,
+        "output": 3800
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 104.1,
+  "tokens": {
+    "input": 334065,
+    "output": 14011
+  }
+}
