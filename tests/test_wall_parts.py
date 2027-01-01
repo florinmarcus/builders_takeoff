@@ -32,11 +32,12 @@ def house(thick=(0.3, 0.3, 0.3, 0.3), wide=10.0, deep=8.0, turned=False):
     return m
 
 
-def add(m, a, b, t, external, turned=False):
+def add(m, a, b, t, external, turned=False, thick=None):
     a, b = (b, a) if turned else (a, b)
     n = ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
     u = (-(b[1] - a[1]) / n * t / 2, (b[0] - a[0]) / n * t / 2)
-    got = m.add_wall(WallIn(G, *(((a[0] + s * u[0], a[1] + s * u[1]), (b[0] + s * u[0], b[1] + s * u[1])) for s in (1, -1)), external, PLAN, Basis.SCALED, height=None if external else Value(2.4, Basis.DIMENSIONED), status=None if external else "existing"))
+    got = m.add_wall(WallIn(G, *(((a[0] + s * u[0], a[1] + s * u[1]), (b[0] + s * u[0], b[1] + s * u[1])) for s in (1, -1)), external, PLAN, Basis.SCALED, height=None if external else Value(2.4, Basis.DIMENSIONED), status=None if external else "existing",
+                            thickness=thick))
     assert got.accepted, got
 
 
@@ -118,16 +119,41 @@ def test_the_three_make_up_the_length_of_today(thick):
 STATE = (S, N, U)
 
 
-def test_the_step_between_two_walls_in_one_line_goes_with_the_thicker_one():
-    """The north side is half an old wall of 0.5 m and half a new one of 0.3 m: 0.1 m of step at the outside face."""
+def stepped(turned=False, thick=Value(0.5, Basis.SCALED)):
+    """The north side is half a wall of 0.5 m (W4, by x = 0) and half one of 0.3 m: 0.1 m of step at the outside face, at x = 5."""
     m = BimModel()
     m.add_storey(StoreyIn(G, Value(0.0, Basis.DIMENSIONED), Value(2.7, Basis.DIMENSIONED), PLAN))
+    if thick.number is None:
+        thick = Value(None, Basis.MISSING, m.ask("thickness not read", G, ("W4",)).id)
     for a, b, t in (((0, 0), (10, 0), 0.3), ((10, 0), (10, 8), 0.3), ((10, 8), (5, 8), 0.3), ((5, 8), (0, 8), 0.5), ((0, 8), (0, 0), 0.3)):
-        add(m, tuple(map(float, a)), tuple(map(float, b)), t, True)
+        add(m, tuple(map(float, a)), tuple(map(float, b)), t, True, turned, thick if t == 0.5 else None)
     got = m.close_storey(G)
     assert got.accepted, got
+    return m
+
+
+def test_the_step_between_two_walls_in_one_line_goes_with_the_thicker_one():
+    m = stepped()
     for i, w in m.walls.items():
         parts(m, i, (w.length, S if i == "W4" else N))
     got = qty.outer_girth_by_state(m, G)
     assert total(got) == pytest.approx(qty.outer_girth(m, G).number, abs=1e-9)
     assert got[S] == pytest.approx(5.15 + 0.1)
+
+
+@pytest.mark.parametrize("turned", [False, True])
+def test_the_step_goes_with_the_part_at_its_own_end_of_the_thicker_wall(turned):
+    """The 3 m of the thicker wall beside the step stand, and the 2 m by the corner are new, whichever end the wall is drawn from."""
+    m = stepped(turned)
+    for i, w in m.walls.items():
+        parts(m, i, *(((w.length, U),) if i != "W4" else ((2.0, N), (5.0, S)) if turned else ((3.0, S), (5.0, N))))
+    got = qty.outer_girth_by_state(m, G)
+    assert (got[S], got[N]) == pytest.approx((3.0 + 0.1, 2.0 + 0.15))
+    assert total(got) == pytest.approx(qty.outer_girth(m, G).number, abs=1e-9)
+
+
+def test_with_a_thickness_missing_the_outside_is_not_known_by_state_either():
+    m = stepped(thick=Value(None, Basis.MISSING, "not asked yet"))
+    assert qty.outer_girth(m, G).number is None and qty.outer_girth_by_state(m, G) is None
+    parts(m, "W1", (10.0, S))
+    assert qty.outer_girth_by_state(m, G) is None and qty.centre_line_by_state(m, G)[S] == 10.0

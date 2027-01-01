@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 STANDS, NEW, UNCLEAR = STATES = ("stands", "new", "not clear")
 MEET_M = 0.001                            # parts meet, and end where the wall ends, to the millimetre; a part is longer than that
+ROUND_OFF_M = 1e-6
 
 Side = tuple[str, Pt, Pt]                 # a wall's id, and the line that is measured along it
 
@@ -113,6 +114,9 @@ def _split(w: Wall, parts: Sequence[WallPart], p: Pt, q: Pt) -> list[tuple[str, 
         return [(UNCLEAR, total)]
     u = ((w.end[0] - w.start[0]) / w.length, (w.end[1] - w.start[1]) / w.length)
     a, b = sorted((v[0] - w.start[0]) * u[0] + (v[1] - w.start[1]) * u[1] for v in (p, q))
+    if b - a < ROUND_OFF_M:                                             # square to the wall, as a step at its end is: all of it is at one place
+        here = next((x.state for x in parts if x.end > a), parts[-1].state)
+        return [(here, total)]
     cuts = [a, *(min(max(x.end, a), b) for x in parts[:-1]), b]
     each = [y - x for x, y in pairwise(cuts)]
     at = next((n for n in range(len(each) - 1, -1, -1) if each[n] > 0), len(each) - 1)

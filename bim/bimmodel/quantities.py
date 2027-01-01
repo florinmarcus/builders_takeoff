@@ -94,9 +94,12 @@ def centre_line_by_state(model: BimModel, storey: str) -> dict[str, float] | Non
 
 def outer_girth_by_state(model: BimModel, storey: str) -> dict[str, float] | None:
     """Of `outer_girth`: each side by its own wall, its corner with it; the step between two walls in
-    one line, of two thicknesses, goes with the thicker one, whose end it is (as in `outer_wall_areas`)."""
+    one line, of two thicknesses, goes with the thicker one, whose end it is (as in `outer_wall_areas`).
+    None too where a thickness is missing: `outer_girth` has no number then."""
     loop = model.loop(storey)
     thick = _thick(model.walls, loop)
+    if None in thick.values():
+        return None
     corners, sides = _outer(loop, thick), []
     for n, (_, i) in enumerate(loop):
         before = loop[n - 1][1]

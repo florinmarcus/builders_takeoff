@@ -290,7 +290,7 @@ On an altered house some walls stand already, and one wall may be old for half i
 flowchart LR
     m[("the walls held,<br/>their ends moved<br/>and joined")] --> l
     n["the lines of<br/>the new plan"] --> l
-    o["the lines of the old plan<br/>of this very floor"] --> l{"old_plan.lay: one place<br/>where both faces of most<br/>walls lie on old lines?"}
+    o["the lines of the old plan<br/>of this very floor"] --> l{"old_plan.lay: one place where both faces<br/>of a third of the held walls or more<br/>lie on old lines, 50 mm off at most,<br/>and no other place<br/>comes within 90% of it?"}
     l -- "no" --> w["why not, in words;<br/>no wall gets a part"]
     l -- "yes" --> p["each wall from its start:<br/>stands, new, not clear"]
     p -- "add_wall_parts" --> c{"wall-parts"}
@@ -302,7 +302,7 @@ flowchart LR
 - **A record beside the wall.** `status` ("new", "existing") is another thing: it decides how thick a wall may be, and is never written here. No wall, length, room or close changes by a part.
 - **After the walls are held**, never on the strips: their ends are moved and joined first, and a part laid before that could lie past its wall.
 - **The rule and its numbers are those of the try** ([old or new](evals.md#old-or-new-a-try-w1521)), held together by a test. Eight of 11 floors fitted there, and of what it called 98.7% was right.
-- **The three make up the length of today.** Along the middle each side of the ring is split by its own wall. Round the outside a corner goes with the end of its own wall, and the step between two walls in one line with the thicker one.
+- **The three make up the length of today.** Along the middle each side of the ring is split by its own wall. Round the outside a corner goes with the end of its own wall, and the step between two walls in one line with the part at that end of the thicker one. A thickness that is missing leaves the outside unknown by state too.
 - **A floor where the old plan does not fit, or that has none, has no parts**: then the three are not given at all, and it is as today. A wall with none among others that have some is "not clear".
 - In code: `bim/reader/job/plan_lines.py` (the lines of a sheet, by the way they run), `bim/reader/job/old_plan.py` (where the old plan lies, and what each wall is), `bim/bimmodel/wall_parts.py`. Not in the IFC file.
 
