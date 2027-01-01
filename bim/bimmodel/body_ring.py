@@ -168,10 +168,17 @@ def by_side(loop: Sequence[Edge]) -> dict[str, float]:
     """Of each wall, how much of this way round is its own: its face; and the end of a wall beside it that goes on in the line of that face, as where one
     wall stops at the side of the next. An end that goes on from no face is a step, and stays with the wall that makes it. Together: the whole way."""
     out: dict[str, float] = {}
+    for e, own in zip(loop, sides(loop), strict=True):
+        out[own] = out.get(own, 0.0) + math.dist(e.start, e.end)
+    return out
+
+
+def sides(loop: Sequence[Edge]) -> list[str]:
+    """The wall whose side each piece of this way round is a part of (`by_side`)."""
+    out = []
     for n, e in enumerate(loop):
         beside = (loop[n - 1], loop[(n + 1) % len(loop)])
-        own = e.id if e.kind == "wall" else next((x.id for x in beside if x.kind == "wall" and x.id != e.id and _in_line(x, e)), e.id)
-        out[own] = out.get(own, 0.0) + math.dist(e.start, e.end)
+        out.append(e.id if e.kind == "wall" else next((x.id for x in beside if x.kind == "wall" and x.id != e.id and _in_line(x, e)), e.id))
     return out
 
 
@@ -332,4 +339,4 @@ def _touch(w: Wall, o: Wall) -> bool:
     return max(math.dist(p, q) for p in patch for q in patch) >= TOUCH_M
 
 
-__all__ = ["BESIDE_M2", "Beside", "BodyRing", "body_ring", "by_side"]
+__all__ = ["BESIDE_M2", "Beside", "BodyRing", "body_ring", "by_side", "sides"]

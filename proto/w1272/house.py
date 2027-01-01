@@ -24,7 +24,7 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
-from bim.bimmodel import Basis, Source
+from bim.bimmodel import Basis, Source, quantities
 from bim.bimmodel.floor_check import floor_check
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
@@ -227,6 +227,11 @@ def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str 
     return " ".join([*out, *(f"Not in it: {x['what'].lower()}, {x['quantity']:.1f} {t['unit']}." for x in rooms if x["apart"])])
 
 
+def _around(a) -> dict:
+    """Of each storey whose outside walls close, the way round as its length has it, and where those walls show in the rooms: wall, from, to (W1.551)."""
+    return {st: dict(zip(("outside", "inside"), way, strict=True)) for st in a.storeys if (way := quantities.way_round(a, st))}
+
+
 def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     """The list and its checks, saved; and the draft take-off made from it."""
     house = json.loads(path.read_text(encoding="utf-8"))
@@ -333,7 +338,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         "rooms": {i: {"storey": r.storey, "name": li.called(both[0], r), "loops": r.points, "listed": li.is_listed(r), "clear": i in roomed and next(
             status(x) in ("readings agree", "said by the estimator") for x in lines if x.item == li.FLOOR and x.room == i), "eye": any(status(x) == "read by eye" for x in lines if x.item == li.FLOOR and x.room == i)} for i, r in a.rooms.items()},
         "walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in a.walls.items()},
-        "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
+        "around": _around(a), "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
         "doors": {i: {"storey": o.storey, "kind": o.kind, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()}
         | {i: {"storey": o.storey, "kind": "door", "mark": o.mark, "at": o.middle, "clear": False} for i, o in a.lone_doors.items()},
         "doubts": as_data(_every(both[0], lines)), "missed_marks": fault}, indent=1), encoding="utf-8")

@@ -9,6 +9,7 @@ import pytest
 
 from evals import net_gross as ng
 from evals import net_gross_walls as nw
+from evals import our_walls as ow
 
 F = "Ground floor"
 
@@ -369,7 +370,6 @@ def test_the_sides_go_by_the_names_that_the_draft_gives_them(tmp_path):
     m = held.hold(pair[0], asks).model
     st = pair[0][0].storey
     got = {"walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in m.walls.items()}, "rooms": {}, "lines": []}
-    from evals import our_walls as ow
     for s in sides.sides_of(m, st):
         mine = ow.walls_of(got, st, [], said((s.place, None)))["walls"]
         assert {w["id"] for w in mine if w["kind"] == "shared"} == set(s.walls) != set()
@@ -383,11 +383,74 @@ def test_faces_that_do_not_add_up_to_the_lists_own_length_stop_the_outside_walls
         nw.score(measure(*around()), mine, "outside")
 
 
+def of_model(m, st="00"):
+    """What `list.json` holds of the walls of a BIM model with no rooms."""
+    from bim.bimmodel import quantities as qty
+    way = qty.way_round(m, st)
+    return {"walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in m.walls.items()}, "rooms": {},
+            "lines": [{"storey": st, "item": "Outside wall, length round the outside", "what": "all", "quantity": qty.outer_girth(m, st).number, "elements": list(m.walls), "apart": False}],
+            "around": {st: {"outside": way[0], "inside": way[1]}}}
+
+
+def test_walls_that_stop_at_each_others_side_are_scored_along_the_drafts_own_line():
+    """10 x 8 m over all, 36 m round, and our line has it. The bare faces add up to 34.8: the ends that show at the corners are in none of them."""
+    from tests import test_body_ring as br
+    got = of_model(br.closed(br.model(br.BOX)))
+    assert sum(math.dist(*w["faces"][0]) for w in got["walls"].values()) == pytest.approx(34.8)
+    mine = ow.walls_of(got, "00", [])
+    assert [round(math.dist(*w["outer"]), 2) for w in mine["walls"]] == [10, 8, 10, 8] and [round(math.dist(*w["near"]), 2) for w in mine["walls"]] == [9.4, 7.4, 9.4, 7.4]
+    true = [wall("T1", 0, 0, 10, 0, "outside"), wall("T2", 10, 0, 10, 8, "outside"), wall("T3", 10, 8, 0, 8, "outside"), wall("T4", 0.3, 7.7, 0.3, 0.3, "shared")]
+    x, y = (nw.score(measure(*true), {"form": ng.OURS, "houses": {"P-999": {"floors": [{"floor": F, "ran": True, **ow.walls_of(got, "00", [], said((a_side(got, "W4"), None)))}]}}}, k)[0]
+            for k in ("outside", "shared"))
+    assert (round(x.true, 2), round(x.gross, 2)) == (28, 0) and (round(y.true, 2), round(y.gross, 2)) == (7.4, 0)
+
+
+def a_side(got, i):
+    w = got["walls"][i]
+    (x0, y0), (x1, y1) = w["start"], w["end"]
+    return f"{math.dist(w['start'], w['end']):.2f} m at {(x0 + x1) / 2 + 0.0:.2f};{(y0 + y1) / 2 + 0.0:.2f}"
+
+
+def test_a_second_wall_behind_one_is_in_no_length_and_holds_nothing():
+    """A leaf of 3 m stands at the inner side of the south wall: it is no part of the way round."""
+    from tests import test_body_ring as br
+    got = of_model(br.closed(br.model((*br.BOX, br.across(3, 6, 0.3, 0.5)))))
+    mine = ow.walls_of(got, "00", [])["walls"]
+    assert [w["id"] for w in mine if w.get("in_no_length")] == ["W5"]
+
+
+@pytest.mark.parametrize("seed", range(25))
+def test_our_pieces_add_up_to_the_lists_own_length_on_any_drawn_house(seed):
+    import random
+
+    from bim.joblist import held
+    from tests.test_joblist_answers import random_house
+    pair, asks = random_house(random.Random(seed))
+    m = held.hold(pair[0], asks).model
+    for st in (st for st in m.storeys if m.is_closed(st)):
+        mine = ow.walls_of(of_model(m, st), st, [])
+        assert sum(math.dist(*w["outer"]) for w in mine["walls"] if w["kind"] != "inside" and not w.get("in_no_length")) == pytest.approx(mine["round"], abs=0.005)
+
+
+def test_a_list_from_before_the_way_round_has_no_score_for_outside_walls_and_says_so(tmp_path, capsys):
+    got = drawn_list(tmp_path)
+    capsys.readouterr()
+    del got["around"]
+    for name, x in (("m", measure(*around(shared=[0]))), ("n", {"form": ng.OURS, "houses": {"P-999": {"floors": [ng.plain(got, {F: 50, "First floor": 50})[0]]}}})):
+        (tmp_path / name).write_text(json.dumps(x))
+    assert nw.main([str(tmp_path / "m"), "--new", str(tmp_path / "n")]) == 0
+    said_ = capsys.readouterr().out
+    assert "Ours: inside walls, m" in said_ and "Ours: outside walls" not in said_
+    assert all(f"No score of the length of {x}: the list of P-999 was made before" in said_ for x in ("outside walls", "walls shared with what is not of this job"))
+
+
 def test_an_open_ring_gives_its_loose_ends_and_no_length_of_its_own():
     from tests.test_net_gross import doubt, listed
     got = listed(doubt("no_ring", "W2", at=[4.0, 0.3]), doubt("no_ring", "W2", at=[0.0, 0.3], settled=True))
     got["walls"] = {"W2": {"storey": F, "external": True, "start": [0, 0.15], "end": [4.0, 0.15], "faces": [[[0, 0.3], [4.0, 0.3]], [[0, 0], [4.0, 0]]]}}
+    got["around"] = {}
     floor, = ng.plain(got, {F: 50})
+    assert floor["ring_open"] and "no_way_round" not in floor
     assert floor["ring_open"] and floor["ring_ends"] == [[4.0, 0.3]] and "round" not in floor
     assert floor["walls"][0]["outer"] == [[0, 0.3], [4.0, 0.3]] and floor["walls"][0]["near"] == [[0, 0], [4.0, 0]]
 
@@ -401,5 +464,4 @@ def test_the_answer_that_counts_is_that_of_the_reading_the_run_names_last(tmp_pa
         (at / "question.json").write_text(json.dumps({"sides": [{"side": 1, "place": side, "long_m": 1.0, "at": [0, 0]}]}))
         (at / "answer.json").write_text(json.dumps({"says": "yes", "shared": {side: "all"}, "answered": "2027-01-01T10:00+00:00"}))
     (tmp_path / "status.jsonl").write_text("".join(json.dumps({"step": "reading", "state": "done", "floor": F, "at": f"floors/ground-floor/{k}"}) + "\n" for k in ("ab" if stands == "b" else "ba")) + '{"st')
-    from evals import our_walls as ow
     assert ow.said_of(tmp_path)[F].sides[0][0] == {"a": "1.00 m at 0.00;0.00", "b": "2.00 m at 0.00;0.00"}[stands]

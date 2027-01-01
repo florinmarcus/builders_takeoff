@@ -15,23 +15,62 @@ AT_ENDS = ("no_ring", "ring_bodies")      # the questions on a ring that is open
 
 def walls_of(got: Mapping, st: str, asked: Sequence[Mapping], said: object = None) -> dict:
     """What our file holds of the walls of a floor. `asked`: its open questions; `said`: which of its sides a person said are shared (`bim.run.shared.taken`)."""
-    lines = {item: [x for x in got["lines"] if (x["storey"], x["item"]) == (st, item)] for item in (INSIDE_WALL, ROUND)}
-    on_line = {item: {e for x in of for e in x["elements"]} for item, of in lines.items()}         # a wall that an answer took off is held still, and on no line
-    held = {i: w for i, w in got.get("walls", {}).items() if w["storey"] == st and (w["external"] or i in on_line[INSIDE_WALL])}
+    on_line = {e for x in got["lines"] if (x["storey"], x["item"]) == (st, INSIDE_WALL) for e in x["elements"]}      # a wall that an answer took off is held still, and on no line
+    held = {i: w for i, w in got.get("walls", {}).items() if w["storey"] == st and (w["external"] or i in on_line)}
     shared, parts = _shared(held, said)
-    edges = [(a, b) for r in got["rooms"].values() if r["storey"] == st for loop in r["loops"] for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)]
-    out = []
+    way, out, by_wall = got.get("around", {}).get(st), [], {}
     for i, w in held.items():
         x = {"id": i, "kind": "inside" if not w["external"] else "shared" if i in shared else "outside", "line": [w["start"], w["end"]],
              "asks": list(dict.fromkeys(d["kind"] for d in asked if i in d["names"]))}
-        if w["external"] and w.get("faces"):
-            x["near"], x["outer"] = _faces(w["faces"], edges)
-        if w["external"] and lines[ROUND] and i not in on_line[ROUND]:
-            x["in_no_length"] = True                          # it is no part of the way round
-        out.append(x)
-    around = {"round": sum(x["quantity"] for x in lines[ROUND])} if lines[ROUND] else {"ring_open": True} if any(w["external"] for w in held.values()) else {}
+        faces = [{}]
+        if w["external"] and way:
+            faces = _pieces(i, way) or [{"in_no_length": True}]           # it is no part of the way round
+        elif w["external"] and w.get("faces"):                # an open ring: no way round, and each wall as it was read
+            faces = [dict(zip(("near", "outer"), _faces(w["faces"], _edges(got, st)), strict=True))]
+        # a wall that shows outside in two places is two pieces, each with its own line: the middle of it is the first one's
+        mine = [{**x, **f, **({"id": f"{i}/{n}", "line": f["outer"]} if n > 1 else {})} for n, f in enumerate(faces, 1)]
+        out, by_wall[i] = [*out, *mine], [y["id"] for y in mine]
+    parts = [{**p, "walls": [y for i in p["walls"] for y in by_wall[i]]} for p in parts]
+    around = {"round": sum(x["quantity"] for x in lines)} if (lines := [x for x in got["lines"] if (x["storey"], x["item"]) == (st, ROUND)]) else {}
+    if any(w["external"] for w in held.values()) and not lines:
+        around = {"ring_open": True}
+    if any(w["external"] for w in held.values()) and "around" not in got:                  # made before W1.551
+        around["no_way_round"] = True
     return {"walls": out, "lost_walls": [{"kind": d["kind"], "at": d["at"]} for d in asked if d["kind"] in LOST_WALLS],
             **({"ring_ends": ends} if (ends := [d["at"] for d in asked if d["kind"] in AT_ENDS and d["at"]]) else {}), **({"part_shared": parts} if parts else {}), **around}
+
+
+def _edges(got: Mapping, st: str) -> list[tuple]:
+    return [(a, b) for r in got["rooms"].values() if r["storey"] == st for loop in r["loops"] for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)]
+
+
+def _pieces(i: str, way: Mapping) -> list[dict]:
+    """The pieces of the way round that are this wall's, those that go on in one line put together; and beside each where the wall shows in the rooms, as far as
+    that lies along it. An end that shows, with no room along it, has its own line for both."""
+    from bim.bimmodel import geometry as g
+    outer: list[list] = []
+    for w, a, b in way["outside"]:
+        if w == i:
+            on = bool(outer) and math.dist(outer[-1][1], a) < 0.001 and g.distance_to_line(tuple(a), (tuple(outer[-1][0]), tuple(b))) < 0.001
+            outer = [*outer[:-1], [outer[-1][0], b]] if on else [*outer, [a, b]]
+    out = []
+    for a, b in outer:
+        long = math.dist(a, b)
+        u = (b[0] - a[0]) / long, (b[1] - a[1]) / long
+        spans = []
+        for w, p, q in way["inside"]:
+            (t, d), (t_, d_) = (((x[0] - a[0]) * u[0] + (x[1] - a[1]) * u[1], (x[0] - a[0]) * u[1] - (x[1] - a[1]) * u[0]) for x in (p, q))
+            lo, hi = sorted((t, t_))
+            if len(outer) > 1:                                # of several pieces each has what lies along it; alone it may be longer in the room, at a corner that turns in
+                lo, hi = max(0.0, lo), min(long, hi)
+            if w == i and hi - lo > 0.001 and abs(d - d_) <= 0.1 * abs(t - t_):                  # it runs the same way, and not across
+                spans.append((lo, hi, (d + d_) / 2))
+        if not spans:
+            out.append({"outer": [a, b], "near": [a, b]})
+            continue
+        lo, hi, off = min(s[0] for s in spans), max(s[1] for s in spans), max(spans, key=lambda s: s[1] - s[0])[2]
+        out.append({"outer": [a, b], "near": [[a[0] + u[0] * t + u[1] * off, a[1] + u[1] * t - u[0] * off] for t in (lo, hi)]})
+    return out
 
 
 def _faces(faces: Sequence, edges: Sequence) -> list:

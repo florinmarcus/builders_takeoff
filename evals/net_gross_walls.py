@@ -19,6 +19,7 @@ from dataclasses import dataclass, field, replace
 from evals.net_gross import (
     EPS,
     Floor,
+    NoScore,
     Stopped,
     Sums,
     compared,
@@ -223,11 +224,13 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str = "inside") -> Walls 
         return None
     if "walls" not in got and got["ran"]:
         raise Stopped(f"{house}, {f['floor']}: our file has no walls: make it again with `net_gross plain`")
+    if kind != "inside" and got.get("no_way_round"):
+        raise NoScore(f"the list of {house} was made before it held the way round the house. Play it again")
     true = _walls(f["walls"], f"{house}, {f['floor']}, measure")
     said = got.get("part_shared", ())
     ours, item = _parted(_ours(got, f"{house}, {f['floor']}, ours", kind), true, said), TABLES[kind][1]
     if kind == "outside" and "round" in got and abs(sum(w.as_(kind).long for w in ours if w.kind != "inside" and w.counts) - got["round"]) > 0.005:
-        raise Stopped(f"{house}, {f['floor']}: the outer faces of our outside walls do not add up to the list's own length round the outside")
+        raise Stopped(f"{house}, {f['floor']}: the pieces of our way round do not add up to the list's own length round the outside")
     out = Walls(house=house, name=f["floor"], rings=int(bool(kind != "inside" and got.get("ring_open"))), part=sum(x["m"] for x in said) if kind != "inside" else 0.0,
                 earth=sum(math.dist(*w["line"]) for w in f["walls"] if w["kind"] == kind and w.get("earth")))
     these, mine, pairs = _laid(true, ours, kind)

@@ -43,6 +43,10 @@ class Stopped(ValueError):
     """The sums do not close, or a file holds what this tool does not know. No table is better than a wrong one."""
 
 
+class NoScore(Stopped):
+    """One of our files is from before this was counted: then it has no score, and never a 0."""
+
+
 @dataclass
 class Sums:
     """Of one floor, one house or all, in m2."""
@@ -290,9 +294,9 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     if all_ > still + EPS or quiet:
         silent = f"the silent part went up on {', '.join(quiet)}" if quiet else ""
         return Verdict("worse", "; ".join(x for x in (f"all together up by {all_:.1f} {unit}" if all_ > still + EPS else "", silent) if x) + named, noise)
-    if all_ < -still - EPS and len(down) >= 2 and not up:
-        return Verdict("better", f"all together down by {-all_:.1f} {unit}, on {len(down)} houses{named}", noise)
-    why = "nothing moved" if not up and not down else "some houses down and others up" if up and down else "one house only" if len(down) == 1 else "all together it did not go down by more than the noise"
+    if all_ < -still - EPS and len(down) >= 2 and not up and not dark:
+        return Verdict("better", f"all together down by {-all_:.1f} {unit}, on {len(down)} houses", noise)
+    why = "the gross went down" if dark and down and not up else "nothing moved" if not up and not down else "some houses down and others up" if up and down else "one house only" if len(down) == 1 else "all together it did not go down by more than the noise"
     return Verdict("not proven", why + named, noise)
 
 
@@ -447,6 +451,9 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     measure = json.loads(a.measure.read_text(encoding="utf-8"))
     try:
         floors = {p: count(measure, json.loads(p.read_text(encoding="utf-8"))) for p in (*a.old, *a.new)}
+    except NoScore as e:
+        print(f"No score of {what}: {e}.")
+        return 0
     except Stopped as e:
         raise SystemExit(f"Stopped: {e}") from e
     if none := unmeasured(measure):
