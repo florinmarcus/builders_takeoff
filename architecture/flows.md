@@ -104,7 +104,7 @@ flowchart LR
 | `bim/bimmodel/floor_check.py` | `architecture/design/bim-model-inside.md` |
 | `bim/joblist/` | `architecture/design/quantities.md` |
 | `bim/joblist/questions.py` | `architecture/design/questions.md` |
-| `bim/joblist/answers.py` | `architecture/design/questions.md` |
+| `bim/joblist/answers/` | `architecture/design/questions.md` |
 | `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
 | `bim/joblist/scope.py` | `architecture/design/part-of-a-job.md` |
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |

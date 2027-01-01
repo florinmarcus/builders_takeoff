@@ -1,0 +1,98 @@
+{
+  "tree": "098b58a3428c0bf447bcb1bf5fc13fd192b208ed",
+  "head": "7e8cc67eced041261f6ea344b71d1e887891866f",
+  "base": "0440735211b42b93b0e81614bbde0023b9b3071d",
+  "branch": "claude/bim-w1.550",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:33:30Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.550.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/same_runs.py",
+      "kind": "remark",
+      "problem": "The docstring says each draft is compared cell by cell \"with its look\", and the brief's mark says \"with colours\". `cells()` compares only value, number format, fill foreground, bold, comment and link. Two drafts that differ in font colour (e.g. the red \"not checked\" line), font size, borders, alignment or row height are reported as the same.",
+      "fix": "In `cells()`, add `c.font.color`, `c.font.sz`, `c.border` and `c.alignment` to each cell's tuple and the row heights to the sheet's tuple. Add a test where only a font colour differs."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The drawn-house mark says `tools/same_runs.py` compares each draft cell by cell \"with colours\". The script's `cells()` reads only the fill colour and bold. It does not read font colour, which the draft uses (`bim/draft/workbook.py` sets `color=colour` on text and a red A2), or borders and alignment. A change in any of these passes the mark.",
+      "fix": "Either have `cells()` also compare the whole font, border and alignment of each cell, or change the mark to say \"fill colour and bold\"."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "Step 2 lists only `flows.md`, the code maps of `quantities.md` and `questions.md`, and P1208. Other pages also name `held.py` or `answers.py`, which the move deletes: `architecture/design/run-door-height.md:6`, `architecture/design/questions.md:393`, the diagram at `architecture/design/quantities.md:13` and `architecture/ARCHITECTURE.md:132`. Following the brief leaves them pointing at missing files.",
+      "fix": "Add these four places to step 2 of \"The order\", each to name the package or the new file, for example `held/doors.py` for `_not_sure` and `_noted`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_split_list.py",
+        "tools/same_runs.py",
+        "tools/split_list.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/same_runs.py",
+          "kind": "remark",
+          "problem": "The docstring says each draft is compared cell by cell \"with its look\", and the brief's mark says \"with colours\". `cells()` compares only value, number format, fill foreground, bold, comment and link. Two drafts that differ in font colour (e.g. the red \"not checked\" line), font size, borders, alignment or row height are reported as the same.",
+          "fix": "In `cells()`, add `c.font.color`, `c.font.sz`, `c.border` and `c.alignment` to each cell's tuple and the row heights to the sheet's tuple. Add a test where only a font colour differs."
+        }
+      ],
+      "seconds": 36.7,
+      "tokens": {
+        "input": 111218,
+        "output": 4780
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.550.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The drawn-house mark says `tools/same_runs.py` compares each draft cell by cell \"with colours\". The script's `cells()` reads only the fill colour and bold. It does not read font colour, which the draft uses (`bim/draft/workbook.py` sets `color=colour` on text and a red A2), or borders and alignment. A change in any of these passes the mark.",
+          "fix": "Either have `cells()` also compare the whole font, border and alignment of each cell, or change the mark to say \"fill colour and bold\"."
+        },
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "Step 2 lists only `flows.md`, the code maps of `quantities.md` and `questions.md`, and P1208. Other pages also name `held.py` or `answers.py`, which the move deletes: `architecture/design/run-door-height.md:6`, `architecture/design/questions.md:393`, the diagram at `architecture/design/quantities.md:13` and `architecture/ARCHITECTURE.md:132`. Following the brief leaves them pointing at missing files.",
+          "fix": "Add these four places to step 2 of \"The order\", each to name the package or the new file, for example `held/doors.py` for `_not_sure` and `_noted`."
+        }
+      ],
+      "seconds": 25.3,
+      "tokens": {
+        "input": 126827,
+        "output": 3558
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 62.0,
+  "tokens": {
+    "input": 238045,
+    "output": 8338
+  }
+}
