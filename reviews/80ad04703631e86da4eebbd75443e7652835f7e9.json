@@ -1,0 +1,85 @@
+{
+  "tree": "80ad04703631e86da4eebbd75443e7652835f7e9",
+  "head": "a1771c3bae2f8ac680918fe9f8627c12b43a37e4",
+  "base": "869405fff5eda2980ba022019d610e6a38910dab",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:37:32Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/viewer/read.js",
+      "kind": "remark",
+      "problem": "When the largest pile is not the lowest one (for example a ground floor alone, then first and second floors laid over each other), the ground floor becomes 'beside'. Its why_beside is usually null, so the page says 'We could not tell how it stands over the floor below.' although no floor is below it. The real reason sits on the main pile's first floor (main[0].why_beside) and is set to null.",
+      "fix": "For a non-main pile that lies below the main pile, use main[0].why_beside (read before it is cleared), or a neutral fallback such as 'We could not tell how it stands against the rest of the house.'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/draw.js",
+        "prototypes/bim-model-viewer/viewer/examples/hard.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.6,
+      "tokens": {
+        "input": 110814,
+        "output": 3065
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/house.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.6,
+      "tokens": {
+        "input": 317629,
+        "output": 2789
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/make.mjs",
+        "prototypes/bim-model-viewer/viewer/read.js"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/viewer/read.js",
+          "kind": "remark",
+          "problem": "When the largest pile is not the lowest one (for example a ground floor alone, then first and second floors laid over each other), the ground floor becomes 'beside'. Its why_beside is usually null, so the page says 'We could not tell how it stands over the floor below.' although no floor is below it. The real reason sits on the main pile's first floor (main[0].why_beside) and is set to null.",
+          "fix": "For a non-main pile that lies below the main pile, use main[0].why_beside (read before it is cleared), or a neutral fallback such as 'We could not tell how it stands against the rest of the house.'"
+        }
+      ],
+      "seconds": 30.5,
+      "tokens": {
+        "input": 161027,
+        "output": 4350
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 74.7,
+  "tokens": {
+    "input": 589470,
+    "output": 10204
+  }
+}
