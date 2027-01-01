@@ -103,14 +103,16 @@ def limited(p: subprocess.CompletedProcess) -> bool:
 
 def run(cmd: list[str], prompt: str | None, timeout: float, cwd: Path | None = None,
         backoff: tuple[float, ...] | None = None, sleep=time.sleep, waited=lambda _: None,
-        worked=lambda _: None) -> subprocess.CompletedProcess:
+        worked=lambda _: None, before=lambda: None) -> subprocess.CompletedProcess:
     """subprocess.run for one headless call: in a slot, asked again after a rate limit. Raises TimeoutExpired as
     subprocess.run does. `prompt`: for standard input; None: it is the last word of `cmd`. `waited`: told each wait, before it;
-    `worked`: told the seconds of each call, without the time it stood in line for a slot."""
+    `worked`: told the seconds of each call, without the time it stood in line for a slot; `before`: called just before each
+    call, its slot taken."""
     backoff = waits() if backoff is None else backoff
     give = {"stdin": subprocess.DEVNULL} if prompt is None else {"input": prompt}
     for k in range(len(backoff) + 1):
         with slot():
+            before()
             began = time.monotonic()
             try:
                 p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", timeout=timeout, check=False, **give)

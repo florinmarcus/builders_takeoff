@@ -1,0 +1,90 @@
+{
+  "tree": "e596c073716416c22e93d05469c5e0ffa2fae321",
+  "head": "ff30f41971f7a4ea31357bb0e29b52448b9bb848",
+  "base": "24740a1fc7ff302a80ab82b3801c2463b47df268",
+  "branch": "claude/bim-w1.548",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:03:48Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.548.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "ai/caller.py",
+      "kind": "remark",
+      "problem": "`program()` runs before `slots.run` takes a slot. With `BT_CALL_SLOTS` set and every slot busy, a question can stand in line while `claude` updates itself. The `waits` list records only busy-service waits, so the version is not asked again, and `ai.jsonl` names the old program. The first-sheet line and the kept run can then miss the second version. After a busy wait the version is also read only once the last call has ended, not just before it.",
+      "fix": "Have `slots.run` call a before-each-try hook inside the slot, just before `subprocess.run`, and have `call` read `program()` there, keeping the last value. Add a test where the version changes while the call waits for a slot."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/caller.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/asked.py",
+        "bim/run/worked.py",
+        "evals/keep.py",
+        "evals/replay_ai.py",
+        "evals/two_runs.py",
+        "tests/planted.py",
+        "tests/run_house.py",
+        "tests/test_ai_caller.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_floor_ask.py",
+        "tests/test_keep.py",
+        "tests/test_replay.py",
+        "tests/test_two_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "ai/caller.py",
+          "kind": "remark",
+          "problem": "`program()` runs before `slots.run` takes a slot. With `BT_CALL_SLOTS` set and every slot busy, a question can stand in line while `claude` updates itself. The `waits` list records only busy-service waits, so the version is not asked again, and `ai.jsonl` names the old program. The first-sheet line and the kept run can then miss the second version. After a busy wait the version is also read only once the last call has ended, not just before it.",
+          "fix": "Have `slots.run` call a before-each-try hook inside the slot, just before `subprocess.run`, and have `call` read `program()` there, keeping the last value. Add a test where the version changes while the call waits for a slot."
+        }
+      ],
+      "seconds": 42.5,
+      "tokens": {
+        "input": 192071,
+        "output": 5730
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/run.md",
+        "requirements/briefs/W1.548.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.4,
+      "tokens": {
+        "input": 83344,
+        "output": 2036
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 58.9,
+  "tokens": {
+    "input": 275415,
+    "output": 7766
+  }
+}
