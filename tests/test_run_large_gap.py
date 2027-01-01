@@ -38,11 +38,14 @@ def done(tmp_path, ground):
     return questions, j.doubts()[1]
 
 
-@pytest.mark.parametrize("ground", [missing(), beside(), open_ring(missing())], ids=["inside", "we cannot tell", "an open ring"])
-def test_it_stands_first_of_all_notes_and_at_the_second_stop_with_the_way_on(tmp_path, ground):
+OUTSIDE = " We cannot tell if all of that is rooms, or some of it outside."
+
+
+@pytest.mark.parametrize(("ground", "more"), [(missing(), ""), (beside(), OUTSIDE), (open_ring(missing()), "")], ids=["inside", "we cannot tell", "an open ring"])
+def test_it_stands_first_of_all_notes_and_at_the_second_stop_with_the_way_on(tmp_path, ground, more):
     questions, got = done(tmp_path, ground)
-    assert got.notes[0] == SAYS and sum(SAYS in x for x in got.notes) == 1
-    assert f"{SAYS} If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it." in questions[G]["text"]
+    assert got.notes[0] == SAYS + more and sum(SAYS in x for x in got.notes) == 1
+    assert f"{SAYS}{more} If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it." in questions[G]["text"]
     assert questions[G]["read_again"] == f"start the same run again with --read-again '{G}'" and not {"read_again", "large_gap"} & set(questions[F])
 
 
@@ -69,7 +72,9 @@ def test_two_places_of_one_size_are_both_said():
     from bim.draft.causes import _name
     from bim.joblist import doubts as db
     of = [db.Doubt("space", G, db.text("space", "4.0"), at=(x, 5.0)) for x in (1.0, 7.0)]
-    assert _name(of) == "about 4.0 and 4.0 m2 between walls is in no room" and _name(of[:1] * 2) == "about 4.0 m2 between walls is in no room"
+    assert _name(of) == "about 4.0 and 4.0 m2 between walls is in no room"
+    screens = [db.Doubt("at_screen", G, db.text("at_screen", "1.2"), about=(r,)) for r in ("K", "L")]
+    assert _name(screens).startswith("1.2 and 1.2 m of glass screen") and _name(of[:1] * 2) == "about 4.0 m2 between walls is in no room"
 
 
 def test_the_first_sheet_has_a_number_where_three_dots_stood(tmp_path):

@@ -175,16 +175,19 @@ def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Se
     return out
 
 
+SIZES = ("space", "stair_off", "stair_more", "two_parts", "at_hole", "at_screen")           # two places of one size are two sizes, never one
+
+
 def _name(of: Sequence[Doubt]) -> str:
     """Its few words. A case at their end is left out, as it may be long; one in the middle is a number or a name: each different one
-    stands there, and an area once for each place, as two places may be of one size."""
+    stands there, and a size that is left out once for each place (`SIZES`)."""
     words = re.sub(r"[ :.,]*\{\d\}\.?$", "", SHORT.get(of[0].asks, "see the question"))
     cases = [c for d in dict.fromkeys(of) if (c := _fits(d))]
 
     def said(m: re.Match) -> str:
         each = [c[int(m[1])] for c in cases]
-        return (" and ".join(each if m[2] else dict.fromkeys(each)) or "some") + m[2]
-    return re.sub(r"\{(\d)\}( m2|)", said, words)
+        return " and ".join(each if of[0].asks in SIZES else dict.fromkeys(each)) or "some"
+    return re.sub(r"\{(\d)\}", said, words)
 
 
 def _cases(of: Iterable[Doubt]) -> dict[Doubt, int]:

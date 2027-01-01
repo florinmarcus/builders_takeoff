@@ -15,18 +15,20 @@ LARGE = 0.25                              # of what the floor lists (a guess: ru
 WAY_ON = " If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it."
 
 
-def _sums(lines: Sequence[li.Line], spaces: Iterable[Space], st: str) -> tuple[float, list[float]]:
-    """The floor that a storey lists, m2, and the rough size of each space in no room there."""
+def _sums(lines: Sequence[li.Line], spaces: Iterable[Space], st: str) -> tuple[float, list[float], bool]:
+    """The floor that a storey lists, m2, the rough size of each space in no room there, and if the walls show that all of them are inside."""
     listed = next((x.quantity for x in lines if (x.storey, x.item, x.what) == (st, li.FLOOR, li.TOTAL)), 0.0)
-    return listed, [s.m2 for s in spaces if s.storey == st and s.at and s.m2]
+    there = [s for s in spaces if s.storey == st and s.at and s.m2]
+    return listed, [s.m2 for s in there], all(s.is_inside for s in there)
 
 
-def _said(listed: float, rough: Sequence[float], st: str) -> str:
+def _said(listed: float, rough: Sequence[float], is_inside: bool, st: str) -> str:
     """The sentence on one floor; empty: what is in no room there is no large part of it. Sizes that are rough are named one by one, never as a sum."""
     if sum(rough) <= LARGE * listed:
         return ""
     has = f"{listed:.2f} m2 of" if listed else "no"
-    return f"{st}: {' and '.join(map(about, rough))} is in no room, and the list has {has} floor there. It is in no number."
+    outside = "" if is_inside else " We cannot tell if all of that is rooms, or some of it outside."
+    return f"{st}: {' and '.join(map(about, rough))} is in no room, and the list has {has} floor there. It is in no number.{outside}"
 
 
 def notes(works: Iterable[Work]) -> list[str]:
@@ -34,7 +36,7 @@ def notes(works: Iterable[Work]) -> list[str]:
     return [x for w in works for st in w.both[0].model.storeys if (x := _said(*_sums(w.lines, not_counted(w.both[0]), st), st))]
 
 
-def _of(h: Held, floor: str) -> tuple[float, list[float]]:
+def _of(h: Held, floor: str) -> tuple[float, list[float], bool]:
     return _sums(li.lines(h, nrm.HOLES), not_counted(h), floor)
 
 
@@ -50,8 +52,8 @@ def seen(h: Held, floor: str, first: Held | None = None, offer: bool = True) -> 
     return out
 
 
-def _both(first: tuple[float, list[float]], now: tuple[float, list[float]]) -> str:
-    a, b = (f"{listed:.2f} m2 of floor listed and {' and '.join(map(about, rough)) or 'nothing'} in no room" for listed, rough in (first, now))
+def _both(first: tuple[float, list[float], bool], now: tuple[float, list[float], bool]) -> str:
+    a, b = (f"{listed:.2f} m2 of floor listed and {' and '.join(map(about, rough)) or 'nothing'} in no room" for listed, rough, _ in (first, now))
     return f"The first reading: {a}. This one: {b}."
 
 

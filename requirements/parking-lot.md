@@ -404,6 +404,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1352 | later | bim | W1.512: on a floor whose stairs could not be read, a room that a person answered "no stair here" still says "In doubt". | Take the mark off by a live answer only, once it is worth it. | too careful, never silent; chosen, after two tries at more left holes |
 | P1380 | later | bim | W1.519: a floor is read anew once. Where both readings miss the same part, the run has no further way on. | See what a second reading finds on real houses first. | told: both readings by m2, and the part named |
 | P1381 | later | bim | W1.519: with `--no-answer`, a floor just read anew is not measured, though its first reading had an answer. | Let the first reading stand there too. | told as not measured; the run waits for a person in normal use |
+| P1382 | later | bim | W1.519: where the stairs of an older reading failed, the first `--read-again` of a floor clears that and nothing else; typed again it reads the floor. Where a second reading did not end, stop 2 of the first does not say so; the terminal and the draft do. | Both told at the stop. | a command typed twice; no number moves |
 
 ## Dropped
 
