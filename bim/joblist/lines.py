@@ -151,12 +151,16 @@ def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
 
 def _as_in_the_whole(part: Sequence[Line], whole: Sequence[Line]) -> list[Line]:
     """The lines of a part of the job, each with the doubts that the same line has in the list of the whole: but for a doubt that names things of that line, and
-    none of them is in this part. So no doubt can be lost between the two parts; one that names nothing of its line is on both (W1.543)."""
-    of = {x.key: x for x in whole}
+    none of them is in this part. A total takes all that the whole's has of its own, and the house's that of each floor with no total here. What then stands on
+    no line is a question of the draft still (W1.543)."""
+    of, here = {x.key: x for x in whole}, {x.key for x in part}
+    gone = [y for y in whole if y.what == TOTAL and y.key not in here]
 
     def found(x: Line) -> list[Doubt]:
         y = of[x.key]
-        return [d for d in (y.own if x.what == TOTAL else y.doubts) if not set(d.about) & set(y.elements) or set(d.about) & set(x.elements)]
+        if x.what == TOTAL:
+            return [*y.own, *(d for z in gone if x.storey == HOUSE and z.item == x.item for d in z.own)]
+        return [d for d in y.doubts if not set(d.about) & set(y.elements) or set(d.about) & set(x.elements)]
     return doubted(part, found)
 
 

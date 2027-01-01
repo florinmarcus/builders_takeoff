@@ -19,7 +19,7 @@ flowchart TD
 
 - **Asked once.** The second stop speaks of rooms only after a yes at the first, and then each room on the picture has its number, as "room 3". An answer names a room by its place.
 - **The list is made twice** from one BIM model, by the same code, for their rooms and for the rest. Neither is found by taking one from the other, so that they add up to the whole proves both. A wall between a room of theirs and one that is not is in their part alone; the sheet of the rest says so, as another firm would miss it there. 
-- **No doubt is lost between the two.** Doubts are laid on the list of the whole. A line of a part takes those of the same line there, but for one that names things of that line and none of them in this part. **Known limit:** some lines have a doubt too many, as one that names nothing of its line stands on both lists, though it may be about a far room. Chosen so, as the other way a doubt could go missing in silence.
+- **No doubt is lost between the two.** Doubts are laid on the list of the whole. A line of a part takes those of the same line there, but for one that names things of that line and none of them in this part. A total takes all that the whole's has of its own. Where a part has nothing on a floor, they go on the total of the house; with no such line either, the doubt is a question on the sheet "Questions" that stands on no line. **Known limit:** some lines have a doubt too many, as one that names nothing of its line stands on both lists, though it may be about a far room. Chosen so, as the other way a doubt could go missing in silence.
 
 | What | Is theirs |
 |---|---|
@@ -42,4 +42,4 @@ flowchart TD
 
 ## Tests
 
-`tests/test_part_of_job.py`, on drawn houses: how much of a wall is beside whom; the two lists add up to the whole, item by item, for six parts of one house and a random part of eight; each room in one list with the line it has in the whole; a wall between the two; a stretch beside no room; a door through two walls back to back; the outside walls; which list a doubt stands on, and that no doubt of 40 drawn houses is lost; with nothing said, every line as it was.
+`tests/test_part_of_job.py`, on drawn houses: how much of a wall is beside whom; the two lists add up to the whole, item by item, for six parts of one house and a random part of eight; each room in one list with the line it has in the whole; a wall between the two; a stretch beside no room; a door through two walls back to back; the outside walls; which list a doubt stands on, and that no doubt of 40 drawn houses is lost, nor one on a floor where nothing is theirs; with nothing said, every line as it was.

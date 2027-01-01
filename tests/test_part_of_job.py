@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 
+from bim.draft import takeoff as dr
 from bim.joblist import doubts as db
 from bim.joblist import held as hh
 from bim.joblist import lines as li
@@ -249,6 +250,21 @@ def test_a_door_in_doubt_between_the_two_is_in_doubt_on_either_list_where_it_com
     o, = whole.model.openings
     everywhere = doubted(whole, "reader", o)
     assert doubted(part, "reader", o) == everywhere and doubted(rest, "reader", o) == everywhere & set(li.ROOM)
+
+
+def test_a_room_that_was_not_held_on_a_floor_where_nothing_is_theirs_is_a_doubt_of_their_totals_or_a_question_of_their_draft():
+    """It had no number on the picture, so nobody could say whose it is. Three floors, of which nothing on the lowest is theirs; then two, where one floor is left
+    and the house has no total."""
+    for floors in ((G, "First floor", "Second floor"), (G, "First floor")):
+        readings = [Reading(st, d.ground() if st == G else d.upper(), d.doors(), 50, f"P-{n}") for n, st in enumerate(floors)]
+        places = {r.storey: tuple(scope.place(x) for x in hh.hold([r]).model.rooms.values()) for r in readings}
+        part = hh.hold([replace(r, part=scope.PartSaid(places[G], ()) if r.storey == G else scope.PartSaid((), places[r.storey])) for r in readings])
+        part.doubts.append(x := db.Doubt("room_lost", G, "drawn for the test"))
+        lines = li.lines(part)
+        assert not any(y.storey == G and y.room for y in lines)
+        on = {y.item for y in lines if x in y.own}
+        assert on >= ({li.FLOOR, li.CEILING} if len(floors) == 3 else set())
+        assert "drawn for the test" in " ".join(c.text for c in dr.draft(lines, [], part.doubts).causes)
 
 
 def test_the_line_says_every_metre_of_the_group_that_is_left_out():
