@@ -181,7 +181,7 @@ def test_one_stair_is_asked_about_once_where_its_word_is_printed_too(at):
 
 
 def by_eye_too(monkeypatch, shape, stair=STRAIGHT):
-    monkeypatch.setattr(h.eye, "outline", lambda x, loop: shape)
+    monkeypatch.setattr(eye, "outline", lambda x, loop: shape)
     seen_ = (eye.Hole("Landing", (1.0, 1.0), Source("S-1", 1, "read by eye: drawn by the test"), (0.0, 0.0)),)
     return h.hold([h.Reading(G, d.ground(), d.doors(), 50, "P-1", stairs=BELOW), h.Reading(F, d.upper(), d.doors(), 50, "P-2", stairs=(stair,), seen=seen_)])
 

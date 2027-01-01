@@ -3,7 +3,7 @@
 **Purpose:** ask a person what a list of a job still needs, never the same thing twice, and measure how many questions that is and what each was worth.
 Run on one known house, with [one person's twelve answers](../results/first-lists.md#the-small-house-with-a-persons-answers-w1292-28-dec-2026).
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/joblist/questions.py`, `answers.py`, `no_wall.py`.
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/joblist/questions.py`, `answers/`, `no_wall.py`.
 
 ```mermaid
 flowchart LR
@@ -115,6 +115,44 @@ right?" at that door, and says all else that is in doubt there, so one place is 
 | "One door, but of another size" | written down |
 | "No door there" | it comes off the count |
 
+<a id="which-lines"></a>
+## On which lines a doubt stands
+
+W1.540, [ADR 0259](../../decisions/0259-a-doubt-about-one-thing-stands-on-the-lines-that-hold-it.md), `lines._reached`. A doubt that names a room, a wall or a door we hold speaks of that one, and of no other. Item by item:
+
+```mermaid
+flowchart TD
+    d["a doubt that names<br/>something we hold"] --> h{"a line of this item<br/>holds it?"}
+    h -- "yes" --> own["that line; and, if the item is in `adds`<br/>and nothing is settled, its total or all its lines too"]
+    h -- "no" --> r{"a room with no line here,<br/>of an item with a total?"}
+    r -- "yes" --> tt["that total: the room is missing<br/>from it, answered or not"]
+    r -- "no" --> s{"settled by<br/>an answer?"}
+    s -- "yes" --> a["no line: it stands on<br/>'Your answers'"]
+    s -- "no" --> m{"is the item in the kind's `adds`,<br/>or the kind `reader`, `looked` or `space`?"}
+    m -- "yes" --> t["the floor's total, or every<br/>line of an item with none"]
+    m -- "no" --> g{"an item with no total, and it<br/>stands on another item?"}
+    g -- "yes" --> n["not on this one"]
+    g -- "no" --> t
+```
+
+An item that is not in the kind's `adds` gets none of it where none can be missing: the room is a stair or a void or has no skirting by an answer, or a line of the same family holds the thing, as a door of the other kind.
+
+**`adds` is what this may be missing from**: the number may be too large or too small by something that we do not hold. Only such a thing can sit in a line of walls or doors that does not name it.
+
+| The doubt is about | Kinds | Where no line holds it, beside the rooms' totals |
+|---|---|---|
+| a door we may have lost | `inside_door_lost`; `door_lost` | the inside doors, the floor in the doorways, and the inside walls less their openings: the door may still be in that area. `door_lost`: the outside doors too. Not the area with the openings left in |
+| a lift's door, drawn and not held | `lift_door` | the inside walls less their openings |
+| an outside door we may have lost | `outside_door_lost` | the outside doors. Not the inside walls |
+| a window or a wall we may have lost | `window_lost`, `opening_lost`, `inside_wall_lost`, `outside_wall_lost` | the items it would be counted in |
+| a wall's open end, where that wall is not found again | `end_lost`, asked as `open_end` (`Doubt.of`) | the walls, by length and area: any of them may be the one |
+| what may be about anything: a question we have no words of our own for, or a space in no room where a wall may be missed | `reader`, `looked`; `space` | while it is open, as before W1.540: every item it may change, but where it names a wall and a line of walls holds that one; the outside lengths by [their own rule](#the-length-round-the-house) |
+| a shut space beside the house | `beside` | the outside lengths |
+| anything else | all other kinds | the items in the kind's `adds`, as `runs_in` or `windows_asked`. A kind with none of walls or doors, as `open_end` with its wall found, `size_inside` or `roof_behind`: nowhere else |
+
+A doubt about a whole floor, or that names nothing we hold, stands on that floor's totals and lines as before. **No doubt is lost**: an open one that would stand nowhere stands where it might. A room whose ceiling is all open has no line, so the total says it: "of the ceiling of Landing you said: yes, there is some".
+**A line can so read "No doubt found" where it read "By your answer"**: that answer was about another thing.
+
 ## The order
 
 `Work.open`, worked out again after every answer: the lines a question can change, then how much of the house they hold (each line's share of its
@@ -161,7 +199,7 @@ flowchart LR
 ```
 
 - **Which questions**: every one that a saved reading holds as words of its own (`reader`), but for a short list of those about a wall (`doubts.ABOUT_A_WALL`), such as "a wall's end stops short of the next: do they meet?". A yes to one on the list settles the walls it names; asked on a room alone, it settles none. The floor check lists a room's walls beside many questions about the room ("is it the name of the room?"), so the walls a question lists say nothing. **A wording nobody thought of leaves the walls in doubt**, never the other way.
-- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py`, `walls.py`, `wall_ends.py`, `names.py`, `spaces.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
+- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py`, `walls.py`, `wall_ends.py`, `names.py`, `spaces.py`, `space_doubts.py`, `rooms.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
 - **A look at the marked plans** (`looked`) that marks a room and a wall together follows the same rule. One that marks walls alone is about them, and one with choices written for it settles what it marks. Our own kinds of question, as `not_new`, settle what the table of doubts says they can change. A question that names nothing reaches every wall of the floor, and those stay in doubt too.
 - **On the old page of questions** the walls are asked about by themselves. It is the second half of a doubt that was asked before, not a new one.
 - **Split when the yes comes, not when the doubt is made.** Two doubts from the start would be two questions in a draft that nobody has answered, and would give the first a new place, so answers saved before would not fit it.
@@ -352,7 +390,7 @@ flowchart LR
 - **By the reason, never by the kind.** On 20 known houses 197 inside doors had this reason alone, and none was wrong, by eye. 30 had a further one ("no swing is drawn and no tag stands by it", "the drawing does not show clearly what stands here"), and two of those are not there: all 30 stay in doubt. For a new house, 0 of 197 means at most about 2 in 100.
 - **Words**: "width as drawn, no printed size read". Never that the sheet prints none: we may not have read it (W1.308).
 - **Two readings**: a door clear in one and in doubt in the other is one door, and its line is in doubt. They are paired by `Line.key`, where both words are one name.
-- A line that holds more such doors stays one line, in doubt while one of them has a further reason. Code: `_not_sure` and `_noted` in `bim/joblist/held.py`, `_doors` in `lines.py`, `as_drawn` in `bim/run/listing.py`.
+- A line that holds more such doors stays one line, in doubt while one of them has a further reason. Code: `_not_sure` and `_noted` in `bim/joblist/held/doors.py`, `_doors` in `lines.py`, `as_drawn` in `bim/run/listing.py`.
 
 <a id="a-door-is-there"></a>
 
@@ -459,6 +497,6 @@ in them, taken out, are the same as the house drawn without.
 |---|---|
 | `bim/joblist/questions.py` | the words, the choices, the lasting name of a place |
 | `bim/joblist/no_wall.py` | the saved reading without a wall that is none, or a line between spaces that are one |
-| `bim/joblist/answers.py` | `work` (one run), `Work.open`, `play`, `replay` |
+| `bim/joblist/answers/` | `work.py`: one run; `state.py`: `Work.open`, its questions and places; `said.py`: what an answer says; `names.py`, `places.py`, `walls.py`: where it lands; `steps.py`: `play`, `replay` |
 | `proto/w1272/house.py`, `workbook.py` | scratch: the answers file, the sheets "Questions" and "Your answers"; each storey read from its own sheet and page (W1.294) |
 | `proto/w1272/page.py`, `page.html` | scratch: the page |

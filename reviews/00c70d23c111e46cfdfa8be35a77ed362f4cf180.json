@@ -1,0 +1,85 @@
+{
+  "tree": "00c70d23c111e46cfdfa8be35a77ed362f4cf180",
+  "head": "791f9240fc94cee5f1d6d5879cbcaf2a4b222fb8",
+  "base": "3d0ba2580bdee7fd6e07f644d6155754e7c799d3",
+  "branch": "claude/evals-w1.551-d",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:49:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The wall rules table says a lost wall with no place warns of \"no more metres than it says\". The tool has no such cap. `plain` writes only `kind` and `at` into `lost_walls`, and `_told` in `evals/net_gross_walls.py` warns of the whole missed length of the chosen wall. The section in evals.md states no cap either, so the brief and the built rule disagree.",
+      "fix": "If the scorer's rule has no cap for walls, remove \"and no more metres than it says\" from the row, or note there that our list gives no length for a lost wall, so no cap applies."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"The one at its place\" gives no distance. `_told` warns of a missed wall for a placed lost wall only if some still-unwarned missed part lies within 0.5 m (`NEAR_M`) of that place; otherwise it warns of nothing. A reader could not work out the warned metres from the doc.",
+      "fix": "In the \"What warns\" bullet, write: \"the nearest missed one within 0.5 m of its place, and none if there is no missed wall that near\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross_walls.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.2,
+      "tokens": {
+        "input": 116528,
+        "output": 1925
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The wall rules table says a lost wall with no place warns of \"no more metres than it says\". The tool has no such cap. `plain` writes only `kind` and `at` into `lost_walls`, and `_told` in `evals/net_gross_walls.py` warns of the whole missed length of the chosen wall. The section in evals.md states no cap either, so the brief and the built rule disagree.",
+          "fix": "If the scorer's rule has no cap for walls, remove \"and no more metres than it says\" from the row, or note there that our list gives no length for a lost wall, so no cap applies."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"The one at its place\" gives no distance. `_told` warns of a missed wall for a placed lost wall only if some still-unwarned missed part lies within 0.5 m (`NEAR_M`) of that place; otherwise it warns of nothing. A reader could not work out the warned metres from the doc.",
+          "fix": "In the \"What warns\" bullet, write: \"the nearest missed one within 0.5 m of its place, and none if there is no missed wall that near\"."
+        }
+      ],
+      "seconds": 22.9,
+      "tokens": {
+        "input": 115805,
+        "output": 3215
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 38.1,
+  "tokens": {
+    "input": 232333,
+    "output": 5140
+  }
+}

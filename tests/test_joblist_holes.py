@@ -23,7 +23,7 @@ def box(x, y, a, b):
 def holed(monkeypatch, *shapes, room="Landing", upper=None):
     """The house with holes of these shapes in its first floor, wherever they stand."""
     left = list(shapes)
-    monkeypatch.setattr(h.eye, "outline", lambda x, loop: left.pop(0))
+    monkeypatch.setattr(eye, "outline", lambda x, loop: left.pop(0))
     seen = tuple(eye.Hole(room, (1.0, 1.0), SEEN, (0.0, 0.0)) for _ in shapes)
     return h.hold([h.Reading(G, d.ground(), d.doors(), 50, "P-1"), h.Reading(F, upper or d.upper(), d.doors(), 50, "P-2", seen=seen)])
 
@@ -65,7 +65,7 @@ def test_a_total_is_the_sum_of_its_lines_with_a_small_hole_put_back(monkeypatch)
 
 def test_a_hole_in_two_rooms_is_judged_whole_and_not_by_each_share(monkeypatch):
     """1.0 x 1.4 m over the wall between them: 0.7 and 0.56 m2 of floor, each under 1 m2."""
-    monkeypatch.setattr(h, "hole_in_storey", lambda *_: None)     # the reading names one room for a hole; the validator lets it lie in two
+    monkeypatch.setattr(h.holes, "hole_in_storey", lambda *_: None)     # the reading names one room for a hole; the validator lets it lie in two
     got = listed(holed(monkeypatch, box(4.5, 2, 1.0, 1.4)))
     assert get(got, F, li.FLOOR, "Landing").quantity == pytest.approx(29.3)
     assert get(got, F, li.FLOOR, "Bathroom").quantity == pytest.approx(17.4 - 0.56)
@@ -147,7 +147,7 @@ def test_a_stair_on_the_top_storey_with_no_word_stays_a_question():
 
 
 def test_one_whose_place_below_is_not_found_stays_a_question(monkeypatch):
-    monkeypatch.setattr(h.pl, "shift_down", lambda *_: None)
+    monkeypatch.setattr("bim.joblist.places.shift_down", lambda *_: None)
     held = two(upstairs("stair"))
     assert not held.model.holes and OPEN in get(listed(held), G, li.CEILING, li.TOTAL).questions
 

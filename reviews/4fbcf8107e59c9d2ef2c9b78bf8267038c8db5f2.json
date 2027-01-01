@@ -1,0 +1,67 @@
+{
+  "tree": "4fbcf8107e59c9d2ef2c9b78bf8267038c8db5f2",
+  "head": "5aaac6dfb9e2e7deb755a97f357f24d308aea312",
+  "base": "444bccc6d2a9b33bdf0442abe2d9ddc7bd6d32e1",
+  "branch": "claude/bim-w1.543-a",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:04:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "The brief does not answer four headings of TEMPLATE.md: 'Role, branch and hand-over', 'Read first', 'Principles that apply' and 'In scope'. Piece 2 has no branch. AGENTS.md says the developer must ask before any code, and a code commit without principles is refused, so a fresh developer cannot start from this brief alone.",
+      "fix": "Add the four headings. Give the role, a branch for each piece and who merges, the files to read first, the principle numbers with one sentence each, and the files in scope for piece 2."
+    },
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "The goal says the draft names what it left out with its amounts. Piece 2 says a floor that is not theirs is not read, so it has no amounts to name and cannot add up with theirs to the whole. Not reading it also sets its `reading` to None in `bim/run/listing.py`. That splits `blocks()`, so `_under_a_gap` adds 'floor above is not measured' doubts to the floor below, and `_without` writes 'without ..., not measured' on the totals. The brief says such a floor is never called that.",
+      "fix": "Say which is meant. Either a floor that is not theirs is read and cut like the rooms, or it is not read. In the second case, say that it is listed by name with no amounts, that the goal and the add-up mark cover rooms of read floors only, and how `blocks`, `_under_a_gap` and `_without` treat it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.543.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "The brief does not answer four headings of TEMPLATE.md: 'Role, branch and hand-over', 'Read first', 'Principles that apply' and 'In scope'. Piece 2 has no branch. AGENTS.md says the developer must ask before any code, and a code commit without principles is refused, so a fresh developer cannot start from this brief alone.",
+          "fix": "Add the four headings. Give the role, a branch for each piece and who merges, the files to read first, the principle numbers with one sentence each, and the files in scope for piece 2."
+        },
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "The goal says the draft names what it left out with its amounts. Piece 2 says a floor that is not theirs is not read, so it has no amounts to name and cannot add up with theirs to the whole. Not reading it also sets its `reading` to None in `bim/run/listing.py`. That splits `blocks()`, so `_under_a_gap` adds 'floor above is not measured' doubts to the floor below, and `_without` writes 'without ..., not measured' on the totals. The brief says such a floor is never called that.",
+          "fix": "Say which is meant. Either a floor that is not theirs is read and cut like the rooms, or it is not read. In the second case, say that it is listed by name with no amounts, that the goal and the add-up mark cover rooms of read floors only, and how `blocks`, `_under_a_gap` and `_without` treat it."
+        }
+      ],
+      "seconds": 26.3,
+      "tokens": {
+        "input": 144624,
+        "output": 3609
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 26.3,
+  "tokens": {
+    "input": 144624,
+    "output": 3609
+  }
+}

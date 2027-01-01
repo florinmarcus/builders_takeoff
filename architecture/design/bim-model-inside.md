@@ -174,14 +174,13 @@ flowchart TD
 - **A gap is never closed silently.** Up to 10 mm is a join, as today. Anything wider is a G for the AI, an `assumed`
   edge with its question, or no outline.
 - **An assumed edge has no finish and no skirting.** Its length is listed, since a wall may stand there.
-- **Rooms do not wait for `close_storey`.** On real plans many
-  storeys do not close (the finders' last run: 0 of 5 jobs; the prototype: 3 of 5), and
-  a fit-out may show only part of a floor. A room needs only the walls round it.
+- **Rooms do not wait for `close_storey`.** On real plans many storeys do not close,
+  and a fit-out may show only part of a floor. A room needs only the walls round it.
 - **What a region is.** Code lays every wall body on a 0.1 mm grid, cuts all their sides where they meet, and walks
   round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. A piece
   shorter than one step of that grid, as where two walls' corners meet a hair apart, is no edge, and its neighbours meet, while over three pieces are left (W1.417). Each edge
-  names the wall and the face, or the end, it lies on. Every body must have no corner turned inwards, or wrong spaces come out (W1.563):
-  a short face that leans, and run on would cross the long one, is laid level with the long one, for the body alone; a corner that the grid turns inwards by a hair is set back. A pier with no thickness takes no space; one that crosses itself, or has a corner turned inwards, is refused in words (`NoBody`).
+  names the wall and the face, or the end, it lies on. No body may have a corner turned inwards, or wrong spaces come out (W1.563): a short face that leans is laid
+  level with the long one, for the body alone; a corner the grid turns inwards is set back; a pier with no thickness takes no space; one that crosses itself is refused (`NoBody`).
 - **A pier or a thin glazed screen is not a wall held.** A screen under 50 mm thick would be refused as a wall, so it is
   a line of kind `other`, with its id, and so is a pier's side. An `other`, `open` or `assumed` edge that runs along a face or an end of a wall held is
   refused (`room-edge`).
@@ -207,7 +206,7 @@ flowchart LR
 
 - **`under`** says whose ceiling it opens, and `shift`: what to add to a place on the hole's plan to get the same place on that storey's plan, since each
   storey has its own origin. It has a basis of its own. Not known: none, and no ceiling changes.
-- **A space with no floor makes a hole itself** (W1.313): `held._open_spaces` offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where the
+- **A space with no floor makes a hole itself** (W1.313): `ask_open_spaces` (`bim/joblist/held/holes.py`) offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where the
   sheet itself says what it is: labelled a lift, a void or a stair, **and that word printed inside its outline**, as its name or as another text (`held.WORDS`). No limit on width or size.
   - **Why the word:** the label "void" means two things, open to below and a dead space between two walls. A strip behind a wall is no opening in the ceiling under it.
   - A stair counts on the top storey read only: one with a storey above may only go up. A shaft may start on its own floor.
@@ -282,6 +281,20 @@ flowchart LR
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](reader-rooms.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
+<a id="the-type-a-person-gave"></a>
+### The type a person gave (W1.546)
+
+```mermaid
+flowchart LR
+    a["a person: these walls of<br/>this floor are S1, framed"] -- "say_type" --> c{"type-said"}
+    c -- "fails" --> r["Refused"]
+    c -- "passes" --> h[("types_said, by wall")]
+```
+
+- **A record beside the wall**: its name as the person writes it, what it is made of ("framed", "brick or block", or not said), and that it is their answer. `Wall.type` stays what a drawing says. No wall, length, room or close changes.
+- **A name belongs to its floor.** One known refurbishment has one tag for two build-ups, each on its own floor. So nothing compares a name with another floor's.
+- `type-said` refuses: an outside wall; a second type of one wall; no name, or "not given", which the walls with none are called; another word for what it is made of; on one floor two names that differ in capitals or spaces alone, or one name made of two things. `bim/bimmodel/type_said.py`, `tests/test_type_said.py`.
+
 <a id="it-looks-out"></a>
 
 ### An inside wall that looks out (W1.511)
@@ -328,7 +341,7 @@ flowchart TD
 ```
 
 - **Who asks.** `BimModel.ring_by_bodies` says whether there is one, and changes nothing. The caller asks a question and gives its id to `close_storey(..., by_bodies=...)`. With none, the floor stays refused by `walls-close`; with an id that is no question, `basis-unanswered`. Where the bodies make none either, the refusal's hint says why. The list asks ([how](questions.md#outside-walls-that-only-touch)); the reading does not.
-- **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name; `runs_in`, each outside wall that runs on into the house past the ring, with how far; `inner`, the way round inside by wall, without those stretches ([for what stands](bim-model-old-walls.md)). `quantities.ring_parts` gives each wall's part of both lengths, for any closed floor; an end that shows is a part of the side whose line it goes on in, within 3 degrees (`by_side`), and a step is the part of the wall that makes it. `quantities` reads the lengths, `assumed`; the area of the outside walls names those left out, so it is "at least".
+- **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name; `runs_in`, each outside wall that runs on into the house past the ring, with how far; `inner`, the way round inside by wall, without those stretches ([for what stands](bim-model-old-walls.md)). `quantities.ring_parts` gives each wall's part of both lengths, for any closed floor; an end that shows is a part of the side whose line it goes on in, within 3 degrees (`by_side`), and a step is the part of the wall that makes it; `quantities.way_round` gives the same piece by piece, from and to, for [the score](evals-by-house.md#walls-metre-by-metre). `quantities` reads the lengths, `assumed`; the area of the outside walls names those left out, so it is "at least".
 - **`loop`** then has its corners on the outer faces, not on the middle lines. The floor check uses it to say what is inside.
 - **How exact.** Joins are closed with a 0.3 mm overlap, so a length may be a few millimetres long.
 - **Not told apart.** A false wall that stands in the ring's own line, or a bay left out, shuts as well as the true one. That is why the length is always asked about.
@@ -574,9 +587,9 @@ that stops short of a window deducts nothing for it; one wall with no height lea
 two linings in an inside and an outside corner; a nib; a room across two parts; a low lining under a high ceiling; a
 blocked doorway under a lining.
 `tests/test_room_names.py` draws each text layout and the texts that must not be taken (W1.240).
-Existing tests that add an inside wall with no height or status gain both (done, W1.228). Built: the tests of step 1's
+Built: the tests of step 1's
 checks and of `partitions_by_type`; in `tests/test_bim_rooms.py`, the room checks, the regions, floor and ceiling areas and the
-floor check (W1.232, W1.233, W1.235). Each room check, and each that runs again at the close, was switched off once, and a test then failed.
+floor check (W1.232, W1.233, W1.235). Each room check was switched off once, and a test then failed.
 
 ## Code map
 

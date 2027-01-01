@@ -1,0 +1,84 @@
+{
+  "tree": "9fe13852d0f4f51487269dbf143b8d54ea9f3f74",
+  "head": "b71c728046d3e5448c9a7696352c4c0f2be2448b",
+  "base": "882c363eb19ec175621e8e70fcad10a1e0048fed",
+  "branch": "claude/evals-w1.551-f",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:02:07Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/quantities.py",
+      "kind": "remark",
+      "problem": "The change adds `way_round` to product code, and `proto/w1272/house.py` uses it to build the way-round data that `evals/our_walls.py` reads from the list's `around` key. The brief still says the one product change is the list's `doubts` key (requirements/briefs/W1.551.md, \"Principles that apply\" and \"Marks and evaluation\"), so that claim no longer holds.",
+      "fix": "Amend the brief's two lines to name `way_round` and the `around` key as product changes made for the outside-wall tables, and say that no reading and no existing key changes."
+    },
+    {
+      "file": "architecture/design/bim-model.md",
+      "kind": "remark",
+      "problem": "The Quantities text now names `way_round` beside `outer_girth`, but what it says about answers does not hold for it. The intro says each answer is a `Value` except \"what stands\", and the table gives a basis \"as above\". `way_round` in `bim/bimmodel/quantities.py` returns two lists of (wall id, from, to), with no basis and no question, so an assumed ring gives unmarked pieces. On an open storey, or with a wall thickness not read, it returns None. It does not raise `KeyError`.",
+      "fix": "Give `way_round` its own sentence under the table: it returns the pieces round the outside and where those walls show in the rooms, not a `Value`. It returns None on an open storey or when a thickness is not read. Take the basis and question from `outer_girth`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/bimmodel/quantities.py",
+          "kind": "remark",
+          "problem": "The change adds `way_round` to product code, and `proto/w1272/house.py` uses it to build the way-round data that `evals/our_walls.py` reads from the list's `around` key. The brief still says the one product change is the list's `doubts` key (requirements/briefs/W1.551.md, \"Principles that apply\" and \"Marks and evaluation\"), so that claim no longer holds.",
+          "fix": "Amend the brief's two lines to name `way_round` and the `around` key as product changes made for the outside-wall tables, and say that no reading and no existing key changes."
+        }
+      ],
+      "seconds": 27.6,
+      "tokens": {
+        "input": 104336,
+        "output": 3788
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model.md",
+          "kind": "remark",
+          "problem": "The Quantities text now names `way_round` beside `outer_girth`, but what it says about answers does not hold for it. The intro says each answer is a `Value` except \"what stands\", and the table gives a basis \"as above\". `way_round` in `bim/bimmodel/quantities.py` returns two lists of (wall id, from, to), with no basis and no question, so an assumed ring gives unmarked pieces. On an open storey, or with a wall thickness not read, it returns None. It does not raise `KeyError`.",
+          "fix": "Give `way_round` its own sentence under the table: it returns the pieces round the outside and where those walls show in the rooms, not a `Value`. It returns None on an open storey or when a thickness is not read. Take the basis and question from `outer_girth`."
+        }
+      ],
+      "seconds": 13.7,
+      "tokens": {
+        "input": 89281,
+        "output": 1925
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 41.3,
+  "tokens": {
+    "input": 193617,
+    "output": 5713
+  }
+}

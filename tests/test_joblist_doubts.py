@@ -81,8 +81,8 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - some_there fcshiowergndu finish - type - stair +fch said_walls +hs said_ceiling +c said_part +c said_open c no_floor f round_it csh under_it c open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh lift_in fcsh void_in fcsh walked fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
-    two_parts fcsh at_hole s at_screen s units s windows_in h doors_in hn room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er ring_bodies er+fc runs_in +wgn beside er+fcsh faces_out wgn roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
-    outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd room_right fcsh size_walls wergnd size_inside wgnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
+    two_parts fcsh at_hole s at_screen s units s windows_in h doors_in hn room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er ring_bodies er+fc runs_in +wgn beside +fcsher faces_out wgn roof_behind er open_end wegnsh end_lost sh+wegn not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
+    outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd room_right fcsh size_walls wergnd size_inside wgnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost sh+idn outside_door_lost snh+o door_lost sh+iodn door_out snh lift_door sh+n
     two_doors iosnhd two_wide snhd walls_go_on -
     lone_door i lone_door_out - one_space fcsh slope_said - screen_door - door_in_front +i door_before_way +i door_said i lone_wide -
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
@@ -279,7 +279,7 @@ def test_what_is_found_and_not_held_doubts_the_totals_it_would_add_to(a, want):
 
 
 def test_a_doubt_goes_out_as_data_with_what_it_names_its_place_and_how_much_may_be_missing():
-    """Of a room not held its m2 as read, and of a floor not filled what is not, 48.0 less 30.6 m2; a space between walls has its place. No word of a doubt goes with it."""
+    """Of a room not held its m2 as read, and of a floor not filled what is not, 48.0 less 30.6 m2; a space between walls has its place and its rough size. No word of a doubt goes with it."""
     a = no_garage()
     a["not_held"] = [{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x", "message": "It lies over another.", "outline_m2": 3.2}]
     a["questions"] = asked("an empty space of 3.20 m2 at (3.00, 2.00) is no room", "P")
@@ -288,7 +288,7 @@ def test_a_doubt_goes_out_as_data_with_what_it_names_its_place_and_how_much_may_
     of = {x["kind"]: x for x in out}
     assert len(out) == len(held.doubts) and all(x.keys() == {"kind", "storey", "names", "whole_storey", "at", "m2", "settled"} for x in out)
     assert of["room_lost"] == {"kind": "room_lost", "storey": G, "names": [], "whole_storey": False, "at": None, "m2": 3.2, "settled": False}
-    assert round(of["unfilled"]["m2"], 1) == 17.4 and (of["space"]["at"], of["space"]["m2"]) == ([3.0, 2.0], None) and held.ids[G, "P"] in of["space"]["names"]
+    assert round(of["unfilled"]["m2"], 1) == 17.4 and (of["space"]["at"], of["space"]["m2"]) == ([3.0, 2.0], 3.2) and held.ids[G, "P"] in of["space"]["names"]
     assert "Store" not in str(out)
 
 

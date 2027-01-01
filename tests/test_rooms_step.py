@@ -318,6 +318,37 @@ def test_a_line_that_may_be_a_glass_screen_is_asked_about_and_parts_no_room(tmp_
         ("S1, a line drawn from wall to wall across RG1: is it a glass screen between two rooms?", ["S1"])]
 
 
+def test_a_glass_screen_with_a_room_named_on_one_side_alone_is_asked_about_and_both_spaces_are_unsure(tmp_path):
+    read(tmp_path, SIDES | WHOLE)
+    done = again(tmp_path, "glass.json", [{"id": "S1", "what": "glass screen", "space": "RG1", "start": [5, -9.5], "end": [10, -9.5]}])
+    got = json.loads((tmp_path / "run" / "answers.json").read_text())
+    assert done.returncode == 0 and len(got["rooms"]) == 2 and {r["outline_basis"] for r in got["rooms"].values()} == {"assumed"}
+    asked, = (q for q in got["questions"] if "no room is named on one side of it" in q["cause"])
+    assert sorted(asked["elements"]) == ["RG1", "RG2"]
+
+
+def said_closed(tmp_path, strips, glass=()):
+    """The AI calls every open end already closed."""
+    gaps = read(tmp_path, strips, inside=("H5",), gaps={})["gaps"]
+    assert gaps and again(tmp_path, "glass.json", list(glass)).returncode == 0
+    done = again(tmp_path, "words.json", {"RG": {}, "G": {x["id"]: {"what": "already closed", "at": x["start"]} for x in gaps}})
+    assert done.returncode == 0
+    return json.loads((tmp_path / "run" / "answers.json").read_text())
+
+
+def test_an_end_that_lies_along_a_held_wall_in_a_corner_is_not_asked_about(tmp_path):
+    """Two outside walls 30 mm apart: one is run on to the other, whose own free end then lies along it."""
+    got = said_closed(tmp_path, {**SIDES, **WHOLE, "H1": level(4, 4.3, -0.3, 4.97), "H3": upright(5, 5.3, 0, 4.3)})
+    assert got["closed_at_a_held_corner"] == ["G2"] and got["said_closed_still_open"] == {}
+
+
+@pytest.mark.parametrize("glass", [(), ({"id": "S1", "what": "glass screen", "space": "RG1", "start": [9, -8.05], "end": [10, -8.05]},)])
+def test_an_end_the_ai_calls_closed_is_asked_about_unless_something_held_runs_on_from_it(tmp_path, glass):
+    got = said_closed(tmp_path, SIDES | WHOLE | {"H5": level(1.9, 2.0, 0, 4)}, glass)
+    assert got["closed_at_a_held_corner"] == [] and (got["said_closed_still_open"] == {}) is bool(glass)
+    assert any("a wall's end that stands open" in q["cause"] for q in got["questions"]) is not bool(glass)
+
+
 def test_the_ais_words_on_other_texts_than_the_plans_stop_the_step(tmp_path):
     read(tmp_path, SIDES | WHOLE, said={"Bedroom": "room"})
     done = again(tmp_path, "names.json", [{"id": "T1", "text": "Study", "box": [0, 0, 1, 1], "said": "room"}])

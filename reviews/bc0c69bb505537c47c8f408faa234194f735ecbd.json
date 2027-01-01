@@ -1,0 +1,67 @@
+{
+  "tree": "bc0c69bb505537c47c8f408faa234194f735ecbd",
+  "head": "9cd7e26186d3f0d0826ae5f6a5d676062fff71d4",
+  "base": "5876775d9eaa885c3160687a711c185e36fe68d3",
+  "branch": "claude/w1.542-jobs-page-3",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:13:45Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "wrong number",
+      "problem": "The row \"Inside walls, metres, jobs never seen before\" gives P-031 a gross of 3% but no net and no with-no-word share. The Net and With-no-word cells list only P-032 and P-046, and nothing says P-031's figures are missing or why. A reader cannot tell whether P-031's inside walls lean over or under, or how much of the error was silent.",
+      "fix": "Add P-031's net and with-no-word figures from the scored run (ticket 482) to those two cells. If they are not available, write \"P-031 not known\" in each."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The line \"Run on 1 Jan 2027, not yet in the set that can be played again\" includes P-038. The new table row says P-038 was \"not run\" because its lettering is drawn as lines.",
+      "fix": "Reword to \"Tried on 1 Jan 2027 ...\", or say beside P-038 that it did not run."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "wrong number",
+          "problem": "The row \"Inside walls, metres, jobs never seen before\" gives P-031 a gross of 3% but no net and no with-no-word share. The Net and With-no-word cells list only P-032 and P-046, and nothing says P-031's figures are missing or why. A reader cannot tell whether P-031's inside walls lean over or under, or how much of the error was silent.",
+          "fix": "Add P-031's net and with-no-word figures from the scored run (ticket 482) to those two cells. If they are not available, write \"P-031 not known\" in each."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The line \"Run on 1 Jan 2027, not yet in the set that can be played again\" includes P-038. The new table row says P-038 was \"not run\" because its lettering is drawn as lines.",
+          "fix": "Reword to \"Tried on 1 Jan 2027 ...\", or say beside P-038 that it did not run."
+        }
+      ],
+      "seconds": 24.3,
+      "tokens": {
+        "input": 57356,
+        "output": 3601
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 24.3,
+  "tokens": {
+    "input": 57356,
+    "output": 3601
+  }
+}

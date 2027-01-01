@@ -1,0 +1,73 @@
+{
+  "tree": "8b024131600630e99369d34b7f00a67ef4b4d916",
+  "head": "93ba7b9666758f6b7701560c877d9d6e5738a8ae",
+  "base": "5876775d9eaa885c3160687a711c185e36fe68d3",
+  "branch": "claude/evals-w1.565",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:08:59Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.565.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The page says a blind test opens a house by a commit that takes it off \"both\" the \"Shut today\" line and `SHUT` in `evals/keep.py`. `tests/test_keep.py` holds a third copy of the list, and asserts that the page, that copy and `keep.SHUT` are equal. A commit that follows the page fails the test.",
+      "fix": "Say the commit takes the house off the \"Shut today\" line, `SHUT` in `evals/keep.py` and the `SHUT` list in `tests/test_keep.py`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "tests/test_keep.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.1,
+      "tokens": {
+        "input": 57465,
+        "output": 824
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.565.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The page says a blind test opens a house by a commit that takes it off \"both\" the \"Shut today\" line and `SHUT` in `evals/keep.py`. `tests/test_keep.py` holds a third copy of the list, and asserts that the page, that copy and `keep.SHUT` are equal. A commit that follows the page fails the test.",
+          "fix": "Say the commit takes the house off the \"Shut today\" line, `SHUT` in `evals/keep.py` and the `SHUT` list in `tests/test_keep.py`."
+        }
+      ],
+      "seconds": 14.0,
+      "tokens": {
+        "input": 112704,
+        "output": 2059
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 21.2,
+  "tokens": {
+    "input": 170169,
+    "output": 2883
+  }
+}

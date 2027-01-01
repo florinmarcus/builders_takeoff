@@ -3,11 +3,14 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 
 import pymupdf
 
+from bim.bimmodel import BimModel, WallPartsIn
+from bim.bimmodel.elements import Wall
+from bim.bimmodel.regions import body_of
 from bim.joblist import held
 from bim.joblist import places as pl
 from bim.joblist.floor_said import place_of
@@ -15,13 +18,16 @@ from bim.joblist.held import Reading
 from bim.reader.job import scale_check as finder
 from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
+from bim.run.by_type import MANY
 from bim.run.gates import Floor, Page
 from bim.run.job import Found, as_it_was
 from bim.run.money import Asked
+from bim.run.old_plans import COLOURS
 
 PT = 72 / 25.4
 RED, BLUE, GREEN, ORANGE, GREY = (0.85, 0.1, 0.1), (0.1, 0.25, 0.75), (0.1, 0.6, 0.25), (0.95, 0.5, 0.0), (0.35, 0.35, 0.4)
 INK = (0.1, 0.1, 0.3)
+OLD_OR_NEW = {"stands": (0.45, 0.25, 0.05), "new": ORANGE, "not clear": (0.6, 0.15, 0.7)}          # as `old_plans.COLOURS` names them
 SIDE = 1400                               # points: the longest side of a plan's picture
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
 WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a file name: "FirstFloor_02" holds three
@@ -257,10 +263,26 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
             s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
         else:
             s.words(s.at(*f.box_mm[:2]), seen["scale_check"], RED)
+        if "are coloured by" in seen.get("old_walls", ""):
+            s.words(s.at(f.box_mm[2], f.box_mm[3]), "walls: " + ", ".join(f"{colour} {state}" for state, colour in COLOURS.items()), INK, 16)
         for x in seen.get("sides", ()):                       # a side that may join a neighbour's house (W1.531)
             s.beside(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), f"side {x['side']}", BLUE)
         # last: their words give way to those that stand there
         s.marks([(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), x["words"]) for x in seen.get("in_no_room", ())])
+    s.save(to)
+
+
+def walls(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: Path) -> None:
+    """The second picture of the stop: each straight run of inside wall with its number, for its type (W1.546). Of many, twice as large."""
+    s, h = Sheet(plan, 0, f.box_mm, SIDE * (1 + (len(runs) > MANY))), held.hold([reading])
+
+    def at(p: Sequence[float]) -> pymupdf.Point:
+        return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
+    for x in runs:
+        for w in (h.model.walls[h.ids[f.name, i]] for i in x["walls"]):
+            s.shape([[at(p) for p in body_of(w)]], RED, 1.5, 0.25)
+    for x in runs:
+        s.beside(at(x["at"]), str(x["wall"]), RED)
     s.save(to)
 
 
@@ -281,6 +303,14 @@ def _outline(s: Sheet, model, storey: str, scale: float, fill: bool, letters: Ma
                 s.words(_middle(r, at), "not counted", GREY, 16)
     for w in (w for w in model.walls.values() if w.storey == storey):
         s.on.draw_line(at(w.start), at(w.end), color=BLUE if w.external else RED, width=3 if fill else 1.2, stroke_opacity=0.8)
+        _old_or_new(s, w, model.wall_parts.get(w.id) if fill else None, at)
+
+
+def _old_or_new(s: Sheet, w: Wall, its: WallPartsIn | None, at: Callable[[Sequence[float]], pymupdf.Point]) -> None:
+    """Over the wall's own line, each part in its colour, where its floor has an old plan."""
+    for p in its.parts if its else ():
+        ends = [tuple(a + (b - a) * t / w.length for a, b in zip(w.start, w.end, strict=True)) for t in (p.start, p.end)]
+        s.on.draw_line(at(ends[0]), at(ends[1]), color=OLD_OR_NEW[p.state], width=6)
 
 
 def doubt(folder: Path, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:

@@ -1,0 +1,139 @@
+{
+  "tree": "44f925428a46af997988b8334d7ee26abe49a368",
+  "head": "fa147af4a33d52a889ef042e03ccf9991a2c4f45",
+  "base": "24740a1fc7ff302a80ab82b3801c2463b47df268",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:46:59Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "The second stop can keep an outdated colour picture. A person corrects only the old plan's `box_mm` or `scale` at stop 1 while stop 2 is unanswered. `_lay_old` judges the walls again, but the floor's key and the question text (file and page only) stay the same. `gates.ask` then keeps the old `picture.png`, so its colours can differ from the parts the draft uses.",
+      "fix": "Put the old plan's key (`_old_key(f)`) into `seen` beside `old_walls`, so the question file changes and the picture is drawn again. Add a drawn test that changes only the old box."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The 'Is all of this new work?' bullet still says the first sheet of a job that is not all new says old and new are not told apart. Where a floor is told apart, `old_plans.of_job` says instead that they are told apart for the lengths of some walls alone.",
+      "fix": "Say that the first sheet says they are not told apart, except where an old plan parts some wall lengths. There it says so for those walls alone, and that every number still counts all as new."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The page says, as does run.md, that the all-new doubt is off a wall length the old plan parts with nothing unclear. `OldWalls.doubt` keeps it also where the floor has no new wall part of 0.3 m or more (`is_same`).",
+      "fix": "In draft.md and run.md add: 'and the floor has a new wall'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_walls.py",
+        "bim/reader/job/old_plan.py",
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/listing.py",
+        "bim/run/old_plans.py",
+        "bim/run/run.py",
+        "evals/old_new.py",
+        "evals/replay.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 95.3,
+      "tokens": {
+        "input": 974393,
+        "output": 12761
+      },
+      "turns": 27
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_old_in_draft.py",
+        "tests/test_old_new.py",
+        "tests/test_old_parts_add_up.py",
+        "tests/test_old_plan.py",
+        "tests/test_wall_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.3,
+      "tokens": {
+        "input": 84086,
+        "output": 2715
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "The second stop can keep an outdated colour picture. A person corrects only the old plan's `box_mm` or `scale` at stop 1 while stop 2 is unanswered. `_lay_old` judges the walls again, but the floor's key and the question text (file and page only) stay the same. `gates.ask` then keeps the old `picture.png`, so its colours can differ from the parts the draft uses.",
+          "fix": "Put the old plan's key (`_old_key(f)`) into `seen` beside `old_walls`, so the question file changes and the picture is drawn again. Add a drawn test that changes only the old box."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The 'Is all of this new work?' bullet still says the first sheet of a job that is not all new says old and new are not told apart. Where a floor is told apart, `old_plans.of_job` says instead that they are told apart for the lengths of some walls alone.",
+          "fix": "Say that the first sheet says they are not told apart, except where an old plan parts some wall lengths. There it says so for those walls alone, and that every number still counts all as new."
+        },
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The page says, as does run.md, that the all-new doubt is off a wall length the old plan parts with nothing unclear. `OldWalls.doubt` keeps it also where the floor has no new wall part of 0.3 m or more (`is_same`).",
+          "fix": "In draft.md and run.md add: 'and the floor has a new wall'."
+        }
+      ],
+      "seconds": 61.1,
+      "tokens": {
+        "input": 369568,
+        "output": 8373
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 176.9,
+  "tokens": {
+    "input": 1428047,
+    "output": 23849
+  }
+}

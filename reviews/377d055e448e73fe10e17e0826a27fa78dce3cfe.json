@@ -1,0 +1,110 @@
+{
+  "tree": "377d055e448e73fe10e17e0826a27fa78dce3cfe",
+  "head": "880c9655dfc8ac9bf066276a00531628e617ef3a",
+  "base": "1cfdbedb0b39c87e14228b97129b8bf58233bb95",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:53:44Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/gates.py",
+      "kind": "wrong number",
+      "problem": "`_old` refuses only an old plan that overlaps the floor's new plan on the same page. The floor's own ceiling plan or another `plans` page, or another floor's new plan, is accepted as the old one. Input: `old` names the same page and box as that floor's `ceilings`. The ceiling plan draws the same new walls, so new walls read as \"stands already\". Where nothing is unclear, `listing._some_stays` also removes the \"all new work or not\" doubt from the length.",
+      "fix": "In `gates.sheets`, after all floors are parsed, refuse an `old` page and box that is, or mostly overlaps, any floor's `plan` and box. Refuse an `old` page that is any floor's `ceilings` or `plans` page, unless its box lies apart from the part used there. Add a case for each to `test_an_old_plan_that_cannot_be_used_is_refused_with_the_reason`."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The edited bullet under \"Is all of this new work?\" still says the draft's first sheet says old and new are not told apart, and that nothing in the run reads off a sheet which walls are there already. With W1.529 both are false for a floor with a fitted old plan: the run reads from that plan which walls stand, and the first sheet says `old_plans.WALLS_APART`.",
+      "fix": "Say that the first sheet says old and new are not told apart only where no floor's walls were told apart, and otherwise that only some wall lengths are told apart. Change the last claim to say that rooms and doors are never read as existing, and walls only by a named old plan."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_walls.py",
+        "bim/reader/job/old_plan.py",
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/listing.py",
+        "bim/run/old_plans.py",
+        "bim/run/run.py",
+        "evals/old_new.py",
+        "evals/replay.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_new.py",
+        "tests/test_old_plan.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/gates.py",
+          "kind": "wrong number",
+          "problem": "`_old` refuses only an old plan that overlaps the floor's new plan on the same page. The floor's own ceiling plan or another `plans` page, or another floor's new plan, is accepted as the old one. Input: `old` names the same page and box as that floor's `ceilings`. The ceiling plan draws the same new walls, so new walls read as \"stands already\". Where nothing is unclear, `listing._some_stays` also removes the \"all new work or not\" doubt from the length.",
+          "fix": "In `gates.sheets`, after all floors are parsed, refuse an `old` page and box that is, or mostly overlaps, any floor's `plan` and box. Refuse an `old` page that is any floor's `ceilings` or `plans` page, unless its box lies apart from the part used there. Add a case for each to `test_an_old_plan_that_cannot_be_used_is_refused_with_the_reason`."
+        }
+      ],
+      "seconds": 101.8,
+      "tokens": {
+        "input": 819438,
+        "output": 13712
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The edited bullet under \"Is all of this new work?\" still says the draft's first sheet says old and new are not told apart, and that nothing in the run reads off a sheet which walls are there already. With W1.529 both are false for a floor with a fitted old plan: the run reads from that plan which walls stand, and the first sheet says `old_plans.WALLS_APART`.",
+          "fix": "Say that the first sheet says old and new are not told apart only where no floor's walls were told apart, and otherwise that only some wall lengths are told apart. Change the last claim to say that rooms and doors are never read as existing, and walls only by a named old plan."
+        }
+      ],
+      "seconds": 73.2,
+      "tokens": {
+        "input": 395326,
+        "output": 10562
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 175.1,
+  "tokens": {
+    "input": 1214764,
+    "output": 24274
+  }
+}
