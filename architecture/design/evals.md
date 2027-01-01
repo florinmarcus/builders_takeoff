@@ -2,9 +2,8 @@
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page**. **What we measure, for any result: [net and gross](evals-standard.md#what-we-measure).** How a change is proved: [evals standard](evals-standard.md). Decisions: scores on the drawings-only golden set
 > ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md); a job with no firm quantities on our
-> calibrated take-off alone, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
-> ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
-> ([ADR 0083](../../decisions/0083-target-100-within-10.md)), the expected set
+> calibrated take-off alone, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), scores are net and gross alone
+> ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md); the bands and McNemar on this page are what older tools still print, and no verdict, P1461), the expected set
 > ([ADR 0085](../../decisions/0085-expected-set-in-our-terms.md)), the answer key with our lines and gaps
 > ([ADR 0105](../../decisions/0105-answer-key-holds-firm-and-our-lines.md),
 > [ADR 0106](../../decisions/0106-answer-key-is-opinionated-and-holds-expected-gaps.md)). Clean slate: [ADR 0095](../../decisions/0095-clean-slate-for-the-bim-model-route.md).

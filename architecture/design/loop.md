@@ -244,7 +244,7 @@ flowchart LR
 ## Rungs and deep dives (the evals loop)
 
 The evaluate step above judges the drawing reader; the evals loop decides whether a change to the take-off is better. It lives in
-[evals](evals.md): a rung (one change, two drafts, McNemar), then a deep dive by stage, whose findings brief the next
+[evals](evals.md): a rung (one change, two drafts, the gross of each house), then a deep dive by stage, whose findings brief the next
 fix; every bug a run finds gets a technical golden case first. Never edit a prompt in place: each change is a new `*.vN.md`.
 
 Shortcuts in this set-up are in the [parking lot](../../requirements/parking-lot.md).

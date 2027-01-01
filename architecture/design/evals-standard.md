@@ -13,6 +13,7 @@ This is how we score: the metrics (each metric below) and the methodology for ev
 How a thing is measured on a drawing is another page: [measuring](measuring.md).
 
 **The amount comes first, and always as two numbers: net and gross.** The same for rooms, walls, roofs, doors and every line of a draft ([ADR 0153](../../decisions/0153-score-amounts-net-and-gross.md)).
+**Nothing else is a score:** no share of items within 10%, as headline, target or mark ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
 
 ```mermaid
 flowchart LR
@@ -37,14 +38,14 @@ Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too sma
 
 | Kind | Such as | Over, under, missed | Beside it |
 |---|---|---|---|
-| **measured** | floor, wall and roof areas; wall and skirting lengths | in m2 or m | items within 10% (the headline share), within 5% |
-| **counted** | doors, windows, stairs | over: one that is not there. Missed: one we do not have. Net and gross in number | found in the right place |
+| **measured** | floor, wall and roof areas; wall and skirting lengths | in m2 or m | the silent part of the gross |
+| **counted** | doors, windows, stairs | over: one that is not there. Missed: one we do not have. Net and gross in number | the silent part of the gross |
 | **read** | a room's name, a printed size, a height, a material | none: it is right or wrong, never "nearly" | scored **apart**, never mixed into the amount |
 
 **The rules that go with it:**
 
 1. A net is never given without its gross.
-2. Always count **wrong with no question**: a fault we ask about costs a minute, a silent one goes into the price.
+2. Always tell **the silent part of the gross**, wrong with no question: a fault we ask about costs a minute, a silent one goes into the price.
 3. Count the items over and under. Nearly all one way: probably one fault, not chance.
 4. Never add units together: m2 with m2, m with m, doors with doors. Only money joins them ([principle 9](../ARCHITECTURE.md#principles)).
 5. **The house is the unit.** Rooms of one house go wrong together. Show every house, then the total. With five to eight houses only a large difference shows.
@@ -98,6 +99,11 @@ A fix that helps no second job is never "better". Each try on the same floors is
 
 ## The two measures
 
+**Is a change better?** The gross of each house, old beside new, and its silent part. Saved answers played back: every move is our code's, so no test for luck. Fresh readings: two a side, and a difference counts only
+where it is larger than the two readings of one side differ.
+
+`evals.reader_compare` still prints the two older measures below. They are no verdict any more (P1461):
+
 - **McNemar.** b = items only the NEW version passes. c = items only the OLD version passes. The rest say nothing.
   p: how often a split this uneven comes by luck.
 - **Bootstrap.** Redraw the results 2,000 times and take the mean difference. The margin is the middle 95%. Whole jobs
@@ -130,7 +136,7 @@ from it comes [what we compare with](#what-we-compare-with).
 
 ## The report
 
-`evals.reader_compare` prints, with a verdict for each piece:
+First, by house: net, gross and the silent part, old beside new. `evals.reader_compare` prints, for each piece:
 
 ```
 Floors:              compared, with items; missing
