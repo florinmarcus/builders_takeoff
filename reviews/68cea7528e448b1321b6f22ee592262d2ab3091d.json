@@ -1,0 +1,123 @@
+{
+  "tree": "68cea7528e448b1321b6f22ee592262d2ab3091d",
+  "head": "ac47b313ba6a03bf6607205a16498ee718c51b1e",
+  "base": "c9ab1504a29815a809aebcb3d215da2202197c05",
+  "branch": "claude/bim-w1.564",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:29:22Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.564.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/cut_short.py",
+      "kind": "remark",
+      "problem": "`main` takes any text before `=` as a house id and does not check it, unlike `evals/single_lines.py`, which refuses anything not like P-036. An extra `NAME=RUN` that is not in rows.json is still counted, and `count` can print that text in its `beyond` lines, although the docstring says only ids are printed.",
+      "fix": "Before counting, stop if any key of `runs` does not match `[A-Z]-\\d{3}` or a house is given twice, as `single_lines.main` does. Add a case to `tests/test_cut_short.py`."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The table under \"Why a wall is not held there\" does not list four outcomes that `why` and `count` can print: no outside wall ends there now, it meets another outside wall now, the floor closes now, and not looked.",
+      "fix": "Add these four outcomes to the table, with the order in which they are tested."
+    },
+    {
+      "file": "evals/cut_short.py",
+      "kind": "remark",
+      "problem": "`why` looks at traces only where they are in `not_held`, while found strips are checked whenever `_taken` does not hold them. A trace that settle or the ring cut left out without a `not_held` entry can end as `NEVER`, whose text says that no trace has a wall there.",
+      "fix": "After the refused and inside-wall checks, also test every trace in `x.trace[\"walls\"]` that is not held against the place, and say that it was traced and left out. Add a drawn case."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new section \"Why a wall is not held there\" says each place gets the first answer in its table, but `evals/cut_short.py` has more answers. For a loose end, `why()` first returns \"no outside wall ends there now\" or \"it meets another outside wall now\", before any row of the table. A place can also be \"the floor closes now\" or \"not looked: no reading of it stands in the run\". The cost list also leaves out \"inside walls that may be outside\" and the case where no name was read, so nobody can tell if a room is lost. A reader of the runner's table would find answers the design does not explain.",
+      "fix": "Add these answers to the section, in the order the code applies them: floor closes, no reading, no outside wall ends there, it meets another outside wall. Add \"inside walls that may be outside\" and \"no name was read, so nobody can tell\" to the sentence on what the floor lacks."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "The brief now holds step 2 (`evals/cut_short.py`), but its opening still says \"Step 1, the count, is all that stands here\". \"In scope, step 1\" lists only `evals/single_lines.py`, and \"When to stop\" still says the brief of step 2 is with the architect. A fresh session could not tell whether `cut_short.py` is in scope or when to stop.",
+      "fix": "Change the opening line to say the brief holds the first count and the second count. Add `evals/cut_short.py` and its evals.md section to In scope. Rewrite When to stop to say the work ends when the second count's tables are with the architect, and that no reading code is written before the architect's yes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/cut_short.py",
+        "evals/single_lines.py",
+        "tests/test_cut_short.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/cut_short.py",
+          "kind": "remark",
+          "problem": "`main` takes any text before `=` as a house id and does not check it, unlike `evals/single_lines.py`, which refuses anything not like P-036. An extra `NAME=RUN` that is not in rows.json is still counted, and `count` can print that text in its `beyond` lines, although the docstring says only ids are printed.",
+          "fix": "Before counting, stop if any key of `runs` does not match `[A-Z]-\\d{3}` or a house is given twice, as `single_lines.main` does. Add a case to `tests/test_cut_short.py`."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The table under \"Why a wall is not held there\" does not list four outcomes that `why` and `count` can print: no outside wall ends there now, it meets another outside wall now, the floor closes now, and not looked.",
+          "fix": "Add these four outcomes to the table, with the order in which they are tested."
+        },
+        {
+          "file": "evals/cut_short.py",
+          "kind": "remark",
+          "problem": "`why` looks at traces only where they are in `not_held`, while found strips are checked whenever `_taken` does not hold them. A trace that settle or the ring cut left out without a `not_held` entry can end as `NEVER`, whose text says that no trace has a wall there.",
+          "fix": "After the refused and inside-wall checks, also test every trace in `x.trace[\"walls\"]` that is not held against the place, and say that it was traced and left out. Add a drawn case."
+        }
+      ],
+      "seconds": 80.2,
+      "tokens": {
+        "input": 592239,
+        "output": 11383
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.564.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new section \"Why a wall is not held there\" says each place gets the first answer in its table, but `evals/cut_short.py` has more answers. For a loose end, `why()` first returns \"no outside wall ends there now\" or \"it meets another outside wall now\", before any row of the table. A place can also be \"the floor closes now\" or \"not looked: no reading of it stands in the run\". The cost list also leaves out \"inside walls that may be outside\" and the case where no name was read, so nobody can tell if a room is lost. A reader of the runner's table would find answers the design does not explain.",
+          "fix": "Add these answers to the section, in the order the code applies them: floor closes, no reading, no outside wall ends there, it meets another outside wall. Add \"inside walls that may be outside\" and \"no name was read, so nobody can tell\" to the sentence on what the floor lacks."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "The brief now holds step 2 (`evals/cut_short.py`), but its opening still says \"Step 1, the count, is all that stands here\". \"In scope, step 1\" lists only `evals/single_lines.py`, and \"When to stop\" still says the brief of step 2 is with the architect. A fresh session could not tell whether `cut_short.py` is in scope or when to stop.",
+          "fix": "Change the opening line to say the brief holds the first count and the second count. Add `evals/cut_short.py` and its evals.md section to In scope. Rewrite When to stop to say the work ends when the second count's tables are with the architect, and that no reading code is written before the architect's yes."
+        }
+      ],
+      "seconds": 14.5,
+      "tokens": {
+        "input": 55074,
+        "output": 2128
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 94.7,
+  "tokens": {
+    "input": 647313,
+    "output": 13511
+  }
+}
