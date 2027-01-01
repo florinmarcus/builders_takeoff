@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -314,16 +314,15 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             continue
         q, n = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")), n + 1
         choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
-        fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
-        on = [{p: c for p, c in choice.items() if fits and _offers(w, q["question"], p, c)} for w in works]
+        old, on, choice = _still(q, choice, {s: k for s, k in keys.items() if s in readings}, works)
         much = how_many.taken(got.get("m2"), q["places"], on, works)
         clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)          # last: one that is refused adds no minutes
         if job and q["question"] == jb.STATUS:                # of a run begun before the job was asked first
             notes.append(f"An earlier answer at gate 3 to \"{q['text']}\" is not used: what was said the job is takes its place.")
             continue
+        if old or not any(on):
+            notes.append(_not_used(q, old))
         if not any(on):
-            notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q.get('asks', q['text'])} {', '.join(q['stands_on'])}".strip()
-                         + " Where that is still in doubt, it was asked again or the list marks it.")
             continue
         m2 |= much
         for of, new in zip(answers, how_many.answers(q["question"], on, much), strict=True):
@@ -347,8 +346,26 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
     return works, answers, notes
 
 
-def _offers(w: an.Work, question: str, place: str, choice: str) -> bool:
-    """Whether this list asks the question of this place, with this choice."""
+def _still(q: Mapping, choice: dict[str, str], keys: Mapping[str, str], works: Sequence[an.Work]) -> tuple[set[str], list[dict[str, str]], dict[str, str]]:
+    """What of an answer of gate 3 holds: the floors whose reading it was not given on, its places that are still asked in each part of the list, and
+    all that it says from here on. Its places on the other floors stand (W1.519). `keys`: the mark of each floor that is measured."""
+    old = {s for s, k in q["stands_on"].items() if keys.get(s) != k}
+    on = [{p: c for p, c in choice.items() if _offers(w, q["question"], p, c, old)} for w in works]
+    return old, on, {p: c for a in on for p, c in a.items()} if old else choice
+
+
+def _not_used(q: Mapping, old: Collection[str]) -> str:
+    why = "its floor was read again or is not measured" if old else "nothing asks it any more"
+    floors = ", ".join(s for s in q["stands_on"] if s in old or not old)
+    return " ".join((f"An answer at gate 3 was not used, as {why}:", q.get("asks", q["text"]), *([f"{floors}."] if floors else []),
+                     "Where that is still in doubt, it was asked again or the list marks it."))
+
+
+def _offers(w: an.Work, question: str, place: str, choice: str, old: Collection[str]) -> bool:
+    """Whether this list asks the question of this place, with this choice. `old`: floors whose reading it was not given on: no place there counts, nor one of no known floor."""
+    at = {s.storey for q in w.questions if q.id == question for s in q.spots if s.place == place}
+    if old and (not at or at & set(old)):
+        return False
     of = w.offered.get(question, ("", {}))[1].get(place)
     return of is not None and choice in (qs.UNKNOWN, *(c.key for c in of))
 

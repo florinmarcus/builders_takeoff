@@ -499,6 +499,28 @@ def test_one_answer_may_say_flat_below_and_sloping_in_the_loft(tmp_path):
     assert {x.name for x in got.draft.not_measured if x.storey == S and "slopes or steps" in x.why} == {"Ceiling: Landing", "Ceiling: Bathroom"}
 
 
+def test_an_answer_for_all_floors_stands_on_the_others_when_one_is_read_again(tmp_path):
+    """W1.519, from the review: one answer is given for three floors, and only the floor read again is asked anew."""
+    class Anew(Fake):
+        def key(self, f):
+            return super().key(f) + ("-again" if f.again else "")
+    job = Job(tmp_path, Anew(house()))
+    job.look()
+    while isinstance(got := job.go(), Stop):
+        q = json.loads((got.folders[0] / "question.json").read_text())
+        job.say(got.folders[0], choice="flat" if q["question"] == "ceiling" else "unknown")
+    was = {st: get(got.draft, st, li.CEILING) for st in (G, F, S)}
+    floor = tmp_path / "floors" / "ground-floor"
+    (floor / "read again.txt").write_text((floor / "stands.txt").read_text())
+    job.look()
+    asked, got = job.doubts()
+    (ceiling,) = [q for q in asked if q["question"] == "ceiling"]
+    assert list(ceiling["stands_on"]) == [G] and {s for q in asked for s in q["stands_on"]} == {G}
+    assert all(get(got.draft, st, li.CEILING) == was[st] for st in (F, S)) and get(got.draft, G, li.CEILING) != was[G]
+    notes = [x for x in got.notes if "was not used" in x]
+    assert len(notes) == 3 and all("its floor was read again" in x and f"{G}. Where" in x and F not in x and S not in x for x in notes), notes
+
+
 def test_a_space_that_the_rule_counts_is_asked_once_and_in_no_other_words():
     """W1.462: read as a stair, with a room's name printed in it."""
     got = listed((F, (counted(), tagged(1, 1.5))))
