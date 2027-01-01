@@ -616,6 +616,14 @@ def test_a_found_strip_that_cannot_be_cut_is_refused_in_words_and_the_room_is_re
     assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
 
 
+@pytest.mark.parametrize("lean, rule", [(0.0001, "no-crossing"), (0.000002, "no-crossing"), (0.0000005, "not measured")])
+def test_a_strip_cut_further_than_a_sheet_is_offered_as_it_ever_was_up_to_a_km(tmp_path, lean, rule):
+    """W1.553, P617: cut along a wall's side it comes out 15 m, 750 m and 3 km long on paper. One of 5 m stands on a known floor: dropped early, the floor was the same in the
+    end, but the AI was shown other pictures on the way."""
+    got = read(tmp_path, SIDES | WHOLE | {"H9": (((2, 4 + lean), (3.5, 4 - lean)), ((2, 3.9 + lean), (3.5, 3.9 - lean)))}, inside=("H9",))
+    assert [(x["id"], x["rule"]) for x in got["not_held"]] == [("H9", rule)]
+
+
 def test_a_trace_with_a_face_of_no_length_is_named_as_not_measured_and_the_room_is_read(tmp_path):
     got = read(tmp_path, SIDES | WHOLE, traces=[(((2, 2), (2, 2)), ((2, 2.1), (3, 2.1)))])
     assert [(x["id"], x["rule"], x["message"]) for x in got["not_held"]] == [("T1", "not measured", "traced with a face of no length")]
