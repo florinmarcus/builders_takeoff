@@ -417,6 +417,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1381 | later | bim | W1.519: with `--no-answer`, a floor just read anew is not measured, though its first reading had an answer. | Let the first reading stand there too. | told as not measured; the run waits for a person in normal use |
 | P1382 | later | bim | W1.519: where the stairs of an older reading failed, the first `--read-again` of a floor clears that and nothing else; typed again it reads the floor. Where a second reading did not end, stop 2 of the first does not say so; the terminal and the draft do. | Both told at the stop. | a command typed twice; no number moves |
 | P1390 | later | bim | W1.520: the words of a refused wall round to a whole mm ("from 306 to 281 mm, most 25 mm apart"), so the reason looks untrue, and the AI reads it at its second look. | One decimal, with the next version of that prompt. | the wall is refused or held the same; the words are part of what the AI is asked, so a change is evaluated |
+| P1410 | later | bim | W1.522: where only a part of a ceiling slopes, nobody is asked how many m2 that is, so the whole ceiling stays in doubt. | Take the m2, as for floor at gate 3. | told on the line; the number is the least it can be |
 
 ## Dropped
 

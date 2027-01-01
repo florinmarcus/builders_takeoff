@@ -46,7 +46,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt (W1.518, [how high the ceiling is](run.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
-| Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
+| Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling. One that slopes says "at least this much" (W1.522) |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
 | Skirting | not settled: 22 or 28 | timber or not |
@@ -143,7 +143,6 @@ flowchart LR
 
 - **A1, A2 and on** (`Cause.answer`, `takeoff.Reply`): first those only written down, as lines name them ("A1: a door to check: two tags. You said: ..."), then those that closed their question. The same answer to the same question is one row.
 - **The sheet is there only where there are answers.** With none the draft is, cell by cell, as it was.
-- A storey where a person said that every ceiling slopes says that under "Ceiling area", never "nothing was found".
 
 ## The workbook
 

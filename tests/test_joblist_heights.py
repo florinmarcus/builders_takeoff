@@ -530,8 +530,9 @@ def test_what_a_person_says_of_the_drop():
     yes, no = (run(read(dropped("Garage"), doors=DOOR, seen=seen), said={asked.spots[0].place: x}) for x in ("yes", "no"))
     x = get(yes.lines, G, li.ROOM_WALLS, "Garage")
     assert (x.quantity, x.basis) == (pytest.approx(40.83, rel=0.01), Basis.SAID)
-    assert not any(x.what == "Garage" and x.item in (li.ROOM_WALLS, li.CEILING) for x in no.lines) and "drop" not in {q.id for q in no.open}         # W1.478: it slopes, and nobody knows how steep
-    assert {("Ceiling: Garage", needs.SLOPES_BY_ANSWER), ("Ceiling and wall areas where the ceiling slopes", text("slopes"))} <= {(x.name, x.why) for x in needs.left_out(no.both[0])}
+    assert not any(x.what == "Garage" and x.item == li.ROOM_WALLS for x in no.lines) and "drop" not in {q.id for q in no.open}
+    assert li.ALL_MORE in get(no.lines, G, li.CEILING, "Garage").how                                 # W1.522: at least the plan under it
+    assert ("Ceiling and wall areas where the ceiling slopes", text("slopes")) in {(x.name, x.why) for x in needs.left_out(no.both[0])}
 
 
 def test_two_rooms_with_a_drop_are_one_question_with_two_places():

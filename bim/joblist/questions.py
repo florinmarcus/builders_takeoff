@@ -12,6 +12,8 @@ from bim.joblist.doubts import KINDS, US, Doubt
 
 UNKNOWN = "unknown"
 SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL, ONE_SPACE, SLOPES = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall", "one space", "slopes"
+SLOPES_IN_PART = "slopes in part"
+SLOPING = (SLOPES, SLOPES_IN_PART)        # the ceiling is not flat: at least the plan under it (W1.522)
 NO_FLOOR = "no floor"                     # "some of it", with how many m2 (W1.498): no choice has it by itself
 # how a person is asked for them, by what we took off that floor already: nothing, some, or all of it as one hole
 HOW_MUCH = "How many m2 of this room have no floor? Leave it out if you do not know."
@@ -31,7 +33,7 @@ THEN = {                                  # what the code does with an answer, a
     ONE_SPACE: "They become one line, with the m2 of both once.",
     TWO: "Two doors are counted there. How wide each is nobody has read, so what they take off the skirting and the walls stays in doubt.",
     ADDS: "The door is counted, once. How wide it is was read off the drawing alone, and it comes off no wall and no skirting.",
-    SLOPES: "The ceiling is not counted flat any more. How steep it is nobody has read, so it gets no area, and the draft says so.",
+    **dict.fromkeys(SLOPING, "The ceiling keeps the area of the plan under it, as at least that. How steep it is nobody has read, so it stays in doubt."),
     NO_FLOOR: "It comes off the floor. Where it lies nobody said, so the skirting, the walls and the ceilings there stay in doubt.",
 }
 
@@ -94,7 +96,8 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "all_hole": ("Is the floor of this space all open, with nothing to walk on?", (
         C("yes", "Yes, no floor here", SETTLES), C("no", "No, there is some floor", takes_m2=True))),
     "all_open": ("Is there any ceiling to do here, such as under a stair?", (C("no", "No ceiling here", SETTLES), C("yes", "Yes, there is some"))),
-    "ceiling": ("Is the ceiling flat here?", (C("flat", "Yes, flat", SETTLES), C("slopes", "No, it slopes or steps", SLOPES))),
+    "ceiling": ("Is the ceiling flat here?", (C("flat", "Yes, flat", SETTLES), C("part", "Only a part of it slopes or steps", SLOPES_IN_PART),
+                C("slopes", "No, it slopes or steps all over", SLOPES))),
     "drop": ("A ceiling height is printed for this room, and a drop or a slope is seen in its ceiling. Is it only a bulkhead or a pocket?", (C("yes", "Yes, the rest is flat", SETTLES), C("no", "No, the ceiling slopes or steps", SLOPES))),
     "two_parts": ("The printed area and our two parts do not agree. Which is right?", (C("ours", "Our two parts", SETTLES), C("printed", "The printed area"))),
     "at_hole": ("Is there skirting beside the hole in the floor?", (C("yes", "Yes, all along it", SETTLES), C("no", "No: a stair string, or nothing", SHORTER))),
@@ -233,4 +236,4 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
 
 
 __all__ = ["ADDS", "ASKED", "DROPS", "HOW_MUCH", "HOW_MUCH_IN_ALL", "HOW_MUCH_MORE", "KEPT", "LESS", "NAMES", "NO_FLOOR",
-           "NO_WALL", "ONE_SPACE", "OTHER", "SETTLES", "SHORTER", "SLOPES", "THEN", "TOUCHES", "UNKNOWN", "Choice", "asked_before", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]
+           "NO_WALL", "ONE_SPACE", "OTHER", "SETTLES", "SHORTER", "SLOPES", "SLOPES_IN_PART", "SLOPING", "THEN", "TOUCHES", "UNKNOWN", "Choice", "asked_before", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]

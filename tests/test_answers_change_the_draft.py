@@ -152,7 +152,7 @@ def draft_of(w):
 
 
 NEW_AFTER = {                             # what an answer brings up that was not asked before: another fact, that hung on the first; or, of two spaces that are one, one question for their two
-    ("not_new", "no"): {"open_end"}, ("joined", "one"): {"open_plan", "ceiling"}, ("reader", "yes"): {"size_walls"}, ("ceiling", "slopes"): {"roof_behind"}, ("drop", "no"): {"roof_behind", "wall_two", "wall_wait"}}
+    ("not_new", "no"): {"open_end"}, ("joined", "one"): {"open_plan", "ceiling"}, ("reader", "yes"): {"size_walls"}, ("ceiling", "slopes"): {"roof_behind"}, ("ceiling", "part"): {"roof_behind"}, ("drop", "no"): {"roof_behind", "wall_two", "wall_wait"}}
 
 
 @pytest.mark.parametrize(("kind", "key"), [(k, c.key) for k in CASES for c in (qs.ASKED[k][1])])
@@ -176,7 +176,8 @@ def test_each_choice_of_each_question_ends_in_the_draft_and_is_never_asked_again
         assert all(any(reply.name in w and choice.words in w for w in x.words) for x in d_now.lines if x.line.key in moved)
     else:
         assert not [y for x in now.lines for y in (*x.doubts, *x.own) if y.place in places and not y.settled]
-        assert (numbers[0] == numbers[1]) == (choice.does == qs.SETTLES)              # else a number or a line moved, as the choice says
+        assert (numbers[0] == numbers[1]) == (choice.does == qs.SETTLES or kind == "ceiling")              # else a number or a line moved, as the choice says; of a slope the words do, and a drop's room loses its walls (W1.522)
+        assert choice.does not in qs.SLOPING or any(li.AT_LEAST in x.how and x.state == "In doubt" for x in d_now.lines)
 
 
 # ---- they are one space (W1.478) ----------------------------------------------------------------------------------------
@@ -213,7 +214,9 @@ def test_what_was_answered_of_both_parts_holds_for_the_whole_and_is_not_asked_ag
     assert whole in ceilings(run(r, said={one: "flat", JOINED: "one"}))             # nobody spoke of the other part
     for keys in (("flat", "slopes"), ("slopes", "slopes")):
         w = run(r, said={one: keys[0], two: keys[1], JOINED: "one"})
-        assert ceilings(w) == {f"ceiling|{G}|R2"} and {x.what for x in w.lines if x.item == li.CEILING} == {"Bathroom", li.TOTAL}             # a part of it slopes: no flat area for the whole
+        whole_ = get(w.lines, G, li.CEILING, "Bedroom + Study (one open space)")
+        assert ceilings(w) == {f"ceiling|{G}|R2"} and whole_.quantity == pytest.approx(30.0)
+        assert (li.PART_MORE in whole_.how, li.ALL_MORE in whole_.how) == ((True, False) if "flat" in keys else (False, True))             # W1.522
     unsure = run(r, said={one: "flat", two: "unknown", JOINED: "one"})
     assert whole not in ceilings(unsure) and get(unsure.lines, G, li.CEILING, "Bedroom + Study (one open space)").basis is Basis.ASSUMED
 
@@ -385,7 +388,7 @@ def test_an_answer_that_joined_nothing_closes_no_other_question_of_these_rooms()
 
 def test_a_slope_said_of_one_part_is_one_of_the_whole_though_nobody_spoke_of_the_other():
     w = run(read(parted()), said={f"ceiling|{G}|R1": "slopes", JOINED: "one"})
-    assert ceilings(w) == {f"ceiling|{G}|R2"} and not any(x.item == li.CEILING and x.what.startswith("Bedroom") for x in w.lines)
+    assert ceilings(w) == {f"ceiling|{G}|R2"} and li.PART_MORE in get(w.lines, G, li.CEILING, "Bedroom + Study (one open space)").how
 
 
 def test_of_three_spaces_named_together_all_are_joined_or_none():
@@ -398,11 +401,13 @@ def test_of_three_spaces_named_together_all_are_joined_or_none():
 
 
 def test_where_an_answer_changes_a_room_the_question_says_that_each_place_may_have_its_own(tmp_path):
-    """One floor, two ceilings: only the bathroom's slopes. The landing keeps its 30.00 m2."""
+    """One floor, two ceilings: only the bathroom's slopes."""
     put, got = through(tmp_path, {F: (d.upper(), tagged(1, 1.5))}, lambda q: {"places": {p: "slopes" if p.endswith("R2") else "flat" for p in q["places"]}} if q["question"] == "ceiling" else {"choice": "unknown"})
     asked_, = (q for q in put if q["question"] == "ceiling")
     assert len(asked_["places"]) == 2 and asked_["text"].endswith(money.EACH_PLACE)
-    assert {x.line.what: x.line.quantity for x in got.draft.lines if x.line.item == li.CEILING} == {"Landing": 30.0, li.TOTAL: 30.0}
+    assert {x.line.what: (pytest.approx(x.line.quantity), x.state) for x in got.draft.lines if x.line.item == li.CEILING} == {
+        "Landing": (30.0, "In doubt"), "Bathroom": (17.4, "In doubt"), li.TOTAL: (47.4, "In doubt")}                                 # a stair may open the landing's
+    assert [x.line.what for x in got.draft.lines if li.ALL_MORE in x.line.how] == ["Bathroom"]
 
 
 def test_two_readings_of_which_one_alone_parts_the_space_agree_once_it_is_one():
@@ -411,12 +416,35 @@ def test_two_readings_of_which_one_alone_parts_the_space_agree_once_it_is_one():
     assert floors(now) == {"Landing": 30.0, "Bathroom": 17.4, li.TOTAL: 47.4} and not {"differ", "only_second"} & {q.id for q in now.questions}
 
 
-def test_a_total_says_which_room_it_is_without_the_house_too():
-    """The garage's 17.40 m2 is in no ceiling total: 25.59 + 4.00 on the ground floor, and 47.40 upstairs."""
+def test_a_total_with_a_ceiling_that_slopes_says_at_least_the_house_too():
+    """The garage's 17.40 m2 stands in both totals: 25.59 + 4.00 + 17.40 on the ground floor, and 47.40 upstairs (W1.522)."""
     w = run([h.Reading(G, d.ground(), d.doors(), 50, "P-1"), h.Reading(F, d.upper(), d.doors(), 50, "P-2")], said={f"ceiling|{G}|R3": "slopes"})
     totals = {x.storey: x for x in w.lines if (x.item, x.what) == (li.CEILING, li.TOTAL)}
-    assert {k: round(x.quantity, 2) for k, x in totals.items()} == {G: 29.59, F: 47.4, li.HOUSE: 76.99}
-    assert ["without Garage, whose ceiling slopes or steps" in totals[k].how for k in (G, F, li.HOUSE)] == [True, False, True] and totals[li.HOUSE].basis is Basis.ASSUMED
+    assert {k: round(x.quantity, 2) for k, x in totals.items()} == {G: 46.99, F: 47.4, li.HOUSE: 94.39}
+    assert [li.AT_LEAST in totals[k].how for k in (G, F, li.HOUSE)] == [True, False, True] and totals[li.HOUSE].basis is Basis.ASSUMED
+
+
+@pytest.mark.parametrize(("key", "words"), [("part", "PART_MORE"), ("slopes", "ALL_MORE")])
+def test_a_slope_keeps_the_area_of_the_plan_as_at_least_that_and_nothing_else_moves(key, words):
+    """W1.522: a sloping ceiling is never smaller than the plan under it. The garage: 17.40 m2, said to slope in a part or all over."""
+    place = f"ceiling|{G}|R3"
+    r = read(d.ground())
+    was, now, flat = run(r), run(r, said={place: key}), run(r, said={place: "flat"})
+    x = get(now.lines, G, li.CEILING, "Garage")
+    assert x.quantity == pytest.approx(17.4) and getattr(li, words) in x.how and "slopes" in {y.kind for y in x.doubts if not y.settled}
+    def numbers(w):
+        return {(y.storey, y.item, y.what): y.quantity for y in w.lines}
+    assert numbers(now) == numbers(was) == numbers(flat) and place not in ceilings(now)
+    assert li.AT_LEAST in get(now.lines, G, li.CEILING, li.TOTAL).how and not any(li.AT_LEAST in y.how for w in (was, flat) for y in w.lines)
+
+
+def test_a_slope_read_off_the_sheet_says_the_same_as_one_a_person_gives():
+    a = d.ground()
+    a["rooms"]["R3"]["ceiling"] = "sloping or stepped"
+    read_, said = run(read(a)), run(read(d.ground()), said={f"ceiling|{G}|R3": "slopes"})
+    one, two = (get(w.lines, G, li.CEILING, "Garage") for w in (read_, said))
+    assert one.quantity == two.quantity and li.ALL_MORE in one.how and li.ALL_MORE in two.how
+    assert all(li.AT_LEAST in get(w.lines, G, li.CEILING, li.TOTAL).how for w in (read_, said))
 
 
 def test_an_answer_that_another_one_made_needless_is_said_and_not_lost():
@@ -457,7 +485,7 @@ def through(tmp_path, floors_, choose, kind="mix"):
 
 
 def test_the_three_answers_of_the_trial_end_in_the_draft(tmp_path):
-    """Mark (c), with the walls held: 30.00 m2 in one line, all of it new, and the bedroom of 17.40 m2 upstairs with no ceiling area."""
+    """Mark (c), with the walls held: 30.00 m2 in one line, all of it new, and two ceilings upstairs that slope: at least the plan under them (W1.522)."""
     def choose(q):
         if q["question"] == "ceiling":
             return {"places": {p: "slopes" if p.startswith(f"ceiling|{F}") else "flat" for p in q["places"]}}
@@ -467,13 +495,13 @@ def test_the_three_answers_of_the_trial_end_in_the_draft(tmp_path):
     lines = {(x.line.storey, x.line.item, x.line.what): x for x in got.draft.lines}
     one = lines[G, li.FLOOR, "Bedroom + Study (one open space)"]
     assert (one.line.quantity, one.state, lines[G, li.FLOOR, li.TOTAL].line.quantity) == (30.0, "By your answer", pytest.approx(47.4))
-    assert not [k for k in lines if k[:2] == (F, li.CEILING)] and lines[li.HOUSE, li.CEILING, li.TOTAL].line.quantity == pytest.approx(47.4) and lines[li.HOUSE, li.CEILING, li.TOTAL].state == "In doubt"
-    assert all(f"without {x}, whose ceiling slopes or steps: its area is not known" in lines[li.HOUSE, li.CEILING, li.TOTAL].how for x in ("Landing", "Bathroom"))
-    assert {x.name for x in got.draft.not_measured if x.storey == F and "How steep it is nobody has read" in x.why} == {"Ceiling: Landing", "Ceiling: Bathroom"}
+    up = {k[2]: (round(x.line.quantity, 2), x.state, li.ALL_MORE in x.line.how) for k, x in lines.items() if k[:2] == (F, li.CEILING) and k[2] != li.TOTAL}
+    assert up == {"Landing": (30.0, "In doubt", True), "Bathroom": (17.4, "In doubt", True)} and not any(x.name.startswith("Ceiling: ") for x in got.draft.not_measured)
+    assert all((x.line.quantity, x.state, li.AT_LEAST in x.line.how) == (pytest.approx(m2), "In doubt", True) for x, m2 in ((lines[F, li.CEILING, li.TOTAL], 47.4), (lines[li.HOUSE, li.CEILING, li.TOTAL], 94.8)))
     assert got.notes[0].startswith("The job: a new house in place of an old one, by your answer") and not {money.MAY_STAY, NOT_APART} & set(got.notes)
     asked_open = " ".join(c.text for c in got.draft.causes)
     assert "Is all of this new work" not in asked_open and "No wall is drawn between" not in asked_open and "Is this ceiling flat" not in asked_open
-    assert {(x.about, x.said) for x in got.draft.replies} >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here?", "No, it slopes or steps"), ("Is the ceiling flat here?", "Yes, flat"),
+    assert {(x.about, x.said) for x in got.draft.replies} >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here?", "No, it slopes or steps all over"), ("Is the ceiling flat here?", "Yes, flat"),
                                                               ("No wall is drawn between these spaces. Did we part them in the right place?", "They are one space: add them together")}
 
 

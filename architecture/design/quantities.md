@@ -103,7 +103,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Item | How it is worked out |
 |---|---|
 | Floor area, by room and in total | inside the room's outline, to the wall faces as drawn, less the holes in it, [but for a small one inside](measuring.md#holes), and the line says which and why. With a side in doubt: still our outline, assumed, with its question. A printed area is [a check and a note](bim-model-inside.md#a-print-larger-than-its-space): both areas are on the line |
-| Ceiling area, the same | less the holes in the floor above and the roof lights in it (W1.419), by the same rule; all open, or [said by a person to slope](questions.md#it-slopes): no line, but named |
+| Ceiling area, the same | less the holes in the floor above and the roof lights in it (W1.419), by the same rule; one that [slopes](questions.md#it-slopes): at least that; all open: no line, but named |
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
@@ -443,7 +443,7 @@ flowchart TD
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind
   looks of the [heights step](heights.md#5-handed-on) picked one printed number for that room. The height stands and the ceiling is held as flat, both assumed, with one question a room that says both signs (`held._drops`).
-  A sum, one look, or a height given only for the storey does not do this; a section that draws the slope, or a ceiling question written by hand for the job (`asks.py`), wins. A "no" to the question this rule asks says that it slopes: [no area for it](questions.md#it-slopes) (W1.478). A bulkhead's own sides are not measured.
+  A sum, one look, or a height given only for the storey does not do this; a section that draws the slope, or a ceiling question written by hand for the job (`asks.py`), wins. A "no" to the question this rule asks says [that it slopes](questions.md#it-slopes). A bulkhead's own sides are not measured.
   A space found again [without a false wall](questions.md#a-wall-that-is-none) whose parts were all seen to slope goes so only where each has that one height; else the slope stands. Where one part is flat and the heights differ, the space has no height, and the ordinary question asks if it is flat.
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
 - A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
@@ -473,7 +473,7 @@ Which questions, in what order, and what an answer does: [questions.md](question
 | `skirting` | every room; not the wet rooms (left out by name); nor behind units (the line stays a question) |
 | `apart` | the room is in the totals; listed apart; or in, without skirting |
 | `split` | one line; or two rooms, parted by a straight line from a corner; an area printed for the whole is checked against their sum |
-| `ceiling` | flat; or sloping: [no area](questions.md#it-slopes), as nobody has read how steep it is, and named under "not measured" (W1.478) |
+| `ceiling` | flat; or sloping: [at least the plan under it](questions.md#it-slopes) (W1.522) |
 
 - **The scale** in HOUSE.json must be the one each reading was measured at, or no list is made. A scale taken from the user's setting, or a paper size
   nothing could check, stands on the first page, once for each sheet it was read from, with its storeys ([the rule](bim-reader-job.md#page-scale)). A drawing whose scale nobody knows: no list.

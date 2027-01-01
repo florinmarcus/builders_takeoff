@@ -48,7 +48,7 @@ OUTLINED = dict.fromkeys(("stair_in", "lift_in", "void_in"), qty.holes_in_floor)
 BANDS = (10, 25, 50)                      # percent
 NEEDLESS = "Not used any more: another answer of yours changed what it was about. What is still open there is asked by itself."
 TOLD = (qs.NO_FLOOR, qs.ADDS)             # `no_floor.hold` and `door_said.hold` say themselves what came of the answer
-NO_SLOPE = "We write it down. We could not take that ceiling out of the numbers, so it stays in doubt."
+NO_SLOPE = "We write it down. We could not hold that ceiling so, and it stays in doubt."
 NO_LINE = "We write it down. We found no line of ours between them that could go, so they stay lines of their own."
 
 
@@ -444,7 +444,7 @@ def _said_of_rooms(both: Sequence[Held], names: Sequence[Mapping[str, Name]], ch
                 continue
             if c.does == qs.ADDS and (both_ := ds.said(h, d, c, RoomSaid)):
                 out[d.place] = c, d.asks, d.storey, both_
-            if c.does in (qs.ONE_SPACE, qs.SLOPES, qs.NO_FLOOR):
+            if c.does in (qs.ONE_SPACE, *qs.SLOPING, qs.NO_FLOOR):
                 about, said = {n[i] for i in d.about if i in n and i in h.model.rooms}, []
                 for x, of in zip(both, names, strict=True):
                     said.append(RoomSaid(d.storey, c.does, nf.read_as(x, of, about),
@@ -460,8 +460,7 @@ def _room_told(h: Held, names: Mapping[str, Name], place: str, c: qs.Choice, ask
         return None
     kind, own = "one_space" if c.does == qs.ONE_SPACE else "slope_said", own_ids(h)
     here = h.into.get((x.storey, "+".join(x.rooms)), ()) if c.does == qs.ONE_SPACE else tuple(i for i in h.model.rooms if own[i][0] == x.storey and set(own[i][1].split("+")) & set(x.rooms))
-    without = "" if c.does == qs.ONE_SPACE else f"without {' and '.join(li.called(h, h.model.rooms[i]) for i in here)}, whose ceiling slopes or steps: its area is not known"
-    return _told(Doubt(kind, x.storey, text(kind), here, of=asks, place=place, found=without), c) if here else None
+    return _told(Doubt(kind, x.storey, text(kind), here, of=asks, place=place), c) if here else None
 
 
 def _carried(both: Sequence[Held], said: Mapping[str, str], known: Iterable[str]) -> dict[str, str]:
