@@ -1,0 +1,55 @@
+{
+  "tree": "9604e877434d7386afdc15fe69e92ebeca654a8b",
+  "head": "c4c82bd237d076898d9bec37a47bab3e224b1ef1",
+  "base": "f514be088d1d16b9970dd5dea7413082609aa778",
+  "branch": "claude/bim-w1.532",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:03:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.532.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The new W1.532 bullet leaves out the second condition of the rule. It says an inside door with no printed size is no question for that alone, and that the first sheet counts \"how many there are\". The brief and questions.md#a-door-as-drawn also require the width to be scaled off the plan. A door with no printed size and a width that is not scaled stays in doubt, is still asked and is not in the count.",
+      "fix": "Reword the bullet: \"An inside door whose width is scaled off the plan and whose only reason is that no size is printed is no question (W1.532): the first sheet says once how many such doors there are, and that their widths are as drawn (`listing.as_drawn`; [the rule](questions.md#a-door-as-drawn)).\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The new W1.532 bullet leaves out the second condition of the rule. It says an inside door with no printed size is no question for that alone, and that the first sheet counts \"how many there are\". The brief and questions.md#a-door-as-drawn also require the width to be scaled off the plan. A door with no printed size and a width that is not scaled stays in doubt, is still asked and is not in the count.",
+          "fix": "Reword the bullet: \"An inside door whose width is scaled off the plan and whose only reason is that no size is printed is no question (W1.532): the first sheet says once how many such doors there are, and that their widths are as drawn (`listing.as_drawn`; [the rule](questions.md#a-door-as-drawn)).\""
+        }
+      ],
+      "seconds": 13.5,
+      "tokens": {
+        "input": 125144,
+        "output": 1725
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 13.6,
+  "tokens": {
+    "input": 125144,
+    "output": 1725
+  }
+}

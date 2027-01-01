@@ -783,6 +783,23 @@ def test_no_answer_at_gate_3_leaves_the_doubts_on_their_lines(tmp_path):
     assert any("the run was told not to wait" in x for x in done.notes) and any(x.state == "In doubt" for x in done.draft.lines) and not (tmp_path / "gate3").exists()
 
 
+@pytest.mark.parametrize(("not_yours", "says"), [((), True), (("Inside doors",), False)])
+def test_the_first_sheet_says_once_how_many_doors_have_no_printed_size_read(tmp_path, not_yours, says):
+    """W1.532: in place of a question at each. A door with a further reason is not among them."""
+    def bare(n, y, *more):
+        return h.door(n, "P", (h.P + 0.05, y), hole_w=[0.9, "scaled"], hole_h=[None, "missing"], leaf_w=None, leaf_h=None, mark=None, doubts=[*more, "no size is printed for it"])
+    made = house(**{G: (h.ground(), h.doors(bare(1, 1.5), bare(2, 4.0, "no swing is drawn and no tag stands by it"))), F: (h.upper(), h.doors(bare(11, 1.5)))})
+    job = Job(tmp_path, Fake(made), not_yours)
+    job.go()
+    job.look()
+    done = job.go(no_answer=True)
+    assert [x for x in done.notes if "no printed size was read" in x] == (["2 inside doors: no printed size was read, their widths are as drawn."] if says else [])
+    got = {(x.line.storey, x.line.what): (x.line.quantity, x.state) for x in done.draft.lines if x.line.item == li.INSIDE_DOOR and "900 mm" in x.line.what}
+    size = "opening 900 mm wide, height not read, "
+    assert got == ({(G, size + "as drawn: no printed size read"): (2, "In doubt"), (F, size + "width as drawn, no printed size read"): (1, "No doubt found")} if says else {})
+    assert [len(x.refs) > 0 for x in done.draft.causes if x.text.startswith("Is this door right?")] == [True]          # the one with a further reason: also where the doors are not ours, as skirting stops at it
+
+
 # ---- kinds of work ---------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("not_yours", [(), ("Ceilings", "Roof"), ("Floors", "Ceilings", "Inside walls", "Inside doors")])

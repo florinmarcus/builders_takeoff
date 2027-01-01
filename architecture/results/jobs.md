@@ -1,0 +1,104 @@
+# Our jobs, and how right we are on each kind (W1.542)
+
+**Purpose:** one page that says how many jobs we have, how many of them we may use, how many drawings they hold, and how right the tool was on each
+kind of job. Ids, kinds and counts only: no name, no address, no quantity of a firm.
+
+> Where am I: [architecture](../ARCHITECTURE.md) → [evals](../design/evals.md#which-jobs-may-we-tune-on) → **this page**. Kept by the product owner, after every
+> scored run. Which job is shut is ruled by `SHUT` in `evals/keep.py`, not here.
+
+```mermaid
+flowchart LR
+    all["62 jobs"] --> may["37 we may open"]
+    all --> shut["18 locked<br/>for a test"]
+    all --> none["7 never used"]
+    may --> run["25 run, and can<br/>be played again"]
+    may --> wait["12 not in that set"]
+```
+
+Counted on 1 Jan 2027.
+
+## How many jobs
+
+| From | All | May be opened | Locked for a test | Never used |
+|---|---|---|---|---|
+| First firm, whole buildings (F) | 11 | 8 | 3 | 0 |
+| Second firm, dry lining (B) | 4 | 2 | 2 | 0 |
+| Public, first batch (P-001 to P-029) | 27 | 17 | 3 | 7 |
+| Public, second batch (P-030 to P-049) | 20 | 10 | 10 | 0 |
+| **All** | **62** | **37** | **18** | **7** |
+
+- Nothing is stored under P-016 and P-018. The seven never used are P-002, P-004 to P-008 and P-013: stored, and nobody here knows why they were left.
+- **Two blind tests so far**, eight new houses each: [the first](blind-test.md), [the second](blind-test-2.md). A house is blind once; then it is known.
+- **The 25 that can be played again:** P-003, P-009 to P-012, P-014, P-015, P-017, P-019 to P-026; F-005, F-007, F-009, F-011, F-012; P-030, P-036, P-039, P-040.
+- **Measured and waiting for their first run:** P-031, P-032, P-034, P-038, P-046, P-049.
+
+## By kind of job
+
+| Kind | May be opened | Locked | Run, and can be played again |
+|---|---|---|---|
+| New house | 22: F-005, F-007, F-009, F-011, F-012, P-001, and the 16 P houses up to P-026 in the list above | 3: P-027 to P-029 | 21 |
+| Refurbishment or conversion | 5: P-031, P-032, P-036, P-040, B-002 | 5 | 2 |
+| Extension | 4: P-030, P-034, P-038, and F-002, whose outside walls are an extension's | 2 | 1 |
+| Fit-out | 2: P-039, P-049 | 3 | 1 |
+| Flats | 3: F-008 (with a workshop), P-046, B-004 (with offices) | 2 | 0 |
+| Kind not on our pages | 1: F-013 | 3: F-003, F-006, F-010 | 0 |
+| **All** | **37** | **18** | **25** |
+
+B-002 is a refurbishment and a fit-out, and stands once. Whoever stored the first P batch left no list of kinds; our own pages call them new houses.
+
+## How many drawings
+
+Pages and files are not the same thing, so they are never added up.
+
+| From | What was counted | Count |
+|---|---|---|
+| F, the eight we may open | drawing pages, copies left out ([survey](../design/drawing-survey.md)) | 436: F-002 5, F-005 219, F-007 7, F-008 38, F-009 8, F-011 82, F-012 14, F-013 63 |
+| F, the three locked | not counted, locked | not known |
+| B, all four | drawing pages, older revisions too ([split](../design/second-firm-split.md)) | 2,305: B-001 19, B-002 12, B-003 334, B-004 1,940 |
+| P, first batch | PDF files, forms and statements too | 318: 220 may be opened, 28 locked, 70 never used |
+| P, second batch | PDF files, forms and statements too | 220: 151 may be opened, 69 locked |
+
+Beside the PDFs: CAD drawings (DWG) for B-003 (18) and B-004 (279), and a BIM model for B-004. We know of none for any other job.
+
+## How right we are, by kind
+
+Floor area of the rooms, against our own measure. **Net** says which way we lean: plus is too much. **Gross** is all that is off, too much and too little added up. **With no word** is the
+part of it that the draft did not warn of.
+
+| Kind | Jobs scored | Net | Gross | With no word | Which run |
+|---|---|---|---|---|---|
+| New house, known to us, public (P) | 14 of 16 | +2.0% | 3.5% | 1.64 m2 of 2,446 | 31 Dec 2026, version 5b81f681, first reading |
+| New house, known to us, first firm (F) | 5: F-005, F-007, F-009, F-011, F-012 | +3.1% | 3.7% | not told there | from saved readings, 31 Dec 2026, [an older version](blind-test-2.md); not scored on today's |
+| New house, never seen before | 8 | -13.6% | 18.3% | 1.7 m2 of 1,468 | the second blind test, 31 Dec 2026; two houses stopped and count as lost |
+| Refurbishment | P-036 | +3.7% | 6.1% | 0 | 1 Jan 2027, version 26eacdf9 |
+| Refurbishment | P-040 | +2.8% | 2.9% | 0 | the same |
+| Extension | P-030 | -31.4% | 42.7% | 0 | the same; its lost room came back later that day |
+| Fit-out | P-039 | -6.5% | 12.2% | 2.25 m2 | the same |
+| Flats | 0 | not known | not known | not known | |
+
+**The 21 known new houses are 16 public ones and five of the first firm. Two of the 16, P-020 and P-022, are not in the row of 14, and it looks better without them.** Both readings, version 5b81f681:
+
+| House | Net | Gross | With no word |
+|---|---|---|---|
+| P-020, one floor | +5.2%, +9.4% | 9.2%, 11.4% | 0, 0 |
+| P-022 | **-52.0%**, -11.2% | **63.9%**, 23.8% | **53.05 m2**, 0 |
+
+The mend for P-022 is on `main` since 1 Jan 2027; the house has not been read anew and scored since.
+
+| Other than rooms | Net | Gross | With no word | Jobs |
+|---|---|---|---|---|
+| Outside walls, metres | +2.1% | 4.2% | 4.6 m of 712 | F-005, F-007, F-009, F-011, F-012, first reading, 1 Jan 2027. Worked out from 22.1 m too many and 7.5 m missing |
+| Inside walls, metres | -2.4% | 3.1% | not known | F-005, F-007, F-008, F-009, F-011, F-012, two floors each, first reading, 27 Dec 2026, **not scored since**. Added up floor by floor, so what cancels out inside a floor is hidden. [The table](inside.md#result-of-the-walls) |
+| Length round the house | not scored by net and gross yet | | | |
+| Doors | not scored by missed and made up yet on today's version; [December](inside.md#result-of-the-second-fresh-run) | | | |
+| Ceilings | not scored | | | |
+| Old walls from new | not scored by net and gross yet: of 521 m that it dared to call, 2.1 m new were called standing and 4.5 m standing were called new | | | P-030, P-036, P-039, P-040 |
+
+**Measured by us and not scored yet:** P-031, P-032, P-034, P-038, P-046, P-049 and B-002 (rooms, outside walls, and more); the inside walls of the new jobs are measured on P-036, P-039 and B-002
+only, and there only the new ones.
+
+**How to read it**
+- Our own measure was made by an AI. Its way was held against a designer's BIM model on one easy floor and was good there; that of the eight first P houses was not checked.
+- The refurbishments, the extension and the fit-out were chosen, not drawn by lot. One or two jobs say little about the next.
+- On every refurbishment old floor is still counted as new work. No row above shows it.
+- A lean is told to a builder only from five jobs of a kind on (ticket 539).
