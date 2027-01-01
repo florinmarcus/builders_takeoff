@@ -34,7 +34,7 @@ function card(e) {
   if (e.kind === 'gap') return `${where}<p class="gone">We have no room, no wall and no stairs at this spot. It is in none of the numbers.</p><p>Look at the drawing under it: what should be here?</p>${SEE}`;
   const big = e.main ? `<p class="num">${e.main.n == null ? 'not known' : m(e.main.n)} <small>${e.main.n == null ? '' : e.main.unit} floor</small></p>` : e.known === 'door' && size(e, 'width') != null ? `<p class="num">${m(size(e, 'width'), 2)} <small>m wide</small></p>` : '';
   const mine = e.own.filter((l) => l !== e.main).map((l) => row(l.item, num(l))).join(''), sizes = e.sizes.map((s) => row(`${s.what.charAt(0).toUpperCase() + s.what.slice(1)}`, s.n == null ? `not known${from(s)}` : `${m(s.n, /2|²/.test(s.unit) ? 1 : 2)} ${s.unit}${from(s)}`)).join('');
-  const tall = e.known === 'room' ? row('Ceiling height', height(e)) : e.held === 'thrown out' || e.kind === 'nc' ? '' : row('Height', e.top ? height(e) : e.known === 'out' || e.known === 'in' ? 'not known, so drawn 1 m high' : 'not known');
+  const tall = size(e, 'height') != null ? '' : e.known === 'room' ? row('Ceiling height', height(e)) : e.held === 'thrown out' || e.kind === 'nc' ? '' : row('Height', e.top ? height(e) : e.known === 'out' || e.known === 'in' ? 'not known, so drawn 1 m high' : 'not known');
   const lost = e.poly || e.pin ? '' : `<p class="why"><b>No place to show.</b> ${e.no_place || 'No reason is given.'}</p>`;
   const state = e.held === 'not counted' ? `<p class="why"><b>Not counted.</b> ${e.why || 'No reason is given.'}</p>` : e.held === 'thrown out' ? `<p class="why"><b>Thrown out by our checks.</b> ${e.why || 'No reason is given.'}</p>` : '';
   const none = e.held === 'counted' ? '' : row('In the numbers', 'no');

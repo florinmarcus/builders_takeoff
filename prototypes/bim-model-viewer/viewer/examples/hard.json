@@ -27,12 +27,13 @@
 {"id":"q4","text":"What is this room?","answer":null},
 {"id":"q5","text":"Is the studio one room or two?","answer":"one room"},
 {"id":"q6","text":"Is the house new, or is it there already?","answer":null}],"gaps":null,"why_no_gaps":"Not worked out yet.","lines":[
-{"id":"l1","floor":"f0","item":"Floor area","text":"the whole floor","of":null,"number":46.5,"unit":"m2","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t1","t2","t3","t4"],"no_place":null},
+{"id":"l1","floor":"f0","item":"Floor area","text":"the whole floor","of":null,"number":46.5,"unit":"m2","how":"The rooms added up, each inside its walls, with the floor in the doorways in no room and in no total, as which finish runs through is not known. From a made-up sheet, page 1.","sure":"in doubt","things":["t1","t2","t3","t4"],"no_place":null},
 {"id":"l2","floor":"f0","item":"Floor area","text":"Kitchen","of":"t1","number":20,"unit":"m2","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t1"],"no_place":null},
 {"id":"l3","floor":"f0","item":"Skirting","text":"Kitchen","of":"t1","number":17.4,"unit":"m","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t1"],"no_place":null},
 {"id":"l4","floor":"f0","item":"Floor area","text":"Bedroom / Store","of":"t2","number":12.4,"unit":"m2","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t2"],"no_place":null},
 {"id":"l5","floor":"f0","item":"Floor area","text":"a room with no name","of":"t3","number":6,"unit":"m2","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t3"],"no_place":null},
-{"id":"l6","floor":"f0","item":"Inside wall, one face","text":"between the kitchen and the bedroom","of":"t9","number":13,"unit":"m2","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t9"],"no_place":null},
-{"id":"l7","floor":"f0","item":"Inside doors","text":"the whole floor","of":null,"number":2,"unit":"nr","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t12","t13"],"no_place":null},
+{"id":"l6","floor":"f0","item":"Inside door","text":"its frame","of":"t12","number":1,"unit":"nr","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t12"],"no_place":null},
+{"id":"l7","floor":"f0","item":"Inside wall, one face","text":"between the kitchen and the bedroom","of":"t9","number":13,"unit":"m2","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t9"],"no_place":null},
+{"id":"l8","floor":"f0","item":"Inside doors","text":"the whole floor","of":null,"number":2,"unit":"nr","how":"Area inside the walls, scaled.","sure":"in doubt","things":["t12","t13"],"no_place":null},
 {"id":"l20","floor":"f0","item":"Wall shared with a neighbour","text":"length","of":null,"number":6,"unit":"m","how":"By your answer.","sure":"by your answer","things":[],"no_place":"You gave its length, and not which wall it is."},
 {"id":"l21","floor":"f1","item":"Floor area","text":"Studio","of":"t18","number":18.4,"unit":"m2","how":"Area inside the walls, scaled.","sure":"by your answer","things":["t18"],"no_place":null}],"changed":[],"not_measured":[{"what":"Windows","why":"We do not read them yet."},{"what":"Roof","why":"We do not read it yet."}]}
