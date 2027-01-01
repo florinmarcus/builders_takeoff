@@ -417,6 +417,7 @@ flowchart TD
 ```
 
 ```
+uv run python -m evals.net_gross plain OURS.json P-009=RUN [P-010=RUN ...]           # our file, out of runs that are done
 uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--old ...] [--saved]
 ```
 
@@ -427,7 +428,7 @@ uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--o
 - **Ground that nobody measured** is in no sum. What we hold there is told beside.
 - **The verdict** is the table ["Is a change better?"](evals-standard.md#better-or-worse). Of two readings a side the mean counts, and the larger difference between two of one side is the noise.
 - **It stops** where the rows do not hold every m2 of both files once, where net is not ours less true, where warned, small and silent are not the gross, where the rooms of our list do not add up to its own total, at a house or floor that the measure does not have or that stands twice, and at a kind of question or of space that it does not know.
-- **Out of our own list** (`plain`): `list.json` holds each question as data under `doubts`, written by `doubts.as_data`: its kind, floor, what it names, its place, how many m2 may be missing where that is known as it is made, and whether it is settled. Nothing is read out of words. A list made before W1.551 has no such key: the tool stops, and the house is played again. The [replay](#replay) does not see the key, so it is no move.
+- **Out of our own list** (`plain`): `list.json` holds each question as data under `doubts`, written by `doubts.as_data`: its kind, floor, what it names, its place, how many m2 may be missing where that is known as it is made, and whether it is settled. Nothing is read out of words. A list made before W1.551 has no such key: the tool stops, and the house is played again. A floor of the first stop that is on no list was not measured, and the draft says so, so it counts as told. OURS.json holds outlines of real drawings: keep it outside every checkout. The [replay](#replay) does not see the key, so it is no move.
 - **Who runs it.** The scoring session: the measure stays shut to the builders. The tool opens the files it is given, and no storage. It prints house ids and m2, no name and no place.
 - **Not seen by it**: a question of the reading about a room's name alone counts as one about the room (kind `reader`), as `KINDS` does not tell them apart.
 

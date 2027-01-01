@@ -1,14 +1,16 @@
 """The table by house: how far our floor areas are off, net and gross, and how much of that the draft warned of (W1.551; design: architecture/design/evals.md,
 "The table by house"). It compares two plain files and measures nothing; the only part of the product it reads is the table of questions, `KINDS`.
 
+    uv run python -m evals.net_gross plain OURS.json P-009=RUN [P-010=RUN ...]
     uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--old OURS.json [OURS_2.json]] [--saved]
 
-With both sides it gives the verdict: better, worse or not proven. `--saved`: the answers of the AI were played back, so one reading a side is enough. What is printed
+The first makes our file out of the folders of runs that are done. With both sides the second gives the verdict: better, worse or not proven. `--saved`: the answers of the AI were played back, so one reading a side is enough. What is printed
 holds house ids, floors by number and m2."""
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
@@ -273,6 +275,31 @@ def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
             "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], **({"told": told} if told else {})}
 
 
+def of_run(run: Path) -> list[dict]:
+    """The floors of a run that is done, as `proto/w1451/run.py` leaves it: those of its first stop, each out of the list that has it. One on no list was not measured, and
+    the draft names every such floor."""
+    first = run / "gate1" / "answer.json"
+    if not first.exists():
+        raise Stopped("there is no run in a folder that was given: its first stop has no answer")
+    made = {}
+    for at in sorted((run / "list").rglob("list.json")):      # more than one where a floor between two was not measured
+        storeys = json.loads(at.with_name("house.json").read_text(encoding="utf-8"))["storeys"]
+        made |= {f["floor"]: f for f in plain(json.loads(at.read_text(encoding="utf-8")), {s["name"]: s["scale"] for s in storeys})}
+    none = {"lines": [], "left_out": [], "points": [], "amounts": [], "told": "the draft says that it was not measured"}
+    return [made.get(f["name"], {"floor": f["name"], **none}) for f in json.loads(first.read_text(encoding="utf-8"))["floors"]]
+
+
+def _write(to: Path, houses: Sequence[str]) -> int:
+    runs = [x.partition("=")[::2] for x in houses]
+    if any(not re.fullmatch(r"[A-Z]-\d{3}", h) for h, _ in runs) or len(dict(runs)) < len(runs):
+        raise Stopped("a house has no id like P-009, or stands twice: an id is printed, so it is never a name")
+    if any((p / ".git").exists() for p in to.resolve().parents):
+        raise Stopped("our file must be outside every checkout: it will hold outlines of real drawings")
+    to.write_text(json.dumps({"form": OURS, "houses": {h: {"floors": of_run(Path(run))} for h, run in runs}}), encoding="utf-8")
+    print(f"{len(runs)} houses written")
+    return 0
+
+
 # ---- what is printed ---------------------------------------------------------------------------------------------------------------------------------
 
 def _mean(side: Sequence[Mapping[str, Sums]]) -> dict[str, Sums]:
@@ -291,6 +318,12 @@ def table(title: str, houses: Mapping[str, Sums]) -> list[str]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["plain"] and len(argv) > 2:
+        try:
+            return _write(Path(argv[1]), argv[2:])
+        except Stopped as e:
+            raise SystemExit(f"Stopped: {e}") from e
     ap = argparse.ArgumentParser(description="Net and gross by house, and what of it the draft warned of.")
     ap.add_argument("measure", type=Path)
     ap.add_argument("--new", type=Path, nargs="+", required=True)

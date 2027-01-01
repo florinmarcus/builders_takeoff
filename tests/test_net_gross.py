@@ -290,6 +290,44 @@ def test_a_question_that_only_two_readings_raise_is_in_the_list_as_data_too(tmp_
 
 # ---- the command -----------------------------------------------------------------------------------------------------------------------------
 
+def test_a_runs_folder_becomes_our_file_and_a_floor_that_is_on_no_list_is_told(tmp_path, capsys):
+    """Three floors at the first stop: the first and the third have a list each, as the one between them was not measured. The draft says so, so it is told."""
+    run = tmp_path / "run"
+    names = (F, "First floor", "Second floor")
+
+    def file(at, x):
+        (run / at).parent.mkdir(parents=True, exist_ok=True)
+        (run / at).write_text(json.dumps(x))
+    file("gate1/answer.json", {"floors": [{"name": n} for n in names]})
+    for n, st in ((1, F), (2, "Second floor")):
+        got = json.loads(json.dumps(listed()).replace(F, st))
+        file(f"list/{n}/list.json", got)
+        file(f"list/{n}/house.json", {"storeys": [{"name": st, "scale": 50}]})
+    assert ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={run}"]) == 0
+    got = json.loads((tmp_path / "ours.json").read_text())
+    floors = got["houses"]["P-999"]["floors"]
+    assert got["form"] == ng.OURS and [(x["floor"], len(x["lines"]), "told" in x) for x in floors] == [(names[0], 1, False), (names[1], 0, True), (names[2], 1, False)]
+    (tmp_path / "m.json").write_text(json.dumps({"form": ng.TRUTH, "houses": {"P-999": {"floors": [
+        {"floor": n, "scale": 50, "spaces": [true("G1", 0, 0, 2, 2)]} for n in names]}}}))
+    assert ng.main([str(tmp_path / "m.json"), "--new", str(tmp_path / "ours.json")]) == 0
+    assert "P-999" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("argv", "why"), [(["plain", "{}/o.json", "the Smiths=run"], "no id"), (["plain", "{}/o.json", "P-999={}/none"], "no run")])
+def test_a_run_it_cannot_use_stops_it(tmp_path, argv, why):
+    with pytest.raises(SystemExit, match=why):
+        ng.main([x.format(tmp_path) for x in argv])
+
+
+def test_our_file_is_never_written_into_a_checkout(tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "run" / "gate1").mkdir(parents=True)
+    (tmp_path / "run" / "gate1" / "answer.json").write_text('{"floors": [{"name": "Ground floor"}]}')
+    with pytest.raises(SystemExit, match="outside every checkout"):
+        ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={tmp_path / 'run'}"])
+    assert not (tmp_path / "ours.json").exists()
+
+
 def test_the_command_prints_the_table_and_the_verdict(tmp_path, capsys):
     def file(name, x):
         (tmp_path / name).write_text(json.dumps(x))
