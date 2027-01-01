@@ -60,8 +60,10 @@ class HoleRule:
 
 @dataclass(frozen=True)
 class DoorIn:
-    """A door, or an open way, in walls whose area is measured; `is_off`: it comes off that area."""
+    """A door, or an open way, in walls whose area is measured; `is_off`: it comes off that area. `storey`: two parts of the list may each have an O1."""
     id: str
+    storey: str
+    count: int                            # 2: two doors side by side
     is_way: bool
     is_off: bool
 
@@ -263,9 +265,9 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
             line(item, v, "m2", (r.id, *holes), (*(of[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
         if walls := room_walls(h, r.id):
             line(ROOM_WALLS, Value(walls.gross - walls.off, r.height.basis, r.height.question), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
-                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, {hs.known(h, (r.id,))[1]}{', though a drop or a slope is seen' if r.height.basis is Basis.ASSUMED else ''}, {_less(m, walls)}"
+                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, {hs.known(h, (r.id,))[1]}{', though a drop or a slope is seen' if r.height.basis is Basis.ASSUMED else ''}, {_less(h, walls)}"
                  + _names(h, walls) + _one_look(h, walls.doors) + ("; windows are not read, so none is taken off" if st not in h.looked and any(m.walls[i].external for i in _along(r)) else ""),
-                 doors=_doors_in(m, walls))
+                 doors=_doors_in(h, walls))
         none = no_skirting(h, r.id)
         v, doors = skirting(h, r.id)
         if v.number is None or v.number < NO_LENGTH or (none and not none.waits):
@@ -346,17 +348,19 @@ def _every_door(parts: Iterable[Line]) -> tuple[DoorIn, ...]:
     return _once(y for x in parts for y in x.doors)
 
 
-def _doors_in(m: BimModel, x: Walls) -> tuple[DoorIn, ...]:
+def _doors_in(h: Held, x: Walls) -> tuple[DoorIn, ...]:
     """The doors and open ways of these walls. A window is no part of it: it has a doubt of its own."""
-    return tuple(DoorIn(i, m.openings[i].kind != "door", i not in x.left_in) for i in x.doors if m.openings[i].kind != "window")
+    of = {i: h.model.openings[i] for i in x.doors}
+    return tuple(DoorIn(i, o.storey, 1 + (i in h.two), o.kind != "door", i not in x.left_in) for i, o in of.items() if o.kind != "window")
 
 
-def _less(m: BimModel, x: Walls) -> str:
+def _less(h: Held, x: Walls) -> str:
     """What comes off, and what is still in it with the reason: the width of a door is mostly known, and its height not."""
-    left = [m.openings[y.id] for y in _doors_in(m, x) if not y.is_off]
-    what = "height" if all(o.width.number is not None for o in left) else "size"
-    kinds = [f"{n} {name}{'s' if n > 1 else ''}" for name, n in (("door", sum(o.kind == "door" for o in left)), ("open way", sum(o.kind != "door" for o in left))) if n]
-    still = f"; the {what} of {' and '.join(kinds)} is not known, so {'it is' if len(left) == 1 else 'they are'} still in it: too large" if left else ""
+    left = [y for y in _doors_in(h, x) if not y.is_off]
+    what = "height" if all(h.model.openings[y.id].width.number is not None for y in left) else "size"
+    counts = {name: sum(y.count for y in left if y.is_way == is_way) for name, is_way in (("door", False), ("open way", True))}
+    kinds = [f"{n} {name}{'s' if n > 1 else ''}" for name, n in counts.items() if n]
+    still = f"; the {what} of {' and '.join(kinds)} is not known, so {'it is' if sum(y.count for y in left) == 1 else 'they are'} still in it: too large" if left else ""
     return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s){still}"
 
 
@@ -468,7 +472,7 @@ def _walls(h: Held, st: str) -> list[Line]:
                 how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high"
                        f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}{', or from the highest one beside it: at least this high, as such a wall often goes on above' if least & set(ids) else ''}{', or up to the head of a taller door' if lifted & set(ids) else ''}, {by}; one side; "
                        + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
-                for item, number, said, doors, held in ((WALL_GROSS, area.gross, "openings not taken off", (), ()), (WALL_NET, area.gross - area.off, _less(m, area), area.doors, _doors_in(m, area))):
+                for item, number, said, doors, held in ((WALL_GROSS, area.gross, "openings not taken off", (), ()), (WALL_NET, area.gross - area.off, _less(h, area), area.doors, _doors_in(h, area))):
                     out.append(Line(st, item, out[-1].what, number, "m2", basis, (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said,
                                     doors=held))
     outside = [w for w in walls if w.external]

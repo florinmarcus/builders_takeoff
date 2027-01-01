@@ -12,7 +12,7 @@ import pytest
 
 from bim.joblist import lines as li
 from bim.joblist.height_said import HeightSaid, rooms_of, seen
-from bim.joblist.held import hold
+from bim.joblist.held import Reading, hold
 from bim.run.gates import Refused
 from bim.run.run import Stop
 from tests import joblist_house as d
@@ -217,11 +217,11 @@ def with_doors(tmp_path, *heights):
     return Job(at, Rooms({G: (d.ground(), d.doors(*doors)), F: (d.upper(), d.doors())})).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
 
 
-DOORS_IN = "the height of doors is not known, so they are still in it: too large"
+DOORS_IN = "doors or open ways of no known size are still in it: too large"
 
 
 @pytest.mark.parametrize(("heights", "off", "net", "room", "how"), [
-    ((None, None), 0.0, "less 0 of their 2 doors", "less 0 of its 2 doors", "the height of 2 doors is not known, so they are still in it: too large"),
+    ((None, None), 0.0, "with their 2 doors still in it", "with its 2 doors still in it", "the height of 2 doors is not known, so they are still in it: too large"),
     ((2.1, None), 1.89, "less 1 of their 2 doors", "less 1 of its 2 doors", "the height of 1 door is not known, so it is still in it: too large"),
     ((2.1, 2.0), 3.69, "less their openings", "less its doors", "")])
 def test_no_wall_area_that_still_holds_a_door_stands_without_a_word(tmp_path, heights, off, net, room, how):
@@ -236,6 +236,23 @@ def test_no_wall_area_that_still_holds_a_door_stands_without_a_word(tmp_path, he
         assert any(DOORS_IN in w for w in x.words) == bool(how) or x is total
     assert (how in less.how and how in kitchen.how) if how else ("still in it" not in less.how + kitchen.how and less.state == "By your answer")
     assert gross.state == "By your answer" and not any(DOORS_IN in w for x in (gross, utility) for w in x.words)
+
+
+def test_doors_of_two_floors_are_two_though_the_floor_between_was_not_read_and_a_pair_is_two():
+    """Each part of the list numbers its doors anew, so both have an O1."""
+    from bim.draft import takeoff
+    from bim.run import listing
+    from bim.run.listing import Storey
+    door = d.doors(d.door(1, "P", (5.05, 3.0), hole_h=[None, "missing"], leaf_h=[None, "missing"]))
+    high = seen(HeightSaid(2.4, True, "2026-03-02T09:02"), "P-1", 1)
+    r = Reading(G, d.ground(), door, 50, "P-1", seen=high)
+    of = [Storey(G, r), Storey(F, None, "not read"), Storey("Second floor", replace(r, storey="Second floor"))]
+    got = listing.draft(of, listing.works(of, {}))
+    names = {x.line.storey: x.description for x in got.lines if x.line.item == li.ROOM_WALLS and x.line.what == li.TOTAL}
+    assert "with its 1 door still in it" in names[G] and "with its 2 doors still in it" in names[li.HOUSE]
+    one = next(x.line for x in got.lines if x.line.item == li.WALL_NET)
+    pair = takeoff._description(replace(one, doors=(replace(one.doors[0], count=2), replace(one.doors[0], id="O2", is_off=True))))
+    assert "less 1 of their 3 doors" in pair
 
 
 def test_wall_finishes_that_are_not_theirs_are_not_in_the_draft(tmp_path):

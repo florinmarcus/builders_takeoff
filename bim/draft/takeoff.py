@@ -215,8 +215,10 @@ def _description(x: li.Line) -> str:
     title = place_of(x.item).title
     if x.item in (li.ROOM_WALLS, li.WALL_NET):
         its, all_ = ("its", "doors") if x.item == li.ROOM_WALLS else ("their", "openings")
-        off = f"{len(x.doors) - len(x.still_in)} of {its} {len(x.doors)} {'openings' if any(y.is_way for y in x.doors) else 'doors'}"
-        title = title.partition("less the ")[0] + f"less {off if x.still_in else f'{its} {all_}'}"
+        of, off = sum(y.count for y in x.doors), sum(y.count for y in x.doors if y.is_off)
+        doors = f"{of} {'opening' if any(y.is_way for y in x.doors) else 'door'}{'s' if of > 1 else ''}"
+        less = f"less {its} {all_}" if not x.still_in else f"less {off} of {its} {doors}" if off else f"with {its} {doors} still in it"
+        title = title.partition("less the ")[0] + less
     if x.what == li.TOTAL:
         return f"{title}: total of the {'whole house' if x.storey == li.HOUSE else 'storey'}"
     return f"{title}{'' if x.what == 'all' else f': {x.what}'}{' (listed apart, in no total)' if x.apart else ''}"
