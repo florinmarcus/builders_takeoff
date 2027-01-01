@@ -26,7 +26,7 @@ def test_forty_floors_at_random_are_read_and_their_spaces_and_walls_add_up(first
 
 def test_a_strip_cut_far_off_any_sheet_is_named_as_not_measured():
     got = [(x["id"], x["rule"], x["message"]) for x in stops(2392)[1]["not_held"] if x["rule"] == "not measured"]
-    assert ("X2", "not measured", "it runs along a wall already held, and cut there it came out longer than any sheet") in got
+    assert ("X2", "not measured", "it runs along a wall already held, and cut there it came out over a km long on the sheet") in got
 
 
 def test_a_side_that_one_face_of_a_wall_runs_along_is_no_end_for_it():
