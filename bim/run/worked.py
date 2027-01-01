@@ -36,7 +36,7 @@ def _minutes(x: float | None, short: bool) -> str:
     """`short`: more time passed than is known."""
     if x is None:
         return "a time that was not kept"
-    if x < 0.5:
+    if x <= 0.5:                                              # half a minute rounds to none
         return "a time that was not kept in full" if short else "less than a minute"
     return f"{_least(short)}{'1 minute' if round(x) == 1 else f'{x:.0f} minutes'}"
 

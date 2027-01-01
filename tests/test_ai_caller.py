@@ -213,7 +213,7 @@ def test_the_minutes_say_which_they_are_and_the_time_at_the_stops_is_in_none(tmp
     for s in (600, 720):
         line(tmp_path / "g" / "one", s)
     line(tmp_path / "g" / "another scale", 1500)
-    line(tmp_path / "f", 20, asked.REFUSED)
+    line(tmp_path / "f", 30, asked.REFUSED)                                      # half a minute is not "0 minutes"
     line(tmp_path / "job", 30)
     c = clock(tmp_path, ("09:00", "09:40"), ("11:00", "11:12"))
     assert worked.said(c, tmp_path / "job", {"Ground": [tmp_path / "g" / "one", tmp_path / "g" / "another scale"], "First": [tmp_path / "f"], "Loft": []}) == [
