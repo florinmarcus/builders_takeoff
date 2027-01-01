@@ -1,0 +1,65 @@
+{
+  "tree": "c669a05a5b8b66329319964010eb351a22a8fe22",
+  "head": "4b9d82cef25d697379bcc504a35e873b975466a8",
+  "base": "9c80c4e4b723109d97aa4cacce9ea17b08b5ef11",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:52:07Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The new bullet can be read two ways. It calls the mark a piece was made for a STOPS. It then says that where the brief did not say so and the mark is missed, the product owner hears of it before the merge. The STOPS row says no merge unless Florin lets it through. So if a brief labels that mark TOLD, or does not label it, and it is missed, a manager cannot tell whether to merge after telling the product owner or to hold for Florin. Making it STOPS after the run would also clash with 'After the run neither the number nor the kind changes'.",
+      "fix": "State the one action. For example: 'The brief marks it STOPS. If the brief did not, the mark keeps the kind it was given: it may merge, but the product owner is told before the merge, with what the piece does all the same.' If it should stop instead, say that only Florin lets it through."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The new rule that the mark a piece was made for is a STOPS does not fit the STOPS row above it or requirements/briefs/TEMPLATE.md (lines 62-64). Both list the always-STOPS cases, allow at most three others and forbid a guessed number among them. Neither says whether this mark is one of the three, is extra, or may be a guess. A brief written from the template can therefore label it TOLD.",
+      "fix": "In the same change, add 'the mark the piece was made for' to the STOPS row and to TEMPLATE.md. Say whether it counts among the three and whether it may be a guess."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The new bullet can be read two ways. It calls the mark a piece was made for a STOPS. It then says that where the brief did not say so and the mark is missed, the product owner hears of it before the merge. The STOPS row says no merge unless Florin lets it through. So if a brief labels that mark TOLD, or does not label it, and it is missed, a manager cannot tell whether to merge after telling the product owner or to hold for Florin. Making it STOPS after the run would also clash with 'After the run neither the number nor the kind changes'.",
+          "fix": "State the one action. For example: 'The brief marks it STOPS. If the brief did not, the mark keeps the kind it was given: it may merge, but the product owner is told before the merge, with what the piece does all the same.' If it should stop instead, say that only Florin lets it through."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The new rule that the mark a piece was made for is a STOPS does not fit the STOPS row above it or requirements/briefs/TEMPLATE.md (lines 62-64). Both list the always-STOPS cases, allow at most three others and forbid a guessed number among them. Neither says whether this mark is one of the three, is extra, or may be a guess. A brief written from the template can therefore label it TOLD.",
+          "fix": "In the same change, add 'the mark the piece was made for' to the STOPS row and to TEMPLATE.md. Say whether it counts among the three and whether it may be a guess."
+        }
+      ],
+      "seconds": 18.6,
+      "tokens": {
+        "input": 77062,
+        "output": 2436
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 18.6,
+  "tokens": {
+    "input": 77062,
+    "output": 2436
+  }
+}

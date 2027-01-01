@@ -1,0 +1,112 @@
+{
+  "tree": "d25de30df557fdd3b6d6448ec25991b31a195a7f",
+  "head": "8be7f61fa591f48ab9762a5e64a40c38fd123966",
+  "base": "8f4c19c40b49dd03e0af9403ea415cacd21da402",
+  "branch": "claude/bim-w1.521",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:24:03Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.521.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/old_new.py",
+      "kind": "wrong number",
+      "problem": "`held()` returns an empty list when the run has no `list/**/list.json`, for example a run still waiting at gate 2, or a wrong RUN folder that holds only `gate1/answer.json`. Each floor of that house is then reported as \"no wall is held on it\" with 0.0 m held, and the run exits 0. The \"Not clear ... of N m held\" figure, one of the three marks, is computed without that house's metres, and nothing asks for the missing list.",
+      "fix": "In `main` or `held`, stop with a SystemExit naming the house id when `run / \"list\"` holds no `list.json`. Keep \"no wall is held on it\" for a floor that is absent from a list that does exist. Add a test with the list removed."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "`old.get(\"page\", 1)` in `lay` silently reads page 1 when an OLD.json entry names no page. In a multi-page PDF, a different sheet is then measured without any question.",
+      "fix": "Require `page` in each OLD.json entry (`old[\"page\"]`), or stop when it is missing and the PDF has more than one page. Add a test."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "wrong number",
+      "problem": "The page says an opening goes with the wall \"on both its sides\", and a piece under 0.3 m moves only when it is \"between two of one kind\". In `judge` (evals/old_new.py:260-264), a piece at a wall's end has one neighbour, so `len(beside) == 1` and it takes that neighbour's state. Input: a held wall with 3 m that stands and then 0.25 m of new wall at its end. The 0.25 m is counted as \"stands\". An end stretch of any length where the new plan draws no face is also counted as its neighbour. These metres go into the marks the page describes.",
+      "fix": "Either require a neighbour on both sides in `judge` (`0 < i < len(got) - 1`), so that end openings fall to \"not clear\" and short end pieces keep their own state, with a drawn test for a wall end. Or write on the page that a piece at a wall's end takes its one neighbour's state."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The table lists \"six or more other lines run along it within half a metre\" as a reason for \"not clear\". The code applies the crowd test only to a piece that would be \"stands\" (evals/old_new.py:253). A piece with no old line under either face stays \"new\", however crowded it is.",
+      "fix": "Write that the crowd rule turns only \"stands\" into \"not clear\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/old_new.py",
+        "tests/test_evals.py",
+        "tests/test_old_new.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/old_new.py",
+          "kind": "wrong number",
+          "problem": "`held()` returns an empty list when the run has no `list/**/list.json`, for example a run still waiting at gate 2, or a wrong RUN folder that holds only `gate1/answer.json`. Each floor of that house is then reported as \"no wall is held on it\" with 0.0 m held, and the run exits 0. The \"Not clear ... of N m held\" figure, one of the three marks, is computed without that house's metres, and nothing asks for the missing list.",
+          "fix": "In `main` or `held`, stop with a SystemExit naming the house id when `run / \"list\"` holds no `list.json`. Keep \"no wall is held on it\" for a floor that is absent from a list that does exist. Add a test with the list removed."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "`old.get(\"page\", 1)` in `lay` silently reads page 1 when an OLD.json entry names no page. In a multi-page PDF, a different sheet is then measured without any question.",
+          "fix": "Require `page` in each OLD.json entry (`old[\"page\"]`), or stop when it is missing and the PDF has more than one page. Add a test."
+        }
+      ],
+      "seconds": 67.7,
+      "tokens": {
+        "input": 129036,
+        "output": 7459
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0250-old-walls-from-new-by-laying-the-old-plan-over-the-new.md",
+        "requirements/briefs/W1.521.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "wrong number",
+          "problem": "The page says an opening goes with the wall \"on both its sides\", and a piece under 0.3 m moves only when it is \"between two of one kind\". In `judge` (evals/old_new.py:260-264), a piece at a wall's end has one neighbour, so `len(beside) == 1` and it takes that neighbour's state. Input: a held wall with 3 m that stands and then 0.25 m of new wall at its end. The 0.25 m is counted as \"stands\". An end stretch of any length where the new plan draws no face is also counted as its neighbour. These metres go into the marks the page describes.",
+          "fix": "Either require a neighbour on both sides in `judge` (`0 < i < len(got) - 1`), so that end openings fall to \"not clear\" and short end pieces keep their own state, with a drawn test for a wall end. Or write on the page that a piece at a wall's end takes its one neighbour's state."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The table lists \"six or more other lines run along it within half a metre\" as a reason for \"not clear\". The code applies the crowd test only to a piece that would be \"stands\" (evals/old_new.py:253). A piece with no old line under either face stays \"new\", however crowded it is.",
+          "fix": "Write that the crowd rule turns only \"stands\" into \"not clear\"."
+        }
+      ],
+      "seconds": 36.8,
+      "tokens": {
+        "input": 59938,
+        "output": 3561
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 104.6,
+  "tokens": {
+    "input": 188974,
+    "output": 11020
+  }
+}

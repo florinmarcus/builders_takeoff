@@ -1,0 +1,77 @@
+{
+  "tree": "0557b66db1c202fddce569321fd6734786db5056",
+  "head": "17563f3f0950abdc96e240666da88be7376e5293",
+  "base": "d71b5529bb956a864f93f3df6408336cf234415b",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T03:00:33Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The new rule for the mark a piece was made for can be read two ways. Take a brief whose main mark is a guess and is missed: the miss \"goes to the product owner before the merge\", but the line does not say whether the merge waits for an answer, who can stop it, or whether it is then TOLD (the table says a TOLD miss merges). \"The brief did not say\" also does not say what was left out: the number's source, the mark's kind, or which mark the piece was made for. It is also unclear whether this mark counts among the brief's at most three own STOPS marks.",
+      "fix": "Say it in full, for example: \"Where its number is a guess, or the brief gave no source for it, it is TOLD, but the manager tells the product owner before the merge, with what the piece does all the same; the merge does not wait for an answer\" (or say that it waits and who decides). Say also whether it counts among the three."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The brief template, which a manager fills in, does not carry the new rule. It lets the brief choose STOPS or TOLD for each mark and names only the always-STOPS cases and at most three others. A brief written from it can mark the piece's main, reasoned mark TOLD, which this line says is a STOPS.",
+      "fix": "Add to requirements/briefs/TEMPLATE.md under \"Each mark says, before the run\": the mark the piece is made for is STOPS where its number has a source; where it is a guess, a miss goes to the product owner before the merge."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The example \"W1.511 named 1 wall of 4\" reports the wrong unit. The recorded result is 1 of 4 floors with such a wall (requirements/briefs/W1.511.md: \"it names 1 of the 4 floors\"; rules-register.md says the same). Several of those floors have two walls each, so there were more than 4 walls.",
+      "fix": "Write \"W1.511 found the fault on 1 floor of 4\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The new rule for the mark a piece was made for can be read two ways. Take a brief whose main mark is a guess and is missed: the miss \"goes to the product owner before the merge\", but the line does not say whether the merge waits for an answer, who can stop it, or whether it is then TOLD (the table says a TOLD miss merges). \"The brief did not say\" also does not say what was left out: the number's source, the mark's kind, or which mark the piece was made for. It is also unclear whether this mark counts among the brief's at most three own STOPS marks.",
+          "fix": "Say it in full, for example: \"Where its number is a guess, or the brief gave no source for it, it is TOLD, but the manager tells the product owner before the merge, with what the piece does all the same; the merge does not wait for an answer\" (or say that it waits and who decides). Say also whether it counts among the three."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The brief template, which a manager fills in, does not carry the new rule. It lets the brief choose STOPS or TOLD for each mark and names only the always-STOPS cases and at most three others. A brief written from it can mark the piece's main, reasoned mark TOLD, which this line says is a STOPS.",
+          "fix": "Add to requirements/briefs/TEMPLATE.md under \"Each mark says, before the run\": the mark the piece is made for is STOPS where its number has a source; where it is a guess, a miss goes to the product owner before the merge."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The example \"W1.511 named 1 wall of 4\" reports the wrong unit. The recorded result is 1 of 4 floors with such a wall (requirements/briefs/W1.511.md: \"it names 1 of the 4 floors\"; rules-register.md says the same). Several of those floors have two walls each, so there were more than 4 walls.",
+          "fix": "Write \"W1.511 found the fault on 1 floor of 4\"."
+        }
+      ],
+      "seconds": 20.6,
+      "tokens": {
+        "input": 84258,
+        "output": 2862
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 20.6,
+  "tokens": {
+    "input": 84258,
+    "output": 2862
+  }
+}
