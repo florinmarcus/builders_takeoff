@@ -344,6 +344,13 @@ def _placed(h: Held, names: Mapping[str, Name], before: Mapping[tuple, str], say
             h.doubts[n] = replace(d, place=place)
 
 
+def _naming(h: Held, d: Doubt) -> Doubt:
+    """An answer only written down about a room with no line of its own, as its ceiling is all open: the total says which room it is of (W1.540)."""
+    of = {"all_open": "ceiling", "all_hole": "floor"}.get(d.kind)
+    rooms = [li.called(h, h.model.rooms[i]) for i in d.about if i in h.model.rooms] if of and d.is_kept else []
+    return replace(d, found=f"of the {of} of {', '.join(rooms)} {d.found}") if rooms else d
+
+
 def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice], said: Mapping[str, str] | None = None) -> None:
     """The answers onto the doubts of both readings, and what they change: in both, whichever of them had the doubt."""
     bare, more, pairs = set(), [], _said_two(both, names, chosen)
@@ -358,7 +365,7 @@ def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: M
     for h, n in zip(both, names, strict=True):
         h.bare |= {i for i in h.model.rooms if n.get(i) in bare}
         h.two |= {i for i in h.model.openings if n.get(i) in pairs}
-        out = [d if d.waits or d.answer else _put(d, chosen, {})[0] for d in h.doubts]
+        out = [d if d.waits or d.answer else _naming(h, _put(d, chosen, {})[0]) for d in h.doubts]
         out = [next((told(d, c.words, True, c.then) for c, rooms in more if d.asks in c.settles and rooms & {n.get(i) for i in d.about} and not d.answer), d) for d in out]
         h.doubts = _walls_left_open(h, n, [*out, *_widths_left_open(h, n)], said or {})
 
