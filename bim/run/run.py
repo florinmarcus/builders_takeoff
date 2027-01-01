@@ -18,7 +18,7 @@ from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
-from bim.run import gates, listing, money, work
+from bim.run import gates, how_many, listing, money, work
 from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
@@ -285,7 +285,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             clock: Clock, job: jb.Job | None) -> Stop | tuple[list[an.Work], list[list[an.Answer]], list[str]]:
     """The list with every answer that still fits, or the next doubt to put to a person; and what the draft must say of them. `job`: what a person said it is, which answers whether all is new."""
     items, first, notes, n = work.kept(not_yours), [job.as_answer] if job and job.as_answer else [], [], 0
-    given = {p: c for a in first for p, c in a.spots.items()}
+    given, m2 = {p: c for a in first for p, c in a.spots.items()}, {}
     works = listing.works(storeys, given)
     answers: list[list[an.Answer]] = [list(first) for _ in works]
     readings = {s.name: (floors[s.name], s.reading) for s in storeys if s.reading}
@@ -294,28 +294,30 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             continue
         q, n = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")), n + 1
         choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
-        clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)
+        fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
+        on = [{p: c for p, c in choice.items() if fits and _offers(w, q["question"], p, c)} for w in works]
+        much = how_many.taken(got.get("m2"), q["places"], on, works)
+        clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)          # last: one that is refused adds no minutes
         if job and q["question"] == jb.STATUS:                # of a run begun before the job was asked first
             notes.append(f"An earlier answer at gate 3 to \"{q['text']}\" is not used: what was said the job is takes its place.")
             continue
-        fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
-        on = [{p: c for p, c in choice.items() if _offers(w, q["question"], p, c)} for w in works]
-        if not fits or not any(on):
-            notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q['text']} {', '.join(q['stands_on'])}".strip())
+        if not any(on):
+            notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q.get('asks', q['text'])} {', '.join(q['stands_on'])}".strip())
             continue
-        for of, a in zip(answers, on, strict=True):
-            of += [an.Answer(q["question"], a)] if a else []
+        m2 |= much
+        for of, new in zip(answers, how_many.answers(q["question"], on, much), strict=True):
+            of += new
         for of, more in zip(answers, money.follow(works, choice | given), strict=True):          # the same fact in other words
             of += [an.Answer("reader", more)] if more else []
             choice = choice | more
         given |= choice
-        works = listing.works(storeys, given)
+        works = listing.works(storeys, given, m2)
     left = [x for x in money.doubts(works, items) if not (job and x.question == jb.STATUS)]                 # who said what the job is has said it: not asked again, and where it is not all new the doubt stands
     notes += [*([] if job else money.not_all_new(works, given)), *money.to_confirm(works, items), *money.said_too(works, given)]
     if (x := money.to_ask(left, n)) and not no_answer:
         folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())
-        gates.ask(folder, {"gate": 3, "text": x.text, "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),
-                           "choices": [{"key": c.key, "words": c.words, "then": qs.THEN[c.does]} for c in x.choices], "stands_on": {s: keys[s] for s in x.storeys}}, lambda to: steps.show_doubt(x, readings, to))
+        gates.ask(folder, {"gate": 3, "text": x.text + how_many.words(x), "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),
+                           "choices": how_many.choices(x), "stands_on": {s: keys[s] for s in x.storeys}, **how_many.asked(x)}, lambda to: steps.show_doubt(x, readings, to))
         return Stop(3, (folder,))
     if more := sum(y.size != money.SMALL for y in left):
         notes.append(f"{more} big or medium doubt{'s were' if more > 1 else ' was'} not put to a person ({'the run was told not to wait' if no_answer else f'{money.MOST} a job is the most'}). They are marked on their lines.")

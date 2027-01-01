@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from bim.reader.floor.ask import AI
 from tests.test_rooms_step import SIDES, WHOLE, read, schedule
 
 pymupdf = pytest.importorskip("pymupdf")          # the BIM group
@@ -22,7 +23,7 @@ n = len(list(here.glob("asked_*"))) + 1
 (here / f"asked_{{n}}").write_text(sys.argv[-1])
 answer = json.loads((here / "answers.json").read_text())[n - 1]
 raw = answer.get("raw") if isinstance(answer, dict) else None      # what it prints as it stands, and how it ends
-sys.stdout.write(raw[0] if raw else json.dumps({{"result": json.dumps(answer)}}))
+sys.stdout.write(raw[0] if raw else json.dumps({{"result": json.dumps(answer), "modelUsage": {{sys.argv[sys.argv.index("--model") + 1]: {{}}}}}}))
 sys.exit(raw[1] if raw else 0)
 """
 GAP, SPACE, SAW = {"what": "door", "why": ""}, {"is": "room", "ceiling": "flat", "height": "", "why": ""}, {"walls": [], "piers": [], "doubts": []}
@@ -123,7 +124,7 @@ def test_two_refused_answers_stop_the_step_and_a_third_is_never_asked_for(tmp_pa
 
 
 def says(text):
-    return {"raw": [json.dumps({"result": text}), 0]}
+    return {"raw": [json.dumps({"result": text, "modelUsage": {AI: {}}}), 0]}
 
 
 def unreadable(right):

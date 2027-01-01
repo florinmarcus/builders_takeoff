@@ -1,6 +1,6 @@
 """Scratch (W1.332): the ceiling heights and storey levels of a house, off its sheets (design: architecture/design/heights.md).
 
-    python proto/w1332/heights.py CONFIG.json RUN_DIR [--model opus] [--only list|ask|settle]
+    python proto/w1332/heights.py CONFIG.json RUN_DIR [--model VERSION] [--only list|ask|settle]
 
 CONFIG.json (outside git): {"job", "sheets": the folder of the job's PDFs, "storeys": [{"name", "plan", "page", "box_mm", "scale"}]}; a HOUSE.json with "sheets" will do.
 `list`: which sheets, their numbers with ids, the pictures. `ask`: two blind sessions a storey; an answer that is there is kept. `settle`: heights.json.
@@ -17,7 +17,7 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "w1232"), str(Path(__file__).resolve().parents[1] / "w1228"), str(Path(__file__).resolve().parents[2])]
-from bim.reader.floor.ask import ask
+from bim.reader.floor.ask import AI, ask, exact
 from bim.reader.floor.texts import page_texts as plan_texts
 from bim.reader.job.heights.hand_on import hand_on
 from bim.reader.job.heights.labels import fault
@@ -215,7 +215,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("config", type=Path)
     ap.add_argument("run", type=Path)
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     ap.add_argument("--only", choices=["list", "ask", "settle"])
     a = ap.parse_args()
     config = json.loads(a.config.read_text())
