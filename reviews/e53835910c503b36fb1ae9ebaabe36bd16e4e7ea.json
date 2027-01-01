@@ -1,0 +1,92 @@
+{
+  "tree": "e53835910c503b36fb1ae9ebaabe36bd16e4e7ea",
+  "head": "a6e374ec9b2fcda3a08e5189ce604f702b49de24",
+  "base": "8f4c19c40b49dd03e0af9403ea415cacd21da402",
+  "branch": "claude/bim-w1.505",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:37:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.505.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/quantities.py",
+      "kind": "wrong number",
+      "problem": "For a ring by bodies, `outer_wall_areas` walks only `ring.edges`, so the outside walls in `ring.left_out` vanish from the walls, `gross` and `net`. They are not listed in `Covered.left_out`, so the total reads as whole (`is_whole` is True). Input: the box with a porch from `test_a_porch_is_held_outside_and_named`, closed with `by_bodies`. The porch walls W5, W6 and W7 are held as outside walls but are missing from the outside wall area, and nothing says so. The same happens to the pocket walls W5 and W6. On the middle-line path every outside wall must be in the loop, so this omission is new.",
+      "fix": "In `outer_wall_areas`, when `by` is set, add each id in `by[0].left_out` to `gross` and `net` as a missing `Value` with a reason such as \"left out of the ring by the walls' bodies\". The totals then show as \"at least\" and name the walls. Add a porch test asserting `gross.is_whole` is False and that W5, W6 and W7 are named."
+    },
+    {
+      "file": "architecture/design/bim-model.md",
+      "kind": "remark",
+      "problem": "The `footprint-area` row (and the 'Footprint on the axes' choice) still says the area is the one inside the loop of external wall axes. For a ring by bodies, `close_storey` checks and stores `ring.area` instead: the mean of the area inside the outer faces and the shut space within. The new section in bim-model-inside.md does not say this, and ADR 0187's 'No room and no floor area is measured another way' can be read as saying the stored footprint is unchanged.",
+      "fix": "In the `footprint-area` row or in 'A ring by the walls' bodies', add: 'For a ring by bodies the footprint is the mean of the area inside the outer faces and the space shut within (`BodyRing.area`)'. Make the same note in the `footprint_area` docstring."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/regions.py",
+        "tests/test_body_ring.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/quantities.py",
+          "kind": "wrong number",
+          "problem": "For a ring by bodies, `outer_wall_areas` walks only `ring.edges`, so the outside walls in `ring.left_out` vanish from the walls, `gross` and `net`. They are not listed in `Covered.left_out`, so the total reads as whole (`is_whole` is True). Input: the box with a porch from `test_a_porch_is_held_outside_and_named`, closed with `by_bodies`. The porch walls W5, W6 and W7 are held as outside walls but are missing from the outside wall area, and nothing says so. The same happens to the pocket walls W5 and W6. On the middle-line path every outside wall must be in the loop, so this omission is new.",
+          "fix": "In `outer_wall_areas`, when `by` is set, add each id in `by[0].left_out` to `gross` and `net` as a missing `Value` with a reason such as \"left out of the ring by the walls' bodies\". The totals then show as \"at least\" and name the walls. Add a porch test asserting `gross.is_whole` is False and that W5, W6 and W7 are named."
+        }
+      ],
+      "seconds": 85.6,
+      "tokens": {
+        "input": 316012,
+        "output": 11623
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/rules-register.md",
+        "decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md",
+        "requirements/briefs/W1.505.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model.md",
+          "kind": "remark",
+          "problem": "The `footprint-area` row (and the 'Footprint on the axes' choice) still says the area is the one inside the loop of external wall axes. For a ring by bodies, `close_storey` checks and stores `ring.area` instead: the mean of the area inside the outer faces and the shut space within. The new section in bim-model-inside.md does not say this, and ADR 0187's 'No room and no floor area is measured another way' can be read as saying the stored footprint is unchanged.",
+          "fix": "In the `footprint-area` row or in 'A ring by the walls' bodies', add: 'For a ring by bodies the footprint is the mean of the area inside the outer faces and the space shut within (`BodyRing.area`)'. Make the same note in the `footprint_area` docstring."
+        }
+      ],
+      "seconds": 33.5,
+      "tokens": {
+        "input": 214635,
+        "output": 4925
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 119.2,
+  "tokens": {
+    "input": 530647,
+    "output": 16548
+  }
+}

@@ -81,7 +81,7 @@ def test_the_areas_are_the_length_times_the_height_by_your_answer_and_nobody_is_
     gross = round(long(got) * 2.4, 2)
     assert areas(got) == {li.WALL_GROSS: (gross, "By your answer"), li.WALL_NET: (round(gross - 1.89, 2), "By your answer")} and areas(got, F) == {}
     x = next(x for x in got.draft.lines if x.line.item == li.WALL_NET)
-    assert re.search(r"x 2\.400 m high, .*given by a person at gate 2, 2026-", x.how) and "read by eye" not in x.how
+    assert re.search(r"x 2\.400 m high, .*typed by you at the second stop, 2026-", x.how) and "read by eye" not in x.how
     assert {(r.about, r.said) for r in got.draft.replies} >= {("Do the inside walls stop at the ceiling?", "Yes, at the ceiling")}
 
 
@@ -98,6 +98,73 @@ def test_a_floor_whose_height_was_given_is_not_asked_for_it_on_the_sheet_of_ques
     """Nobody is asked twice. A room that was named with no height still is: that one is not known."""
     got = job(tmp_path).height(**given).end()
     assert [c.storeys for c in got.draft.causes if c.text.startswith("What heights does this storey have?")] == left
+
+
+def test_a_house_total_without_a_floor_names_it_and_says_why(tmp_path):
+    """W1.537: only the ground floor has a height, so the first floor's rooms are in no total of their walls."""
+    got = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+    totals = {x.line.item: x for x in got.draft.lines if (x.line.storey, x.line.what) == (li.HOUSE, li.TOTAL)}
+    walls = totals[li.ROOM_WALLS]
+    assert walls.description.endswith("total of the whole house, without First floor") and "the First floor is not in it: no ceiling height" in walls.how
+    assert not any("without" in x.description or "is not in it" in x.how for i, x in totals.items() if i != li.ROOM_WALLS)
+    (two := tmp_path / "two").mkdir()
+    both = job(two).height(Ground={"ceiling_m": 2.4}, First={"ceiling_m": 2.4}).end()
+    assert not any("without" in x.description or "is not in it" in x.how for x in both.draft.lines)
+
+
+def test_a_floor_whose_only_line_is_listed_apart_is_not_in_the_total_either():
+    from bim.joblist.held import Reading
+    from bim.run import listing
+    from bim.run.listing import Storey
+    high = seen(HeightSaid(2.4, True, "2026-03-02T09:02"), "P-1", 1)
+    of = [Storey(st, Reading(st, a, d.doors(), 50, "P-1", seen=high)) for st, a in ((G, d.ground()), (F, d.upper()))]
+    works = listing.works(of, {})
+    lines = [replace(x, apart=True) if (x.storey, x.item) == (G, li.CEILING) and x.room else x for x in works[0].lines]
+    now = {x.item: x for x in listing._without(lines, (), works) if (x.storey, x.what) == (li.HOUSE, li.TOTAL)}
+    assert now[li.CEILING].without == (G,) and now[li.CEILING].how.endswith("the Ground floor is not in it: none is counted there") and now[li.ROOM_WALLS].without == ()
+
+
+def test_a_floor_that_is_not_measured_is_in_the_name_of_each_house_total(tmp_path):
+    from tests.test_run_parts import house
+    j = Base(tmp_path, Fake(house()))
+    j.look(First={"says": "leave it out"})
+    names = [x.description for x in j.doubts()[1].draft.lines if x.line.storey == li.HOUSE]
+    assert names and all(x.endswith("total of the whole house, without First floor") for x in names)
+
+
+def test_the_first_sheet_names_the_heights_that_were_typed(tmp_path):
+    got = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes", "rooms": {"Garage": 3.0, "Utility": "unknown"}}).end()
+    ground, first = (next(x for x in got.notes if x.startswith(f"{f} (")) for f in (G, F))
+    assert "You typed its ceiling height: 2.4 m; Garage 3 m; Utility not known. The inside walls stop there." in ground and "ceiling height" not in first
+
+
+def test_what_is_still_in_the_walls_is_always_named_on_the_first_sheet(tmp_path):
+    """The windows beside the doors, however few lines they touch."""
+    openpyxl = pytest.importorskip("openpyxl")
+    from bim.draft import workbook
+    door = d.door(1, "P", (5.05, 1.0), hole_h=[None, "missing"], leaf_h=[None, "missing"])
+    got = Job(tmp_path, Rooms({G: (d.ground(), d.doors(door)), F: (d.upper(), d.doors())})).height(Ground={"ceiling_m": 2.4}).end()
+    workbook.TOP, was = 1, workbook.TOP
+    try:
+        book = openpyxl.load_workbook(workbook.write(got.draft, "Drawn", tmp_path / "x.xlsx", got.notes))
+    finally:
+        workbook.TOP = was
+    said = [str(r[0].value) for r in book["Read me first"].iter_rows() if "it can change" in str(r[0].value)]
+    assert len(said) == 3 and any("windows are not taken off" in x for x in said) and any("doors or open ways" in x for x in said)
+
+
+def test_no_word_that_a_person_reads_says_gate(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    from bim.draft import workbook
+    j = job(tmp_path, not_yours=("Roof",))
+    asked = " ".join(json.loads((x / "question.json").read_text())["text"] for x in j.go().folders)
+    j.look(Ground={"says": "yes", "height": {"ceiling_m": 2.4, "walls_stop": "yes"}}, First={"says": "another scale", "scale": 100, "sure": True})
+    j.look(Ground={"says": "yes", "height": {"ceiling_m": 2.4, "walls_stop": "yes"}})
+    got = j.end()
+    book = openpyxl.load_workbook(workbook.write(got.draft, "Drawn", tmp_path / "x.xlsx", got.notes))
+    cells_ = [str(c.value) for ws in book for r in ws.iter_rows() for c in r if c.value]
+    assert not [x for x in (asked, *cells_) if re.search(r"\bgates?\b(?!,? garden)", x) and "Outside works" not in x and "fences" not in x]
+    assert any("typed by you at the second stop" in x for x in cells_)
 
 
 def test_walls_that_go_on_have_no_area_and_the_draft_says_why(tmp_path):

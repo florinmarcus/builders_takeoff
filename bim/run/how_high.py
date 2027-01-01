@@ -17,6 +17,7 @@ ASK = (" How high is the ceiling on this floor, and do the inside walls stop at 
 HOW = ('With "yes" the answer may hold "height": "ceiling_m": metres, of most rooms, or "unknown"; "walls_stop": "yes", "no" or "unknown"; and "rooms": '
        'those that differ, by their names in the question\'s "height", each with metres or "unknown".')
 UNKNOWN, STOPS = "unknown", {"yes": True, "no": False, "unknown": None}
+THERE = {True: "The inside walls stop there.", False: "The inside walls do not stop there.", None: "Whether the inside walls stop there is not known."}
 NEEDED_BY = {"Inside walls", "Wall finishes"}                 # the kinds of work whose areas need it
 
 
@@ -29,7 +30,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> HeightSaid | None:
     """The height in an answer of the second stop. None: none was given. One that cannot be is refused, and nothing of the answer is kept."""
     if (x := got.get("height")) is None or not question:
         return None
-    at, rooms = f"gate 2, {floor}, height", question["height"]["rooms"]
+    at, rooms = f"the second stop, {floor}, height", question["height"]["rooms"]
     if not isinstance(x, Mapping):
         raise Refused(f"{at}: {x!r} is no answer")
     if lost := sorted(set(x) - {"ceiling_m", "walls_stop", "rooms"}):
@@ -45,7 +46,17 @@ def taken(got: Mapping, floor: str, question: Mapping) -> HeightSaid | None:
     each = tuple((tuple(rooms[name]), _metres(n, f"{at}, {name}")) for name, n in own.items())
     if number is None and not any(n for _, n in each):
         return None
-    return HeightSaid(number, STOPS[stops], gates.when(got, f"gate 2, {floor}", "with the height"), each)
+    return HeightSaid(number, STOPS[stops], gates.when(got, f"the second stop, {floor}", "with the height"), each)
+
+
+def typed(got: Mapping, said: HeightSaid | None) -> str:
+    """For the draft's first sheet: the heights that a person typed for a floor, in their own words (W1.537). Nothing where none was."""
+    if said is None:
+        return ""
+    def high(n: object) -> str:
+        return "not known" if n in (None, UNKNOWN) else f"{n:g} m"
+    own = [f"{name} {high(n)}" for name, n in (got["height"].get("rooms") or {}).items()]
+    return f" You typed its ceiling height: {'; '.join((high(said.number), *own))}. {THERE[said.stops]}"
 
 
 def _metres(n: object, at: str) -> float | None:
@@ -75,4 +86,4 @@ def on_the_walls(storeys: Sequence[listing.Storey], works: list[Work], answers: 
     return listing.works(storeys, given) if said else works
 
 
-__all__ = ["ASK", "HOW", "asked", "on_the_walls", "taken"]
+__all__ = ["ASK", "HOW", "asked", "on_the_walls", "taken", "typed"]

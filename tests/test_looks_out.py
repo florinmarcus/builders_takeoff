@@ -103,7 +103,8 @@ def test_the_question_names_the_part_with_its_length_and_its_rooms_and_marks_it(
     _, works = drawn(taken(d.upper(), "S"))
     spot, = asked(works)
     assert spot.text.startswith(text("no_ring")) and f"{LINE}8.00 m beside Landing and Bathroom. Are they outside walls?" in spot.text
-    assert (4.0, -0.15) in {tuple(round(c, 2) for c in p) for p in spot.at} and len(spot.at) == 3          # and the two ends of the ring that meet no other
+    assert len(spot.at) == 2                              # the two ends of the ring that meet no other, and no more: the wall named is marked itself
+    assert "S" in {k for (k_st, k), i in works[0].both[0].ids.items() if i in spot.about[0]}
     assert [c.key for c in spot.choices] == ["gap", "meet", "inside"]
 
 
