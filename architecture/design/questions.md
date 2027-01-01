@@ -3,7 +3,7 @@
 **Purpose:** ask a person what a list of a job still needs, never the same thing twice, and measure how many questions that is and what each was worth.
 Run on one known house, with [one person's twelve answers](../results/first-lists.md#the-small-house-with-a-persons-answers-w1292-28-dec-2026).
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/joblist/questions.py`, `answers.py`, `no_wall.py`.
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/joblist/questions.py`, `answers/`, `no_wall.py`.
 
 ```mermaid
 flowchart LR
@@ -390,7 +390,7 @@ flowchart LR
 - **By the reason, never by the kind.** On 20 known houses 197 inside doors had this reason alone, and none was wrong, by eye. 30 had a further one ("no swing is drawn and no tag stands by it", "the drawing does not show clearly what stands here"), and two of those are not there: all 30 stay in doubt. For a new house, 0 of 197 means at most about 2 in 100.
 - **Words**: "width as drawn, no printed size read". Never that the sheet prints none: we may not have read it (W1.308).
 - **Two readings**: a door clear in one and in doubt in the other is one door, and its line is in doubt. They are paired by `Line.key`, where both words are one name.
-- A line that holds more such doors stays one line, in doubt while one of them has a further reason. Code: `_not_sure` and `_noted` in `bim/joblist/held.py`, `_doors` in `lines.py`, `as_drawn` in `bim/run/listing.py`.
+- A line that holds more such doors stays one line, in doubt while one of them has a further reason. Code: `_not_sure` and `_noted` in `bim/joblist/held/doors.py`, `_doors` in `lines.py`, `as_drawn` in `bim/run/listing.py`.
 
 <a id="a-door-is-there"></a>
 
@@ -497,6 +497,6 @@ in them, taken out, are the same as the house drawn without.
 |---|---|
 | `bim/joblist/questions.py` | the words, the choices, the lasting name of a place |
 | `bim/joblist/no_wall.py` | the saved reading without a wall that is none, or a line between spaces that are one |
-| `bim/joblist/answers.py` | `work` (one run), `Work.open`, `play`, `replay` |
+| `bim/joblist/answers/` | `work.py`: one run; `state.py`: `Work.open`, its questions and places; `said.py`: what an answer says; `names.py`, `places.py`, `walls.py`: where it lands; `steps.py`: `play`, `replay` |
 | `proto/w1272/house.py`, `workbook.py` | scratch: the answers file, the sheets "Questions" and "Your answers"; each storey read from its own sheet and page (W1.294) |
 | `proto/w1272/page.py`, `page.html` | scratch: the page |
