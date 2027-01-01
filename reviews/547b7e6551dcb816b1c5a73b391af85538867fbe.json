@@ -1,0 +1,74 @@
+{
+  "tree": "547b7e6551dcb816b1c5a73b391af85538867fbe",
+  "head": "6106383266c6ec0371103650e64063474a875357",
+  "base": "1b802f649a0d83dffa7fe1fdae09bb08580dfdd1",
+  "branch": "claude/bim-w1.519",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:26:14Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.519.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The \"Once a reading\" line calls the two files `read again.txt` and `stands.txt`. The code (`noted` in bim/run/run.py) writes them as `floors/<floor> read again.txt` and `floors/<floor> stands.txt`, with the floor's folder name in front. Someone looking for the documented names beside a floor's folder will not find them.",
+      "fix": "Write the names as `<floor> read again.txt` and `<floor> stands.txt`, for example `floors/ground-floor stands.txt`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.7,
+      "tokens": {
+        "input": 358170,
+        "output": 3935
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The \"Once a reading\" line calls the two files `read again.txt` and `stands.txt`. The code (`noted` in bim/run/run.py) writes them as `floors/<floor> read again.txt` and `floors/<floor> stands.txt`, with the floor's folder name in front. Someone looking for the documented names beside a floor's folder will not find them.",
+          "fix": "Write the names as `<floor> read again.txt` and `<floor> stands.txt`, for example `floors/ground-floor stands.txt`."
+        }
+      ],
+      "seconds": 21.3,
+      "tokens": {
+        "input": 91563,
+        "output": 2838
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 53.0,
+  "tokens": {
+    "input": 449733,
+    "output": 6773
+  }
+}

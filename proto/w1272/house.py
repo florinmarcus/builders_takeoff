@@ -38,6 +38,8 @@ from bim.joblist import stairs
 from bim.joblist.compare import changed, only_second, pair_rooms
 from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt
 from bim.joblist.floor_said import FloorAnswer
+from bim.joblist.height_said import HeightSaid
+from bim.joblist.height_said import seen as seen_height
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
 
@@ -67,8 +69,13 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
         found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
         out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
-                                seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else (), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ()))))
+                                seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ()))))
     return out
+
+
+def height_of(said: dict | None, number: str, page: int) -> tuple[eye.Height, ...]:
+    """The height a person gave, as a file holds it, for the list."""
+    return seen_height(HeightSaid(**{**said, "rooms": tuple((tuple(at), n) for at, n in said["rooms"])}) if said else None, number, page)
 
 
 def _ref(x):

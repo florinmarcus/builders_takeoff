@@ -1,0 +1,42 @@
+{
+  "tree": "af94ee4f8dd2e7bc0950f89d90102edad9740ad0",
+  "head": "0d3da1df326e2711fb195b9804de9cd549eb49c0",
+  "base": "a62198caae1b6d2db145256ace03bfd5d599182b",
+  "branch": "claude/bim-w1.504-walls",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:01:45Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.504.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_replay.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.3,
+      "tokens": {
+        "input": 63442,
+        "output": 1098
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 9.4,
+  "tokens": {
+    "input": 63442,
+    "output": 1098
+  }
+}

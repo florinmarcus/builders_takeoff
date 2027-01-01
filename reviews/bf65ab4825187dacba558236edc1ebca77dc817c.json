@@ -1,0 +1,81 @@
+{
+  "tree": "bf65ab4825187dacba558236edc1ebca77dc817c",
+  "head": "df034772003e5ebb98487cd9c8d3fbf5c3af83b0",
+  "base": "3a157e881fffcd4e500d06d05840dc14dafe69d1",
+  "branch": "claude/bim-w1.518",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:45:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.518.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The new bullet says that the line and its total both say \"the height of 1 door is not known, so it is still in it: too large\". Only the room's line says it: `lines._less` is put into the `how` of the room and inside-wall lines. A total's `how` is built in `lines._totals` (\"the N rooms added up\" and so on). The `doors_in` doubt has no `found`, so nothing adds that sentence to the total. The total only gets the \"less 1 of its 2 doors\" title and the doubt.",
+      "fix": "Reword to: \"its line and its total are called ... and stand 'In doubt' by a doubt of their own; the line also says 'the height of 1 door is not known, so it is still in it: too large'.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/lines.py",
+        "bim/run/listing.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py",
+        "tests/test_run_height.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.6,
+      "tokens": {
+        "input": 310816,
+        "output": 5558
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The new bullet says that the line and its total both say \"the height of 1 door is not known, so it is still in it: too large\". Only the room's line says it: `lines._less` is put into the `how` of the room and inside-wall lines. A total's `how` is built in `lines._totals` (\"the N rooms added up\" and so on). The `doors_in` doubt has no `found`, so nothing adds that sentence to the total. The total only gets the \"less 1 of its 2 doors\" title and the doubt.",
+          "fix": "Reword to: \"its line and its total are called ... and stand 'In doubt' by a doubt of their own; the line also says 'the height of 1 door is not known, so it is still in it: too large'.\""
+        }
+      ],
+      "seconds": 23.3,
+      "tokens": {
+        "input": 120246,
+        "output": 3468
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 65.0,
+  "tokens": {
+    "input": 431062,
+    "output": 9026
+  }
+}

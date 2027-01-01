@@ -45,7 +45,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
-| Room walls, less their doors | 28; paint on the same area is 29, and the line says so | |
+| Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt; where a door is still in it: "less 1 of its 2 doors", in doubt (W1.518, [how high the ceiling is](run.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
@@ -70,7 +70,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |
 | Sheet and page | each source once; one read by eye says what was seen |
 | How far to trust it | below |
-| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". A total says its own, and by number alone what reaches it from its lines. A line of inside walls may be in doubt by the question on the outside walls, which [names some of them](questions.md#walls-that-look-out) (W1.511) |
+| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". On "Read me first" a number or a name in the middle of the few words is written out, and a size left out once for each place ("about 17.4 and 4.0 m2 between walls is in no room"), never as three dots (W1.519). A total says its own, and by number alone what reaches it from its lines. A line of inside walls may be in doubt by the question on the outside walls, which [names some of them](questions.md#walls-that-look-out) (W1.511) |
 
 ```mermaid
 flowchart LR
