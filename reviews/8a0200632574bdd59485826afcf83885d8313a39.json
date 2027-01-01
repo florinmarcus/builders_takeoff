@@ -1,0 +1,119 @@
+{
+  "tree": "8a0200632574bdd59485826afcf83885d8313a39",
+  "head": "859b39f5c42b13c5f83bc1d679c31c5ed786f667",
+  "base": "07eb4887e4f4dafa45b6a6a6e0421d1b97f3b93f",
+  "branch": "claude/evals-w1.551-f",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:44:37Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`verdict` can say \"better\" when the silent part could not be checked. A house in `dark` (`unknown` > 0, for example an old side made from a list with no m2 for a `space` question) is left out of `quiet`. A rise in the silent part of any house means \"worse\" under the table \"Is a change better?\". So with an older list as --old, gross down on two houses and silent truly up on one of them, the tool still prints \"better\". The note \"is not compared\" does not make that word proven.",
+      "fix": "When `dark` is not empty, do not return \"better\": return \"not proven\" with the reason that the silent part of those houses is not compared. Keep \"worse\" when the gross alone shows it. Add a case with `dark` houses and gross down on two houses, and say the same in evals.md."
+    },
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "remark",
+      "problem": "`main` prints every table even when no floor was measured for it, for example shared walls where nobody marked any floor. It then shows an \"all\" row of 0.0 and, with --old, \"not proven. Nothing moved\". The brief's principle 4 says that what nobody measured has no score, never 0.",
+      "fix": "In `main` or `compared`, when `score` returns no floor for a kind, print only the \"Not measured by us, so with no score\" line and skip that table and its verdict. Add a case with no floor marked for shared walls."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "Line 74 says no tool prints net and gross for walls, and line 121 (\"How to get the table today\") says the same. Both are false after this change: `evals/net_gross_walls.py` prints inside, outside and shared walls, and evals.md and parking row P531 say so. A session following line 121 would add up the wall figures with its own script.",
+      "fix": "In both places, say that `evals/net_gross_walls.py` prints the wall tables ([walls, metre by metre](evals.md#walls-metre-by-metre)) and that only the number of doors has no tool yet (P531)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "evals/our_walls.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`verdict` can say \"better\" when the silent part could not be checked. A house in `dark` (`unknown` > 0, for example an old side made from a list with no m2 for a `space` question) is left out of `quiet`. A rise in the silent part of any house means \"worse\" under the table \"Is a change better?\". So with an older list as --old, gross down on two houses and silent truly up on one of them, the tool still prints \"better\". The note \"is not compared\" does not make that word proven.",
+          "fix": "When `dark` is not empty, do not return \"better\": return \"not proven\" with the reason that the silent part of those houses is not compared. Keep \"worse\" when the gross alone shows it. Add a case with `dark` houses and gross down on two houses, and say the same in evals.md."
+        },
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "remark",
+          "problem": "`main` prints every table even when no floor was measured for it, for example shared walls where nobody marked any floor. It then shows an \"all\" row of 0.0 and, with --old, \"not proven. Nothing moved\". The brief's principle 4 says that what nobody measured has no score, never 0.",
+          "fix": "In `main` or `compared`, when `score` returns no floor for a kind, print only the \"Not measured by us, so with no score\" line and skip that table and its verdict. Add a case with no floor marked for shared walls."
+        }
+      ],
+      "seconds": 99.5,
+      "tokens": {
+        "input": 1151269,
+        "output": 13756
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.9,
+      "tokens": {
+        "input": 76706,
+        "output": 998
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "Line 74 says no tool prints net and gross for walls, and line 121 (\"How to get the table today\") says the same. Both are false after this change: `evals/net_gross_walls.py` prints inside, outside and shared walls, and evals.md and parking row P531 say so. A session following line 121 would add up the wall figures with its own script.",
+          "fix": "In both places, say that `evals/net_gross_walls.py` prints the wall tables ([walls, metre by metre](evals.md#walls-metre-by-metre)) and that only the number of doors has no tool yet (P531)."
+        }
+      ],
+      "seconds": 37.1,
+      "tokens": {
+        "input": 177824,
+        "output": 5468
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 145.6,
+  "tokens": {
+    "input": 1405799,
+    "output": 20222
+  }
+}

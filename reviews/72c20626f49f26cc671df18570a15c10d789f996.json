@@ -1,0 +1,78 @@
+{
+  "tree": "72c20626f49f26cc671df18570a15c10d789f996",
+  "head": "63d545fff1e291aa97a00129fa7e9af6bf9f1b9f",
+  "base": "602cb685d8fee538f251fa652ff123b5cd1d57d4",
+  "branch": "claude/evals-w1.551-g",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:13:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/our_doors.py",
+      "kind": "remark",
+      "problem": "A door line with a quantity above 0 and an empty `elements` list passes the add-up check: `len(...) or 1` leaves no remainder, then no door is emitted. Those doors would drop out of our count without a stop. No current product path that writes such a line was found.",
+      "fix": "Raise the same ValueError when `not x[\"elements\"]`, drop the `or 1`, and add that case to test_a_line_whose_doors_do_not_add_up_stops_it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/our_doors.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/our_doors.py",
+          "kind": "remark",
+          "problem": "A door line with a quantity above 0 and an empty `elements` list passes the add-up check: `len(...) or 1` leaves no remainder, then no door is emitted. Those doors would drop out of our count without a stop. No current product path that writes such a line was found.",
+          "fix": "Raise the same ValueError when `not x[\"elements\"]`, drop the `or 1`, and add that case to test_a_line_whose_doors_do_not_add_up_stops_it."
+        }
+      ],
+      "seconds": 64.8,
+      "tokens": {
+        "input": 453755,
+        "output": 8285
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.6,
+      "tokens": {
+        "input": 241702,
+        "output": 3254
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 90.4,
+  "tokens": {
+    "input": 695457,
+    "output": 11539
+  }
+}

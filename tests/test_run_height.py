@@ -120,7 +120,7 @@ def test_a_floor_whose_only_line_is_listed_apart_is_not_in_the_total_either():
     of = [Storey(st, Reading(st, a, d.doors(), 50, "P-1", seen=high)) for st, a in ((G, d.ground()), (F, d.upper()))]
     works = listing.works(of, {})
     lines = [replace(x, apart=True) if (x.storey, x.item) == (G, li.CEILING) and x.room else x for x in works[0].lines]
-    now = {x.item: x for x in listing._without(lines, (), works) if (x.storey, x.what) == (li.HOUSE, li.TOTAL)}
+    now = {x.item: x for x in listing._without(lines, (), works, {}) if (x.storey, x.what) == (li.HOUSE, li.TOTAL)}
     assert now[li.CEILING].without == (G,) and now[li.CEILING].how.endswith("the Ground floor is not in it: none is counted there") and now[li.ROOM_WALLS].without == ()
 
 

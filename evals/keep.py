@@ -27,6 +27,7 @@ from pathlib import Path
 from time import sleep
 
 from evals import s3paths
+from evals.replay_parts import PLAY
 from evals.run import HOLDOUT
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -343,7 +344,7 @@ def pack(folder: Path, home: Path, ended: int | None, broken: bool) -> None:
     (folder / "run").mkdir(exist_ok=True)
     if "versions_of" in begun:
         roots, shut = {p.name: p for p in sorted(home.glob("*")) if p.is_dir()}, set()
-        state = "finished" if _whole(roots.values()) and not broken else "failed"
+        state = "finished" if _whole(roots.values()) and not broken and (ended or 0) >= 0 else "failed"         # below 0: it was killed, with an older play beside it, maybe
         its = {"versions": list(roots)}
         found = {f"{n}/{k}": p for n, r in roots.items() for k, p in _files(r).items()
                  if k in OF_REPLAY or k.startswith("in/") or k.startswith("run/") and k.split("/")[1] in PARTS}
@@ -509,12 +510,15 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
         of[h] = said.get(h) or (mine[-1] if mine else "")
         if not re.fullmatch(r"[\w-]+", of[h]):
             raise SystemExit(f"Stopped: which kept reading of {h} is played is not known. Add --of {h}=KEPT_FOLDER, as `python -m evals.keep list` names it.")
-        if (out / h).exists():
+        if (out / h).exists() and not (out / PLAY).exists():
             raise SystemExit(f"Stopped: a replay of {h} is there already under --out, and every run is kept. Give a new folder.")
+    asked = [*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more]
+    if (out / PLAY).exists() and subprocess.run([sys.executable, *asked, "--may-begin"], cwd=ROOT, check=False).returncode:          # one broken off goes on (W1.557)
+        raise SystemExit("Stopped: the replay does not go on in that folder, as it says above. Nothing was begun, and nothing kept.")
     with _code_of(a.new) as code:
         its = {"asked": [*more, "--new", a.new], "claude": "none: a stand-in gives the saved answers", "made_with": _made_with()}
         folders = {h: begin(at, h, f"replay-of-{of[h]}", code, {**its, "versions_of": of[h]}) for h in houses}
-        ended, broken = start([*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more], list(folders.values()))
+        ended, broken = start(asked, list(folders.values()))
         done = [_kept(f, a.out, lambda h=h, f=f: pack(f, out / h, ended, broken)) for h, f in folders.items()]          # every one is tried
     if not all(done):
         return NOT_KEPT

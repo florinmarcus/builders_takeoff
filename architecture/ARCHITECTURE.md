@@ -160,6 +160,7 @@ This shows every design doc on one tree: the route's pages first, then the other
 flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
     bim --> onerun["design/run.md<br/>the single run and its<br/>human gates"]
+    onerun --> part["design/part-of-a-job.md<br/>only some floors or rooms<br/>are theirs"]
     bim --> disc["design/discovery.md<br/>what is in this job (designed)"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
@@ -201,6 +202,7 @@ flowchart TD
 | [design/run.md](design/run.md) | the single run: one command from a job's drawings to the draft, its three human gates and the clock; built, run on drawn houses and tried on two real ones (W1.451) |
 | [design/run-questions.md](design/run-questions.md) | the single run, gate 2: what a person is asked of each floor beside its scale and outline: how high the ceiling is, and which sides join a neighbour |
 | [design/run-door-height.md](design/run-door-height.md) | the single run, gate 2: one height for the inside doors, given by a person; which doors take it, and what the line says |
+| [design/part-of-a-job.md](design/part-of-a-job.md) | only some floors or rooms are their work: the one cut of the finished list, and the sheet of the rest (W1.543; the questions at the stops are not built) |
 | [design/wall-types.md](design/wall-types.md) | a person gives the type of each inside wall at the stops, and the draft lists them by it, floor by floor (W1.546) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
@@ -224,6 +226,7 @@ flowchart TD
 | [design/measuring.md](design/measuring.md) | how we measure: where each thing starts and stops, what comes off, the NRM 2 section, what a room is, where we differ from NRM (W1.311) |
 | [design/draft.md](design/draft.md) | the draft take-off: the list by NRM 2 work section, what is not settled, what is not measured, the workbook (W1.317) |
 | [design/evals-standard.md](design/evals-standard.md) | what we measure for any result (net and gross, names apart), and how a change is proved better: five steps, two measures, what fools us, the report |
+| [design/evals-by-house.md](design/evals-by-house.md) | the tools that print net and gross by house: rooms, walls, doors, and what of it the draft warned of |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
 | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |
