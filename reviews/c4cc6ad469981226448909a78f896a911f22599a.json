@@ -1,0 +1,132 @@
+{
+  "tree": "c4cc6ad469981226448909a78f896a911f22599a",
+  "head": "3dcb53662affaddea2848ecb67deeacfe6a1b48c",
+  "base": "6012fe7038fe168b0ac9bc14ebda241360b9d388",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:56:35Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/README.md",
+      "kind": "remark",
+      "problem": "The README says `viewer/` is taken by the browser as it is, from a folder, with no build. The folder's index.html loads `three.js` and `the-house.js`, which only `build.mjs` writes, into `build/viewer-*/`. A fresh session that opens `viewer/index.html` gets no working page.",
+      "fix": "Say: run `npm ci && node build.mjs`, then open `build/viewer-house/index.html`. A run's own folder needs no further build."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/check.cjs",
+      "kind": "remark",
+      "problem": "The line check in `numbers()` ignores the line's floor and text. It passes if any row starting with the same item ends with the expected string, so a wrong number on one floor or room can be hidden by another row, and `112.4 m\u00b2` also ends with `12.4 m\u00b2`. The 'and at each floor stop' check also passes when no stop matches the filter.",
+      "fix": "Match each row on floor, item and text, and compare the whole number cell for equality. Assert that the filtered list of floor stops is not empty."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/ui.js",
+      "kind": "lost data",
+      "problem": "Some open questions from the file never appear on the page. The tour shows only `data.open.slice(0, 3)`. Otherwise a question shows only through `sure(e)`, which returns '' when `e.sure` is null. Input 1: a fourth or later open question that no thing refers to, such as q6 'Is the house new, or is it there already?' in hard.json, is shown nowhere. Input 2: a fourth or later question on a not-counted or thrown-out thing (`sure: null`; make.mjs gives such things `questions`) is also shown nowhere. The estimator is never asked about it.",
+      "fix": "In `sure(e)`, list `e.asks` even when `e.sure` is null. In page.js, add a stop or list that holds every remaining open question, including those about no thing. Add a check.cjs case for q6."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/ui.js",
+      "kind": "wrong number",
+      "problem": "`heights(f)` states something false when every wall height is known but they differ, for example inside walls at 2.4 m and 2.1 m, or the same height from two different sources. `known.length === w.length` but `one.size > 1`, so it falls through to 'some heights are known, some not. One that is not known is drawn 1 m high.' The floor card and the walls stop then tell the estimator that heights are missing when none are.",
+      "fix": "When `known.length === w.length` and `one.size > 1`, say that all heights are known but differ, and point to each wall's card. Use the 'some are known, some not' text only when `known.length < w.length`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/LOOK.md",
+        "prototypes/bim-model-viewer/README.md",
+        "prototypes/bim-model-viewer/build.mjs",
+        "prototypes/bim-model-viewer/viewer/check.cjs",
+        "prototypes/bim-model-viewer/viewer/draw.js",
+        "prototypes/bim-model-viewer/viewer/examples/hard.json"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/README.md",
+          "kind": "remark",
+          "problem": "The README says `viewer/` is taken by the browser as it is, from a folder, with no build. The folder's index.html loads `three.js` and `the-house.js`, which only `build.mjs` writes, into `build/viewer-*/`. A fresh session that opens `viewer/index.html` gets no working page.",
+          "fix": "Say: run `npm ci && node build.mjs`, then open `build/viewer-house/index.html`. A run's own folder needs no further build."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/viewer/check.cjs",
+          "kind": "remark",
+          "problem": "The line check in `numbers()` ignores the line's floor and text. It passes if any row starting with the same item ends with the expected string, so a wrong number on one floor or room can be hidden by another row, and `112.4 m\u00b2` also ends with `12.4 m\u00b2`. The 'and at each floor stop' check also passes when no stop matches the filter.",
+          "fix": "Match each row on floor, item and text, and compare the whole number cell for equality. Assert that the filtered list of floor stops is not empty."
+        }
+      ],
+      "seconds": 55.5,
+      "tokens": {
+        "input": 261747,
+        "output": 8114
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/house.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.4,
+      "tokens": {
+        "input": 356462,
+        "output": 1657
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/make.mjs",
+        "prototypes/bim-model-viewer/viewer/examples/newer.json",
+        "prototypes/bim-model-viewer/viewer/index.html",
+        "prototypes/bim-model-viewer/viewer/page.js",
+        "prototypes/bim-model-viewer/viewer/palettes.js",
+        "prototypes/bim-model-viewer/viewer/read.js",
+        "prototypes/bim-model-viewer/viewer/ui.js",
+        "prototypes/bim-model-viewer/viewer/viewer.css"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/viewer/ui.js",
+          "kind": "lost data",
+          "problem": "Some open questions from the file never appear on the page. The tour shows only `data.open.slice(0, 3)`. Otherwise a question shows only through `sure(e)`, which returns '' when `e.sure` is null. Input 1: a fourth or later open question that no thing refers to, such as q6 'Is the house new, or is it there already?' in hard.json, is shown nowhere. Input 2: a fourth or later question on a not-counted or thrown-out thing (`sure: null`; make.mjs gives such things `questions`) is also shown nowhere. The estimator is never asked about it.",
+          "fix": "In `sure(e)`, list `e.asks` even when `e.sure` is null. In page.js, add a stop or list that holds every remaining open question, including those about no thing. Add a check.cjs case for q6."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/viewer/ui.js",
+          "kind": "wrong number",
+          "problem": "`heights(f)` states something false when every wall height is known but they differ, for example inside walls at 2.4 m and 2.1 m, or the same height from two different sources. `known.length === w.length` but `one.size > 1`, so it falls through to 'some heights are known, some not. One that is not known is drawn 1 m high.' The floor card and the walls stop then tell the estimator that heights are missing when none are.",
+          "fix": "When `known.length === w.length` and `one.size > 1`, say that all heights are known but differ, and point to each wall's card. Use the 'some are known, some not' text only when `known.length < w.length`."
+        }
+      ],
+      "seconds": 41.8,
+      "tokens": {
+        "input": 155221,
+        "output": 5711
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 110.7,
+  "tokens": {
+    "input": 773430,
+    "output": 15482
+  }
+}
