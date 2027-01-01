@@ -1,7 +1,7 @@
 """Scratch (W1.254): the inside doors of a floor. Code finds each place on a held wall where a door may stand; a fresh AI session says, by id,
 what it is; code gives the wall, the place, the tag and the printed size, and offers it to the BIM model (design: bim-reader-job.md, "Inside doors").
 
-    python proto/w1232/doors.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model opus] [--saved | --keep EARLIER_OUT_DIR]
+    python proto/w1232/doors.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model VERSION] [--saved | --keep EARLIER_OUT_DIR]
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "found": what schedules.py wrote, "plans": [pdf ...]}: the door
 schedules by hand, or found, or both, and other plans of the same floor that may print the tags. Writes OUT_DIR: words.json (the AI's answer), columns.json (what it says of a schedule's headings
@@ -40,7 +40,7 @@ from bim.bimmodel import (
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.rules import UNEVEN
-from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.pictures import around, tiles
 from bim.reader.job.door_offer import (
     DOORS,
@@ -357,7 +357,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     for n in ("config", "run", "sheets", "out"):
         ap.add_argument(n, type=Path)
-    ap.add_argument("--model", default="opus")
+    ap.add_argument("--model", type=exact, default=AI)
     ap.add_argument("--saved", action="store_true")
     ap.add_argument("--keep", type=Path)
     z = ap.parse_args()

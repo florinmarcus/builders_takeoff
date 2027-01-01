@@ -389,7 +389,8 @@ def test_code_that_changed_while_it_ran_is_told(desk, tmp_path, monkeypatch):
     assert [record(x)["code_changed_while_it_ran"] for x in desk.kept] == [False, True]
 
 
-SHUT = ["F-003", "F-006", "F-010", "B-001", "B-003", "P-002", "P-004", "P-005", "P-006", "P-007", "P-008", "P-013", "P-027", "P-028", "P-029", "P-033", "P-035", "P-037", "P-041", "P-042", "P-043", "P-044", "P-045", "P-047", "P-048"]
+SHUT = [*("F-003", "F-006", "F-010", "B-001", "B-003"),
+        *(f"P-{n:03}" for n in (2, *range(4, 9), 13, 16, 18, 27, 28, 29, 33, 35, 37, *range(41, 46), 47, 48))]
 
 
 @pytest.mark.parametrize("house", SHUT)

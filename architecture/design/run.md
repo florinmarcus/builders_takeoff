@@ -22,7 +22,7 @@ flowchart LR
 | 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know"; to "some of it is stair", or open, or a hole, also [how many m2 have no floor](#how-many-m2-have-no-floor-w1508) | the run waits; with `--no-answer` it stays a mark on its line |
 
-A file name too long for its page at gate 1 loses first the words that all of the job's files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
+A file name too long for its page at gate 1, on the picture of the job and on that of the sheets, loses first the words that all the files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
 
 ### What the job is (W1.479)
 
@@ -325,7 +325,7 @@ flowchart LR
 | `bim/run/gates.py` | a question and its answer as files; what an answer may hold |
 | `bim/run/job.py` | what the job is: the facts, the kinds, the question in words, what the draft says of it |
 | `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
-| `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks |
+| `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks, by [the one version of the AI](model-calls.md#one-version-w1481) that every step asks (`--model` takes a full version only) |
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |

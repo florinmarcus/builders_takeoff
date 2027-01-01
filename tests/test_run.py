@@ -418,6 +418,24 @@ def test_a_shortened_file_name_keeps_the_words_that_tell_two_sheets_apart():
     assert pictures._short("1. ", "ground.pdf", after, ["ground.pdf", "first.pdf"]) == f"1. ground.pdf{after}"                    # it fits: nothing is cut
 
 
+def test_the_first_question_shortens_a_file_name_as_the_sheets_question_does(tmp_path, monkeypatch):
+    """W1.517, seen on a real house: two pages whose names had lost the one word that tells them apart, in the middle."""
+    from bim.run.gates import Page
+    from bim.run.job import Found
+    from proto.w1451 import pictures
+    names = [f"24-0000 Application for a made up house issued for planning existing {floor} floor plan drawn for the applicant at the same address.pdf" for floor in ("ground", "first")]
+    for n in names:
+        h.sheet(tmp_path / n, "Ground floor", ROOMS["Ground floor"], "D1")
+    put = []
+    real = pictures.pymupdf.Page.insert_text
+    monkeypatch.setattr(pictures.pymupdf.Page, "insert_text", lambda self, p, text, **k: put.append((text, k["fontsize"])) or real(self, p, text, **k))
+    pictures.job(tmp_path, Found("in place of old", old=tuple(Page(n, 1) for n in names)), tmp_path / "p.png")
+    said = [x for x in put if "page 1" in x[0]]
+    assert len(said) == 2 and "ground" in said[0][0] and "first" in said[1][0]
+    assert all(text.endswith(", page 1: shows the old house: not measured") for text, _ in said)
+    assert all(pictures.pymupdf.get_text_length(text, "hebo", size) <= 2 * pictures.WIDE for text, size in said)
+
+
 def test_a_sheet_number_that_repeats_the_job_number_still_tells_the_sheet_apart():
     from proto.w1451 import pictures
     names = [f"24-01 Application for a made up house, issued for planning, {what} plan, drawn for the applicant at the same address-0{n}.pdf" for n, what in enumerate(("existing", "proposed", "roof"), 1)]
