@@ -105,7 +105,7 @@ It ran each time on both floors (ticket 560).
 |---|---|---|---|---|
 | Outside walls, metres | +2.1% | 4.2% | 4.6 m of 712 | F-005, F-007, F-009, F-011, F-012, first reading, 1 Jan 2027. Worked out from 22.1 m too many and 7.5 m missing |
 | Inside walls, metres | -2.4% | 3.1% | not known | F-005, F-007, F-008, F-009, F-011, F-012, two floors each, first reading, 27 Dec 2026, **not scored since**. Added up floor by floor, so what cancels out inside a floor is hidden. [The table](inside.md#result-of-the-walls) |
-| Inside walls, metres, jobs never seen before | P-032 +1%, 0%; P-046 +5%, +5% | P-031 3%; P-032 9%, 7%; P-046 8%, 9% | P-032 6%, 3%; P-046 2%, 2% | 1 Jan 2027, version 3bf17167, the floors that ran |
+| Inside walls, metres, jobs never seen before | P-031 not known; P-032 +1%, 0%; P-046 +5%, +5% | P-031 3%; P-032 9%, 7%; P-046 8%, 9% | P-031 not known; P-032 6%, 3%; P-046 2%, 2% | 1 Jan 2027, version 3bf17167, the floors that ran |
 | Inside walls, metres, B-002 | not told here | 10%, 10% | not told here | the same |
 | Outside walls, metres, jobs never seen before | P-049 -2%; the others not told since the script was mended | P-031 66%; P-032 219%, 199%; P-046 70%, 71%; P-049 43% | P-031 0; P-032 0, 3%; P-046 48%, 48%; P-049 8% | the same. P-046 is its ground floor |
 | Outside walls, metres, B-002 | not told here | 11%, 11% | 2%, 2% | the same |
