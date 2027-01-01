@@ -1,0 +1,139 @@
+{
+  "tree": "55b1a945d78aef53199085db52687f9e044d33a5",
+  "head": "ffa4ed1506c5209aadcc206aa783d23def345233",
+  "base": "840f8f8dd47f7e462e6d1920ed9f5ef019084b65",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:39:29Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "wrong number",
+      "problem": "A door can come off a stretch of wall that does not contain it. Input: walls P and P2 back to back. On P's own side a room of theirs runs along 0 to 3 m and a room that is not theirs along 3 to 6 m. Behind P2 is a room of theirs. A door in P stands in the 3 to 6 m stretch. The part list counts only 3 m of P, but `scope.is_cut_from` returns `has_opening`, which is true because the doorway reaches the room behind P2. So the door is deducted from the 0 to 3 m stretch and their net wall m2 is too small. The rest list has the stretch with the door but does not deduct it, so its m2 is too large. The two lists still add up, so the sum tests do not see this. part-of-a-job.md says the door comes off in the list that has that stretch.",
+      "fix": "For a wall that is only partly in the list, decide by position. Make `scope.beside` or `of_wall` return the counted intervals along the wall, and have `is_cut_from` check that the door's offset and width fall in them. Keep the whole-wall case as it is. Add the drawn case above to tests/test_part_of_job.py."
+    },
+    {
+      "file": "bim/joblist/scope.py",
+      "kind": "lost data",
+      "problem": "A doubt can drop off the floor and ceiling totals of both lists. Input: a part is said, and a doubt such as `not_new` or `reader` names only a wall whose one neighbouring space is not a listed room, such as a stair. In `reaches`/`near`, for a ROOM item, `on` is [stair]. `not on` is false and `any(h.is_listed(r) ...)` is false, so the doubt reaches neither list's floor or ceiling lines. In the whole list, `_reached` finds no line with that wall and puts the doubt on the storey's total. The test that no doubt is lost skips TOTAL lines, so it does not see this.",
+      "fix": "Filter `on` to listed rooms before the ROOM-item test (`on = [r for r in on if h.is_listed(r)]`), so a wall or door beside no listed room stays on the list or lists. Add a case with such a wall that checks the totals' `own` doubts."
+    },
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "The brief says a wall or a door with no room held on either side stays in the part, and the line says so. Only the inside-wall lines say it (`_of_part`). The door, lone-door, window and doorway lines count such openings in their part and say nothing.",
+      "fix": "Add to those lines, when a part is said, how many of the openings counted have no room held on either side. Or record in the brief and part-of-a-job.md that only walls say it."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The table says that for \"a stretch or a door with no room held on either side\" it is theirs \"and the line says how many metres\". Only inside-wall lines say this (`lines._of_part`). A door with no room held on either side is counted in their part by `_doors`, `_windows`, `_doorways` or `_lone_doors`, and the line says nothing. The brief (point 4) also expects the line to say so.",
+      "fix": "Write: \"theirs; an inside wall's line says how many metres. A door or window with no room held beside it is counted in their part, and its line does not say so\". Or make the door lines say it."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The bullet \"A floor that is not theirs\" says in the present tense that it is not read, asks no AI and that a house total says \"of your part\". None of this is in the code: no \"of your part\" exists under `bim/`, and `Reading.part` only parts rooms. The status line names only \"the questions, and the sheet\" as designed, so a session could take floor leaving-out as built.",
+      "fix": "Change the status line to: \"Built: the list, made for either part of a floor's rooms. Designed, not built: the questions, the sheet, and leaving out a whole floor.\""
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "\"The second stop speaks of rooms only after a yes at the first\" can be read backwards. The first stop asks \"is the whole job yours, or only a part?\", so a \"yes\" may read as \"the whole is mine\", which is the case where nothing more is asked. ADR 0260 says \"Only after 'a part'\".",
+      "fix": "Write: \"The second stop asks about rooms only where the answer at the first was 'only a part'.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "tests/code_size.txt",
+        "tests/test_part_of_job.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "wrong number",
+          "problem": "A door can come off a stretch of wall that does not contain it. Input: walls P and P2 back to back. On P's own side a room of theirs runs along 0 to 3 m and a room that is not theirs along 3 to 6 m. Behind P2 is a room of theirs. A door in P stands in the 3 to 6 m stretch. The part list counts only 3 m of P, but `scope.is_cut_from` returns `has_opening`, which is true because the doorway reaches the room behind P2. So the door is deducted from the 0 to 3 m stretch and their net wall m2 is too small. The rest list has the stretch with the door but does not deduct it, so its m2 is too large. The two lists still add up, so the sum tests do not see this. part-of-a-job.md says the door comes off in the list that has that stretch.",
+          "fix": "For a wall that is only partly in the list, decide by position. Make `scope.beside` or `of_wall` return the counted intervals along the wall, and have `is_cut_from` check that the door's offset and width fall in them. Keep the whole-wall case as it is. Add the drawn case above to tests/test_part_of_job.py."
+        },
+        {
+          "file": "bim/joblist/scope.py",
+          "kind": "lost data",
+          "problem": "A doubt can drop off the floor and ceiling totals of both lists. Input: a part is said, and a doubt such as `not_new` or `reader` names only a wall whose one neighbouring space is not a listed room, such as a stair. In `reaches`/`near`, for a ROOM item, `on` is [stair]. `not on` is false and `any(h.is_listed(r) ...)` is false, so the doubt reaches neither list's floor or ceiling lines. In the whole list, `_reached` finds no line with that wall and puts the doubt on the storey's total. The test that no doubt is lost skips TOTAL lines, so it does not see this.",
+          "fix": "Filter `on` to listed rooms before the ROOM-item test (`on = [r for r in on if h.is_listed(r)]`), so a wall or door beside no listed room stays on the list or lists. Add a case with such a wall that checks the totals' `own` doubts."
+        },
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "The brief says a wall or a door with no room held on either side stays in the part, and the line says so. Only the inside-wall lines say it (`_of_part`). The door, lone-door, window and doorway lines count such openings in their part and say nothing.",
+          "fix": "Add to those lines, when a part is said, how many of the openings counted have no room held on either side. Or record in the brief and part-of-a-job.md that only walls say it."
+        }
+      ],
+      "seconds": 91.5,
+      "tokens": {
+        "input": 436856,
+        "output": 12454
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The table says that for \"a stretch or a door with no room held on either side\" it is theirs \"and the line says how many metres\". Only inside-wall lines say this (`lines._of_part`). A door with no room held on either side is counted in their part by `_doors`, `_windows`, `_doorways` or `_lone_doors`, and the line says nothing. The brief (point 4) also expects the line to say so.",
+          "fix": "Write: \"theirs; an inside wall's line says how many metres. A door or window with no room held beside it is counted in their part, and its line does not say so\". Or make the door lines say it."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The bullet \"A floor that is not theirs\" says in the present tense that it is not read, asks no AI and that a house total says \"of your part\". None of this is in the code: no \"of your part\" exists under `bim/`, and `Reading.part` only parts rooms. The status line names only \"the questions, and the sheet\" as designed, so a session could take floor leaving-out as built.",
+          "fix": "Change the status line to: \"Built: the list, made for either part of a floor's rooms. Designed, not built: the questions, the sheet, and leaving out a whole floor.\""
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "\"The second stop speaks of rooms only after a yes at the first\" can be read backwards. The first stop asks \"is the whole job yours, or only a part?\", so a \"yes\" may read as \"the whole is mine\", which is the case where nothing more is asked. ADR 0260 says \"Only after 'a part'\".",
+          "fix": "Write: \"The second stop asks about rooms only where the answer at the first was 'only a part'.\""
+        }
+      ],
+      "seconds": 27.6,
+      "tokens": {
+        "input": 200858,
+        "output": 3938
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 119.2,
+  "tokens": {
+    "input": 637714,
+    "output": 16392
+  }
+}
