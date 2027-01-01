@@ -1,0 +1,67 @@
+{
+  "tree": "eaa6a3ceda0f9bdcdb536d08e8e828cb73a3c4d1",
+  "head": "cfd705afc0644e0cb4a1beb871d95a366b966917",
+  "base": "bdcee20adaca2754c6f67c6639dfd0e28827ad72",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:43:29Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "kind": "remark",
+      "problem": "The new stop rule says that after two review rounds with new holes in one part, the architect and the product owner choose: cut it, a new ticket, or a known limit on ticket 468. `architecture/design/loop.md` (line 146) says for the same case: \"cut the part out, or ask the architect\". The new rule also does not say that the developer stops and tells the manager at this point, and AGENTS.md has the developer talk to the manager. A fresh developer could cut the part alone, or not know whom to tell.",
+      "fix": "Say in the template: \"the developer stops and tells the manager; the architect and the product owner choose\". Change loop.md line 146 to the same rule, or point it to the template."
+    },
+    {
+      "file": "architecture/ARCHITECTURE.md",
+      "kind": "remark",
+      "problem": "The new viewer row says the code is at `prototypes/bim-model-viewer/` \"on its branch\" but does not name the branch. A fresh session cannot find the folder from this page.",
+      "fix": "Name the branch in the row, or say that the folder is not on main and that ticket #542 names the branch."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals-standard.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "kind": "remark",
+          "problem": "The new stop rule says that after two review rounds with new holes in one part, the architect and the product owner choose: cut it, a new ticket, or a known limit on ticket 468. `architecture/design/loop.md` (line 146) says for the same case: \"cut the part out, or ask the architect\". The new rule also does not say that the developer stops and tells the manager at this point, and AGENTS.md has the developer talk to the manager. A fresh developer could cut the part alone, or not know whom to tell.",
+          "fix": "Say in the template: \"the developer stops and tells the manager; the architect and the product owner choose\". Change loop.md line 146 to the same rule, or point it to the template."
+        },
+        {
+          "file": "architecture/ARCHITECTURE.md",
+          "kind": "remark",
+          "problem": "The new viewer row says the code is at `prototypes/bim-model-viewer/` \"on its branch\" but does not name the branch. A fresh session cannot find the folder from this page.",
+          "fix": "Name the branch in the row, or say that the folder is not on main and that ticket #542 names the branch."
+        }
+      ],
+      "seconds": 23.4,
+      "tokens": {
+        "input": 84123,
+        "output": 3202
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 23.5,
+  "tokens": {
+    "input": 84123,
+    "output": 3202
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "tree": "47c3c69f0519f170da9116e814f9cceffdc72333",
+  "head": "4ae616c6d80cccb55d59e15e69412d1e561b222b",
+  "base": "6ec12dab4c81662d98f1db678b214628d26f5709",
+  "branch": "claude/bim-w1.531",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T08:12:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.531.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/sides.py",
+      "kind": "wrong number",
+      "problem": "A side's `long` is the sum of the whole lengths of its walls, but what can move is only their share of the way round (`middle`, `outer`). `_runs` also joins in an outside wall that is not on the way round, such as a garden wall in line with the house front, of the same thickness and meeting it end to end. The question then gives the side too long a `long_m`, and `_part` accepts any number below it. For a typed number above the share (say 7 m on a 6.3 m side), `parted` clips it with `min(part, mine)`, moves the whole side and prints '6.30 m of it, as you gave it'. The person never gave that number, and nothing says theirs was cut.",
+      "fix": "Make `long` (and so `long_m`) the side's share of the way round on a closed floor, leaving out walls with no share, so `_part` refuses anything longer. Where `part > mine` can still happen on one of the two lengths, write in `how` what the person typed and that it was cut to the side's length, not 'as you gave it'. Add a drawn case with a garden wall in line with a side and a part longer than the house side."
+    },
+    {
+      "file": "tests/test_shared_sides.py",
+      "kind": "remark",
+      "problem": "`test_two_walls_that_go_on_from_one_another_are_one_side_and_a_change_of_thickness_cuts_it` only tries a 5 mm step and asserts the side is not cut. No test shows that a real change of thickness (over SAME_THICK_M) cuts a side, or that a turn over IN_LINE_DEG does.",
+      "fix": "Add a case with `split(d.ground(), 3.0, 0.1)` that asserts five sides whose `middle` and `outer` parts still add up to both lengths. Add one with a turn just over IN_LINE_DEG."
+    },
+    {
+      "file": "proto/w1451/pictures.py",
+      "kind": "remark",
+      "problem": "`Sheet.beside` tests each candidate spot for overlap before `words()` clamps the box into the page. For a side near the edge of the cropped plan, an off-page spot can count as free. The \"side N\" label is then moved back onto the page, where it may cover another label, and the thin line ends somewhere other than at the label.",
+      "fix": "Clamp each candidate box to `self.on.rect` the same way `words()` does, then test it against `self.taken` and draw the line to that clamped centre."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/draft/sections.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/sides.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/run/shared.py",
+        "bim/run/work.py",
+        "tests/test_body_ring.py",
+        "tests/test_draft.py",
+        "tests/test_run.py",
+        "tests/test_shared_sides.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/sides.py",
+          "kind": "wrong number",
+          "problem": "A side's `long` is the sum of the whole lengths of its walls, but what can move is only their share of the way round (`middle`, `outer`). `_runs` also joins in an outside wall that is not on the way round, such as a garden wall in line with the house front, of the same thickness and meeting it end to end. The question then gives the side too long a `long_m`, and `_part` accepts any number below it. For a typed number above the share (say 7 m on a 6.3 m side), `parted` clips it with `min(part, mine)`, moves the whole side and prints '6.30 m of it, as you gave it'. The person never gave that number, and nothing says theirs was cut.",
+          "fix": "Make `long` (and so `long_m`) the side's share of the way round on a closed floor, leaving out walls with no share, so `_part` refuses anything longer. Where `part > mine` can still happen on one of the two lengths, write in `how` what the person typed and that it was cut to the side's length, not 'as you gave it'. Add a drawn case with a garden wall in line with a side and a part longer than the house side."
+        },
+        {
+          "file": "tests/test_shared_sides.py",
+          "kind": "remark",
+          "problem": "`test_two_walls_that_go_on_from_one_another_are_one_side_and_a_change_of_thickness_cuts_it` only tries a 5 mm step and asserts the side is not cut. No test shows that a real change of thickness (over SAME_THICK_M) cuts a side, or that a turn over IN_LINE_DEG does.",
+          "fix": "Add a case with `split(d.ground(), 3.0, 0.1)` that asserts five sides whose `middle` and `outer` parts still add up to both lengths. Add one with a turn just over IN_LINE_DEG."
+        }
+      ],
+      "seconds": 73.6,
+      "tokens": {
+        "input": 164133,
+        "output": 9746
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0254-a-person-says-which-sides-join-a-neighbour.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.531.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1451/pictures.py",
+          "kind": "remark",
+          "problem": "`Sheet.beside` tests each candidate spot for overlap before `words()` clamps the box into the page. For a side near the edge of the cropped plan, an off-page spot can count as free. The \"side N\" label is then moved back onto the page, where it may cover another label, and the thin line ends somewhere other than at the label.",
+          "fix": "Clamp each candidate box to `self.on.rect` the same way `words()` does, then test it against `self.taken` and draw the line to that clamped centre."
+        }
+      ],
+      "seconds": 56.8,
+      "tokens": {
+        "input": 284330,
+        "output": 7907
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 130.5,
+  "tokens": {
+    "input": 448463,
+    "output": 17653
+  }
+}

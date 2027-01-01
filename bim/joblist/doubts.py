@@ -23,6 +23,12 @@ ONE_BY_ONE = (*A_DOOR, WINDOW)           # laid beside the other reading's each 
 PLAN, ESTIMATOR, US = "plan", "estimator", "us"      # a look at the plan settles it; scope or taste, on no sheet; not built yet, so never asked
 
 
+# the wall shared with a neighbour, taken out of a length of the outside walls by a person's word: a doubt of the whole is one of its part (W1.531)
+SHARED_WALL = "Wall shared with a neighbour, length along the middle"
+SHARED_ROUND = "Wall shared with a neighbour, length round the outside"
+PART_OF = {SHARED_WALL: OUTSIDE_WALL, SHARED_ROUND: ROUND}
+
+
 @dataclass(frozen=True)
 class Kind:
     text: str = "{}"                      # the question in plain words, {} for what the case adds
@@ -207,7 +213,7 @@ class Doubt:
         return self.of or self.kind
 
     def about_item(self, item: str) -> bool:
-        k = KINDS[self.kind]
+        k, item = KINDS[self.kind], PART_OF.get(item, item)
         return item in k.changes or item in k.adds
 
     @property
@@ -273,4 +279,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]
+__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "SHARED_ROUND", "SHARED_WALL", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]

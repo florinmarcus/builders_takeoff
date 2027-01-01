@@ -13,7 +13,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pymupdf
@@ -30,6 +30,7 @@ from bim.joblist.stairs import Seen
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run import ask_job, large_gap
+from bim.run import shared as shared_sides
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
@@ -206,6 +207,7 @@ class Scripts:
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
             seen["height"] = {"rooms": rooms_of(held)}
+            seen["sides"] = shared_sides.seen(held.model, f.name)
             seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
@@ -272,7 +274,7 @@ class Scripts:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
         stairs = {} if json.loads((at / "steps.json").read_text(encoding="utf-8"))["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
         return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}),
-                **({"height_said": vars(f.height)} if f.height else {}), "sheet": f.number, "page": f.plan.page}
+                **({"height_said": asdict(f.height)} if f.height else {}), "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
         return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text(encoding="utf-8"))["scale"])]}, 0)[0]

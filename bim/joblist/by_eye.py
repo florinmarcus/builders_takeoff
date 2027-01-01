@@ -46,6 +46,14 @@ class Height:
 
 
 @dataclass(frozen=True)
+class DoorHeight:
+    """How high the hole of each inside door is whose height was not read, metres, by a person; `words`: how that stands on a line (`height_said.py`)."""
+    number: float
+    source: Source
+    words: str
+
+
+@dataclass(frozen=True)
 class Hole:
     """An opening in the floor of `room`, a rectangle in one corner of it. `sides`: its two printed sizes, metres, the first along the wall that runs
     nearer east to west; `corner`: a place near that corner of the room. `below`: the rooms under it on the storey below, named there, asked about

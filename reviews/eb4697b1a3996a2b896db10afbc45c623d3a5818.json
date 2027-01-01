@@ -1,0 +1,67 @@
+{
+  "tree": "eb4697b1a3996a2b896db10afbc45c623d3a5818",
+  "head": "2c91e3a7772a9f3f038102a48ae3637843984751",
+  "base": "11dcd6b19e5ed3cfcf85fd8fb2f0d34a735eec43",
+  "branch": "claude/w1.542-jobs-page",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:02:18Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The page header says 'no quantity of a firm', and the brief's Done means says the same. The 'Outside walls, metres' row gives summed lengths for the five first-firm jobs: 712 m, 22.1 m too many and 7.5 m missing. AGENTS.md rule 1 allows eval quantities, so the page and brief contradict what the row does.",
+      "fix": "Keep only the percentages in that row. Or change the header to 'no quantity of a firm other than eval totals (AGENTS.md rule 1)'."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The public known-house headline (+2.0% net, 3.5% gross) leaves out P-020 and P-022. The page says they are out and that the row looks better without them, but not why they are out. A reader cannot tell whether the rule for leaving them out is sound.",
+      "fix": "Add one sentence under the table giving the reason P-020 and P-022 are not in the row of 14."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The page header says 'no quantity of a firm', and the brief's Done means says the same. The 'Outside walls, metres' row gives summed lengths for the five first-firm jobs: 712 m, 22.1 m too many and 7.5 m missing. AGENTS.md rule 1 allows eval quantities, so the page and brief contradict what the row does.",
+          "fix": "Keep only the percentages in that row. Or change the header to 'no quantity of a firm other than eval totals (AGENTS.md rule 1)'."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The public known-house headline (+2.0% net, 3.5% gross) leaves out P-020 and P-022. The page says they are out and that the row looks better without them, but not why they are out. A reader cannot tell whether the rule for leaving them out is sound.",
+          "fix": "Add one sentence under the table giving the reason P-020 and P-022 are not in the row of 14."
+        }
+      ],
+      "seconds": 29.1,
+      "tokens": {
+        "input": 76916,
+        "output": 4235
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 29.1,
+  "tokens": {
+    "input": 76916,
+    "output": 4235
+  }
+}

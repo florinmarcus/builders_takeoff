@@ -1,0 +1,84 @@
+{
+  "tree": "223995bf2655623a20c9933e2896ff545c6e2758",
+  "head": "aed402a40151e8eb12fa5997fa99b365e418e134",
+  "base": "db33bdb88a483f94a2735310956bb021609b1d2f",
+  "branch": "claude/bim-w1.529",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:00:45Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-model.md",
+      "kind": "remark",
+      "problem": "The Quantities intro now links to \"what stands\" and still says \"each answer a `Value`\". The three new functions in `bim/bimmodel/quantities.py` (`walls_by_state`, `centre_line_by_state`, `outer_girth_by_state`) return `dict[str, float] | None`: no basis and no question. A session writing the draft from this page would expect a `Value`.",
+      "fix": "Say that each answer in the table is a `Value`, except the three `_by_state` ones, which give metres by state, or None where no part is held."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/wall_parts.py",
+        "bim/reader/job/old_plan.py",
+        "bim/reader/job/plan_lines.py",
+        "tests/test_old_plan.py",
+        "tests/test_wall_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 47.1,
+      "tokens": {
+        "input": 170117,
+        "output": 6352
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0254-a-held-wall-says-which-part-of-it-stands.md",
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model.md",
+          "kind": "remark",
+          "problem": "The Quantities intro now links to \"what stands\" and still says \"each answer a `Value`\". The three new functions in `bim/bimmodel/quantities.py` (`walls_by_state`, `centre_line_by_state`, `outer_girth_by_state`) return `dict[str, float] | None`: no basis and no question. A session writing the draft from this page would expect a `Value`.",
+          "fix": "Say that each answer in the table is a `Value`, except the three `_by_state` ones, which give metres by state, or None where no part is held."
+        }
+      ],
+      "seconds": 25.0,
+      "tokens": {
+        "input": 121641,
+        "output": 3600
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 72.2,
+  "tokens": {
+    "input": 291758,
+    "output": 9952
+  }
+}

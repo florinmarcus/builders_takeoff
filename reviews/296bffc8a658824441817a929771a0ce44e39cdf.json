@@ -1,0 +1,132 @@
+{
+  "tree": "296bffc8a658824441817a929771a0ce44e39cdf",
+  "head": "aee1f21a6e350a2b50a9694b2e4a35845c09d778",
+  "base": "db33bdb88a483f94a2735310956bb021609b1d2f",
+  "branch": "claude/bim-w1.529",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T05:51:39Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/wall_parts.py",
+      "kind": "wrong number",
+      "problem": "The step at a corner of the outside face can take the state of the wrong end of the wall. `outer_girth_by_state` sends the step segment (corners[n][0] to corners[n][1]) to `_split`. That segment is square to the wall, so both ends project to the same point (a == b), every entry of `each` is 0, and `at` falls back to len(each)-1. The whole step then takes the last part's state. Input: the thicker wall W has parts [stands 0-3, new 3-5] and the step is at W's start. The step metres are counted as \"new\" though they are at the end that stands. The same happens to a wall drawn against the loop direction with the step at its end. The three still add up to the total, and the step test uses single-part walls, so nothing catches it.",
+      "fix": "In `_split`, when no piece has length (b - a is about 0), give `total` to the part that contains position `a` (clamped to 0..w.length), not to the last part. Add a test with a two-part thicker wall in different states, with the step at its start, drawn both ways."
+    },
+    {
+      "file": "bim/bimmodel/quantities.py",
+      "kind": "crash",
+      "problem": "`outer_girth_by_state` raises TypeError when an outside wall's thickness is MISSING. The BIM model accepts such a wall, and tests/test_outer_face.py uses one. `outer_girth` then returns a MISSING value without working out the geometry. `outer_girth_by_state` calls `_thick` and `_outer` directly, so `thick[wid] / 2` works on None. This happens even when no wall parts are held.",
+      "fix": "Return None before calling `_outer` if any loop wall's `thickness_value.number` is None, as the outside length is then not known. Add a test with a MISSING thickness, both with and without wall parts."
+    },
+    {
+      "file": "architecture/design/bim-model-inside.md",
+      "kind": "wrong number",
+      "problem": "The new \"which part stands\" diagram says a floor fits where both faces of \"most walls\" lie on old lines. The code (`old_plan.LEAST = 1/3`), the new rules-register row and evals.md all say at least a third of the held wall. A floor with 40% of its walls on old lines gets parts by the code, but the design page, the source of truth, says it does not fit. The diagram also leaves out the rival test.",
+      "fix": "Relabel the node, for example: \"old_plan.lay: one place where both faces of at least a third of the held walls lie on old lines, and no other place comes within 90% of it?\"."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The row for whether a floor gets parts leaves out `old_plan.OWN_PLAN = 0.5`. If under half of the wall-face places lie on lines of the floor's own new plan, `lay` gives no parts (\"its walls do not lie on the lines of its own plan\"). The design diagram does not show this refusal either.",
+      "fix": "Add `OWN_PLAN` to the row: at least half of the walls' faces lie on lines of their own new plan, otherwise no parts. Add the same condition to the fit node in bim-model-inside.md."
+    },
+    {
+      "file": "architecture/design/bim-model.md",
+      "kind": "remark",
+      "problem": "The state diagram now has `closed --> closed: add_wall_parts` beside `closed --> closed: any add refused (storey-closed)`. The two contradict each other, because add_wall_parts is an add and is accepted on a closed storey.",
+      "fix": "Change the refused label to \"any other add refused (storey-closed)\", or name the adds that are refused."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/wall_parts.py",
+        "bim/reader/job/old_plan.py",
+        "bim/reader/job/plan_lines.py",
+        "tests/test_old_plan.py",
+        "tests/test_wall_parts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/wall_parts.py",
+          "kind": "wrong number",
+          "problem": "The step at a corner of the outside face can take the state of the wrong end of the wall. `outer_girth_by_state` sends the step segment (corners[n][0] to corners[n][1]) to `_split`. That segment is square to the wall, so both ends project to the same point (a == b), every entry of `each` is 0, and `at` falls back to len(each)-1. The whole step then takes the last part's state. Input: the thicker wall W has parts [stands 0-3, new 3-5] and the step is at W's start. The step metres are counted as \"new\" though they are at the end that stands. The same happens to a wall drawn against the loop direction with the step at its end. The three still add up to the total, and the step test uses single-part walls, so nothing catches it.",
+          "fix": "In `_split`, when no piece has length (b - a is about 0), give `total` to the part that contains position `a` (clamped to 0..w.length), not to the last part. Add a test with a two-part thicker wall in different states, with the step at its start, drawn both ways."
+        },
+        {
+          "file": "bim/bimmodel/quantities.py",
+          "kind": "crash",
+          "problem": "`outer_girth_by_state` raises TypeError when an outside wall's thickness is MISSING. The BIM model accepts such a wall, and tests/test_outer_face.py uses one. `outer_girth` then returns a MISSING value without working out the geometry. `outer_girth_by_state` calls `_thick` and `_outer` directly, so `thick[wid] / 2` works on None. This happens even when no wall parts are held.",
+          "fix": "Return None before calling `_outer` if any loop wall's `thickness_value.number` is None, as the outside length is then not known. Add a test with a MISSING thickness, both with and without wall parts."
+        }
+      ],
+      "seconds": 69.1,
+      "tokens": {
+        "input": 454488,
+        "output": 9619
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0254-a-held-wall-says-which-part-of-it-stands.md",
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-inside.md",
+          "kind": "wrong number",
+          "problem": "The new \"which part stands\" diagram says a floor fits where both faces of \"most walls\" lie on old lines. The code (`old_plan.LEAST = 1/3`), the new rules-register row and evals.md all say at least a third of the held wall. A floor with 40% of its walls on old lines gets parts by the code, but the design page, the source of truth, says it does not fit. The diagram also leaves out the rival test.",
+          "fix": "Relabel the node, for example: \"old_plan.lay: one place where both faces of at least a third of the held walls lie on old lines, and no other place comes within 90% of it?\"."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The row for whether a floor gets parts leaves out `old_plan.OWN_PLAN = 0.5`. If under half of the wall-face places lie on lines of the floor's own new plan, `lay` gives no parts (\"its walls do not lie on the lines of its own plan\"). The design diagram does not show this refusal either.",
+          "fix": "Add `OWN_PLAN` to the row: at least half of the walls' faces lie on lines of their own new plan, otherwise no parts. Add the same condition to the fit node in bim-model-inside.md."
+        },
+        {
+          "file": "architecture/design/bim-model.md",
+          "kind": "remark",
+          "problem": "The state diagram now has `closed --> closed: add_wall_parts` beside `closed --> closed: any add refused (storey-closed)`. The two contradict each other, because add_wall_parts is an add and is accepted on a closed storey.",
+          "fix": "Change the refused label to \"any other add refused (storey-closed)\", or name the adds that are refused."
+        }
+      ],
+      "seconds": 33.6,
+      "tokens": {
+        "input": 166115,
+        "output": 5058
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 102.7,
+  "tokens": {
+    "input": 620603,
+    "output": 14677
+  }
+}

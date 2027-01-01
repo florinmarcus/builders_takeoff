@@ -211,7 +211,9 @@ def _check(x: li.Line) -> None:
 
 
 def _how(x: li.Line, asks: Mapping[int, str]) -> str:
-    return _sentence(_by_name(f"{x.how}; {li.AT_LEAST}" if x.is_least else x.how, asks))
+    """How it was measured, after what its lines are not to be used for."""
+    how = f"{x.how}; {li.AT_LEAST}" if x.is_least else x.how
+    return f"{place_of(x.item).says} {_sentence(_by_name(how, asks))}".strip()
 
 
 def _description(x: li.Line) -> str:

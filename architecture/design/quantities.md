@@ -105,7 +105,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Floor area, by room and in total | inside the room's outline, to the wall faces as drawn, less the holes in it, [but for a small one inside](measuring.md#holes), and the line says which and why. With a side in doubt: still our outline, assumed, with its question. A printed area is [a check and a note](bim-model-inside.md#a-print-larger-than-its-space): both areas are on the line |
 | Ceiling area, the same | less the holes in the floor above and the roof lights in it (W1.419), by the same rule; one that [slopes](questions.md#it-slopes): that, and the slope adds to it; all open: no line, but named |
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
-| Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
+| Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**, [no doubt by itself](questions.md#a-door-as-drawn). Never that a size is not printed (W1.308) |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
 | Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
@@ -113,7 +113,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length | along the middle of the closed ring; open: the walls added up, in doubt |
-| Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
+| Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured; [a neighbour's part](run.md#a-wall-shared-with-a-neighbour-w1531) apart |
 
 <a id="roof-space"></a>
 
@@ -438,7 +438,7 @@ flowchart TD
   prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
-- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run.md#how-high-the-ceiling-is-w1518). A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
+- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run.md#how-high-the-ceiling-is-w1518). A person [may give one](run.md#how-high-the-doors-are-w1534). One read taller than its wall, where that does not go up to it, is counted, asked about, and
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind

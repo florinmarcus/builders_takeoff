@@ -255,6 +255,22 @@ def test_the_walls_of_each_room_to_finish_are_too_large_by_the_windows_and_say_s
     assert any(x.storey == F and x.name.startswith("Walls of the rooms") for x in got.draft.not_measured)
 
 
+def test_the_walls_to_finish_say_that_boards_are_not_to_be_counted_there_again(tmp_path):
+    """W1.538: on each line and total of them, on no other line, and once on the first sheet; nothing of it where there is no such line."""
+    openpyxl = pytest.importorskip("openpyxl")
+    from bim.draft import workbook
+    from bim.draft.sections import BOARDS
+    for n, said in enumerate(({"Ground": {"ceiling_m": 2.4}, "First": {"ceiling_m": 2.4}}, {})):
+        (at := tmp_path / str(n)).mkdir()
+        got = job(at).height(**said).end()
+        walls = [x for x in got.draft.lines if x.line.item == li.ROOM_WALLS]
+        assert len(walls) == (8 if said else 0) and all(x.how.startswith(f"{BOARDS} ") and x.how.count(BOARDS) == 1 for x in walls)
+        assert not any(BOARDS in x.how for x in got.draft.lines if x not in walls) and not any(BOARDS in x.line.how for x in walls)
+        book = openpyxl.load_workbook(workbook.write(got.draft, "Drawn", at / "x.xlsx", got.notes))
+        first = [str(r[0].value) for r in book["Read me first"].iter_rows() if BOARDS in str(r[0].value)]
+        assert first == ([f"Walls of the room, area to finish: {BOARDS}"] if said else [])
+
+
 def test_windows_are_spoken_of_only_at_a_room_with_an_outside_wall_and_where_nobody_looked(tmp_path):
     from bim.joblist import answers as an
     from bim.run import listing
@@ -303,6 +319,19 @@ def test_no_wall_area_that_still_holds_a_door_stands_without_a_word(tmp_path, he
         assert any(DOORS_IN in w for w in x.words) == bool(how) or x is total
     assert (how in less.how and how in kitchen.how) if how else ("still in it" not in less.how + kitchen.how and less.state == "By your answer")
     assert gross.state == "By your answer" and not any(DOORS_IN in w for x in (gross, utility) for w in x.words)
+
+
+def test_a_door_as_drawn_is_in_no_doubt_and_each_wall_area_it_is_still_in_is(tmp_path):
+    """W1.532 with W1.518: its width is the plan's and no height is read, so it comes off no wall. Clearing the door clears no area."""
+    door = d.door(1, "P", (5.05, 3.0), hole_w=[0.9, "scaled"], hole_h=[None, "missing"], leaf_w=None, leaf_h=None, mark=None, doubts=["no size is printed for it"])
+    got = Job(tmp_path, Rooms({G: (d.ground(), d.doors(door)), F: (d.upper(), d.doors())})).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+    of = {(x.line.item, x.line.what): x for x in got.draft.lines if x.line.storey == G}
+    clear = [x.state for (item, _), x in of.items() if item in (li.INSIDE_DOOR, li.DOORWAY)]
+    assert len(clear) == 2 and set(clear) == {"No doubt found"}
+    held = [x for x in got.draft.lines if x.line.still_in]
+    assert {x.line.item for x in held} >= {li.WALL_NET, li.ROOM_WALLS} and {x.state for x in held} == {"In doubt"}
+    assert all(any("doors or open ways of no known size are still in it: too large" in w for w in x.words) for x in held if x.line.what != li.TOTAL)
+    assert areas(got)[li.WALL_NET][0] == areas(got)[li.WALL_GROSS][0]             # nothing came off
 
 
 def test_doors_of_two_floors_are_two_though_the_floor_between_was_not_read_and_a_pair_is_two():
