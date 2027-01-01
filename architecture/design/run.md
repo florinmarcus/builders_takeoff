@@ -162,8 +162,8 @@ flowchart TD
     out --> d
 ```
 
-- **Nothing is remembered but files**, [UTF-8 on every machine](code-guidelines.md#4a-text-files). Every start goes through all the steps again and finds what is done. A floor's reading is kept under a mark of all it stands on: its sheets' bytes, its box, its name, its scale. A changed scale is another mark, so that floor alone is read again; the
-  old answer put back finds the old reading. Two floors are read at the same time.
+- **Nothing is remembered but files**, each written whole, [UTF-8 on every machine](code-guidelines.md#4a-text-files). Every start goes through all steps and finds what is done. A floor's reading is kept under a mark of all it stands on: its sheets' bytes, its box, its name, its scale. A changed scale is another mark, so that floor alone is read again;
+  an old answer put back finds its reading. Two floors are read at the same time.
 - **An earlier draft is moved, never deleted** (`earlier/`), at every start: it never stands beside answers it was not made from.
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
 - **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.

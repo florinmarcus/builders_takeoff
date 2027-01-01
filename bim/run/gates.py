@@ -14,6 +14,7 @@ from bim.joblist.floor_said import PLACE, FloorAnswer
 from bim.joblist.height_said import HeightSaid
 from bim.joblist.sides import SharedSaid
 from bim.joblist.wall_types import TypesSaid
+from bim.run import whole
 from bim.run.clock import TIMES
 
 STOP = {1: "the first stop", 2: "the second stop", 3: "the third stop"}                  # as a person is told of a gate
@@ -76,14 +77,14 @@ def ask(folder: Path, question: Mapping, picture: Callable[[Path], None] | None)
     """The question and its picture, written once: the same question asked again changes neither. No `picture`: it is drawn each time it is shown, and none is kept."""
     folder.mkdir(parents=True, exist_ok=True)
     words, path, png = json.dumps({**question, **({"picture": PICTURE} if picture else {})}, indent=1), folder / QUESTION, folder / PICTURE
-    if path.exists() and path.read_text(encoding="utf-8") == words and (png.exists() or not picture):
+    had = path.read_text(encoding="utf-8") if path.exists() else None
+    if had == words and (png.exists() or not picture):
         return
-    if not picture:
-        path.write_text(words, encoding="utf-8")
-        return
-    path.unlink(missing_ok=True)                              # last, so that a question on file always has its own picture
-    picture(png)
-    path.write_text(words, encoding="utf-8")
+    if picture:
+        if had is not None:                                   # none there: another start may be writing it now
+            path.unlink(missing_ok=True)
+        whole.by_way_of(png, picture)
+    whole.write(path, words)                                  # last, so that a question on file always has its own picture
 
 
 def _once(path: Path, pairs: list[tuple[str, object]]) -> dict:
