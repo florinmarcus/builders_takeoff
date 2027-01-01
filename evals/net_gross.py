@@ -21,7 +21,7 @@ from pathlib import Path
 
 Pt = tuple[float, float]
 FLOOR = "Floor area"                      # as the list calls it (`bim/joblist/doubts.py`)
-INSIDE_WALL = "Inside wall, length along the middle"
+INSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length round the outside"
 LOST_WALLS = ("inside_wall_lost", "outside_wall_lost")
 TRUTH, OURS = "w1475-truth-1", "w1551-ours-3"
 TOUCHES, COVERS = 0.10, 0.50              # less of a space of ours on a room than this only touches it; a room covered by this much is in that space's row
@@ -396,7 +396,7 @@ def _mean(side: Sequence[Mapping[str, Sums]]) -> dict[str, Sums]:
     """The mean of the readings of one side. What is no number, as the stretches of walls named one by one, is the first reading's."""
     def mean(h: str, name: str) -> object:
         of = [getattr(r[h], name) for r in side]
-        return of[0] if isinstance(of[0], list) else sum(of) / len(of)
+        return of[0] if isinstance(of[0], list | Counter) else sum(of) / len(of)
     return {h: x.sums()(**{f.name: mean(h, f.name) for f in fields(x.sums())}) for h, x in side[0].items()}
 
 

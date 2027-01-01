@@ -1,4 +1,4 @@
-"""The table by house for lengths of inside walls (W1.551, step 2; design: architecture/design/evals.md, "Inside walls, metre by metre"). Every size is invented, in metres
+"""The table by house for lengths of walls (W1.551, step 2; design: architecture/design/evals.md, "Walls, metre by metre"). Every size is invented, in metres
 with y up, and each sum is worked out by hand beside it."""
 from __future__ import annotations
 
@@ -89,8 +89,8 @@ def test_beside_the_table_stands_what_the_metres_do_not_say():
     """Of W1, 6 m: 4 m hold T1 at 0.15 m off, with a question on it, and 2 m are over. T2, 3 m, is held as an outside wall. W3 is 0.1 m too long. B1 takes 2 m of ours."""
     x = score([wall("T1", 0, 0, 4, 0), wall("T2", 0, 5, 3, 5), wall("T3", 0, 8, 2, 8), wall("B1", 0, 9, 2, 9, "either way")],
               [wall("W1", 0, 0.15, 6, 0.15, "inside", "reader"), wall("W2", 0, 5, 3, 5, "outside"), wall("W3", 0, 8, 2.1, 8), wall("W4", 0, 9, 2, 9)])
-    got = {k: round(getattr(x, k), 3) for k in ("aside", "off_line", "as_other", "crumbs", "asked_though_right", "vague")}
-    assert got == {"aside": 2, "off_line": 4, "as_other": 3, "crumbs": 0.1, "asked_though_right": 4, "vague": 2}
+    got = {k: round(getattr(x, k), 3) for k in ("aside", "off_line", "crumbs", "asked_though_right", "vague")}
+    assert got == {"aside": 2, "off_line": 4, "crumbs": 0.1, "asked_though_right": 4, "vague": 2} and x.missed_as == {"outside": 3}
     assert [(a, b, round(m, 2)) for a, b, m in x.stretches] == [("missed", "T2", 3.0)]
 
 
@@ -106,7 +106,7 @@ def test_on_any_floor_the_metres_close_and_a_floor_laid_on_itself_is_off_by_noth
     true = [some(f"T{n}") for n in range(by.randint(1, 12))]
     near = [{"id": f"X{n}", "kind": "inside", "asks": by.choice([[], ["not_new"]]), "line": [[v + by.uniform(-0.2, 0.2) for v in p] for p in t["line"]]} for n, t in enumerate(true)]
     x = score(true, [*near, *({**some(f"W{n}"), "kind": "inside"} for n in range(3))], lost_walls=[{"kind": "inside_wall_lost", "at": None}])
-    assert x.warned + x.silent == pytest.approx(x.gross, abs=1e-6) and min(x.over, x.missed, x.silent) >= 0 and x.as_other <= x.missed + 1e-6
+    assert x.warned + x.silent == pytest.approx(x.gross, abs=1e-6) and min(x.over, x.missed, x.silent) >= 0 and sum(x.missed_as.values()) <= x.missed + 1e-6
     itself = score(true, [t for t in true if t["kind"] == "inside"])
     lying_over = itself.gross                                 # two true walls may lie over one another: then each holds itself still
     assert lying_over == pytest.approx(0, abs=1e-6)
@@ -187,3 +187,109 @@ def test_the_command_prints_a_blind_set_in_two_parts_and_two_versions_with_a_ver
     assert nw.main([m, "--old", old, "--new", new, "--saved"]) == 0
     got = capsys.readouterr().out
     assert "Verdict on the length of inside walls: not proven. One house only" in got
+
+
+# ---- outside walls, and those shared with a neighbour ----------------------------------------------------------------------------------------
+
+def side(i, x0, x1, y=0.0, kind="outside", *asks):
+    """One of ours along x, 0.3 m thick: its outer face at `y`, its near face, the one in the room, 0.3 m above it."""
+    return {"id": i, "kind": kind, "line": [[x0, y + 0.15], [x1, y + 0.15]], "outer": [[x0, y], [x1, y]], "near": [[x0, y + 0.3], [x1, y + 0.3]], "asks": list(asks)}
+
+
+def of_kind(kind, true, ours, **more):
+    got = nw.score(measure(*true), reading(*ours, **more), kind)
+    return got[0] if got else None
+
+
+O, N = wall("T1", 0, 0, 6, 0, "outside"), wall("T2", 6, 0.3, 10, 0.3, "shared")       # 6 m of open air, and 4 m shared, along its near face
+OUTSIDE = {
+    # what: (true, ours, more), outside (over, missed, warned, silent), shared (the same)
+    "both as they are": (([O, N], [side("W1", 0, 6), side("W2", 6, 10, 0, "shared")], {}), (0, 0, 0, 0), (0, 0, 0, 0)),
+    "a shared wall that we call outside: over there, missed here": (([O, N], [side("W1", 0, 10)], {}), (4, 0, 0, 4), (0, 4, 0, 4)),
+    "an outside wall that we call shared": (([O, N], [side("W1", 0, 10, 0, "shared")], {}), (0, 6, 0, 6), (6, 0, 0, 6)),
+    "one against earth is an outside wall": (([O | {"earth": True}, N], [side("W1", 0, 6), side("W2", 6, 10, 0, "shared")], {}), (0, 0, 0, 0), (0, 0, 0, 0)),
+    "one that nobody can tell is in neither table": (
+        ([O, N | {"kind": "can not tell"}, wall("T3", 0, 9, 2, 9, "shared")], [side("W1", 0, 10), side("W3", 0, 2, 8.7, "shared")], {}), (0, 0, 0, 0), (0, 0, 0, 0)),
+    "a question that moves the length and names the wall, 2 m too long": (([O, wall("T3", 0, 9, 1, 9, "shared")], [side("W1", 0, 8, 0, "outside", "not_new")], {}), (2, 0, 2, 0), (0, 1, 0, 1)),
+    "the question on an open ring names every wall, and warns of none by that": (
+        ([O, wall("T3", 0, 9, 1, 9, "shared")], [side("W1", 0, 8, 0, "outside", "no_ring", "ring_bodies")], {}), (2, 0, 0, 2), (0, 1, 0, 1)),
+    "9 m missed in one line, its end 0.4 m from a loose end: all of it": (
+        ([wall("T1", 0, 0, 9, 0, "outside"), N | {"line": [[0, 9], [1, 9]]}], [], {"ring_ends": [[-0.4, 0]]}), (0, 9, 9, 0), (0, 1, 0, 1)),
+    "the same 0.6 m from it": (([wall("T1", 0, 0, 9, 0, "outside"), N | {"line": [[0, 9], [1, 9]]}], [], {"ring_ends": [[-0.6, 0]]}), (0, 9, 0, 9), (0, 1, 0, 1)),
+    "2 m too long, and the loose end is there": (([O, N | {"line": [[0, 9], [1, 9]]}], [side("W1", 0, 8)], {"ring_ends": [[8, 0.15]]}), (2, 0, 2, 0), (0, 1, 0, 1)),
+    "an outside wall read and not held, with no place, warns of the shortest missed of each table": (
+        ([O, N], [], {"lost_walls": [{"kind": "outside_wall_lost", "at": None}]}), (0, 6, 6, 0), (0, 4, 4, 0)),
+    "a side of 10 m, 4 said to be shared, and in truth 6": (
+        ([wall("T1", 0, 0, 4, 0, "outside"), wall("T2", 4, 0.3, 10, 0.3, "shared")], [side("W1", 0, 10)], {"part_shared": [{"walls": ["W1"], "m": 4.0}]}), (2, 0, 0, 2), (0, 2, 0, 2)),
+    "a side of 10 m, 4 said to be shared, and in truth 3": (
+        ([wall("T1", 0, 0, 7, 0, "outside"), wall("T2", 7, 0.3, 10, 0.3, "shared")], [side("W1", 0, 10)], {"part_shared": [{"walls": ["W1"], "m": 4.0}]}), (0, 1, 0, 1), (1, 0, 0, 1)),
+}
+
+
+@pytest.mark.parametrize("case", OUTSIDE)
+def test_outside_and_shared_walls_are_two_tables_by_one_rule(case):
+    (true, ours, more), *want = OUTSIDE[case]
+    got = [of_kind(k, true, ours, **more) for k in ("outside", "shared")]
+    assert [tuple(round(v, 3) for v in (x.over, x.missed, x.warned, x.silent)) for x in got] == want
+
+
+def test_the_same_metres_in_two_tables_are_told_beside_both():
+    got = {k: of_kind(k, [O, N], [side("W1", 0, 10)]) for k in ("outside", "shared")}
+    assert got["outside"].over_as == {"shared": 4.0} and got["outside"].missed_as == {} and got["shared"].missed_as == {"outside": 4.0}
+    said = {k: "\n".join(nw.table("Ours", {"P-999": x}, k)) for k, x in got.items()}
+    assert "4.0 m of the over are truly shared" in said["outside"] and "4.0 m of the missed are called outside by us" in said["shared"]
+
+
+def test_what_is_told_beside_the_outside_walls():
+    """3 m of the 6 stand against earth; the ring is open; of a side 4 m are shared and nobody said which."""
+    x = of_kind("outside", [wall("T1", 0, 0, 3, 0, "outside") | {"earth": True}, wall("T3", 3, 0, 6, 0, "outside"), N], [side("W1", 0, 10)],
+                ring_open=True, part_shared=[{"walls": ["W1"], "m": 4.0}])
+    got = "\n".join(nw.table("Ours", {"P-999": x}, "outside"))
+    assert "3.0 m of the true stand against earth" in got and "4.0 m shared in part, place not said" in got and "ring open on 1 floor" in got
+
+
+def test_a_floor_where_nobody_marked_what_is_shared_has_no_score_of_it():
+    assert of_kind("shared", [O], [side("W1", 0, 6)]) is None
+    measured = measure(O)
+    assert nw.not_measured(measured, "shared") == ["P-999, floor 1"] and nw.not_measured(measured, "outside") == []
+    measured["houses"]["P-999"]["floors"][0]["shared_marked"] = True
+    got, = nw.score(measured, reading(side("W1", 0, 6)), "shared")
+    assert (got.true, got.gross) == (0, 0) and nw.not_measured(measured, "shared") == []
+
+
+def test_the_command_prints_a_table_and_a_verdict_for_each_kind(tmp_path, capsys):
+    for name, x in (("m", measure(T | {"id": "T9", "line": [[0, 5], [6, 5]]}, O, N)), ("n", reading(side("W1", 0, 10), wall("W2", 0, 5, 6, 5)))):
+        (tmp_path / name).write_text(json.dumps(x))
+    assert nw.main([str(tmp_path / "m"), "--old", str(tmp_path / "n"), "--new", str(tmp_path / "n"), "--saved"]) == 0
+    got = capsys.readouterr().out
+    assert [got.count(f"Verdict on the length of {x}: not proven") for x in ("inside walls", "outside walls", "walls shared with what is not of this job")] == [1, 1, 1]
+    assert "never added together" in got
+
+
+def test_an_outside_wall_with_no_faces_in_our_file_stops_the_count_of_outside_walls():
+    with pytest.raises(ng.Stopped, match="make it again"):
+        of_kind("outside", [O], [wall("W1", 0, 0, 6, 0, "outside", "x") | {"asks": []}])
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_on_any_floor_the_metres_of_outside_and_shared_walls_close(seed):
+    """Sides of a drawn street, each cut anywhere into true outside, shared and not to be told; some of ours too long, of the wrong kind, or shared in part. What is said
+    to be shared comes off the outside walls and goes to the shared ones, no metre more or less."""
+    import random
+    by, true, ours, said = random.Random(seed), [], [], []
+    for n in range(by.randint(1, 5)):
+        long, x = by.uniform(3, 12), 0.0
+        while x < long:
+            to, kind = min(long, x + by.uniform(0.5, 6)), by.choice(["outside", "outside", "shared", "can not tell"])
+            true.append(wall(f"T{len(true)}", x, 9 * n + (0.3 if kind == "shared" else 0), to, 9 * n + (0.3 if kind == "shared" else 0), kind))
+            x = to
+        ours.append(side(f"W{n}", by.uniform(-1, 1), long + by.uniform(-1, 1), 9 * n + by.uniform(-0.1, 0.1), by.choice(["outside", "outside", "shared"]), *by.choice([(), ("not_new",)])))
+        if ours[-1]["kind"] == "outside" and by.random() < 0.5:
+            said.append({"walls": [f"W{n}"], "m": by.uniform(0.5, 1.9)})
+    more = {"part_shared": said, "ring_ends": [[0, 0]], "ring_open": True}
+    got = {k: of_kind(k, [*true, wall("T", 50, 50, 51, 50, "shared")], ours, **more) for k in ("outside", "shared")}
+    whole = {k: sum(w["line"][1][0] - w["line"][0][0] for w in ours if w["kind"] == k) for k in got}
+    m = sum(x["m"] for x in said)
+    assert got["outside"].ours + got["outside"].aside == pytest.approx(whole["outside"] - m) and got["shared"].ours + got["shared"].aside == pytest.approx(whole["shared"] + m)
+    for x in got.values():
+        assert sum(x.missed_as.values()) <= x.missed + 1e-6 and sum(x.over_as.values()) <= x.over + 1e-6
