@@ -22,6 +22,7 @@ export function card(e) {
   const fl = `<p class="where">${e.f.name}</p>`, st = e.sure ? `<p class="sure ${SURE[e.sure][0]}"><b>${SURE[e.sure][1]}.</b> ${e.ask || (e.sure === 'eye' ? 'Too small or too crowded to measure by its lines alone.' : '')}</p>` : '';
   if (e.kind === 'room') return `${fl}<h2>${e.name}</h2><p class="num">${m(e.area)} <small>m² floor</small></p><table>${row('Ceiling', m(e.ceil) + ' m²')}${row('Skirting', m(e.skirt) + ' m')}${row('Ceiling height', e.h ? m(e.h, 2) + ' m, you typed it' : 'not known')}</table>${st}`;
   if (e.kind === 'nc') return `${fl}<h2>${e.name}</h2><p class="why"><b>Not counted.</b> ${e.why}</p><table>${row('Size', e.area ? m(e.area) + ' m²' : 'not known')}${row('In the numbers', 'no')}</table>`;
+  if (e.kind === 'no') return `${fl}<h2>${e.name}</h2><p class="why"><b>Thrown out by our checks.</b> ${e.why}</p><table>${row('In the numbers', 'no')}</table><p>Were we wrong? Look at the drawing under it.</p><button class="see" data-see>Show the drawing under it</button>`;
   if (e.kind === 'gap') return `${fl}<h2>Nothing here</h2><p class="gone">We have no room, no wall and no stairs at this spot. It is in none of the numbers.</p><p>Look at the drawing under it: what should be here?</p><button class="see" data-see>Show the drawing under it</button>`;
   if (e.kind === 'stairs') return `${fl}<h2>Stairs</h2>${stair(e)}<table>${row('In the floor area', 'no')}${row('Steps', 'not measured')}${row('Height', 'not known')}</table><p>${e.why}</p>`;
   if (e.kind === 'door') return `${fl}<h2>${e.name}</h2><p class="num">${m(e.w, 2)} <small>m wide</small></p><table>${row('Height', 'not known')}</table>${st}`;
@@ -32,12 +33,11 @@ export function floorCard(f) {
 }
 // what to show: floors, ticks, what is not measured. Lives in the page that mounts it
 export function showBox(el, v, { floors = true, after = () => {} } = {}) {
-  const sw = (c) => `<span class="sw${c === 'stripes' ? ' hz' : ''}" style="background-color:${c}"></span>`;
+  const sw = (c) => `<span class="sw${c === 'stripes' ? ' hz' : c === 'crosses' ? ' cr' : ''}" style="background-color:${c}"></span>`;
   const order = v.floors.map((f, i) => [f, i]).sort((a, b) => b[0].order - a[0].order);
   el.innerHTML = `${floors ? `<fieldset class="fls"><legend>Floors</legend>${order.map(([f, i]) => `<label><input type="checkbox" data-f="${i}"> ${f.name}${f.notMeasured ? '<em>not measured</em>' : f.beside ? '<em>beside</em>' : ''}</label>`).join('')}<label class="sl">Lift apart <input type="range" data-gap min="2.8" max="14" step=".1" value="${v.gap}" aria-label="Lift the floors apart"></label></fieldset>` : ''}
-  <fieldset><legend>Show</legend>${LAYERS.map(([k, t, c]) => `<label><input type="checkbox" data-l="${k}"> ${sw(c)}${t}</label>`).join('')}<p class="two"><button data-all>All</button><button data-none>None</button></p></fieldset>
-  <fieldset class="off"><legend>Not measured, so not in the house</legend>${v.data.notMeasured.map(([t]) => `<label><input type="checkbox" disabled> ${t}</label>`).join('')}</fieldset>
-  <fieldset class="key"><legend>Always shown</legend><p>${sw('#e0122f')}Red: we have nothing here</p></fieldset>
+  <fieldset><legend>Show</legend><p class="red">${sw('#e0122f')}Red: we have nothing here</p>${LAYERS.map(([k, t, c]) => `<label><input type="checkbox" data-l="${k}"> ${sw(c)}${t}</label>`).join('')}<p class="two"><button data-all>All</button><button data-none>None</button></p></fieldset>
+  <fieldset class="off"><legend>Not measured</legend>${v.data.notMeasured.map(([t]) => `<label><input type="checkbox" disabled> ${t}</label>`).join('')}</fieldset>
   <label class="sl">Fade our colours <input type="range" data-ours min=".12" max="1" step=".01" aria-label="Fade our colours to see the drawing"><span class="ends"><small>drawing</small><small>solid</small></span></label>
 `;
   const sync = () => { el.querySelectorAll('[data-l]').forEach((i) => { i.checked = v.show[i.dataset.l]; }); el.querySelectorAll('[data-f]').forEach((i) => { i.checked = v.on[i.dataset.f]; }); $('[data-ours]', el).value = v.ours; const g = $('[data-gap]', el); if (g) g.value = v.gap; };

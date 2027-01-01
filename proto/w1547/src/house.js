@@ -10,7 +10,7 @@ export const COL = {
 };
 export const LAYERS = [
   ['floor', 'Floor areas', COL.floors[0]], ['room', 'Rooms', COL.rooms[1]], ['out', 'Outside walls', COL.out], ['in', 'Inside walls', COL.in],
-  ['door', 'Inside doors', COL.door], ['stairs', 'Stairs', COL.stairs], ['nc', 'Not counted', 'stripes'], ['ceil', 'Ceilings', COL.ceil],
+  ['door', 'Inside doors', COL.door], ['stairs', 'Stairs', COL.stairs], ['nc', 'Not counted', 'stripes'], ['no', 'Thrown out by checks', 'crosses'], ['ceil', 'Ceilings', COL.ceil],
 ];
 const LOW = 1; // metres: how high a wall is drawn when its height is not known
 const ease = (k) => (k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k));
@@ -36,6 +36,11 @@ function stripes() {
   for (const o of [-64, 0, 64]) { x.beginPath(); x.moveTo(o, 64); x.lineTo(o + 32, 64); x.lineTo(o + 96, 0); x.lineTo(o + 64, 0); x.fill(); }
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1.6, 1.6); t.colorSpace = T.SRGBColorSpace; return t;
 }
+function crosses() { // what our checks threw out: pale, with small crosses
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#16191b'; x.lineWidth = 5;
+  x.beginPath(); x.moveTo(14, 14); x.lineTo(50, 50); x.moveTo(50, 14); x.lineTo(14, 50); x.stroke();
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); t.colorSpace = T.SRGBColorSpace; return t;
+}
 const middle = (poly) => { // a spot well inside, for the label
   const r = typeof poly[0][0] === 'number' ? poly : poly[0], xs = r.map((p) => p[0]), ys = r.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -57,7 +62,7 @@ const middle = (poly) => { // a spot well inside, for the label
 export class House {
   constructor(box, data, plans, { onPick = () => {}, onView = () => {} } = {}) {
     Object.assign(this, { box, data, onPick, onView, mode: '3d', gap: 8, ours: 1, pad: { t: 64, b: 8, r: 0 }, wipe: null, picked: null, lit: null });
-    this.floors = data.floors; this.show = { floor: true, room: true, out: true, in: true, door: true, stairs: true, nc: true, ceil: false };
+    this.floors = data.floors; this.show = { floor: true, room: true, out: true, in: true, door: true, stairs: true, nc: true, no: true, ceil: false };
     this.on = this.floors.map(() => true); this.top = 0;
     this.byId = {}; this.meshes = [];
     const r = this.r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -72,7 +77,7 @@ export class House {
     this.oc.enableRotate = false; this.oc.mouseButtons.LEFT = T.MOUSE.PAN; this.oc.touches.ONE = T.TOUCH.PAN; this.oc.screenSpacePanning = true; this.oc.enabled = false;
     this.oc.minZoom = .12; this.oc.maxZoom = 12;
     for (const c of [this.pc, this.oc]) { c.enableDamping = false; c.addEventListener('change', () => this.draw()); c.addEventListener('start', () => { this.fly = null; }); }
-    this.hatch = stripes(); this.floors.forEach((f, i) => this.build(f, i, plans[i])); this.place();
+    this.hatch = stripes(); this.cross = crosses(); this.floors.forEach((f, i) => this.build(f, i, plans[i])); this.place();
     this.pointer(); new ResizeObserver(() => this.size()).observe(box); this.size(); this.paint(); this.home(0);
   }
   build(f, i, svg) {
@@ -102,9 +107,10 @@ export class House {
       } else if (e.kind === 'nc' && e.pin) {
         e.at = e.pin; const s = new T.CylinderGeometry(.16, .16, .9, 20).toNonIndexed(); s.translate(e.pin[0], .5, e.pin[1]); add(e, 'nc', s, '#ffd21f');
       } else if (e.kind === 'nc') { e.at = middle(e.poly); add(e, 'nc', solid(e.poly, 0, .07), '', { map: this.hatch }); }
+      else if (e.kind === 'no') { e.at = middle(e.poly); add(e, 'no', solid(e.poly, .07, e.flat ? .16 : LOW + .02), '', { map: this.cross, edge: 1 }); }
       else if (e.kind === 'stairs') { e.at = middle(e.poly); add(e, 'stairs', solid(e.poly, 0, .07), COL.stairs); }
       else if (e.kind === 'gap') { e.at = middle(e.poly); add(e, 'gap', solid(e.poly, 0, .09), COL.gap, { edge: .15 }); }
-      else if (e.kind === 'door') { const r = e.poly; e.at = [(r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2]; add(e, 'door', solid(r, .04, h * .92), COL.door); }
+      else if (e.kind === 'door') { const r = e.poly; e.at = [(r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2]; add(e, 'door', solid(r, .04, h + .03), COL.door); }
       else {
         const k = e.kind, r = e.foot; e.at = r.length > 4 ? r[Math.floor(r.length / 4)] : [(r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2];
         add(e, 'foot', solid(r, 0, .05), COL.foot, { noedge: k === 'in', edge: .5 });
@@ -138,6 +144,7 @@ export class House {
       const on = this.picked === e.id; let cls, html, rank;
       if (e.kind === 'room' && (s.room || on)) { cls = e.rank ? 'rm big' : 'rm'; html = `${e.name}<br><b>${e.area.toFixed(1)} m²</b>${e.sure === 'doubt' ? `<i>?</i>` : ''}`; rank = 50 - e.area / 10 - (e.rank ? 20 : 0); }
       else if (e.kind === 'nc' && (s.nc || on)) { cls = 'nc'; html = `${e.name}<br>not counted`; rank = 10; }
+      else if (e.kind === 'no' && (s.no || on)) { cls = 'no'; html = `${e.name}<br>thrown out`; rank = 20; }
       else if (e.kind === 'gap' && (e.big || on)) { cls = 'gp'; html = 'Nothing here'; rank = 5; }
       else if (e.kind === 'stairs' && (s.stairs || on)) { cls = 'st'; html = 'Stairs'; rank = 60; }
       else if (on) { cls = 'rm'; html = e.name.replace(', ', '<br>'); rank = 1; } else continue;
@@ -156,7 +163,7 @@ export class House {
         l.x = (v.x + 1) / 2 * W - (l.floor ? 0 : l.w / 2); l.Y = (1 - v.y) / 2 * H - (l.floor ? l.h : l.h / 2);
         if (l.cls === 'rm' || l.cls === 'st') { const px = top ? 100 * cam.zoom : H / 2 / Math.tan(cam.fov * Math.PI / 360) / q.distanceTo(eye); if (px < 15) ok = false; }
         ok &&= v.z < 1 && l.x > -l.w && l.x < W && l.Y > -l.h && l.Y < H;
-        if ((l.floor || l.cls === 'nc') && l.x + l.w / 2 < W) l.x = Math.max(4, Math.min(W - l.w - 4, l.x));
+        if ((l.floor || l.cls === 'nc' || l.cls === 'no') && l.x + l.w / 2 < W) l.x = Math.max(4, Math.min(W - l.w - 4, l.x));
         if (ok && this.wipe != null) { const x = this.wipe * W; if (l.x + (l.floor ? l.w : l.w / 2) < x) ok = false; else l.x = Math.max(l.x, x + 5); }
         if (ok && !top) for (const f of this.floors) if (f.g.visible && f !== l.f && f.g.position.y > q.y && eye.y > f.g.position.y) { // hidden by a floor above
           const k = (f.g.position.y - q.y) / (eye.y - q.y), x = q.x + (eye.x - q.x) * k - f.g.position.x, z = q.z + (eye.z - q.z) * k - f.g.position.z, b = f.box;

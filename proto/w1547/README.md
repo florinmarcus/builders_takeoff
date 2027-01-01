@@ -20,5 +20,7 @@ flowchart LR
 
 Make the pages: `npm ci && node build.mjs`. The pages and the library are not in git; each page carries the library's MIT licence.
 
+The house is shown as it was read, never tidied: nothing is snapped, joined or cleaned. What the checks threw out is shown too.
+
 The browser draws and works nothing out. So the red gaps come with the data: what lies inside the outside walls and is no
 room, wall, stairs or space not counted.

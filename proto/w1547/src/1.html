@@ -9,8 +9,8 @@ body{display:grid;grid-template:"side v" 1fr/264px 1fr}
 @media(max-width:760px){body{grid-template:"v" 1fr/1fr}#side{position:fixed;inset:auto 0 0 0;max-height:72%;z-index:5;border-top:2px solid var(--ink);transform:translateY(102%);visibility:hidden}#side.open{transform:none;visibility:visible}#shut{display:block}
 #more{display:block}#bar{left:8px;right:8px;top:8px;gap:6px}#bar button{padding:0 10px;font-size:14px}#card{left:0;right:0;top:auto;bottom:0;width:auto;max-height:46%;border-radius:10px 10px 0 0;border-width:2px 0 0}#hint{bottom:6px;left:8px;right:8px}}
 </style>
-<aside id="side"><button class="x" id="shut" aria-label="Close">×</button><h1>The house, as we read it</h1><p class="made">A made-up house, to try the page.</p><div id="box"></div></aside>
-<main id="v"><div id="bar"><div class="seg" id="mode"><button data-m="3d">3D</button><button data-m="top">From above</button></div><div class="seg" id="which"></div><button id="whole">Whole house</button><button id="nc"></button><button id="db"></button><button id="more">Show…</button></div>
+<aside id="side"><button class="x" id="shut" aria-label="Close">×</button><h1>The house, as we read it</h1><p class="made">BIM model viewer. A made-up house, to try the page.</p><div id="box"></div></aside>
+<main id="v"><div id="bar"><div class="seg" id="mode"><button data-m="3d">3D</button><button data-m="top">From above</button></div><div class="seg" id="which"></div><button id="whole">Whole house</button><button id="more">Show…</button><button id="nc"></button><button id="db"></button><button id="no"></button></div>
 <section class="card" id="card" hidden></section><p id="hint"></p></main>
 <script type="module">
 import { House } from './house.js'; import { $, card, floorCard, showBox, doubts, inOrder } from './ui.js'; import data from '@data'; import plans from '@plans';
@@ -32,5 +32,6 @@ addEventListener('resize', room);
 const round = (b, list, t) => { let i = -1; const say = () => { b.textContent = `${t} ${i < 0 ? list.length : `${i + 1} of ${list.length}`} ›`; }; say(); b.onclick = () => { i = (i + 1) % list.length; open(card(list[i]), true); v.pick(list[i].id, true); sync(); bar(); say(); }; };
 round($('#nc'), inOrder(v).filter((e) => e.kind === 'nc'), 'Not counted'); round($('#db'), doubts(v), small.matches ? 'Doubts' : 'Biggest doubts');
 $('#more').onclick = () => { $('#side').classList.add('open'); open(''); }; $('#shut').onclick = () => $('#side').classList.remove('open');
+round($('#no'), inOrder(v).filter((e) => e.kind === 'no'), 'Thrown out');
 bar(); room(); v.home(0);
 </script>
