@@ -11,6 +11,7 @@ from bim.joblist import no_floor as nf
 from bim.joblist import nrm
 from bim.joblist import openings as op
 from bim.joblist import questions as qs
+from bim.joblist import spans as sp
 from bim.joblist.answers.names import Name, _called, _held, _names
 from bim.joblist.answers.places import _place_all, _settle, _spots
 from bim.joblist.answers.said import (
@@ -116,7 +117,8 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
 
 def _much(h: Held, y: li.Line, walls: Sequence[str]) -> float:
     """What these walls add to the line."""
+    of = {i: s for i, s in sp.of_line(h.model, y).items() if i in walls}
     if y.item not in AREAS or not walls:
-        return sum(h.model.walls[i].length for i in walls)
-    x = li.inside_walls(h.model, walls)
+        return sp.length(of)
+    x = li.parts_of_walls(h.model, of, y.elements)
     return x.gross - (x.off if y.item == li.WALL_NET else 0.0)

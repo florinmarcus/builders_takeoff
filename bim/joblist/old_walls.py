@@ -9,7 +9,8 @@ from typing import TypeVar
 from bim.bimmodel import BimModel, Source, WallPart, WallPartsIn
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.elements import Line, Wall
-from bim.bimmodel.wall_parts import NEW, STANDS, UNCLEAR
+from bim.bimmodel.wall_parts import NEW, STANDS, UNCLEAR, by_state
+from bim.joblist import spans as sp
 from bim.joblist.doubts import SHARED_ROUND, SHARED_WALL, WALLS
 from bim.reader.job import old_plan
 from bim.reader.job.old_plan import GRAIN_M
@@ -76,7 +77,7 @@ def on_lines(lines: Sequence[L], of: Mapping[str, tuple[BimModel, OldWalls | Non
         if x.item not in LENGTHS or not old or old.why_not:
             out.append(x)
             continue
-        by = _by_state(model, x.storey, x.item, x.elements)
+        by = _by_state(model, x)
         if by and abs(sum(by.values()) - x.quantity) < CLEAR_M:
             out.append(replace(x, of_it=OfIt(by[STANDS], by[NEW], by[UNCLEAR], old.source, old.is_same)))
         else:
@@ -86,10 +87,12 @@ def on_lines(lines: Sequence[L], of: Mapping[str, tuple[BimModel, OldWalls | Non
     return out
 
 
-def _by_state(model: BimModel, storey: str, item: str, walls: Sequence[str]) -> dict[str, float] | None:
-    if item == INSIDE_WALL or not model.is_closed(storey):
-        return qty.walls_by_state(model, walls)
-    return (qty.outer_girth_by_state if item in (ROUND, SHARED_ROUND) else qty.centre_line_by_state)(model, storey, walls)
+def _by_state(model: BimModel, x: L) -> dict[str, float] | None:
+    if x.item == INSIDE_WALL:
+        return by_state(model, sp.pieces(model, sp.of_line(model, x)))
+    if not model.is_closed(x.storey):
+        return qty.walls_by_state(model, x.elements)
+    return (qty.outer_girth_by_state if x.item in (ROUND, SHARED_ROUND) else qty.centre_line_by_state)(model, x.storey, x.elements)
 
 
 def saved(x: OldWalls) -> dict:

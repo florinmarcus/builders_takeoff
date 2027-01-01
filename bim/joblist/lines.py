@@ -4,7 +4,7 @@ Every line names the elements it was read from, how, and the doubts that reach i
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import (
@@ -30,6 +30,7 @@ from bim.joblist import no_floor as nf
 from bim.joblist import old_walls as ow
 from bim.joblist import openings as op
 from bim.joblist import places as pl
+from bim.joblist import spans as sp
 from bim.joblist.doubts import (
     AREAS,
     DOORS,
@@ -94,6 +95,7 @@ class Line:
     of_part: bool = False                 # a total of their part of the job, as the rest is not their work (W1.543)
     of_it: ow.OfIt | None = None          # a length of walls: how much of it stands, is new, is not clear (`old_walls.on_lines`, once no length moves any more)
     made: str = ""                        # what its walls are made of, by the person who gave their type (W1.546)
+    spans: tuple[tuple[str, tuple[sp.Span, ...]], ...] = ()          # of an inside wall that it does not hold whole: from where to where
 
     @property
     def is_least(self) -> bool:
@@ -383,6 +385,15 @@ def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
     doors = tuple(o.id for o in m.openings.values() if o.wall in ids)
     got = qty.total_wall_areas(m, ids, left := _unsized(m, doors))
     return Walls(got.gross.number, got.deducted.number, doors, left)
+
+
+def parts_of_walls(m: BimModel, of: sp.Spans, doors: Collection[str]) -> Walls:
+    """The same of only so much of each wall. `doors`: the openings that come off, or are still in it."""
+    here = tuple(i for i in m.openings if i in doors)
+    left, others = _unsized(m, here), [i for i, o in m.openings.items() if o.wall in of and i not in here]
+    got = {i: qty.total_wall_areas(m, [i], (*left, *others)) for i in of}
+    gross = sum(x.gross.number * sp.long(of[i]) / m.walls[i].length for i, x in got.items())
+    return Walls(gross, sum(x.deducted.number for x in got.values()), here, left)
 
 
 def _unsized(m: BimModel, doors: Iterable[str]) -> tuple[str, ...]:
