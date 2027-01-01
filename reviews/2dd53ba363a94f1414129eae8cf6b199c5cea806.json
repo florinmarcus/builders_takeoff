@@ -1,0 +1,88 @@
+{
+  "tree": "2dd53ba363a94f1414129eae8cf6b199c5cea806",
+  "head": "d387b2d5a9967d5494a83ebfc263d4c7839677c4",
+  "base": "efd83721a47e0d81544a73c906be06392c39dd94",
+  "branch": "claude/evals-w1.551-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T15:26:26Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "In `_told`, a placed question that has an m2 is no longer tied to its place. Its m2 goes into `said`, which is then spread over any missed room on the floor. Input: one true room G1 (0..2 x 0..2, 4 m2) is missed, and `points` holds {\"kind\":\"space\",\"at_mm\":[60,20],\"m2\":8.0}, a point beside G1 (a porch, or a spot inside a room we hold). `_told` returns 4, so G1 is reported as warned of when it should be silent. Every real `space` question now carries an m2, as can `room_lost`, so SILENT comes out too low. The same m2 can also warn a second time: a point in a space already counted by name (`left_out`) still spills its m2 onto other missed rooms.",
+      "fix": "Keep placed and unplaced amounts apart. An m2 with `at_mm` should count only if its point lies in a missed room that is not already counted by name, and only then may it spread to other rooms of that open space, up to its m2. Only amounts with no place (ruling 3) may float over the floor. Add a hand-worked case to tests/test_net_gross.py: a missed 4 m2 room and an 8 m2 `space` point beside it gives warned 0, silent 4."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The diagram under \"The table by house\" sends an m2 to \"warned of\" only if \"a question is about that very room\". The changed \"Which question warns\" bullet, like `_told` in evals/net_gross.py, also counts missed m2 as warned from an amount in a question that names no room, and from a space the draft names as not counted.",
+      "fix": "Change the edge label to cover both cases, for example \"a question names the room, or, if it is missed, gives its place or amount, or the draft names it as not counted\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "In `_told`, a placed question that has an m2 is no longer tied to its place. Its m2 goes into `said`, which is then spread over any missed room on the floor. Input: one true room G1 (0..2 x 0..2, 4 m2) is missed, and `points` holds {\"kind\":\"space\",\"at_mm\":[60,20],\"m2\":8.0}, a point beside G1 (a porch, or a spot inside a room we hold). `_told` returns 4, so G1 is reported as warned of when it should be silent. Every real `space` question now carries an m2, as can `room_lost`, so SILENT comes out too low. The same m2 can also warn a second time: a point in a space already counted by name (`left_out`) still spills its m2 onto other missed rooms.",
+          "fix": "Keep placed and unplaced amounts apart. An m2 with `at_mm` should count only if its point lies in a missed room that is not already counted by name, and only then may it spread to other rooms of that open space, up to its m2. Only amounts with no place (ruling 3) may float over the floor. Add a hand-worked case to tests/test_net_gross.py: a missed 4 m2 room and an 8 m2 `space` point beside it gives warned 0, silent 4."
+        }
+      ],
+      "seconds": 30.1,
+      "tokens": {
+        "input": 195771,
+        "output": 4068
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The diagram under \"The table by house\" sends an m2 to \"warned of\" only if \"a question is about that very room\". The changed \"Which question warns\" bullet, like `_told` in evals/net_gross.py, also counts missed m2 as warned from an amount in a question that names no room, and from a space the draft names as not counted.",
+          "fix": "Change the edge label to cover both cases, for example \"a question names the room, or, if it is missed, gives its place or amount, or the draft names it as not counted\"."
+        }
+      ],
+      "seconds": 14.0,
+      "tokens": {
+        "input": 68017,
+        "output": 1848
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 44.2,
+  "tokens": {
+    "input": 263788,
+    "output": 5916
+  }
+}
