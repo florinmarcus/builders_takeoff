@@ -1,4 +1,4 @@
-"""Only a part of the job is theirs (W1.543; design: architecture/design/run.md, "Only a part is theirs"). Houses are `joblist_house`, 8.0 x 6.0 m inside walls of 0.3 m,
+"""Only a part of the job is theirs (W1.543; design: architecture/design/part-of-a-job.md). Houses are `joblist_house`, 8.0 x 6.0 m inside walls of 0.3 m,
 every size invented; metres by hand."""
 from __future__ import annotations
 

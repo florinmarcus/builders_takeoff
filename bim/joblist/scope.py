@@ -1,4 +1,4 @@
-"""Which elements of a floor are of the part that is theirs (W1.543; design: architecture/design/run.md, "Only a part is theirs"). Reads the BIM model."""
+"""Which elements of a floor are of the part that is theirs (W1.543; design: architecture/design/part-of-a-job.md). Reads the BIM model."""
 from __future__ import annotations
 
 from collections.abc import Collection
