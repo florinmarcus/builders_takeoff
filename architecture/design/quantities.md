@@ -79,7 +79,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 lines those are: the ones on the elements the doubt is about; and, [where more may be missing](questions.md#which-lines), the total, or all lines of a wall or a door. On the outside lengths only [a doubt about an outside wall](questions.md#the-length-round-the-house) stands (W1.516).
 **Clear** does not mean checked.
 
-**No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](bim-reader-job.md#second-space)). Every open doubt stands on a line or on a total, and a settled one there or on "Your answers"; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
+**No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](bim-reader-job.md#second-space)). Every open doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
 assumed for two reasons, of which only one can change the floor, shows that one alone on its floor line; answered, the floor is clear (P611). By design on none:
 
 | Kind | Why |
