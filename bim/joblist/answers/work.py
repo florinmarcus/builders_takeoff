@@ -1,5 +1,5 @@
 """The list worked out again with answers, by a run of the same code and never by hand
-(design: architecture/design/questions.md). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/questions.md)."""
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence

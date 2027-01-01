@@ -1,5 +1,5 @@
 """One saved reading of a storey, what an answer takes out of it or says of it, and how a thing is looked up in it
-(design: architecture/design/quantities.md, "The picture" and "Doubts"). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/quantities.md, "The picture" and "Doubts")."""
 from __future__ import annotations
 
 import re

@@ -1,5 +1,5 @@
 """The doors of a storey, those with no wall, and what is not sure of them
-(design: architecture/design/quantities.md, "The picture" and "Doubts"). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/quantities.md, "The picture" and "Doubts")."""
 from __future__ import annotations
 
 import math

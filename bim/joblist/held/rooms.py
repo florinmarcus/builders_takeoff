@@ -1,5 +1,5 @@
 """The rooms of a storey into the BIM model, and what the sheet prints of them
-(design: architecture/design/quantities.md, "The picture" and "Doubts"). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/quantities.md, "The picture" and "Doubts")."""
 from __future__ import annotations
 
 import math

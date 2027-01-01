@@ -1,5 +1,5 @@
 """Where a question is asked, and what an answer leaves open there
-(design: architecture/design/questions.md). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/questions.md)."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

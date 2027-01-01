@@ -1,5 +1,5 @@
 """The list as worked out once: its questions, each with its places
-(design: architecture/design/questions.md). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/questions.md)."""
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
