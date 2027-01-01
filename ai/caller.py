@@ -63,14 +63,15 @@ def call(folder: Path, question: str, version: str, tools: str = "Read", time_s:
     """`folder`: where the session stands, and all it may look at by a short name."""
     waits: list[float] = []
     worked: list[float] = []
-    by = program()                                            # asked each time: it may change itself while a house is read
+    by = [""]                                                 # the last stands: it may change itself while a question waits
     try:
-        r = slots.run(command(question, version, tools), None, time_s, folder, waited=waits.append, worked=worked.append)
+        r = slots.run(command(question, version, tools), None, time_s, folder, waited=waits.append, worked=worked.append,
+                      before=lambda: by.append(program()))
     except subprocess.TimeoutExpired:
-        return Call("", 1, round(sum(worked), 1), tuple(waits), fault=f"no answer in {time_s:g} seconds", program=by)
+        return Call("", 1, round(sum(worked), 1), tuple(waits), fault=f"no answer in {time_s:g} seconds", program=by[-1])
     except OSError as x:
-        return Call("", 1, round(sum(worked), 1), tuple(waits), fault=f"it did not start ({type(x).__name__})", program=by)
-    return Call(r.stdout, r.returncode, round(sum(worked), 1), tuple(waits), busy=slots.limited(r), program=program() if waits else by)
+        return Call("", 1, round(sum(worked), 1), tuple(waits), fault=f"it did not start ({type(x).__name__})", program=by[-1])
+    return Call(r.stdout, r.returncode, round(sum(worked), 1), tuple(waits), busy=slots.limited(r), program=by[-1])
 
 
 __all__ = ["TIME_S", "Call", "call", "command", "program"]

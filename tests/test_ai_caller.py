@@ -136,6 +136,21 @@ def test_after_a_wait_the_program_is_the_one_that_was_there_then(tmp_path, monke
     assert caller.call(tmp_path, "p", a.AI).program == "1.0.1"
 
 
+def test_a_program_that_changed_while_the_question_stood_in_line_for_a_slot_is_the_new_one(tmp_path, monkeypatch):
+    monkeypatch.setenv(slots.ENV_N, "1")
+    monkeypatch.setenv(slots.ENV_DIR, str(tmp_path / "slots"))
+    now = ["1.0.0"]
+    monkeypatch.setattr(slots.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(cmd, 0, now[0] if cmd[-1] == "--version" else json.dumps(good()), ""))
+    got = []
+    t = threading.Thread(target=lambda: got.append(caller.call(tmp_path, "p", a.AI)))
+    with slots.slot():
+        t.start()
+        time.sleep(0.3)
+        now[0] = "1.0.1"
+    t.join()
+    assert got[0].program == "1.0.1"
+
+
 def carried(at, *programs):
     for p in programs:
         at.mkdir(parents=True, exist_ok=True)
