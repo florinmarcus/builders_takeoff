@@ -1,0 +1,135 @@
+{
+  "tree": "1257099ab79a801535f7b780b574bd620cc323ef",
+  "head": "5d08468c57c2f886d71260b6e2b97f7dabb86987",
+  "base": "c9ab1504a29815a809aebcb3d215da2202197c05",
+  "branch": "claude/bim-w1.564",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:20:45Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.564.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/cut_short.py",
+      "kind": "wrong number",
+      "problem": "`Again.stages` leaves out the as-traced or as-found stage only when two or more parts of that wall are held. Take a trace cut at a step into T3.1 and T3.2, or a strip split into parts, where only one part is held because the other was refused or not offered. The held part is then compared with the whole trace. At the step end it looks 100 mm or more shorter, so `why` says \"held, and cut short when it was measured and set beside the others\". That answer comes before the refused check, so the table of reasons counts the wrong reason.",
+      "fix": "Leave out the first stage whenever `wid` is itself a part (`wid != stem(wid)`), as well as when two or more parts are held. Add a case where one of two parts is held and the other refused."
+    },
+    {
+      "file": "evals/cut_short.py",
+      "kind": "wrong number",
+      "problem": "`count` looks up `asked[(house, n)]` only for the floors in the new RUN's `gate1/answer.json`. If that run lists fewer floors than the run behind rows.json, the places on the higher floor numbers get no row. They drop out of every count with no word. `main` checks only that each house has a run.",
+      "fix": "In `main`, after counting, stop with `SystemExit` if any place id in `asked` has no row, naming the house and floor. Better still, also stop if the run's number of floors differs from the floors of that house in rows.json. Add a test."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"Why a wall is not held there\" says each place gets the first of the reasons in its table. The code can also answer \"the floor closes now\", \"no outside wall ends there now\", \"it meets another outside wall now\" and \"not looked: no reading of it stands in the run\", and all but \"cut short\" and the rest of the table are decided before the table is applied. The table does not mention them.",
+      "fix": "Add these four answers to the section, in the order the code tests them."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"Why a wall is not held there\" says each place gets the first answer in its table that holds. `evals/cut_short.py` can give answers the table lacks. A loose end with no outside wall ending there gives \"no outside wall ends there now\", and one that now meets a wall gives \"it meets another outside wall now\"; both are checked before every table row. A floor that now closes gives \"the floor closes now\", and one with no reading gives \"not looked\". The cost list also omits \"inside walls that may be outside\" and the separate answer for a floor where no name was read, which is not \"the warning alone\".",
+      "fix": "Add the four missing answers to the section, saying they come before the table rows. Add the two missing cost answers, stating that with no name read nobody can tell whether a room is lost."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "\"Step 2\" ends with \"Mostly a warning: #522 and #586 go before it.\" A fresh session cannot tell whether \"Mostly a warning\" is the second count's result or an expectation, or whether \"it\" means the second count or the rule. It therefore cannot tell if it may start work on `cut_short.py` or the rule.",
+      "fix": "Say it in full, for example: \"The second count found that most of these places cost only a warning. So #522 and #586 are done before any rule for #593 is briefed.\" Change the wording if that is not what was decided."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "The count says 24 floors stand open by today's lists. The 74 marks and the table of houses and floors under it come from the first play, made on the older lists that found 37 open floors. Some of the table's floors may now be closed, and the text does not say so.",
+      "fix": "Add one line above the table: its houses and floors are of the first play's older lists, so some of those floors may close now."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/cut_short.py",
+        "evals/single_lines.py",
+        "tests/test_cut_short.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/cut_short.py",
+          "kind": "wrong number",
+          "problem": "`Again.stages` leaves out the as-traced or as-found stage only when two or more parts of that wall are held. Take a trace cut at a step into T3.1 and T3.2, or a strip split into parts, where only one part is held because the other was refused or not offered. The held part is then compared with the whole trace. At the step end it looks 100 mm or more shorter, so `why` says \"held, and cut short when it was measured and set beside the others\". That answer comes before the refused check, so the table of reasons counts the wrong reason.",
+          "fix": "Leave out the first stage whenever `wid` is itself a part (`wid != stem(wid)`), as well as when two or more parts are held. Add a case where one of two parts is held and the other refused."
+        },
+        {
+          "file": "evals/cut_short.py",
+          "kind": "wrong number",
+          "problem": "`count` looks up `asked[(house, n)]` only for the floors in the new RUN's `gate1/answer.json`. If that run lists fewer floors than the run behind rows.json, the places on the higher floor numbers get no row. They drop out of every count with no word. `main` checks only that each house has a run.",
+          "fix": "In `main`, after counting, stop with `SystemExit` if any place id in `asked` has no row, naming the house and floor. Better still, also stop if the run's number of floors differs from the floors of that house in rows.json. Add a test."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"Why a wall is not held there\" says each place gets the first of the reasons in its table. The code can also answer \"the floor closes now\", \"no outside wall ends there now\", \"it meets another outside wall now\" and \"not looked: no reading of it stands in the run\", and all but \"cut short\" and the rest of the table are decided before the table is applied. The table does not mention them.",
+          "fix": "Add these four answers to the section, in the order the code tests them."
+        }
+      ],
+      "seconds": 82.4,
+      "tokens": {
+        "input": 596295,
+        "output": 11949
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.564.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"Why a wall is not held there\" says each place gets the first answer in its table that holds. `evals/cut_short.py` can give answers the table lacks. A loose end with no outside wall ending there gives \"no outside wall ends there now\", and one that now meets a wall gives \"it meets another outside wall now\"; both are checked before every table row. A floor that now closes gives \"the floor closes now\", and one with no reading gives \"not looked\". The cost list also omits \"inside walls that may be outside\" and the separate answer for a floor where no name was read, which is not \"the warning alone\".",
+          "fix": "Add the four missing answers to the section, saying they come before the table rows. Add the two missing cost answers, stating that with no name read nobody can tell whether a room is lost."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "\"Step 2\" ends with \"Mostly a warning: #522 and #586 go before it.\" A fresh session cannot tell whether \"Mostly a warning\" is the second count's result or an expectation, or whether \"it\" means the second count or the rule. It therefore cannot tell if it may start work on `cut_short.py` or the rule.",
+          "fix": "Say it in full, for example: \"The second count found that most of these places cost only a warning. So #522 and #586 are done before any rule for #593 is briefed.\" Change the wording if that is not what was decided."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "The count says 24 floors stand open by today's lists. The 74 marks and the table of houses and floors under it come from the first play, made on the older lists that found 37 open floors. Some of the table's floors may now be closed, and the text does not say so.",
+          "fix": "Add one line above the table: its houses and floors are of the first play's older lists, so some of those floors may close now."
+        }
+      ],
+      "seconds": 18.8,
+      "tokens": {
+        "input": 65537,
+        "output": 2835
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 101.2,
+  "tokens": {
+    "input": 661832,
+    "output": 14784
+  }
+}
