@@ -132,7 +132,7 @@ the way along; the picture shows the last one.
 | **TOLD** | the rest, such as how many questions a house gets or how handy a tool is | it merges, the miss stays written as missed, with its ticket |
 
 - After the run neither the number nor the kind changes.
-- A fault that stood on `main` before the change does not stop it: it goes to the known faults (ticket 468) with what it is worth.
+- A wrong or missing number that stood on `main` before the change does not stop it: it goes to the known faults (ticket 468) with what it is worth, a silent one first. Not so for private data or a secret found on `main`, and a red `main`: private data or a secret is written on no ticket or other public page; the session stops and tells the manager, who tells Florin at once, so that it can be taken out. A red `main` is mended before the next merge.
 - The product owner counts the misses that were told. Three of one kind: the thing itself is looked at, not the mark.
 
 **Is it worth it?** Before a mend that takes over half an hour, the developer answers four questions and tells the manager (Florin, 31 Dec 2026: good enough, with the known faults written down):
