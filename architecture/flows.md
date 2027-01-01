@@ -126,6 +126,11 @@ flowchart LR
 | `evals/miss_buckets.py` | `architecture/design/golden-set.md` |
 | `evals/dictionary.py` | `architecture/design/golden-set.md` |
 | `evals/nrm2.py` | `architecture/design/golden-set.md` |
+| `evals/net_gross.py` | `architecture/design/evals-by-house.md` |
+| `evals/net_gross_walls.py` | `architecture/design/evals-by-house.md` |
+| `evals/net_gross_doors.py` | `architecture/design/evals-by-house.md` |
+| `evals/our_walls.py` | `architecture/design/evals-by-house.md` |
+| `evals/our_doors.py` | `architecture/design/evals-by-house.md` |
 | `evals/` | `architecture/design/evals.md` |
 | `method/` | `architecture/design/evals.md` |
 | `tools/aws/` | `architecture/design/evals.md` |

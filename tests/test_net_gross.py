@@ -1,4 +1,4 @@
-"""The table by house: net, gross, and what of the gross was warned of (W1.551; design: architecture/design/evals.md, "The table by house").
+"""The table by house: net, gross, and what of the gross was warned of (W1.551; design: architecture/design/evals-by-house.md, "The table by house").
 Every size is invented, and each sum is worked out by hand beside it. 1:50, so 20 mm of the page is 1 m."""
 from __future__ import annotations
 
@@ -362,7 +362,7 @@ def test_the_lines_must_add_up_to_the_lists_own_total():
 
 def test_a_floor_with_no_line_says_why_it_is_missed():
     floor = ng.plain(listed(), {F: 50, "First floor": 50}, told={"First floor": "step 05 rooms"})[1]
-    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "walls": [], "lost_walls": [], "ran": False, "scale": 50, "told": "step 05 rooms"}
+    assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "walls": [], "lost_walls": [], "doors": [], "lost_doors": [], "ran": False, "scale": 50, "told": "step 05 rooms"}
 
 
 def test_a_list_that_the_product_wrote_becomes_the_plain_file_and_is_scored(tmp_path):
