@@ -384,7 +384,7 @@ def _closed(h: Held, st: str) -> bool:
     for i, far in ring.runs_in:
         h.note(st, "runs_in", f"{far:.2f} m", about=(i,), at=g.midpoint(m.walls[i].start, m.walls[i].end))
     for x in ring.beside:
-        rooms = [r for r in m.rooms.values() if r.storey == st and h.is_listed(r.id) and g.point_in(x.at, r.points)]
+        rooms = [r for r in m.rooms.values() if r.storey == st and h.is_listed(r.id) and g.area_where([r.points, x.outline], all)[0] > OVERLAP_M2]
         said = COUNTED.format(x.area, " and ".join(fs.called(r) for r in rooms)) if rooms else None
         h.note(st, "beside", f"{x.area:.1f} m2", about=(*x.walls, *(r.id for r in rooms)), at=x.at, said=said)
     return True

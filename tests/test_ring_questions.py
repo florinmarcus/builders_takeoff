@@ -190,6 +190,20 @@ def test_a_porch_held_as_a_room_is_said_to_be_counted_and_no_answer_makes_its_fl
     assert [x.quantity for x in now.lines] == [x.quantity for x in was.lines] and not asked(now, "beside")
 
 
+def test_a_porch_that_an_inside_wall_parts_in_two_rooms_names_both():
+    """1.0 and 2.4 m2 on the two sides of it, wherever the one place lies by which the space is marked."""
+    a, y = porch(1.8), -d.T
+    a["walls"]["M"] = {**d.wall(((1.7, y - 2), (1.7, y)), ((1.8, y - 2), (1.8, y))), "id": "M"}
+    for i, name, x0, x1, left, right in (("R8", "Bins", 1.2, 1.7, ("P1", "b"), ("M", "a")), ("R9", "Porch", 1.8, 3.0, ("M", "b"), ("P3", "a"))):
+        a["rooms"][i] = d.room(f"G{i}", [name], d.loop(((x0, y - 2), "wall", "P2", "b"), ((x1, y - 2), "wall", *right), ((x1, y), "wall", "S", "a"), ((x0, y), "wall", *left)), 2 * (x1 - x0))
+        a["names_read"].append({"name": name, "at": d.at((x0 + x1) / 2, y - 1)})
+    w = run(a)
+    spot, = asked(w, "beside")
+    assert "Bins, 1.00 m2" in spot.text and "Porch, 2.40 m2" in spot.text
+    now = run(a, ring_bodies="yes", beside="out")
+    assert {x.basis for x in now.lines if x.item == li.FLOOR and x.what in ("Bins", "Porch", li.TOTAL)} == {Basis.ASSUMED}
+
+
 def test_a_second_space_over_a_tenth_of_the_house_stays_open():
     h = hold(read(porch(2.6)))                                # 5.2 m2 beside 48.0
     assert not h.model.is_closed(G) and "no_ring" in kinds(h)

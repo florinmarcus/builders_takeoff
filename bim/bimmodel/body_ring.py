@@ -35,6 +35,7 @@ class Beside:
     area: float
     at: Pt
     walls: tuple[str, ...]
+    outline: tuple[tuple[Pt, ...], ...]   # its corners, loop by loop
 
 
 @dataclass(frozen=True)
@@ -116,7 +117,8 @@ def _house(now: list[Wall], stubs: Sequence[Wall]) -> _Shut | str:
             on, home = _walls(r), _walls(house)
             if r.area >= BESIDE_M2:
                 alone = {i for i in on - home if i in out}
-                beside.append(Beside(r.area, g.area_where([r.points], all)[1] or r.points[0][0], tuple(sorted(alone))))
+                at = g.area_where([r.points], all)[1] or r.points[0][0]
+                beside.append(Beside(r.area, at, tuple(sorted(alone)), tuple(map(tuple, r.points))))
                 gone |= alone
             else:
                 gone |= {i for i in on & home if i in out and out[i] <= JOIN_M}
