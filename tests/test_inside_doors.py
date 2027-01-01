@@ -1,5 +1,5 @@
 """Inside doors found on held walls (W1.254 part B): swings, breaks, tags, the door schedule and a second sheet. Every case is a small plan
-or table drawn here in metres or paper mm; no firm's sheet. Design: architecture/design/bim-reader-job.md, "Inside doors"."""
+or table drawn here in metres or paper mm; no firm's sheet. Design: architecture/design/reader-doors.md, "Inside doors"."""
 from __future__ import annotations
 
 import math
@@ -823,7 +823,7 @@ def test_one_mark_on_two_pages_with_two_rows_is_not_trusted():
     assert pages((HEADS, [["D1", "790", "30"]], {}), (["D1", "790", "30"], [], {"title": ""}))["D1"].unread == ""
 
 
-# Tables written after the reader stood still, in five lists (W1.258, W1.259); each list's first run is in architecture/design/bim-reader-job.md, "Unseen
+# Tables written after the reader stood still, in five lists (W1.258, W1.259); each list's first run is in architecture/design/reader-doors.md, "Unseen
 # tables". Pages, each a list of tables (title, headings, rows); the true leaf and hole of each mark in mm (0: none, or no door); leaves; the verdict.
 UNSEEN_PAGES = [
     ("overleaf: windows, same columns, a title in the first row", [

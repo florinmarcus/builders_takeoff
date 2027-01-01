@@ -1,4 +1,4 @@
-"""A slope's pitch: words printed on any sheet, or a slope line on a section or an elevation (design: architecture/design/bim-reader-job.md,
+"""A slope's pitch: words printed on any sheet, or a slope line on a section or an elevation (design: architecture/design/reader-heights.md,
 "Roofs"). Code finds and measures both; the AI says by id which belong to which slope. Never a usual pitch: with neither, there is none.
 """
 from __future__ import annotations

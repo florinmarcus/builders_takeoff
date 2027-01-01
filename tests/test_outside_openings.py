@@ -1,5 +1,5 @@
 """Windows and outside doors found on held outside walls (W1.318): places, tags, sizes. Every case is a small plan or table drawn here in metres
-or paper mm, with invented values; no firm's sheet. Design: architecture/design/bim-reader-job.md, "Windows and outside doors"."""
+or paper mm, with invented values; no firm's sheet. Design: architecture/design/reader-windows.md, "Windows and outside doors"."""
 from __future__ import annotations
 
 import json

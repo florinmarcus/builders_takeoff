@@ -279,7 +279,7 @@ def test_what_is_found_and_not_held_doubts_the_totals_it_would_add_to(a, want):
 
 
 def test_a_doubt_goes_out_as_data_with_what_it_names_its_place_and_how_much_may_be_missing():
-    """Of a room not held its m2 as read, and of a floor not filled what is not, 48.0 less 30.6 m2; a space between walls has its place. No word of a doubt goes with it."""
+    """Of a room not held its m2 as read, and of a floor not filled what is not, 48.0 less 30.6 m2; a space between walls has its place and its rough size. No word of a doubt goes with it."""
     a = no_garage()
     a["not_held"] = [{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x", "message": "It lies over another.", "outline_m2": 3.2}]
     a["questions"] = asked("an empty space of 3.20 m2 at (3.00, 2.00) is no room", "P")
@@ -288,7 +288,7 @@ def test_a_doubt_goes_out_as_data_with_what_it_names_its_place_and_how_much_may_
     of = {x["kind"]: x for x in out}
     assert len(out) == len(held.doubts) and all(x.keys() == {"kind", "storey", "names", "whole_storey", "at", "m2", "settled"} for x in out)
     assert of["room_lost"] == {"kind": "room_lost", "storey": G, "names": [], "whole_storey": False, "at": None, "m2": 3.2, "settled": False}
-    assert round(of["unfilled"]["m2"], 1) == 17.4 and (of["space"]["at"], of["space"]["m2"]) == ([3.0, 2.0], None) and held.ids[G, "P"] in of["space"]["names"]
+    assert round(of["unfilled"]["m2"], 1) == 17.4 and (of["space"]["at"], of["space"]["m2"]) == ([3.0, 2.0], 3.2) and held.ids[G, "P"] in of["space"]["names"]
     assert "Store" not in str(out)
 
 

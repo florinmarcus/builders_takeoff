@@ -1,6 +1,6 @@
 """Signs, drawn inside one space, that a second space stands in it: a door that shuts where no wall is held, a door with the same space on
 both sides, a flight of stairs in a room the sheet does not call one. And signs of a void in it: the word, or a crossed box. Plain geometry in
-metres, no AI. A sign makes a question, never a wall and never a hole (design: architecture/design/bim-reader-job.md, "Signs of a second space").
+metres, no AI. A sign makes a question, never a wall and never a hole (design: architecture/design/reader-rooms.md, "Signs of a second space").
 """
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # The roof reading (W1.330), a prototype step
 
-A Claude session reads one roof from pictures with line ids; code in `bim/reader/job/` does the rest. Design: [the reader, roofs](../../architecture/design/bim-reader-job.md#roofs).
+A Claude session reads one roof from pictures with line ids; code in `bim/reader/job/` does the rest. Design: [the reader, roofs](../../architecture/design/reader-heights.md#roofs).
 
 1. Write `JOB.json` outside git: the roof plan (PDF, page counted from 0, its box in paper mm; `"scale"` or `"scale_id"` where the run stops and asks for it, and `"scale_sure": true` to stay with it) and every section and elevation. **Look at each page before you name it**: a wrong page gives no pitch, and looks like a hard job.
 2. `python proto/w1330/roof.py look JOB.json OUT_DIR`: the pictures and lists.

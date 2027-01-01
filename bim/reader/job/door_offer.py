@@ -1,5 +1,5 @@
 """What a found door is offered to the BIM model with: its size, and every reason it is not sure (design:
-architecture/design/bim-reader-job.md, "Inside doors").
+architecture/design/reader-doors.md, "Inside doors").
 """
 from __future__ import annotations
 

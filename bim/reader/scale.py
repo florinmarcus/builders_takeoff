@@ -1,5 +1,5 @@
 """The scales a sheet prints, each with its id, its place and its own paper size. Plain code on words, no AI.
-Flow doc: architecture/design/bim-reader.md; which one is a drawing's, and its proof: bim-reader-job.md, "The scale of every drawing", and
+Flow doc: architecture/design/bim-reader.md; which one is a drawing's, and its proof: reader-scale.md, "The scale of every drawing", and
 `bim/reader/job/scale_check.py`.
 
 What is printed is what somebody says. It is never a drawing's scale by itself (AGENTS.md rule 4).

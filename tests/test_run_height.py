@@ -367,3 +367,12 @@ def test_the_real_steps_hand_the_height_on_to_the_list():
     from proto.w1272 import house
     x = HeightSaid(2.4, True, "2026-01-02T03:04+00:00", (((6.5, 3.0), None),))
     assert house.height_of(json.loads(json.dumps(vars(x))), "P-1", 1) == seen(x, "P-1", 1)
+
+
+def test_what_a_slope_leaves_out_is_named_under_not_measured(tmp_path):
+    """The ceiling itself is in the draft, as at least the plan under it: what is missing is its walls and the slope (W1.522)."""
+    up = d.upper()
+    up["rooms"]["R1"]["ceiling"] = "sloping or stepped"
+    got = job(tmp_path, upper=up).height(First={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+    assert any(x.storey == F and x.name.startswith("Walls up to a ceiling that slopes") for x in got.draft.not_measured)
+    assert any(x.line.item == li.CEILING and x.line.what == "Landing" and li.ALL_MORE in x.line.how for x in got.draft.lines)

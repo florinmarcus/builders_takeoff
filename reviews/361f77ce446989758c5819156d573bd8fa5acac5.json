@@ -1,0 +1,41 @@
+{
+  "tree": "361f77ce446989758c5819156d573bd8fa5acac5",
+  "head": "b513b49f9c77146ad052b27da1a6e176f2e472be",
+  "base": "e5e62c02ba4defd0ae7ea1ae540806e7de25d736",
+  "branch": "claude/bim-w1.522",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:11:48Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.522.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0251-a-ceiling-that-slopes-is-at-least-the-plan-under-it.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.7,
+      "tokens": {
+        "input": 68783,
+        "output": 2063
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 15.8,
+  "tokens": {
+    "input": 68783,
+    "output": 2063
+  }
+}

@@ -783,8 +783,8 @@ def test_a_ceiling_the_estimator_called_flat_is_said_not_drawn():
     well = [eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))]      # the stairwell is known, so the ceiling is all that was asked
     x = get(lines(readings(seen_f=well), ak.answered(ASKS, {"5": "flat"}))[1], F, li.CEILING, "Landing")
     assert x.basis is Basis.SAID and x.clear and x.quantity == pytest.approx(30.0)
-    got = answers(q5="sloping")[1]                            # W1.478: no steepness is known, so no area
-    assert text("slopes") in get(got, F, li.CEILING, li.TOTAL).questions and not any((x.storey, x.item, x.what) == (F, li.CEILING, "Landing") for x in got)
+    got = answers(q5="sloping")[1]                            # W1.522: at least the plan under it
+    assert text("slopes") in get(got, F, li.CEILING, li.TOTAL).questions and li.ALL_MORE in get(got, F, li.CEILING, "Landing").how
 
 
 def test_an_answer_that_is_no_choice_is_an_error():

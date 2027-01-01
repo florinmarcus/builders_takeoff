@@ -1,0 +1,123 @@
+{
+  "tree": "66af4123ababf122b08ee0fbe760d4a231c6398b",
+  "head": "a885a1d64327df559eb7e39d7d86e41f04c3c2e9",
+  "base": "220320b9e2fae28e5a274b5335733271cf0a4487",
+  "branch": "claude/bim-w1.522",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T08:22:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.514.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/asked.py",
+      "kind": "remark",
+      "problem": "A call that never started counts as a question asked. If `claude` cannot be launched, `once` raises NotRead (\"it did not start\") for both tries, and `_tried` writes both lines as `not read`. `worked.said` counts every line, so after the fault is mended the draft's first sheet says the AI was asked 2 more times than it was. The brief's mark (e) says no question is counted that was not put.",
+      "fix": "In `_tried`, record a call that did not start with its own `how` (for example \"not started\"). Leave those lines out of the counts in `worked.said`, and add a test where `slots.subprocess.run` raises FileNotFoundError and a later start succeeds."
+    },
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "remark",
+      "problem": "The replay rule here still covers only code in `bim/` and the run's parts of `proto/`. The changed line in `evals.md` adds `ai/` and links to this section. A change to `ai/caller.py` or `ai/slots.py` that can reach the list would need a replay by one doc and not by the other.",
+      "fix": "In `testing.md`, under \"The replay comes before the merge\", add `ai/`: \"any code in `bim/`, in `ai/`, and in the parts of `proto/` that the run uses, that can reach the list\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/caller.py",
+        "ai/slots.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/asked.py",
+        "bim/run/ask_job.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "bim/run/worked.py",
+        "evals/keep.py",
+        "evals/replay.py",
+        "tests/run_house.py",
+        "tests/test_ai_caller.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_floor_ask.py",
+        "tests/test_keep.py",
+        "tests/test_replay.py",
+        "tests/test_run.py",
+        "tests/test_run_no_floor.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/floor/asked.py",
+          "kind": "remark",
+          "problem": "A call that never started counts as a question asked. If `claude` cannot be launched, `once` raises NotRead (\"it did not start\") for both tries, and `_tried` writes both lines as `not read`. `worked.said` counts every line, so after the fault is mended the draft's first sheet says the AI was asked 2 more times than it was. The brief's mark (e) says no question is counted that was not put.",
+          "fix": "In `_tried`, record a call that did not start with its own `how` (for example \"not started\"). Leave those lines out of the counts in `worked.said`, and add a test where `slots.subprocess.run` raises FileNotFoundError and a later start succeeds."
+        }
+      ],
+      "seconds": 102.2,
+      "tokens": {
+        "input": 838550,
+        "output": 13948
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/heights.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/run.md",
+        "decisions/0250-one-place-starts-the-ai-and-each-question-is-recorded.md",
+        "proto/w1228/label.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/stairs.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1268/count.py",
+        "proto/w1332/heights.py",
+        "requirements/briefs/W1.514.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "remark",
+          "problem": "The replay rule here still covers only code in `bim/` and the run's parts of `proto/`. The changed line in `evals.md` adds `ai/` and links to this section. A change to `ai/caller.py` or `ai/slots.py` that can reach the list would need a replay by one doc and not by the other.",
+          "fix": "In `testing.md`, under \"The replay comes before the merge\", add `ai/`: \"any code in `bim/`, in `ai/`, and in the parts of `proto/` that the run uses, that can reach the list\"."
+        }
+      ],
+      "seconds": 54.7,
+      "tokens": {
+        "input": 326426,
+        "output": 7507
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 157.0,
+  "tokens": {
+    "input": 1164976,
+    "output": 21455
+  }
+}

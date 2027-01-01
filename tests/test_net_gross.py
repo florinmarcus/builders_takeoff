@@ -52,6 +52,14 @@ CASES = {
     "a missed room that the draft names as not counted": (([true("G1", 0, 0, 2, 2)], [], {"left_out": [{"id": "R9", "outline_mm": box(0, 0, 1.2, 2)}]}), (0, 0, 4, -4, 4, 4, 0, 0)),
     "one whose named space covers less than half of it": (([true("G1", 0, 0, 2, 2)], [], {"left_out": [{"id": "R9", "outline_mm": box(0, 0, 0.9, 2)}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
     "a missed room, and a question at a point in it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20]}]}), (0, 0, 4, -4, 4, 4, 0, 0)),
+    "one open space that holds three missed rooms, 4, 3 and 2, asked about as 8 m2 at a place in the first": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 1.5, 2), true("G3", 4, 0, 1, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20], "m2": 8.0}]}),
+        (0, 0, 9, -9, 9, 8, 0, 1)),
+    "a room of 4 missed, and only 3 m2 asked about in it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [20, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 3, 0, 1)),
+    "two such questions, 2 and 3, add up, and the 4 not filled there are not added on top": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 2, 2)], [],
+         {"points": [{"kind": "space", "at_mm": [20, 20], "m2": 2.0}, {"kind": "space", "at_mm": [60, 20], "m2": 3.0}], "amounts": [{"kind": "unfilled", "m2": 4.0}]}),
+        (0, 0, 8, -8, 8, 5, 0, 3)),
     "a question at a point beside it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [60, 20]}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
     "two missed rooms, 4 and 6, and a question with an amount of 7": (
         ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 3, 2)], [], {"amounts": [{"kind": "unfilled", "m2": 7.0}]}), (0, 0, 10, -10, 10, 7, 0, 3)),
@@ -264,7 +272,7 @@ def test_our_own_list_becomes_the_plain_file():
     floor, = ng.plain(listed(doubt("stair_beside", "R1"), doubt("finish", "R1"), doubt("side", "R2"), doubt("space", at=[8.0, -1.0], m2=5.0)), {F: 50})
     line, = floor["lines"]
     assert line == {"id": "R1", "m2": 11.0, "outline_mm": [[0, 0], [80, 0], [80, 60], [0, 60]], "holes_mm": [[[20, 20], [40, 20], [40, 40], [20, 40]]], "asks": ["stair_beside", "finish"]}
-    assert [x["id"] for x in floor["left_out"]] == ["R2", "R3"] and floor["points"] == [{"kind": "space", "at_mm": [160, 20]}] and not floor["amounts"] and "told" not in floor
+    assert [x["id"] for x in floor["left_out"]] == ["R2", "R3"] and floor["points"] == [{"kind": "space", "at_mm": [160, 20], "m2": 5.0}] and not floor["amounts"] and "told" not in floor
 
 
 def test_a_settled_question_is_none_and_each_floor_has_only_its_own():

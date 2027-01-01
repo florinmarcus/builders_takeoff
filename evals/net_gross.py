@@ -162,11 +162,12 @@ def _rows(mine: Mapping[str, Sequence], true: Mapping[str, Sequence]) -> Iterato
 
 
 def _told(missed: Sequence[tuple[float, Sequence]], got: Mapping) -> float:
-    """How much of the missed rooms the draft speaks of: all of the floor where it says that it was not measured; a room where it names a space as not counted there, or
-    asks about a place in it; and of the others as much as an amount it gives with no place. What is not filled on a floor (`unfilled`) holds the rooms that are lost
-    there too, so it is never added to them; a space that we hold and do not count is no part of it."""
-    places, amounts = [p for p in got.get("points", ()) if warns(p["kind"], True)], [x for x in got.get("amounts", ()) if warns(x["kind"], True)]
-    gap, lost = (sum(x["m2"] for x in amounts if (x["kind"] == "unfilled") == is_gap) for is_gap in (True, False))
+    """How much of the missed rooms the draft speaks of: all of the floor where it says that it was not measured; a room where it names a space as not counted there; of
+    the others as much as its questions say is missing, as one open space may hold several rooms; and all of a room where a question stands that says no amount. What is
+    not filled on a floor (`unfilled`) holds all those too, so it is never added to them; a space that we hold and do not count is no part of it."""
+    asks = [x for x in (*got.get("points", ()), *got.get("amounts", ())) if warns(x["kind"], True)]
+    places = [x for x in asks if x.get("at_mm") and x.get("m2") is None]
+    gap, said = (sum(x["m2"] for x in asks if x.get("m2") is not None and (x["kind"] == "unfilled") == is_gap) for is_gap in (True, False))
     if got.get("told"):
         return sum(m2 for m2, _ in missed)
     named = [_shape(x) for x in got.get("left_out", ())]
@@ -174,7 +175,7 @@ def _told(missed: Sequence[tuple[float, Sequence]], got: Mapping) -> float:
     asked = [not h and any(_is_in(p["at_mm"], at) for p in places) for h, (_, at) in zip(held, missed, strict=True)]
     by_name, by_place = (sum(m2 for on, (m2, _) in zip(of, missed, strict=True) if on) for of in (held, asked))
     left = sum(m2 for m2, _ in missed) - by_name - by_place
-    return by_name + by_place + min(max(lost, gap - by_place, 0.0), left)
+    return by_name + by_place + min(max(said, gap - by_place, 0.0), left)
 
 
 def _closes(x: Floor, true: float, ours: float) -> None:
@@ -283,7 +284,7 @@ def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
     told = told or ("no room is held there" if any(d["kind"] == "no_rooms" for d in asked) else "")
     return {"floor": st, "lines": [line(x) for x in rooms],
             "left_out": [{"id": i, "outline_mm": mm(r["loops"][0])} for i, r in got["rooms"].items() if r["storey"] == st and i not in counted],
-            "points": [{"kind": d["kind"], "at_mm": mm([d["at"]])[0]} for d in missing if d["at"]],
+            "points": [{"kind": d["kind"], "at_mm": mm([d["at"]])[0], "m2": d["m2"]} for d in missing if d["at"]],
             "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], "ran": ran, **({"told": told} if told else {})}
 
 

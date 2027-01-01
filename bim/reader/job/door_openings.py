@@ -1,5 +1,5 @@
 """Where a held wall has an opening whatever its door looks like: two jambs a door's width apart, and a sign that the wall is not whole between them
-(design: architecture/design/bim-reader-job.md, "An opening between two jambs"). Plain geometry in metres. What stands there is evidence; the AI
+(design: architecture/design/reader-doors.md, "An opening between two jambs"). Plain geometry in metres. What stands there is evidence; the AI
 then says of each place, by id, what it is.
 """
 from __future__ import annotations

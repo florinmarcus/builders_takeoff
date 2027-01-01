@@ -1,4 +1,4 @@
-"""The drawn lines of a roof plan, one id each (design: architecture/design/bim-reader-job.md, "Roofs"). Plain code, no AI.
+"""The drawn lines of a roof plan, one id each (design: architecture/design/reader-heights.md, "Roofs"). Plain code, no AI.
 
 A roof's side is often drawn as many short pieces: dashes, a line broken at every tile course, a wavy tile edge. Pieces that run on in one
 another are one line here, with one id. Paper mm, as `level_sheet.py` gives them.
