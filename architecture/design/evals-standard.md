@@ -105,6 +105,11 @@ A fix that helps no second job is never "better". Each try on the same floors is
 1. **Did it run?** Floors and houses read, of all; each that failed by name, with its m2 and why. A floor whose outline a person rightly called wrong has no draft: it stands here too.
 2. **How right is it where it ran?** Net, gross and the silent part, on the floors that gave a draft. A floor read badly has run, and stays in, however far off.
 
+**It gets two scores, and known houses beside it** ([ADR 0268](../../decisions/0268-two-scores-for-a-blind-set-and-known-houses-beside-it.md)). Each is told in both parts:
+
+- **The tool alone** is the blind score. **With a person's answers** stands beside it, with how many questions it took and how many minutes. One reading serves both: the answers are laid on the saved reading. They come from a session that has not seen our measure and did not write the code.
+- **Known houses are read anew beside it**, the same version, the same way, the same day, so that a worse reading is not taken for a harder house.
+
 <a id="better-or-worse"></a>
 **Is a change better?** The gross of each house, old beside new, and its silent part ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
 
