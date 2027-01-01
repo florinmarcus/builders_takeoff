@@ -47,6 +47,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "ask skirting": "which rooms have skirting", "ask apart": "whether this room counts", "ask split": "one room or two", "ask parted": "where one room ends and the next starts", "ask ceiling": "whether the ceiling is flat",
     "differ": "our two readings are apart", "second": "a point the first reading does not have", "only_second": "only the second reading found something here", "looked": "seen by a look at the marked plans",
 }
+STILL_IN = tuple(SHORT[k] for k in ("doors_in", "windows_in"))           # what makes an area of walls too large
 LEAD = re.compile("(?:our second reading only: )?(?:" + "|".join(re.escape(w.partition("{")[0]) for w in SHORT.values() if ": {" in w) + ")")
 EACH = {k for k, words in SHORT.items() if "{" in words}      # one question a kind, whose lines each say their own case, in full
 LISTED = {k for k, kind in KINDS.items() if "{}" in kind.text and k not in EACH and not k.startswith("ask ")}      # one question a kind, whose cases stand at the question, each with a number the lines name
@@ -236,4 +237,4 @@ def _amounts(k: str, lines: Sequence[li.Line]) -> dict[str, tuple[str, float]]:
     return out
 
 
-__all__ = ["EACH", "LISTED", "SHORT", "Cause", "asked_as", "causes", "key", "moving", "naming", "parts", "short", "together"]
+__all__ = ["EACH", "LISTED", "SHORT", "STILL_IN", "Cause", "asked_as", "causes", "key", "moving", "naming", "parts", "short", "together"]

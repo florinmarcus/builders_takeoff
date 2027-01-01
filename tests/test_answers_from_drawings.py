@@ -97,7 +97,7 @@ def test_the_three_answers_go_from_the_drawings_to_the_draft(tmp_path):
     assert m2[G, f"Floor {one}"] == m2[G, f"Ceiling {one}"] == (47.6, "By your answer")          # 30.00 + 17.40 + 0.20, once
     assert [k for k in m2 if k[0] == G and k[1].startswith("Floor ") and "total" not in k[1] and k[1] != "Floor in the doorways"] == [(G, f"Floor {one}")]
     assert m2["Whole house", "Floor total of the whole house"][0] == 95.0                        # and 30.00 + 17.40 upstairs
-    assert not [k for k in m2 if k[0] == F and k[1].startswith("Ceiling")] and m2["Whole house", "Ceiling total of the whole house"] == (47.6, "In doubt")
+    assert not [k for k in m2 if k[0] == F and k[1].startswith("Ceiling")] and m2["Whole house", "Ceiling total of the whole house, without First floor"] == (47.6, "In doubt")
     missing = {(r[1], r[2]): r[3] for r in got["missing"]}
     assert all("How steep it is nobody has read" in missing[f"Ceiling: {x}", F] for x in ("Bedroom", "Office")) and "nothing was found" not in missing["Ceiling area", F]
     assert "The job: a new house in place of an old one, by your answer" in got["first"] and "Some of this may be existing" not in got["first"]
