@@ -68,7 +68,7 @@ def main(config: Path, run: Path, model: str) -> None:
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures4", "plan", lines, places=places)
         listed = "\n".join(f"- {s['id']}: from {units(s['start'], k)} to {units(s['end'], k)}" for s in out)
         got = ask(new, (PROMPTS / "screens.v1.md").read_text(encoding="utf-8") + listed, model, "glass_words",
-                  lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, (s["id"] for s in out), WHAT))["S"]
+                  lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, (s["id"] for s in out), WHAT), "screens.v1.md")["S"]
     (new / "glass.json").write_text(json.dumps([{**s, **got[s["id"]]} for s in out], indent=1), encoding="utf-8")
     said = [x["what"] for x in got.values()]
     print(f"{len(spaces)} spaces looked at, {len(out)} lines; answers { {w: said.count(w) for w in sorted(set(said))} }")

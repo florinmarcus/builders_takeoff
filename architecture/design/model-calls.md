@@ -21,7 +21,8 @@ per call. It runs on the laptop or in a cloud session, never on a server (AGENTS
 |---|---|
 | `ai/tasks.py` | `run_task`: one task, its checks and at most 2 fix turns; `ModelAnswerError`; answer stores (`DirStore`, `ShaStore`) |
 | `ai/llm.py` | the `claude -p` call: `claude_model` (ask, fix), an opt-in answer cache, `first_json` |
-| `ai/slots.py` | `run`: every headless call takes a slot (`BT_CALL_SLOTS`), and backs off on a rate limit |
+| `ai/slots.py` | `run`: every headless call takes a slot (`BT_CALL_SLOTS`), and waits when the service is busy: 30, 60, 120, 240 s. The question goes in on standard input, or is the last word of the command |
+| `ai/caller.py` | `call`: [the one caller](#the-one-caller-w1514) of the product: one question in a fresh session |
 
 Rules:
 
@@ -40,9 +41,28 @@ it (rule 5): the expert and its checker are subagents of a Claude session that r
 hand back a JSON answer, which code checks. The drawing checker (`ai/prompts/drawing_checker.v1.md`) is a
 sceptical peer: blind to the expert's labels, one fresh subagent per tile, no memory. How it runs: [bim-reader.md, the drawing expert](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 
-## The floor's reading: it calls `claude -p` itself
+<a id="the-one-caller-w1514"></a>
+## The one caller (W1.514)
 
-The steps that read one floor start a fresh headless session for each question, not through `ai/`. Most steps are still a prototype (`proto/w1232/`); **the asking
+One file of the product starts the AI: `ai/caller.py` ([ADR 0250](../../decisions/0250-one-place-starts-the-ai-and-each-question-is-recorded.md)). This shows what it does with one question.
+
+```mermaid
+flowchart LR
+    a["ask (bim/reader/floor):<br/>is the answer usable?"] -- "question, version,<br/>folder" --> c["call (ai/):<br/>a fresh claude -p"]
+    c --> b{"busy?"}
+    b -- "yes: wait 30, 60,<br/>120, 240 s" --> c
+    b -- "still, after the last" --> s["the step stops: the AI was<br/>busy for about 8 minutes"]
+    b -- no --> r["what it printed, its seconds,<br/>the waits"] --> a
+    a --> l[("ai.jsonl:<br/>the record")]
+```
+
+- **The command is always the same**: no hooks, no settings of the machine, `Read` only, no record under `~/.claude`, the folder it is given, the question as the last word (`evals/keep.py` and the replay read it there).
+- **Busy is no second try.** The same question is asked again and no answer counts as refused. After the last wait the step stops with that reason; `--read-again` goes on from it. The waits come on top of the 1,700 s one call may take. A good answer that speaks of "429" is no busy minute: only an error is read for it.
+- **Who may import `ai/`**: `bim/reader/` and `bim/run/`; never the BIM model, the lists or the draft (principle 3). `ai/` imports nothing of `bim/`. `tests/test_ai_caller.py` holds both.
+
+## The floor's reading: it asks through the one caller
+
+The steps that read one floor start a fresh headless session for each question. Most steps are still a prototype (`proto/w1232/`); **the asking
 and the first step, `find.py`, are product code** (W1.482, W1.500), the first two of eight moves out of the prototype ([issue 335](https://github.com/florinmarcus/builders_takeoff/issues/335)). This shows one question of one step.
 
 ```mermaid
@@ -51,7 +71,7 @@ flowchart LR
     find --> pics
     step --> pics["pictures.py, texts.py:<br/>the plan in pictures, with ids"]
     pics --> ask["ask.py: ask<br/>prompt vN + the ids"]
-    ask --> once["once: a new claude -p,<br/>it may read files only"]
+    ask --> once["once, through ai/caller.py:<br/>a new claude -p, it may<br/>read files only"]
     once --> check{"by the version asked for,<br/>one JSON object, and the<br/>step's own check?"}
     check -- yes --> file["NAME.json, and the raw<br/>answer beside it"]
     check -- "no, the first time" --> ask
@@ -61,6 +81,7 @@ flowchart LR
 | `bim/reader/floor/` | Job |
 |---|---|
 | `ask.py` | `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](bim-reader-job.md#two-looks)); `wrong`, `lacks`: the common checks |
+| `asked.py` | [the record](#the-record) of the questions put, `ai.jsonl` |
 | `find.py` | the first step of the run ("01 find"): is the page supported, its scale, the long strips the finders found (H1 ...), its texts, the pictures; writes `found.json`. Run with `python -m bim.reader.floor.find` |
 | `lines.py` | one wall measured on the page's own drawn lines: `traced` a trace, `square_cut` a strip that runs into a wall, `boxed` a pier (W1.504; [the rules](bim-reader-job.md)) |
 | `gaps.py` | the gaps at the free ends of the walls held, and the AI's word for each |
@@ -80,13 +101,15 @@ The reading asks **one full version** of the AI, never a family name: a family n
 ```mermaid
 flowchart LR
     c["AI, one constant<br/>in ask.py"] --> q["every step asks it"] --> w{"does the call say that<br/>this very version<br/>answered, and it alone?"}
-    w -- yes --> r[("ai.json of the reading:<br/>asked for, and who<br/>answered each question")]
+    w -- yes --> r[("ai.jsonl of the reading:<br/>asked for, and who<br/>answered each question")]
     w -- "no, or it says none" --> x["refused, as any wrong answer:<br/>once more, then the step stops<br/>with both names"]
     r -. "the reading goes on<br/>by another version" .-> y["it stops before<br/>it asks"]
 ```
 
 - **To change the version**: change `AI` in `bim/reader/floor/ask.py`, in a commit of its own, and evaluate it like any change of what the reader finds ([five steps](evals-standard.md)). `--model` tries another one by hand, by its full version; a family name is refused, with the reason.
-- **The record** is `ai.json` in the folder of a floor's reading, the one with `steps.json`; for a step run by hand, in the step's own folder. The raw answers beside each question say the same.
+- <a id="the-record"></a>**The record** is `ai.jsonl` in the folder of a floor's reading, the one with `steps.json`; for a step run by hand, in the step's own folder; for [what the job is](run.md#what-the-job-is-w1479), beside its two answers. It takes the place of `ai.json` (W1.514); a reading that has the old one goes on.
+  A line when a question is put: which one, the prompt's file, the version asked for, whether it is the second try. A line when its answer is there: good, refused, not read or busy; who answered; the AI's own seconds; how often and how long it waited. A question put and never answered, as the run was stopped, is counted, its time not known; what was asked before questions were counted is said too, so the sums say "at least". No word of a sheet, no path outside the reading, no money.
+- **A question already answered is not put again**, in the single run alone: a step that stopped at its third question goes on without asking the first two. Only at the same place of the same reading (two looks that ask the same are two calls; a floor read again has a folder of its own), and only where the words, the pictures' bytes, the version and the flags are the same and the kept answer passes today's check. The record says "taken from before": no call, no seconds. By hand every step asks afresh.
 - **A reading is never by two versions**, in the single run. By hand this holds within one step's own folder: nobody checks an answer kept by an earlier step. One begun before there was a record is told by its raw answers. The floor's mark does not hold the version, so a saved reading, and every answer given on it, stays.
 - The draft says why a floor stopped, as for any step that is refused twice. The version does not stand on the draft's first sheet yet.
 - **What the job is** ([`ask_job.py`](../../bim/run/ask_job.py)) asks the same version by the same `ask`. Answered by another one, nothing is offered and a person says it, as for any answer that is refused. One kept from before, under a family name, does not say who gave it: it is asked afresh, unless a person has answered the question already.

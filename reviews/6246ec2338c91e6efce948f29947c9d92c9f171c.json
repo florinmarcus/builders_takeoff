@@ -1,0 +1,60 @@
+{
+  "tree": "6246ec2338c91e6efce948f29947c9d92c9f171c",
+  "head": "b782284937b720fbf7567d33ee042316352b2146",
+  "base": "1cfdbedb0b39c87e14228b97129b8bf58233bb95",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:36:54Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.541.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "wrong number",
+      "problem": "The new rule says a known job needs no measure up front because \"the replay shows that nothing got worse\" (ADR 0257 says the same). The replay cannot show that. evals.md#replay says it \"says what changed, never what is right\", and that a new prompt, other pictures or another AI version cannot be replayed. Example: a change moves a room's area on a known house, or changes a prompt. A session following this line reports nothing got worse without holding anything against a measure, so a wrong area passes as fine.",
+      "fix": "Replace the sentence with: \"A known job needs no seal. The [replay](evals.md#replay) names the rooms that moved, not whether they are right. A moved room is held against a measure, made then if missing and without sight of ours. A change the replay cannot play (a prompt, pictures, the AI's version) needs fresh readings, scored against a measure.\" Make the same correction in the Decision of decisions/0257-measured-before-the-run-for-new-jobs-only.md before it merges."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "decisions/0257-measured-before-the-run-for-new-jobs-only.md",
+        "decisions/0258-who-reads-the-firms-drawings-is-our-decision.md",
+        "requirements/briefs/W1.541.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "wrong number",
+          "problem": "The new rule says a known job needs no measure up front because \"the replay shows that nothing got worse\" (ADR 0257 says the same). The replay cannot show that. evals.md#replay says it \"says what changed, never what is right\", and that a new prompt, other pictures or another AI version cannot be replayed. Example: a change moves a room's area on a known house, or changes a prompt. A session following this line reports nothing got worse without holding anything against a measure, so a wrong area passes as fine.",
+          "fix": "Replace the sentence with: \"A known job needs no seal. The [replay](evals.md#replay) names the rooms that moved, not whether they are right. A moved room is held against a measure, made then if missing and without sight of ours. A change the replay cannot play (a prompt, pictures, the AI's version) needs fresh readings, scored against a measure.\" Make the same correction in the Decision of decisions/0257-measured-before-the-run-for-new-jobs-only.md before it merges."
+        }
+      ],
+      "seconds": 33.2,
+      "tokens": {
+        "input": 137503,
+        "output": 4670
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 33.2,
+  "tokens": {
+    "input": 137503,
+    "output": 4670
+  }
+}
