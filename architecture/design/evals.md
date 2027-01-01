@@ -348,6 +348,7 @@ It does not see an outside wall that moved and kept its length, nor a door's siz
 
 - **It needs replaying**: any code in `bim/`, in `ai/` or in the parts of `proto/` that the run uses, that can reach the list ([which check for which change](testing.md#the-replay)). Such changes merge one at a time. Nothing else waits. A new prompt, other pictures or another version of the AI cannot be replayed: they need fresh readings.
 - **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo, or any other checkout, is refused.
+- **A floor's old plan** ([W1.529](bim-model-old-walls.md#in-the-run-and-the-draft)) goes along with its box, as the other sheets do. A version from before it refuses an answer that names one: that house breaks off, and is told as not compared.
 - **What a person said at stop 2** is taken from the reading that was listed, never from another reading of that floor.
 - **It stops rather than miss a move**: where changes here are not committed, as a replay of `HEAD` would not see them; and where two floors' names give one folder.
 - **Nobody but the stand-in answers.** Before each replay it is asked who it is; where it is not found or cannot run, the tool stops. On Windows it stops at once. A house with rooms on a floor for which no call was written down is not compared.
@@ -403,7 +404,7 @@ uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the p
 
 ## The table by house (W1.551)
 
-How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, and the verdict.** Lengths of walls and the number of doors come next.
+How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, the length of [inside walls](#inside-walls-metre-by-metre), and the verdict.** Outside walls and the number of doors come next.
 
 ```mermaid
 flowchart TD
@@ -436,7 +437,35 @@ uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--o
 - **Who runs it.** The scoring session: the measure stays shut to the builders. The tool opens the files it is given, and no storage. It prints house ids and m2, no name and no place.
 - **A vague warning.** A question of the reading that we have no kind for is `reader`, whatever it asks: one about a room's name alone counts as one about the room. It is kept as a warning, and a column says how many m2 rest on it alone (P1462).
 
-**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
+### Inside walls, metre by metre
+
+```
+uv run python -m evals.net_gross_walls MEASURE.json --new OURS.json [OURS_2.json] [--old ...] [--saved]
+```
+
+OURS.json is the same file. The rules are the scorer's, fixed by hash on [#482](https://github.com/florinmarcus/builders_takeoff/issues/482) before the fresh run.
+
+```mermaid
+flowchart LR
+    t["a metre of<br/>a true wall"] --> n{"one of ours beside it:<br/>300 mm or less off,<br/>turned 5 degrees or less?"}
+    n -- "yes, the nearest" --> h["held: counts<br/>once on both sides"]
+    n -- no --> m["MISSED"]
+    o["a metre of ours<br/>that holds none"] --> v["OVER"]
+    m --> a{"near a wall that a<br/>question names, or a wall<br/>read and not held?"}
+    v --> b{"does a question<br/>name this wall?"}
+    a & b -- yes --> w["warned of"]
+    a & b -- no --> s["SILENT"]
+```
+
+- **Metres, not walls**: into how many pieces either side cuts a wall does not matter. So there is no "under": a wall too short is missed for the rest.
+- **Two parts, no "small"**: a wall 20 mm too long is silent by 20 mm. What lies in pieces under 0.15 m is added up beside the table.
+- **What warns**: a question that can change the length of inside walls and names that wall, for every metre of it that is over; for what is missed, such a question on a wall of ours within 0.5 m of it, an outside wall too. A wall read and not held warns of one missed wall: the one at its place, or with no place the one with the least missed.
+- **Boxing, or "either way" in the measure**: no wall and no mistake. Ours there come out of the count, but a true wall nearer by takes them first.
+- **Beside the table**: metres held 100 to 300 mm off; missed here and held as outside wall; held rightly and asked about; silent stretches over 1 m, each by the id of its wall.
+- **A floor whose walls nobody measured** has `walls: null`: no score, and never a 0.
+- **Known limit.** Of two pairs the nearer goes first by the middle of the stretch they share, not metre by metre: it differs only where two walls of ours cross beside one true wall.
+
+**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py`, its tests `tests/test_net_gross_walls.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
 
 ## Old or new: a try (W1.521)
 
@@ -471,7 +500,7 @@ flowchart LR
 uv run --group bim python -m evals.old_new P-036=RUN ... --old OLD.json --out FOLDER
 ```
 
-It prints ids, floors by number, counts and metres. `rows.json` holds each piece with its place, for the scorer: outside every checkout. **Code:** `evals/old_new.py`. **Tests:** `tests/test_old_new.py`, pairs of plans drawn by code.
+It prints ids, floors by number, counts and metres. `rows.json` holds each piece with its place, for the scorer: outside every checkout. **Code:** `evals/old_new.py`; since W1.529 the rule itself is the product's, [`bim/reader/job/old_plan.py`](bim-model-old-walls.md). **Tests:** `tests/test_old_new.py`, pairs of plans drawn by code.
 
 <a id="how-far-we-trust-the-count"></a>
 ## How far we trust the count

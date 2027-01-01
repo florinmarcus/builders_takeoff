@@ -1,0 +1,75 @@
+{
+  "tree": "6bc0445b53511ebcd47c16812e1856df4b12cb99",
+  "head": "74dda8389a5c4d7af92f9540599dd51f00ca26a3",
+  "base": "d52cf3cbc8bedea4898098e802e3401e311a8432",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T15:18:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.529.md",
+      "kind": "remark",
+      "problem": "The \"Kept written\" line puts two counts side by side. The 1.3% wrong matches the try's own figures: (2.1 m + 4.5 m) of 521 m, as in architecture/results/jobs.md. The 2.7 m of 130.7 m new wall called standing is \"by the scorer's count\". A search of the repo's .md and .py files found 2.7 m and 130.7 m for this nowhere else, and jobs.md still says 2.1 m. A reader cannot tell which figure holds, or whether 1.3% would change under the scorer's count.",
+      "fix": "Say that the 1.3% is the try's own count. Give the scorer's wrong share too, or say it was not worked out. Record the scorer's 2.7 m of 130.7 m, and where it comes from, beside the 2.1 m row in architecture/results/jobs.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/joblist/held.py",
+        "bim/run/run.py",
+        "tests/test_old_in_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 45.2,
+      "tokens": {
+        "input": 392738,
+        "output": 5998
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.529.md",
+          "kind": "remark",
+          "problem": "The \"Kept written\" line puts two counts side by side. The 1.3% wrong matches the try's own figures: (2.1 m + 4.5 m) of 521 m, as in architecture/results/jobs.md. The 2.7 m of 130.7 m new wall called standing is \"by the scorer's count\". A search of the repo's .md and .py files found 2.7 m and 130.7 m for this nowhere else, and jobs.md still says 2.1 m. A reader cannot tell which figure holds, or whether 1.3% would change under the scorer's count.",
+          "fix": "Say that the 1.3% is the try's own count. Give the scorer's wrong share too, or say it was not worked out. Record the scorer's 2.7 m of 130.7 m, and where it comes from, beside the 2.1 m row in architecture/results/jobs.md."
+        }
+      ],
+      "seconds": 49.2,
+      "tokens": {
+        "input": 350693,
+        "output": 6982
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 94.5,
+  "tokens": {
+    "input": 743431,
+    "output": 12980
+  }
+}

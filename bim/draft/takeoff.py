@@ -20,6 +20,7 @@ from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
 from bim.joblist.needs import NotMeasured
+from bim.joblist.old_walls import CLEAR_M
 
 IN_DOUBT, WAITS, BY_EYE, SAID, NO_DOUBT = "In doubt", "Waits for an answer", "Read by eye", "By your answer", "No doubt found"
 MONEY = (                                 # what the list does not hold, biggest first (architecture/results/money.md, "Whole jobs"); shares there, not here
@@ -54,6 +55,14 @@ class DraftLine:
         return tuple(dict.fromkeys(f"{s.drawing}, page {s.page}" + (f" ({s.how})" if s.how.startswith("read by eye") else "") for s in self.line.sources))
 
     @property
+    def of_it(self) -> tuple[tuple[str, float, str], ...]:
+        """Of a length of walls, by its old plan: what stands, is new or is not clear, each with its metres and the old plan's sheet."""
+        if not (x := self.line.of_it):
+            return ()
+        sheet = f"{x.source.drawing}, page {x.source.page}"
+        return tuple((what, n, sheet) for what, n in (("stands already", x.stands), ("new", x.new), ("not clear whether it stands", x.unclear)) if n >= CLEAR_M)
+
+    @property
     def state(self) -> str:
         x = self.line
         if x.basis is Basis.ASSUMED:
@@ -82,7 +91,10 @@ class Group:
     @property
     def items(self) -> tuple[tuple[Place, tuple[DraftLine, ...]], ...]:
         """Its lines, item by item."""
-        return tuple((place_of(i), tuple(x for x in self.lines if x.line.item == i)) for i in dict.fromkeys(x.line.item for x in self.lines))
+        of: dict[tuple[str, str], list[DraftLine]] = {}
+        for x in self.lines:
+            of.setdefault((x.line.item, x.line.made), []).append(x)
+        return tuple((place_of(*k), tuple(its)) for k, its in of.items())
 
 
 @dataclass(frozen=True)
@@ -115,8 +127,10 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
         _check(x)
     order = list(ITEMS)
     kept = sorted((x for x in lines if not _nothing(x)), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
-    numbers = sorted({place_of(x.item).section for x in kept}, key=lambda n: (n is None, n))
-    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate((x for x in kept if place_of(x.item).section == n), 1)] for n in numbers}
+    by: dict[int | None, list[li.Line]] = {}
+    for x in kept:
+        by.setdefault(place_of(x.item, x.made).section, []).append(x)
+    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate(by[n], 1)] for n in sorted(by, key=lambda n: (n is None, n))}
     all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
     every = [d for d in all_ if not d.settled]
     missing = list(not_measured)

@@ -39,7 +39,9 @@ from bim.joblist import by_eye as eye
 from bim.joblist import door_said as ds
 from bim.joblist import floor_said as fs
 from bim.joblist import height_said as hs
+from bim.joblist import wall_types as wt
 from bim.joblist import no_floor as nf
+from bim.joblist import old_walls as ow
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
@@ -114,6 +116,8 @@ class Reading:
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
     floor_said: tuple[fs.FloorAnswer, ...] = ()               # what a person said at gate 2 of its spaces on no floor line
     slopes: dict[str, str] = field(default_factory=dict)      # the rooms whose ceiling a person said slopes, and the words: `SAID_SLOPES`
+    old: ow.OldWalls | None = None                            # by the plan as it is now, which part of each wall stands; None: none was named
+    types: wt.TypesSaid | None = None                         # the types a person gave its inside walls
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -150,6 +154,7 @@ class Held:
     lost_rooms: dict[tuple[str, str], tuple[str, float | None]] = field(default_factory=dict)             # (storey, the doubt's words) of each room found and not held: what it is called, with its m2, and that m2
     no_floor: dict[str, str] = field(default_factory=dict)    # a space held with no floor: why we took it for that
     walked: dict[str, set[str]] = field(default_factory=dict)                        # a room held that the AI labelled a stair, a void or a lift: the word kinds its one question stands for (W1.462)
+    old: dict[str, ow.OldWalls | None] = field(default_factory=dict)                 # by storey, what its old plan says of its walls
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
     stair_parts: list[tuple[str, str]] = field(default_factory=list)                 # (storey, room held) a stair ran into when a wall was taken out, not asked about yet
     stair_told: set[str] = field(default_factory=set)         # the rooms held whose stair `_stairs` took off or asked about
@@ -233,6 +238,8 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
     done: list[Reading] = []                                  # as held, bays and splits put in
     for r in readings:
         done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, r is readings[-1], _storey_high(readings, r)))
+        h.old[r.storey] = r.old                               # the floor is closed: no wall moves any more
+        ow.hold(h.model, r.storey, r.old)
     _open_above(h, done)
     nf.under(h, done)
     fs.under_open_floor(h)
@@ -319,7 +326,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         if (thick := m.walls[now].thickness) > rules.new_range(w["external"])[1] + rules.EPS:
             h.note(st, "not_new", f"{thick:.3f}", about=(now,))
     if inside := [w.id for w in m.walls.values() if w.storey == st and not w.external]:
-        h.note(st, "type", about=inside)
+        wt.hold(h, r, inside)
         if head:
             h.note(st, head, about=inside)
         for (kind, words), walls in sides.items():

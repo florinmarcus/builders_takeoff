@@ -1,0 +1,138 @@
+{
+  "tree": "6555f2b2ff4e7bbfd04a3e12ea88e4af53e6ccc1",
+  "head": "5b1d2f2b616d8e612ba09cd355c6e8d0d3dfb3a7",
+  "base": "1a6e4446c51325ca51dba55aefe96908865166f2",
+  "branch": "claude/evals-w1.551-d",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T15:17:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "remark",
+      "problem": "The brief's rule for a wall read and not held says it warns of one missed wall, \"and no more metres than it says\". `_told` warns the whole missed length of the chosen wall, with no cap. `lost_walls` from `net_gross._plain` carries only `kind` and `at`, and the design section in evals.md drops the cap without saying so.",
+      "fix": "If a lost-wall doubt can hold a length, pass it into `lost_walls`, cap the warned part with it and add a drawn case. If it cannot, say in evals.md that no length is held, so the whole missed wall is warned of."
+    },
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "remark",
+      "problem": "With two readings a side, `table` prints under \"the mean of 2 readings\" a \"Silent over 1 m\" list that `_mean` takes from the first reading only. A stretch silent only in the second reading is not shown, and the output does not say so.",
+      "fix": "Label the line \"first reading\" when the side has more than one reading, or print the stretches of each reading. Add a case with two readings whose silent stretches differ."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "Rule 6 (line 52) cites ADR 0263 for how an unread house or floor is counted. No decisions/0263-*.md is in this commit, so the rule points to a decision nobody can read. ADR 0262 does not state this rule either.",
+      "fix": "Add the ADR 0263 file in this change. If it is not meant to exist yet, drop the citation or cite the accepted source of the rule."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "Lines 74 and 115 still say no tool prints net and gross for walls (P531). This change builds evals/net_gross_walls.py for inside walls, and evals.md and the parking lot now say so.",
+      "fix": "In both lines, say that evals/net_gross.py prints the floor of rooms and evals/net_gross_walls.py the inside walls, and link to the 'Inside walls' section. Only outside walls and doors have no tool."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "'Inside walls, metre by metre' shows MEASURE.json and says only that OURS.json is the same file. The walls tool needs a different measure form (w1551-walls-1, metres, y up) from the floor tool (w1475-truth-1). A session that passes the floor measure gets a stop.",
+      "fix": "Add one line saying that MEASURE.json here is the walls measure, form w1551-walls-1, as laid out in the docstring of evals/net_gross_walls.py."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The 'Inside walls' diagram and 'What warns' bullet say a missed metre is warned only when it is near a wall a question names, or through a lost wall. The code (net_gross_walls._told) also counts every missed metre as warned on a floor that did not run and that the draft says was not measured.",
+      "fix": "Add to 'What warns': on a floor the draft says was not measured, all its missed wall is warned of. A floor that ran but holds no room is not treated this way."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "remark",
+          "problem": "The brief's rule for a wall read and not held says it warns of one missed wall, \"and no more metres than it says\". `_told` warns the whole missed length of the chosen wall, with no cap. `lost_walls` from `net_gross._plain` carries only `kind` and `at`, and the design section in evals.md drops the cap without saying so.",
+          "fix": "If a lost-wall doubt can hold a length, pass it into `lost_walls`, cap the warned part with it and add a drawn case. If it cannot, say in evals.md that no length is held, so the whole missed wall is warned of."
+        },
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "remark",
+          "problem": "With two readings a side, `table` prints under \"the mean of 2 readings\" a \"Silent over 1 m\" list that `_mean` takes from the first reading only. A stretch silent only in the second reading is not shown, and the output does not say so.",
+          "fix": "Label the line \"first reading\" when the side has more than one reading, or print the stretches of each reading. Add a case with two readings whose silent stretches differ."
+        }
+      ],
+      "seconds": 105.7,
+      "tokens": {
+        "input": 801717,
+        "output": 14385
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "Rule 6 (line 52) cites ADR 0263 for how an unread house or floor is counted. No decisions/0263-*.md is in this commit, so the rule points to a decision nobody can read. ADR 0262 does not state this rule either.",
+          "fix": "Add the ADR 0263 file in this change. If it is not meant to exist yet, drop the citation or cite the accepted source of the rule."
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "Lines 74 and 115 still say no tool prints net and gross for walls (P531). This change builds evals/net_gross_walls.py for inside walls, and evals.md and the parking lot now say so.",
+          "fix": "In both lines, say that evals/net_gross.py prints the floor of rooms and evals/net_gross_walls.py the inside walls, and link to the 'Inside walls' section. Only outside walls and doors have no tool."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "'Inside walls, metre by metre' shows MEASURE.json and says only that OURS.json is the same file. The walls tool needs a different measure form (w1551-walls-1, metres, y up) from the floor tool (w1475-truth-1). A session that passes the floor measure gets a stop.",
+          "fix": "Add one line saying that MEASURE.json here is the walls measure, form w1551-walls-1, as laid out in the docstring of evals/net_gross_walls.py."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The 'Inside walls' diagram and 'What warns' bullet say a missed metre is warned only when it is near a wall a question names, or through a lost wall. The code (net_gross_walls._told) also counts every missed metre as warned on a floor that did not run and that the draft says was not measured.",
+          "fix": "Add to 'What warns': on a floor the draft says was not measured, all its missed wall is warned of. A floor that ran but holds no room is not treated this way."
+        }
+      ],
+      "seconds": 31.3,
+      "tokens": {
+        "input": 217231,
+        "output": 4540
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 137.1,
+  "tokens": {
+    "input": 1018948,
+    "output": 18925
+  }
+}

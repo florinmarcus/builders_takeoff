@@ -1,0 +1,64 @@
+{
+  "tree": "29c0905c407e283e897e802482805d1d6430cdad",
+  "head": "6b33fb716d9da95b64cc23025bb2a7e34dc0744e",
+  "base": "791e6ed929ce40a1aeb0341f0f36aa4711be6f25",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:48:37Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/run/run.py",
+        "tests/test_old_in_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.4,
+      "tokens": {
+        "input": 155039,
+        "output": 3860
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/run.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 56.6,
+      "tokens": {
+        "input": 372059,
+        "output": 8043
+      },
+      "turns": 24
+    }
+  ],
+  "seconds": 85.1,
+  "tokens": {
+    "input": 527098,
+    "output": 11903
+  }
+}
