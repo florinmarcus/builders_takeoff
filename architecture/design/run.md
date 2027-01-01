@@ -166,7 +166,31 @@ flowchart TD
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
 - **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.
 - **Ten is ten put to a person**, those no longer used too.
-- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason; [the stairs](#the-stairs-step-w1463) alone do not stop a floor. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. Of such a fault they say its kind alone; the terminal says its last line, and the step's log says all. A floor that was read whole is not read again: its answers stand on it.
+- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason; [the stairs](#the-stairs-step-w1463) alone do not stop a floor. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. Of such a fault they say its kind alone; the terminal says its last line, and the step's log says all. A floor that was read whole is read anew, [once](#a-large-part-is-missing-w1519).
+
+### A large part is missing (W1.519)
+
+A space in no room was named, but not how much it weighs, so a draft with most of a floor missing read like any other.
+
+```mermaid
+flowchart LR
+    r["a floor, read"] --> q{"in no room: over a<br/>quarter of the floor<br/>that is listed?"}
+    q -- "no" --> n["nothing new is said"]
+    q -- "yes" --> s["stop 2 says both m2,<br/>and that it can be read<br/>again, once"]
+    s -- "the person goes on" --> d["the draft's first note<br/>says both m2"]
+    s -- "--read-again FLOOR" --> t["the floor is read anew;<br/>the first reading is kept"]
+    t --> w{"stop 2 names both<br/>readings by m2:<br/>which one stands?"}
+    w -- "yes" --> two["the second"]
+    w -- "the first reading" --> one["the first, with all<br/>that was said of it"]
+```
+
+- **The words**: "Ground floor: about 80.0 m2 is in no room, and the list has 9.60 m2 of floor there. It is in no number." Where the walls do not show that it is inside: "These may be rooms, or outside the house: look at the picture", and only then the way on. Where the stop's picture does not mark each of them, and on the draft, which has no picture, it says "the plan". First of all notes on the draft's first sheet. Two such spaces are named by their two sizes, never as a sum, as both are rough. No number of the draft moves. The quarter is [a guess](rules-register.md#the-single-run).
+- **It is the same space that [is named as in no room](quantities.md#spaces-left-out)**: what is not named there is not weighed here.
+- **The person decides, not the run.** Stop 2 says that the floor can be read again: "it may or may not find it". The question file says how (`read_again`).
+- **Only that floor is read anew**, under a mark of its own and at the scale a person gave for the first; the other floors and their answers stay. Its stop 2 is asked again. An answer of gate 3 that stood on the first reading is not used for the second, and one given for several floors at once stands on the others; the draft names it, and says that what is still in doubt was asked again or is marked in the list.
+- **Once a reading.** Beside the folder of a floor's readings, `read again.txt` names the one that was read anew, and `stands.txt` the one that stop 2 showed last, which is the one `--read-again` takes; other papers or another scale make another reading. A second try is refused in a sentence. Where the stairs failed, `--read-again` mends them first, and nothing else is offered till then.
+- **Which one stands** is the person's word, and the draft's first sheet says that the floor was read twice and which reading it stands on. Where the second did not end, the first stands and the draft says why.
+- A space's name in the middle of a question's few words is written out on the first sheet, never as three dots.
 
 ### The stairs step (W1.463)
 
@@ -228,8 +252,38 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
 | 1, the sheets | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
-| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](#how-high-the-ceiling-is-w1518), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
+
+### How high the ceiling is (W1.518)
+
+The areas of the inside walls need a height, and no plan prints one. So the second stop asks, once a floor ([ADR 0247](../../decisions/0247-a-person-gives-the-ceiling-height-once-a-floor.md)):
+"How high is the ceiling on this floor, and do the inside walls stop at it? If some rooms are higher or lower, name them. If you do not know, say so."
+
+```mermaid
+flowchart TD
+    q["the second stop: 'yes',<br/>and the height"] --> h{"a height?"}
+    h -- "none given, or<br/>not known" --> n["no area: 'Not measured'<br/>says what is missing"]
+    h -- "one no room can have" --> r["refused in a plain<br/>sentence"]
+    h -- "2.4, and rooms<br/>that differ" --> m["by_eye.Height, 'said by the<br/>estimator': into the BIM model"]
+    m --> w{"do the inside walls<br/>stop at it?"}
+    w -- yes --> y["their areas,<br/>'By your answer'"]
+    m --> f["the rooms' walls to finish,<br/>'In doubt': windows<br/>are not taken off"]
+    w -- "not known" --> d["their areas,<br/>'In doubt'"]
+    w -- no --> no["no area for them,<br/>and the reason"]
+```
+
+- **The answer file** (`how_high.HOW`): `"height": {"ceiling_m": 2.4, "walls_stop": "yes", "rooms": {"Landing": 3.0, "Store": "unknown"}}`. The question's `height` lists the rooms by name; two of one name, or with none, have their place beside it. A room named with "unknown" gets no
+  height, and no other one stands in for it.
+- **The limits** are the BIM model's own for a room, 1.8 to 6.0 m. "2400" is refused with the words "in metres".
+- **The word on the walls** goes to the list as the answer to its question (`wall_head`): so it is none of the ten, and stands on "Your answers".
+- A sloping ceiling gets no flat area, whatever is given for its floor. Beside one, and beside a door taller than the ceiling, the list asks [as before](quantities.md#wall-areas).
+- **The walls of the rooms, to finish** (`li.ROOM_WALLS`), follow from the same height: round each room, less its doors, section 28 or 29, a line a room and a total a floor. They do not hang on the word on the inside walls.
+  Nobody looks for windows in this run, so each room with an outside wall says "windows are not taken off, so it is too large", stands "In doubt", and its totals with it (`listing._windows_left_in`). No part is taken off as a guess.
+- **Nobody is asked twice**: the question on a storey's heights leaves the sheet "Questions" for each floor whose height was given. It stays for a room that was named with none.
+- **No area that still holds a door stands without a word.** A door whose height is not known stays in: its line and its total are called "less 1 of its 2 doors", or "with its 2 doors still in it", say "the height of 1 door is not known, so it is still in it: too large", and stand "In doubt" by a
+  doubt of their own, whatever else is known of that door (`listing._doors_left_in`). "Less its doors" stands only where all are off. The area with the openings left in is right as it is, and gets none.
+- It is not asked where neither the inside walls nor the wall finishes are the person's work. It reads no floor again, and goes with the answer it stands in.
 
 ### How many m2 have no floor (W1.508)
 
@@ -280,7 +334,7 @@ flowchart TD
 
 | What | What the run does |
 |---|---|
-| `proto/w1272/house.py` lays two readings side by side; the run makes one | It is given the same one twice. That finds no difference **and proves nothing**, so the draft's first sheet says each floor was read once, and the workbook "two readings agree" and the marked plans are not made |
+| `proto/w1272/house.py` lays two readings side by side; the run makes one | It is given the same one twice. That finds no difference **and proves nothing**, so the draft's first sheet says that each floor stands on one reading, and the workbook "two readings agree" and the marked plans are not made |
 | The list takes each storey as standing on the one before it. With a floor out in the middle, a void upstairs would come off the wrong ceiling | The floors on each side of a gap are listed apart, and their totals added up after |
 | A floor under one that is not measured: nobody can say what a stair or a void takes off its ceiling | Its ceilings are "in doubt", with that question; so is the ceiling a stair or shaft of the floor beside the gap opens. These are marks: gate 3 does not ask them (P1135) |
 | A floor left alone by a gap passes for a house of one floor, which needs no stair | The list's own rule is asked where the stair may be, as in a taller house, and those lines are "in doubt" (a mark too) |
@@ -328,7 +382,7 @@ flowchart LR
 - **Each says** the thickness as drawn, that openings are not taken off, and that what the wall is made of was not read, so [its section is not settled](draft.md#which-section).
 - **Still "not covered"**: the area, and with it the openings in these walls and what they are made of. A kind of work may be covered in part: a need that no item of the list meets stays named (`work.not_measured`).
 - **In doubt** also where the job is not all new, where the roof space may be behind a wall, and by [any doubt about an outside wall](questions.md#the-length-round-the-house). A question about a room is none.
-- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479.
+- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479. A wall shared with a neighbour, as in a terrace, is counted as outside wall where it is read so, and as inside wall where it is read so; nothing tells it apart, so each of these lengths says that it may hold one (W1.530; the count and the mend: #515).
 
 ## Tests
 
@@ -352,7 +406,9 @@ flowchart LR
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
+| `bim/run/how_high.py` | gate 2: how high the ceiling is, asked and taken |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
+| `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/listing.py` | the floors to the list, and the list to the draft |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |

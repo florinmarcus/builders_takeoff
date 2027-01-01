@@ -1,0 +1,102 @@
+{
+  "tree": "8289755c89cff4a4a86cf8f940c6964282f4a1b4",
+  "head": "640ba8d9d4b1acf3597af3a32b005b97d330636c",
+  "base": "5836c9fbc0f4cc26c1cf6a00318387b850e7ca55",
+  "branch": "claude/bim-w1.518",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T00:11:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.518.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/how_high.py",
+      "kind": "remark",
+      "problem": "Take the gate 2 answer {\"ceiling_m\": \"unknown\", \"walls_stop\": \"no\"} with no room heights. `taken` returns None at the `number is None and not any(...)` check, so the person's statement that the inside walls do not stop at the ceiling is dropped. No area or number changes, but the draft says only that a height is missing, and the \"walls_go_on\" reason never appears.",
+      "fix": "Return a HeightSaid when walls_stop is \"no\" even with no number, and have `height_said.for_walls` add the \"walls_go_on\" doubt from that flag rather than only from the room heights. Add a test for this answer."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "Doc drift in the wall-areas section. The text now says a height may also come from a person (W1.518), but the diagram under it still starts only from \"height read on a sheet\". It also has no branch for \"the inside walls do not stop at the ceiling\", where the code gives them no area (`height_said.for_walls`).",
+      "fix": "Make the first node \"height read on a sheet, or given by a person at gate 2\". Add a branch from a person's \"they do not stop there\" to \"inside walls: no area, the reason said\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/height_said.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/run/gates.py",
+        "bim/run/how_high.py",
+        "bim/run/run.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/how_high.py",
+          "kind": "remark",
+          "problem": "Take the gate 2 answer {\"ceiling_m\": \"unknown\", \"walls_stop\": \"no\"} with no room heights. `taken` returns None at the `number is None and not any(...)` check, so the person's statement that the inside walls do not stop at the ceiling is dropped. No area or number changes, but the draft says only that a height is missing, and the \"walls_go_on\" reason never appears.",
+          "fix": "Return a HeightSaid when walls_stop is \"no\" even with no number, and have `height_said.for_walls` add the \"walls_go_on\" doubt from that flag rather than only from the room heights. Add a test for this answer."
+        }
+      ],
+      "seconds": 111.8,
+      "tokens": {
+        "input": 483189,
+        "output": 13992
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "decisions/0247-a-person-gives-the-ceiling-height-once-a-floor.md",
+        "proto/w1272/house.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.518.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "Doc drift in the wall-areas section. The text now says a height may also come from a person (W1.518), but the diagram under it still starts only from \"height read on a sheet\". It also has no branch for \"the inside walls do not stop at the ceiling\", where the code gives them no area (`height_said.for_walls`).",
+          "fix": "Make the first node \"height read on a sheet, or given by a person at gate 2\". Add a branch from a person's \"they do not stop there\" to \"inside walls: no area, the reason said\"."
+        }
+      ],
+      "seconds": 64.7,
+      "tokens": {
+        "input": 256781,
+        "output": 8502
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 176.5,
+  "tokens": {
+    "input": 739970,
+    "output": 22494
+  }
+}

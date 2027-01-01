@@ -24,15 +24,16 @@ from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist.answers import Answer
 from bim.joblist.held import Held, Reading, hold
+from bim.joblist.height_said import rooms_of
 from bim.joblist.not_counted import Space, asked, marks, named, not_counted
 from bim.joblist.stairs import Seen
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
-from bim.run import ask_job
+from bim.run import ask_job, large_gap
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
-from bim.run.run import Read, slug
+from bim.run.run import AGAIN, STANDS, Read, noted, read_anew, slug
 from bim.run.status import DONE, FAILED, STARTED
 from proto.w1232.schedules import closed
 from proto.w1272 import house
@@ -48,7 +49,9 @@ ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)         
 
 FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
 PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
-ONCE = "Each floor was read once, and that one reading is laid beside itself here. Where this says that two readings agree, it proves nothing."
+EDGE = "beyond the edge of this picture"
+ANEW = "-again"                            # ends the mark of a floor's second reading
+ONCE = "Each floor stands on one reading, and that one is laid beside itself here. Where this says that two readings agree, it proves nothing."
 
 
 # The scale finder speaks to whoever writes a settings file; at gate 2 a person writes an answer, and its words are other ones (`bim/run/gates.py`).
@@ -62,7 +65,7 @@ def left_out(held: Held, stairs: Sequence[Seen], box_mm: Sequence[float], scale:
     def is_shown(s: Space) -> bool:
         x, y = (v * 1000 / scale for v in s.at or (0.0, 0.0))
         return not s.at or box_mm[0] <= x <= box_mm[2] and box_mm[1] <= -y <= box_mm[3]
-    of = [s if is_shown(s) else replace(s, called=f"{s.called}, beyond the edge of this picture") for s in not_counted(held)]
+    of = [s if is_shown(s) else replace(s, called=f"{s.called}, {EDGE}") for s in not_counted(held)]
     in_no_room = marks([s for s in of if is_shown(s)])
     return {"not_counted": named(of), "spaces": asked(held, stairs), **({"in_no_room": in_no_room} if in_no_room else {})}
 
@@ -150,7 +153,7 @@ class Scripts:
         def sheet(p: Page | None) -> list | None:
             return [hashlib.sha256((self.folder / p.file).read_bytes()).hexdigest(), p.page] if p else None
         on = [sheet(f.plan), f.box_mm, f.name, f.number, f.scale, f.sure, sheet(f.ceilings), *([sheet(p) for p in of] for of in (f.schedules, f.plans))]
-        return hashlib.sha256(json.dumps(on).encode()).hexdigest()[:10]
+        return hashlib.sha256(json.dumps(on).encode()).hexdigest()[:10] + (ANEW if f.again else "")
 
     # ---- one floor ---------------------------------------------------------------------------------------------------------------------------
 
@@ -202,17 +205,29 @@ class Scripts:
         with PDF:
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
+            seen["height"] = {"rooms": rooms_of(held)}
+            seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
+    def _gap(self, f: Floor, at: Path, held: Held, no_stairs: str, on_picture: bool) -> dict:
+        """What `large_gap` has to say of this reading, beside the first one where there are two. Where the stairs failed, they come first."""
+        first = hold([self.reading(f, at.parent / at.name.removesuffix(ANEW))]) if f.again else None
+        return large_gap.seen(held, f.name, first, not (f.again or no_stairs or at.name in read_anew(at.parent)), on_picture)
+
     def again(self, name: str, at: Path) -> int:
-        """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole stays as it is: its answers stand on it."""
-        n = 0
-        for log in (at / slug(name)).glob("*/steps.json"):
+        """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole is read anew, once,
+        under a mark of its own: the first reading stays on disk, and no answer that stood on it is used for the new one (W1.519)."""
+        n, folder = 0, at / slug(name)
+        for log in folder.glob("*/steps.json"):
             got = json.loads(log.read_text(encoding="utf-8"))
             if got["failed"]:
                 _save(log, {**got, "failed": ""})
                 n += 1
-        return n
+        stands = {at_.read_text(encoding="utf-8")} if (at_ := noted(folder, STANDS)).exists() else set()
+        if n or stands <= (anew := read_anew(folder)):
+            return n
+        noted(folder, AGAIN).write_text("\n".join(sorted(anew | stands)), encoding="utf-8")
+        return 1
 
     def _one(self, p: Page, to: Path) -> Path:
         """One page as a file of its own: the scripts read the first page of a file."""
@@ -256,7 +271,8 @@ class Scripts:
     def _storey(self, f: Floor, at: Path, scale: float) -> dict:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
         stairs = {} if json.loads((at / "steps.json").read_text(encoding="utf-8"))["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
-        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}), "sheet": f.number, "page": f.plan.page}
+        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}),
+                **({"height_said": vars(f.height)} if f.height else {}), "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
         return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text(encoding="utf-8"))["scale"])]}, 0)[0]

@@ -9,10 +9,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from bim.joblist.floor_said import PLACE, FloorAnswer
+from bim.joblist.height_said import HeightSaid
 from bim.run.clock import TIMES
 
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
 YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
+FIRST = "the first reading"                # of a floor read twice: that one stands, with what was said of it
 PUT_RIGHT = "put right"
 NONE, ALL = "none", "all"                  # how much of a space that is not counted is floor; or a number of m2
 
@@ -41,7 +43,9 @@ class Floor:
     ceilings: Page | None = None
     schedules: tuple[Page, ...] = ()
     plans: tuple[Page, ...] = ()
+    again: bool = False                   # its second reading, which a person asked for after it was read whole
     said: tuple[FloorAnswer, ...] = ()    # gate 2, of its spaces that are not counted; no reading stands on it
+    height: HeightSaid | None = None      # gate 2: how high its ceiling is; no reading stands on it either
 
     def at(self, scale: float, sure: bool, gate: int) -> Floor:
         return replace(self, scale=scale, sure=sure, scale_gate=gate)
@@ -96,7 +100,7 @@ def what_job(got: Mapping, says: Sequence[str], kinds: Collection[str], pages: C
     if word == PUT_RIGHT and got.get("kind") not in kinds:
         raise Refused(f"{at}: kind {got.get('kind')!r}; it is one of {', '.join(kinds)}")
     old = None if got.get("old") is None else tuple(dict.fromkeys(_page(p, pages, at, "page of the old house") for p in _list(got["old"], f"{at}, old")))
-    return WhatJob(got.get("kind", ""), old, _when(got, at, "with what the job is"))
+    return WhatJob(got.get("kind", ""), old, when(got, at, "with what the job is"))
 
 
 def _page(p: object, pages: Collection[Page], at: str, what: str) -> Page:
@@ -154,7 +158,7 @@ def look(got: Mapping, floor: str, says: Sequence[str], spaces: Sequence[Mapping
     at, word = f"gate 2, {floor}", got.get("says")
     if word not in says:
         raise Refused(f"{at}: says {word!r}; it is one of {', '.join(says)}")
-    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces",)}.get(word, ())), at)
+    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", "height")}.get(word, ())), at)
     if word == SCALE:
         return Look(word, _scale(got.get("scale"), at), _sure(got, at))
     if word == YES and got.get("spaces"):
@@ -182,11 +186,11 @@ def _spaces(got: Mapping, at: str, asked: Mapping[str, Mapping]) -> Look:
             raise Refused(f"{where}: {floor:g} m2 is more than the {most:.2f} m2 that can be floor there: its size, less what another room or hole covers")
         if not isinstance(ceiling, bool | None) or (floor == NONE and ceiling):
             raise Refused(f"{where}: ceiling is true or false, and only over a floor")
-        out.append(FloorAnswer(name, {NONE: 0.0, ALL: None}.get(floor, floor), ceiling, _when(got, at)))
+        out.append(FloorAnswer(name, {NONE: 0.0, ALL: None}.get(floor, floor), ceiling, when(got, at)))
     return Look(YES, said=tuple(out), lost=tuple(lost))
 
 
-def _when(got: Mapping, at: str, beside: str = "with the m2") -> str:
+def when(got: Mapping, at: str, beside: str = "with the m2") -> str:
     """What a person said stands in the draft with its date and time."""
     try:
         if (when := dt.datetime.fromisoformat(got["answered"])).tzinfo is None:      # a date alone too: it would pass for midnight
@@ -247,4 +251,4 @@ def _sure(x: Mapping, at: str) -> bool:
     return x.get("sure", False)
 
 
-__all__ = ["ALL", "ANSWER", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "what_job"]
+__all__ = ["ALL", "ANSWER", "FIRST", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "what_job", "when"]

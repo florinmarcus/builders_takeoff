@@ -62,6 +62,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         above = storeys[i + 1] if (i := storeys.index(b[-1])) + 1 < len(storeys) else None
         mine = [x for x in w.lines if x.storey != li.HOUSE]
         mine = _under_a_gap(w, b, mine) if above else mine
+        mine = _doors_left_in(_windows_left_in(w, mine))
         lines += _stair_somewhere(w, b[0], mine) if len(b) == 1 < len(storeys) else mine
         doubts += w.both[0].doubts
         left += needs.left_out(w.both[0])
@@ -86,6 +87,22 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
 def _said(x: li.Line, note: str) -> li.Line:
     """A line measured at a scale a person gave: no better known than said, and its totals with it. A count needs no scale."""
     return replace(x, how=f"{x.how}; {note}", known=Basis.SAID if x.known not in li.WEAKEST and x.unit != "nr" else x.known)
+
+
+def _windows_left_in(w: an.Work, lines: list[li.Line]) -> list[li.Line]:
+    """The walls of a room that has an outside wall, on a floor whose windows nobody looked for: too large, and never sure (W1.518)."""
+    h = w.both[0]
+    outside = {i for i, x in h.model.walls.items() if x.external}
+    rooms = {st: tuple(x.room for x in lines if (x.storey, x.item) == (st, li.ROOM_WALLS) and x.what != li.TOTAL and outside & set(x.elements))
+             for st in h.model.storeys if st not in h.looked}
+    return li.doubted(lines, lambda x: [db.Doubt("windows_in", x.storey, db.text("windows_in"), rooms[x.storey])]
+                      if x.item == li.ROOM_WALLS and x.room in rooms.get(x.storey, ()) else [])
+
+
+def _doors_left_in(lines: list[li.Line]) -> list[li.Line]:
+    """An area of walls that still holds a door is too large, whatever else is known of that door: a doubt of its own, and none where all are off (W1.518)."""
+    about = {st: tuple(dict.fromkeys(i for x in lines if x.storey == st for i in x.still_in)) for st in {x.storey for x in lines}}
+    return li.doubted(lines, lambda x: [db.Doubt("doors_in", x.storey, db.text("doors_in"), about[x.storey])] if x.still_in and x.what != li.TOTAL else [])
 
 
 def _stair_somewhere(w: an.Work, s: Storey, lines: list[li.Line]) -> list[li.Line]:

@@ -452,7 +452,7 @@ def run(saved, out, tmp_path, capsys, *edits):
     return ended, capsys.readouterr().out.split("**")[2]
 
 
-BUILD, STEPS, LABEL = "proto/w1232/build.py", "proto/w1451/steps.py", "proto/w1232/label.py"
+BUILD, WALLS, STEPS, LABEL = "proto/w1232/build.py", "bim/reader/floor/walls.py", "proto/w1451/steps.py", "proto/w1232/label.py"
 LAST = '        return json.loads((to / "list.json").read_text(encoding="utf-8"))["missed_marks"]'
 
 
@@ -460,20 +460,20 @@ def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
     before = {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()}
     ended, said = run(saved, out, tmp_path, capsys)
     assert ended == 0 and "No room moved." in said and "not comparable" not in said.lower().replace("not comparable |", "")
-    assert "| outside walls | 1 | 0 | 0 |" in said and "| inside doors | 1 | 0 | 0 |" in said and "Of the outside walls and the doors nothing moved." in said
+    assert "| outside walls | 1 | 1 | 0 | 0 |" in said and "| inside doors | 1 | 1 | 0 | 0 |" in said and "| doubts on totals | 2 | 2 (1 with none on either side) | 0 | 0 |" in said and "| not measured | 2 | 2 (1 with none on either side) | 0 | 0 |" in said and "Of these nothing moved." in said, said
     assert {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()} == before              # the saved run is only read
 
 
 FIND = "bim/reader/floor/find.py"
-READS = '    cfg = json.loads(config.read_text(encoding="utf-8"))\n    found, trace'
-LARGER = BUILD, "        return (p[0] * k, -p[1] * k)", "        return (p[0] * k * 1.01, -p[1] * k)"          # 1% wider: its door no longer stands in the wall, and is looked at alone
+READS = '    b = FloorBuild.open(config, run)\n'
+LARGER = WALLS, "        return (p[0] * self.k, -p[1] * self.k)", "        return (p[0] * self.k * 1.01, -p[1] * self.k)"          # 1% wider: its door no longer stands in the wall, and is looked at alone
 
 
 @pytest.mark.parametrize("edit, says", [
     (LARGER, r"the AI was called there \(near\)"),
     # a step that runs out of bim/: each version by its own
     ((FIND, "    return strips\n", '    raise ValueError("broken on purpose")\n'), "stops at 01 find after"),
-    ((BUILD, READS, '    raise ValueError("broken on purpose")\n    found, trace'), "stops at 04 build after")])
+    ((BUILD, READS, '    raise ValueError("broken on purpose")\n'), "stops at 04 build after")])
 def test_a_fault_in_the_steps_is_caught(saved, out, tmp_path, capsys, edit, says):
     ended, said = run(saved, out, tmp_path, capsys, edit)
     assert ended == 1 and re.search(says, said), said
@@ -565,6 +565,7 @@ def test_what_is_printed_holds_no_place_no_name_and_no_address(saved, out, tmp_p
     ended, said = run(saved, out, tmp_path, capsys, LARGER)
     rows = json.loads(next((out / "P-901").glob("was */rows.json")).read_text())["floors"]["ground-floor"]["rooms"]
     assert ended == 1 and rows and all(len(r["name"]) == 12 for r in rows)
+    said = said.replace("Kitchen, bathroom and other fittings; built-in cupboards", "")          # our own words for a kind of work, not the room's name
     for word in ("Kitchen", "Study", "P-101", str(saved), "4.0,", "-10.0", "[["):
         assert word not in said, (word, said)
 

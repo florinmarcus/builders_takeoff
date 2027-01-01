@@ -17,7 +17,7 @@ from bim.joblist.doubts import KINDS, SAYS_THE_STAIR, US, Doubt, told
 from bim.joblist import not_counted as nc
 from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.held import Reading, hold
-from bim.run import clock, gates, listing, money, work
+from bim.run import clock, gates, how_high, listing, money, work
 from bim.run.gates import Page, Refused
 from bim.run.job import Found
 from bim.run.listing import Storey
@@ -499,6 +499,66 @@ def test_one_answer_may_say_flat_below_and_sloping_in_the_loft(tmp_path):
     assert {x.name for x in got.draft.not_measured if x.storey == S and "slopes or steps" in x.why} == {"Ceiling: Landing", "Ceiling: Bathroom"}
 
 
+class Anew(Fake):
+    """A floor may be read again. `unread`: the marks of the readings that do not end."""
+    unread = ()
+
+    def key(self, f):
+        return super().key(f) + ("-again" if f.again else "")
+
+    def read(self, f, at, tell):
+        return Read(50, "", "no answer") if at.name in self.unread else super().read(f, at, tell)
+
+
+def read_again(home):
+    """As `--read-again` does: the reading that stop 2 showed last."""
+    again, stands = (home / "floors" / f"ground-floor {x}.txt" for x in ("read again", "stands"))
+    again.write_text(f"{again.read_text() if again.exists() else ''}\n{stands.read_text()}")
+    assert all(x.is_dir() for x in (home / "floors" / "ground-floor").iterdir())           # all that stands there is a reading
+
+
+@pytest.mark.parametrize("ends", [True, False])
+def test_what_came_of_a_second_reading_is_not_said_of_one_at_another_scale(tmp_path, ends):
+    """W1.519, from the architect's reading: the first of two readings stood at 1:50, by a word or as the second did not end; then the scale was put right."""
+    steps = Anew({G: house()[G]})
+    steps.unread = () if ends else ("None-False-again",)
+    job = Job(tmp_path, steps)
+    job.look()
+    read_again(tmp_path)
+    if ends:
+        job.look(Ground={"says": "the first reading"})
+    first = tmp_path / "gate2" / "ground-floor-None-False"
+    job.say(first, says="another scale", scale=100)
+    job.look()
+    _, got = job.doubts()
+    note, = (x for x in got.notes if x.startswith(f"{G} ("))
+    assert "1:100" in note and "read twice" not in note and "did not end" not in note
+    read_again(tmp_path)
+    (folder,) = job.go().folders
+    assert folder.name == "ground-floor-100-False-again" and (G, 100) in steps.log[-1:] and len(steps.log) == 3 + ends
+    job.say(folder, says="yes")
+    note, = (x for x in job.doubts()[1].notes if x.startswith(f"{G} ("))
+    assert "the draft stands on the second reading" in note and "did not end" not in note
+
+
+def test_an_answer_for_all_floors_stands_on_the_others_when_one_is_read_again(tmp_path):
+    """W1.519, from the review: one answer is given for three floors, and only the floor read again is asked anew."""
+    job = Job(tmp_path, Anew(house()))
+    job.look()
+    while isinstance(got := job.go(), Stop):
+        q = json.loads((got.folders[0] / "question.json").read_text())
+        job.say(got.folders[0], choice="flat" if q["question"] == "ceiling" else "unknown")
+    was = {st: get(got.draft, st, li.CEILING) for st in (G, F, S)}
+    read_again(tmp_path)
+    job.look()
+    asked, got = job.doubts()
+    (ceiling,) = [q for q in asked if q["question"] == "ceiling"]
+    assert list(ceiling["stands_on"]) == [G] and {s for q in asked for s in q["stands_on"]} == {G}
+    assert all(get(got.draft, st, li.CEILING) == was[st] for st in (F, S)) and get(got.draft, G, li.CEILING) != was[G]
+    notes = [x for x in got.notes if "was not used" in x]
+    assert len(notes) == 3 and all("its floor was read again" in x and f"{G}. Where" in x and F not in x and S not in x for x in notes), notes
+
+
 def test_a_space_that_the_rule_counts_is_asked_once_and_in_no_other_words():
     """W1.462: read as a stair, with a room's name printed in it."""
     got = listed((F, (counted(), tagged(1, 1.5))))
@@ -749,7 +809,7 @@ def test_no_kind_of_work_is_missing_with_no_reason(tmp_path, not_yours):
     d, why = done.draft, {x.name: x.why for x in done.draft.not_measured}
     for w in work.WORKS:
         there = any(x.line.item in w.items for x in d.lines)
-        assert there == (bool(w.items) and w.name not in not_yours)
+        assert there == (bool(w.items) and w.name not in (*not_yours, "Wall finishes"))               # those need a height, and nobody gave one here
         reason = work.RULED_OUT if w.name in not_yours else work.NOT_COVERED if not w.items else None
         assert reason is None or [why[n] for n in w.needs] == [reason] * len(w.needs)
     assert {x.line.item for x in d.lines} <= {i for w in work.WORKS if w.name not in not_yours for i in w.items}
@@ -839,7 +899,7 @@ def test_gate_2_asks_with_the_spaces_it_leaves_out(tmp_path, left):
     steps.read = lambda f, at, tell: Read(50, "as the test says", seen={"not_counted": left})
     (folder,) = Job(tmp_path, steps).go().folders
     said = ' Not counted on this floor: Stairs, 30.00 m2; Void, 2.10 m2. "yes" goes on without them, and the draft names them. If any of it should count, add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers: no answer can put it in yet.' if left else ""
-    assert json.loads((folder / "question.json").read_text())["text"] == f"Is the scale right, and does the outline follow the walls?{said}"
+    assert json.loads((folder / "question.json").read_text())["text"] == f"Is the scale right, and does the outline follow the walls?{said}{how_high.ASK}"
 
 
 # ---- W1.470: how much of a space that is not counted is floor ----------------------------------------------------------------------------------

@@ -159,7 +159,7 @@ flowchart LR
 - **What a person can do.** Of a stair, a lift or a void (`not_counted.SAY`): say how much is floor at gate 2, or add it by hand. Of the others (`ADD`): add it by hand, less what another room covers, as a refused room may lie over one we hold.
 - Not said here: floor a stair was [taken off](#stair-opening), as its hall's line says it; a scrap or a refused room that a person said is nothing.
 - **A space between walls that is in no room** (W1.491): only the floor check saw it (the doubt `space`), and [the walls show that it is inside](#is-it-inside). It is named "about 18.0 m2 between walls, in no room": the size is rough, and the doubt's question asks what it is. It has no outline, so it carries its place (`Space.at`) for [a mark on the picture](run.md#what-the-picture-of-gate-2-may-claim), and no answer in m2 can put it in yet.
-  - **Where the walls do not show it, one of 4 m2 or more is named too** (W1.492, `Space.is_inside`, [ADR 0240](../../decisions/0240-a-large-space-is-named-though-it-may-be-outside.md)): "about 16.0 m2 between walls, in no room (we cannot tell if it is a room or outside)". The stop and the totals join several.
+  - **Where the walls do not show it, one of 4 m2 or more is named too** (W1.492, `Space.is_inside`, [ADR 0240](../../decisions/0240-a-large-space-is-named-though-it-may-be-outside.md)): "about 16.0 m2 between walls, in no room (we cannot tell if it is a room or outside)". The stop and the totals join several. A large part of a floor [is said first](run.md#a-large-part-is-missing-w1519).
   - **A rough size is never added to a measured one**: "2 spaces, 24.36 m2, and about 18.0 m2 between walls, in no room".
   - Not named: one that a person said is outside or a shaft; one under 0.25 m2; one where a room is held after all; one that the refused rooms in the same empty space fill, to 10% of its rough size: they are named themselves. Where they do not fill it, or a refused room has no known place, both are named: "about 30.0 m2 between walls, in no room, which may hold Den, 16.00 m2 as read".
   - **Said once**: the total counts it, and under "Not measured" its question stands for it, with no second why.
@@ -395,9 +395,8 @@ Small holes stay in by [the standard](measuring.md#holes), as any other: the lin
 
 ## Wall areas (W1.293, W1.295, W1.364, W1.380, W1.399)
 
-A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
-On any house, a storey's or a room's height is read by eye with its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check
-that yet; it is written with the source. A step of the reader now writes them in this shape, off the numbers the sheets print: [heights.md](heights.md) (W1.332).
+A wall has an area only where someone read a height on a sheet, or [a person gave it](run.md#how-high-the-ceiling-is-w1518) (`height_said.py`, W1.518). None given: no area, and one question a storey.
+A height read by eye has its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check that yet. A step of the reader now writes them in this shape, off the numbers the sheets print: [heights.md](heights.md) (W1.332).
 
 ```mermaid
 flowchart TD
@@ -439,7 +438,7 @@ flowchart TD
   prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
-- **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
+- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run.md#how-high-the-ceiling-is-w1518). A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind

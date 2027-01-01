@@ -38,6 +38,7 @@ from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import door_said as ds
 from bim.joblist import floor_said as fs
+from bim.joblist import height_said as hs
 from bim.joblist import no_floor as nf
 from bim.joblist import openings as op
 from bim.joblist import places as pl
@@ -124,6 +125,7 @@ class Held:
     asked: dict[int, tuple[set[str], set[str]]] = field(default_factory=dict)        # a question's number: its rooms held, and those with units
     screens: set[tuple[str, str]] = field(default_factory=set)                       # (storey, id) of each glass screen read
     high: dict[str, tuple[Source, ...]] = field(default_factory=dict)                # a room or an inside wall held: the sheets its height was read on
+    given: set[Source] = field(default_factory=set)           # of those, the ones a person gave
     names: dict[str, str] = field(default_factory=dict)       # a room held: the name an answer gave it
     as_drawn: set[str] = field(default_factory=set)           # the inside doors held in no doubt whose width is the drawing's, as no size is printed (W1.532)
     two: set[str] = field(default_factory=set)                # the openings held that are two doors side by side, by an answer (W1.495)
@@ -286,7 +288,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     held = m.add_storey(StoreyIn(st, at[0], none, at[1]))
     if not held.accepted:
         raise ValueError(held.message)
-    status, gone, (high, head, sides) = h.note(st, "status"), [], _wall_heights(h, r, highs, own, none, tallest)
+    status, gone, (high, head, sides) = h.note(st, "status"), [], _wall_heights(h, r, hs.for_walls(h, st, highs), own, none, tallest)
     causes = {x["id"]: x["cause"] for x in a["questions"] if x["cause"] != rules.UNEVEN}       # an uneven wall the BIM model marks itself
     for i, w in a["walls"].items():
         taken = None if w.get("by_eye") else causes.get(w.get("question"))                       # W1.356: a wall taken to run on through an opening
@@ -436,7 +438,7 @@ def _heights(h: Held, r: Reading) -> tuple[dict[str, eye.Height], eye.Height | N
     given, (lo, hi) = [], ROOM_H_M
     for x in (x for x in r.seen if isinstance(x, eye.Height)):
         where = f"{x.source.drawing}, page {x.source.page}"
-        if not lo <= x.number <= hi:
+        if x.number is not None and not lo <= x.number <= hi:
             h.note(r.storey, "no_effect", said=f"A height of {x.number:.3f} m was read by eye on {where}, and is not used: a room is {lo} to {hi} m high.")
             x = replace(x, number=None)
         for ref in (ref for ref in x.rooms if not _find(r, ref)):
@@ -620,7 +622,7 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         named = None if len(x["names"]) == 1 else h.question(split.text if split and not what else text(*(what[0], *what[1])), st)
         got = h.answer(h.model.add_room(RoomIn(
             st, Source(r.sheet, r.page, f"the space between the walls held, scaled at 1:{r.scale:g}" + (f"; parted where the answer to question {by.number} says" if by else "")),
-            _loops(h, st, x), known, none if not high or not high.number else Value(high.number, Basis.ASSUMED, told.question) if drop else Value(high.number, Basis.BY_EYE), names=tuple(x["names"]),
+            _loops(h, st, x), known, none if not high or not high.number else Value(high.number, Basis.ASSUMED, told.question) if drop else hs.value(h, st, high), names=tuple(x["names"]),
             label_at=tuple(p for p in names if g.point_in(p, _shape(x))) if x["names"] else (), names_question=named, outline_question=h.question(unsure, st) if unsure else None,
             ceiling=word, ceiling_told=told, printed_area=Value(x["printed_m2"], Basis.DIMENSIONED) if x["printed_m2"] else None)), st, i)
         if got is None:
