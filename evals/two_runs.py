@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sys
 import tempfile
 from collections import Counter
@@ -108,6 +109,10 @@ def fetch(house: str, folder: str, files: Sequence[str], to: Path) -> Kept:
     if new := sorted(where.glob("new */rows.json")):
         out.home, out.rows, out.calls = new[0].parent / "run", _json(new[0]), list(_json(new[0].with_name("calls.json")).values())
         out.first = _json(where / "first" / "rows.json") if (where / "first" / "rows.json").exists() else {}
+    marks = out.marks()
+    for p in out.home.glob("floors/*/*/"):                    # of a floor read twice only the reading that was listed speaks; this is our own copy
+        if p.name != marks.get(p.parent.name, p.name):
+            shutil.rmtree(p)
     return out
 
 
@@ -182,10 +187,11 @@ def facts(a: Kept, b: Kept) -> Iterator[str]:
     ai = [", ".join(sorted(set(((x.record.get("ai") or {}).get("answers") or {}).values()))) for x in (a, b)]
     for name, of in (("The AI's version", ai), *((n, [x.record.get(k) for x in (a, b)]) for n, k in (("Its effort", "effort"), ("The `claude` program", "claude"), ("Made with", "made_with")))):
         yield f"| {name} | {short(of[0])} | {short(of[1])} |"
-    pictures = [{k.split("floors/")[-1]: v for k, v in x.hashes.items() if k.endswith(".png") and not re.match(r"(first|was )", k)} for x in (a, b)]
+    pictures = [{re.sub(r"^.*floors/([^/]+)/[^/]+/", r"\1/", k): v for k, v in x.hashes.items() if k.endswith(".png") and "floors/" in k and not re.match(r"(first|was )", k)} for x in (a, b)]
     for name, (p, q) in (("Prompts", [x.record.get("prompts") or {} for x in (a, b)]), ("Pictures our code made", pictures)):
-        both = p.keys() & q.keys()
-        yield f"| {name} | {len(p) or NOT_TOLD} | {len(q) or NOT_TOLD}{f'; {sum(p[k] != q[k] for k in both)} of the {len(both)} in both are other ones' if both else ''} |"
+        other = sorted({k.rsplit("/", 1)[-1] if name == "Prompts" else k for k in p.keys() | q.keys() if p.get(k) != q.get(k)}) if p and q else []
+        which = "" if not other else "; not the same in both: " + ", ".join(other) if name == "Prompts" else f"; {len(other)} not the same in both"
+        yield f"| {name} | {len(p) or NOT_TOLD} | {len(q) or NOT_TOLD}{which} |"
 
 
 # ---- one pair ----------------------------------------------------------------------------------------------------------------------------------------
@@ -215,8 +221,9 @@ def lay(house: str, a: Kept, b: Kept) -> tuple[list[str], Counter | None]:
             left += Counter({rp.NOT: max(before, now), LEFT: max(before, now), FLOORS: 1})
             out.append(f"- Not comparable: {rp.shown(name, n)}, and with it what is said of the whole house. {why[0].upper()}{why[1:]}. Its rooms, {before} before and {now} now, are in no row below.")
     found = rp.compare(house, x, y)
-    title = f"{b.commit} beside {a.commit}"
-    return [head, "", kind(a, b, x, y, proved), "", *facts(a, b), "", *out, *([""] if out else []), *rp.report(1, title, [(house, x, y, found)])[2:]], Counter(c.result for c in found) + left
+    said = rp.report(1, f"{b.commit} beside {a.commit}", [(house, x, y, found)])[2:]
+    said[2:5] = [f"{line.rsplit('|', 2)[0]}|" for line in said[2:5]]                           # its seconds: a reading does not tell them
+    return [head, "", kind(a, b, x, y, proved), "", *facts(a, b), "", *out, *([""] if out else []), *said], Counter(c.result for c in found) + left
 
 
 # ---- which ones --------------------------------------------------------------------------------------------------------------------------------------

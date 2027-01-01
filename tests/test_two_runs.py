@@ -195,7 +195,7 @@ def test_another_picture_of_the_same_page_is_a_difference_and_no_reason_to_refus
     kept(store, OLD, house(rooms(3)), {at: "x1"})
     kept(store, NEW, house(rooms(3)), {at: "x2"})
     said = laid(capsys)
-    assert "| Pictures our code made | 1 | 1; 1 of the 1 in both are other ones |" in said and "1 rooms the same" in said and "proved" not in said
+    assert "| Pictures our code made | 1 | 1; 1 not the same in both |" in said and "1 rooms the same" in said and "proved" not in said
 
 
 def test_a_floor_in_one_run_alone_is_told_and_its_rooms_are_not_lost(store, capsys):
@@ -209,6 +209,31 @@ def test_a_floor_in_one_run_alone_is_told_and_its_rooms_are_not_lost(store, caps
     said = laid(capsys, ends=1)
     assert "- Not comparable: First floor, and with it what is said of the whole house. It is in the older run alone. Its rooms, 1 before and 0 now, are in no row below." in said
     assert said.startswith("1 of 1 pairs of kept runs compared: 1 rooms the same, 0 moved, 1 not comparable, of which 1 on 1 floors left out whole.") and "gone" not in said
+
+
+@pytest.mark.parametrize("stale", ["a0", "z9"])                          # before or after the listed one, by its mark
+def test_of_a_floor_read_twice_only_the_reading_that_was_listed_counts(store, capsys, stale):
+    old = house(rooms(3))
+    old |= {"list/house.json": {"storeys": [{"readings": [["/r/floors/ground-floor/m1/run/again/glass/answers.json"]]}]},
+            f"floors/ground-floor/{stale}/steps.json": {"scale": 100.0, "how": "", "done": [], "failed": "step 03 label: no answer"},
+            f"floors/ground-floor/{stale}/run/found.json": {"strips": [1, 2, 3]}, "floors/ground-floor/m1/run/found.json": {"strips": [1]}}
+    kept(store, OLD, old)
+    kept(store, NEW, {**house(rooms(3)), "floors/ground-floor/m1/run/found.json": {"strips": [1]}})
+    said = laid(capsys)
+    assert "1 rooms the same, 0 moved, 0 not comparable" in said and "scale" not in said and "strips" not in said and "stops at" not in said
+
+
+def test_a_new_version_of_a_prompt_is_another_one_and_is_named(store, capsys):
+    kept(store, OLD, house(rooms(3)), prompts={"bim/prompts/walls.v1.md": "1", "bim/prompts/doors.v1.md": "2"})
+    kept(store, NEW, house(rooms(3)), prompts={"bim/prompts/walls.v2.md": "3", "bim/prompts/doors.v1.md": "2"})
+    assert "| Prompts | 2 | 2; not the same in both: walls.v1.md, walls.v2.md |" in laid(capsys)
+
+
+def test_nothing_is_said_of_seconds_which_a_reading_does_not_tell(store, capsys):
+    for folder in (OLD, NEW):
+        kept(store, folder, house(rooms(3)))
+    said = laid(capsys)
+    assert "Seconds" not in said and "| P-901 | 1 | 1 | 1 | 0 | 0 | 0.00 | 0.00 |\n" in said
 
 
 # ---- what cannot be read -----------------------------------------------------------------------------------------------------------------------------

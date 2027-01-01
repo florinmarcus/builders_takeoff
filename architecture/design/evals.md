@@ -389,10 +389,10 @@ flowchart LR
 | Not compared | When |
 |---|---|
 | the house | a run has no list, or one in a form we do not know; a room has no outline; a file is not the one that was kept, by its hash; a replay broke off, or the answers were not given to the version they are said to be of |
-| a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is; with no hash, its file has another name, which is not printed, as it can hold an address; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
+| a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is, in two readings; with no hash, its file has another name, which is not printed, as it can hold an address; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
 | a room, the outside walls, the doors, the doubts | as in the [replay](#replay) |
 
-**The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program, Python, the PDF library and the prompts of both.
+**The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. **A replay does not hold which drawing and page it was cut from**: where nothing of these proves it, its floor is compared, never refused for its page, and the first line says that it is not proved. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program, Python, the PDF library and the prompts of both.
 
 ```
 uv run python -m evals.two_runs OLD NEW [--house P-009 ...]          # two versions, each a commit
