@@ -401,6 +401,7 @@ def test_two_kept_replays_say_the_same_as_the_replay_that_plays_both(store, tmp_
     for part in ("bim", "proto", "takeoff"):
         shutil.copytree(keep.ROOT / part, planted / part, ignore=shutil.ignore_patterns("__pycache__"))
     plant(planted, [(LIST, "after", FAULT)])
+    shutil.copy(keep.ROOT / ".gitignore", planted)             # as a checkout has it: what Python caches while it runs is no change of the code
     for c in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--no-verify", "-m", "x"]):
         subprocess.run(["git", *c], cwd=planted, check=True, capture_output=True)
     ours = ["--against", str(keep.ROOT), "--baseline", str(keep.ROOT)]
