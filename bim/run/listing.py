@@ -18,6 +18,7 @@ from bim.run import work
 
 NO_FLOOR = "Everything on this floor"
 NO_STAIRS = "The stairs drawn on this floor"
+SOME_THERE = "That is of your part: rooms that are not yours have some, on the sheet 'Not your work'."
 UNREAD = "the stairs could not be read, no stair is taken off this floor"
 SOME_STAYS = "some of this may be there already, and all of it is counted as new"
 STAIR_ABOVE = "The floor above the {0} is {1}, so nobody can say whether the stair or shaft drawn on the {0} also opens this ceiling."
@@ -82,7 +83,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     names = [s.name for s in storeys if s.reading and not _none_theirs(s.name, done)]
     missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out]
     missing += [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in storeys if s.no_stairs]
-    missing += work.not_measured([*lines, *apart], names, [x for w in done for x in needs.left_out(w.both[0])], not_yours)
+    missing += _there_too(work.not_measured(lines, names, [x for w in done for x in needs.left_out(w.both[0])], not_yours), apart, names)
     return replace(dr.draft(lines, missing, [d for d in doubts if work.bears(d, items)]), not_theirs=dr.not_theirs(apart))
 
 
@@ -113,6 +114,12 @@ def _asked(done: Sequence[an.Work], lines: Sequence[li.Line], apart: Sequence[li
         return {d for x in of for d in (*x.doubts, *x.own)}
     gone = on(apart) - on(lines)
     return [d for w in done for d in w.both[0].doubts if d.settled or d not in gone or not scope.is_the_rests(w.both[0], d.about)]
+
+
+def _there_too(missing: Sequence[NotMeasured], apart: Sequence[li.Line], storeys: Collection[str]) -> list[NotMeasured]:
+    """What their part has none of, as far as we could measure, while the rooms that are not theirs have some: that is said, and hides no gap of theirs."""
+    has = {(n.name, x.storey) for x in apart for n in needs.NEEDS if x.item == n.met_by}
+    return [replace(x, why=f"{x.why} {SOME_THERE}") if any((x.name, st) in has for st in ([x.storey] if x.storey else storeys)) else x for x in missing]
 
 
 def _none_theirs(st: str, done: Sequence[an.Work]) -> bool:

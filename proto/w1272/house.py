@@ -271,7 +271,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
             z = y or x
             changes.append({"by": name, "storey": z.storey, "item": z.item, "what": z.what, "before": said(x), "after": said(y), "number": None if not x or not y else [x.quantity, y.quantity]})
     storeys = [s["name"] for s in house["storeys"]]
-    missing = needs.not_measured(all_, storeys, looked=both[0].looked) + needs.left_out(both[0])
+    missing = needs.not_measured(lines, storeys, looked=both[0].looked) + needs.left_out(both[0])
     fault = []
 
     def check(name: str, ok: bool, said: str = "") -> None:
@@ -302,7 +302,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     taken = {i for x in looked for c in x.choices if now.said.get(x.place) == c.key for i in now.held(x.storey, c.less)}
     walls = {e for x in all_ if x.item in (li.INSIDE_WALL, li.OUTSIDE_WALL) for e in x.elements}
     check("every wall held is in a length", walls == set(a.walls) - taken, str(sorted(set(a.walls) - walls)))
-    check("each need is a line or not measured", all(any(x.item == n.met_by and x.storey == s for x in all_) or any(
+    check("each need is a line or not measured", all(any(x.item == n.met_by and x.storey == s for x in lines) or any(
         z.name == n.name and z.storey in (None, s) for z in missing) for n in needs.NEEDS for s in storeys), f"{len(needs.NEEDS)} needs, {len(missing)} not measured")
     for s in house["storeys"]:
         piers = json.loads(Path(s["readings"][0][0]).read_text(encoding="utf-8"))["piers"]

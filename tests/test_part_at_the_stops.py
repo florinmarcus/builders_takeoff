@@ -298,3 +298,14 @@ def test_the_widths_as_drawn_are_told_of_their_doors_alone():
     said = PartSaid(tuple(map(place, out)), tuple(place(x) for x in rooms if x not in out))
     told = [listing.as_drawn(listing.works([listing.Storey(G, replace(r, part=x))], {}))[0].split(":")[0] for x in (None, said)]
     assert told == ["2 inside doors", "1 inside door"]
+
+
+def test_what_their_part_has_no_line_of_is_named_though_the_rest_has_one():
+    """A height is known for the store alone, and the one door is beyond: their walls have no area, and no door is theirs."""
+    got = drafted(three_on_the_right(), d.doors(d.door(2, "Q", (6.5, 2.05))), "Store", "Garage", seen=(high(2.4, "Store"),))
+    assert any(x.line.item == li.ROOM_WALLS for x in got.not_theirs) and not any(x.line.item == li.ROOM_WALLS for x in got.lines)
+    for name in ("Walls of the rooms, area (plaster, tiling, paint)", "Inside doors"):
+        x, = (x for x in got.not_measured if x.name == name)
+        assert x.why.endswith(listing.SOME_THERE) and len(x.why) > len(listing.SOME_THERE) + 5
+    assert {x.name for x in got.not_measured if listing.SOME_THERE in x.why} == {
+        "Walls of the rooms, area (plaster, tiling, paint)", "Inside doors", "Inside walls, area"}
