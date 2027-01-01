@@ -130,6 +130,27 @@ def test_with_no_ceiling_height_it_changes_nothing(tmp_path):
     assert cells(was) == cells(now)
 
 
+@pytest.mark.parametrize("how", ["with an unknown ceiling", "from another floor"])
+def test_a_door_height_alone_answers_nothing_on_the_inside_walls(tmp_path, how):
+    """A sheet prints the height of the first floor, and nobody said where its walls stop: it is still asked."""
+    from bim.bimmodel import Source
+    from bim.joblist import by_eye as eye
+
+    class Printed(Rooms):
+        def reading(self, f, at):
+            from dataclasses import replace
+            r = super().reading(f, at)
+            return replace(r, seen=(*r.seen, eye.Height(2.4, Source("P-9", 1, "2400 printed")))) if f.name == F else r
+    j = Job(tmp_path, Printed({G: (d.ground(), d.doors()), F: (d.upper(), d.doors(unread(1, 1.0)))}))
+    said = {"m": 2.05, "of": "hole"}
+    if how == "from another floor":
+        j.height(Ground={"ceiling_m": 2.4, "walls_stop": "yes", "doors": said}, First=None)
+    else:
+        j.height(Ground=None, First={"ceiling_m": "unknown", "doors": said})
+    got = j.end()
+    assert [x for x in j.put if x.startswith("wall_")] and "2.050 m" in line(got, AREAS[1], F).how
+
+
 def test_the_real_steps_hand_it_on_to_the_list():
     pytest.importorskip("pymupdf")
     from dataclasses import asdict

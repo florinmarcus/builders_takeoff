@@ -51,6 +51,11 @@ class HeightSaid:
     rooms: tuple[tuple[tuple[float, float], float | None], ...] = ()
     door: DoorSaid | None = None
 
+    @property
+    def is_of_a_ceiling(self) -> bool:
+        """Whether a ceiling's height was given, and not the doors' alone: that says nothing of where the inside walls stop."""
+        return self.number is not None or any(n is not None for _, n in self.rooms)
+
 
 def rooms_of(h: Held) -> dict[str, list[float]]:
     """The rooms on the list by what a person calls them, each with a place in it. Two that are called the same, or have no name, by their place too."""

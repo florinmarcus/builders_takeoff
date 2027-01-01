@@ -104,7 +104,7 @@ def on_the_walls(storeys: Sequence[listing.Storey], works: list[Work], answers: 
                  floors: Iterable[Floor]) -> list[Work]:
     """The list with what was said of the inside walls as the answer to its own question, so that nobody is asked twice. It adds that to `answers` and
     `given`. With no height given: the list as it is."""
-    word = {f.name: "yes" if f.height.stops else UNKNOWN for f in floors if f.height and f.height.stops is not False}
+    word = {f.name: "yes" if f.height.stops else UNKNOWN for f in floors if f.height and f.height.is_of_a_ceiling and f.height.stops is not False}
     said = {}
     for w, mine in zip(works, answers, strict=True):
         for q in (q for q in w.open if q.id in qs.SAME_FACT):
