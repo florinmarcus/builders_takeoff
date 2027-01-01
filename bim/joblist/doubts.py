@@ -172,7 +172,7 @@ READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading 
     ("area read, no name", "no_effect"), ("", "reader")))
 
 
-SIZES = tuple(re.compile(x, re.IGNORECASE) for x in (    # a room's size and what is printed for it, as the reading words them: `proto/w1232/build.py`, `floor_check._by_print`
+SIZES = tuple(re.compile(x, re.IGNORECASE) for x in (    # a room's size and what is printed for it, as the reading words them: `space_doubts.py` and `rooms.py` of `bim/reader/floor/`, `floor_check._by_print`
     r"outline (?P<space>[\d.]+) m2, the sheet gives (?P<print>[\d.]+) m2", r"is (?P<space>[\d.]+) m2 between its walls and (?P<print>[\d.]+) m2 printed",
     r"(?P<print>[\d.]+) m2 \((?:(?!, the space is ).)*\), the space is (?P<space>[\d.]+) m2"))
 
