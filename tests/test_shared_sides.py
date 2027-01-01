@@ -274,6 +274,19 @@ def test_from_the_second_stop_to_the_draft(tmp_path):
     assert "You typed which sides join a neighbour's house: side" in notes and "neighbour's house: none." in notes
 
 
+@pytest.mark.parametrize(("not_yours", "numbers"), [([], 4), (["Outside walls"], 0)])
+def test_the_picture_has_the_numbers_of_the_sides_only_where_they_are_asked_about(tmp_path, not_yours, numbers):
+    drawn = []
+
+    class Steps(Sides):
+        def show_floor(self, f, at, got, to):
+            drawn.append(len(got.seen["sides"]))
+            super().show_floor(f, at, got, to)
+    job = Job(tmp_path, Steps({G: (d.ground(), d.doors()), F: (d.upper(), d.doors())}), not_yours=not_yours)
+    job.go()
+    assert drawn == [numbers, numbers]
+
+
 def test_two_short_sides_beside_each_other_have_labels_that_can_both_be_read(tmp_path):
     pictures, pymupdf = (pytest.importorskip(x, reason="needs the PDF tools") for x in ("proto.w1451.pictures", "pymupdf"))
     pdf = pymupdf.open()

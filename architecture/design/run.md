@@ -291,13 +291,13 @@ flowchart TD
 
 ### A wall shared with a neighbour (W1.531)
 
-In a semi or a terrace the wall to the neighbour is held as outside wall, and no drawing we read says whose it is. So the second stop asks, on each floor by itself ([ADR 0254](../../decisions/0254-a-person-says-which-sides-join-a-neighbour.md)):
+In a semi or a terrace the wall to the neighbour is held as outside wall, and no drawing we read says whose it is. So the second stop asks, on each floor by itself ([ADR 0256](../../decisions/0256-a-person-says-which-sides-join-a-neighbour.md)):
 "Does a side of this house join a neighbour's? Give the numbers on the picture, or say none. If only a part of a side joins, say how many metres of it."
 
 ```mermaid
 flowchart TD
     p["the picture: each straight run<br/>of outside wall has a number"] --> q{"which join<br/>a neighbour's?"}
-    q -- "no answer" --> n["both lengths as before:<br/>'a wall shared with a neighbour<br/>is counted in, if there is one'"]
+    q -- "no answer" --> n["both lengths as before:<br/>'a wall shared with a neighbour<br/>is counted in, if this floor has one'"]
     q -- "none" --> z["the same lengths,<br/>without that warning"]
     q -- "side 2, or<br/>3.5 m of side 2" --> s["two lines for each length:<br/>outside walls, and<br/>wall shared with a neighbour"]
     s --> e["together the length<br/>as it was"]
@@ -308,7 +308,7 @@ flowchart TD
 - **The answer file** (`shared.HOW`): `"shared": "none"`, or `"shared": {"6.30 m at 8.15;3.00": "all"}`, or a number of metres of it. A side goes by its place, never by its number, so an answer never moves to another side. The metres of a part are the person's own, and the line says so. They are fewer than the side has in either length: a wall that goes on in its line and is no part of the way round, as of a porch, is not counted (`Side.long`). Where later less of the side is left, the line says what was given and what was used.
 - **On each floor by itself**: nothing is carried to another floor, as an extension may join on the ground floor only.
 - **A side that is not held any more**, as after an answer that a wall is none, moves nothing, and the line says that the answer is not used.
-- It is not asked where the outside walls are not the person's work.
+- It is not asked where the outside walls are not the person's work, and then the picture has no such numbers.
 - **Not built**: the wall between two houses of one job, which still stands among the inside walls; a wall that is none of the house (both #515); the words of the papers beside the question (P1451).
 
 ### How many m2 have no floor (W1.508)

@@ -1,4 +1,4 @@
-# 0254. A person says which sides join a neighbour's house, on each floor
+# 0256. A person says which sides join a neighbour's house, on each floor
 
 Date: 2027-01-01. Status: **proposed**; accepted when its pull request is merged. Brief: [W1.531](../requirements/briefs/W1.531.md). Design: [a wall shared with a neighbour](../architecture/design/run.md#a-wall-shared-with-a-neighbour-w1531). The shape is the architect's, on ticket 515.
 

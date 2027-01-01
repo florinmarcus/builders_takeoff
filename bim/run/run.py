@@ -258,7 +258,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         if known:
             at.parent.mkdir(parents=True, exist_ok=True)
             noted(at.parent, STANDS).write_text(once, encoding="utf-8")
-        gates.ask(folder, _question(f, got, says, high, sides), lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
+        shown = replace(got, seen={**got.seen, "sides": sides.get("sides", ())})                          # no number on the picture that is not asked about
+        gates.ask(folder, _question(f, got, says, high, sides), lambda to, f=f, at=at, got=shown: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
             return out("Nobody answered whether its scale and outline are right." if known else f"Nobody knows its scale: {got.how}", waits=folder)
         a, height = gates.look(said_, f.name, says, got.seen.get("spaces", ())), how_high.taken(said_, f.name, high)
