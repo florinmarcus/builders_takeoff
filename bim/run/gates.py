@@ -7,6 +7,7 @@ import json
 import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 
 from bim.joblist.floor_said import PLACE, FloorAnswer
@@ -75,13 +76,22 @@ def ask(folder: Path, question: Mapping, picture: Callable[[Path], None] | None)
     path.write_text(words, encoding="utf-8")
 
 
+def _once(path: Path, pairs: list[tuple[str, object]]) -> dict:
+    """A name that stands twice in one place of an answer: JSON would keep the last and lose the first without a word."""
+    if len(out := dict(pairs)) < len(pairs):
+        raise Refused(f"{path}: one name stands twice in one place of the answer. Write it once, with all that belongs to it")
+    return out
+
+
 def answered(folder: Path) -> dict | None:
     """The answer on file, as it was written. None: nobody answered yet."""
     path = folder / ANSWER
     if not path.exists():
         return None
     try:
-        got = json.loads(path.read_text(encoding="utf-8"))
+        got = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=partial(_once, path))
+    except Refused:
+        raise
     except ValueError as e:
         raise Refused(f"{path}: it is no JSON ({e})") from e
     if not isinstance(got, dict):

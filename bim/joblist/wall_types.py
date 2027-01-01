@@ -37,7 +37,7 @@ def hold(h: Held, r: Reading, inside: Sequence[str]) -> None:
         by = Source(r.sheet, r.page, f"typed by you at the second stop, {r.types.when}")
         for now in (x for i in walls if (x := h.ids.get((r.storey, i))) in inside):
             if not (got := h.model.say_type(TypeSaidIn(now, name, made, by))).accepted:
-                raise ValueError(got.message)
+                raise ValueError(f"{r.storey}: the type of a wall was refused by the rule {got.rule}")          # its message says the person's own words
     if left := [i for i in inside if i not in h.model.types_said]:
         h.note(r.storey, "type", about=left)
 

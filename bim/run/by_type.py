@@ -49,7 +49,8 @@ def words(question: Mapping) -> str:
 
 
 def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
-    """The types in an answer of the second stop. None: none was given. One that cannot be is refused, and nothing of the answer is kept."""
+    """The types in an answer of the second stop. None: none was given. One that cannot be is refused, and nothing of the answer is kept. A refusal goes into
+    the status file, so it never says a type's name, which is the person's own: a type goes by its place in the answer."""
     if (x := got.get("types")) is None:
         return None
     at = f"the second stop, {floor}, types"
@@ -59,36 +60,39 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
     runs = {w["place"]: w for w in question["inside_walls"]}
     when = gates.when(got, f"the second stop, {floor}", "with the types")
     if not isinstance(x, Mapping) or not x:
-        raise Refused(f"{at}: {x!r} is no answer. It is each type by its name, with its walls")
+        raise Refused(f"{at}: that is no answer. It is each type by its name, with its walls")
     out: list[tuple[str, str, tuple[str, ...]]] = []
-    names: dict[str, str] = {}
-    whose: dict[str, str] = {}
-    for raw, its in x.items():
+    names: dict[str, int] = {}
+    whose: dict[str, int] = {}
+    for n, (raw, its) in enumerate(x.items(), 1):
         name = " ".join(raw.split())
-        if not name or plain(name) == plain(NOT_GIVEN):
-            raise Refused(f"{at}: {raw!r} is no name for a type" + (". The walls you leave out are called so" if name else ""))
+        if not name:
+            raise Refused(f"{at}: type {n} has no name")
+        if plain(name) == plain(NOT_GIVEN):
+            raise Refused(f"{at}: type {n} can not have that name. The walls you leave out are called so")
         if other := names.get(plain(name)):
-            raise Refused(f"{at}: {other!r} and {name!r} differ in capitals or spaces alone. Write one type in one way, or give one of them another name")
-        names[plain(name)] = name
-        out.append((name, *_one(its, f"{at}, {name}", runs, whose, name)))
+            raise Refused(f"{at}: the names of types {other} and {n} differ in capitals or spaces alone. "
+                          "Write one type in one way, or give one of them another name")
+        names[plain(name)] = n
+        out.append((name, *_one(its, f"{at}, type {n}", runs, whose, n)))
     return TypesSaid(when, tuple(out))
 
 
-def _one(its: object, at: str, runs: Mapping[str, Mapping], whose: dict[str, str], name: str) -> tuple[str, tuple[str, ...]]:
+def _one(its: object, at: str, runs: Mapping[str, Mapping], whose: dict[str, int], n: int) -> tuple[str, tuple[str, ...]]:
     """What a type is made of, and its walls. `whose`: the type that each place has already."""
     if not isinstance(its, Mapping) or not isinstance(places := its.get("walls"), list) or not places:
         raise Refused(f"{at}: it has no walls. Give the place of each, or leave the type out")
-    if lost := sorted(set(its) - {"walls", "made"}):
-        raise Refused(f"{at}: it may not hold {', '.join(map(repr, lost))}")
+    if set(its) - {"walls", "made"}:
+        raise Refused(f"{at}: it holds no more than walls and made")
     if (made := its.get("made", "")) not in ("", *MADE):
-        raise Refused(f"{at}: made of {made!r}. It is {' or '.join(map(repr, MADE))}, or left out")
+        raise Refused(f"{at}: what it is made of is {' or '.join(map(repr, MADE))}, or left out")
     for p in places:
         if not isinstance(p, str) or p not in runs:
-            raise Refused(f"{at}: {p!r} is no inside wall of this floor. "
+            raise Refused(f"{at}: one of its walls is no inside wall of this floor. "
                           f'A wall goes by its "place" in the question, as {next(iter(runs))!r}, not by its number')
         if p in whose:
-            raise Refused(f"{at}: wall {runs[p]['wall']} is given twice, as {whose[p]!r} and as {name!r}")
-        whose[p] = name
+            raise Refused(f"{at}: wall {runs[p]['wall']} has type {whose[p]} already")
+        whose[p] = n
     return made, tuple(i for p in places for i in runs[p]["walls"])
 
 

@@ -60,12 +60,27 @@ def test_an_answer_goes_by_the_places_and_one_type_takes_many_walls():
 
 
 @pytest.mark.parametrize(("bad", "words"), [
-    ("S1", "is no answer"), ({}, "is no answer"), ({" ": {"walls": [P]}}, "is no name"), ({"Not given": {"walls": [P]}}, "are called so"), ({"S1": {"walls": []}}, "has no walls"), ({"S1": [P]}, "has no walls"),
-    ({"S1": {"walls": ["3"]}}, "not by its number"), ({"S1": {"walls": [3]}}, "not by its number"), ({"S1": {"walls": [P, P]}}, "given twice"), ({"S1": {"walls": [P]}, "S2": {"walls": [P]}}, "wall 3 is given twice, as 'S1' and as 'S2'"),
-    ({"S1": {"walls": [P]}, "s 1": {"walls": [U]}}, "capitals or spaces alone"), ({"S1": {"walls": [P], "made": "glass"}}, "made of 'glass'"), ({"S1": {"walls": [P], "by": "somebody"}}, "may not hold 'by'")])
+    ("S1", "is no answer"), ({}, "is no answer"), ({" ": {"walls": [P]}}, "has no name"), ({"Not given": {"walls": [P]}}, "are called so"), ({"S1": {"walls": []}}, "has no walls"), ({"S1": [P]}, "has no walls"),
+    ({"S1": {"walls": ["3"]}}, "not by its number"), ({"S1": {"walls": [3]}}, "not by its number"), ({"S1": {"walls": [P, P]}}, "type 1: wall 3 has type 1 already"), ({"S1": {"walls": [P]}, "S2": {"walls": [P]}}, "type 2: wall 3 has type 1 already"),
+    ({"S1": {"walls": [P]}, "s 1": {"walls": [U]}}, "capitals or spaces alone"), ({"S1": {"walls": [P], "made": "glass"}}, "made of is 'framed' or"), ({"S1": {"walls": [P], "by": "somebody"}}, "no more than walls and made")])
 def test_what_cannot_be_is_refused_in_a_plain_sentence(bad, words):
     with pytest.raises(Refused, match=words):
         by_type.taken({**AT, "types": bad}, G, QUESTION)
+
+
+@pytest.mark.parametrize("types", [
+    '{"Zorb": {"walls": []}}', '{"Zorb": {"walls": ["Zorb"]}}', '{"Zorb": {"walls": ["PLACE"], "made": "Zorb"}}', '{"Zorb": {"walls": ["PLACE"], "Zorb": 1}}', '{"Zorb": {"walls": ["PLACE"]}, "zorb": {"walls": ["PLACE"]}}',
+    '{"Zorb": {"walls": ["PLACE"]}, "Zorb 2": {"walls": ["PLACE"]}}', '{"Zorb": {"walls": ["PLACE"]}, "Zorb": {"walls": ["PLACE"]}}', '"Zorb"'])
+def test_a_refused_answer_is_told_without_the_persons_own_word_in_any_file_of_the_state(tmp_path, types):
+    """The name of a type is the firm's own, and a refusal goes into the status file and on the screen. One name written twice is refused too: the first would be lost."""
+    run = job(tmp_path, by_type=True)
+    folder, place = run.go().folders[0], None
+    place = json.loads((folder / "question.json").read_text())["inside_walls"][0]["place"]
+    (folder / "answer.json").write_text(json.dumps({**AT, "says": "yes"})[:-1] + ', "types": ' + types.replace("PLACE", place) + "}")
+    with pytest.raises(Refused) as e:
+        run.go()
+    assert "no JSON" not in str(e.value)
+    assert "zorb" not in str(e.value).casefold() and "zorb" not in (tmp_path / "status.jsonl").read_text().casefold()
 
 
 def test_types_that_nobody_asked_for_are_refused_and_not_dropped_without_a_word():
