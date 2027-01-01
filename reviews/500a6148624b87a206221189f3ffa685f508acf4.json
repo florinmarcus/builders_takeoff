@@ -1,0 +1,112 @@
+{
+  "tree": "500a6148624b87a206221189f3ffa685f508acf4",
+  "head": "d04f67906834cb3802587c50ddb6aba6112ca408",
+  "base": "ed7745ab50fe18b6fa4540c5065cf95146f9de4f",
+  "branch": "claude/evals-w1.551-e",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:59:31Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`_told` now adds up the m2 of every `points` entry of one kind in a room (`asked[n][x[\"kind\"]] += x[\"m2\"]`), but one empty space can be in the list several times. Input: only the second reading finds a space of 3 m2, inside a missed room of 10 m2. `compare._weaker` copies that doubt onto each line that carries it, as kind `second`, keeping `at` and `m2` (`held.py` now fills `m2`). The copies differ in `about` and `storey`, so the `dict.fromkeys` in `_every` keeps them all: the total's copy has `about=()`, a room line's has `about=(room,)`. Two copies warn of 6 m2 instead of 3, and more can spill into `above` for other missed rooms. Warned is overstated and SILENT understated. No test has one space twice at one place.",
+      "fix": "In `_told`, count each space once before adding: skip a point whose (kind, at_mm, m2) has already been seen. Add a drawn case with the same `second` point of 3 m2 listed twice in a missed room of 10 m2, expecting 3 warned and 7 silent."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The diagram under 'The table by house' still shows one way to be warned, 'a question is about that very room', and counts a row's gross whole. The new bullets and `_told` in `evals/net_gross.py` also warn of a missed room through a space named there, a question near it, or an amount with no place, and often only of part of its m2.",
+      "fix": "Split the diagram's 'warned of' edge. A row we hold: a question names that room. Missed rooms: named as not counted, or asked about at its place or by amount, warned up to that m2."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "'An older list does not say how many m2 a space in no room has' gets net and gross and is not played again. The later bullet says a list made before W1.551 makes the tool stop and the house is played again. A reader cannot tell which older list is meant.",
+      "fix": "Write: 'A list that has `doubts` but no m2 for a space in no room (made before the amounts were added) ...'."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "'What a floor check says is not filled is never added on top' does not say that this amount warns of missed m2 by itself. In `_told` the warned amount is the larger of the other unplaced or excess amounts and the unfilled gap less what was warned by place, capped at what is still missed.",
+      "fix": "Write: 'What a floor check says is not filled warns too, up to that amount, but is not summed with what other questions on the same floor already warn of by place or amount: the larger counts.'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`_told` now adds up the m2 of every `points` entry of one kind in a room (`asked[n][x[\"kind\"]] += x[\"m2\"]`), but one empty space can be in the list several times. Input: only the second reading finds a space of 3 m2, inside a missed room of 10 m2. `compare._weaker` copies that doubt onto each line that carries it, as kind `second`, keeping `at` and `m2` (`held.py` now fills `m2`). The copies differ in `about` and `storey`, so the `dict.fromkeys` in `_every` keeps them all: the total's copy has `about=()`, a room line's has `about=(room,)`. Two copies warn of 6 m2 instead of 3, and more can spill into `above` for other missed rooms. Warned is overstated and SILENT understated. No test has one space twice at one place.",
+          "fix": "In `_told`, count each space once before adding: skip a point whose (kind, at_mm, m2) has already been seen. Add a drawn case with the same `second` point of 3 m2 listed twice in a missed room of 10 m2, expecting 3 warned and 7 silent."
+        }
+      ],
+      "seconds": 85.9,
+      "tokens": {
+        "input": 942109,
+        "output": 11521
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The diagram under 'The table by house' still shows one way to be warned, 'a question is about that very room', and counts a row's gross whole. The new bullets and `_told` in `evals/net_gross.py` also warn of a missed room through a space named there, a question near it, or an amount with no place, and often only of part of its m2.",
+          "fix": "Split the diagram's 'warned of' edge. A row we hold: a question names that room. Missed rooms: named as not counted, or asked about at its place or by amount, warned up to that m2."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "'An older list does not say how many m2 a space in no room has' gets net and gross and is not played again. The later bullet says a list made before W1.551 makes the tool stop and the house is played again. A reader cannot tell which older list is meant.",
+          "fix": "Write: 'A list that has `doubts` but no m2 for a space in no room (made before the amounts were added) ...'."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "'What a floor check says is not filled is never added on top' does not say that this amount warns of missed m2 by itself. In `_told` the warned amount is the larger of the other unplaced or excess amounts and the unfilled gap less what was warned by place, capped at what is still missed.",
+          "fix": "Write: 'What a floor check says is not filled warns too, up to that amount, but is not summed with what other questions on the same floor already warn of by place or amount: the larger counts.'"
+        }
+      ],
+      "seconds": 39.2,
+      "tokens": {
+        "input": 217433,
+        "output": 5473
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 125.2,
+  "tokens": {
+    "input": 1159542,
+    "output": 16994
+  }
+}
