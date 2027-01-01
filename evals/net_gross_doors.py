@@ -5,7 +5,8 @@ a blind set in two parts and the verdict are those of `net_gross.py`.
 
 MEASURE.json: {"form": "w1551-doors-1", "houses": {"P-999": {"floors": [{"floor": "Ground floor", "doors": [{"id": "T1", "kind": "inside", "at": [2.0, -3.0]}]}]}}}, in
 metres of the page with y up: the middle of the opening, for a pair the middle of both leaves. `kind`: inside, outside or either way, which nobody can tell; `doors` is
-null where nobody counted them, and {"inside": 5, "outside": 1} where we have numbers and no places."""
+null where nobody counted them, {"inside": 5, "outside": 1} where we have numbers and no places, and
+"in part" where only some were counted, which gives no score."""
 from __future__ import annotations
 
 import math
@@ -23,6 +24,8 @@ EITHER = "either way"                     # in neither table
 HELD_M, FAR_M = 0.50, 0.25                # one of ours this near to a true door is that door (a guess); further off than the second it is told
 NEXT_M = 1.0                              # a question on one of ours speaks of a door missed this near to it
 SAYS_NO_DOOR = ("openings_asked", "no_width", "schedule")                  # the first names none of the openings it asks for; the others are about how wide a door is
+AT_OURS = ("door_in_front", "door_before_way")        # whether a second door stands at one opening of ours: of what is missed there, and of that door itself
+IN_PART = "in part"
 AT_LEAST = ", where we have numbers alone"
 
 
@@ -63,7 +66,7 @@ def _table(true: Sequence[Mapping], ours: Sequence[Mapping], kind: str) -> tuple
 
 
 def _asks(kind: str, lacks: bool, item: str) -> bool:
-    return kind not in SAYS_NO_DOOR and warns(kind, lacks, item)
+    return kind not in SAYS_NO_DOOR and warns(kind, lacks or kind in AT_OURS, item)
 
 
 def _may_be(x: Mapping, t: Mapping) -> bool:
@@ -83,9 +86,10 @@ def _told(missed: Mapping[str, Sequence[Mapping]], ours: Sequence[Mapping], got:
     every = [(t, kind) for kind, of in missed.items() for t in of]
     if got.get("told") and not got["ran"]:
         return {t["id"]: {"told"} for t, _ in every}
-    near = {t["id"]: {k for o in ours if math.dist(t["at"], o["at"]) <= NEXT_M + EPS for k in o["asks"] if _asks(k, False, TABLES[kind])} for t, kind in every}
+    asked = [*((o["at"], o["asks"]) for o in ours), *((at, [x["kind"]]) for x in got.get("lost_doors", ()) if x["kind"] in AT_OURS for at in x["openings"])]
+    near = {t["id"]: {k for at, asks in asked if math.dist(t["at"], at) <= NEXT_M + EPS for k in asks if _asks(k, False, TABLES[kind])} for t, kind in every}
     out = {i: kinds for i, kinds in near.items() if kinds}
-    lost = got.get("lost_doors", ())
+    lost = [x for x in got.get("lost_doors", ()) if x["kind"] not in AT_OURS]
     may = [[t["id"] for t, kind in every if t["id"] not in out and _asks(x["kind"], True, TABLES[kind]) and _may_be(x, t)] for x in lost]
     by: dict[str, int] = {}
 
@@ -103,11 +107,12 @@ def _told(missed: Mapping[str, Sequence[Mapping]], ours: Sequence[Mapping], got:
 
 
 def _numbers(true: Mapping[str, int], ours: Sequence[Mapping], got: Mapping, kind: str) -> dict[str, int]:
-    """What numbers alone tell: the difference. Warned of: as many that lack as the draft names as lost, each once over both tables; or as many as are asked about."""
+    """What numbers alone tell: the difference. Warned of: as many that lack as the draft names as lost, each once over both
+    tables. One too many is silent: nobody knows which of ours it is."""
     mine = {k: [o for o in ours if o["kind"] == k] for k in TABLES}
     lack = {k: max(true[k] - len(mine[k]), 0) for k in TABLES}
     told, either = {}, 0
-    may = [[k for k in TABLES if _asks(x["kind"], True, TABLES[k])] for x in got.get("lost_doors", ())]
+    may = [[k for k in TABLES if _asks(x["kind"], True, TABLES[k])] for x in got.get("lost_doors", ()) if x["kind"] not in AT_OURS]
     for k in TABLES:
         told[k] = min(lack[k], may.count([k]))
     either = sum(len(x) > 1 for x in may)
@@ -117,18 +122,19 @@ def _numbers(true: Mapping[str, int], ours: Sequence[Mapping], got: Mapping, kin
     if got.get("told") and not got["ran"]:
         told = lack
     over = max(len(mine[kind]) - true[kind], 0)
-    asked = sum(any(_asks(k, False, TABLES[kind]) for k in o["asks"]) for o in mine[kind])
-    return {"true": true[kind], "ours": len(mine[kind]), "over": over, "missed": lack[kind], "warned": told[kind] + min(over, asked)}
+    return {"true": true[kind], "ours": len(mine[kind]), "over": over, "missed": lack[kind], "warned": told[kind]}
 
 
 def _floor(house: str, f: Mapping, got: Mapping, kind: str, by_number: bool) -> OneFloor | None:
     true = f["doors"]
-    if true is None or isinstance(true, Mapping) != by_number:
+    if isinstance(true, str) and true != IN_PART:
+        raise Stopped(f"{house}, {f['floor']}: the doors of the measure are {true!r}, and only {IN_PART!r} is known here")
+    if true is None or true == IN_PART or isinstance(true, Mapping) != by_number:
         return None
     if "doors" not in got and got["ran"]:
         raise Stopped(f"{house}, {f['floor']}: our file has no doors: make it again with `net_gross plain`")
-    if any("rooms" not in x for x in got.get("lost_doors", ())):
-        raise NoScore(f"our file of {house} was made before its lost doors named their rooms: make it again with `net_gross plain`")
+    if any(not {"rooms", "openings"} <= set(x) for x in got.get("lost_doors", ())):
+        raise NoScore(f"our file of {house} was made before its lost doors named their rooms and openings: make it again with `net_gross plain`")
     if by_number and (set(true) != set(TABLES) or any(not isinstance(n, int) or n < 0 for n in true.values())):
         raise Stopped(f"{house}, {f['floor']}: doors by number are a number for inside and for outside, and no more")
     ours = got.get("doors", ())
@@ -158,7 +164,7 @@ def score(measure: Mapping, ours: Mapping, kind: str = "inside", by_number: bool
 
 
 def not_measured(measure: Mapping) -> list[str]:
-    return [f"{h}, floor {n}" for h, x in measure["houses"].items() for n, f in enumerate(x["floors"], 1) if f["doors"] is None]
+    return [f"{h}, floor {n}{' (counted in part)' if f['doors'] else ''}" for h, x in measure["houses"].items() for n, f in enumerate(x["floors"], 1) if f["doors"] in (None, IN_PART)]
 
 
 def table(title: str, houses: Mapping[str, Doors], kind: str, by_number: bool = False) -> list[str]:
