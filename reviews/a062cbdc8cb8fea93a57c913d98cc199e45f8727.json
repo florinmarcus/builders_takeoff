@@ -1,0 +1,87 @@
+{
+  "tree": "a062cbdc8cb8fea93a57c913d98cc199e45f8727",
+  "head": "1d6781db71600127b633a46b649ff790162c6365",
+  "base": "9b8030855a8d57818ace01c6bc902863462dbd36",
+  "branch": "claude/bim-w1.530",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:16:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.530.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "Only the three length lines get the new words. The inside-wall area lines (WALL_GROSS and WALL_NET, built directly in `_walls`) are made from the same band of walls. A wall between two houses of the same job that has a height is therefore in those areas too, and neither line says so. The brief asks for the lengths only, so this change does what it was asked.",
+      "fix": "Note on ticket 515 that the inside-wall areas may also include a wall between two houses. Or, if the manager widens the brief, append SHARED[True] to the area lines' `how` and extend tests/test_shared_wall_words.py to cover them."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The new known limit covers only the lengths. The inside wall area lines (`WALL_GROSS`, `WALL_NET`) are built from the same walls in `_walls` (bim/joblist/lines.py:441-447), so a shared wall in a length is also in its area once it has a height. Those lines carry no such words, and the doc does not say so.",
+      "fix": "Add to the known limit: \"The areas of inside walls hold the same walls and do not say it yet (#515).\" Note the same on ticket 515, so the mend covers the areas too."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/lines.py",
+        "tests/test_shared_wall_words.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "Only the three length lines get the new words. The inside-wall area lines (WALL_GROSS and WALL_NET, built directly in `_walls`) are made from the same band of walls. A wall between two houses of the same job that has a height is therefore in those areas too, and neither line says so. The brief asks for the lengths only, so this change does what it was asked.",
+          "fix": "Note on ticket 515 that the inside-wall areas may also include a wall between two houses. Or, if the manager widens the brief, append SHARED[True] to the area lines' `how` and extend tests/test_shared_wall_words.py to cover them."
+        }
+      ],
+      "seconds": 17.4,
+      "tokens": {
+        "input": 71019,
+        "output": 2319
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/measurements.md",
+        "architecture/design/run.md",
+        "requirements/briefs/W1.530.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The new known limit covers only the lengths. The inside wall area lines (`WALL_GROSS`, `WALL_NET`) are built from the same walls in `_walls` (bim/joblist/lines.py:441-447), so a shared wall in a length is also in its area once it has a height. Those lines carry no such words, and the doc does not say so.",
+          "fix": "Add to the known limit: \"The areas of inside walls hold the same walls and do not say it yet (#515).\" Note the same on ticket 515, so the mend covers the areas too."
+        }
+      ],
+      "seconds": 17.0,
+      "tokens": {
+        "input": 77677,
+        "output": 2255
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 34.4,
+  "tokens": {
+    "input": 148696,
+    "output": 4574
+  }
+}
