@@ -114,15 +114,20 @@ def test_so_do_random_parts_of_random_houses_floor_by_floor(seed):
     assert {k: part[k] + rest[k] for k in whole} == pytest.approx(dict(whole), abs=1e-6)
 
 
-@pytest.mark.parametrize("seed", range(8))
-def test_no_doubt_of_the_whole_list_is_lost_between_the_two(seed):
-    """The line of a room has the very doubts it has in the whole list; of walls and doors, which stand in groups, each doubt is on the one list or the other."""
-    whole, part, rest = parted(seed)
-    here, there = ({x.key: x for x in of if x.what != li.TOTAL} for of in (part, rest))
-    for x in (x for x in whole if x.what != li.TOTAL):
-        on = [set(of[x.key].doubts) for of in (here, there) if x.key in of]
-        assert on and set().union(*on) == set(x.doubts) and (not x.room or len(on) == 1)
-        assert x.item not in OF_THE_FLOOR or x.key in here
+def test_no_doubt_of_the_whole_list_is_lost_between_the_two():
+    """Over 40 drawn houses: every doubt that stands on the whole list stands on the one list or the other, and on the same line where either has that line. The
+    line of a room has the very doubts it has in the whole."""
+    for seed in range(40):
+        whole, part, rest = parted(seed)
+        lists = [{x.key: x for x in of} for of in (part, rest)]
+
+        def all_on(of):
+            return {d for x in of for d in (*x.doubts, *x.own)}
+        assert all_on(whole) == all_on(part) | all_on(rest), seed
+        for x in (x for x in whole if x.what != li.TOTAL):
+            on = [of[x.key] for of in lists if x.key in of]                     # the key has whether doors are in doubt: both lists part them as the whole does
+            assert on and all(set(y.elements) <= set(x.elements) for y in on), (seed, x.key)
+            assert {d for y in on for d in y.doubts} == set(x.doubts) and (not x.room or len(on) == 1), (seed, x.key)
 
 
 def test_each_room_is_in_one_list_with_its_own_line():
@@ -149,6 +154,23 @@ def test_a_door_through_two_walls_back_to_back_comes_off_the_wall_it_is_held_in(
     assert "P2" in {k[1] for k in whole.ids} and len(whole.model.openings) == 1, whole.refused
     of = [amounts(h, but=OF_THE_FLOOR) for h in (whole, part, rest)]
     assert {k: of[1].get(k, 0.0) + of[2].get(k, 0.0) for k in of[0]} == pytest.approx(of[0], abs=1e-6)
+
+
+def test_a_door_comes_off_the_stretch_it_stands_in_though_one_of_their_rooms_is_behind_the_wall_at_its_back():
+    """P and, at its back, P2. West of P the Hall, theirs, y 0 to 3.0, and the Kitchen, not theirs, from 3.1. East of P2 the Garage, theirs. The door stands in P at y = 4.5."""
+    a, x = d.ground(), d.P + 0.25
+    for i in ("U", "V"):
+        del a["walls"][i]
+    a["walls"]["P2"] = {**d.wall(((d.P + 0.15, 0), (d.P + 0.15, d.IN_Y)), ((x, 0), (x, d.IN_Y))), "id": "P2", "own_wall": True}
+    a["walls"]["Q"] = {**d.wall(((0, 3.0), (d.P, 3.0)), ((0, 3.1), (d.P, 3.1))), "id": "Q"}
+    a["names_read"] = [{"name": n, "at": d.at(*p)} for n, p in (("Hall", (1.0, 1.0)), ("Kitchen", (1.0, 5.0)), ("Garage", (6.5, 3.0)))]
+    a["rooms"] = {"R1": d.room("RG1", ["Hall"], d.loop(((0, 0), "wall", "S", "b"), ((d.P, 0), "wall", "P", "a"), ((d.P, 3.0), "wall", "Q", "a"), ((0, 3.0), "wall", "W", "b")), 15.0),
+                  "R2": d.room("RG2", ["Kitchen"], d.loop(((0, 3.1), "wall", "Q", "b"), ((d.P, 3.1), "wall", "P", "a"), ((d.P, d.IN_Y), "wall", "N", "b"), ((0, d.IN_Y), "wall", "W", "b")), 14.5),
+                  "R3": d.room("RG3", ["Garage"], d.loop(((x, 0), "wall", "S", "b"), ((d.IN_X, 0), "wall", "E", "b"), ((d.IN_X, d.IN_Y), "wall", "N", "b"), ((x, d.IN_Y), "wall", "P2", "b")), 16.5)}
+    whole, part, rest = three(a, "Kitchen", doors=(d.door(1, "P", (5.05, 4.5)),), seen=(HIGH,))
+    off = [sum(x.quantity * (1 if x.item == li.WALL_GROSS else -1) for x in li.lines(h) if x.item in (li.WALL_GROSS, li.WALL_NET)) for h in (whole, part, rest)]
+    assert len(whole.model.rooms) == 3 and [round(v, 2) for v in off] == [1.89, 0.0, 1.89], whole.refused
+    assert [sum(x.quantity for x in li.lines(h) if x.item == li.INSIDE_DOOR) for h in (part, rest)] == [1, 0]          # theirs, as the Garage is on its other side
 
 
 def test_a_stretch_with_no_room_held_beside_it_stays_in_their_part_alone_and_is_told():
@@ -195,10 +217,23 @@ def test_a_doubt_on_a_room_that_is_not_theirs_stays_on_the_wall_between_and_on_n
     assert doubted(part, "size_walls", store) == everywhere - set(li.ROOM) and doubted(rest, "size_walls", store) == everywhere & set(li.ROOM)
 
 
-def test_a_doubt_on_a_room_far_from_theirs_is_on_the_lengths_of_the_whole_floor_alone():
-    """Theirs is the Utility, with U and V round it: no inside wall of the Garage is among them, and two outside walls stand round the Garage."""
-    _, part, _ = three(three_on_the_right(), "Kitchen", "Store", "Garage", seen=(HIGH,))
-    assert doubted(part, "size_walls", *rooms(part, "Garage")) == set(OF_THE_FLOOR)
+def test_a_doubt_on_a_wall_of_the_rest_alone_is_on_no_inside_wall_of_theirs():
+    """Theirs is the Utility, with U and V round it. Q, as thick, stands between the Store and the Garage: the one line of the whole list, and a line on each part."""
+    whole, part, rest = three(three_on_the_right(), "Kitchen", "Store", "Garage", seen=(HIGH,))
+    q = wall(whole, "Q").id
+    assert li.INSIDE_WALL in doubted(whole, "wall_wait", q) and not doubted(part, "wall_wait", q) and doubted(rest, "wall_wait", q) == doubted(whole, "wall_wait", q)
+
+
+def test_a_doubt_on_a_wall_with_no_listed_room_beside_it_is_on_the_totals_of_both():
+    """The Utility is a stair, and the Kitchen was not held: U has no listed room on either side."""
+    a = three_on_the_right()
+    a["rooms"]["R2"]["is"] = "stair"
+    whole, part, rest = three(a, "Store")
+    u = wall(whole, "U").id
+    for r in (h.model.rooms for h in (whole, part, rest)):
+        r.pop(next(i for i, x in r.items() if "Kitchen" in x.names))
+    got = [doubted(h, "not_new", u) & {li.FLOOR, li.CEILING} for h in (whole, part, rest)]
+    assert got == [{li.FLOOR, li.CEILING}] * 3
 
 
 def test_a_doubt_on_the_wall_between_is_on_the_rooms_of_either_side():

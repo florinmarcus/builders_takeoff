@@ -19,13 +19,13 @@ flowchart TD
 
 - **Asked once.** The second stop speaks of rooms only after a yes at the first, and then each room on the picture has its number, as "room 3". An answer names a room by its place.
 - **The list is made twice** from one BIM model, by the same code, for their rooms and for the rest. Neither is found by taking one from the other, so that they add up to the whole proves both. A wall between a room of theirs and one that is not is in their part alone; the sheet of the rest says so, as another firm would miss it there. 
-- **A doubt is never lost between the two** (`scope.reaches`). It stands on a list where it names a room, a wall or a door of it, or one right beside: a doubt on a room that is not theirs may move the wall to theirs, so it stands on that wall, and not on their floor.
+- **No doubt is lost between the two.** Doubts are laid on the list of the whole. A line of a part takes those of the same line there, but for one that names things of that line and none of them in this part. **Known limit:** some lines have a doubt too many, as one that names nothing of its line stands on both lists, though it may be about a far room. Chosen so, as the other way a doubt could go missing in silence.
 
 | What | Is theirs |
 |---|---|
 | floor, ceiling and walls of a room | where the room is theirs |
 | an inside wall, its metres and m2 | for the stretch where one of their rooms stands on either side. Counted on 22 floors of 10 known houses, such walls of a floor together: the metres beside other rooms only are 9 to 45% for one room, 4 to 32% for two side by side |
-| a door, and the floor in its doorway | where one of their rooms is on one of its two sides. Off the m2 of its wall it comes in the list that has that stretch; two walls may stand back to back, and then the wall with the door may be on one list and the door be counted on the other |
+| a door, and the floor in its doorway | where one of their rooms is on one of its two sides. Off the m2 of its wall it comes in the list that has the stretch it stands in. Where two walls stand back to back that may be the other list than the one that counts the door |
 | a stretch or a door with no room held on either side | theirs, and the line says how many metres. Spaces on no floor line, as a stair, are nobody's rooms here. A wall that stands among other rooms alone goes with them whole |
 | the lengths of the outside walls | not parted: of the whole floor, and the line says so |
 
@@ -42,4 +42,4 @@ flowchart TD
 
 ## Tests
 
-`tests/test_part_of_job.py`, on drawn houses: how much of a wall is beside whom; the two lists add up to the whole, item by item, for six parts of one house and a random part of eight; each room in one list with the line it has in the whole; a wall between the two; a stretch beside no room; a door through two walls back to back; the outside walls; which list a doubt on a room, a wall or a door stands on, and that none of the whole list's is on neither, in random parts of eight houses; with nothing said, every line as it was.
+`tests/test_part_of_job.py`, on drawn houses: how much of a wall is beside whom; the two lists add up to the whole, item by item, for six parts of one house and a random part of eight; each room in one list with the line it has in the whole; a wall between the two; a stretch beside no room; a door through two walls back to back; the outside walls; which list a doubt stands on, and that no doubt of 40 drawn houses is lost; with nothing said, every line as it was.

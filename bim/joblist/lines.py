@@ -140,6 +140,8 @@ def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     """Every line, storey by storey, then the house's totals, each with the doubts that reach it. No `rule`: every hole comes off."""
     out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_windows(h, st), *_doorways(h, st), *_walls(h, st))], () if h.rest else not_counted(h))
     keyed(out)                                                # no two may share a key
+    if h.others or h.rest:
+        return _as_in_the_whole(out, lines(replace(h, others=set(), rest=False), rule))
     on: dict[tuple, list[Doubt]] = {}
     for d in h.doubts:
         for x in _reached(h, out, d):
@@ -147,12 +149,23 @@ def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     return doubted(out, lambda x: on.get(x.key, ()))
 
 
+def _as_in_the_whole(part: Sequence[Line], whole: Sequence[Line]) -> list[Line]:
+    """The lines of a part of the job, each with the doubts that the same line has in the list of the whole: but for a doubt that names things of that line, and
+    none of them is in this part. So no doubt can be lost between the two parts; one that names nothing of its line is on both (W1.543)."""
+    of = {x.key: x for x in whole}
+
+    def found(x: Line) -> list[Doubt]:
+        y = of[x.key]
+        return [d for d in (y.own if x.what == TOTAL else y.doubts) if not set(d.about) & set(y.elements) or set(d.about) & set(x.elements)]
+    return doubted(part, found)
+
+
 def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
     """The lines a doubt reaches: those on its elements; and where it finds none, or more may be there, the storey's total, or every line of an item with none."""
     out, k = [], KINDS[d.kind]
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
-        if not scope.reaches(h, d, item) or item in (OUTSIDE_WALL, ROUND) and not on_the_outside(d, h.model.walls):
-            continue                                          # not of this part; or about a room: no doubt of the length round the house
+        if item in (OUTSIDE_WALL, ROUND) and not on_the_outside(d, h.model.walls):
+            continue                                          # W1.516: a question about a room is no doubt of the length round the house
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
         hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
         family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
@@ -498,7 +511,7 @@ def _inside_areas(h: Held, st: str, what: str, high: Sequence[Wall], long: Mappi
     if not high:
         return []
     m, ids, out = h.model, [w.id for w in high], []
-    not_here = [o.id for o in m.openings.values() if o.wall in ids and not scope.is_cut_from(h, o, long[o.wall])]
+    not_here = [o.id for o in m.openings.values() if o.wall in ids and not scope.is_cut_from(h, o)]
     area, late = inside_walls(m, ids, long if h.others or h.rest else None, not_here), [x for i, x in long.items() if i not in ids]
     lifted, least = (_raised(h, kind) & set(ids) for kind in ("wall_door", "wall_two"))
     basis, by = hs.known(h, ids)
