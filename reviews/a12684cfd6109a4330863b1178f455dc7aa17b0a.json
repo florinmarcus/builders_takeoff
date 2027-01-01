@@ -1,0 +1,157 @@
+{
+  "tree": "a12684cfd6109a4330863b1178f455dc7aa17b0a",
+  "head": "cb01c020437b8b38faedc805b7069ee4eb8be4f9",
+  "base": "fa10c99d58aaa0f348542adf6ca7b103e565e885",
+  "branch": "claude/bim-w1.560",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:11:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.560.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/join_kinds.py",
+      "kind": "remark",
+      "problem": "`lost()` reads comments only in the first statement that `table()` finds for each name in `REPLACED`. `needs()` also deletes the `OURS |= {...}` statement below. A comment inside or behind that statement would be dropped, and both the move and `--check` would still say every comment is there. Today's `needs.py` has no comment there.",
+      "fix": "In `lost()`, also collect the comments of every `OURS |=` statement in `needs.py`. Add a test that puts a comment behind `walls_go_on` and expects 'a comment would be lost'."
+    },
+    {
+      "file": "tools/join_kinds.py",
+      "kind": "remark",
+      "problem": "`fields_of` silently keeps the last entry when one kind stands in two money sizes of `SIZES`, or in two of `GONE`, `SAID` and `OURS`. The docstring says the script stops and writes nothing when an entry is left over. Only a later `--check` would show the difference.",
+      "fix": "Call `stop()` when a kind is met a second time while building `money` or `left`, and add one case for each to `test_it_stops_where_something_would_be_left_over`."
+    },
+    {
+      "file": "tools/join_kinds.py",
+      "kind": "remark",
+      "problem": "`--check` defaults to `--of HEAD`. Once the move is committed, it compares the new tables with themselves and reports them all equal, although nothing was compared with the old ones.",
+      "fix": "In `check()`, exit with an error if `bim/joblist/kinds` already exists in the tree of `commit`."
+    },
+    {
+      "file": "tools/join_kinds.py",
+      "kind": "remark",
+      "problem": "`needs()` uses `next()` with no default to find `OURS |=`. On a `main` where that row has been folded into `OURS`, which `fields_of` accepts, the move ends in a bare `StopIteration`. It also removes only the first such statement if there are more.",
+      "fix": "Loop over all `OURS |=` statements and remove each, including the case of none."
+    },
+    {
+      "file": "tests/test_join_kinds.py",
+      "kind": "remark",
+      "problem": "No test shows that `check()` fails when a table differs or a comment is missing, although the brief makes both of these stop marks.",
+      "fix": "Add a test that gives `check()` a `tables_at` result with one changed entry, and one with a reordered 'asked in this order', and expects `SystemExit`."
+    },
+    {
+      "file": "requirements/briefs/W1.560.md",
+      "kind": "remark",
+      "problem": "The brief does not match the script. It says entries are cut out letter for letter, but the script rewrites them from the syntax tree. It names `kinds/choice.py`, lists of records, and the fields `asks` and `not_measured`. The script makes `answer.py`, `record.py` and `items.py`, dictionaries, and the fields `ask` and `left_out`.",
+      "fix": "Change the brief to those file and field names, and say that words and answers are taken over unchanged while the layout is rewritten."
+    },
+    {
+      "file": "requirements/briefs/W1.560.md",
+      "kind": "remark",
+      "problem": "PR 1 has a STOPS mark: no file changes but those that held a table, `kinds/`, the pages and the new test. The script's `resize()` also rewrites `tests/code_size.txt`, and 'Tried already' says so (\"the list of sizes, which the script brings along\"). A developer who follows the brief fails its own mark.",
+      "fix": "Add `tests/code_size.txt` to the files allowed in the PR 1 mark 'no file changes but ...'."
+    },
+    {
+      "file": "requirements/briefs/W1.560.md",
+      "kind": "remark",
+      "problem": "The PR 1 design text does not match `tools/join_kinds.py`, which the brief hands to developer 3. The brief has `kinds/choice.py`, 'a list of records each', the fields `asks` and `not_measured`, `money.SIZE`, ten subjects, and entries cut 'letter for letter'. The script writes `answer.py`, `items.py` and `record.py`, dicts of records, the fields `ask` and `left_out`, `money.SIZES` and 14 subject files, and it writes each entry again from the parsed code with new line breaks.",
+      "fix": "Update the diagram, the 'In the record' column and the 'In scope, PR 1' bullets to the script's file names, field names, 14 subjects and way of rewriting entries."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_join_kinds.py",
+        "tools/join_kinds.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/join_kinds.py",
+          "kind": "remark",
+          "problem": "`lost()` reads comments only in the first statement that `table()` finds for each name in `REPLACED`. `needs()` also deletes the `OURS |= {...}` statement below. A comment inside or behind that statement would be dropped, and both the move and `--check` would still say every comment is there. Today's `needs.py` has no comment there.",
+          "fix": "In `lost()`, also collect the comments of every `OURS |=` statement in `needs.py`. Add a test that puts a comment behind `walls_go_on` and expects 'a comment would be lost'."
+        },
+        {
+          "file": "tools/join_kinds.py",
+          "kind": "remark",
+          "problem": "`fields_of` silently keeps the last entry when one kind stands in two money sizes of `SIZES`, or in two of `GONE`, `SAID` and `OURS`. The docstring says the script stops and writes nothing when an entry is left over. Only a later `--check` would show the difference.",
+          "fix": "Call `stop()` when a kind is met a second time while building `money` or `left`, and add one case for each to `test_it_stops_where_something_would_be_left_over`."
+        },
+        {
+          "file": "tools/join_kinds.py",
+          "kind": "remark",
+          "problem": "`--check` defaults to `--of HEAD`. Once the move is committed, it compares the new tables with themselves and reports them all equal, although nothing was compared with the old ones.",
+          "fix": "In `check()`, exit with an error if `bim/joblist/kinds` already exists in the tree of `commit`."
+        },
+        {
+          "file": "tools/join_kinds.py",
+          "kind": "remark",
+          "problem": "`needs()` uses `next()` with no default to find `OURS |=`. On a `main` where that row has been folded into `OURS`, which `fields_of` accepts, the move ends in a bare `StopIteration`. It also removes only the first such statement if there are more.",
+          "fix": "Loop over all `OURS |=` statements and remove each, including the case of none."
+        },
+        {
+          "file": "tests/test_join_kinds.py",
+          "kind": "remark",
+          "problem": "No test shows that `check()` fails when a table differs or a comment is missing, although the brief makes both of these stop marks.",
+          "fix": "Add a test that gives `check()` a `tables_at` result with one changed entry, and one with a reordered 'asked in this order', and expects `SystemExit`."
+        },
+        {
+          "file": "requirements/briefs/W1.560.md",
+          "kind": "remark",
+          "problem": "The brief does not match the script. It says entries are cut out letter for letter, but the script rewrites them from the syntax tree. It names `kinds/choice.py`, lists of records, and the fields `asks` and `not_measured`. The script makes `answer.py`, `record.py` and `items.py`, dictionaries, and the fields `ask` and `left_out`.",
+          "fix": "Change the brief to those file and field names, and say that words and answers are taken over unchanged while the layout is rewritten."
+        }
+      ],
+      "seconds": 47.4,
+      "tokens": {
+        "input": 94910,
+        "output": 6742
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.560.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.560.md",
+          "kind": "remark",
+          "problem": "PR 1 has a STOPS mark: no file changes but those that held a table, `kinds/`, the pages and the new test. The script's `resize()` also rewrites `tests/code_size.txt`, and 'Tried already' says so (\"the list of sizes, which the script brings along\"). A developer who follows the brief fails its own mark.",
+          "fix": "Add `tests/code_size.txt` to the files allowed in the PR 1 mark 'no file changes but ...'."
+        },
+        {
+          "file": "requirements/briefs/W1.560.md",
+          "kind": "remark",
+          "problem": "The PR 1 design text does not match `tools/join_kinds.py`, which the brief hands to developer 3. The brief has `kinds/choice.py`, 'a list of records each', the fields `asks` and `not_measured`, `money.SIZE`, ten subjects, and entries cut 'letter for letter'. The script writes `answer.py`, `items.py` and `record.py`, dicts of records, the fields `ask` and `left_out`, `money.SIZES` and 14 subject files, and it writes each entry again from the parsed code with new line breaks.",
+          "fix": "Update the diagram, the 'In the record' column and the 'In scope, PR 1' bullets to the script's file names, field names, 14 subjects and way of rewriting entries."
+        }
+      ],
+      "seconds": 14.8,
+      "tokens": {
+        "input": 76307,
+        "output": 2067
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 62.2,
+  "tokens": {
+    "input": 171217,
+    "output": 8809
+  }
+}
