@@ -161,7 +161,7 @@ KINDS = {
     "lone_wide": K("You said that a door stands here. How wide it is was read off the drawing alone, and we hold no wall there, so it comes off no wall "
                    "and no skirting.", named_on=(INSIDE_DOOR,), who=US),
     "door_before_way": K("{} is drawn {} m in front of this opening, which we hold with no door in it. Is it a door of the house? It is not counted.", adds=(INSIDE_DOOR,)),
-    "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
+    "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", (PERIMETER, ROOM_WALLS), (WALL_NET,), who=ESTIMATOR),
     # the windows, and what the openings' step could not name in the outside walls
     "window": K("Please check this window: {}.", (WINDOW, ROOM_WALLS)),
     "no_height": K("No height was read for {}, so nothing comes off the wall area for them. How high are they?", (WINDOW, ROOM_WALLS)),

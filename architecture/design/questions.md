@@ -142,6 +142,7 @@ An item that is not in the kind's `adds` gets none of it where none can be missi
 | The doubt is about | Kinds | Where no line holds it, beside the rooms' totals |
 |---|---|---|
 | a door we may have lost | `inside_door_lost`; `door_lost` | the inside doors, the floor in the doorways, and the inside walls less their openings: the door may still be in that area. `door_lost`: the outside doors too. Not the area with the openings left in |
+| a lift's door, drawn and not held | `lift_door` | the inside walls less their openings |
 | an outside door we may have lost | `outside_door_lost` | the outside doors. Not the inside walls |
 | a window or a wall we may have lost | `window_lost`, `opening_lost`, `inside_wall_lost`, `outside_wall_lost` | the items it would be counted in |
 | a wall's open end, where that wall is not found again | `end_lost`, asked as `open_end` (`Doubt.of`) | the walls, by length and area: any of them may be the one |
