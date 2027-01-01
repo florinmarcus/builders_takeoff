@@ -7,6 +7,7 @@ import pytest
 from bim.bimmodel import Source
 from bim.joblist import by_eye as eye
 from bim.joblist.held import Reading
+from bim.joblist.held import doors as do
 from bim.joblist.held import heights as hi
 from bim.joblist.held import storey as so
 from bim.joblist.held import walls as wa
@@ -116,3 +117,46 @@ def test_what_the_reading_did_not_hold_is_told_and_a_glass_screen_kept():
                      glass=[{"id": "L1", "what": "glass screen"}])
     so.tell_not_held(h, r, [("door_lost", "a door that went")])
     assert {"room_lost", "inside_wall_lost", "door_lost", "screen"} <= kinds(h) and h.screens == {(G, "L1")}
+
+
+# ---- the doors -----------------------------------------------------------------------------------------------------------------------------------------
+
+def walled(doors):
+    """The drawn floor with its walls and rooms held, before its doors."""
+    h = Held()
+    r, highs, own, *_ = so.as_answered(h, Reading(G, d.ground(), doors, 50, "P-1"))
+    none, status = so.add_storey(h, r), h.note(G, "status")
+    wa.hold_walls(h, r, highs, own, none, status, 6.0)
+    return h, r, none, status
+
+
+def said(h, kind):
+    return [x.text for x in h.doubts if x.kind == kind]
+
+
+def test_a_door_is_held_in_its_wall_and_one_whose_wall_is_gone_is_told():
+    h, r, none, status = walled(d.doors(d.door(1, "P", (5.05, 3.0))))
+    first = r.doors["doors"][0]
+    do.hold_door(h, r, first, none, status, {})
+    held, = h.model.openings.values()
+    assert held.wall == do.wall_of(h, r, first) and do.door_in(r, first, h.model.walls[held.wall], None, none, status).mark == first["mark"]
+    do.hold_door(h, r, {**first, "id": "D9", "wall": "W99"}, none, status, {})
+    assert len(h.model.openings) == 1 and any("a wall that could not be held" in x for x in said(h, "inside_door_lost"))
+
+
+def test_a_loose_tag_by_an_outside_wall_is_held_there_as_a_question_and_one_far_off_is_told():
+    h, r, *_ = walled({**d.doors(), "outside": []})
+    w = next(w for w in h.model.walls.values() if w.external)
+    by, far = tuple(w.start), (w.start[0] + 100.0, w.start[1] + 100.0)
+    its = {"hole": [0.9, 2.1]}
+    r.doors["loose_tags"] = [{"mark": "X1", "at": by, **its}, {"mark": "X2", "at": far, **its}]
+    (got,) = do.by_their_tags(h, r)
+    assert got["mark"] == "X1" and got["doubts"] == [do.LOOSE] and got["hole_w"] == [0.9, "schedule"]
+    assert any("a tag for door X2" in x for x in said(h, "door_lost"))
+
+
+def test_what_may_be_a_door_is_told_by_what_was_seen_of_it():
+    h, r, *_ = walled({**d.doors(), "outside": [{"id": "O1"}, {"id": "O2"}], "places": {"O1": {"leaves": 1, "at": [1, 1]}, "P1": {"at": [1, 1]}, "P2": {"at": [1, 1]}},
+                       "said": {"P1": "lift door", "P2": "outside door or window", "P3": "inside door"}, "tags_with_no_door": ["Z7"], "loose_swings": [{"at": [50, 50]}]})
+    do.tell_doors_lost(h, r)
+    assert [len(said(h, k)) for k in ("outside_door_lost", "lift_door", "door_lost", "inside_door_lost")] == [1, 1, 2, 1]
