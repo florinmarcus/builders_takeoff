@@ -153,22 +153,44 @@ def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     return doubted(out, lambda x: on.get(x.key, ()))
 
 
+ANYTHING = ("reader", "looked", "space")   # it may be about anything: we have no words of our own for it, or a wall may be missed there
+
+
 def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
-    """The lines a doubt reaches: those on its elements; and where it finds none, or more may be there, the storey's total, or every line of an item with none."""
-    out, k = [], KINDS[d.kind]
+    """The lines a doubt reaches: those on its elements; and, where this may be missing from the item (`Kind.adds`), the storey's total, or every line of an
+    item with none (W1.540). Where no line of a room's item holds it, its total does too, as do all lines for one that names nothing we hold or that
+    may be about anything. One that an answer settled goes no further than its own lines, if it names anything."""
+    out, late, k, held = [], [], KINDS[d.kind], _names_held(h.model, d)
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
         if item in (OUTSIDE_WALL, ROUND) and not on_the_outside(d, h.model.walls):
             continue                                          # W1.516: a question about a room is no doubt of the length round the house
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
         hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
-        family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
-        rooms = [i for i in d.about if i in h.model.rooms]
-        settled = (rooms and all(not is_listed(h.model.rooms[i]) or (item == PERIMETER and no_skirting(h, i)) for i in rooms)) or any(
-            x.storey == d.storey and x.item in family and x.what != TOTAL and set(d.about) & set(x.elements) for x in lines)      # no line of it, and none is missing: a stair, or a door of the other kind
-        if item in k.adds or (not hit and not settled):
-            hit += total_of(lines, d.storey, item) if item in ROOM else here
+        rooms, whole = [i for i in d.about if i in h.model.rooms], _none_missing(h, lines, d, item)
         out += hit
-    return out
+        if item in k.adds or not (hit or whole):
+            gone = item in ROOM and rooms and not hit         # the room has no line here, and its total says why, answered or not
+            sure = item in k.adds or item in ROOM or not held or d.kind in ANYTHING
+            (out if sure else late).extend([] if held and d.settled and not gone else _missing_from(lines, d.storey, item))
+    return out or late                                        # one that would stand nowhere stands where it might
+
+
+def _none_missing(h: Held, lines: Sequence[Line], d: Doubt, item: str) -> bool:
+    """Whether an item with no line of what a doubt is about misses none: it is a stair, or a door of the other kind."""
+    family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
+    rooms = [i for i in d.about if i in h.model.rooms]
+    return bool(rooms) and all(not is_listed(h.model.rooms[i]) or (item == PERIMETER and no_skirting(h, i)) for i in rooms) or any(
+        x.storey == d.storey and x.item in family and x.what != TOTAL and set(d.about) & set(x.elements) for x in lines)
+
+
+def _names_held(m: BimModel, d: Doubt) -> bool:
+    """Whether a doubt is about a thing that the list holds, and not about a whole storey, or about nothing we know."""
+    return d.storey not in d.about and any(i in m.walls or i in m.openings or i in m.lone_doors or (i in m.rooms and is_listed(m.rooms[i])) for i in d.about)
+
+
+def _missing_from(lines: Sequence[Line], st: str, item: str) -> list[Line]:
+    """Where something this storey may be without would be: a total, or every line of an item that has none."""
+    return total_of(lines, st, item) if item in ROOM else [x for x in lines if (x.storey, x.item) == (st, item)]
 
 
 def total_of(lines: Sequence[Line], st: str, item: str) -> list[Line]:

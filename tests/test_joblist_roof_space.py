@@ -91,7 +91,7 @@ def test_no_number_moves_and_only_the_outside_walls_of_that_floor_are_in_doubt(m
     assert [(x.key, x.quantity) for x in now] == [(x.key, x.quantity) for x in was]
     assert {(x.storey, x.item) for x, y in zip(now, was, strict=True) if x.clear != y.clear or x.doubts != y.doubts and any(q.moves(x.item) for q in set(x.doubts) - set(y.doubts))} == {(F, OUTSIDE_WALL), (F, ROUND)}
     door = next(x for x in now if x.storey == F and x.item == li.OUTSIDE_DOOR)
-    assert KIND in {q.kind for q in door.doubts} and not any(q.moves(door.item) for q in door.doubts if q.kind == KIND)       # it may lead to the loft: said, and its count stands
+    assert KIND not in {q.kind for q in door.doubts}         # it is about those walls, and the door is not one of them (W1.540)
 
 
 @pytest.mark.parametrize(("said", "settled"), [("no", True), ("yes", False), ("unknown", False)])

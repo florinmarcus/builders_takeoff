@@ -1,0 +1,100 @@
+{
+  "tree": "274e015b6bb367336fcc27fbf84543ce3d57c2e3",
+  "head": "a3d47d0b8ddc91b08bd3918dc4c3e6db542156de",
+  "base": "f76b83bed1a9db39e7b480c0b277f27bb084b68d",
+  "branch": "claude/bim-w1.540",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:35:45Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.540.md",
+    "requirements/briefs/W1.522.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_answers_from_drawings.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py",
+        "tests/test_joblist_roof_space.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 105.7,
+      "tokens": {
+        "input": 826349,
+        "output": 14490
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_which_lines.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.0,
+      "tokens": {
+        "input": 54555,
+        "output": 1154
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0251-a-ceiling-that-slopes-is-at-least-the-plan-under-it.md",
+        "decisions/0259-a-doubt-about-one-thing-stands-on-the-lines-that-hold-it.md",
+        "requirements/briefs/W1.522.md",
+        "requirements/briefs/W1.540.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 38.8,
+      "tokens": {
+        "input": 319946,
+        "output": 5519
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 154.7,
+  "tokens": {
+    "input": 1200850,
+    "output": 21163
+  }
+}

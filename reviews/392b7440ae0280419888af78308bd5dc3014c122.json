@@ -1,0 +1,67 @@
+{
+  "tree": "392b7440ae0280419888af78308bd5dc3014c122",
+  "head": "4ae1ea42c42858664cf4dba549c5e193063497bb",
+  "base": "1cfdbedb0b39c87e14228b97129b8bf58233bb95",
+  "branch": "claude/bim-w1.540",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:34:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.540.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.540.md",
+      "kind": "remark",
+      "problem": "The diagram ends at 'that line, as today' when a line holds the thing. Today `_reached` (`bim/joblist/lines.py`, `item in k.adds or ...`) also puts the doubt on the total, or on every line, for items in the kind's `adds`, even when a line holds it. A developer following the diagram could drop that. The brief also does not say how the new 'may be missing' word relates to `adds`.",
+      "fix": "Add a first branch to the diagram: 'item is in the kind's `adds`: total or every line, as today'. Say whether 'may be missing' is `adds` or a new field in `KINDS`, and how the two differ."
+    },
+    {
+      "file": "requirements/briefs/W1.540.md",
+      "kind": "remark",
+      "problem": "The Marks section leaves out two items the brief template asks for: 'Compared on' (which jobs and floors, before and after, two readings a side) and 'Eval' (which steps and what command). 'The 20 houses', 'the play' and 'the replay' do not tell a fresh session which jobs or which command to run.",
+      "fix": "Add an 'Eval' line with the steps and command, or 'No score can change, because ...'. Add a 'Compared on' line naming the jobs or the file that lists the 20 houses. Say what 'the play' is and link it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.540.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.540.md",
+          "kind": "remark",
+          "problem": "The diagram ends at 'that line, as today' when a line holds the thing. Today `_reached` (`bim/joblist/lines.py`, `item in k.adds or ...`) also puts the doubt on the total, or on every line, for items in the kind's `adds`, even when a line holds it. A developer following the diagram could drop that. The brief also does not say how the new 'may be missing' word relates to `adds`.",
+          "fix": "Add a first branch to the diagram: 'item is in the kind's `adds`: total or every line, as today'. Say whether 'may be missing' is `adds` or a new field in `KINDS`, and how the two differ."
+        },
+        {
+          "file": "requirements/briefs/W1.540.md",
+          "kind": "remark",
+          "problem": "The Marks section leaves out two items the brief template asks for: 'Compared on' (which jobs and floors, before and after, two readings a side) and 'Eval' (which steps and what command). 'The 20 houses', 'the play' and 'the replay' do not tell a fresh session which jobs or which command to run.",
+          "fix": "Add an 'Eval' line with the steps and command, or 'No score can change, because ...'. Add a 'Compared on' line naming the jobs or the file that lists the 20 houses. Say what 'the play' is and link it."
+        }
+      ],
+      "seconds": 34.6,
+      "tokens": {
+        "input": 114613,
+        "output": 4570
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 34.6,
+  "tokens": {
+    "input": 114613,
+    "output": 4570
+  }
+}
