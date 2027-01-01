@@ -304,6 +304,23 @@ flowchart TD
 - **What a person is asked** names what is off already, else they give the whole stair and it comes off twice: "How many m2 have no floor beside the 2.70 m2 already taken off?" Of `all_hole`: "We took all 30.00 m2 of this floor off. How many m2 have no floor in truth?"
 - **For the stops**: `Choice.takes_m2`; at a place of one room `Spot.ask_m2`, its words, and `Spot.most_m2`, the most; at a place of several `Spot.rooms_m2`: each room's lasting name (`room`), what it is called, its most and its words. Neither: it takes no m2. `no_floor.refused` says in a plain sentence why an answer cannot be taken, before anything of it is kept. The answer is `4.2`, or `{"R1": 3.0, "R3": 1.2}` by those names. The third stop of the single run [asks for it](run.md#how-many-m2-have-no-floor-w1508).
 
+<a id="a-door-as-drawn"></a>
+### A door as drawn is no question (W1.532)
+
+```mermaid
+flowchart LR
+    d["an inside door"] --> w{"is 'no printed size read'<br/>all there is to say?"}
+    w -- "no" --> q["in doubt,<br/>and asked"]
+    w -- "yes" --> b{"its width scaled<br/>off the plan?"}
+    b -- "no" --> q
+    b -- "yes" --> c["no doubt, no question:<br/>the line says how the<br/>width is known"] --> f["once on the<br/>draft's first sheet:<br/>how many"]
+```
+
+- **Why**: a width scaled off the plan is known as well as the length of every wall, and no wall is in doubt because its length is not printed. So the floor in the doorway, the skirting and the walls beside it are in no doubt for it either.
+- **By the reason, never by the kind.** On 20 known houses 197 inside doors had this reason alone, and none was wrong, by eye. 30 had a further one ("no swing is drawn and no tag stands by it", "the drawing does not show clearly what stands here"), and two of those are not there: all 30 stay in doubt. For a new house, 0 of 197 means at most about 2 in 100.
+- **Words**: "width as drawn, no printed size read". Never that the sheet prints none: we may not have read it (W1.308).
+- A line that holds more such doors stays one line, in doubt while one of them has a further reason. Code: `_not_sure` and `_noted` in `bim/joblist/held.py`, `_doors` in `lines.py`, `as_drawn` in `bim/run/listing.py`.
+
 <a id="a-door-is-there"></a>
 
 ### A door is there (W1.507)
