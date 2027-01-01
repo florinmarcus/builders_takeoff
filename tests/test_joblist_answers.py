@@ -425,7 +425,7 @@ def test_no_skirting_beside_a_hole_holds_for_both_readings(who):
     names = an.work(pair).names[who]
     both = an.work(pair).both
     both[1 - who].doubts = [x for x in both[1 - who].doubts if x.kind != "at_hole"]
-    an._settle(both, (names, names), {f"at_hole|{G}|R1": next(c for c in qs.ASKED["at_hole"][1] if c.does == qs.SHORTER)})
+    an.places._settle(both, (names, names), {f"at_hole|{G}|R1": next(c for c in qs.ASKED["at_hole"][1] if c.does == qs.SHORTER)})
     assert [h.bare for h in both] == [{"R1"}] * 2
 
 
