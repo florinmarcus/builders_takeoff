@@ -95,12 +95,12 @@ def test_a_job_that_is_not_all_new_says_so_on_each():
     assert len(got) == 4 and {x.state for x in got.values()} == {"In doubt"} and all(listing.SOME_STAYS in x.how for x in got.values())
 
 
-def test_an_answer_on_an_open_ring_is_said_once_however_many_ends_are_marked():
+def test_no_answer_makes_an_open_ring_sure_and_each_is_said_once_however_many_ends_are_marked():
     of = storeys(short(h.upper()))
     place, = (s.place for w in listing.works(of, {}) for q in w.open if q.id == "no_ring" for s in q.spots)
-    for key, state, said in (("gap", "By your answer", "no, there is a real gap"), ("meet", "In doubt", "yes, they meet all round")):
+    for key, said in (("gap", "no, there is a real gap"), ("meet", "yes, they meet all round")):
         x = outside(listing.draft(of, listing.works(of, {place: key})))[F, li.OUTSIDE_WALL]
-        assert x.state == state and x.how.count(said) == 1
+        assert x.state == "In doubt" and x.how.count(said) == 1
 
 
 # ---- (f): only what is about an outside wall is a doubt of its length -------------------------------------------------------------------------
