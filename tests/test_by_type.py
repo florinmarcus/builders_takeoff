@@ -13,6 +13,7 @@ from bim.joblist.wall_types import TypesSaid, runs_of
 from bim.run import by_type
 from bim.run.gates import Refused
 from tests import joblist_house as d
+from tests.test_run_height import Rooms
 from tests.test_run_parts import F, Fake, G
 from tests.test_shared_sides import AT, WHEN, Job
 
@@ -135,6 +136,24 @@ def test_from_the_first_stop_to_the_draft(tmp_path):
     notes = "\n".join(done.notes)
     assert notes.count("one name may mean two walls") == 1 and "S1, framed. 2 of its 3 inside walls have no type given." in notes and "S1, brick or block." in notes
     assert "S1" not in (tmp_path / "status.jsonl").read_text()
+
+
+class Both(Walls, Rooms):
+    """The stop asks for the heights too."""
+
+
+def test_a_height_given_for_the_doors_of_the_house_comes_off_the_type_that_holds_them(tmp_path):
+    """Two doors of 0.9 m with no height read, in the wall of 6 m; 2.4 m high: 14.40 less 2 x 0.9 x 2.0. The floor above takes that height with its own types."""
+    doors = [d.door(n, "P", (5.05, y), hole_h=[None, "missing"], leaf_h=[None, "missing"]) for n, y in ((1, 1.0), (2, 4.5))]
+    run = Job(tmp_path, Both({G: (d.ground(), d.doors(*doors)), F: (d.upper(), d.doors(doors[0]))}), by_type=True)
+    run.go()
+    place = {st: next(w["place"] for w in x["inside_walls"] if w["walls"] == ["P"]) for st, x in questions(tmp_path).items()}
+    tall = {"ceiling_m": 2.4, "walls_stop": "yes"}
+    run.look(Ground={"says": "yes", "height": {**tall, "doors": {"m": 2.0, "of": "hole"}}, "types": {"S1": {"walls": [place[G]]}}},
+             First={"says": "yes", "height": tall, "types": {"S2": {"walls": [place[F]]}}})
+    of = {(x.line.storey, x.line.item, x.line.what.split(",")[0]): x for x in run.end().draft.lines if x.line.item in INSIDE}
+    assert [round(of[G, i, "type S1"].line.quantity, 2) for i in INSIDE] == [6.0, 14.4, 10.8] and [round(of[F, i, "type S2"].line.quantity, 2) for i in INSIDE] == [6.0, 14.4, 12.6]
+    assert "2 at 2.000 m, as you gave it" in of[G, li.WALL_NET, "type S1"].how and round(of[G, li.WALL_NET, "type not given"].line.quantity, 2) == round(4.1 * 2.4, 2)
 
 
 @pytest.mark.parametrize("more", [{}, {"by_type": False}, {"by_type": True, "not_yours": ["Inside walls"]}])

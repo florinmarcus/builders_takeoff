@@ -1,0 +1,103 @@
+{
+  "tree": "1256ee5649cddb624c7adb9488500eda1b352b13",
+  "head": "24ae30518357b7f716eba6a11f0cbe0c42919df2",
+  "base": "24740a1fc7ff302a80ab82b3801c2463b47df268",
+  "branch": "claude/evals-w1.551",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T12:11:12Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "Neither input format can be built from the repo. `w1475-truth-1` appears only in this brief and no fields are given. The 'Ours' file is described only in one loose sentence. The developer starts in a new container and would have to guess the keys, and the drawn cases would then test a guessed format.",
+      "fix": "Under Inputs, write out both formats field by field with a small invented example of each: keys, units, how an outline and its holes are given, how questions carry kind, place, name and amount, and how a stopped or unread floor is marked."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "'Saved answers: under 0.1 is no move' gives no unit and does not say which figure it applies to (gross in m2, gross in percentage points, or net). The two readings can give different verdicts for the same house. The table it points to, 'Is a change better?', is not in this commit.",
+      "fix": "State the figure and the unit, for example 'a house's gross that changes by less than 0.1 <unit> has not moved'."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "Rows 'P531 and P1461' are cited, but P1461 is not in requirements/parking-lot.md or anywhere else in the repo at this commit. 'Done means' asks for both rows to be marked done.",
+      "fix": "Add the P1461 row to the parking lot in this change, or say which branch or PR holds it."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "P531 asks for `evals.reader_compare` and the plain judge to print over, under, missed, net and gross by house and by unit. This brief leaves reader_compare unchanged, builds a separate tool whose first step covers room area only, and then marks P531 done 'for what is built'. The rest of P531 could be lost from the list.",
+      "fix": "Under Done means, say that P531 stays open and name what is left: reader_compare, the plain judge, and the other units. Alternatively, say the architect drops that part."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "'Scores are net and gross, and nothing else' and 'our only score' contradict AGENTS.md (Scoring: bands within 10%, 25%, 50%; target 100% within 10%) and evals-standard.md, which puts the share of items within 10% and 5% beside net and gross.",
+      "fix": "Say this tool prints the net and gross table and does not replace the bands. If a ruling drops the bands, cite it and change AGENTS.md and evals-standard.md in the same piece."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "Neither input format can be built from the repo. `w1475-truth-1` appears only in this brief and no fields are given. The 'Ours' file is described only in one loose sentence. The developer starts in a new container and would have to guess the keys, and the drawn cases would then test a guessed format.",
+          "fix": "Under Inputs, write out both formats field by field with a small invented example of each: keys, units, how an outline and its holes are given, how questions carry kind, place, name and amount, and how a stopped or unread floor is marked."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "'Saved answers: under 0.1 is no move' gives no unit and does not say which figure it applies to (gross in m2, gross in percentage points, or net). The two readings can give different verdicts for the same house. The table it points to, 'Is a change better?', is not in this commit.",
+          "fix": "State the figure and the unit, for example 'a house's gross that changes by less than 0.1 <unit> has not moved'."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "Rows 'P531 and P1461' are cited, but P1461 is not in requirements/parking-lot.md or anywhere else in the repo at this commit. 'Done means' asks for both rows to be marked done.",
+          "fix": "Add the P1461 row to the parking lot in this change, or say which branch or PR holds it."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "P531 asks for `evals.reader_compare` and the plain judge to print over, under, missed, net and gross by house and by unit. This brief leaves reader_compare unchanged, builds a separate tool whose first step covers room area only, and then marks P531 done 'for what is built'. The rest of P531 could be lost from the list.",
+          "fix": "Under Done means, say that P531 stays open and name what is left: reader_compare, the plain judge, and the other units. Alternatively, say the architect drops that part."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "'Scores are net and gross, and nothing else' and 'our only score' contradict AGENTS.md (Scoring: bands within 10%, 25%, 50%; target 100% within 10%) and evals-standard.md, which puts the share of items within 10% and 5% beside net and gross.",
+          "fix": "Say this tool prints the net and gross table and does not replace the bands. If a ruling drops the bands, cite it and change AGENTS.md and evals-standard.md in the same piece."
+        }
+      ],
+      "seconds": 30.3,
+      "tokens": {
+        "input": 97914,
+        "output": 4362
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 30.3,
+  "tokens": {
+    "input": 97914,
+    "output": 4362
+  }
+}

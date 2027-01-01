@@ -1,0 +1,79 @@
+{
+  "tree": "790cef2c56959180fbfc1e577da960fecbb1b026",
+  "head": "1c20655c9ba1e2db0865db5361037b5df06eb16b",
+  "base": "bdcee20adaca2754c6f67c6639dfd0e28827ad72",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:37:01Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "kind": "leak",
+      "problem": "'When to stop' lets the architect and product owner turn a hole into a known limit on ticket 468, a public issue. The only thing excluded is a silent wrong number. Input: a change still brings private data into the repo, or lets it out, after 15 commits or two review rounds. The template then allows it to be listed on ticket 468 and left in. The same gap covers lost data and a red test. loop.md#what-a-missed-mark-means says these always STOP, and that private data is written on no public page.",
+      "fix": "Widen the exception to: 'A silent wrong number, something lost, private data, a secret or a red test that the change brings or makes bigger is never cut this way: it is mended or taken out (for a number, the tool may instead say it is in doubt). Private data and secrets are never written on ticket 468 or any public page.'"
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "For fresh readings, two a side, the rule does not say which gross is compared (the mean of the two, or each reading). It also does not say how the noise for 'all houses together' is formed (a sum of the house noises, or the difference between the two total readings). Example: old 10 and 14 m2, new 9 and 9 gives noise 4. The means differ by 3, which is no move, but first reading against first reading differs by 5, which is better.",
+      "fix": "Add: 'Compare the mean of the two readings of each side. The noise for all houses together is how much the two total readings of one side differ, the larger of the two sides.' Apply the same to the silent part."
+    },
+    {
+      "file": "architecture/ARCHITECTURE.md",
+      "kind": "remark",
+      "problem": "The new viewer row places the code at `prototypes/bim-model-viewer/` 'on its branch' but does not name the branch. The folder is not in this tree, so a fresh session cannot find it from this page.",
+      "fix": "Name the branch in the row, or say that the folder is not on main and that ticket #542 names the branch."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals-standard.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "kind": "leak",
+          "problem": "'When to stop' lets the architect and product owner turn a hole into a known limit on ticket 468, a public issue. The only thing excluded is a silent wrong number. Input: a change still brings private data into the repo, or lets it out, after 15 commits or two review rounds. The template then allows it to be listed on ticket 468 and left in. The same gap covers lost data and a red test. loop.md#what-a-missed-mark-means says these always STOP, and that private data is written on no public page.",
+          "fix": "Widen the exception to: 'A silent wrong number, something lost, private data, a secret or a red test that the change brings or makes bigger is never cut this way: it is mended or taken out (for a number, the tool may instead say it is in doubt). Private data and secrets are never written on ticket 468 or any public page.'"
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "For fresh readings, two a side, the rule does not say which gross is compared (the mean of the two, or each reading). It also does not say how the noise for 'all houses together' is formed (a sum of the house noises, or the difference between the two total readings). Example: old 10 and 14 m2, new 9 and 9 gives noise 4. The means differ by 3, which is no move, but first reading against first reading differs by 5, which is better.",
+          "fix": "Add: 'Compare the mean of the two readings of each side. The noise for all houses together is how much the two total readings of one side differ, the larger of the two sides.' Apply the same to the silent part."
+        },
+        {
+          "file": "architecture/ARCHITECTURE.md",
+          "kind": "remark",
+          "problem": "The new viewer row places the code at `prototypes/bim-model-viewer/` 'on its branch' but does not name the branch. The folder is not in this tree, so a fresh session cannot find it from this page.",
+          "fix": "Name the branch in the row, or say that the folder is not on main and that ticket #542 names the branch."
+        }
+      ],
+      "seconds": 31.8,
+      "tokens": {
+        "input": 77003,
+        "output": 4408
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 31.9,
+  "tokens": {
+    "input": 77003,
+    "output": 4408
+  }
+}

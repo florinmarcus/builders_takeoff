@@ -28,7 +28,8 @@ OUTSIDE = "14 if it is brick or block: what the outside wall is made of was not 
 SHARED = "14 if it is brick or block: what it is made of was not read. Who pays for a shared wall is for you to say."
 SAME_WALLS = " Two lines measure the same walls, one with the openings left in and one less them: use one of the two."
 # a framed wall is one item with its boards, and this area holds both faces of each inside wall (W1.538)
-BOARDS = "For skim and paint. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: do not count them here again."
+BOARDS = ("For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: "
+          "do not count them here again.")
 ITEMS = {                                 # in the order they stand inside a section
     li.WINDOW: Place("Window", 23, "Looked for once. Sills and lintels are not read."),
     li.INSIDE_DOOR: Place("Inside door", 24),

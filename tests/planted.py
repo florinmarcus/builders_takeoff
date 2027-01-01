@@ -72,6 +72,8 @@ import os, subprocess, sys
 sys.path.insert(0, {tests!r})
 import planted
 os.environ["PATH"] = {path!r}
+if sys.argv[1:] == ["--version"]:                             # of the program: no question
+    sys.exit(subprocess.run(["claude", "--version"], check=False).returncode)
 
 
 def ask(words):

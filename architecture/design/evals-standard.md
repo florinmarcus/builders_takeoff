@@ -13,6 +13,7 @@ This is how we score: the metrics (each metric below) and the methodology for ev
 How a thing is measured on a drawing is another page: [measuring](measuring.md).
 
 **The amount comes first, and always as two numbers: net and gross.** The same for rooms, walls, roofs, doors and every line of a draft ([ADR 0153](../../decisions/0153-score-amounts-net-and-gross.md)).
+**Nothing else is a score:** no share of items within 10%, as headline, target or mark ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
 
 ```mermaid
 flowchart LR
@@ -37,14 +38,14 @@ Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too sma
 
 | Kind | Such as | Over, under, missed | Beside it |
 |---|---|---|---|
-| **measured** | floor, wall and roof areas; wall and skirting lengths | in m2 or m | items within 10% (the headline share), within 5% |
-| **counted** | doors, windows, stairs | over: one that is not there. Missed: one we do not have. Net and gross in number | found in the right place |
+| **measured** | floor, wall and roof areas; wall and skirting lengths | in m2 or m | the silent part of the gross |
+| **counted** | doors, windows, stairs | over: one that is not there. Missed: one we do not have. Net and gross in number | the silent part of the gross |
 | **read** | a room's name, a printed size, a height, a material | none: it is right or wrong, never "nearly" | scored **apart**, never mixed into the amount |
 
 **The rules that go with it:**
 
 1. A net is never given without its gross.
-2. Always count **wrong with no question**: a fault we ask about costs a minute, a silent one goes into the price.
+2. Always tell **the silent part of the gross**, wrong with no question: a fault we ask about costs a minute, a silent one goes into the price.
 3. Count the items over and under. Nearly all one way: probably one fault, not chance.
 4. Never add units together: m2 with m2, m with m, doors with doors. Only money joins them ([principle 9](../ARCHITECTURE.md#principles)).
 5. **The house is the unit.** Rooms of one house go wrong together. Show every house, then the total. With five to eight houses only a large difference shows.
@@ -70,7 +71,7 @@ flowchart LR
 - When a reference is put right, the old and the new count are both shown: a better reference is not a better reader.
 - Not built: `evals.reader_compare` still holds a room against its printed area (P630).
 
-No pass mark is set here: the brief sets it before the work. Not built: no tool in `evals/` prints net and gross yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
+No pass mark is set here: the brief sets it before the work. The tool that prints them for the floor of rooms: [the table by house](evals.md#the-table-by-house-w1551); for walls and doors none does yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
 
 ## The five steps
 
@@ -89,7 +90,7 @@ flowchart LR
 | 1. Before building | Count the jobs and floors that have this problem. State the general problem. One job only: allowed, labelled "helps one job only" | no floor has it |
 | 2. Small made-up drawings | The fix works, and stays quiet where it must not act | any case fails |
 | 3. Three real floors, three different jobs | One with the problem, two without, by a rule set in the brief | a loss, or a new one wrong with no flag, in both readings |
-| 4. All known floors, two readings a side | `python -m evals.reader_compare` | worse, or no gain |
+| 4. All known floors, two readings a side | The gross of each house and its silent part, old beside new: [better, worse, not proven](#better-or-worse) | worse, or no gain |
 | 5. A job never seen | Against its own mark, set beforehand, not by the tool. Milestones only: a job is unseen once. Never the locked holdout | the mark is missed |
 
 **A missed mark is looked at by Florin before the piece is stopped**: the failing cases as pictures, to see whether the error is ours or the count's ([how](loop.md#florin-looks-first)).
@@ -97,6 +98,23 @@ flowchart LR
 A fix that helps no second job is never "better". Each try on the same floors is counted (`--try`).
 
 ## The two measures
+
+<a id="better-or-worse"></a>
+**Is a change better?** The gross of each house, old beside new, and its silent part ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
+
+**Each kind of quantity by itself:** floor better and inside walls worse are two verdicts, never one. A floor that stops, or is not read, counts as all missed.
+
+A house **moves** when its gross, or the silent part, changes by more than the noise. Saved answers played back: every move is our code's, and under 0.1 m2 or 0.1 m on a house is no move. Fresh readings, two a side: the noise is what the two readings of one side differ, the larger of the two sides.
+
+| Verdict | When |
+|---|---|
+| **worse**, any one is enough | the gross of all houses together goes up by more than the noise; the silent part of any house goes up by more than the noise, whatever its gross does |
+| **better**, all are needed | the gross together goes down by more than the noise; it goes down on two houses or more; no house goes up |
+| **not proven** | all else, with the reason: one house only, nothing moved, or some houses down and others up: each is shown, and the manager decides. A house that got worse is always named to Florin, with its m2 |
+
+**How to get the table today:** for the floor of rooms, [`evals/net_gross.py`](evals.md#the-table-by-house-w1551); for walls and doors no tool prints it yet (P531). The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
+
+`evals.reader_compare` still prints the two older measures below. They are no verdict any more (P1461):
 
 - **McNemar.** b = items only the NEW version passes. c = items only the OLD version passes. The rest say nothing.
   p: how often a split this uneven comes by luck.
@@ -130,7 +148,7 @@ from it comes [what we compare with](#what-we-compare-with).
 
 ## The report
 
-`evals.reader_compare` prints, with a verdict for each piece:
+First, by house: net, gross and the silent part, old beside new. `evals.reader_compare` prints, for each piece:
 
 ```
 Floors:              compared, with items; missing

@@ -36,9 +36,9 @@ from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist import stairs
 from bim.joblist.compare import changed, only_second, pair_rooms
-from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt
+from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt, as_data
 from bim.joblist.floor_said import FloorAnswer
-from bim.joblist.height_said import HeightSaid
+from bim.joblist.height_said import DoorSaid, HeightSaid
 from bim.joblist.height_said import seen as seen_height
 from bim.joblist.wall_types import TypesSaid
 from bim.reader.not_supported import NotSupported
@@ -82,7 +82,10 @@ def types_of(said: dict | None) -> TypesSaid | None:
 
 def height_of(said: dict | None, number: str, page: int) -> tuple[eye.Height, ...]:
     """The height a person gave, as a file holds it, for the list."""
-    return seen_height(HeightSaid(**{**said, "rooms": tuple((tuple(at), n) for at, n in said["rooms"])}) if said else None, number, page)
+    if not said:
+        return ()
+    door = DoorSaid(**said["door"]) if said.get("door") else None
+    return seen_height(HeightSaid(**{**said, "rooms": tuple((tuple(at), n) for at, n in said["rooms"]), "door": door}), number, page)
 
 
 def _ref(x):
@@ -333,7 +336,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
         "doors": {i: {"storey": o.storey, "kind": o.kind, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()}
         | {i: {"storey": o.storey, "kind": "door", "mark": o.mark, "at": o.middle, "clear": False} for i, o in a.lone_doors.items()},
-        "missed_marks": fault}, indent=1), encoding="utf-8")
+        "doubts": as_data(_every(both[0], lines)), "missed_marks": fault}, indent=1), encoding="utf-8")
     for x in changes:
         print("      changed by", x["by"], "|", x["storey"], "|", x["item"], "|", x["what"], "|", x["before"], "->", x["after"])
     print("missed:", fault or "none", "| questions to ask now:", len(now.open), "in", sum(len(q.spots) for q in now.open), "places")
@@ -358,6 +361,11 @@ def _waits(x: li.Line | None) -> str:
 def _stop(x: an.Stop) -> dict:
     return {"after": x.after, "lines": x.lines, "clear": x.clear, "same": x.same, "bands": x.bands, "missing": x.missing,
             "worst": {"line": f"{x.worst[0].storey}, {x.worst[0].item.lower()}, {x.worst[0].what}", "then": x.worst[1], "all": x.worst[2], "unit": x.worst[0].unit} if x.worst else None}
+
+
+def _every(h: held.Held, lines) -> list[Doubt]:
+    """Each doubt once: those held, and those that only a line has, as where two readings differ."""
+    return list(dict.fromkeys((*h.doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
 
 
 def _sheets(sources) -> list[str]:

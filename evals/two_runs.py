@@ -161,6 +161,15 @@ def page(a: Kept, b: Kept, floor: str) -> tuple[str, bool]:
     return "read off a file of another name, and no hash tells whether it is the same drawing" if p["file"] != q["file"] else "", False          # no name: it can hold an address
 
 
+def _through(a: Kept, b: Kept) -> list[str]:
+    """Where the answers of two readings are known to have come through more than one version of the program that carries our questions. Where that is not
+    told, the row of the program says so."""
+    if len({x for k in (a, b) for x in carried(k)} - {NOT_TOLD}) < 2:
+        return []
+    return [f"the answers came through version {' and '.join(carried(a))} of the `claude` program before, and {' and '.join(carried(b))} now, "
+            "which alone may move it"]
+
+
 def kind(a: Kept, b: Kept, x: rp.Replay, y: rp.Replay, proved: bool) -> str:
     """The first line: whose doing it may be that something moved. What was said at the stops is not compared, so our code is never blamed alone."""
     each = ("older", a), ("newer", b)
@@ -173,10 +182,16 @@ def kind(a: Kept, b: Kept, x: rp.Replay, y: rp.Replay, proved: bool) -> str:
         "The same AI answers: what moved is our code's doing or another answer at a stop, which is not compared" if same else
         "Two readings, each with its own answers of the AI: what moved may be the AI's luck",
         *(library if same else []),
+        *([] if same else _through(a, b)),
         *(f"not a version of ours alone: code stood beside the commit of the {w} run, or changed while it ran" if k.clean is False else f"whether code stood beside the commit of the {w} run, or changed while it ran, is not told" for w, k in each if not k.clean),
         *([] if proved else ["not proved that both read the same page"]),
         *(["the AI's answers are told apart by the folders' names alone"] if by_name else []),
         *(f"what the AI was never asked about is not told of the {w} run, and a room may have moved for that" for w, k in each if k.is_replay and k.calls is None)]) + "."
+
+
+def carried(x: Kept) -> list[str]:
+    """The versions of the `claude` program that the answers of a run came through (W1.548); an older run does not say."""
+    return (x.record.get("ai") or {}).get("programs") or [NOT_TOLD]
 
 
 def facts(a: Kept, b: Kept) -> Iterator[str]:
@@ -186,7 +201,7 @@ def facts(a: Kept, b: Kept) -> Iterator[str]:
     yield from ("| | Older | Newer |", "|---|---|---|")
     yield f"| Folder | {a.folder} | {b.folder} |"
     ai = [", ".join(sorted(set(((x.record.get("ai") or {}).get("answers") or {}).values()))) for x in (a, b)]
-    for name, of in (("The AI's version", ai), *((n, [x.record.get(k) for x in (a, b)]) for n, k in (("Its effort", "effort"), ("The `claude` program", "claude"), ("Made with", "made_with")))):
+    for name, of in (("The AI's version", ai), ("The program that carried each answer", [" and ".join(carried(x)) for x in (a, b)]), *((n, [x.record.get(k) for x in (a, b)]) for n, k in (("Its effort", "effort"), ("The `claude` program at the start", "claude"), ("Made with", "made_with")))):
         yield f"| {name} | {short(of[0])} | {short(of[1])} |"
     pictures = [{re.sub(r"^.*floors/([^/]+)/[^/]+/", r"\1/", k): v for k, v in x.hashes.items() if k.endswith(".png") and "floors/" in k and not re.match(r"(first|was )", k)} for x in (a, b)]
     for name, (p, q) in (("Prompts", [x.record.get("prompts") or {} for x in (a, b)]), ("Pictures our code made", pictures)):
