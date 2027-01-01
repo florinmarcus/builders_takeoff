@@ -265,6 +265,8 @@ def main() -> None:
         from bim.bimmodel import geometry
         print(WHO if Path(geometry.__file__).resolve().is_relative_to(Path(__file__).resolve().parents[1]) else "on another tree's code")
         return
+    if sys.argv[1:] == ["--version"]:                         # of the program, and no question: no program of today carried a saved answer
+        return
     settings, at, log = _read(Path(os.environ["BT_REPLAY"])), Path.cwd(), {}
     try:
         print(reply(settings, sys.argv[-1], at, log))

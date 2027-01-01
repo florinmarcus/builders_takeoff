@@ -175,9 +175,10 @@ import hashlib, json, os, sys, time
 try:
     at, said = os.path.relpath(os.getcwd(), {home!r}), sys.argv[-1]
     ours = at.split(os.sep)[0] != os.pardir
-    with open(os.path.join({to!r}, f"{{time.time_ns()}}-{{os.getpid()}}.json"), "x", encoding="utf-8") as f:
-        json.dump({{"at": at if ours else None, "options": sys.argv[1:-1],
-                   "sha256": hashlib.sha256(said.encode()).hexdigest(), "question": said if ours else None}}, f)
+    if sys.argv[1:] != ["--version"]:                         # that is of the program, and no question
+        with open(os.path.join({to!r}, f"{{time.time_ns()}}-{{os.getpid()}}.json"), "x", encoding="utf-8") as f:
+            json.dump({{"at": at if ours else None, "options": sys.argv[1:-1],
+                       "sha256": hashlib.sha256(said.encode()).hexdigest(), "question": said if ours else None}}, f)
 except Exception:
     pass
 os.environ["PATH"] = {path!r}
@@ -387,6 +388,7 @@ def _prompts(code: Path) -> dict[str, str]:
 
 
 def _of_reading(folder: Path, home: Path) -> dict:
+    from bim.reader.floor.asked import programs
     at = folder.parents[1]
     by = _read(at / WHO) if (at / WHO).exists() else {}
     stops = []
@@ -396,7 +398,8 @@ def _of_reading(folder: Path, home: Path) -> dict:
         stops.append({"at": name, "answer": got, "by": by.get(f"{name} {got}", NOT_TOLD) if got else "nobody"})
     raw = [p for part in ("job", "floors") for p in sorted((home / part).rglob("*_raw.json"))]
     return {"stops": stops, "ai": {"questions": len(list((folder / QUESTIONS).glob("*.json"))),
-                                   "answers": {p.relative_to(home).as_posix(): _version(p) for p in raw}}}
+                                   "answers": {p.relative_to(home).as_posix(): _version(p) for p in raw},
+                                   "programs": programs(sorted(p.parent for part in ("job", "floors") for p in (home / part).rglob("ai.jsonl"))) or [NOT_TOLD]}}
 
 
 def _version(raw: Path) -> str:

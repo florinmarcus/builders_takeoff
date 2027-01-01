@@ -1,0 +1,65 @@
+{
+  "tree": "85b7c542d63433ed5274d46929992c74ac82b939",
+  "head": "e9838ea4fd3f21a88627d06a45b4da6db5918391",
+  "base": "f790d366db997af871ed379e363e325c99ca764a",
+  "branch": "claude/bim-w1.533",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T07:36:49Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.533.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/names.py",
+        "bim/reader/floor/spaces.py",
+        "tests/code_size.txt",
+        "tests/test_rooms_step.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.3,
+      "tokens": {
+        "input": 149296,
+        "output": 3511
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/questions.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.533.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.6,
+      "tokens": {
+        "input": 181449,
+        "output": 3169
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 51.0,
+  "tokens": {
+    "input": 330745,
+    "output": 6680
+  }
+}

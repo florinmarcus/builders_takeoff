@@ -38,5 +38,6 @@ def test_the_call_leaves_no_record_on_the_machine_and_the_prompt_is_its_last_wor
     seen = []
     monkeypatch.setattr(slots.subprocess, "run", lambda cmd, **_: seen.append(cmd) or subprocess.CompletedProcess(cmd, 0, '{"result": "{}", "modelUsage": {"a version": {}}}', ""))
     assert ask.once(tmp_path, "the prompt", "a version", "said") == {}
-    cmd, = seen
+    of_program, cmd = seen
+    assert of_program == ["claude", "--version"]
     assert cmd[:2] == ["claude", "-p"] and "--no-session-persistence" in cmd and cmd[-1] == "the prompt" and cmd[cmd.index("--model") + 1] == "a version"
