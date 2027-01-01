@@ -42,6 +42,7 @@ class Sums:
     under: float = 0.0
     missed: float = 0.0
     warned: float = 0.0
+    vague: float = 0.0                    # of it, what rests on `reader` alone: a question of the reading that we have no kind for
     small: float = 0.0
     silent: float = 0.0
     aside: float = 0.0                    # ours on ground that nobody measured: in no sum
@@ -104,7 +105,7 @@ def _floor(house: str, name: str, spaces: Sequence[Mapping], got: Mapping) -> Fl
     for i, x in lines.items():
         aside = _on_no_ground(mine[i], nobody, [*true.values()]) * x["m2"]
         m2[i], out.aside = x["m2"] - aside, out.aside + aside
-    warned = {i: any([warns(k, False) for k in x["asks"]]) for i, x in lines.items()}            # a list: every kind is looked at, so none that is not known slips by
+    warned = {i: {k for k in x["asks"] if warns(k, False)} for i, x in lines.items()}
     missed = []
     for of_ours, of_true in _rows(mine, true):
         a, b = sum(m2[i] for i in of_ours), sum(rooms[i]["m2"] for i in of_true)
@@ -114,8 +115,9 @@ def _floor(house: str, name: str, spaces: Sequence[Mapping], got: Mapping) -> Fl
             missed.append((b, true[of_true[0]]))
             continue
         out.over, out.under, out.joined = out.over + max(a - b, 0.0), out.under + max(b - a, 0.0), out.joined + (len(of_true) > 1)
-        small, told = off <= SMALL * b + EPS and off < SMALL_M2, any(warned[i] for i in of_ours)
-        out.asked_though_right += small and told
+        small, told = off <= SMALL * b + EPS and off < SMALL_M2, set().union(*(warned[i] for i in of_ours))
+        out.asked_though_right += small and bool(told)
+        out.vague += off if told == {"reader"} else 0.0
         part = "warned" if told else "small" if small else "silent"
         setattr(out, part, getattr(out, part) + off)
     told = _told(missed, got)
@@ -314,9 +316,9 @@ def _mean(side: Sequence[Mapping[str, Sums]]) -> dict[str, Sums]:
 def table(title: str, houses: Mapping[str, Sums]) -> list[str]:
     def m2(x: float, of: float, sign: str = "") -> str:
         return f"{x:{sign}.1f} ({f'{100 * x / of:{sign}.0f}%' if of else 'no true m2'})"
-    out = [f"{title}: floor of rooms, m2", "| House | True | Ours | NET | GROSS | over | under | missed | warned of | small | SILENT |", "|" + "---|" * 11]
+    out = [f"{title}: floor of rooms, m2", "| House | True | Ours | NET | GROSS | over | under | missed | warned of | of it by `reader` alone | small | SILENT |", "|" + "---|" * 12]
     for name, x in (*houses.items(), ("all", sum(houses.values(), Sums()))):
-        out.append(f"| {name} | {x.true:.1f} | {x.ours:.1f} | {m2(x.net, x.true, '+')} | {m2(x.gross, x.true)} | " + " | ".join(f"{v:.1f}" for v in (x.over, x.under, x.missed, x.warned, x.small))
+        out.append(f"| {name} | {x.true:.1f} | {x.ours:.1f} | {m2(x.net, x.true, '+')} | {m2(x.gross, x.true)} | " + " | ".join(f"{v:.1f}" for v in (x.over, x.under, x.missed, x.warned, x.vague, x.small))
                    + f" | {m2(x.silent, x.true)} |")
     x = sum(houses.values(), Sums())
     return [*out, f"Beside it: {x.joined:g} rows with true rooms run together; {x.asked_though_right:g} rows that are right or nearly so, and asked about; {x.aside:.1f} m2 of ours on ground nobody measured."]

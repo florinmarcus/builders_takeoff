@@ -114,6 +114,17 @@ def test_beside_it_stand_the_rooms_run_together_and_the_questions_on_what_was_ri
     assert (x.joined, x.asked_though_right) == (1, 1)
 
 
+def test_what_rests_on_the_catch_all_question_alone_is_told_by_house():
+    """Three rooms of 20, each 5 too large: one asked about by `reader` alone, one by it and by `side`, one by `side`. The row of two lines has `reader` on one of them
+    and a question that warns of nothing on the other: 3 of 20 too large."""
+    rooms = [true(f"G{n}", 5 * n, 0, 5, 4) for n in range(4)]
+    x = score(rooms, [ours("R0", 0, 0, 5, 4, "reader", m2=25.0), ours("R1", 5, 0, 5, 4, "reader", "side", m2=25.0), ours("R2", 10, 0, 5, 4, "side", m2=25.0),
+                      ours("R3", 15, 0, 3, 4, "reader", m2=15.0), ours("R4", 18, 0, 2, 4, "finish")])
+    assert (x.warned, x.vague) == (18, 8)
+    got = ng.table("Ours", ng.by_house([x]))
+    assert "by `reader` alone" in got[1] and "| 18.0 | 8.0 |" in got[3]
+
+
 def test_a_floor_and_a_house_that_were_not_read_are_missed_whole():
     got = ng.score(measure(true("G1", 0, 0, 2, 2)), {"form": ng.OURS, "houses": {}})
     assert [parts(x) for x in got] == [(0, 0, 4, -4, 4, 0, 0, 4)]
