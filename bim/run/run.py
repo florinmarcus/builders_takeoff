@@ -184,7 +184,7 @@ def _aside(home: Path) -> None:
 
 def _scope(not_yours: Sequence[str]) -> list[str]:
     out = [w.name for w in work.WORKS if not w.items and w.name not in not_yours]
-    return [*([f"Ruled out at gate 1, as not your work: {', '.join(not_yours)}."] if not_yours else []), f"Not covered by the run yet, so not in the numbers: {', '.join(out)}."]
+    return [*([f"Ruled out at the first stop, as not your work: {', '.join(not_yours)}."] if not_yours else []), f"Not covered by the run yet, so not in the numbers: {', '.join(out)}."]
 
 
 # ---- gate 2: a floor's scale and outline -------------------------------------------------------------------------------------------------------
@@ -266,19 +266,20 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
             back = True
             continue
         if a.says == gates.OUT:
-            return out("A person left this floor out at gate 2.")
+            return out("A person left this floor out at the second stop.")
         if a.says == gates.WRONG:
-            return out("A person said at gate 2 that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
+            return out("A person said at the second stop that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
         if a.says == gates.YES:
-            by = f"scale 1:{f.scale:g} given by a person at gate {f.scale_gate}" if f.scale else ""
+            by = f"scale 1:{f.scale:g} typed by you at {gates.STOP[f.scale_gate]}" if f.scale else ""
             short += " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
             f = replace(f, said=a.said, height=height)
             short += "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
-            return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{large_gap.which(f, twice)}{short}")
+            return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at the second stop that its scale and its outline are right.{large_gap.which(f, twice)}{how_high.typed(said_, height)}{short}")
         tried.add((f.scale, f.sure))
         f, short, back = f.at(a.scale, a.sure, 2), "", False                  # what came of a second reading is of that scale alone
         if (f.scale, f.sure) in tried:
-            raise Refused(f"gate 2, {f.name}: 1:{f.scale:g} was given before, and another scale after it. Change one of the answers in {home / 'gate2'}")
+            raise Refused(f"the second stop, {f.name}: 1:{f.scale:g} was given before, and another scale after it. "
+                          f"Change one of the answers in {home / 'gate2'}")
 
 
 def _question(f: Floor, got: Read, says: Sequence[str], high: Mapping) -> dict:
@@ -309,7 +310,7 @@ def _ask(x: Mapping) -> str:
 
 
 def _how(f: Floor, got: Read) -> str:
-    return f"given by a person at gate {f.scale_gate}; {got.how}" if f.scale and got.scale is not None else got.how
+    return f"typed by you at {gates.STOP[f.scale_gate]}; {got.how}" if f.scale and got.scale is not None else got.how
 
 
 # ---- gate 3: the biggest doubts ----------------------------------------------------------------------------------------------------------------
@@ -332,7 +333,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
         much = how_many.taken(got.get("m2"), q["places"], on, works)
         clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)          # last: one that is refused adds no minutes
         if job and q["question"] == jb.STATUS:                # of a run begun before the job was asked first
-            notes.append(f"An earlier answer at gate 3 to \"{q['text']}\" is not used: what was said the job is takes its place.")
+            notes.append(f"An earlier answer at the third stop to \"{q['text']}\" is not used: what was said the job is takes its place.")
             continue
         if old or not any(on):
             notes.append(_not_used(q, old))
@@ -371,7 +372,7 @@ def _still(q: Mapping, choice: dict[str, str], keys: Mapping[str, str], works: S
 def _not_used(q: Mapping, old: Collection[str]) -> str:
     why = "its floor was read again or is not measured" if old else "nothing asks it any more"
     floors = ", ".join(s for s in q["stands_on"] if s in old or not old)
-    return " ".join((f"An answer at gate 3 was not used, as {why}:", q.get("asks", q["text"]), *([f"{floors}."] if floors else []),
+    return " ".join((f"An answer at the third stop was not used, as {why}:", q.get("asks", q["text"]), *([f"{floors}."] if floors else []),
                      "Where that is still in doubt, it was asked again or the list marks it."))
 
 

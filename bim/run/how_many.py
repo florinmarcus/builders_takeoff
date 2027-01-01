@@ -58,14 +58,14 @@ def taken(m2: object, places: Sequence[str], on: Sequence[Mapping[str, str]], wo
     if m2 is None:
         return {}
     if not isinstance(m2, Mapping) or set(m2) - set(places):
-        raise Refused(f"gate 3: m2 are given for a place by its place, as {places[0]!r}")
+        raise Refused(f"the third stop: m2 are given for a place by its place, as {places[0]!r}")
     chosen = {p: c for a in on for p, c in a.items() if p in m2}
     at = {s.place: s for w in works for q in w.questions for s in q.spots if s.place in chosen}
     for place, key in chosen.items():
         numbers = x.values() if isinstance(x := m2[place], Mapping) else (x,)
         why = nf.NO_NUMBER if any(isinstance(n, bool) for n in numbers) else nf.refused(at[place], key, x)
         if why:
-            raise Refused(f"gate 3, {at[place].text} {why}")
+            raise Refused(f"the third stop, {at[place].text} {why}")
     return {p: m2[p] for p in chosen}
 
 

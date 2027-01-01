@@ -13,7 +13,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
-from bim.draft.causes import Cause
+from bim.draft.causes import STILL_IN, Cause
 from bim.draft.takeoff import BY_EYE, IN_DOUBT, NO_DOUBT, SAID, WAITS, Draft, DraftLine, runs
 from bim.joblist.doubts import ESTIMATOR, PLAN, US
 
@@ -158,7 +158,9 @@ def _line(ws: Worksheet, row: int, x: DraftLine) -> int:
 
 def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str]) -> None:
     ws.title = "Read me first"
-    top = [x for x in d.causes if x.refs][:TOP]
+    open_ = [x for x in d.causes if x.refs]
+    # what is still in the walls too, however few lines it touches
+    top = open_[:TOP] + [x for x in open_[TOP:] if x.short in STILL_IN]
     count, unsettled = Counter(x.state for x in d.lines), sum(len(g.lines) for g in d.groups if g.section is None)
     text = [(16, f"{job}: draft take-off from the drawings"), (11, NOT_CHECKED), *([(12, "Read this before you use a number"), *((10, x) for x in notes)] if notes else []), (12, "What is in it"),
             (10, f"{len(d.lines)} lines, by NRM 2 work section. {'; '.join(f'{s}: {count[s]}' for s in STATE if count[s])}."),
