@@ -36,6 +36,8 @@ from bim.joblist.doubts import (
     DOORWAY,
     KINDS,
     ROOM,
+    SHARED_ROUND,
+    SHARED_WALL,
     WALLS,
     WINDOW,
     Doubt,
@@ -88,7 +90,7 @@ class Line:
     left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
     without: tuple[str, ...] = ()         # a house total: the floors that have nothing in it
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
-    of_it: ow.OfIt | None = None          # a length of walls: how much of it stands, is new, is not clear, by the old plan
+    of_it: ow.OfIt | None = None          # a length of walls: how much of it stands, is new, is not clear (`old_walls.on_lines`, once no length moves any more)
 
     @property
     def still_in(self) -> tuple[str, ...]:
@@ -462,20 +464,23 @@ SHARED = {False: "; a wall shared with a neighbour is counted in, if this floor 
           True: "; a wall between two houses of the same job is counted in, if there is one"}
 
 
+PARTED = {OUTSIDE_WALL: SHARED_WALL, ROUND: SHARED_ROUND}             # by a person's word, at the end of a run (`sides.parted`, W1.531)
+
+
 def _walls(h: Held, st: str) -> list[Line]:
     m = h.model
     walls, out = [w for w in m.walls.values() if w.storey == st], []
 
-    def line(item: str, what: str, of, number: float, how: str, known: Basis | None = None, by: dict[str, float] | None = None) -> None:
+    def line(item: str, what: str, of, number: float, how: str, known: Basis | None = None) -> None:
         t = sorted(round(w.thickness * 1000) for w in of)
         known = known or _weakest(of)
         out.append(Line(st, item, what, number, "m", known, tuple(w.id for w in of), _once(w.source for w in of),
                         f"{how}; openings not taken off; thickness as drawn {t[0]} mm"
-                        + (f" to {t[-1]} mm" if t[0] != t[-1] else "") + SHARED[item == INSIDE_WALL], of_it=ow.of_it(by, h.old.get(st))))
+                        + (f" to {t[-1]} mm" if t[0] != t[-1] else "") + SHARED[item == INSIDE_WALL]))
     for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
         if band := [w for w in walls if not w.external and pl.wall_group(w.thickness) == what]:
             lifted, least = ({i for x in h.doubts if x.kind == kind and not (kind == "wall_two" and x.settled) for i in x.about} for kind in ("wall_door", "wall_two"))
-            line(INSIDE_WALL, what, band, sum(w.length for w in band), "each wall along its middle, added up", by=_by_state(m, band))
+            line(INSIDE_WALL, what, band, sum(w.length for w in band), "each wall along its middle, added up")
             if high := [w for w in band if w.height.number is not None]:
                 area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
                 basis, by = hs.known(h, ids)
@@ -489,18 +494,11 @@ def _walls(h: Held, st: str) -> list[Line]:
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
         by, how = _by_touch(h, st)
-        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, f"round the ring of outside walls, along the middle{how}", by,
-             qty.centre_line_by_state(m, st))
-        line(ROUND, "all", ring, qty.outer_girth(m, st).number, f"round the outside face of the ring of outside walls{how}", by,
-             qty.outer_girth_by_state(m, st))
+        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, f"round the ring of outside walls, along the middle{how}", by)
+        line(ROUND, "all", ring, qty.outer_girth(m, st).number, f"round the outside face of the ring of outside walls{how}", by)
     elif outside:
-        line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), f"the outside walls along the middle, added up as read: {_open(outside)}",
-             by=_by_state(m, outside))
+        line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), f"the outside walls along the middle, added up as read: {_open(outside)}")
     return out
-
-
-def _by_state(m: BimModel, walls: Sequence[Wall]) -> dict[str, float] | None:
-    return qty.walls_by_state(m, [w.id for w in walls])
 
 
 def _weakest(walls: Sequence[Wall]) -> Basis:

@@ -239,7 +239,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     open_asks, read, looked = questions(house, {}), pair(house), looks(house)
     first, steps = an.play(read, open_asks, looked, told)
     now = steps[-1].work if steps else first
-    asks, both, (lines, rows, extra) = now.asks, now.both, (now.lines, now.rows, now.extra)
+    asks, both, (lines, rows, extra) = now.asks, now.both, (_by_old_plan(now), now.rows, now.extra)
     a = both[0].model
     changes = []
     for name, was, after in (("read by eye from the other sheets", an.work(pair(house, False), open_asks, looked), first), ("your answers", first, now)):
@@ -337,6 +337,10 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         print("      stopped after", x.after, "|", x)
     second = [Doubt("only_second", x.storey, only_second(x)) for x in extra if any(q["id"] == only_second(x) for q in causes)]      # on no line, so said of the whole job
     return dr.draft(lines, missing, (*both[0].doubts, *second))
+
+
+def _by_old_plan(w: an.Work) -> list[li.Line]:
+    return old_walls.on_lines(w.lines, {st: (w.both[0].model, old) for st, old in w.both[0].old.items()})
 
 
 def _of_it(x: li.Line) -> dict:

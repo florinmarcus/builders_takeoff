@@ -7,13 +7,15 @@ Each answer is a `Value`: `calculated` from answered numbers; `assumed` (with th
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.bimmodel import BimModel
+from bim.bimmodel.body_ring import by_side, owned
 from bim.bimmodel.elements import (
+    Edge,
     OPENING_KINDS,
     UNANSWERED,
     Basis,
@@ -30,7 +32,7 @@ from bim.bimmodel.floor_said import (
     most_floor,
     said_floor_area,
 )
-from bim.bimmodel.wall_parts import by_state
+from bim.bimmodel.wall_parts import Side, by_state
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -94,31 +96,40 @@ def walls_by_state(model: BimModel, ids: Iterable[str]) -> dict[str, float] | No
     return by_state(model, [(i, model.walls[i].start, model.walls[i].end) for i in ids])
 
 
-def centre_line_by_state(model: BimModel, storey: str) -> dict[str, float] | None:
-    """Of `centre_line`: each side of the loop by its own wall. For a ring by bodies: half of each side of it, outside and inside."""
+def centre_line_by_state(model: BimModel, storey: str, only: Iterable[str] | None = None) -> dict[str, float] | None:
+    """Of `centre_line`: each side of the loop by its own wall. For a ring by bodies: half of each side of it, outside and inside. `only`: of these walls."""
     loop = model.loop(storey)
     if by := model.body_ring(storey):
-        both = by_state(model, [(e.id, e.start, e.end) for e in (*by[0].edges, *by[0].inner)])
+        both = by_state(model, _of_walls([*_pieces(by[0].edges), *_pieces(by[0].inner)], only))
         return both and {k: m / 2 for k, m in both.items()}
-    return by_state(model, [(i, c, loop[(n + 1) % len(loop)][0]) for n, (c, i) in enumerate(loop)])
+    return by_state(model, _of_walls([(i, c, loop[(n + 1) % len(loop)][0]) for n, (c, i) in enumerate(loop)], only))
 
 
-def outer_girth_by_state(model: BimModel, storey: str) -> dict[str, float] | None:
+def outer_girth_by_state(model: BimModel, storey: str, only: Iterable[str] | None = None) -> dict[str, float] | None:
     """Of `outer_girth`: each side by its own wall, its corner with it; the step between two walls in
-    one line, of two thicknesses, goes with the thicker one, whose end it is (as in `outer_wall_areas`).
+    one line, of two thicknesses, goes with the thicker one, whose end it is (as in `outer_wall_areas`). `only`: of these walls.
     None too where a thickness is missing: `outer_girth` has no number then."""
     loop = model.loop(storey)
     thick = _thick(model.walls, loop)
     if None in thick.values():
         return None
-    if by := model.body_ring(storey):                         # its corners are on the outer faces already, and a step is the end of the wall that shows
-        return by_state(model, [(e.id, e.start, e.end) for e in by[0].edges])
+    if by := model.body_ring(storey):                         # its corners are on the outer faces already
+        return by_state(model, _of_walls(_pieces(by[0].edges), only))
     corners, sides = _outer(loop, thick), []
     for n, (_, i) in enumerate(loop):
         before = loop[n - 1][1]
         sides.append((max(before, i, key=thick.get), *corners[n]))
         sides.append((i, corners[n][1], corners[(n + 1) % len(loop)][0]))
-    return by_state(model, sides)
+    return by_state(model, _of_walls(sides, only))
+
+
+def _pieces(edges: Sequence[Edge]) -> list[Side]:
+    return [(i, e.start, e.end) for i, e in owned(edges)]
+
+
+def _of_walls(sides: Sequence[Side], only: Iterable[str] | None) -> list[Side]:
+    its = None if only is None else set(only)
+    return [x for x in sides if its is None or x[0] in its]
 
 
 # ---- openings and net wall areas (W1.216) ------------------------------------------------------------------
@@ -265,6 +276,21 @@ def _shown(edges, walls, asked: Value) -> list[tuple[str, Pt, Pt, float, list[Va
         most = max((edges[k] for k in mine), key=lambda e: math.dist(e.start, e.end))
         out.append((wid, most.start, most.end, sum(math.dist(edges[k].start, edges[k].end) for k in mine),
                     [asked, *(v for x in near for v in (*_faces(walls[x]), walls[x].thickness_value))]))
+    return out
+
+
+def ring_parts(model: BimModel, storey: str) -> dict[str, tuple[float, float]]:
+    """Of each wall on the way round a closed storey: its own part of the length along the middle, and of the length round the outside. Together
+    they are both lengths. Of a ring by bodies an end that shows is a part of the side it stands in (`by_side`). An open storey raises KeyError."""
+    loop, by = model.loop(storey), model.body_ring(storey)
+    if by:
+        inner = by_side(by[0].inner)
+        return {i: ((outer + inner.get(i, 0.0)) / 2, outer) for i, outer in by_side(by[0].edges).items()}
+    out: dict[str, tuple[float, float]] = {}
+    long = [math.dist(c, loop[(n + 1) % len(loop)][0]) for n, (c, _) in enumerate(loop)]
+    for middle, (i, *_, outer, _) in zip(long, _mitred(loop, model.walls), strict=True):
+        was = out.get(i, (0.0, 0.0))
+        out[i] = was[0] + middle, was[1] + outer
     return out
 
 

@@ -3,15 +3,21 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import TypeVar
 
 from bim.bimmodel import BimModel, Source, WallPart, WallPartsIn
+from bim.bimmodel import quantities as qty
 from bim.bimmodel.elements import Line, Wall
 from bim.bimmodel.wall_parts import NEW, STANDS, UNCLEAR
+from bim.joblist.doubts import SHARED_ROUND, SHARED_WALL, WALLS
 from bim.reader.job import old_plan
 from bim.reader.job.old_plan import GRAIN_M
 from bim.reader.job.plan_lines import Lines
 
+L = TypeVar("L")                          # a line of the list: `lines.Line`, which holds an `OfIt`
+INSIDE_WALL, _, ROUND = WALLS
+LENGTHS = (*WALLS, SHARED_WALL, SHARED_ROUND)
 CLEAR_M = 0.001                           # under a millimetre that is not clear is none
 SAME = "the old plan and the new one show the same walls here: nothing new, or the wrong sheet"
 NOT_CLEAR = "of {:.2f} m the old plan does not say whether it stands already, and it is counted as new"
@@ -60,9 +66,30 @@ def hold(model: BimModel, storey: str, old: OldWalls | None) -> None:
             raise ValueError(f"{storey}, {w.id}: {got.message}")
 
 
-def of_it(by: Mapping[str, float] | None, old: OldWalls | None) -> OfIt | None:
-    """`by`: a length by state, as `quantities` has it; None: no part is held of its walls."""
-    return OfIt(by[STANDS], by[NEW], by[UNCLEAR], old.source, old.is_same) if by and old else None
+def on_lines(lines: Sequence[L], of: Mapping[str, tuple[BimModel, OldWalls | None]], part: Mapping[str, int] | None = None) -> list[L]:
+    """Each length of walls with how much of it stands, is new, is not clear: of the walls that the line still names, and only where the three make up the
+    length it still has. Last of all, as an answer may take walls or metres off it, or put in the second reading's number. `of`: by storey.
+    `part`: by storey, the number of a side of which a person gave only a part as shared: nobody knows which part of its walls that is."""
+    out = []
+    for x in lines:
+        model, old = of.get(x.storey, (None, None))
+        if x.item not in LENGTHS or not old or old.why_not:
+            out.append(x)
+            continue
+        by = _by_state(model, x.storey, x.item, x.elements)
+        if by and abs(sum(by.values()) - x.quantity) < CLEAR_M:
+            out.append(replace(x, of_it=OfIt(by[STANDS], by[NEW], by[UNCLEAR], old.source, old.is_same)))
+        else:
+            why = f"only a part of side {part[x.storey]} is shared" if x.item != INSIDE_WALL and x.storey in (part or ()) else \
+                "this length is not made up of whole walls that the old plan was laid over"
+            out.append(replace(x, how=f"{x.how}; not told apart by the old plan, as {why}"))
+    return out
+
+
+def _by_state(model: BimModel, storey: str, item: str, walls: Sequence[str]) -> dict[str, float] | None:
+    if item == INSIDE_WALL or not model.is_closed(storey):
+        return qty.walls_by_state(model, walls)
+    return (qty.outer_girth_by_state if item in (ROUND, SHARED_ROUND) else qty.centre_line_by_state)(model, storey, walls)
 
 
 def saved(x: OldWalls) -> dict:
@@ -78,4 +105,4 @@ def read(got: Mapping) -> OldWalls:
                     tuple((*map(line, x["faces"]), tuple(WallPart(*p) for p in x["parts"])) for x in got["walls"]))
 
 
-__all__ = ["CLEAR_M", "SAME", "OfIt", "OldWalls", "hold", "laid", "of_it", "read", "saved"]
+__all__ = ["CLEAR_M", "SAME", "OfIt", "OldWalls", "hold", "laid", "on_lines", "read", "saved"]
