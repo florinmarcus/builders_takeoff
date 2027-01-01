@@ -19,6 +19,8 @@ STAND_IN = f"""#!{sys.executable}
 import json, os, sys
 from pathlib import Path
 here = Path(os.environ["ANSWERS"])
+if sys.argv[1:] == ["--version"]:
+    sys.exit("no version")
 n = len(list(here.glob("asked_*"))) + 1
 (here / f"asked_{{n}}").write_text(sys.argv[-1])
 answer = json.loads((here / "answers.json").read_text())[n - 1]

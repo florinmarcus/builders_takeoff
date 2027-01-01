@@ -118,6 +118,19 @@ def test_other_answers_are_two_readings_and_the_page_says_it_may_be_luck(store, 
     assert first(laid(capsys)) == "Two readings, each with its own answers of the AI: what moved may be the AI's luck."
 
 
+@pytest.mark.parametrize(("older", "newer", "row", "why"), [
+    (None, None, "not told | not told", ""), (["1.0.0"], ["1.0.0"], "1.0.0 | 1.0.0", ""), (None, ["1.0.0"], "not told | 1.0.0", ""),
+    (["1.0.0"], ["1.0.1"], "1.0.0 | 1.0.1", "through version 1.0.0 of the `claude` program before, and 1.0.1 now"),
+    (["1.0.0", "1.0.1"], ["1.0.0"], "1.0.0 and 1.0.1 | 1.0.0", "through version 1.0.0 and 1.0.1 of the `claude` program before, and 1.0.0 now")])
+def test_the_page_says_which_program_carried_the_answers_and_an_old_run_does_not_tell(store, capsys, older, newer, row, why):
+    """W1.548."""
+    of = [{"ai": {"answers": {"x_raw.json": "claude-x-1"}, **({"programs": x} if x else {})}} for x in (older, newer)]
+    kept(store, OLD, house(rooms(3)), **of[0])
+    kept(store, NEW, house(rooms(3.5), answer="no wall"), **of[1])
+    said = laid(capsys)
+    assert f"| The program that carried each answer | {row} |" in said and (why in first(said) if why else "came through" not in first(said))
+
+
 def test_one_run_beside_itself_moves_nothing(store, capsys):
     kept(store, OLD, house(rooms(3, 4)))
     said = laid(capsys, f"P-901={OLD},{OLD}")

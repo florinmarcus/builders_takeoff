@@ -647,6 +647,8 @@ def test_a_question_that_goes_with_the_papers_is_kept_by_its_hash_alone_and_the_
             assert r.returncode == 4 and json.loads(r.stdout) == [["-p", "--model", "x", "What is it?\nSay."], os.environ["PATH"]]
         got = [json.loads(p.read_text()) for p in sorted((folder / "questions").iterdir())]
         assert [(x["at"], x["question"]) for x in got] == [(".", "What is it?\nSay."), (None, None)] and got[0]["sha256"] == got[1]["sha256"]
+        r = subprocess.run(["claude", "--version"], cwd=home, env=env, capture_output=True, text=True, check=False)
+        assert json.loads(r.stdout)[0] == ["--version"] and len(list((folder / "questions").iterdir())) == 2              # of the program, and no question
         shutil.rmtree(folder)                                 # it cannot be written down: the question goes on all the same
         assert subprocess.run(["claude", "x"], cwd=home, env=env, capture_output=True, text=True, check=False).returncode == 4
     assert shutil.which("claude", path=env["PATH"]) == str(real)
