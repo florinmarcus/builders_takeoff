@@ -83,7 +83,7 @@ def test_busy_to_the_end_stops_the_step_with_that_reason_and_it_goes_on_later(tm
     seen = says(BUSY, BUSY, BUSY)
     with pytest.raises(SystemExit) as e:
         a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md")
-    assert str(e.value) == "trace: the AI was busy for about 1 minute" and "refused" not in str(e.value) and len(seen) == 3
+    assert str(e.value) == "trace: the AI was busy for about 1 minute. The same start may well do later" and "refused" not in str(e.value) and len(seen) == 3
     assert [x["how"] for x in asked.questions(tmp_path)] == [asked.BUSY] and not (tmp_path / "trace.json").exists()
     says(good())
     assert a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md") == {"ok": 1}

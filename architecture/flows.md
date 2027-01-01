@@ -110,6 +110,9 @@ flowchart LR
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/run/` | `architecture/design/run.md` |
+| `bim/run/apart.py` | `architecture/design/faults.md` |
+| `bim/faults.py` | `architecture/design/faults.md` |
+| `bim/step.py` | `architecture/design/faults.md` |
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |

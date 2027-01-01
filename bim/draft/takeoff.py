@@ -5,6 +5,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
+from bim import faults
 from bim.bimmodel import Basis
 from bim.draft.causes import (
     Cause,
@@ -32,7 +33,7 @@ MONEY = (                                 # what the list does not hold, biggest
     "Stairs, balustrades, lift", "Door frames, linings, architraves, ironmongery and lintels", "Chimney, fireplace, bay roofs, boxings and other built-out parts", "Skirting length")
 
 
-class NoSource(ValueError):
+class NoSource(faults.Refused, ValueError):
     """A line that does not say where its number comes from: it cannot be written."""
 
 

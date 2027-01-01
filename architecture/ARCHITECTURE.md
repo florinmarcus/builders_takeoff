@@ -200,6 +200,7 @@ flowchart TD
 | [design/heights-off-elevations.md](design/heights-off-elevations.md) | the height of a window or an outside door that no sheet prints: numbered lines, two blind looks, code's checks (step 1 built, W1.437, nothing calls it) |
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/run.md](design/run.md) | the single run: one command from a job's drawings to the draft, its three human gates and the clock; built, run on drawn houses and tried on two real ones (W1.451) |
+| [design/faults.md](design/faults.md) | when something breaks: how an error goes up, what it costs, and the log of it (W1.567) |
 | [design/run-door-height.md](design/run-door-height.md) | the single run, gate 2: one height for the inside doors, given by a person; which doors take it, and what the line says |
 | [design/part-of-a-job.md](design/part-of-a-job.md) | only some floors or rooms are their work: the one cut of the finished list, and the sheet of the rest (W1.543; the questions at the stops are not built) |
 | [design/wall-types.md](design/wall-types.md) | a person gives the type of each inside wall at the stops, and the draft lists them by it, floor by floor (W1.546) |

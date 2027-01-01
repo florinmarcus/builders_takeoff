@@ -6,12 +6,14 @@ asks no AI, and the tests run with neither.
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TypeVar
 
+from bim import faults
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
@@ -45,6 +47,7 @@ STANDS = "stands.txt"                      # and the one the second stop last sh
 AT_ONCE = 2                               # floors read at the same time
 STATUS, RUN, READING, PAPERS = "status.jsonl", "run", "reading", "papers"
 ONCE = "Each floor stands on one reading, and nothing here says that two readings agree."
+T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -95,14 +98,17 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
     clock, status = Clock(home / "clock.json"), status or Status(home / STATUS)
     clock.begin()
     status.tell(RUN, STARTED)
+    os.environ[faults.LOG] = str(home / faults.NAME)          # for every process that this start begins too
     try:
         _aside(home)
         got = _go(steps, home, no_answer, clock, status)
-    except BaseException as e:                                # stopped by hand too
-        status.tell(RUN, FAILED, why=str(e) or type(e).__name__)
+    except BaseException as e:                                # the top of the run. Stopped by hand too, and that is no fault
+        what = {} if isinstance(e, KeyboardInterrupt) else {"fault": faults.log(e, faults.RUN).record()}
+        status.tell(RUN, FAILED, why=str(e) or type(e).__name__, **what)
         raise
     finally:
         clock.end()
+        os.environ.pop(faults.LOG)
     if isinstance(got, Stop):
         for folder in got.folders:
             floor = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")).get("floor", "")
@@ -132,9 +138,10 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
     clock.add(SET_UP, "", "gate1", {"floors": got["floors"]}, got.get("set_up") or {})
 
+    lost: dict[str, str] = {}                                 # of each floor that tripped here: why, so that it is not tried, and logged, once more
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
-        list(pool.map(lambda f: _read(steps, home, f, steps.key(f), status), floors))
-    looked = _look(steps, home, floors, clock, status, not_yours, by_type.wanted(got, not_yours))
+        list(pool.map(lambda f: _top(f, lambda: _read(steps, home, f, steps.key(f), status), lambda why: lost.update({f.name: why})), floors))
+    looked = _look(steps, home, floors, clock, status, not_yours, by_type.wanted(got, not_yours), lost)
     for x in looked:
         if x.storey.reading is None and (no_answer or not x.waits):          # whatever its reading came to, the draft has no number of it
             status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why)
@@ -158,8 +165,16 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     notes = [*large_gap.notes(works), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old)), *old_plans.notes(job, old), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *by_type.notes(looked), *_scope(not_yours), *listing.as_drawn(works, not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
-             *_took(home, floors, clock)]
+             *_took(home, floors, clock), *_log_closed(home)]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+
+
+def _log_closed(home: Path) -> list[str]:
+    try:
+        (home / faults.NAME).open("ab").close()
+    except OSError as e:
+        return [f"The log of faults could not be written ({type(e).__name__}): what broke in this run, if anything did, stands on the terminal alone."]
+    return []
 
 
 def _old(looked: Sequence[_Looked]) -> dict[str, OldWalls | None]:
@@ -257,11 +272,34 @@ def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
     return got
 
 
-def _look(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock, status: Status, not_yours: Collection[str], priced: bool) -> list[_Looked]:
-    """Each floor in its order, with what the first one that is asked says of the doors of the house. `priced`: as `_floor` takes it."""
+def _top(f: Floor, do: Callable[[], T], instead: Callable[[str], T]) -> T:
+    """The top of a floor: what trips in all that is done for it is logged, and costs this floor alone. An answer that cannot be used is a person's to
+    mend, and stops the run."""
+    try:
+        return do()
+    except Refused:
+        raise
+    except Exception as e:  # noqa: BLE001  one of the three places that catch everything
+        return instead(faults.log(e, faults.FLOOR, f.name).shared())
+
+
+def _look(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock, status: Status, not_yours: Collection[str], priced: bool,
+          lost: Mapping[str, str]) -> list[_Looked]:
+    """Each floor in its order, with what the first one that is asked says of the doors of the house. `priced`: as `_floor` takes it.
+    `lost`: why a floor tripped already."""
     out: list[_Looked] = []
+
+    def whole(f: Floor) -> _Looked:
+        got = _floor(steps, home, f, clock, status, not_yours, priced, next((x.doors for x in out if x.doors), None))
+        if got.storey.reading:
+            listing.works([got.storey], {})                   # laid down alone first: a fault in it is this floor's, and not the house's
+        return got
+
+    def gone(f: Floor, why: str) -> _Looked:
+        where = f"{f.number}, page {f.plan.page} of {f.plan.file}"
+        return _Looked(f, Storey(f.name, None, f"It could not be read: {why}", where), "", home / "floors" / slug(f.name))
     for f in floors:
-        out.append(_floor(steps, home, f, clock, status, not_yours, priced, next((x.doors for x in out if x.doors), None)))
+        out.append(gone(f, lost[f.name]) if f.name in lost else _top(f, lambda f=f: whole(f), lambda why, f=f: gone(f, why)))
     return out
 
 

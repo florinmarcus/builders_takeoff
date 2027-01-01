@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
 from ai.caller import Call, call, command
+from bim.faults import Refused
 from bim.reader.floor import asked
 
 PROMPTS = Path(__file__).parent / "prompts"          # a prompt changed is a new version, never an edit
@@ -17,11 +18,11 @@ AI = "claude-opus-5-6"                               # the one version every ste
 EXACT = re.compile(r"claude-[a-z]+-\d[\d-]*")         # a full version; a family name alone gives whatever is newest that day
 
 
-class NotRead(Exception):
+class NotRead(Refused):
     """The call gave no answer that is one JSON object."""
 
 
-class Busy(Exception):
+class Busy(Refused):
     """The AI was busy after the last wait too. No second try of a refused answer: none was given."""
 
 
@@ -128,7 +129,7 @@ def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict],
             got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused, record,
                               lambda: asked.put(record, place, file, model, True, mark))
     except Busy as x:                                           # no answer was refused: nothing is wrong but the hour
-        raise SystemExit(f"{name}: {x}") from None
+        raise SystemExit(f"{name}: {x}. The same start may well do later") from x
     if why:
         raise SystemExit(f"{name}: the answer is refused twice: {why}")
     return got
