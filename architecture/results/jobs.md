@@ -69,12 +69,20 @@ part of it that the draft did not warn of.
 |---|---|---|---|---|---|
 | New house, known to us, public (P) | 14 of 16 | +2.0% | 3.5% | 1.64 m2 of 2,446 | 31 Dec 2026, version 5b81f681, first reading |
 | New house, known to us, first firm (F) | 5: F-005, F-007, F-009, F-011, F-012 | +3.1% | 3.7% | not told there | from saved readings, 31 Dec 2026, [an older version](blind-test-2.md); not scored on today's |
-| New house, never seen before | 8 | -13.6% | 18.3% | 1.7 m2 of 1,468 | the second blind test, 31 Dec 2026; two houses stopped and count as lost |
+| New house, never seen before | the 6 of 8 that ran | +2.5% | 3.1% | 1.7 m2 of 1,237.7 | the second blind test, 31 Dec 2026, the worse of two readings. **Two houses did not run**, see below |
 | Refurbishment | P-036 | +3.7% | 6.1% | 0 | 1 Jan 2027, version 26eacdf9 |
 | Refurbishment | P-040 | +2.8% | 2.9% | 0 | the same |
 | Extension | P-030 | -31.4% | 42.7% | 0 | the same; its lost room came back later that day |
 | Fit-out | P-039 | -6.5% | 12.2% | 2.25 m2 | the same |
 | Flats | 0 | not known | not known | not known | |
+
+**A blind set is told in two parts, always together** (Florin, 1 Jan 2027): did it run, and how right is it where it ran. A house or a floor that fails to run is a fault to mend, not a
+measuring error; one that was read badly has run, and its error counts.
+
+| Blind set | 1. Did it run? | 2. How right where it ran |
+|---|---|---|
+| Second blind test | 6 of 8 houses. P-020 and P-022 did not, no scale was taken: 230.3 m2 of 1,468.0 | net +2.5%, gross 3.1% |
+| The four of 1 Jan 2027 (P-030, P-036, P-039, P-040) | 4 of 4, no floor stopped | the four rows above |
 
 **The 21 known new houses are 16 public ones and five of the first firm. Two of the 16, P-020 and P-022, are not in the row of 14, and it looks better without them.** Both readings, version 5b81f681:
 
@@ -83,7 +91,7 @@ part of it that the draft did not warn of.
 | P-020, one floor | +5.2%, +9.4% | 9.2%, 11.4% | 0, 0 |
 | P-022 | **-52.0%**, -11.2% | **63.9%**, 23.8% | **53.05 m2**, 0 |
 
-The mend for P-022 is on `main` since 1 Jan 2027; the house has not been read anew and scored since.
+The mend for P-022 is on `main` since 1 Jan 2027; the house has not been read anew and scored since (ticket 560).
 
 | Other than rooms | Net | Gross | With no word | Jobs |
 |---|---|---|---|---|
@@ -92,7 +100,11 @@ The mend for P-022 is on `main` since 1 Jan 2027; the house has not been read an
 | Length round the house | not scored by net and gross yet | | | |
 | Doors | not scored by missed and made up yet on today's version; [December](inside.md#result-of-the-second-fresh-run) | | | |
 | Ceilings | not scored | | | |
-| Old walls from new | not scored by net and gross yet: of 521 m that it dared to call, 2.1 m new were called standing and 4.5 m standing were called new | | | P-030, P-036, P-039, P-040 |
+| Old walls, metres | -0.5% | 1.8% | see below | P-030, P-036, P-039 basement, P-040 first floor: 414.0 m, 1 Jan 2027, the version of PR 551 |
+| New walls, metres | +1.9% | 6.9% | see below | the same: 107.7 m |
+
+**Old walls and new:** the same wrong metres stand in both rows, so never add the two. The costly way round, new wall called old, is 2.7 m of 130.7 m of new wall. Apart from both rows, and told in the
+draft: 92.9 m, 14% of all, is "not clear", and on three floors the old plan does not fit, so nothing is called there. These four jobs are the ones it was built on.
 
 **Measured by us and not scored yet:** P-031, P-032, P-034, P-038, P-046, P-049 and B-002 (rooms, outside walls, and more); the inside walls of the new jobs are measured on P-036, P-039 and B-002
 only, and there only the new ones.
