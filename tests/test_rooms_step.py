@@ -572,6 +572,24 @@ def test_a_round_piece_that_a_held_face_leaves_no_length_is_refused_and_the_floo
     assert rooms == {"Store": (3.1, "calculated"), "Bedroom": (16.5, "calculated")}
 
 
+@pytest.mark.parametrize("strip, says", [
+    (((2, 2), (2, 2)), "A wall face is shorter than 10 mm."),                                       # no length at all
+    (((2, 3.6), (4, 3.6)), "The wall's two faces cross."),                                          # along the side that its other face runs into
+])
+def test_a_found_strip_that_cannot_be_cut_is_refused_in_words_and_the_room_is_read(tmp_path, strip, says):
+    """W1.553: face a of the second starts in the wall above and leaves it through its lower side; face b runs the same way as that side, and meets it nowhere."""
+    other = ((2, 2.1), (4, 2.1)) if strip[0] == strip[1] else ((2, 4.1), (4, 3.5))
+    got = read(tmp_path, SIDES | WHOLE | {"H9": (other, strip)}, inside=("H9",))
+    assert [(x["id"], x["message"]) for x in got["not_held"]] == [("H9", says)]
+    assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
+
+
+def test_a_trace_with_a_face_of_no_length_is_named_as_not_measured_and_the_room_is_read(tmp_path):
+    got = read(tmp_path, SIDES | WHOLE, traces=[(((2, 2), (2, 2)), ((2, 2.1), (3, 2.1)))])
+    assert [(x["id"], x["rule"], x["message"]) for x in got["not_held"]] == [("T1", "not measured", "traced with a face of no length")]
+    assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
+
+
 def two_pages(path, second=("Ref", "Structural opening size")):
     """A door schedule over two pages: only the first says "door". D7 stands on the second, its size in doubt."""
     pdf = pymupdf.open()

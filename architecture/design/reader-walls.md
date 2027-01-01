@@ -180,6 +180,9 @@ flowchart TD
   own drawn line; a corner moves by 1.6 mm on paper at most (`END_MM`). A stub shorter than that reach is no longer cut to nothing at its other end.
 - **A wall left with no length** (W1.553). A round wall of one short piece may have both ends within reach of one held face, and both go to it; or two round walls run both ends of a short straight one to one point. Such a wall
   takes no further part (`Round.alone`): no end meets it, and it cuts nothing. It is offered as it is, and the BIM model refuses it: "A wall face is shorter than 10 mm". The floor is read.
+- **The same wherever a wall is cut** (W1.553). A strip or a trace with a face of no length, as it came or after a cut at a wall, a corner or the ring: nothing more is cut by it or meets it, and it stands under "not held". A strip is
+  not cut at a side that one of its faces runs along; one that comes out longer than any sheet (2 m of paper) is "not measured". A refused wall whose faces lie on one line stays a sign of a wall.
+  Held by floors drawn at random (`tests/random_floors.py`).
 - **No check and no tolerance of the BIM model changed.** The two faces of a piece are cut at the same angles, so they are parallel and the pieces share their corners. 5 mm is half a join (`JOIN_M`): on
   a curve 2.5 m round that is a piece about 0.3 m long. A room beside the wall is out by less than 0.2% for it.
 - **The numbers are those we had:** 1.2 mm on paper from a rough face and more than half of it drawn (`faces.py`), 50 to 600 mm thick (`THICK_INSIDE_M`), an opening up to a trace's end reach (`END_MM`) is

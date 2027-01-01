@@ -78,6 +78,11 @@ def is_none(faces: Faces) -> bool:
     return any(g.length(f) < NO_LENGTH for f in faces)
 
 
+def no_meeting(s: Line, t: Line) -> bool:
+    """The two endless lines meet nowhere: they run the same way, or one of them has no length (W1.553)."""
+    return g.cross(g.sub(s[1], s[0]), g.sub(t[1], t[0])) == 0
+
+
 def _foot(p: Pt, line: Line) -> Pt:
     d = g.sub(line[1], line[0])
     k = g.dot(g.sub(p, line[0]), d) / g.dot(d, d)
@@ -121,4 +126,4 @@ def _groups(pairs: Sequence[tuple[End, End]]) -> list[tuple[End, ...]]:
     return [tuple(sorted(s)) for s in out]
 
 
-__all__ = ["IN_LINE_DEG", "ending", "is_none", "meet", "meeting", "slanted"]
+__all__ = ["IN_LINE_DEG", "ending", "is_none", "meet", "meeting", "no_meeting", "slanted"]
