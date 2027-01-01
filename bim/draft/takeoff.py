@@ -211,7 +211,12 @@ def _check(x: li.Line) -> None:
 
 
 def _description(x: li.Line) -> str:
+    """What the line is called. Of walls it says how many of their doors are off: never "less its doors" where one is still in it (W1.518)."""
     title = place_of(x.item).title
+    if x.item in (li.ROOM_WALLS, li.WALL_NET):
+        its, all_ = ("its", "doors") if x.item == li.ROOM_WALLS else ("their", "openings")
+        off = f"{len(x.doors) - len(x.still_in)} of {its} {len(x.doors)} {'openings' if any(y.is_way for y in x.doors) else 'doors'}"
+        title = title.partition("less the ")[0] + f"less {off if x.still_in else f'{its} {all_}'}"
     if x.what == li.TOTAL:
         return f"{title}: total of the {'whole house' if x.storey == li.HOUSE else 'storey'}"
     return f"{title}{'' if x.what == 'all' else f': {x.what}'}{' (listed apart, in no total)' if x.apart else ''}"

@@ -56,7 +56,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         above = storeys[i + 1] if (i := storeys.index(b[-1])) + 1 < len(storeys) else None
         mine = [x for x in w.lines if x.storey != li.HOUSE]
         mine = _under_a_gap(w, b, mine) if above else mine
-        mine = _windows_left_in(w, mine)
+        mine = _doors_left_in(_windows_left_in(w, mine))
         lines += _stair_somewhere(w, b[0], mine) if len(b) == 1 < len(storeys) else mine
         doubts += w.both[0].doubts
         left += needs.left_out(w.both[0])
@@ -91,6 +91,12 @@ def _windows_left_in(w: an.Work, lines: list[li.Line]) -> list[li.Line]:
              for st in h.model.storeys if st not in h.looked}
     return li.doubted(lines, lambda x: [db.Doubt("windows_in", x.storey, db.text("windows_in"), rooms[x.storey])]
                       if x.item == li.ROOM_WALLS and x.room in rooms.get(x.storey, ()) else [])
+
+
+def _doors_left_in(lines: list[li.Line]) -> list[li.Line]:
+    """An area of walls that still holds a door is too large, whatever else is known of that door: a doubt of its own, and none where all are off (W1.518)."""
+    about = {st: tuple(dict.fromkeys(i for x in lines if x.storey == st for i in x.still_in)) for st in {x.storey for x in lines}}
+    return li.doubted(lines, lambda x: [db.Doubt("doors_in", x.storey, db.text("doors_in"), about[x.storey])] if x.still_in and x.what != li.TOTAL else [])
 
 
 def _stair_somewhere(w: an.Work, s: Storey, lines: list[li.Line]) -> list[li.Line]:

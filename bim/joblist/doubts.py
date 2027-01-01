@@ -86,6 +86,8 @@ KINDS = {
     "at_screen": K("A glass screen, {} m of it, is a side of this room and is left out of its skirting. Does any skirting run along it?", (PERIMETER,), who=ESTIMATOR),
     "windows_in": K("The windows of this floor were not read, so none is taken off the walls of its rooms: that area is too large by theirs. "
                     "What are their sizes?", (ROOM_WALLS,), who=US),
+    "doors_in": K("The height of some doors is not known, so they are still in the area of these walls: it is too large by them. How high are they?",
+                  (ROOM_WALLS, WALL_NET), who=US),
     "units": K("No skirting goes behind the kitchen units, and we do not measure the units yet: this length is too long by theirs.", (PERIMETER,), who=US),
     "room_lost": K("A room was found and could not be held, so it is in no quantity: {}", adds=ROOM),
     "no_rooms": K("No room is held on this storey, so none of its floor, ceiling or skirting is in a total. What rooms does it have?", adds=ROOM),

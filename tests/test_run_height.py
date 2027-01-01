@@ -210,6 +210,34 @@ def test_windows_are_spoken_of_only_at_a_room_with_an_outside_wall_and_where_nob
     assert marked() == set()
 
 
+def with_doors(tmp_path, *heights):
+    """Doors of 0.9 m in the wall between the kitchen and the garage, each with this height, or none read; 2.4 m high, and the walls stop there."""
+    doors = [d.door(n, "P", (5.05, y), hole_h=[x, "schedule" if x else "missing"], leaf_h=[x and x - 0.06, "schedule" if x else "missing"]) for n, (x, y) in enumerate(zip(heights, (1.0, 4.5), strict=False), 1)]
+    (at := tmp_path / "x").mkdir()
+    return Job(at, Rooms({G: (d.ground(), d.doors(*doors)), F: (d.upper(), d.doors())})).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+
+
+DOORS_IN = "the height of doors is not known, so they are still in it: too large"
+
+
+@pytest.mark.parametrize(("heights", "off", "net", "room", "how"), [
+    ((None, None), 0.0, "less 0 of their 2 doors", "less 0 of its 2 doors", "the height of 2 doors is not known, so they are still in it: too large"),
+    ((2.1, None), 1.89, "less 1 of their 2 doors", "less 1 of its 2 doors", "the height of 1 door is not known, so it is still in it: too large"),
+    ((2.1, 2.0), 3.69, "less their openings", "less its doors", "")])
+def test_no_wall_area_that_still_holds_a_door_stands_without_a_word(tmp_path, heights, off, net, room, how):
+    """None read, some read, all read: 0.9 x 2.1 = 1.89 and 0.9 x 2.0 = 1.80 m2."""
+    lines = [x for x in with_doors(tmp_path, *heights).draft.lines if x.line.storey == G]
+    gross, less = (next(x for x in lines if x.line.item == i) for i in AREAS)
+    kitchen, utility, total = (next(x for x in lines if x.line.item == li.ROOM_WALLS and x.line.what.startswith(w)) for w in ("Kitchen", "Utility", li.TOTAL))
+    assert less.line.quantity == pytest.approx(gross.line.quantity - off) and kitchen.line.quantity == pytest.approx(22.0 * 2.4 - off)
+    assert net in less.description and room in kitchen.description and room in total.description and "less its doors" in utility.description
+    for x in (less, kitchen, total):
+        assert (x.state == "In doubt") or not how
+        assert any(DOORS_IN in w for w in x.words) == bool(how) or x is total
+    assert (how in less.how and how in kitchen.how) if how else ("still in it" not in less.how + kitchen.how and less.state == "By your answer")
+    assert gross.state == "By your answer" and not any(DOORS_IN in w for x in (gross, utility) for w in x.words)
+
+
 def test_wall_finishes_that_are_not_theirs_are_not_in_the_draft(tmp_path):
     got = job(tmp_path, not_yours=("Wall finishes",)).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
     assert finishes(got) == {} and len(areas(got)) == 2
