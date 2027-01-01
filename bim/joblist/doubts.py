@@ -93,6 +93,8 @@ KINDS = {
     # the walls
     "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?",
                  (OUTSIDE_WALL, ROUND), one_fact=True),
+    # the inside walls that the question above names, as they look out of the house: asked as `of` says, never by itself (W1.511)
+    "faces_out": K(changes=(INSIDE_WALL, *AREAS), who=US),
     "roof_behind": K("The rooms under a sloping roof often stop at a wall with the roof space behind it, not open air. On this storey a ceiling slopes, or the storey is smaller than the one below both ways. "
                      "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long.", (OUTSIDE_WALL, ROUND), named_on=(OUTSIDE_DOOR,)),
     "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
@@ -154,6 +156,9 @@ KINDS = {
     "only_second": K("The second reading found this and the first did not: {}. Is it there?", (*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
     "looked": K(changes=(*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
 }
+# The m2 said to one of these are a stair's: on a floor whose stairs could not be read they alone take the mark off that room's
+# floor (W1.511). `stair_more` needs stairs that were read, and `no_stair` takes no m2. A new kind is not here, so the mark stays.
+SAYS_THE_STAIR = ("stair_in", "stair_beside")
 READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading holds its questions as words: the one place that turns them into kinds. None: we ask it ourselves
     ("^(ceiling height|storey height|existing wall's height|Slightly uneven walls)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names|looks like a void", None),
     ("an open line: where", "joined"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
@@ -253,4 +258,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]
+__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]

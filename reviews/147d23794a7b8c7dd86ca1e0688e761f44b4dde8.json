@@ -1,0 +1,93 @@
+{
+  "tree": "147d23794a7b8c7dd86ca1e0688e761f44b4dde8",
+  "head": "762edd60e2b187b748d3b58bc1b403919f3fad5d",
+  "base": "529f98449082275f3f51fffa21060d41628a6452",
+  "branch": "claude/bim-w1.515",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:10:30Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.515.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "kind": "remark",
+      "problem": "The new Guard line asks for the replay whenever a change can move a room, wall, door or doubt. A new prompt, other pictures or another AI version can do that, but testing.md and evals.md say the replay is not for them. A brief for a prompt change would therefore order a check that cannot be run.",
+      "fix": "Word it as: 'Guard: can code you change move a room, a wall, a door or a doubt? Then the replay runs ... (a new prompt, other pictures or another AI version: fresh readings instead).'"
+    },
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "remark",
+      "problem": "The replay gate does not say whether \"not comparable\" stops a merge. The diagram asks only whether each move was meant, so a PR with no moves and many not-comparable rooms or floors has no stated outcome. ADR 0228 says not comparable is never green, and evals.md says too many of them need a new AI look.",
+      "fix": "Add a not-comparable branch to the diagram and bullets. Say who decides whether it can merge or needs a new AI look."
+    },
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "remark",
+      "problem": "\"About 50 minutes for 16 houses\" has no source in the files read. The only recorded run found, in brief W1.486, is 59 minutes for 14 houses.",
+      "fix": "Cite the run the figure comes from (date and commit), or use the recorded 59 minutes for 14 houses."
+    },
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "remark",
+      "problem": "Brief W1.515 asks for outside walls and doors in the replay, with its design in the Replay section of evals.md. This change also adds a general pre-merge replay gate here, a Guard line in the brief template and a rewritten 'It needs replaying' bullet, none of which the brief asks for.",
+      "fix": "Record the manager's or architect's order for the merge rule in brief W1.515, or move the rule to its own item with its own brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/testing.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "kind": "remark",
+          "problem": "The new Guard line asks for the replay whenever a change can move a room, wall, door or doubt. A new prompt, other pictures or another AI version can do that, but testing.md and evals.md say the replay is not for them. A brief for a prompt change would therefore order a check that cannot be run.",
+          "fix": "Word it as: 'Guard: can code you change move a room, a wall, a door or a doubt? Then the replay runs ... (a new prompt, other pictures or another AI version: fresh readings instead).'"
+        },
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "remark",
+          "problem": "The replay gate does not say whether \"not comparable\" stops a merge. The diagram asks only whether each move was meant, so a PR with no moves and many not-comparable rooms or floors has no stated outcome. ADR 0228 says not comparable is never green, and evals.md says too many of them need a new AI look.",
+          "fix": "Add a not-comparable branch to the diagram and bullets. Say who decides whether it can merge or needs a new AI look."
+        },
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "remark",
+          "problem": "\"About 50 minutes for 16 houses\" has no source in the files read. The only recorded run found, in brief W1.486, is 59 minutes for 14 houses.",
+          "fix": "Cite the run the figure comes from (date and commit), or use the recorded 59 minutes for 14 houses."
+        },
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "remark",
+          "problem": "Brief W1.515 asks for outside walls and doors in the replay, with its design in the Replay section of evals.md. This change also adds a general pre-merge replay gate here, a Guard line in the brief template and a rewritten 'It needs replaying' bullet, none of which the brief asks for.",
+          "fix": "Record the manager's or architect's order for the merge rule in brief W1.515, or move the rule to its own item with its own brief."
+        }
+      ],
+      "seconds": 33.7,
+      "tokens": {
+        "input": 204336,
+        "output": 4623
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 33.8,
+  "tokens": {
+    "input": 204336,
+    "output": 4623
+  }
+}

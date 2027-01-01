@@ -1,0 +1,76 @@
+{
+  "tree": "02c63479c52f778693f6284e59d9b4964b78cd5e",
+  "head": "3d67d424b3936622add9e2fab92b5a725bc376eb",
+  "base": "5efe0be58ce130263cf2f4e686fd38f94646de00",
+  "branch": "claude/bim-w1.515",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T00:54:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.515.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay_outside.py",
+      "kind": "remark",
+      "problem": "A renamed line is not always told, though the brief says it is never passed. (1) If only the round-the-outside line is renamed in both versions, `held` is still read and `unnamed` stays empty. A closed ring then prints as 'open' and 'same', and a change of girth is not seen. (2) `unnamed` holds one word only. If both the outside wall lines and the door lines are renamed in both versions, the door rows are left out of the table. The walls row still reads 'not comparable' in that case.",
+      "fix": "Make `unnamed` a set, and check walls and doors independently rather than with `elif`. Also mark the walls unnamed when the list has an 'Outside wall' line in m whose item is neither HELD nor ROUND. Add one test for each case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_outside.py",
+        "tests/test_evals.py",
+        "tests/test_replay.py",
+        "tests/test_replay_outside.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/replay_outside.py",
+          "kind": "remark",
+          "problem": "A renamed line is not always told, though the brief says it is never passed. (1) If only the round-the-outside line is renamed in both versions, `held` is still read and `unnamed` stays empty. A closed ring then prints as 'open' and 'same', and a change of girth is not seen. (2) `unnamed` holds one word only. If both the outside wall lines and the door lines are renamed in both versions, the door rows are left out of the table. The walls row still reads 'not comparable' in that case.",
+          "fix": "Make `unnamed` a set, and check walls and doors independently rather than with `elif`. Also mark the walls unnamed when the list has an 'Outside wall' line in m whose item is neither HELD nor ROUND. Add one test for each case."
+        }
+      ],
+      "seconds": 95.9,
+      "tokens": {
+        "input": 1012473,
+        "output": 12504
+      },
+      "turns": 24
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.515.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 66.1,
+      "tokens": {
+        "input": 353709,
+        "output": 8765
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 162.0,
+  "tokens": {
+    "input": 1366182,
+    "output": 21269
+  }
+}
