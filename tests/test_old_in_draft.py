@@ -127,6 +127,27 @@ def test_the_second_stop_says_what_the_colours_mean_and_asks_nothing_new(told):
     assert dots(brown) > 1000 and dots(none) < 10
 
 
+def test_one_stop_asks_the_types_and_shows_the_old_walls_and_the_line_has_both(tmp_path, told):
+    """A floor with an old plan, in a job whose inside walls are priced by type (W1.546)."""
+    job = Job(tmp_path, (G,))
+    old_sheet(job)
+    job.what_job(says="put right", kind="extension", old=[{"file": "old.pdf", "page": 1}])
+    job.sheets(**{G: {"old": OLD}})
+    first = job.run / "gate1" / "answer.json"
+    first.write_text(json.dumps({**json.loads(first.read_text()), "by_type": True}))
+    job.go()
+    (folder,) = job.open(2).values()
+    asked = json.loads((folder / "question.json").read_text())
+    assert "brown stands already, orange is new" in asked["text"] and "Which type is each inside wall?" in asked["text"] and "Does a side of this house join" in asked["text"]
+    job.answer(folder, says="yes", types={"S1": {"walls": [asked["inside_walls"][0]["place"]], "made": "framed"}})
+    job.go("--no-answer")
+    assert job.code == 0, job.said
+    got, without = walls(sheet(job)), walls(told[0][2])
+    (typed,) = (k for k in got if "S1" in k)
+    assert got[typed][0] == 6.0 and dict(got[typed][2]) == {"stands already": 6.0}
+    assert {k: v for k, v in got.items() if k != typed} == {k: v for k, v in without.items() if "nside" not in k}
+
+
 def dots(pix):
     """How much of the picture is brown."""
     of = pix.samples

@@ -39,6 +39,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist import door_said as ds
 from bim.joblist import floor_said as fs
 from bim.joblist import height_said as hs
+from bim.joblist import wall_types as wt
 from bim.joblist import no_floor as nf
 from bim.joblist import old_walls as ow
 from bim.joblist import openings as op
@@ -116,6 +117,7 @@ class Reading:
     floor_said: tuple[fs.FloorAnswer, ...] = ()               # what a person said at gate 2 of its spaces on no floor line
     slopes: dict[str, str] = field(default_factory=dict)      # the rooms whose ceiling a person said slopes, and the words: `SAID_SLOPES`
     old: ow.OldWalls | None = None                            # by the plan as it is now, which part of each wall stands; None: none was named
+    types: wt.TypesSaid | None = None                         # the types a person gave its inside walls
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -324,7 +326,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         if (thick := m.walls[now].thickness) > rules.new_range(w["external"])[1] + rules.EPS:
             h.note(st, "not_new", f"{thick:.3f}", about=(now,))
     if inside := [w.id for w in m.walls.values() if w.storey == st and not w.external]:
-        h.note(st, "type", about=inside)
+        wt.hold(h, r, inside)
         if head:
             h.note(st, head, about=inside)
         for (kind, words), walls in sides.items():
