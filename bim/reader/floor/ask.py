@@ -181,7 +181,7 @@ def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dic
         raise
     finally:
         for r in calls:                                         # none: stopped by hand while it ran
-            asked.came(record, told, how, answered_by(r.printed), r.seconds, r.waits)
+            asked.came(record, told, how, answered_by(r.printed), r.seconds, r.waits, r.program, r.tokens_in)
 
 
 __all__ = ["AI", "PROMPTS", "NotRead", "answered_by", "ask", "exact", "lacks", "wrong"]

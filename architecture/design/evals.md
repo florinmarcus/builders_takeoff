@@ -390,7 +390,7 @@ flowchart LR
 | a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is, in two readings; with no hash, its file has another name, which is not printed, as it can hold an address; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
 | a room, the outside walls, the doors, the doubts | as in the [replay](#replay) |
 
-**The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. **A replay does not hold which drawing and page it was cut from**: where nothing of these proves it, its floor is compared, never refused for its page, and the first line says that it is not proved. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program, Python, the PDF library and the prompts of both.
+**The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. **A replay does not hold which drawing and page it was cut from**: where nothing of these proves it, its floor is compared, never refused for its page, and the first line says that it is not proved. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program at the start and the one that carried each answer ("not told" in an older run), Python, the PDF library and the prompts of both.
 
 ```
 uv run python -m evals.two_runs OLD NEW [--house P-009 ...]          # two versions, each a commit
@@ -398,6 +398,42 @@ uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the p
 ```
 
 **Not here:** better or worse, which needs two readings a side and McNemar (#463); playing old code. It needs the storage's login and only reads; what it fetched is deleted at the end. The shut houses are refused. What is printed holds ids, floors, counts, m2, commits and dates. It ends with 0 where every pair was compared, with no floor left out. **Code:** `evals/two_runs.py`. **Tests:** `tests/test_two_runs.py`: one for each row above, and a drawn house whose two kept replays give the very rows that the replay prints of them.
+
+## The table by house (W1.551)
+
+How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, and the verdict.** Lengths of walls and the number of doors come next.
+
+```mermaid
+flowchart TD
+    m[("our own measure,<br/>a plain file")] --> r["rows, by place alone: ours<br/>beside the true rooms"]
+    l[("list.json")] --> p["plain(): our lines, their outlines,<br/>their open questions"] --> r
+    r --> s["over, under, missed<br/>= NET and GROSS"]
+    k["KINDS: what each<br/>question can move"] --> w
+    s --> w{"each m2 of the gross"}
+    w -- "a question is about<br/>that very room" --> a["warned of"]
+    w -- "within 5% and<br/>under 1 m2" --> b["small"]
+    w -- "else" --> c["SILENT"]
+    a & b & c --> h["the table by house"]
+    h -- "old beside new" --> v["better, worse,<br/>or not proven"]
+```
+
+```
+uv run python -m evals.net_gross plain OURS.json P-009=RUN [P-010=RUN ...]           # our file, out of runs that are done
+uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--old ...] [--saved]
+```
+
+- **A row.** A space of ours goes to the one true room it shares most area with, if at least a tenth of it lies there. A true room that one space of ours covers by half or more joins that space. What hangs together is one row, with one sum of ours and one true sum. So two rooms run together cost what their sum is off, and the table says beside it how many such rows there are.
+- **Which question warns** is read from `KINDS` in `bim/joblist/doubts.py`, by the architect's ruling on [#482](https://github.com/florinmarcus/builders_takeoff/issues/482): of a room we hold, one that can change a floor area and names that room; of a missed room, one that can add floor and points at it, or gives an amount, up to that amount; or a space that the draft names there as not counted. A question that would stand there even if we were right warns of nothing (`SAYS_NOTHING`). One such question on one line warns of its whole row.
+- **Small** is within 5% and under 1 m2: not warned of, and not called silent.
+- **A floor or a house we did not read is missed whole**; warned of only where the draft says that it was not measured.
+- **Ground that nobody measured** is in no sum. What we hold there is told beside.
+- **The verdict** is the table ["Is a change better?"](evals-standard.md#better-or-worse). Of two readings a side the mean counts, and the larger difference between two of one side is the noise.
+- **It stops** where the rows do not hold every m2 of both files once, where net is not ours less true, where warned, small and silent are not the gross, where the rooms of our list do not add up to its own total, at a house or floor that the measure does not have or that stands twice, and at a kind of question or of space that it does not know.
+- **Out of our own list** (`plain`): `list.json` holds each question as data under `doubts`, written by `doubts.as_data`: its kind, floor, what it names, its place, how many m2 may be missing where that is known as it is made, and whether it is settled. Nothing is read out of words. A list made before W1.551 has no such key: the tool stops, and the house is played again. A floor of the first stop that is on no list was not measured, and the draft says so, so it counts as told. OURS.json holds outlines of real drawings: keep it outside every checkout. The [replay](#replay) does not see the key, so it is no move.
+- **Who runs it.** The scoring session: the measure stays shut to the builders. The tool opens the files it is given, and no storage. It prints house ids and m2, no name and no place.
+- **A vague warning.** A question of the reading that we have no kind for is `reader`, whatever it asks: one about a room's name alone counts as one about the room. It is kept as a warning, and a column says how many m2 rest on it alone (P1462).
+
+**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
 
 ## Old or new: a try (W1.521)
 

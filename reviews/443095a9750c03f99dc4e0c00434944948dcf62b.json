@@ -1,0 +1,85 @@
+{
+  "tree": "443095a9750c03f99dc4e0c00434944948dcf62b",
+  "head": "b5e3c6f668aa40a50732e5e33363338ea6928884",
+  "base": "41b8cdc5697e86d32c8773dbcef498c25cf6ed60",
+  "branch": "claude/evals-w1.551",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:55:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`of_run` takes a run as done when `gate1/answer.json` exists. Give `plain` a run that waits at the second or third stop, or that crashed after the first. `run.py` has not written `list/` yet, or has moved the old one to `earlier/`. Every floor is then written as missed, with told \"the draft says that it was not measured\", although no draft exists. The table counts all of that house as missed and warned of, with 0 silent, and no error. A crash between `list/1` and `list/2` does the same for the floors of the second block.",
+      "fix": "Stop unless the run finished, for example `if not any((run / \"draft\").glob(\"*.xlsx\")): raise Stopped(...)`. `run.py` moves an old draft aside at every start and writes a new one only at the end. Add a test with a run that has `gate1/answer.json` but no draft, and give the existing drawn run its draft file."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`of_run` matches floors on the raw `name` in `gate1/answer.json`. The run strips that name (`bim/run/gates.py`, `_words`), so `house.json` and `list.json` carry the stripped one. With an answer of `\"name\": \"Ground floor \"`, `made.get` misses the measured floor. Its lines are dropped and it is written as \"not measured\". `score` then stops with \"the measure has no floor\", or, if the measure has the same trailing space, counts the measured floor as missed and warned of.",
+      "fix": "Strip the name from `answer.json` before the lookup and in the output (`f[\"name\"].strip()`). Also stop if any floor in `made` is matched by no floor of the first stop, so no list is dropped silently. Add a test with a name that has a trailing space."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`of_run` takes a run as done when `gate1/answer.json` exists. Give `plain` a run that waits at the second or third stop, or that crashed after the first. `run.py` has not written `list/` yet, or has moved the old one to `earlier/`. Every floor is then written as missed, with told \"the draft says that it was not measured\", although no draft exists. The table counts all of that house as missed and warned of, with 0 silent, and no error. A crash between `list/1` and `list/2` does the same for the floors of the second block.",
+          "fix": "Stop unless the run finished, for example `if not any((run / \"draft\").glob(\"*.xlsx\")): raise Stopped(...)`. `run.py` moves an old draft aside at every start and writes a new one only at the end. Add a test with a run that has `gate1/answer.json` but no draft, and give the existing drawn run its draft file."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`of_run` matches floors on the raw `name` in `gate1/answer.json`. The run strips that name (`bim/run/gates.py`, `_words`), so `house.json` and `list.json` carry the stripped one. With an answer of `\"name\": \"Ground floor \"`, `made.get` misses the measured floor. Its lines are dropped and it is written as \"not measured\". `score` then stops with \"the measure has no floor\", or, if the measure has the same trailing space, counts the measured floor as missed and warned of.",
+          "fix": "Strip the name from `answer.json` before the lookup and in the output (`f[\"name\"].strip()`). Also stop if any floor in `made` is matched by no floor of the first stop, so no list is dropped silently. Add a test with a name that has a trailing space."
+        }
+      ],
+      "seconds": 29.8,
+      "tokens": {
+        "input": 244260,
+        "output": 4040
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.0,
+      "tokens": {
+        "input": 291881,
+        "output": 3630
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 55.9,
+  "tokens": {
+    "input": 536141,
+    "output": 7670
+  }
+}

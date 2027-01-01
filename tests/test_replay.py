@@ -228,6 +228,14 @@ def test_a_question_on_the_whole_job_is_refused_written_down_and_told(tmp_path, 
     assert "- P-901: 2 questions to the AI on the whole job were not answered" in rp.report(21, "t", [("P-901", a, b, rp.compare("P-901", a, b))])
 
 
+def test_the_stand_in_is_asked_its_version_and_that_is_no_question(tmp_path, monkeypatch, capsys):
+    (tmp_path / "settings.json").write_text(json.dumps({"saved": {}, "home": str(tmp_path / "home"), "first": None, "log": str(tmp_path / "calls")}))
+    monkeypatch.setenv("BT_REPLAY", str(tmp_path / "settings.json"))
+    monkeypatch.setattr(ai.sys, "argv", ["claude", "--version"])
+    ai.main()
+    assert capsys.readouterr().out == "" and not (tmp_path / "calls").exists()                  # saved answers: no program of today carried them
+
+
 def test_no_replay_where_the_stand_in_would_not_be_found(monkeypatch, tmp_path):
     """On Windows a script with no ending is not run: the AI itself would be asked."""
     monkeypatch.setattr(rp.sys, "platform", "win32")
@@ -255,6 +263,17 @@ def test_every_line_of_a_room_counts(tmp_path):
         (tmp_path / "list" / "list.json").write_text(json.dumps({"rooms": rooms, "lines": [{**line, "quantity": m2}, {**line, "quantity": 5.0}]}))
         return rp._floor(G, tmp_path, "g", [], True).rooms
     assert [x.what for x in moved(listed(15.0), listed(12.0))] == ["on the list 20.00 to 17.00 m2"]
+
+
+def test_a_list_that_has_its_questions_as_data_besides_has_not_moved(tmp_path):
+    """Lists have the key `doubts` since W1.551: held against one made before, nothing moves by it."""
+    def listed(**more):
+        (tmp_path / "list").mkdir(exist_ok=True)
+        line = {"item": "Floor area", "storey": G, "elements": ["R1"], "what": "Hall", "asked": ["side"], "quantity": 20.0}
+        rooms = {"R1": {"storey": G, "loops": A.outline, "listed": True, "name": "Hall", "clear": True}}
+        (tmp_path / "list" / "list.json").write_text(json.dumps({"rooms": rooms, "lines": [line], "not_measured": [], **more}))
+        return rp._floor(G, tmp_path, "g", [], True), rp.told_of_house(tmp_path)
+    assert listed() == listed(doubts=[{"kind": "side", "storey": G, "names": ["R1"], "whole_storey": False, "at": None, "m2": None, "settled": False}])
 
 
 def test_a_room_that_leaves_the_total_or_comes_into_it_has_moved(tmp_path):

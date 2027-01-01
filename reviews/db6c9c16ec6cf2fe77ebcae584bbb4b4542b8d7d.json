@@ -1,0 +1,41 @@
+{
+  "tree": "db6c9c16ec6cf2fe77ebcae584bbb4b4542b8d7d",
+  "head": "a39ee341a08872e62a247feb9507f3b896544a03",
+  "base": "54336b47790baaf7ad527dd9542ca1f2155965df",
+  "branch": "claude/bim-w1.548",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:27:47Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.548.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.7,
+      "tokens": {
+        "input": 66829,
+        "output": 1071
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 9.7,
+  "tokens": {
+    "input": 66829,
+    "output": 1071
+  }
+}

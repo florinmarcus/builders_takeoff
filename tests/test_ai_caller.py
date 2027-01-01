@@ -33,6 +33,8 @@ def says(monkeypatch):
         left, seen = list(answers), []
 
         def run(cmd, **how):
+            if cmd == ["claude", "--version"]:                # of the program: no question
+                return subprocess.CompletedProcess(cmd, 0, "9.9.9 (Claude Code)\n", "")
             seen.append((cmd, how))
             return subprocess.CompletedProcess(cmd, int(bool(left[0].get("is_error"))), json.dumps(left.pop(0)), "")
         monkeypatch.setattr(slots.subprocess, "run", run)
@@ -92,6 +94,79 @@ def test_busy_at_the_second_try_is_busy_too(tmp_path, says):
     with pytest.raises(SystemExit, match="busy"):
         a.ask(tmp_path, "p", a.AI, "trace", a.lacks("ok"), "a.v1.md")
     assert [(x["how"], x["second"]) for x in asked.questions(tmp_path)] == [(asked.REFUSED, False), (asked.BUSY, True)]
+
+
+# ---- the program that carries the question (W1.548) -----------------------------------------------------------------------------------------------
+
+USES = {"inputTokens": 2, "outputTokens": 400, "cacheReadInputTokens": 649, "cacheCreationInputTokens": 2921, "costUSD": 0.1}
+
+
+def test_the_record_of_an_answer_says_which_program_carried_it_and_how_much_went_in(tmp_path, says):
+    says({"result": '{"ok": 1}', "modelUsage": {a.AI: USES}})
+    a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md")
+    x, = asked.questions(tmp_path)
+    assert (x["program"], x["tokens_in"]) == ("9.9.9", 3572) and "0.1" not in (tmp_path / asked.NAME).read_text()
+
+
+@pytest.mark.parametrize("uses", [{}, {"inputTokens": 2}, {**USES, "inputTokens": "many"}, None])
+def test_an_answer_that_does_not_say_how_much_went_in_is_as_good_and_the_record_says_not_told(tmp_path, says, uses):
+    says({"result": '{"ok": 1}', "modelUsage": {a.AI: uses}})
+    assert a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md") == {"ok": 1}
+    assert asked.questions(tmp_path)[0]["tokens_in"] == asked.NOT_TOLD
+
+
+@pytest.mark.parametrize("fault", ["ended", "words", "late", "missing", "letters"])
+def test_a_program_that_does_not_say_its_version_stops_nothing(tmp_path, monkeypatch, fault):
+    def run(cmd, **_):
+        if cmd != ["claude", "--version"]:
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(good()), "")
+        if fault in ("late", "missing", "letters"):
+            raise {"late": subprocess.TimeoutExpired(cmd, 1), "missing": FileNotFoundError(), "letters": UnicodeDecodeError("utf-8", b"x", 0, 1, "")}[fault]
+        return subprocess.CompletedProcess(cmd, int(fault == "ended"), "9.9.9" if fault == "ended" else "who knows", "")
+    monkeypatch.setattr(slots.subprocess, "run", run)
+    assert a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md") == {"ok": 1}
+    assert asked.questions(tmp_path)[0]["program"] == asked.NOT_TOLD
+
+
+def test_after_a_wait_the_program_is_the_one_that_was_there_then(tmp_path, monkeypatch):
+    """Four minutes are enough for it to change itself."""
+    monkeypatch.setenv(slots.ENV_WAITS, "0.01")
+    programs, out = ["1.0.0", "1.0.1"], [BUSY, good()]
+    monkeypatch.setattr(slots.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(cmd, 0, programs.pop(0) if cmd[-1] == "--version" else json.dumps(out.pop(0)), ""))
+    assert caller.call(tmp_path, "p", a.AI).program == "1.0.1"
+
+
+def test_a_program_that_changed_while_the_question_stood_in_line_for_a_slot_is_the_new_one(tmp_path, monkeypatch):
+    monkeypatch.setenv(slots.ENV_N, "1")
+    monkeypatch.setenv(slots.ENV_DIR, str(tmp_path / "slots"))
+    now = ["1.0.0"]
+    monkeypatch.setattr(slots.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(cmd, 0, now[0] if cmd[-1] == "--version" else json.dumps(good()), ""))
+    got = []
+    t = threading.Thread(target=lambda: got.append(caller.call(tmp_path, "p", a.AI)))
+    with slots.slot():
+        t.start()
+        time.sleep(0.3)
+        now[0] = "1.0.1"
+    t.join()
+    assert got[0].program == "1.0.1"
+
+
+def carried(at, *programs):
+    for p in programs:
+        at.mkdir(parents=True, exist_ok=True)
+        told = asked.put(at, at / "x", "a.v1.md", a.AI, False)
+        asked.came(at, told, asked.GOOD, [a.AI], 60, (), p, 5)
+
+
+@pytest.mark.parametrize(("ground", "job", "says_so"), [
+    (("1.0.0", "1.0.1"), (), "1.0.0 and 1.0.1"), (("1.0.0",), ("1.0.10", "1.0.9"), "1.0.0, 1.0.9 and 1.0.10"), (("1.0.0", "1.0.0"), ("1.0.0",), None), (("1.0.0", ""), (), None), (("", ""), (), None)])
+def test_a_house_read_through_two_versions_of_the_program_says_so_in_one_line(tmp_path, ground, job, says_so):
+    carried(tmp_path / "g", *ground)
+    carried(tmp_path / "job", *job)
+    got = worked.said(clock(tmp_path, ("09:00", "09:40")), [tmp_path / "job"], {"Ground": [tmp_path / "g"]})
+    its = [x for x in got if "program" in x]
+    assert its == ([f"The AI's answers came through more than one version of the program that carries our questions: {says_so}. That alone may make an answer another one."] if says_so else [])
+    assert asked.programs([tmp_path / "g"]) == sorted({p or asked.NOT_TOLD for p in ground})
 
 
 def test_standing_in_line_for_a_slot_is_no_time_of_the_ai(tmp_path, says, monkeypatch):
@@ -320,3 +395,25 @@ def test_a_drawn_floor_is_read_through_busy_minutes_and_one_busy_too_long_goes_o
     first = job.draft()["first"]
     assert f"Ground floor: the AI worked less than a minute on this floor, and was asked {len(of)} times." in first
     assert "The house took less than a minute, waiting at the stops left out. The AI was asked" in first or "The house took 1 minute, waiting" in first
+
+
+def test_a_drawn_house_whose_program_changed_in_the_middle_says_so_on_the_first_sheet_and_nothing_else_moves(tmp_path):
+    pytest.importorskip("pymupdf")
+    from tests.run_house import Job
+    sheets, asked_for, kept = [], [], []
+    for name, programs in (("one", ["9.9.9"]), ("two", ["9.9.9", "9.9.9", "9.9.10"])):
+        (tmp_path / name).mkdir()
+        job = Job(tmp_path / name)
+        said = job.ai / "said.json"
+        said.write_text(json.dumps({**json.loads(said.read_text()), "programs": programs}))
+        job.go()
+        job.sheets()
+        job.go()
+        job.yes()
+        job.doubts()
+        sheets.append(job.draft())
+        asked_for.append(job.asked)
+        kept.append(asked.programs([p.parent for p in job.run.rglob(asked.NAME)]))
+    told = "through more than one version of the program that carries our questions: 9.9.9 and 9.9.10."
+    assert kept == [["9.9.9"], ["9.9.9", "9.9.10"]] and [told in x["first"] for x in sheets] == [False, True]
+    assert sorted(asked_for[0]) == sorted(asked_for[1]) and [{k: v for k, v in x.items() if k != "first"} for x in sheets][0] == {k: v for k, v in sheets[1].items() if k != "first"}

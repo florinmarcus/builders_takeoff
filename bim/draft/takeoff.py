@@ -19,7 +19,7 @@ from bim.draft.causes import (
 from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
-from bim.joblist.needs import SLOPES_BY_ANSWER, NotMeasured
+from bim.joblist.needs import NotMeasured
 from bim.joblist.old_walls import CLEAR_M
 
 IN_DOUBT, WAITS, BY_EYE, SAID, NO_DOUBT = "In doubt", "Waits for an answer", "Read by eye", "By your answer", "No doubt found"
@@ -129,7 +129,7 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
     every = [d for d in all_ if not d.settled]
     missing = list(not_measured)
-    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(_none_flat(x, missing), every) for x in missing)), key=_money)
+    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(x, every) for x in missing)), key=_money)
     entries = [replace(x, ref=f"N.{n}") for n, x in enumerate(entries, 1)]
     drawn = [(x.ref, x.line) for g in of.values() for x in g]
     told = {d for _, x in drawn for d in (x.own if x.what == li.TOTAL else x.doubts)} | {d for x in entries for d in x.doubts}
@@ -221,7 +221,8 @@ def _check(x: li.Line) -> None:
 
 def _how(x: li.Line, asks: Mapping[int, str]) -> str:
     """How it was measured, after what its lines are not to be used for."""
-    return f"{place_of(x.item).says} {_sentence(_by_name(x.how, asks))}".strip()
+    how = f"{x.how}; {li.AT_LEAST}" if x.is_least else x.how
+    return f"{place_of(x.item).says} {_sentence(_by_name(how, asks))}".strip()
 
 
 def _description(x: li.Line) -> str:
@@ -249,12 +250,6 @@ def _gap(x: NotMeasured, doubts: Iterable[Doubt]) -> Gap:
     """What the list does not hold. Where the reason is an open doubt's own words, the doubt stands there and its question says them."""
     said = tuple(d for d in doubts if d.text == x.why and x.storey in (None, d.storey))
     return Gap(x.name, x.storey, "" if said else x.why, x.where, doubts=said)
-
-
-def _none_flat(x: NotMeasured, all_: Sequence[NotMeasured]) -> NotMeasured:
-    """A storey with no ceiling line, where a person said that its ceilings slope: they were found."""
-    sloping = [y for y in all_ if y.storey == x.storey and y.why == SLOPES_BY_ANSWER]
-    return replace(x, why="You said that these ceilings slope or step, so none is counted flat: each is named by its room.") if x.name == "Ceiling area" and x.storey and sloping else x
 
 
 def _money(x: NotMeasured) -> int:

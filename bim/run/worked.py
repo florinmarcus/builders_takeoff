@@ -17,8 +17,18 @@ def said(clock: Clock, others: Sequence[Path], floors: Mapping[str, Sequence[Pat
     out = [_floor(name, its, name in untold) for name, its in of.items() if its or name in untold]
     took, whole = clock.worked()
     calls = [x for its in (*of.values(), *map(asked.questions, others)) for x in its]
+    readings = [*others, *(at for folders in floors.values() for at in folders)]
     return [*out, f"The house took {_minutes(took, not whole)}, waiting at the stops left out. "
-            f"The AI was asked {_least(bool(untold) or any(map(asked.is_short, others)))}{_times(len(calls))}."]
+            f"The AI was asked {_least(bool(untold) or any(map(asked.is_short, others)))}{_times(len(calls))}.", *_carried(readings)]
+
+
+def _carried(readings: Sequence[Path]) -> list[str]:
+    """One line where a house was read through more than one version of the program: an answer may be another one by that alone (W1.548)."""
+    its = [x for x in asked.programs(readings) if x != asked.NOT_TOLD]
+    if len(its) < 2:
+        return []
+    return ["The AI's answers came through more than one version of the program that carries our questions: "
+            f"{', '.join(its[:-1])} and {its[-1]}. That alone may make an answer another one."]
 
 
 def _floor(name: str, its: Sequence[Mapping], untold: bool) -> str:
