@@ -1,0 +1,73 @@
+{
+  "tree": "a3993708f80aa9a16a854411a7ab14daed9bdb38",
+  "head": "d15cbec934a4b362282255dfc66949fd40caaaea",
+  "base": "6bfa8302237f074f22f6800b01b514d1cd1b5dd3",
+  "branch": "claude/evals-w1.539",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:02:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.539.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/two_runs.py",
+      "kind": "remark",
+      "problem": "For a run kept by hand, the new fallback for \"The AI's version\" reads only `floors/**/*_raw.json`, and `WANTED` never fetches `job/` answers. The record's `ai.answers` (evals/keep.py) covers both job and floors. If the job questions of a hand-kept run were answered by another version, the row leaves it out, and it can look different from a recorded run beside it.",
+      "fix": "Fetch the `job/**/*_raw.json` files too (add them to `WANTED`) and read both `job` and `floors` in the fallback, with a test. Or label the row as the floor answers' version when it comes from the fallback."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/two_runs.py",
+        "tests/test_two_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/two_runs.py",
+          "kind": "remark",
+          "problem": "For a run kept by hand, the new fallback for \"The AI's version\" reads only `floors/**/*_raw.json`, and `WANTED` never fetches `job/` answers. The record's `ai.answers` (evals/keep.py) covers both job and floors. If the job questions of a hand-kept run were answered by another version, the row leaves it out, and it can look different from a recorded run beside it.",
+          "fix": "Fetch the `job/**/*_raw.json` files too (add them to `WANTED`) and read both `job` and `floors` in the fallback, with a test. Or label the row as the floor answers' version when it comes from the fallback."
+        }
+      ],
+      "seconds": 49.8,
+      "tokens": {
+        "input": 284280,
+        "output": 6551
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.539.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.3,
+      "tokens": {
+        "input": 162229,
+        "output": 3194
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 75.2,
+  "tokens": {
+    "input": 446509,
+    "output": 9745
+  }
+}
