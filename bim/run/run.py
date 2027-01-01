@@ -290,7 +290,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         if a.says == gates.YES:
             if why := far_off.why_not(hold([steps.reading(f, at)]), f.name):
                 mine = _first_asked(f, high, house, height and height.door)          # a height of the doors typed here is the house's
-                return replace(out(f"{why}. {_once_more(f, twice)}"), doors=mine)
+                return replace(out(f"{why}. {_once_more(f, twice, got.no_stairs)}"), doors=mine)
             by = f"scale 1:{f.scale:g} typed by you at {gates.STOP[f.scale_gate]}" if f.scale else ""
             short += " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
             f = replace(f, said=a.said, height=how_high.with_doors(height, house), shared=joins)
@@ -304,8 +304,10 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
                           f"Change one of the answers in {home / 'gate2'}")
 
 
-def _once_more(f: Floor, twice: bool) -> str:
-    """The way on for a floor whose reading cannot be used."""
+def _once_more(f: Floor, twice: bool, no_stairs: str) -> str:
+    """The way on for a floor whose reading cannot be used. Stairs that failed come first, as the same words only mend those."""
+    if no_stairs:
+        return f"Its stairs could not be read either, and come first: {no_stairs.rstrip('.')}."
     return "It was read twice." if twice else f"It can be read once more: start the same run again with --read-again '{f.name}'."
 
 

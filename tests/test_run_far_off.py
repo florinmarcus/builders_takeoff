@@ -58,8 +58,9 @@ def test_a_door_height_typed_on_that_floor_is_still_the_houses(tmp_path):
 def test_it_is_offered_to_read_it_once_more_only_where_it_was_read_once(twice):
     from bim.run.gates import Floor, Page
     from bim.run.run import _once_more
-    said = _once_more(Floor(G, Page("a.pdf", 1), (0, 0, 1, 1), "P-1"), twice)
+    said = _once_more(Floor(G, Page("a.pdf", 1), (0, 0, 1, 1), "P-1"), twice, "")
     assert ("--read-again 'Ground floor'" in said) is not twice and ("It was read twice." in said) is twice
+    assert _once_more(Floor(G, Page("a.pdf", 1), (0, 0, 1, 1), "P-1"), twice, "a step failed") == "Its stairs could not be read either, and come first: a step failed."
 
 
 def test_a_line_that_stays_near_the_plan_changes_nothing(tmp_path):
