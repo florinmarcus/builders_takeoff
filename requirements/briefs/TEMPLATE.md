@@ -77,8 +77,8 @@ line: "No score can change, because ...".
 
 ## When to stop
 The point where this piece ends, and what ends it early (a mark missed after <n> tries). **Always: a stop at 15 commits, or after two review rounds with new holes in one part.** Then the
-architect and the product owner choose: cut it, a ticket of its own, or a known limit on ticket 468. A silent wrong number that the change brings or makes bigger is never cut this way,
-on any drawing: it is mended, taken out, or the tool says that it is in doubt ([why](../../architecture/design/loop.md#what-a-missed-mark-means)). Stuck: say
+architect and the product owner choose: cut it, a ticket of its own, or a known limit on ticket 468. What always STOPS a merge (Marks, point 2)
+is never cut this way, on any drawing: it is mended or taken out, or for a number the tool says that it is in doubt. Nothing private goes on a ticket. Stuck: say
 `BLOCKED: <reason>` and stop.
 
 ## Report
