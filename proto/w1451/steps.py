@@ -32,7 +32,7 @@ from bim.run import ask_job, large_gap
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
-from bim.run.run import AGAIN, STANDS, Read, read_anew, slug
+from bim.run.run import AGAIN, STANDS, Read, noted, read_anew, slug
 from bim.run.status import DONE, FAILED, STARTED
 from proto.w1232.schedules import closed
 from proto.w1272 import house
@@ -219,10 +219,10 @@ class Scripts:
             if got["failed"]:
                 _save(log, {**got, "failed": ""})
                 n += 1
-        stands = {(folder / STANDS).read_text(encoding="utf-8")} if (folder / STANDS).exists() else set()
+        stands = {at_.read_text(encoding="utf-8")} if (at_ := noted(folder, STANDS)).exists() else set()
         if n or stands <= (anew := read_anew(folder)):
             return n
-        (folder / AGAIN).write_text("\n".join(sorted(anew | stands)), encoding="utf-8")
+        noted(folder, AGAIN).write_text("\n".join(sorted(anew | stands)), encoding="utf-8")
         return 1
 
     def _one(self, p: Page, to: Path) -> Path:

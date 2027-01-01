@@ -26,7 +26,7 @@ from bim.run.listing import Storey
 from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
-AGAIN = "read again.txt"                   # beside a floor's readings: which of them a person had read anew
+AGAIN = "read again.txt"                   # of a floor, beside the folder of its readings: which of them a person had read anew
 STANDS = "stands.txt"                      # and the one the second stop last showed, by its first reading
 AT_ONCE = 2                               # floors read at the same time
 STATUS, RUN, READING, PAPERS = "status.jsonl", "run", "reading", "papers"
@@ -207,9 +207,14 @@ def _at(home: Path, f: Floor, key: str) -> Path:
     return home / "floors" / slug(f.name) / key
 
 
+def noted(folder: Path, what: str) -> Path:
+    """`AGAIN` or `STANDS` of the floor whose readings are in `folder`. Not in it: all that stands there is a reading."""
+    return folder.with_name(f"{folder.name} {what}")
+
+
 def read_anew(folder: Path) -> set[str]:
     """The marks of a floor's readings that a person had read anew, once each, after they were read whole."""
-    return set((folder / AGAIN).read_text(encoding="utf-8").split()) if (folder / AGAIN).exists() else set()
+    return set(at.read_text(encoding="utf-8").split()) if (at := noted(folder, AGAIN)).exists() else set()
 
 
 def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
@@ -251,7 +256,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         text = f"What is the scale of this drawing? {got.how}"
         if known:
             at.parent.mkdir(parents=True, exist_ok=True)
-            (at.parent / STANDS).write_text(once, encoding="utf-8")
+            noted(at.parent, STANDS).write_text(once, encoding="utf-8")
             text = _right(got.seen.get("not_counted", ()), got.seen.get("spaces", ())) + large_gap.words(got.seen)
         gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says), **({"how_to_answer": SPACES} if known and got.seen.get("spaces") else {})}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
@@ -370,4 +375,4 @@ def _offers(w: an.Work, question: str, place: str, choice: str, old: Collection[
     return of is not None and choice in (qs.UNKNOWN, *(c.key for c in of))
 
 
-__all__ = ["AGAIN", "ONCE", "STANDS", "STATUS", "Done", "Read", "Steps", "Stop", "go", "read_anew", "slug"]
+__all__ = ["AGAIN", "ONCE", "STANDS", "STATUS", "Done", "Read", "Steps", "Stop", "go", "noted", "read_anew", "slug"]

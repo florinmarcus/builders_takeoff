@@ -178,7 +178,9 @@ def test_a_refused_floor_and_one_with_a_wrong_outline_are_named_in_the_draft_wit
     was = old.read_text()
     job.go("--read-again", "Ground floor")                    # read whole: a person has it read anew (W1.519)
     assert job.asked.count(("Ground floor", "trace")) == n + 1 and sorted(job.open(2)) == ["Ground floor", "Second floor"]
-    assert old.read_text() == was and len(list((job.run / "floors" / "ground-floor").glob("*/steps.json"))) == 2
+    both = sorted((job.run / "floors" / "ground-floor").iterdir())                          # each reading in a folder of its own: no answer of the first is taken for one of the second
+    assert old.read_text() == was and [x.name for x in both] == [old.parent.name, f"{old.parent.name}-again"]
+    assert all({x.name for x in at.rglob("*.json")} >= {"ai.json", "steps.json"} for at in both)
     job.go("--read-again", "Ground floor")
     assert job.code == 1 and "read twice already" in job.said and job.asked.count(("Ground floor", "trace")) == n + 1              # once a floor
 

@@ -512,9 +512,9 @@ class Anew(Fake):
 
 def read_again(home):
     """As `--read-again` does: the reading that stop 2 showed last."""
-    floor = home / "floors" / "ground-floor"
-    before = (floor / "read again.txt").read_text() if (floor / "read again.txt").exists() else ""
-    (floor / "read again.txt").write_text(f"{before}\n{(floor / 'stands.txt').read_text()}")
+    again, stands = (home / "floors" / f"ground-floor {x}.txt" for x in ("read again", "stands"))
+    again.write_text(f"{again.read_text() if again.exists() else ''}\n{stands.read_text()}")
+    assert all(x.is_dir() for x in (home / "floors" / "ground-floor").iterdir())           # all that stands there is a reading
 
 
 @pytest.mark.parametrize("ends", [True, False])
