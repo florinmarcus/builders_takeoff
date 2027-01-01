@@ -493,6 +493,24 @@ def test_a_replay_is_a_folder_a_house_that_names_the_reading_it_played(desk, mon
     assert sum("replay-of" in x for x in capsys.readouterr().out.splitlines()) == 2
 
 
+@pytest.mark.parametrize("says", [True, False])
+def test_a_replay_that_was_broken_off_goes_on_only_where_its_folder_says_what_it_holds(desk, monkeypatch, says):
+    """W1.557: the replay itself looks at the versions, and takes up what fits."""
+    (desk.home / "script" / "replay.py").write_text(REPLAY)
+    monkeypatch.setattr(keep, "REPLAY", [str(desk.home / "script" / "replay.py")])
+    out = desk.home / "out"
+    (out / "P-902").mkdir(parents=True)
+    if says:
+        (out / "play.json").write_text("{}")
+    ask = ["replay", f"P-902={desk.home / 'elsewhere'}", "--of", "P-902=2026-01-02-0304-abcdef12-reading-2", "--out", str(out)]
+    if says:
+        assert keep.main(ask) == 1 and [x for x in desk.kept if "replay-of" in x.name]
+    else:
+        with pytest.raises(SystemExit, match="P-902 is there already"):
+            keep.main(ask)
+        assert not desk.kept
+
+
 def test_a_replay_of_a_reading_nobody_names_does_not_begin(desk, monkeypatch):
     monkeypatch.setattr(keep, "REPLAY", ["no.py"])
     with pytest.raises(SystemExit, match="--of"):

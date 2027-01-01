@@ -27,6 +27,7 @@ from pathlib import Path
 from time import sleep
 
 from evals import s3paths
+from evals.replay_parts import PLAY
 from evals.run import HOLDOUT
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -509,7 +510,7 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
         of[h] = said.get(h) or (mine[-1] if mine else "")
         if not re.fullmatch(r"[\w-]+", of[h]):
             raise SystemExit(f"Stopped: which kept reading of {h} is played is not known. Add --of {h}=KEPT_FOLDER, as `python -m evals.keep list` names it.")
-        if (out / h).exists():
+        if (out / h).exists() and not (out / PLAY).exists():           # one broken off goes on (W1.557); the replay itself looks at the versions
             raise SystemExit(f"Stopped: a replay of {h} is there already under --out, and every run is kept. Give a new folder.")
     with _code_of(a.new) as code:
         its = {"asked": [*more, "--new", a.new], "claude": "none: a stand-in gives the saved answers", "made_with": _made_with()}
