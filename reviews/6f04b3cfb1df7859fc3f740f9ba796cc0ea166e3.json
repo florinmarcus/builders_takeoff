@@ -1,0 +1,117 @@
+{
+  "tree": "6f04b3cfb1df7859fc3f740f9ba796cc0ea166e3",
+  "head": "1cf81c20f9685a5391645303b979e518a2bdfdba",
+  "base": "3cc87d3ddaa4b4520f5da8a8b56a05e49f8ccadc",
+  "branch": "claude/bim-w1.522",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:17:14Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.534.md",
+    "requirements/briefs/W1.522.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/how_high.py",
+      "kind": "remark",
+      "problem": "`taken` now asks for the answer's time when nothing was typed. With `\"height\": {\"doors\": \"unknown\"}` (or `{\"ceiling_m\": \"unknown\", \"doors\": \"unknown\"}`) and no `answered`, `DoorSaid(None)` counts as truthy, so `gates.when` refuses the file. A floor that only says \"unknown\" to the ceiling needs no time.",
+      "fix": "Require the time only when a number was typed, that is `is_high or (door and door.number)`. Keep the \"unknown\" `DoorSaid` with an empty `when`, so the floor still overrides the house's door height. Add a test with no `answered`."
+    },
+    {
+      "file": "architecture/design/run-door-height.md",
+      "kind": "remark",
+      "problem": "The link `rules-register.md#the-single-run` does not reach the section. Its heading is \"## The single run (`bim/run/money.py`; [the single run](run.md#which-doubts); ADR 0212)\", so the anchor made from it is longer than `the-single-run`.",
+      "fix": "Link to `rules-register.md#the-single-run-bimrunmoneypy-the-single-run-adr-0212`."
+    },
+    {
+      "file": "requirements/briefs/W1.534.md",
+      "kind": "remark",
+      "problem": "The brief sets a STOPS mark: one room and one inside wall on a real house checked by hand to 0.01 m2, with a door height given. The recorded play says W1.534 moved nothing because no door height was typed, and no result for that mark is written.",
+      "fix": "Before the merge, have the runner type a door height on a real house, check one room and one inside wall by hand, and record the result under the marks. If it was not run, say so there."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/height_said.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/run/how_high.py",
+        "bim/run/run.py",
+        "tests/code_size.txt",
+        "tests/test_run_door_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/how_high.py",
+          "kind": "remark",
+          "problem": "`taken` now asks for the answer's time when nothing was typed. With `\"height\": {\"doors\": \"unknown\"}` (or `{\"ceiling_m\": \"unknown\", \"doors\": \"unknown\"}`) and no `answered`, `DoorSaid(None)` counts as truthy, so `gates.when` refuses the file. A floor that only says \"unknown\" to the ceiling needs no time.",
+          "fix": "Require the time only when a number was typed, that is `is_high or (door and door.number)`. Keep the \"unknown\" `DoorSaid` with an empty `when`, so the floor still overrides the house's door height. Add a test with no `answered`."
+        }
+      ],
+      "seconds": 83.3,
+      "tokens": {
+        "input": 751057,
+        "output": 11456
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run-door-height.md",
+        "architecture/design/run.md",
+        "decisions/0255-a-person-gives-one-door-height-for-the-house.md",
+        "proto/w1272/house.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.522.md",
+        "requirements/briefs/W1.534.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run-door-height.md",
+          "kind": "remark",
+          "problem": "The link `rules-register.md#the-single-run` does not reach the section. Its heading is \"## The single run (`bim/run/money.py`; [the single run](run.md#which-doubts); ADR 0212)\", so the anchor made from it is longer than `the-single-run`.",
+          "fix": "Link to `rules-register.md#the-single-run-bimrunmoneypy-the-single-run-adr-0212`."
+        },
+        {
+          "file": "requirements/briefs/W1.534.md",
+          "kind": "remark",
+          "problem": "The brief sets a STOPS mark: one room and one inside wall on a real house checked by hand to 0.01 m2, with a door height given. The recorded play says W1.534 moved nothing because no door height was typed, and no result for that mark is written.",
+          "fix": "Before the merge, have the runner type a door height on a real house, check one room and one inside wall by hand, and record the result under the marks. If it was not run, say so there."
+        }
+      ],
+      "seconds": 51.4,
+      "tokens": {
+        "input": 232269,
+        "output": 7302
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 134.9,
+  "tokens": {
+    "input": 983326,
+    "output": 18758
+  }
+}

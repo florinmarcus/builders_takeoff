@@ -62,7 +62,8 @@ CHECKS = {"the wall is drawn right through": "the plan draws the wall running on
           "no size is printed for it": "we read no printed size for it"}
 NOT_PRINTED = ["no size is printed for it"]                # of an inside door with its width scaled off the plan: no doubt, if nothing else is said (W1.532)
 TOO_TALL = "it is taller than the height given for its wall, so its size comes off no wall"
-SLOPES, BY_ANSWER = "sloping or stepped", "you said that it slopes or steps"
+SLOPES, BY_ANSWER, IN_PART = "sloping or stepped", "you said that it slopes or steps", "you said that a part of it slopes or steps"
+SAID_SLOPES = {qs.SLOPES: BY_ANSWER, qs.SLOPES_IN_PART: IN_PART}
 WHY = {                                   # why a room is not held, in plain words, by the BIM model's rule; the others say it in their own
     "room-edge": "A side of it does not stand on the wall we hold there.", "room-closed": "The line round it is broken, or crosses itself.", "room-hides-wall": "A wall we hold stands inside it.",
     "rooms-overlap": "It lies over another room we hold."}
@@ -89,7 +90,7 @@ class Taken:
 class RoomSaid:
     """What an answer says of rooms of a reading, by the reading's own ids: that they are one space, or that their ceiling slopes (W1.478)."""
     storey: str
-    does: str                             # `questions.ONE_SPACE`, `SLOPES`, `NO_FLOOR` or `ADDS`
+    does: str                             # `questions.ONE_SPACE`, one of `SLOPING`, `NO_FLOOR` or `ADDS`
     rooms: tuple[str, ...]
     m2: tuple[nf.Part, ...] = ()          # NO_FLOOR: how many m2 have none, by room (`no_floor.by_room`)
     asks: str = ""                        # and the kind of question it answers, with its words, the answer's and its place
@@ -112,7 +113,7 @@ class Reading:
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
     floor_said: tuple[fs.FloorAnswer, ...] = ()               # what a person said at gate 2 of its spaces on no floor line
-    slopes: frozenset[str] = frozenset()                      # the rooms whose ceiling a person said slopes
+    slopes: dict[str, str] = field(default_factory=dict)      # the rooms whose ceiling a person said slopes, and the words: `SAID_SLOPES`
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -273,12 +274,16 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
             h.note_below(low.storey, "open_above", below, shift is not None and (room, at) != (None, None))
 
 
+def _said_to_slope(h: Held, st: str) -> dict[str, str]:
+    return {i: SAID_SLOPES[x.does] for x in h.rooms_said if x.storey == st and x.does in SAID_SLOPES for i in x.rooms}
+
+
 def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, tallest: float) -> Reading:
     st, m = r.storey, h.model
     crosses = [tuple(v["at"]) for v in r.answers.get("voids", ()) if v["what"] == CROSS]
     left = [d for d in r.doors["doors"] if (st, d["id"]) not in h.without]
     r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], left, r.stairs, _texts(r), crosses, SCRAP_M2)},
-                slopes=frozenset(i for x in h.rooms_said if (x.storey, x.does) == (st, qs.SLOPES) for i in x.rooms))
+                slopes=_said_to_slope(h, st))
     _one_room_a_name(r, h.asks)
     highs, own = _heights(h, r)
     r = _drops(r, h.asks, highs)
@@ -595,19 +600,19 @@ def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | 
 
 
 def _as_seen(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | str | None]:
-    """An answer, before a section, before the look at the rooms. A slope said of one part of a space is one of the whole."""
+    """An answer, before a section, before the look at the rooms. A slope said of one part of a space is one of the whole, in a part."""
     def about(refs) -> bool:
         return any(i in _find(r, ref) for ref in refs)
     if parts := r.answers["rooms"][i].get("parts"):           # found again without a wall: what is said of one part is not said of the whole
         got = [_as_seen(replace(r, answers={**r.answers, "rooms": parts}), asks, p) for p in parts]
-        if (SLOPES, BY_ANSWER) in got:
-            return SLOPES, BY_ANSWER
+        if any(by in SAID_SLOPES.values() for _, by in got):
+            return SLOPES, BY_ANSWER if all(by == BY_ANSWER for _, by in got) else IN_PART
         return got[0] if all(x == got[0] for x in got) else ("not said", None)
     word = r.answers["rooms"][i]["ceiling"]
     if word == "none":
         return word, None
     if i.split("/")[0] in r.slopes:                           # said of a space, and so of the parts another answer parts it in
-        return SLOPES, BY_ANSWER
+        return SLOPES, r.slopes[i.split("/")[0]]
     if over := next((y for y in asks if y.kind == ak.CEILING and about(ref for s, ref in y.rooms if s == r.storey)), None):
         return "flat" if over.choice == "flat" else "sloping or stepped", over
     drawn = next((x for x in r.seen if isinstance(x, eye.Ceiling) and about(x.rooms)), None)
@@ -652,9 +657,9 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         (word, says), told, high = _ceiling(r, h.asks, i), None, highs.get(region[i])
         if isinstance(says, ak.Ask):
             told = Told(Basis.ASSUMED if says.waits else Basis.SAID, Source(r.sheet, r.page, f"question {says.number}"), h.question(says.text, st))
-        elif says == BY_ANSWER:
+        elif says in SAID_SLOPES.values():
             h.model.answer(q := h.question(text("slope_said"), st), BY_ANSWER)
-            told = Told(Basis.SAID, Source(r.sheet, r.page, BY_ANSWER), q)
+            told = Told(Basis.SAID, Source(r.sheet, r.page, says), q)
         elif says:
             told = Told(Basis.BY_EYE, says.source)
         drop = None
