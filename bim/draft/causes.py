@@ -170,15 +170,25 @@ def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Se
         for unit, much in held[k].values():
             amount[unit] = amount.get(unit, 0.0) + much
         cases = _cases(of[k]) if first.asks in LISTED else {}
-        out[k] = Cause(n, _words(name, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(first),
+        out[k] = Cause(n, _words(name, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(tuple(of[k])),
                        tuple(dict.fromkeys(KINDS[d.asks].who for d in of[k])), tuple(dict.fromkeys(d.storey for d in of[k])), tuple(ref for ref, *_ in on.get(k, ())),
                        sum(only for *_, only in on.get(k, ())), amount, tuple(named.get(k, ())), cases, first.answer if first.is_kept else "", first.did if first.is_kept else "")
     return out
 
 
-def _name(d: Doubt) -> str:
-    """Its few words, with no case in them."""
-    return re.sub(r"\{\d\}", "…", SHORT.get(d.asks, "see the question")).rstrip(" :.…")
+SIZES = ("space", "stair_off", "stair_more", "two_parts", "at_hole", "at_screen")           # two places of one size are two sizes, never one
+
+
+def _name(of: Sequence[Doubt]) -> str:
+    """Its few words. A case at their end is left out, as it may be long; one in the middle is a number or a name: each different one
+    stands there, and a size that is left out once for each place (`SIZES`)."""
+    words = re.sub(r"[ :.,]*\{\d\}\.?$", "", SHORT.get(of[0].asks, "see the question"))
+    cases = [c for d in dict.fromkeys(of) if (c := _fits(d))]
+
+    def said(m: re.Match) -> str:
+        each = [c[int(m[1])] for c in cases]
+        return " and ".join(each if of[0].asks in SIZES else dict.fromkeys(each)) or "some"
+    return re.sub(r"\{(\d)\}", said, words)
 
 
 def _cases(of: Iterable[Doubt]) -> dict[Doubt, int]:

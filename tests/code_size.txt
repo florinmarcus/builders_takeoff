@@ -91,7 +91,7 @@ bim/run/job.py: 33 wide lines, notes 31 branches
 bim/run/listing.py: 6 wide lines, draft 30 branches
 bim/run/money.py: 11 wide lines, doubts 36 branches
 bim/run/papers.py: 7 wide lines, offer 29 branches
-bim/run/run.py: 24 wide lines, _doubts 37 branches, _go 44 branches
+bim/run/run.py: 24 wide lines, _doubts 34 branches, _go 44 branches
 bim/run/status.py: 2 wide lines
 bim/run/work.py: 3 wide lines
 proto/w1232/build.py: 10 wide lines, main 235 branches, main 294 lines
@@ -111,4 +111,4 @@ proto/w1272/page.py: 7 wide lines, shapes 31 branches
 proto/w1272/workbook.py: 20 wide lines, main 67 branches, main 86 lines
 proto/w1451/pictures.py: 11 wide lines
 proto/w1451/run.py: 3 wide lines
-proto/w1451/steps.py: 17 wide lines
+proto/w1451/steps.py: 16 wide lines
