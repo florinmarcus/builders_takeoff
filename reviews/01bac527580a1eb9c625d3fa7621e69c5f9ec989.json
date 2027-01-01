@@ -1,0 +1,91 @@
+{
+  "tree": "01bac527580a1eb9c625d3fa7621e69c5f9ec989",
+  "head": "159f40c95f2cd0efaef6506714598f49d867f26e",
+  "base": "c5e83e5a31a4c874dab2f4e98a3b6b85a8e55c08",
+  "branch": "claude/bim-w1.556",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:06:57Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.556.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "wrong number",
+      "problem": "Take a semi where one end of the shared side meets no other wall. The person says that side joins a neighbour and types 28.00. The brief takes nothing off, so the outside-wall line round the outside reads 28.00 where 20.00 is right. The brief asks only for words saying the shared side is still in it, not for \"In doubt\". The line is then 'by your answer', and `no_ring` does not stand on it, so a number known to be too large can look settled. A length that still holds something known to be too much normally stands \"In doubt\" (run.md, doors still in an area).",
+      "fix": "In the loose-end bullet, say that the line round the outside stands \"In doubt\", with the words 'the shared side is still in it: too large'. Add that check to the loose-end case in Done means."
+    },
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "remark",
+      "problem": "Principle 2 says of the typed length that 'no quantity is worked out from it'. That is false by this brief's own scope: the shared sides come off it, giving 28.00 - 8.00 = 20.00 of outside wall, and a new 'far' check compares against it.",
+      "fix": "Say instead: 'the length is said by a person and is not read from the BIM model; the only sum on it is taking the shared sides off.'"
+    },
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "remark",
+      "problem": "The 'far' rule can be read two ways. 'Over a quarter away from the walls as read' does not say whether shared sides are in that sum, or whether the quarter is of the read or the typed length. Done means also lists 'no outside wall held' without saying what happens then: whether the question reads '0.00 m' and whether every typed length is 'far'.",
+      "fix": "Give the formula, for example |typed - read whole along the middle, shared included| > 0.25 x read. Say what is asked, and whether 'far' applies, when no outside wall is held."
+    },
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "remark",
+      "problem": "The brief waits for W1.559 and asks for 'one new file, one line in the list, no change to `run.py`'. It does not say which list or which design holds the pattern. Nothing else in the repo mentions W1.559, and neither 'Read first' nor the branch line covers it, so a fresh developer would have to guess.",
+      "fix": "Name W1.559's ticket, design section and the list file under 'Read first'. Say in the branch line that the branch starts from `main` with W1.559 merged as well as PR 551."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.556.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "wrong number",
+          "problem": "Take a semi where one end of the shared side meets no other wall. The person says that side joins a neighbour and types 28.00. The brief takes nothing off, so the outside-wall line round the outside reads 28.00 where 20.00 is right. The brief asks only for words saying the shared side is still in it, not for \"In doubt\". The line is then 'by your answer', and `no_ring` does not stand on it, so a number known to be too large can look settled. A length that still holds something known to be too much normally stands \"In doubt\" (run.md, doors still in an area).",
+          "fix": "In the loose-end bullet, say that the line round the outside stands \"In doubt\", with the words 'the shared side is still in it: too large'. Add that check to the loose-end case in Done means."
+        },
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "remark",
+          "problem": "Principle 2 says of the typed length that 'no quantity is worked out from it'. That is false by this brief's own scope: the shared sides come off it, giving 28.00 - 8.00 = 20.00 of outside wall, and a new 'far' check compares against it.",
+          "fix": "Say instead: 'the length is said by a person and is not read from the BIM model; the only sum on it is taking the shared sides off.'"
+        },
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "remark",
+          "problem": "The 'far' rule can be read two ways. 'Over a quarter away from the walls as read' does not say whether shared sides are in that sum, or whether the quarter is of the read or the typed length. Done means also lists 'no outside wall held' without saying what happens then: whether the question reads '0.00 m' and whether every typed length is 'far'.",
+          "fix": "Give the formula, for example |typed - read whole along the middle, shared included| > 0.25 x read. Say what is asked, and whether 'far' applies, when no outside wall is held."
+        },
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "remark",
+          "problem": "The brief waits for W1.559 and asks for 'one new file, one line in the list, no change to `run.py`'. It does not say which list or which design holds the pattern. Nothing else in the repo mentions W1.559, and neither 'Read first' nor the branch line covers it, so a fresh developer would have to guess.",
+          "fix": "Name W1.559's ticket, design section and the list file under 'Read first'. Say in the branch line that the branch starts from `main` with W1.559 merged as well as PR 551."
+        }
+      ],
+      "seconds": 39.0,
+      "tokens": {
+        "input": 139372,
+        "output": 5555
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 39.0,
+  "tokens": {
+    "input": 139372,
+    "output": 5555
+  }
+}
