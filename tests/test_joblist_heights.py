@@ -569,7 +569,7 @@ def test_an_opening_with_no_height_is_left_in_and_said():
     got = li.lines(one(doors=more, seen=[high(2.4)]))
     for item, what, m2 in ((li.WALL_NET, BAND, 22.35), (li.ROOM_WALLS, "Garage", 40.83)):
         x = get(got, G, item, what)
-        assert x.quantity == pytest.approx(m2) and "less 1.89 m2 for 1 opening(s), and less 1 opening(s) of unknown size" in x.how
+        assert x.quantity == pytest.approx(m2) and "less 1.89 m2 for 1 opening(s); the " in x.how and "is not known, so it is still in it: too large" in x.how
 
 
 def test_a_door_in_doubt_doubts_the_areas_on_both_its_sides_and_no_other_wall():
@@ -589,7 +589,7 @@ def test_a_door_taller_than_the_height_a_sheet_prints_for_the_walls_stays_in_the
     held = one(doors=DOOR, seen=[high(2.0, walls=True)])      # both are read on a sheet: neither gives way by itself
     got = li.lines(held)
     assert held.refused == [] and get(got, G, li.INSIDE_DOOR).quantity == 1 and any("taller than the height" in q for q in get(got, G, li.INSIDE_DOOR).questions)
-    assert get(got, G, li.WALL_NET).quantity == pytest.approx(20.2) and "unknown size" in get(got, G, li.WALL_NET).how
+    assert get(got, G, li.WALL_NET).quantity == pytest.approx(20.2) and "the height of 1 door is not known" in get(got, G, li.WALL_NET).how
 
 
 # ---- what is given wrong, and what an answer moves -----------------------------------------------------------

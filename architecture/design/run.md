@@ -281,6 +281,8 @@ flowchart TD
 - **The walls of the rooms, to finish** (`li.ROOM_WALLS`), follow from the same height: round each room, less its doors, section 28 or 29, a line a room and a total a floor. They do not hang on the word on the inside walls.
   Nobody looks for windows in this run, so each room with an outside wall says "windows are not taken off, so it is too large", stands "In doubt", and its totals with it (`listing._windows_left_in`). No part is taken off as a guess.
 - **Nobody is asked twice**: the question on a storey's heights leaves the sheet "Questions" for each floor whose height was given. It stays for a room that was named with none.
+- **No area that still holds a door stands without a word.** A door whose height is not known stays in: its line and its total are called "less 1 of its 2 doors", or "with its 2 doors still in it", say "the height of 1 door is not known, so it is still in it: too large", and stand "In doubt" by a
+  doubt of their own, whatever else is known of that door (`listing._doors_left_in`). "Less its doors" stands only where all are off. The area with the openings left in is right as it is, and gets none.
 - It is not asked where neither the inside walls nor the wall finishes are the person's work. It reads no floor again, and goes with the answer it stands in.
 
 ### How many m2 have no floor (W1.508)
@@ -380,7 +382,7 @@ flowchart LR
 - **Each says** the thickness as drawn, that openings are not taken off, and that what the wall is made of was not read, so [its section is not settled](draft.md#which-section).
 - **Still "not covered"**: the area, and with it the openings in these walls and what they are made of. A kind of work may be covered in part: a need that no item of the list meets stays named (`work.not_measured`).
 - **In doubt** also where the job is not all new, where the roof space may be behind a wall, and by [any doubt about an outside wall](questions.md#the-length-round-the-house). A question about a room is none.
-- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479.
+- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479. A wall shared with a neighbour, as in a terrace, is counted as outside wall where it is read so, and as inside wall where it is read so; nothing tells it apart, so each of these lengths says that it may hold one (W1.530; the count and the mend: #515).
 
 ## Tests
 
