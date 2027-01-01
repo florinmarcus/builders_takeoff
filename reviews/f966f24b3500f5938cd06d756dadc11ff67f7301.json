@@ -1,0 +1,100 @@
+{
+  "tree": "f966f24b3500f5938cd06d756dadc11ff67f7301",
+  "head": "bf55fce992bd3a8ceead53a03ac68e0d97bbb028",
+  "base": "adc103adf9ce18b20fe95c8058811be5571bbe5f",
+  "branch": "claude/bim-w1.536",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T08:16:22Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.536.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/two_runs.py",
+      "kind": "remark",
+      "problem": "`kind()` adds the Python and PDF library warning only when the answers are the same (`*(library if same else [])`). The brief says another version is named on the first line, and the new evals.md part lists it among the warnings that go with either kind of first line. For two readings made with different PyMuPDF versions, the first line speaks of the AI's luck and does not name the library.",
+      "fix": "Add `*library` for both kinds, and add a case to `test_another_pdf_library_is_named_on_the_first_line` with two readings that have different answers. If the warning is meant for same answers only, say so in evals.md."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"Two kept runs\" says the first line carries every warning with it, including another version of Python or of the PDF library. `kind()` in evals/two_runs.py adds the library warning only when the AI answers are the same (`*(library if same else [])`). For two readings made with different libraries, the first line says nothing of it, and it shows only in the \"Made with\" table row. The brief also says it is named on the first line.",
+      "fix": "In evals.md, say the Python and PDF library warning is on the first line only for the same AI answers, and that for two readings it shows in the \"Made with\" row. Align the brief's line. Or add the warning for both kinds in `kind()`."
+    },
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "The brief says the kind is proved by the hash of the answers, not by a folder's name. evals.md and `kind()` fall back to the folder names when either run has no answers hash, and the first line says so.",
+      "fix": "Add to that brief line: where a run has no hash of its answers, the folder names decide, and the first line says \"told apart by the folders' names alone\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/two_runs.py",
+        "tests/test_ai_version.py",
+        "tests/test_two_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/two_runs.py",
+          "kind": "remark",
+          "problem": "`kind()` adds the Python and PDF library warning only when the answers are the same (`*(library if same else [])`). The brief says another version is named on the first line, and the new evals.md part lists it among the warnings that go with either kind of first line. For two readings made with different PyMuPDF versions, the first line speaks of the AI's luck and does not name the library.",
+          "fix": "Add `*library` for both kinds, and add a case to `test_another_pdf_library_is_named_on_the_first_line` with two readings that have different answers. If the warning is meant for same answers only, say so in evals.md."
+        }
+      ],
+      "seconds": 94.5,
+      "tokens": {
+        "input": 197807,
+        "output": 13216
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"Two kept runs\" says the first line carries every warning with it, including another version of Python or of the PDF library. `kind()` in evals/two_runs.py adds the library warning only when the AI answers are the same (`*(library if same else [])`). For two readings made with different libraries, the first line says nothing of it, and it shows only in the \"Made with\" table row. The brief also says it is named on the first line.",
+          "fix": "In evals.md, say the Python and PDF library warning is on the first line only for the same AI answers, and that for two readings it shows in the \"Made with\" row. Align the brief's line. Or add the warning for both kinds in `kind()`."
+        },
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "The brief says the kind is proved by the hash of the answers, not by a folder's name. evals.md and `kind()` fall back to the folder names when either run has no answers hash, and the first line says so.",
+          "fix": "Add to that brief line: where a run has no hash of its answers, the folder names decide, and the first line says \"told apart by the folders' names alone\"."
+        }
+      ],
+      "seconds": 24.4,
+      "tokens": {
+        "input": 96142,
+        "output": 3337
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 119.0,
+  "tokens": {
+    "input": 293949,
+    "output": 16553
+  }
+}
