@@ -1,13 +1,14 @@
-"""Which few walls a floor has to do without, so that our code gets to its end (W1.558; design: architecture/design/reader-walls.md, "A wall our code cannot
-finish"). Plain code: it knows no wall and no file, only names and whether a try ended."""
+"""Which few walls a floor has to do without, so that our code gets to its end (W1.558; design: architecture/design/reader-walls.md,
+"A wall our code cannot finish"). Plain code: it knows no wall and no file, only names and whether a try ended."""
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
 
 
 def fewest(names: Sequence[str], ends: Callable[[frozenset[str]], bool], first: Collection[str] = ()) -> frozenset[str] | None:
-    """The smallest set that has to be left out, looked for by halves; None: nothing helps. Each call of `ends` does the whole step again with these left out, and may
-    raise where the time is over. `names`: the cheapest to lose first, as of two that would do it is the earlier one that goes. `first`: what the fault had in hand."""
+    """The smallest set that has to be left out, looked for by halves; None: nothing helps. Each call of `ends` does the whole step again with these
+    left out, and may raise where the time is over. `names`: the cheapest to lose first, as of two that would do it is the earlier one that goes.
+    `first`: what the fault had in hand."""
     known: dict[frozenset[str], bool] = {}
 
     def once(out: frozenset[str]) -> bool:                   # a try is the whole step: none is made twice

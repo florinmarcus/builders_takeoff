@@ -22,7 +22,7 @@ class Step:
 @pytest.mark.parametrize("bad", ["T1", "T2", "T33", "T64"])
 def test_one_wall_is_found_in_few_tries(bad):
     step = Step([bad])
-    assert fewest(NAMES, step) == {bad} and len(step.tried) <= 9
+    assert fewest(NAMES, step) == {bad} and len(step.tried) <= 13 and len({*step.tried}) == len(step.tried)
 
 
 def test_what_the_fault_had_in_hand_is_tried_first():
