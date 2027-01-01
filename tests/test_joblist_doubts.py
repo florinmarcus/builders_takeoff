@@ -836,6 +836,16 @@ def test_a_line_with_two_doors_stays_one_line_in_doubt_while_one_has_a_further_r
     assert (x.quantity, x.doubt, x.what) == (2, False, "opening 940 mm wide, height not read, width as drawn, no printed size read")
 
 
+@pytest.mark.parametrize(("first", "second"), [((NOT_PRINTED,), (NO_SWING, NOT_PRINTED)), ((NO_SWING, NOT_PRINTED), (NOT_PRINTED,))])
+def test_a_door_as_drawn_in_one_reading_and_in_doubt_in_the_other_is_in_doubt_and_counted_once(first, second):
+    """W1.532: its line has other words where it is clear, and the two readings lay the same door beside each other all the same."""
+    a, b = (one(doors=d.doors(drawn(1, 3.0, *why))) for why in (first, second))
+    got, rows, extra = compare(li.lines(a), li.lines(b), pair_rooms(a.model, b.model))
+    x, = (x for x in got if x.item == li.INSIDE_DOOR)
+    assert x.quantity == 1 and not x.clear and any("no swing is drawn" in q for q in x.questions)
+    assert not [y for y in extra if y.item == li.INSIDE_DOOR] and [r.pair for r in rows if r.line.item == li.INSIDE_DOOR] == [(1, 1)]
+
+
 def test_each_room_and_door_of_a_reading_pairs_with_itself():
     m = rich().model
     assert pair_rooms(m, m) == {i: i for i in (*m.rooms, *m.openings)}

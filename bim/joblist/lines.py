@@ -118,8 +118,9 @@ class Line:
 
     @property
     def key(self) -> tuple[str, str, str, bool]:
-        """What no other line of the list has: `keyed` raises when two share one."""
-        return self.storey, self.item, self.room or self.what, self.doubt
+        """What no other line of the list has: `keyed` raises when two share one. Doors as drawn have one name here, in doubt or not: another reading may
+        doubt one that this one does not (W1.532)."""
+        return self.storey, self.item, self.room or self.what.replace(AS_DRAWN, NOT_READ), self.doubt
 
 
 def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple[str, str, str, bool], Line]:
@@ -386,13 +387,13 @@ def _doors(h: Held, st: str) -> list[Line]:
     out = []
     for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0]):
         number = len(doors) * (2 if size == TWO_DOORS else 1)
-        what = size if doubt or not h.as_drawn & {o.id for o in doors} else size.replace(NOT_READ, "width as drawn, no printed size read")
+        what = size if doubt or not h.as_drawn & {o.id for o in doors} else size.replace(NOT_READ, AS_DRAWN)
         out.append(Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, what, number, "nr", Basis.CALCULATED, tuple(o.id for o in doors),
                         _once(o.source for o in doors), _counted(doors, size), doubt=doubt))
     return out + _lone_doors(h, st)
 
 
-NOT_READ = "as drawn: no printed size read"
+NOT_READ, AS_DRAWN = "as drawn: no printed size read", "width as drawn, no printed size read"           # of a door in doubt, and of one in none
 
 
 def _counted(doors: Sequence[Opening], size: str) -> str:

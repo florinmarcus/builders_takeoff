@@ -336,6 +336,7 @@ flowchart LR
 - **Why**: a width scaled off the plan is known as well as the length of every wall, and no wall is in doubt because its length is not printed. So the floor in the doorway, the skirting and the walls beside it are in no doubt for it either.
 - **By the reason, never by the kind.** On 20 known houses 197 inside doors had this reason alone, and none was wrong, by eye. 30 had a further one ("no swing is drawn and no tag stands by it", "the drawing does not show clearly what stands here"), and two of those are not there: all 30 stay in doubt. For a new house, 0 of 197 means at most about 2 in 100.
 - **Words**: "width as drawn, no printed size read". Never that the sheet prints none: we may not have read it (W1.308).
+- **Two readings**: a door clear in one and in doubt in the other is one door, and its line is in doubt. They are paired by `Line.key`, where both words are one name.
 - A line that holds more such doors stays one line, in doubt while one of them has a further reason. Code: `_not_sure` and `_noted` in `bim/joblist/held.py`, `_doors` in `lines.py`, `as_drawn` in `bim/run/listing.py`.
 
 <a id="a-door-is-there"></a>
