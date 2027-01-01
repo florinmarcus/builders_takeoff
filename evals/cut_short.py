@@ -69,10 +69,11 @@ class Again:
         return cls(b, read_walls(b, trace, step and step * b.k), trace)
 
     def stages(self, wid: str) -> list[tuple[str, tuple[Line, Line]]]:
-        """One wall as it was after each step, the first as it was found or traced."""
+        """One wall as it was after each step, the first as it was found or traced; of one held in parts that is left out, as each part is shorter than the whole."""
         from bim.reader.floor.lines import rough, stem
         up = self.b.up
-        first = next(((*[tuple(map(up, f)) for f in rough(t)],) for t in self.trace["walls"] if t["id"] == stem(wid)), None) or self.w.as_found.get(wid)
+        first = next(((*[tuple(map(up, f)) for f in rough(t)],) for t in self.trace["walls"] if t["id"] == stem(wid)), None) or self.w.as_found.get(stem(wid))
+        first = first if sum(stem(h["id"]) == stem(wid) for h in self.b.held.values()) < 2 else None
         sets = ((s, {x.id: (x.face_a, x.face_b) for x in of}) for s, of in (
             ("when it was measured and set beside the others", self.w.settled), ("when its ends were run on", self.w.ends.run.walls)))
         held = next(((x.face_a, x.face_b) for i, x in self.b.model.walls.items() if self.b.held[i]["id"] == wid), None)
@@ -120,12 +121,20 @@ def why(x: Again, place: Place) -> str:
         return "held, as an inside wall"
     found = {s["id"]: tuple(tuple(up(p) for p in s[f]) for f in ("face_a", "face_b")) for s in x.b.found["strips"]}
     for s, faces in found.items():
-        if s not in {h["id"] for h in x.b.held.values()} and is_there(faces):
+        if s not in _taken(x) and is_there(faces):
             return f"found, and called by the AI: {x.trace['H'].get(s, 'nothing')}"
     mine = {(x.b.held[i]["id"], k) for i, k in here.items()}
     if left := next((y for y in x.w.ends.run.left if (y.wall, y.end) in mine), None):
         return f"held, and its end is asked about: {left.why}"
     return NEVER
+
+
+def _taken(x: Again) -> set[str]:
+    """Every strip that is in a wall held: whole, in parts (`S3/1`), as one of its layers, or given way to another that lies over it."""
+    from bim.reader.floor.lines import stem
+    held = {h["id"] for h in x.b.held.values()} | {stem(h["id"]) for h in x.b.held.values()}
+    held |= {i for wall, ids in x.w.layers.walls if wall.id in held for i in ids}
+    return held | {stem(a) for a, by in x.w.done.gave_way if by in held or stem(by) in held}
 
 
 def _cap(w: object, k: int) -> Line:
@@ -145,15 +154,18 @@ def _cut(x: Again, wid: str, held: object, k: int) -> str:
 
 # ---- what it costs ---------------------------------------------------------------------------------------------------------------------------------
 
-def cost(got: dict, name: str, names: Sequence[Pt]) -> str:
-    """What the floor lacks by its own list: a room, or nothing that we see but the warning. Metres are the scorer's to say."""
+ALONE, NOT_CHECKED = "the warning alone", "the warning, and no name was read, so nobody can tell if a room is lost"
+
+
+def cost(got: dict, name: str, names: Sequence[Pt] | None) -> str:
+    """What the floor lacks by its own list: a room, or nothing that we see but the warning. `names`: None or none: not read. Metres are the scorer's to say."""
     from bim.bimmodel import geometry as g
     rooms = [[list(map(tuple, loop)) for loop in r["loops"]] for r in got["rooms"].values() if r["storey"] == name and r["loops"]]
-    bare = sum(not any(g.point_in(p, r) for r in rooms) for p in names)
+    bare = sum(not any(g.point_in(p, r) for r in rooms) for p in names or ())
     lost = Counter(d["kind"] for d in got["doubts"] if d["storey"] == name and not d["settled"])
     said = [*([f"{bare} room names in no room"] if bare else []), *([f"{lost['room_lost']} rooms refused"] if lost["room_lost"] else []), *([f"{lost['space']} spaces in no room"] if lost["space"] else []),
             *(["inside walls that may be outside"] if lost["faces_out"] else [])]
-    return ", ".join(said) or "the warning alone"
+    return ", ".join(said) or (ALONE if names else NOT_CHECKED)
 
 
 def name_places(at: Path, scale: float) -> list[Pt] | None:
@@ -162,13 +174,15 @@ def name_places(at: Path, scale: float) -> list[Pt] | None:
     return None if got is None else [(n["at"][0] * scale / 1000, -n["at"][1] * scale / 1000) for n in got]
 
 
-def outside_names(got: dict, name: str, names: Sequence[Pt]) -> tuple[int, int]:
-    """Of a floor that closes: the room names printed outside its ring, in a room that we hold, and in none."""
+def outside_names(got: dict, name: str, names: Sequence[Pt] | None) -> tuple[int, int] | None:
+    """Of a floor that closes: the room names printed outside its ring, in a room that we hold, and in none. None: no name was read, or the list has no ring."""
     from bim.bimmodel import geometry as g
     way = got.get("around", {}).get(name)
-    ring = [tuple(a) for _, a, _ in way["outside"]] if way else []
+    if not way or not names:
+        return None
+    ring = [tuple(a) for _, a, _ in way["outside"]]
     rooms = [[list(map(tuple, loop)) for loop in r["loops"]] for r in got["rooms"].values() if r["storey"] == name and r["loops"]]
-    out = [p for p in names if ring and not g.point_in(p, [ring])]
+    out = [p for p in names if not g.point_in(p, [ring])]
     held = sum(any(g.point_in(p, r) for r in rooms) for p in out)
     return held, len(out) - held
 
@@ -193,12 +207,14 @@ def count(house: str, run: Path, asked: dict[tuple[str, int], list[Place]], agai
         where = name_places(at, scale)
         if any(x["storey"] == name and x["item"] in ROUND for x in got["lines"]):
             rows += [(house, n, x.id, CLOSED, "-") for x in its]
-            if where and sum(two := outside_names(got, name, where)):
+            two = outside_names(got, name, where)
+            if two is None:
+                beyond.append(f"{house} floor {n} closes, and was not checked for names outside its ring")
+            elif sum(two):
                 beyond.append(f"{house} floor {n} closes, with names outside its ring: {two[0]} in a room that we hold, {two[1]} in none")
             continue
         if its:
-            floor, lacks = again(at), cost(got, name, where or [])
-            lacks += "" if where else " (no name was read, so none was looked for)"
+            floor, lacks = again(at), cost(got, name, where)
             rows += [(house, n, x.id, why(floor, x), lacks) for x in its]
     return rows, beyond
 
@@ -209,8 +225,9 @@ def report(rows: Sequence[tuple[str, int, str, str, str]], beyond: Sequence[str]
         of = [r for r in rows if r[3] == y]
         out.append(f"| {y} | {k} | {len({r[:2] for r in of})} | {len({r[0] for r in of})} |")
     open_ = {r[:2]: r[4] for r in rows if r[4] != "-"}
-    alone = sum(c.startswith("the warning alone") for c in open_.values())
-    return [*out, "", f"{len(open_)} floors with such a place are open. {alone} of them lack nothing that their list shows but the warning.", *beyond]
+    by = Counter(open_.values())
+    return [*out, "", f"{len(open_)} floors with such a place are open. {by[ALONE]} of them lack nothing that their list shows but the warning, and of {by[NOT_CHECKED]} nobody can tell: no name was read.",
+            *beyond]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

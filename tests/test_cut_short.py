@@ -82,6 +82,21 @@ def test_a_place_along_a_line_is_asked_about_at_its_middle(made, tmp_path):
     assert cs.why(again(made, tmp_path / "b", with_("T3", side="inside")), line) == "held, as an inside wall"
 
 
+def test_a_wall_held_in_parts_is_not_told_as_cut_where_its_parts_meet(made, tmp_path):
+    x = again(made, tmp_path)
+    assert [s for s, _ in x.stages("T3")][0] == ""
+    x.b.held["W99"] = {"id": "T3/2"}
+    assert "" not in [s for s, _ in x.stages("T3")]
+
+
+@pytest.mark.parametrize("held", ["S3", "S3/1", "S3.2", "S9", "S3+S4"])
+def test_a_strip_that_is_held_in_parts_or_in_another_wall_is_not_told_as_unheld(held):
+    """S9: the wall that S3 gave way to. S3+S4: one wall of two layers."""
+    w = SimpleNamespace(layers=SimpleNamespace(walls=[(SimpleNamespace(id="S3+S4"), ("S3", "S4"))]), done=SimpleNamespace(gave_way=[("S3", "S9")]))
+    x = SimpleNamespace(b=SimpleNamespace(held={"W1": {"id": held}}), w=w)
+    assert "S3" in cs._taken(x) and "S3" not in cs._taken(SimpleNamespace(b=SimpleNamespace(held={"W1": {"id": "S7"}}), w=w))
+
+
 @pytest.mark.parametrize(("ends", "want"), [
     ((10.0, 9.95, 9.95, 9.95), ""), ((10.0, 9.2, 9.2, 9.2), "when it was measured"), ((10.0, 10.0, 10.0, 9.4), "when the ring"), ((9.0, 9.9, 9.9, 9.9), ""),
 ])
@@ -94,7 +109,7 @@ def test_the_step_that_took_most_off_an_end_is_named(ends, want):
 def test_what_a_floor_lacks_is_a_room_or_the_warning_alone():
     ring = [[0, 0], [4, 0], [4, 3], [0, 3]]
     got = {"rooms": {"R1": {"storey": G, "loops": [ring]}}, "doubts": []}
-    assert cs.cost(got, G, [(1, 1)]) == "the warning alone" and cs.cost(got, G, [(1, 1), (6, 1)]) == "1 room names in no room"
+    assert cs.cost(got, G, [(1, 1)]) == cs.ALONE and cs.cost(got, G, []) == cs.cost(got, G, None) == cs.NOT_CHECKED and cs.cost(got, G, [(1, 1), (6, 1)]) == "1 room names in no room"
     got["doubts"] = [{"kind": k, "storey": G, "settled": s} for k, s in (("room_lost", False), ("space", True), ("faces_out", False), ("no_ring", False))]
     assert cs.cost(got, G, []) == "1 rooms refused, inside walls that may be outside"
 
@@ -103,6 +118,7 @@ def test_names_outside_a_closed_ring_by_whether_a_room_holds_them():
     way = [["W1", p, [0, 0]] for p in ([0, 0], [4, 0], [4, 3], [0, 3])]
     got = {"around": {G: {"outside": way}}, "rooms": {"R2": {"storey": G, "loops": [[[5, 0], [6, 0], [6, 1], [5, 1]]]}}}
     assert cs.outside_names(got, G, [(1, 1), (5.5, 0.5), (9, 9)]) == (1, 1)
+    assert cs.outside_names(got, G, [(1, 1)]) == (0, 0) and cs.outside_names(got, G, []) is cs.outside_names(got, G, None) is cs.outside_names({**got, "around": {}}, G, [(1, 1)]) is None
 
 
 def test_the_command_goes_from_the_answers_to_the_two_tables(made, tmp_path, capsys):
@@ -112,8 +128,7 @@ def test_the_command_goes_from_the_answers_to_the_two_tables(made, tmp_path, cap
     rows = [{"house": h, "number": 1, "gaps": [], "alone": [[f"{h}/1/E1", CORNER], [f"{h}/1/E2", CORNER]]} for h in ("P-901", "P-902")]
     (folder / "rows.json").write_text(json.dumps(rows))
     (folder / "say.json").write_text(json.dumps({f"{h}/1/{e}": w for h in ("P-901", "P-902") for e, w in (("E1", cs.WHICH), ("E2", "none of these"))}))
-    other = tmp_path / "other"
-    shutil.copytree(made, other)
+    made, other = (shutil.copytree(made, tmp_path / n) for n in ("one", "other"))
     f, = (other / "list").rglob("list.json")
     got = json.loads(f.read_text())
     got["lines"] = [x for x in got["lines"] if x["item"] not in cs.ROUND]
@@ -123,5 +138,12 @@ def test_the_command_goes_from_the_answers_to_the_two_tables(made, tmp_path, cap
     said = capsys.readouterr().out
     assert f"| P-901/1/E1 | {cs.CLOSED} | - |" in said and f"| P-902/1/E1 | {cs.MEETS} | 1 room names in no room |" in said and "E2" not in said
     assert "1 floors with such a place are open. 0 of them lack nothing" in said and not any(w in said for w in ("Kitchen", "Study", G))
+    f.write_text(json.dumps({**got, "rooms": {}, "doubts": []}))
+    for g in (made, other):                                   # no name was read on either: one floor closes, one is open, and neither passes for clean
+        (at := g / "floors" / "ground-floor" / cs.saved_floors(g)["ground-floor"].name / "run" / "again" / "glass" / "answers.json").write_text(
+            json.dumps({k: v for k, v in json.loads(at.read_text()).items() if k != "names_read"}))
+    assert cs.main([str(folder), f"P-901={made}", f"P-902={other}"]) == 0
+    said = capsys.readouterr().out
+    assert "0 of them lack nothing that their list shows but the warning, and of 1 nobody can tell" in said and "P-901 floor 1 closes, and was not checked for names outside its ring" in said
     with pytest.raises(SystemExit, match="no run is given for P-902"):
         cs.main([str(folder), f"P-901={made}"])
