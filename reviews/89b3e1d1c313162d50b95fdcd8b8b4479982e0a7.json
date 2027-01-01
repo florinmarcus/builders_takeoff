@@ -1,0 +1,65 @@
+{
+  "tree": "89b3e1d1c313162d50b95fdcd8b8b4479982e0a7",
+  "head": "8ea6ea59290c09f63be9140bd9064c9e386fb707",
+  "base": "2b599de2e3448deadcd81e503d71ad337b294b42",
+  "branch": "claude/bim-w1.534",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T12:33:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.534.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/height_said.py",
+        "bim/joblist/held.py",
+        "bim/run/how_high.py",
+        "bim/run/run.py",
+        "tests/test_run_door_height.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 60.6,
+      "tokens": {
+        "input": 381302,
+        "output": 8192
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run-door-height.md",
+        "architecture/design/run.md",
+        "decisions/0255-a-person-gives-one-door-height-for-the-house.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 52.6,
+      "tokens": {
+        "input": 376263,
+        "output": 7525
+      },
+      "turns": 24
+    }
+  ],
+  "seconds": 113.4,
+  "tokens": {
+    "input": 757565,
+    "output": 15717
+  }
+}

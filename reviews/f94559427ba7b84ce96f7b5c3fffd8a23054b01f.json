@@ -1,0 +1,134 @@
+{
+  "tree": "f94559427ba7b84ce96f7b5c3fffd8a23054b01f",
+  "head": "c39923e5b301478e0f92acf59f8b6eceda2eb2fa",
+  "base": "bfdda5d800ebade6057f6599e80512a7f45b8ff5",
+  "branch": "claude/bim-w1.534",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:22:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.534.md",
+    "requirements/briefs/W1.525.md",
+    "requirements/briefs/W1.528.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "`_by_answer` does not add up to the count before it. `_less` prints \"for N opening(s)\", where N counts places and includes windows. The breakdown leaves windows out and counts two doors side by side as 2. A room with one given-height door and one window taken off reads \"for 2 opening(s): 1 at ... as you gave it\". A two-door place reads \"for 1 opening(s): 2 at ...\". The area itself is right.",
+      "fix": "Make the breakdown count the same things as N: count places, and add the windows and open ways as their own part (\"N at the height read\"). Add a test with a window and a given-height door in one room."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The \"moved\" row says a line of a total that starts or stops waiting for an answer is a move. `read_told` in evals/replay_outside.py only records whether any line of that item waits. If two lines of \"Inside walls\" wait and a change stops one of them waiting, the totals row reads \"same\".",
+      "fix": "Say what the code does: \"whether any line of it waits for an answer: none to some, or some to none\"."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The wall-areas rule still defines \"Known size\" as width and height both read. Since W1.534 an inside door with no height read, but one given by a person, also has a known size and comes off the walls. The added \"A person may give one\" does not say that it then comes off.",
+      "fix": "Write: \"Known size: width read, and height read or, for an inside door with none read, given by a person. The rest is left in...\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/by_eye.py",
+        "bim/joblist/height_said.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/run/how_high.py",
+        "bim/run/run.py",
+        "evals/replay.py",
+        "evals/replay_outside.py",
+        "tests/code_size.txt",
+        "tests/planted.py",
+        "tests/test_replay.py",
+        "tests/test_replay_outside.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "`_by_answer` does not add up to the count before it. `_less` prints \"for N opening(s)\", where N counts places and includes windows. The breakdown leaves windows out and counts two doors side by side as 2. A room with one given-height door and one window taken off reads \"for 2 opening(s): 1 at ... as you gave it\". A two-door place reads \"for 1 opening(s): 2 at ...\". The area itself is right.",
+          "fix": "Make the breakdown count the same things as N: count places, and add the windows and open ways as their own part (\"N at the height read\"). Add a test with a window and a given-height door in one room."
+        }
+      ],
+      "seconds": 123.7,
+      "tokens": {
+        "input": 859838,
+        "output": 16615
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run_door_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.9,
+      "tokens": {
+        "input": 60422,
+        "output": 1150
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0255-a-person-gives-one-door-height-for-the-house.md",
+        "proto/w1272/house.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.525.md",
+        "requirements/briefs/W1.528.md",
+        "requirements/briefs/W1.534.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The \"moved\" row says a line of a total that starts or stops waiting for an answer is a move. `read_told` in evals/replay_outside.py only records whether any line of that item waits. If two lines of \"Inside walls\" wait and a change stops one of them waiting, the totals row reads \"same\".",
+          "fix": "Say what the code does: \"whether any line of it waits for an answer: none to some, or some to none\"."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The wall-areas rule still defines \"Known size\" as width and height both read. Since W1.534 an inside door with no height read, but one given by a person, also has a known size and comes off the walls. The added \"A person may give one\" does not say that it then comes off.",
+          "fix": "Write: \"Known size: width read, and height read or, for an inside door with none read, given by a person. The rest is left in...\"."
+        }
+      ],
+      "seconds": 65.0,
+      "tokens": {
+        "input": 351456,
+        "output": 9188
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 198.8,
+  "tokens": {
+    "input": 1271716,
+    "output": 26953
+  }
+}
