@@ -1,0 +1,139 @@
+{
+  "tree": "3079614fd3edf7457ebf48893ad3ac7d9eef0213",
+  "head": "3b078c236a351f4ea84f2b34204ad4373b118a1b",
+  "base": "840f8f8dd47f7e462e6d1920ed9f5ef019084b65",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:23:59Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/scope.py",
+      "kind": "wrong number",
+      "problem": "`has_doubt` decides by whom the ids in `d.about` belong to, not by which lines of this list the doubt would reach. A `size_walls`, `size_inside` or `reader` doubt about a room that is not theirs changes INSIDE_WALL and the wall areas. The wall between that room and theirs is counted whole in their part, but `has_room` is False, so the doubt is dropped and their wall lines can read as clear although the whole-floor list holds them in question. The reverse also happens: a doubt on a wall with a room of theirs on one side and another room on the other has `of_wall(...).long == 0` in the rest, so the other room's lines lose it there. In the same way, a door in back-to-back walls can be deducted from a wall area on one list (`is_cut_from`) while `has_opening` drops its size doubt from that list.",
+      "fix": "Keep a doubt when any line of this list holds, or is beside, something it is about. A room doubt whose kind changes wall items stays when a wall along that room has `long > 0`. A wall doubt stays when a room of this list runs along the wall. An opening doubt stays when a line of this list deducts that opening. Add tests with a `size_walls` doubt on the excluded room next to a shared wall, and with a wall doubt on a shared wall checked in the rest."
+    },
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "wrong number",
+      "problem": "`_inside` passes only `band`, the walls with `long > 0`, to `_of_part`. A wall of that thickness that stands wholly among rooms that are not theirs is left out of the told figure. With one wall 1 m partly excluded and another 5 m wholly excluded, the length and area lines say \"1.00 m more of them stand beside rooms that are not yours alone, and are not in it\" when 6 m are left out. If only whole walls are excluded, nothing is said.",
+      "fix": "Compute the told metres over the whole group: `_of_part(h, [(w.length, of[w.id]) for w in group])`. Add a test with one wall of a group wholly among excluded rooms that checks the metres in `how`."
+    },
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "The brief says a wall or a door with no room held on either side stays in and the line says so, and part-of-a-job.md says the same of a stretch or a door. Only inside-wall lines say it. `_doors`, `_windows`, `_doorways` and `_lone_doors` count such doors into their part with no word in `how`.",
+      "fix": "When a part is said, add to those lines how many of the counted doors or windows have no room held beside them, with a test. Otherwise change the brief's row and the design page to say it of walls only."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The page says only the questions and the sheet are still designed. The bullet 'A floor that is not theirs is not read and asks no AI ... a total of the house says \"of your part\"' is written as current behaviour, but nothing in bim/ skips such a floor or writes 'of your part'. A fresh session would take this as built.",
+      "fix": "Change the status line to 'Designed: the questions, the sheet, and a floor that is not theirs (not read, \"of your part\")', or mark that bullet as designed, not built."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The table says that for a stretch or a door with no room held on either side, 'the line says how many metres'. Only inside-wall lines say this, through `_of_part` in bim/joblist/lines.py. A door with no listed room beside it is counted in their part by `has_rooms`, and its door and doorway lines say nothing.",
+      "fix": "Write that an inside wall's line says how many metres have no room beside them, and that a door with no room held is counted as theirs with no note on its line. If the brief's 'the line says so' must hold for doors too, add that note in lines.py."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "'A doubt on rooms, walls or doors of one part alone stands in that list only' is not true for a door held with no wall. `scope.has_doubt` returns True for a lone door's id, as it is in neither `m.openings` nor `m.walls`, so its doubt is put on both lists. In the list without that door, `_reached` finds no line with it and can lay the doubt on the other door lines.",
+      "fix": "In `has_doubt`, sort a lone door's id by `has_rooms(h, pl.rooms_near(...))`, as `_lone_doors` does, and add a drawn test. Or state this exception on the page."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "tests/code_size.txt",
+        "tests/test_part_of_job.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/scope.py",
+          "kind": "wrong number",
+          "problem": "`has_doubt` decides by whom the ids in `d.about` belong to, not by which lines of this list the doubt would reach. A `size_walls`, `size_inside` or `reader` doubt about a room that is not theirs changes INSIDE_WALL and the wall areas. The wall between that room and theirs is counted whole in their part, but `has_room` is False, so the doubt is dropped and their wall lines can read as clear although the whole-floor list holds them in question. The reverse also happens: a doubt on a wall with a room of theirs on one side and another room on the other has `of_wall(...).long == 0` in the rest, so the other room's lines lose it there. In the same way, a door in back-to-back walls can be deducted from a wall area on one list (`is_cut_from`) while `has_opening` drops its size doubt from that list.",
+          "fix": "Keep a doubt when any line of this list holds, or is beside, something it is about. A room doubt whose kind changes wall items stays when a wall along that room has `long > 0`. A wall doubt stays when a room of this list runs along the wall. An opening doubt stays when a line of this list deducts that opening. Add tests with a `size_walls` doubt on the excluded room next to a shared wall, and with a wall doubt on a shared wall checked in the rest."
+        },
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "wrong number",
+          "problem": "`_inside` passes only `band`, the walls with `long > 0`, to `_of_part`. A wall of that thickness that stands wholly among rooms that are not theirs is left out of the told figure. With one wall 1 m partly excluded and another 5 m wholly excluded, the length and area lines say \"1.00 m more of them stand beside rooms that are not yours alone, and are not in it\" when 6 m are left out. If only whole walls are excluded, nothing is said.",
+          "fix": "Compute the told metres over the whole group: `_of_part(h, [(w.length, of[w.id]) for w in group])`. Add a test with one wall of a group wholly among excluded rooms that checks the metres in `how`."
+        },
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "The brief says a wall or a door with no room held on either side stays in and the line says so, and part-of-a-job.md says the same of a stretch or a door. Only inside-wall lines say it. `_doors`, `_windows`, `_doorways` and `_lone_doors` count such doors into their part with no word in `how`.",
+          "fix": "When a part is said, add to those lines how many of the counted doors or windows have no room held beside them, with a test. Otherwise change the brief's row and the design page to say it of walls only."
+        }
+      ],
+      "seconds": 74.7,
+      "tokens": {
+        "input": 233177,
+        "output": 9955
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The page says only the questions and the sheet are still designed. The bullet 'A floor that is not theirs is not read and asks no AI ... a total of the house says \"of your part\"' is written as current behaviour, but nothing in bim/ skips such a floor or writes 'of your part'. A fresh session would take this as built.",
+          "fix": "Change the status line to 'Designed: the questions, the sheet, and a floor that is not theirs (not read, \"of your part\")', or mark that bullet as designed, not built."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The table says that for a stretch or a door with no room held on either side, 'the line says how many metres'. Only inside-wall lines say this, through `_of_part` in bim/joblist/lines.py. A door with no listed room beside it is counted in their part by `has_rooms`, and its door and doorway lines say nothing.",
+          "fix": "Write that an inside wall's line says how many metres have no room beside them, and that a door with no room held is counted as theirs with no note on its line. If the brief's 'the line says so' must hold for doors too, add that note in lines.py."
+        },
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "'A doubt on rooms, walls or doors of one part alone stands in that list only' is not true for a door held with no wall. `scope.has_doubt` returns True for a lone door's id, as it is in neither `m.openings` nor `m.walls`, so its doubt is put on both lists. In the list without that door, `_reached` finds no line with it and can lay the doubt on the other door lines.",
+          "fix": "In `has_doubt`, sort a lone door's id by `has_rooms(h, pl.rooms_near(...))`, as `_lone_doors` does, and add a drawn test. Or state this exception on the page."
+        }
+      ],
+      "seconds": 26.8,
+      "tokens": {
+        "input": 189921,
+        "output": 3831
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 101.6,
+  "tokens": {
+    "input": 423098,
+    "output": 13786
+  }
+}
