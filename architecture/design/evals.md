@@ -452,6 +452,22 @@ flowchart LR
 
 **Code:** `evals/single_lines.py`. **Tests:** `tests/test_single_lines.py`.
 
+### Why a wall is not held there
+
+The second count ([#593](https://github.com/florinmarcus/builders_takeoff/issues/593)): the walls of each open floor are read again from the saved answers, with no AI, and each place where a person saw a wall with both faces drawn gets the first of these that holds.
+
+| At the place | Said as |
+|---|---|
+| the wall that ends there was 100 mm longer or more before a step | held, and cut short, and by which step |
+| a wall was offered or traced within 300 mm | refused, and by which rule; or held, as an inside wall |
+| the finder has it and the AI calls it something else | what the AI calls it |
+| an end that the reading asks about | why it was not run on |
+| nothing | never offered |
+
+Beside it, what the floor lacks by its own list: a room's name in no room, a refused room, a space in none, or the warning alone. Metres and m2 are the scorer's to say. Of a closed floor: the names outside its ring, in a room we hold or in none.
+
+**Code:** `evals/cut_short.py`. **Tests:** `tests/test_cut_short.py`.
+
 ## Old or new: a try (W1.521)
 
 Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0253](../../decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).
