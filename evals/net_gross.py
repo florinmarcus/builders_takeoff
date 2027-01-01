@@ -177,6 +177,11 @@ def score(measure: Mapping, ours: Mapping) -> list[Floor]:
     for x, form in ((measure, TRUTH), (ours, OURS)):
         if x.get("form") != form or "houses" not in x:
             raise Stopped(f"a file is in the form {x.get('form')!r}, and {form!r} is read here")
+        for house, h in x["houses"].items():
+            if twice := {f["floor"] for n, f in enumerate(h["floors"]) if f["floor"] in {y["floor"] for y in h["floors"][:n]}}:
+                raise Stopped(f"{house}: a floor stands twice in a file: {', '.join(sorted(twice))}")
+    if more := set(ours["houses"]) - set(measure["houses"]):
+        raise Stopped(f"the measure has no house {', '.join(sorted(more))}")
     out = []
     for house, h in measure["houses"].items():
         mine = {f["floor"]: f for f in ours["houses"].get(house, {"floors": ()})["floors"]}
@@ -231,6 +236,7 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
 
 # ---- out of our own list -----------------------------------------------------------------------------------------------------------------------------
 
+MISSING = ("space", "unfilled", "room_lost")                  # the questions whose words give an amount that may be missing
 ABOUT = re.compile(r"[Aa]bout ([\d.]+) m2")
 GAP = re.compile(r"([\d.]+) m2 inside the outside walls, ([\d.]+) m2 held")
 AS_READ = re.compile(r"([\d.]+) m2 as read")
@@ -255,6 +261,8 @@ def _plain(got: Mapping, st: str, scale: float, asked_at: Sequence[Mapping], tol
     rooms, total = [x for x in lines if x["what"] != TOTAL and not x["apart"]], sum(x["quantity"] for x in lines if x["what"] == TOTAL)
     if lines and abs(sum(x["quantity"] for x in rooms) - total) > 0.005:
         raise Stopped(f"{st}: the rooms of our list do not add up to its own total")
+    if done := [q["id"] for q in got["questions"] if q["id"] in MISSING and st in q["storeys"] and any(q.get("answers", ()))]:
+        raise Stopped(f"{st}: a question of the kind {done[0]} is answered, and the list does not say whether that settled it. Make the list with no answers")
     counted, points, amounts = {x["elements"][0] for x in rooms}, [], []
     for kind, says in ((q["id"], s) for q in got["questions"] if st in q["storeys"] for s in q["says"]):
         if kind == "space" and (size := ABOUT.search(says)):

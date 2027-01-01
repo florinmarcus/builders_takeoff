@@ -426,7 +426,7 @@ uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--o
 - **A floor or a house we did not read is missed whole**; warned of only where the draft says that it was not measured.
 - **Ground that nobody measured** is in no sum. What we hold there is told beside.
 - **The verdict** is the table ["Is a change better?"](evals-standard.md#better-or-worse). Of two readings a side the mean counts, and the larger difference between two of one side is the noise.
-- **It stops** where the rows do not hold every m2 of both files once, where net is not ours less true, where warned, small and silent are not the gross, where the rooms of our list do not add up to its own total, and at a kind of question that `KINDS` does not have.
+- **It stops** where the rows do not hold every m2 of both files once, where net is not ours less true, where warned, small and silent are not the gross, where the rooms of our list do not add up to its own total, where a question on what is missing was answered (`list.json` does not say whether that settled it: make the list with no answers), at a house or floor that the measure does not have or that stands twice, and at a kind of question that `KINDS` does not have.
 - **Who runs it.** The scoring session: the measure stays shut to the builders. The tool opens the files it is given, and no storage. It prints house ids and m2, no name and no place.
 - **Not seen by it**: a question of the reading about a room's name alone counts as one about the room (kind `reader`), as `KINDS` does not tell them apart.
 

@@ -113,6 +113,19 @@ def test_a_floor_and_a_house_that_were_not_read_are_missed_whole():
         ng.score(measure(true("G1", 0, 0, 2, 2)), reading(ours("R1", 0, 0, 2, 2), floor="First floor"))
 
 
+def test_a_house_the_measure_does_not_have_or_a_floor_named_twice_stops_it():
+    one, two = measure(true("G1", 0, 0, 2, 2)), reading(ours("R1", 0, 0, 2, 2))
+    with pytest.raises(ng.Stopped, match="P-998"):
+        ng.score(one, reading(ours("R1", 0, 0, 2, 2), house="P-998"))
+    for x in (one, two):
+        floors = x["houses"]["P-999"]["floors"]
+        floors.append(floors[0])
+        with pytest.raises(ng.Stopped, match="twice"):
+            ng.score(one, two)
+        floors.pop()
+    assert parts(ng.score(one, two)[0]) == (0,) * 8
+
+
 @pytest.mark.parametrize("wrong", [{"form": "other"}, {"form": ng.OURS, "houses": {"P-999": {"floors": [{"floor": F, "lines": [ours("R1", 0, 0, 2, 2), ours("R1", 2, 0, 2, 2)]}]}}}])
 def test_a_file_in_another_form_or_with_one_id_twice_stops_it(wrong):
     with pytest.raises(ng.Stopped):
@@ -182,6 +195,16 @@ def test_an_answered_question_is_open_no_more_and_one_on_another_room_names_this
     got = listed()
     got["questions"][0]["elements"] = ["R2"]
     assert ng.plain(got, {F: 50}, {})[0]["lines"][0]["asks"] == []
+
+
+def test_an_answer_to_a_question_on_what_is_missing_stops_it_as_the_list_does_not_say_whether_it_settled_it():
+    """Answered "outside the house", the space warns of nothing; answered "a room", it still does. Only the list's own code knows which."""
+    got = listed()
+    got["questions"][2]["answers"] = [""]
+    assert ng.plain(got, {F: 50}, {})[0]["amounts"] == [{"kind": "space", "m2": 5.0}]
+    got["questions"][2]["answers"] = ["Outside the house"]
+    with pytest.raises(ng.Stopped, match="space"):
+        ng.plain(got, {F: 50}, {})
 
 
 def test_the_names_it_looks_for_are_those_of_the_list():
