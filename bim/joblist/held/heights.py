@@ -13,21 +13,27 @@ from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist.doubts import text
-from bim.joblist.held.reading import FLAT, Reading, _ceiling, _find, _region
+from bim.joblist.held.reading import (
+    FLAT,
+    Reading,
+    ceiling_read,
+    region_of,
+    rooms_called,
+)
 from bim.joblist.held.state import SCRAP_M2, Held
 
 
-def _heights_again(a: dict, highs: dict[str, eye.Height]) -> dict[str, eye.Height]:
+def heights_again(a: dict, highs: dict[str, eye.Height]) -> dict[str, eye.Height]:
     """The height of each space found again without a wall: its parts' where they all have the same, and else none; the storey's where no room stood."""
     whole, out = next((x for x in highs.values() if not x.rooms), None), {}
     for x in (x for x in a["rooms"].values() if "parts" in x):
         of = [highs.get(p["region"]) for p in x["parts"].values()] or [whole]
         if all(of) and len({y.number for y in of}) == 1:
-            out[_region(x)] = of[0]
+            out[region_of(x)] = of[0]
     return out
 
 
-def _heights(h: Held, r: Reading) -> tuple[dict[str, eye.Height], eye.Height | None]:
+def heights_given(h: Held, r: Reading) -> tuple[dict[str, eye.Height], eye.Height | None]:
     """The floor to ceiling height given for each region of the reading, its own before its storey's; and the inside walls' own. By region, which stays when
     an answer parts a room. Two for one thing stop the run."""
     given, (lo, hi) = [], ROOM_H_M
@@ -36,11 +42,11 @@ def _heights(h: Held, r: Reading) -> tuple[dict[str, eye.Height], eye.Height | N
         if x.number is not None and not lo <= x.number <= hi:
             h.note(r.storey, "no_effect", said=f"A height of {x.number:.3f} m was read by eye on {where}, and is not used: a room is {lo} to {hi} m high.")
             x = replace(x, number=None)
-        for ref in (ref for ref in x.rooms if not _find(r, ref)):
+        for ref in (ref for ref in x.rooms if not rooms_called(r, ref)):
             h.note(r.storey, "no_effect", said=f"A height was read by eye on {where}, and no room for it was found: {ref}.")
         given.append(x)
     walls, whole = [x for x in given if x.of_walls], [x for x in given if not x.of_walls and not x.rooms]
-    each = [(r.answers["rooms"][i]["region"], x) for x in given for i in {i for ref in x.rooms for i in _find(r, ref)}]
+    each = [(r.answers["rooms"][i]["region"], x) for x in given for i in {i for ref in x.rooms for i in rooms_called(r, ref)}]
     if len(whole) > 1 or len(walls) > 1 or len(dict(each)) < len(each) or any(x.rooms for x in walls):
         raise ValueError(f"{r.storey}: more than one height is given for the storey, for one room or for its walls, or a wall height names rooms. Give one.")
     return {x["region"]: y for x in r.answers["rooms"].values() for y in whole} | dict(each), next(iter(walls), None)
@@ -59,7 +65,7 @@ Beside = tuple[str | None, dict, bool, eye.Height | None]                  # a r
 WallTops = dict[str, tuple[Value, tuple[Source, ...]]]
 
 
-def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.Height | None, none: Value,
+def wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.Height | None, none: Value,
                   tallest: float) -> tuple[WallTops, str, dict[tuple[str, str], list[str]]]:
     """The height of each inside wall of the reading with its sheets, the kind of question the storey's raise, and the walls with a question of their own,
     by its kind and words. Their own height where a sheet prints it; else by the rooms beside each (`wall_top`)."""
@@ -68,7 +74,7 @@ def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.He
         return dict.fromkeys(walls, (Value(own.number, Basis.BY_EYE), (own.source,))), "", {}
     if not walls or not any(x.number for x in highs.values()):
         return dict.fromkeys(walls, (none, ())), "", {}
-    rooms = [(x, _ceiling(r, h.asks, i)[0] in FLAT, y if (y := highs.get(_region(x))) and y.number else None)
+    rooms = [(x, ceiling_read(r, h.asks, i)[0] in FLAT, y if (y := highs.get(region_of(x))) and y.number else None)
              for i, x in r.answers["rooms"].items() if x["ceiling"] != "none" and x["outline_m2"] >= SCRAP_M2]
     doors: dict[str, list[dict]] = {}                         # by the wall they stand in
     for d in (d for d in r.doors["doors"] if (r.storey, d["id"]) not in h.without):
@@ -161,13 +167,13 @@ def _called(beside: Iterable[Sequence]) -> str:
 def _parts(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height], room: dict) -> list[tuple[str, float | None]]:
     """The ceiling and the height of each room that a space found again without a wall is made of; the space itself does not say where they differ."""
     old = replace(r, answers={**r.answers, "rooms": room.get("parts", {})})
-    return [(_ceiling(old, asks, p)[0], y.number if (y := highs.get(_region(x))) else None) for p, x in room.get("parts", {}).items()]
+    return [(ceiling_read(old, asks, p)[0], y.number if (y := highs.get(region_of(x))) else None) for p, x in room.get("parts", {}).items()]
 
 
-def _drops(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height]) -> Reading:
+def with_drops(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height]) -> Reading:
     """The reading with that height as the `drop` of each room whose ceiling only the look at the rooms calls not flat, where two blind looks at the sheets both picked one
     printed height for it (ADR 0178). It goes as flat, assumed and asked; the word seen is kept. What an answer or a section says of it stands."""
     def is_drop(i: str, x: dict) -> bool:
-        word, says = _ceiling(r, asks, i)
-        return word not in (*FLAT, "none") and says is None and (y := highs.get(_region(x))) is not None and bool(y.number) and any(i in _find(r, ref) for ref in y.printed)
-    return replace(r, answers={**r.answers, "rooms": {i: {**x, "drop": highs[_region(x)].number} if is_drop(i, x) else x for i, x in r.answers["rooms"].items()}})
+        word, says = ceiling_read(r, asks, i)
+        return word not in (*FLAT, "none") and says is None and (y := highs.get(region_of(x))) is not None and bool(y.number) and any(i in rooms_called(r, ref) for ref in y.printed)
+    return replace(r, answers={**r.answers, "rooms": {i: {**x, "drop": highs[region_of(x)].number} if is_drop(i, x) else x for i, x in r.answers["rooms"].items()}})

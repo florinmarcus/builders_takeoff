@@ -30,7 +30,7 @@ def tag_id(d: dict, twice: bool) -> str:
     return f"tag {d['mark']}" + (" at {:.2f};{:.2f}".format(*d["at"]) if twice else "")
 
 
-def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
+def hold_doors(h: Held, r: Reading, none: Value, status: str) -> None:
     """Every door and open way of the reading into its wall, and each that is not held told by name. One cause on many doors is one question, also when an
     answer takes a door out."""
     found = [*r.doors["doors"], *by_their_tags(h, r)]
@@ -174,7 +174,7 @@ def _not_sure(d: dict, kind: str, cause: Sequence[str], sizes: Sequence, inside:
     return kind, [text(kind, x) for x in (*said, *more)]
 
 
-def _lone_doors(h: Held, r: Reading) -> None:
+def hold_lone_doors(h: Held, r: Reading) -> None:
     """The doors drawn where no wall is held (W1.377): an inside one is held by itself and counted, always in question. No room is named by it: nothing of theirs changes."""
     st, who = r.storey, ds.names(r)
     source = Source(r.sheet, r.page, "place and width from its leaf as drawn; no wall held")

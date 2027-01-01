@@ -208,9 +208,9 @@ def test_a_drop_seen_in_a_flat_ceiling_of_known_height_is_asked_and_nothing_else
 
 def test_every_room_is_held_and_a_space_by_an_outside_wall_not_held_is_told():
     h, r, none, _ = walled(d.doors())
-    ro._rooms(h, r, {}, none)
+    ro.hold_rooms(h, r, {}, none)
     assert len(h.model.rooms) == len(r.answers["rooms"])
-    x = next(x for x in r.answers["rooms"].values() if any(r.answers["walls"][w]["external"] for w in ro._sides(x)))
+    x = next(x for x in r.answers["rooms"].values() if any(r.answers["walls"][w]["external"] for w in ro.sides_of(x)))
     assert not ro.may_be_outside(h, r, {**x, "names": []})
     for w in [w for w in r.answers["walls"] if r.answers["walls"][w]["external"]]:
         del h.ids[G, w]

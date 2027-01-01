@@ -16,23 +16,28 @@ from bim.joblist import no_floor as nf
 from bim.joblist import old_walls as ow
 from bim.joblist import openings as op
 from bim.joblist.doubts import text
-from bim.joblist.held.doors import _doors, _lone_doors
-from bim.joblist.held.heights import _drops, _heights, _heights_again
-from bim.joblist.held.holes import _hole, _open_above, _open_spaces, _stairs
-from bim.joblist.held.outside import _closed, _roof_behind
+from bim.joblist.held.doors import hold_doors, hold_lone_doors
+from bim.joblist.held.heights import heights_again, heights_given, with_drops
+from bim.joblist.held.holes import (
+    ask_open_above,
+    ask_open_spaces,
+    hold_hole,
+    hold_stairs,
+)
+from bim.joblist.held.outside import ask_roof_behind, is_closed
 from bim.joblist.held.reading import (
     SAID_SLOPES,
     Reading,
     RoomSaid,
     Taken,
-    _texts,
+    texts_printed,
 )
 from bim.joblist.held.rooms import (
-    _changed,
-    _one_room_a_name,
-    _printed,
-    _room_as_held,
-    _rooms,
+    as_changed,
+    ask_of_held_room,
+    check_names,
+    hold_printed,
+    hold_rooms,
 )
 from bim.joblist.held.state import SCRAP_M2, Held, is_listed
 from bim.joblist.held.walls import ask_of_uneven, hold_walls, tell_walls_lost
@@ -57,12 +62,12 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
         done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, r is readings[-1], _storey_high(readings, r)))
         h.old[r.storey] = r.old                               # the floor is closed: no wall moves any more
         ow.hold(h.model, r.storey, r.old)
-    _open_above(h, done)
+    ask_open_above(h, done)
     nf.under(h, done)
     fs.under_open_floor(h)
     for r in list(h.model.rooms.values()):                    # last: a hole in the floor above may leave a room no ceiling
         if is_listed(r):
-            _room_as_held(h, r)
+            ask_of_held_room(h, r)
     return h
 
 
@@ -85,14 +90,14 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     none = add_storey(h, r)
     status = h.note(st, "status")
     gone = hold_walls(h, r, hs.for_walls(h, st, highs), own, none, status, tallest)
-    _rooms(h, r, highs, none)
+    hold_rooms(h, r, highs, none)
     ask_of_uneven(h, st)
     h.into |= {(st, w): tuple(got for (s, k), got in h.ids.items() if s == st and any(k == i or k.startswith(f"{i}/") for i in on)) for w, on in into.items()}       # parted since or not
     ask_of_levels(h, st)
     tell_walls_lost(h, r, gone)
     tell_not_held(h, r, lost)
-    _doors(h, r, none, status)
-    _lone_doors(h, r)
+    hold_doors(h, r, none, status)
+    hold_lone_doors(h, r)
     if r.openings is not None:
         op.hold(h, r, none, status)
     hold_openings_in_floors(h, r, low, stacked, top)
@@ -105,13 +110,13 @@ def as_answered(h: Held, r: Reading) -> tuple[Reading, dict[str, eye.Height], ey
     and by a wall taken out, the spaces it went into."""
     crosses = [tuple(v["at"]) for v in r.answers.get("voids", ()) if v["what"] == CROSS]
     left = [d for d in r.doors["doors"] if (r.storey, d["id"]) not in h.without]
-    r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], left, r.stairs, _texts(r), crosses, SCRAP_M2)},
+    r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], left, r.stairs, texts_printed(r), crosses, SCRAP_M2)},
                 slopes=_said_to_slope(h, r.storey))
-    _one_room_a_name(r, h.asks)
-    highs, own = _heights(h, r)
-    r = _drops(r, h.asks, highs)
-    a, lost, into = _changed(r, h)
-    return replace(r, answers=a), highs | _heights_again(a, highs), own, lost, into
+    check_names(r, h.asks)
+    highs, own = heights_given(h, r)
+    r = with_drops(r, h.asks, highs)
+    a, lost, into = as_changed(r, h)
+    return replace(r, answers=a), highs | heights_again(a, highs), own, lost, into
 
 
 def add_storey(h: Held, r: Reading) -> Value:
@@ -159,20 +164,20 @@ def tell_not_held(h: Held, r: Reading, lost: Iterable[tuple[str, str]]) -> None:
 def hold_openings_in_floors(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) -> None:
     """Holes read by eye, spaces open to above, stairs, and floor that a person gave; then what the sheet prints and nothing of that took."""
     for x in (x for x in r.seen if isinstance(x, eye.Hole)):
-        _hole(h, x, r, low)
+        hold_hole(h, x, r, low)
     whole = fs.whole(h, r)
     if low:
-        _open_spaces(h, r, low, top, whole)
-        _roof_behind(h, r, low)
-    _stairs(h, r, low, top)
+        ask_open_spaces(h, r, low, top, whole)
+        ask_roof_behind(h, r, low)
+    hold_stairs(h, r, low, top)
     fs.hold(h, r)
-    _printed(h, r, stacked, whole)
+    hold_printed(h, r, stacked, whole)
 
 
 def check_whole(h: Held, r: Reading) -> None:
     """Whether the outside walls close, and then whether the rooms and walls held fill what lies inside them; and whether there is a room at all."""
     st, m = r.storey, h.model
-    if _closed(h, st):
+    if is_closed(h, st):
         c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in r.answers["piers"]])
         if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
             h.note(st, "unfilled", st, f"{c.space:.1f}", f"{c.rooms + c.bodies:.1f}", m2=max(c.space - c.rooms - c.bodies, 0.0))

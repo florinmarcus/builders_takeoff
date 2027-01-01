@@ -11,7 +11,7 @@ from bim.joblist import floor_said as fs
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.doubts import Doubt, text
-from bim.joblist.held.reading import SLOPES, Reading, _as_seen
+from bim.joblist.held.reading import SLOPES, Reading, ceiling_as_seen
 from bim.joblist.held.state import Held
 from bim.joblist.looks_out import named
 
@@ -21,7 +21,7 @@ COUNTED = ("A shut space of {:.1f} m2 stands beside the house. The walls round i
 FACES_OUT = "a part of these walls may be outside wall: the question on the outside walls says where"
 
 
-def _closed(h: Held, st: str) -> bool:
+def is_closed(h: Held, st: str) -> bool:
     """The storey closed: by its outside walls' ends; else by their bodies, under one question that marks each place where only the bodies meet and names
     every outside wall that is no part of the way round (W1.505). A person who says that they do not meet there leaves it open."""
     m = h.model
@@ -69,14 +69,14 @@ def _open_ring(h: Held, st: str, of: str = "", who: str = "") -> None:
                                 "and a room may be missing.")
 
 
-def _roof_behind(h: Held, r: Reading, low: Reading) -> None:
+def ask_roof_behind(h: Held, r: Reading, low: Reading) -> None:
     """One question for a storey whose side walls may have the roof space behind them: a ceiling seen or said to slope, whatever it is held as, or a storey
     smaller than the one below both ways. It moves no number (W1.400, ADR 0189)."""
     m, st = h.model, r.storey
     walls = [w.id for w in m.walls.values() if w.storey == st and w.external]
     def slopes(y: Reading, i: str) -> bool:                   # a space found again without a wall: any part of it
         parts = y.answers["rooms"][i].get("parts")
-        return any(slopes(replace(y, answers={**y.answers, "rooms": parts}), p) for p in parts) if parts else _as_seen(y, h.asks, i)[0] == SLOPES
+        return any(slopes(replace(y, answers={**y.answers, "rooms": parts}), p) for p in parts) if parts else ceiling_as_seen(y, h.asks, i)[0] == SLOPES
     seen = any(slopes(r, i) for i in r.answers["rooms"] if (now := h.ids.get((st, i))) and h.is_listed(now))
     if walls and (seen or pl.smaller_both_ways(m, st, low.storey)):
         h.note(st, "roof_behind", about=walls)

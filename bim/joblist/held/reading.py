@@ -66,38 +66,39 @@ class Reading:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
 
 
-def _texts(r: Reading) -> list[tuple[str, tuple[float, float]]]:
+def texts_printed(r: Reading) -> list[tuple[str, tuple[float, float]]]:
     return [(t["text"], r.up(((t["box"][0] + t["box"][2]) / 2, (t["box"][1] + t["box"][3]) / 2))) for t in r.answers["unsure_texts"]]
 
 
-def _shape(room: dict) -> list:
+def shape_of(room: dict) -> list:
     return [[tuple(e["from"]) for e in loop] for loop in room["loops"]]
 
 
-def _find(r: Reading, ref: eye.Ref) -> list[str]:
+def rooms_called(r: Reading, ref: eye.Ref) -> list[str]:
     """The reading's rooms a name or a place means. A room with no name read goes by any text printed in it."""
-    return [i for i, x in r.answers["rooms"].items() if eye.is_room(ref, x["names"] or [t for t, p in _texts(r) if g.point_in(p, _shape(x))], _shape(x))]
+    return [i for i, x in r.answers["rooms"].items()
+            if eye.is_room(ref, x["names"] or [t for t, p in texts_printed(r) if g.point_in(p, shape_of(x))], shape_of(x))]
 
 
-def _region(x: dict) -> str:
+def region_of(x: dict) -> str:
     """The region of a room as first read, parted since or not."""
     return x.get("was", x["region"])
 
 
-def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | str | None]:
-    """What a room's ceiling goes as, and what says so. Flat where one printed height stands against the drop or slope seen (`_drops`), in each part of a space found
+def ceiling_read(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | str | None]:
+    """What a room's ceiling goes as, and what says so. Flat where one printed height stands against the drop or slope seen (`with_drops`), in each part of a space found
     again; a drop joined to a slope, or to another height, is as seen."""
-    word, says = _as_seen(r, asks, i)
+    word, says = ceiling_as_seen(r, asks, i)
     drops = {p.get("drop") for p in r.answers["rooms"][i].get("parts", {}).values() or [r.answers["rooms"][i]]}
     return ("flat", None) if says is None and len(drops) == 1 and drops != {None} else (word, says)
 
 
-def _as_seen(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | str | None]:
+def ceiling_as_seen(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | str | None]:
     """An answer, before a section, before the look at the rooms. A slope said of one part of a space is one of the whole, in a part."""
     def about(refs) -> bool:
-        return any(i in _find(r, ref) for ref in refs)
+        return any(i in rooms_called(r, ref) for ref in refs)
     if parts := r.answers["rooms"][i].get("parts"):           # found again without a wall: what is said of one part is not said of the whole
-        got = [_as_seen(replace(r, answers={**r.answers, "rooms": parts}), asks, p) for p in parts]
+        got = [ceiling_as_seen(replace(r, answers={**r.answers, "rooms": parts}), asks, p) for p in parts]
         if any(by in SAID_SLOPES.values() for _, by in got):
             return SLOPES, BY_ANSWER if all(by == BY_ANSWER for _, by in got) else IN_PART
         return got[0] if all(x == got[0] for x in got) else ("not said", None)
@@ -112,7 +113,7 @@ def _as_seen(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | 
     return (drawn.word if drawn else word), drawn
 
 
-def _named(cause: str, r: Reading) -> str:
+def in_names(cause: str, r: Reading) -> str:
     """The reading's question with its own ids said in words: they mean nothing beside ours."""
     rooms = {k: x["names"][0] if x["names"] else "a space with no name" for i, x in r.answers["rooms"].items() for k in (i, x["region"], x.get("was"))}
     parts = {k: x["names"][0] if x["names"] else "a space with no name" for y in r.answers["rooms"].values() for i, x in y.get("parts", {}).items() for k in (i, x["region"], x.get("was"))}

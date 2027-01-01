@@ -32,9 +32,9 @@ bim/joblist/doubts.py: 48 wide lines
 bim/joblist/floor_said.py: 7 wide lines
 bim/joblist/held/doors.py: 9 wide lines
 bim/joblist/held/heights.py: 7 wide lines
-bim/joblist/held/holes.py: 9 wide lines, _stairs 37 branches
+bim/joblist/held/holes.py: 9 wide lines, hold_stairs 37 branches
 bim/joblist/held/reading.py: 3 wide lines
-bim/joblist/held/rooms.py: 13 wide lines, _printed 50 branches
+bim/joblist/held/rooms.py: 13 wide lines, hold_printed 50 branches
 bim/joblist/held/state.py: 9 wide lines
 bim/joblist/held/storey.py: 3 wide lines
 bim/joblist/held/walls.py: 1 wide lines

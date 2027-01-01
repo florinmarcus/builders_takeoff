@@ -10,9 +10,9 @@ from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist import wall_types as wt
 from bim.joblist.doubts import of_reader, text
-from bim.joblist.held.heights import _wall_heights
-from bim.joblist.held.reading import Reading, _named
-from bim.joblist.held.rooms import _sides
+from bim.joblist.held.heights import wall_heights
+from bim.joblist.held.reading import Reading, in_names
+from bim.joblist.held.rooms import sides_of
 from bim.joblist.held.state import NEAR_M, Held
 
 Gone = tuple[str, dict, str]              # a wall that could not be held: its id in the reading, the wall, why
@@ -21,7 +21,7 @@ Gone = tuple[str, dict, str]              # a wall that could not be held: its i
 def hold_walls(h: Held, r: Reading, highs: Mapping[str, eye.Height], own: eye.Height | None, none: Value, status: str, tallest: float) -> list[Gone]:
     """Each wall of the reading with its height. Returns those that could not be held."""
     st, m, gone = r.storey, h.model, []
-    high, head, sides = _wall_heights(h, r, highs, own, none, tallest)
+    high, head, sides = wall_heights(h, r, highs, own, none, tallest)
     causes = {x["id"]: x["cause"] for x in r.answers["questions"] if x["cause"] != rules.UNEVEN}       # an uneven wall the BIM model marks itself
     for i, w in r.answers["walls"].items():
         taken = None if w.get("by_eye") else causes.get(w.get("question"))                       # W1.356: a wall taken to run on through an opening
@@ -43,7 +43,7 @@ def wall_in(h: Held, r: Reading, w: dict, height: Value, taken: str | None, stat
     st, seen = r.storey, w.get("by_eye")
     face_a, face_b = (tuple(map(tuple, w[f])) for f in ("face_a", "face_b"))
     return WallIn(st, face_a, face_b, w["external"], seen or Source(r.sheet, r.page, w["source"]), Basis.BY_EYE if seen else Basis.ASSUMED if taken else Basis.SCALED,
-                  question=h.question(of_reader(_named(taken, r))[1], st) if taken else None, height=height, status_question=status,
+                  question=h.question(of_reader(in_names(taken, r))[1], st) if taken else None, height=height, status_question=status,
                   type_question=None if w["external"] else h.question(text("type"), st), own_wall=True, grid_step=w.get("grid_step_m"))
 
 
@@ -71,7 +71,7 @@ def tell_walls_lost(h: Held, r: Reading, gone: Iterable[Gone]) -> None:
     st = r.storey
     for i, w, why in gone:
         middle = g.midpoint(g.midpoint(*map(tuple, w["face_a"])), g.midpoint(*map(tuple, w["face_b"])))
-        sides = (h.ids[st, k] for k, x in r.answers["rooms"].items() if (st, k) in h.ids and i in _sides(x))
+        sides = (h.ids[st, k] for k, x in r.answers["rooms"].items() if (st, k) in h.ids and i in sides_of(x))
         h.lost(st, "outside_wall_lost" if w["external"] else "inside_wall_lost", why, about=(*pl.rooms_near(h.model, st, middle, NEAR_M), *sides), at=middle)
 
 
