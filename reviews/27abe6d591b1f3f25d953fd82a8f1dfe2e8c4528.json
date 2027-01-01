@@ -1,0 +1,146 @@
+{
+  "tree": "27abe6d591b1f3f25d953fd82a8f1dfe2e8c4528",
+  "head": "da963b899240553e3783b7f422d8546b45cd8c79",
+  "base": "c9ab1504a29815a809aebcb3d215da2202197c05",
+  "branch": "claude/bim-w1.564",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:03:40Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.564.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/cut_short.py",
+      "kind": "wrong number",
+      "problem": "Take an open floor whose reading has no `names_read` (no answers.json, or no such key), or an empty list, and no other unsettled doubt. `cost()` gets `[]` and returns \"the warning alone\". `count()` only appends \" (no name was read, so none was looked for)\". `report()` counts with `c.startswith(\"the warning alone\")`, so this floor is counted among those that \"lack nothing that their list shows but the warning\", although room names were never checked. That number is what decides the priority of the rule.",
+      "fix": "Keep the floors where no name was read out of the `alone` count and print them separately, for example \"N open floors not checked for a name in no room\". Add a test with `names_read` missing."
+    },
+    {
+      "file": "evals/cut_short.py",
+      "kind": "wrong number",
+      "problem": "A found strip can be held in parts, under ids such as `S3/1` (`settle.py` splits pieces) or `S3.2`. `why()` checks `s not in {h[\"id\"] for h in x.b.held.values()}` without `stem()`. A held outside wall of that kind at the place therefore counts as not held, and the row says \"found, and called by the AI: ...\" instead of \"held, and its end is asked about\" or \"never offered\". `stages()` has the same fault: `self.w.as_found.get(wid)` finds nothing for `S3/1`, so the as-found stage is missing and a cut made in measuring or settling is not named.",
+      "fix": "Compare with `{stem(h[\"id\"]) for h in x.b.held.values()}`, and use `self.w.as_found.get(stem(wid))`. Add a case with a found strip held in parts."
+    },
+    {
+      "file": "evals/cut_short.py",
+      "kind": "wrong number",
+      "problem": "A closed floor is not checked for names outside its ring when `name_places` returns None or an empty list, or when the list has no `around` entry for the storey (`outside_names` then returns (0, 0)). Nothing is printed for it. Only floors with hits are listed, so an unchecked floor reads the same as one with no name outside, and the count of such floors comes out too low without saying so.",
+      "fix": "In `count()`, collect the closed floors that could not be checked (no names read, or no ring in `around`) and print how many there are in `report()`, as `single_lines.unseen` does. Add a test for it."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The table in 'Why a wall is not held there' says each place gets the first of its rows that holds. `why()` in evals/cut_short.py first returns two answers the table does not have for a loose end: 'no outside wall ends there now' and 'it meets another outside wall now'. Both come before the cut-short, refused and other checks. `count()` also gives 'the floor closes now' and 'not looked: no reading of it stands in the run'.",
+      "fix": "Add these answers to the section. Say that the two loose-end answers are checked before the table's rows."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The list of what a floor lacks is a room's name in no room, a refused room, a space in none, or the warning alone. `cost()` also reports 'inside walls that may be outside' (the `faces_out` doubt).",
+      "fix": "Add 'inside walls that may be outside' to that sentence."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "The new step 2 section adds a second count, `evals/cut_short.py`. The brief still says step 1 is all that stands here, and its scope and inputs name only `single_lines.py`. A fresh session cannot tell whether the second count is in scope, or what it needs (the filled say.json and a run per house).",
+      "fix": "Update the opening line, 'In scope' and 'Inputs' to include the second count, its test file and its inputs."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "'Mostly a warning: #522 and #586 go before it.' can be read two ways: as the result of the second count, or as a rule to apply if the count shows mostly warnings. No count figures are given with it.",
+      "fix": "Say which it is. If it is the result, give the second count's numbers (places, floors, houses for each answer and each cost)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/cut_short.py",
+        "tests/test_cut_short.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/cut_short.py",
+          "kind": "wrong number",
+          "problem": "Take an open floor whose reading has no `names_read` (no answers.json, or no such key), or an empty list, and no other unsettled doubt. `cost()` gets `[]` and returns \"the warning alone\". `count()` only appends \" (no name was read, so none was looked for)\". `report()` counts with `c.startswith(\"the warning alone\")`, so this floor is counted among those that \"lack nothing that their list shows but the warning\", although room names were never checked. That number is what decides the priority of the rule.",
+          "fix": "Keep the floors where no name was read out of the `alone` count and print them separately, for example \"N open floors not checked for a name in no room\". Add a test with `names_read` missing."
+        },
+        {
+          "file": "evals/cut_short.py",
+          "kind": "wrong number",
+          "problem": "A found strip can be held in parts, under ids such as `S3/1` (`settle.py` splits pieces) or `S3.2`. `why()` checks `s not in {h[\"id\"] for h in x.b.held.values()}` without `stem()`. A held outside wall of that kind at the place therefore counts as not held, and the row says \"found, and called by the AI: ...\" instead of \"held, and its end is asked about\" or \"never offered\". `stages()` has the same fault: `self.w.as_found.get(wid)` finds nothing for `S3/1`, so the as-found stage is missing and a cut made in measuring or settling is not named.",
+          "fix": "Compare with `{stem(h[\"id\"]) for h in x.b.held.values()}`, and use `self.w.as_found.get(stem(wid))`. Add a case with a found strip held in parts."
+        },
+        {
+          "file": "evals/cut_short.py",
+          "kind": "wrong number",
+          "problem": "A closed floor is not checked for names outside its ring when `name_places` returns None or an empty list, or when the list has no `around` entry for the storey (`outside_names` then returns (0, 0)). Nothing is printed for it. Only floors with hits are listed, so an unchecked floor reads the same as one with no name outside, and the count of such floors comes out too low without saying so.",
+          "fix": "In `count()`, collect the closed floors that could not be checked (no names read, or no ring in `around`) and print how many there are in `report()`, as `single_lines.unseen` does. Add a test for it."
+        }
+      ],
+      "seconds": 45.3,
+      "tokens": {
+        "input": 425521,
+        "output": 6666
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.564.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The table in 'Why a wall is not held there' says each place gets the first of its rows that holds. `why()` in evals/cut_short.py first returns two answers the table does not have for a loose end: 'no outside wall ends there now' and 'it meets another outside wall now'. Both come before the cut-short, refused and other checks. `count()` also gives 'the floor closes now' and 'not looked: no reading of it stands in the run'.",
+          "fix": "Add these answers to the section. Say that the two loose-end answers are checked before the table's rows."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The list of what a floor lacks is a room's name in no room, a refused room, a space in none, or the warning alone. `cost()` also reports 'inside walls that may be outside' (the `faces_out` doubt).",
+          "fix": "Add 'inside walls that may be outside' to that sentence."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "The new step 2 section adds a second count, `evals/cut_short.py`. The brief still says step 1 is all that stands here, and its scope and inputs name only `single_lines.py`. A fresh session cannot tell whether the second count is in scope, or what it needs (the filled say.json and a run per house).",
+          "fix": "Update the opening line, 'In scope' and 'Inputs' to include the second count, its test file and its inputs."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "'Mostly a warning: #522 and #586 go before it.' can be read two ways: as the result of the second count, or as a rule to apply if the count shows mostly warnings. No count figures are given with it.",
+          "fix": "Say which it is. If it is the result, give the second count's numbers (places, floors, houses for each answer and each cost)."
+        }
+      ],
+      "seconds": 17.4,
+      "tokens": {
+        "input": 33743,
+        "output": 2559
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 62.7,
+  "tokens": {
+    "input": 459264,
+    "output": 9225
+  }
+}
