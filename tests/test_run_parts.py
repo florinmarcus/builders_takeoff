@@ -649,7 +649,8 @@ def test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it():
     low, high = Reading(G, h.ground(), tagged(1, 1.5), 50, "P-1"), Reading(F, a, tagged(11, 1.5), 50, "P-2")
     space = nc.asked(hold([low, high]))[0]["space"]
     for m2, has in ((None, False), (10.0, False)):
-        marked, _ = unread(a, floor_said=(FloorAnswer(space, m2, True, "2026-03-02T09:02:00+00:00"),))
+        marked, d = unread(a, floor_said=(FloorAnswer(space, m2, True, "2026-03-02T09:02:00+00:00"),))
+        assert {x.line.item for x in d.lines if x.line.storey == F and x.line.what == "Riser"} >= {li.FLOOR, li.CEILING}              # its lines are there
         assert {(i, "Riser") in marked for i in (li.FLOOR, li.CEILING)} == {has} and (li.FLOOR, "Bathroom") in marked
 
 
