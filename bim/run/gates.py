@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -130,6 +130,8 @@ def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple
         raise Refused("the first stop names no floor")
     if len({f.name.casefold() for f in floors}) < len(floors):
         raise Refused("the first stop: two floors have one name")
+    if why := next((why for f in floors if f.old for why in _new_work(f.old, floors)), ""):
+        raise Refused(f"the first stop, {why}. Its walls would all be said to stand. Leave it out, or give the page of the old plan alone")
     out = tuple(_list(got.get("not_yours") or [], "the first stop, not_yours"))
     if lost := [x for x in out if x not in works]:
         raise Refused(f"the first stop, not_yours: {', '.join(map(str, lost))} is no kind of work; they are {', '.join(works)}")
@@ -150,7 +152,7 @@ def _floor(x: Mapping, pages: Collection[Page]) -> Floor:
     return Floor(name, plan, box, _words(x.get("number"), f"the first stop, {name}: the sheet's own number"), scale, _sure(x, f"the first stop, {name}"),
                  1 if scale else None, page(x["ceilings"], "ceiling plan") if x.get("ceilings") else None, *(tuple(page(p, what) for p in _list(x.get(k) or [], f"the first stop, {name}, {k}"))
                                                                                                                for k, what in (("schedules", "schedule"), ("plans", "plan"))),
-                 old=_old(x["old"], plan, box, pages, f"the first stop, {name}, old") if x.get("old") is not None else None)
+                 old=_old(x["old"], pages, f"the first stop, {name}, old") if x.get("old") is not None else None)
 
 
 def _box(x: Mapping, at: str) -> tuple[float, float, float, float]:
@@ -160,16 +162,26 @@ def _box(x: Mapping, at: str) -> tuple[float, float, float, float]:
     return tuple(box)
 
 
-def _old(x: object, plan: Page, box: Sequence[float], pages: Collection[Page], at: str) -> OldPlan:
-    """A plan laid on itself says that all of it stands: on one page the two boxes lie apart."""
+def _old(x: object, pages: Collection[Page], at: str) -> OldPlan:
     if not isinstance(x, Mapping):
         raise Refused(f"{at}: {x!r} is no old plan")
     _known(x, ("file", "page", "box_mm", "scale"), at, timed=False)
-    out = OldPlan(_page({"file": x.get("file"), "page": x.get("page", 1)}, pages, at, "old plan"), _box(x, at), _scale(x["scale"], at) if x.get("scale") is not None else None)
-    both = max(0, min(box[2], out.box_mm[2]) - max(box[0], out.box_mm[0])) * max(0, min(box[3], out.box_mm[3]) - max(box[1], out.box_mm[1]))
-    if out.page == plan and both >= ITSELF * min((b[2] - b[0]) * (b[3] - b[1]) for b in (box, out.box_mm)):
-        raise Refused(f"{at}: this is the new plan itself. Give the box of the old one")
-    return out
+    return OldPlan(_page({"file": x.get("file"), "page": x.get("page", 1)}, pages, at, "old plan"), _box(x, at), _scale(x["scale"], at) if x.get("scale") is not None else None)
+
+
+def _new_work(old: OldPlan, floors: Sequence[Floor]) -> Iterator[str]:
+    """Why the old plan that was named is a sheet of the new work, which draws the new walls too. Beside a floor's plan it may stand, in a box of its own; a
+    ceiling plan and another plan have no box in an answer, so for them the page decides."""
+    a = old.box_mm
+    for f in floors:
+        b, name = f.box_mm, f"old: {old.page.file}, page {old.page.page}"
+        both = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        if old.page == f.plan and both >= ITSELF * min((x[2] - x[0]) * (x[3] - x[1]) for x in (a, b)):
+            yield f"{name} is the new plan of {f.name}"
+        if old.page == f.ceilings:
+            yield f"{name} is given as the ceiling plan of {f.name}"
+        if old.page in f.plans:
+            yield f"{name} is given as another plan of {f.name}"
 
 
 @dataclass(frozen=True)

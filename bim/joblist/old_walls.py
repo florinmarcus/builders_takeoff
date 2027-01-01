@@ -9,9 +9,12 @@ from bim.bimmodel import BimModel, Source, WallPart, WallPartsIn
 from bim.bimmodel.elements import Line, Wall
 from bim.bimmodel.wall_parts import NEW, STANDS, UNCLEAR
 from bim.reader.job import old_plan
+from bim.reader.job.old_plan import GRAIN_M
 from bim.reader.job.plan_lines import Lines
 
 CLEAR_M = 0.001                           # under a millimetre that is not clear is none
+SAME = "the old plan and the new one show the same walls here: nothing new, or the wrong sheet"
+NOT_CLEAR = "of {:.2f} m the old plan does not say whether it stands already, and it is counted as new"
 
 
 @dataclass(frozen=True)
@@ -21,6 +24,11 @@ class OldWalls:
     why_not: str = ""
     walls: tuple[tuple[Line, Line, tuple[WallPart, ...]], ...] = ()
 
+    @property
+    def is_same(self) -> bool:
+        """It fits, and no wall of the floor has a new part: nothing is new there, or it is the wrong sheet, as a copy of the new plan."""
+        return not self.why_not and not any(p.state == NEW and p.end - p.start >= GRAIN_M - CLEAR_M for _, _, parts in self.walls for p in parts)
+
 
 @dataclass(frozen=True)
 class OfIt:
@@ -29,10 +37,12 @@ class OfIt:
     new: float
     unclear: float
     source: Source
+    is_same: bool = False                 # of its whole floor: `OldWalls.is_same`
 
     @property
-    def is_clear(self) -> bool:
-        return self.unclear < CLEAR_M
+    def doubt(self) -> str:
+        """Why the question "Is all of this new work?" still bears on it. Empty: it does not."""
+        return SAME if self.is_same else NOT_CLEAR.format(self.unclear) if self.unclear >= CLEAR_M else ""
 
 
 def laid(walls: Sequence[Wall], new: Lines, old: Lines, source: Source) -> OldWalls:
@@ -52,7 +62,7 @@ def hold(model: BimModel, storey: str, old: OldWalls | None) -> None:
 
 def of_it(by: Mapping[str, float] | None, old: OldWalls | None) -> OfIt | None:
     """`by`: a length by state, as `quantities` has it; None: no part is held of its walls."""
-    return OfIt(by[STANDS], by[NEW], by[UNCLEAR], old.source) if by and old else None
+    return OfIt(by[STANDS], by[NEW], by[UNCLEAR], old.source, old.is_same) if by and old else None
 
 
 def saved(x: OldWalls) -> dict:
@@ -68,4 +78,4 @@ def read(got: Mapping) -> OldWalls:
                     tuple((*map(line, x["faces"]), tuple(WallPart(*p) for p in x["parts"])) for x in got["walls"]))
 
 
-__all__ = ["CLEAR_M", "OfIt", "OldWalls", "hold", "laid", "of_it", "read", "saved"]
+__all__ = ["CLEAR_M", "SAME", "OfIt", "OldWalls", "hold", "laid", "of_it", "read", "saved"]

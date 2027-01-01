@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from bim.joblist.old_walls import OldWalls
+from bim.joblist.old_walls import SAME, OldWalls
 from bim.run.job import NOT_APART, Job
 
 COLOURS = {"stands": "brown", "new": "orange", "not clear": "purple"}
@@ -23,7 +23,8 @@ def asked(old: OldWalls | None) -> str:
     if old.why_not:
         return f" Old and new walls could not be told apart on this floor by {_sheet(old)}: {old.why_not}. {ALL_NEW}"
     return (f" The walls are coloured by the old plan, {_sheet(old)}: {COLOURS['stands']} stands already, {COLOURS['new']} is new, "
-            f"{COLOURS['not clear']} is not clear. Nothing has checked this but our code: if it looks wrong, say so.")
+            f"{COLOURS['not clear']} is not clear. Nothing has checked this but our code: if it looks wrong, say so."
+            f"{f' CHECK: {SAME}.' if old.is_same else ''}")
 
 
 def told(floors: Mapping[str, OldWalls | None]) -> list[str]:
@@ -42,6 +43,7 @@ def notes(job: Job | None, floors: Mapping[str, OldWalls | None]) -> list[str]:
            for name, x in floors.items() if x and x.why_not]
     if job and not job.is_all_new and job.is_old_said and job.old:
         out += [f"OLD AND NEW WALLS WERE NOT TOLD APART: {name}. No old plan of this floor was named. {ALL_NEW}" for name, x in floors.items() if x is None]
+    out += [f"CHECK the old plan of {name}, {_sheet(x)}: {SAME}." for name, x in floors.items() if x and x.is_same]
     if apart := told(floors):
         out.append(f"Old and new walls are told apart by the old plan on {_and(apart)}: under each length of walls stands how much of it "
                    "stands already, is new, or is not clear. Our code laid the two plans on each other, and nobody has checked it. "

@@ -209,7 +209,7 @@ def test_a_new_house_with_no_old_plan_has_no_word_of_it(tmp_path):
 @pytest.mark.parametrize("old, why", [
     ({"file": "nowhere.pdf", "box_mm": [0, 0, 1, 1]}, "no page of the folder"), ({"file": "old.pdf"}, "box_mm must be"), ({"file": "old.pdf", "box_mm": [5, 5, 1, 9]}, "box_mm must be"),
     ({"file": "old.pdf", "box_mm": [0, 0, 9, 9], "scale": "fifty"}, "scale must be a number"), ({"file": "old.pdf", "box_mm": [0, 0, 9, 9], "who": "x"}, "may not hold 'who'"), ("old.pdf", "is no old plan"),
-    ({"file": "new.pdf", "box_mm": [0, 0, 100, 60]}, "the new plan itself")])
+    ({"file": "new.pdf", "box_mm": [0, 0, 100, 60]}, "is the new plan of Ground floor")])
 def test_an_old_plan_that_cannot_be_used_is_refused_with_the_reason(old, why):
     pages = [Page("new.pdf", 1), Page("old.pdf", 1)]
     floor = {"name": G, "file": "new.pdf", "box_mm": [0, 0, 100, 100], "number": "P-1"}
@@ -217,6 +217,37 @@ def test_an_old_plan_that_cannot_be_used_is_refused_with_the_reason(old, why):
         gates.sheets({"floors": [{**floor, "old": old}]}, pages, ())
     (f,), _ = gates.sheets({"floors": [{**floor, "old": {"file": "new.pdf", "box_mm": [110, 0, 210, 100], "scale": 100}}]}, pages, ())
     assert f.old.page == pages[0] and f.old.scale == 100 and f.pages == (pages[0], pages[0])
+
+
+@pytest.mark.parametrize("old, other, why", [
+    ({"file": "up.pdf", "box_mm": [10, 10, 90, 90]}, {}, "is the new plan of First floor"),
+    ({"file": "both.pdf", "box_mm": [0, 0, 50, 50]}, {"ceilings": {"file": "both.pdf"}}, "is given as the ceiling plan of First floor"),
+    ({"file": "both.pdf", "box_mm": [0, 0, 50, 50]}, {"plans": [{"file": "both.pdf"}]}, "is given as another plan of First floor")])
+def test_a_sheet_of_the_new_work_is_no_old_plan_of_any_floor(old, other, why):
+    """Its walls would all be said to stand. The refusal says what to do."""
+    pages = [Page(f"{x}.pdf", 1) for x in ("new", "up", "both", "old")]
+    floors = [{"name": G, "file": "new.pdf", "box_mm": [0, 0, 100, 100], "number": "P-1", "old": old}, {"name": F, "file": "up.pdf", "box_mm": [0, 0, 100, 100], "number": "P-2", **other}]
+    with pytest.raises(Refused, match=why) as e:
+        gates.sheets({"floors": floors}, pages, ())
+    assert "Leave it out, or give the page of the old plan alone" in str(e.value)
+    floors[0]["old"] = {"file": "up.pdf", "box_mm": [110, 0, 210, 100]}                          # beside the other floor's plan, in a box of its own
+    assert gates.sheets({"floors": floors}, pages, ())[0][0].old
+
+
+def test_where_the_old_plan_shows_nothing_new_the_doubt_stays_and_the_line_says_why(tmp_path):
+    """The new plan itself, in a file of its own, given as the old one: all its walls would stand, and the draft would look surer than it is."""
+    import shutil
+    job = Job(tmp_path)
+    shutil.copy(job.home / "in" / "ground.pdf", job.home / "in" / "old.pdf")
+    job.what_job(says="put right", kind="extension", old=[])
+    job.sheets(**{G: {"old": {**OLD, "box_mm": [50, 45, 270, 235]}}})
+    job.go()
+    asked = json.loads(next((job.run / "gate2").glob("*/question.json")).read_text())["text"]
+    d = draft(job)
+    lengths = [r for r in d["lines"] if r[1] and r[4] == "m"]
+    assert len(lengths) == 3 and all(doubted(r) and "nothing new, or the wrong sheet" in r[5] for r in lengths)
+    assert all(v[1] == "In doubt" and {k for k, _ in v[2]} <= {"stands already", "not clear whether it stands"} for v in walls(d).values())
+    assert "nothing new, or the wrong sheet" in asked and "nothing new, or the wrong sheet" in d["first"]
 
 
 def test_what_is_saved_comes_back_the_very_same_and_a_wall_made_otherwise_has_no_part():
