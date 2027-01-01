@@ -29,7 +29,7 @@ WORKS = (
          (li.OUTSIDE_WALL, li.ROUND)),
     Work("Outside doors", ("Outside doors",), (), ("Outside doors and open ways",)),
     Work("Windows", ("Windows: count, size, sills, lintels",), (), ("Window sills",)),
-    Work("Wall finishes", ("Walls of the rooms, area (plaster, tiling, paint)",)),
+    Work("Wall finishes", ("Walls of the rooms, area (plaster, tiling, paint)",), (li.ROOM_WALLS,)),
     Work("Finishes", ("Finishes: floors, walls, ceilings, decoration",)),
     Work("Door frames and ironmongery", ("Door frames, linings, architraves, ironmongery and lintels",)),
     Work("Insulation and boarding", ("Insulation, screeds, membranes, boarding",)),

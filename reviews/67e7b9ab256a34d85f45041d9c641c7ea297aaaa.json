@@ -1,0 +1,114 @@
+{
+  "tree": "67e7b9ab256a34d85f45041d9c641c7ea297aaaa",
+  "head": "b825f624263f22f5690c2c0392d470ff87317944",
+  "base": "5836c9fbc0f4cc26c1cf6a00318387b850e7ca55",
+  "branch": "claude/bim-w1.518",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T23:57:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.518.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/how_high.py",
+      "kind": "crash",
+      "problem": "`taken` does not check the shape of values in the answer file, which a session writes by hand. `\"height\": {\"ceiling_m\": 2.4, \"rooms\": [\"Garage\"]}` passes the name check, then `.items()` raises AttributeError. `\"rooms\": 3` raises TypeError. `\"walls_stop\": [\"yes\"]` or `{}` raises TypeError (unhashable) at `not in STOPS`. In each case the run ends in a traceback instead of the plain `Refused` sentence.",
+      "fix": "Before using them, raise `Refused` unless `rooms` (when present and not null) is a Mapping and `walls_stop` is a string in STOPS. Add these three inputs to the cases of `test_what_cannot_be_is_refused_in_a_plain_sentence`."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The answer-file bullet says rooms of one name, \"or with none\", have their place beside them. `rooms_of` in bim/joblist/height_said.py adds the place only when a key occurs more than once. A floor's only nameless room is listed as \"a space with no name read\" with no place. The `rooms_of` docstring makes the same claim.",
+      "fix": "In run.md and the docstring, say the place is added only where two or more rooms would be listed under the same words, including two with no name. Or change `rooms_of` to add the place to every nameless room."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The \"Wall areas\" text now says a height can be given by a person. The diagram under it still starts only from \"height read on a sheet\". It also has no branch for \"the walls do not stop at the ceiling\", which gives the inside walls no area.",
+      "fix": "Add a second input to the diagram for the height a person gave at gate 2, and a branch from the inside walls: \"said not to stop there: no area\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/height_said.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/run/gates.py",
+        "bim/run/how_high.py",
+        "bim/run/run.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/how_high.py",
+          "kind": "crash",
+          "problem": "`taken` does not check the shape of values in the answer file, which a session writes by hand. `\"height\": {\"ceiling_m\": 2.4, \"rooms\": [\"Garage\"]}` passes the name check, then `.items()` raises AttributeError. `\"rooms\": 3` raises TypeError. `\"walls_stop\": [\"yes\"]` or `{}` raises TypeError (unhashable) at `not in STOPS`. In each case the run ends in a traceback instead of the plain `Refused` sentence.",
+          "fix": "Before using them, raise `Refused` unless `rooms` (when present and not null) is a Mapping and `walls_stop` is a string in STOPS. Add these three inputs to the cases of `test_what_cannot_be_is_refused_in_a_plain_sentence`."
+        }
+      ],
+      "seconds": 81.6,
+      "tokens": {
+        "input": 491692,
+        "output": 11205
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "decisions/0247-a-person-gives-the-ceiling-height-once-a-floor.md",
+        "proto/w1272/house.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.518.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The answer-file bullet says rooms of one name, \"or with none\", have their place beside them. `rooms_of` in bim/joblist/height_said.py adds the place only when a key occurs more than once. A floor's only nameless room is listed as \"a space with no name read\" with no place. The `rooms_of` docstring makes the same claim.",
+          "fix": "In run.md and the docstring, say the place is added only where two or more rooms would be listed under the same words, including two with no name. Or change `rooms_of` to add the place to every nameless room."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The \"Wall areas\" text now says a height can be given by a person. The diagram under it still starts only from \"height read on a sheet\". It also has no branch for \"the walls do not stop at the ceiling\", which gives the inside walls no area.",
+          "fix": "Add a second input to the diagram for the height a person gave at gate 2, and a branch from the inside walls: \"said not to stop there: no area\"."
+        }
+      ],
+      "seconds": 38.0,
+      "tokens": {
+        "input": 141076,
+        "output": 5421
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 119.6,
+  "tokens": {
+    "input": 632768,
+    "output": 16626
+  }
+}
