@@ -223,7 +223,7 @@ floor; room floor area marked sure from 41% to 47%; no new silent error. Not eno
 
 - **What was found, on paper.** Where a storey has no stair held, the old rule doubted every corridor, or every room: it was the only doubt left on 358 m2 of F-011 and F-012 once the needless ones are off.
 - **Built (W1.305):** the doubt goes on the rooms whose label or printed words say stair; else on the corridors, halls and landings; else on the storey's totals alone. A riser, a lift or a void no longer
-  passes for the stair. **PR #227, merged 29 Dec.** Now: [the design](../design/quantities.md#what-each-line-is), "A stair we did not find", and `_printed` in `bim/joblist/held.py`.
+  passes for the stair. **PR #227, merged 29 Dec.** Now: [the design](../design/quantities.md#what-each-line-is), "A stair we did not find", and `hold_printed` in `bim/joblist/held/rooms.py`.
 - Six known houses, 17 floors, both readings, no new job; the scale note is put aside.
 
 | Mark, fixed before the work | Result, by the PR |
