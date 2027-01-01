@@ -31,7 +31,7 @@ from bim.reader.job.ends import Ends as Run
 from bim.reader.job.ends import run_on, strips_of
 from bim.reader.job.faces import moved_out
 from bim.reader.job.layers import Layered, join, layered
-from bim.reader.job.meets import slanted
+from bim.reader.job.meets import is_none, slanted
 from bim.reader.job.ring import Ring
 from bim.reader.job.ring import shut as shut_ring
 from bim.reader.job.settle import Settled, Strip, settle
@@ -123,6 +123,7 @@ class Round:
     arcs: list
     pieces: list
     traces: list
+    alone: list                                               # those left with no length, which the BIM model refuses (W1.553)
     how: dict[str, How]
 
 
@@ -184,7 +185,7 @@ def read_walls(b: FloorBuild, trace: dict, step: float | None) -> WallsRead:
     arcs = round_ones(b, drawn.bent, strips.pieces, drawn.traces)
     bow = bowed(b, drawn.bent, arcs)
     how, judged = strips.how | drawn.how | arcs.how | bow.how, drawn.judged | bow.judged
-    whole = joined(b, strips.layers, arcs.pieces, bow.traces, [*strips.alone, *drawn.alone], how, step)
+    whole = joined(b, strips.layers, arcs.pieces, bow.traces, [*strips.alone, *drawn.alone, *arcs.alone], how, step)
     how |= whole.how
     ends = ends_and_gaps(b, whole.settled, how, step)
     cut = ring(ends, how)
@@ -280,7 +281,9 @@ def round_ones(b: FloorBuild, bent: list, pieces: list, traces: list) -> Round:
         pieces, traces = ([with_faces(s, moved) for s in x] for x in (pieces, traces))
         had = sum(s.id.startswith(f"{c.traces[0]}.") for s in traces)   # W1.452: one trace over a way through is a wall on each side of it
         traces += [Strip(f"{c.traces[0]}.{n}", *wall) for n, wall in enumerate(walls, had + 1)]
-    return Round(arcs, pieces, traces, how)
+    alone = [s for s in (*pieces, *traces) if is_none((s.face_a, s.face_b))]
+    pieces, traces = ([s for s in x if s not in alone] for x in (pieces, traces))
+    return Round(arcs, pieces, traces, alone, how)
 
 
 def bowed(b: FloorBuild, bent: list, before: Round) -> Bowed:

@@ -11,6 +11,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
 from bim.bimmodel.regions import Region, region_at
 from bim.bimmodel.rules import JOIN_M, TYPE_THICK_M
+from bim.reader.job.meets import is_none
 from bim.reader.job.open_lines import BESIDE_M
 
 Faces = tuple[Line, Line]
@@ -77,7 +78,10 @@ def refused_at(wall: Faces, at: int, refused: Mapping[str, Faces], reach: float)
 
 
 def thicker(wall: Faces, held: Sequence[Faces]) -> bool:
-    """A refused wall that lies in held ones is the whole wall round a held core, by more than one drawn line; else it is a held wall seen twice."""
+    """A refused wall that lies in held ones is the whole wall round a held core, by more than one drawn line; else it is a held wall seen twice.
+    One of no length is round nothing (W1.553)."""
+    if is_none(wall):
+        return False
     a, b = wall if _same_way(*wall) else (wall[0], wall[1][::-1])
     middle = g.midpoint(g.midpoint(a[0], b[0]), g.midpoint(a[1], b[1]))
     round_ = [g.distance_to_line(d[0], c) for c, d in held if g.point_in(middle, [(*c, *(reversed(d) if _same_way(c, d) else d))])]

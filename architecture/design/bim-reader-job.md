@@ -536,11 +536,12 @@ flowchart TD
     e --> o["settled and offered as inside or outside<br/>walls, like any trace"]
 ```
 
-- **The AI says which wall, the arcs say where.** No number of the trace is kept, its ends neither: a wall ends where one of its two arcs does, or at the wall it meets there.
-- **Two walls on one circle.** A round landing may have a wall on its left and one on its right, with one centre. An opening wider than two door leaves (`DOORS_M`, 2 m) is a way through between
+- **The AI says which wall, the arcs say where.** No number of the trace is kept: a wall ends where one of its two arcs does, or at the wall it meets there.
+- **Two walls on one circle.** An opening wider than two door leaves (`DOORS_M`, 2 m) is a way through between
   them, and no wall is held over it. One trace may run over such an opening: it is then the wall on both sides of it (W1.452).
-- **At its ends** (`run_together`, and `at_faces` in `bim/reader/floor/lines.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall, for a straight stub goes on from it. Every face stays on its
+- **At its ends** (`run_together`, and `at_faces` in `bim/reader/floor/lines.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall: a straight stub goes on. Every face stays on its
   own drawn line; a corner moves by 1.6 mm on paper at most (`END_MM`). A stub shorter than that reach is no longer cut to nothing at its other end.
+- **Left with no length** (W1.553), both ends at one face or point: it meets nothing, and the BIM model refuses it.
 - **No check and no tolerance of the BIM model changed.** The two faces of a piece are cut at the same angles, so they are parallel and the pieces share their corners. 5 mm is half a join (`JOIN_M`): on
   a curve 2.5 m round that is a piece about 0.3 m long. A room beside the wall is out by less than 0.2% for it.
 - **The numbers are those we had:** 1.2 mm on paper from a rough face and more than half of it drawn (`faces.py`), 50 to 600 mm thick (`THICK_INSIDE_M`), an opening up to a trace's end reach (`END_MM`) is

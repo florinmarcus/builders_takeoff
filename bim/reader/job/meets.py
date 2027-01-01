@@ -11,6 +11,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
 
 IN_LINE_DEG = 2.0             # two walls turning less than this off each other go straight on, one from the other
+NO_LENGTH = 1e-9              # two ends nearer than this are one point: it is the rounding of our own sums
 Faces = tuple[Line, Line]
 End = tuple[str, int]
 
@@ -72,6 +73,11 @@ def ending(line: Line, at: int, p: Pt) -> Line:
     return (p, line[1]) if at == 0 else (line[0], p)
 
 
+def is_none(faces: Faces) -> bool:
+    """A wall with a face of no length: both its ends were run to one point, and nothing can be measured along it (W1.553)."""
+    return any(g.length(f) < NO_LENGTH for f in faces)
+
+
 def _foot(p: Pt, line: Line) -> Pt:
     d = g.sub(line[1], line[0])
     k = g.dot(g.sub(p, line[0]), d) / g.dot(d, d)
@@ -115,4 +121,4 @@ def _groups(pairs: Sequence[tuple[End, End]]) -> list[tuple[End, ...]]:
     return [tuple(sorted(s)) for s in out]
 
 
-__all__ = ["IN_LINE_DEG", "ending", "meet", "meeting", "slanted"]
+__all__ = ["IN_LINE_DEG", "ending", "is_none", "meet", "meeting", "slanted"]
