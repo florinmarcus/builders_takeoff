@@ -1,0 +1,85 @@
+{
+  "tree": "4c7c87a514de6dcd9a614c28f1028d69c99b5cd8",
+  "head": "3772e0127a7575a81e8f537295fd04f3bd32899e",
+  "base": "6a4464e033c832d09007cd5a1ba2d536994f74ae",
+  "branch": "claude/bim-w1.525",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:23:53Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.525.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay_outside.py",
+      "kind": "remark",
+      "problem": "`x.get(\"status\", AGREE)` in `read_told` is a silent default (code guidelines, ADR 0067). A total line with no `status` key is read as \"readings agree\", the one state that says nothing against it. If a version's list ever stops writing `status` under that name on both sides of a comparison, a total that loses its state shows as \"same\". The module says such a version is told, never passed.",
+      "fix": "Read `x[\"status\"]` so that a list without it raises, and give the total lines in the test helper `line` a `status`. If an older list can really lack it, report that row as not comparable instead."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The \"moved\" row says a total moves when \"a line of it that waits for an answer or waits no more\". `read_told` (evals/replay_outside.py:103) keeps only one yes/no per total: does any line of that item wait. If two lines of an item wait and one stops waiting, or a second line starts to wait, the replay says \"same\".",
+      "fix": "Reword to: \"the total starts to wait for an answer (the first of its lines waits), or waits no more (none of its lines waits)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay_outside.py",
+        "tests/test_replay_outside.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/replay_outside.py",
+          "kind": "remark",
+          "problem": "`x.get(\"status\", AGREE)` in `read_told` is a silent default (code guidelines, ADR 0067). A total line with no `status` key is read as \"readings agree\", the one state that says nothing against it. If a version's list ever stops writing `status` under that name on both sides of a comparison, a total that loses its state shows as \"same\". The module says such a version is told, never passed.",
+          "fix": "Read `x[\"status\"]` so that a list without it raises, and give the total lines in the test helper `line` a `status`. If an older list can really lack it, report that row as not comparable instead."
+        }
+      ],
+      "seconds": 23.2,
+      "tokens": {
+        "input": 183548,
+        "output": 3115
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The \"moved\" row says a total moves when \"a line of it that waits for an answer or waits no more\". `read_told` (evals/replay_outside.py:103) keeps only one yes/no per total: does any line of that item wait. If two lines of an item wait and one stops waiting, or a second line starts to wait, the replay says \"same\".",
+          "fix": "Reword to: \"the total starts to wait for an answer (the first of its lines waits), or waits no more (none of its lines waits)\"."
+        }
+      ],
+      "seconds": 32.5,
+      "tokens": {
+        "input": 189711,
+        "output": 4599
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 55.8,
+  "tokens": {
+    "input": 373259,
+    "output": 7714
+  }
+}
