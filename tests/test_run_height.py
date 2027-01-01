@@ -159,8 +159,55 @@ def test_two_rooms_of_one_name_are_told_apart_by_their_place(tmp_path):
     assert len(names) == 2 and all(re.fullmatch(r"Utility at \d+\.\d\d;\d+\.\d\d", x) for x in names)
 
 
-def test_it_is_not_asked_where_the_inside_walls_are_not_theirs(tmp_path):
-    for folder in job(tmp_path, not_yours=("Inside walls",)).go().folders:
+WINDOWS = "windows are not taken off, so it is too large"
+
+
+def finishes(got):
+    return {(x.line.storey, x.line.what.split(" (")[0]): (round(x.line.quantity, 2), x.state, any(WINDOWS in w for w in x.words)) for x in got.draft.lines if x.line.item == li.ROOM_WALLS}
+
+
+@pytest.mark.parametrize("stop", ["yes", "no"])
+def test_the_walls_of_each_room_to_finish_are_too_large_by_the_windows_and_say_so(tmp_path, stop):
+    """By hand, 2.4 m high: the kitchen is 5 by 6 m, the utility 2 by 2, the garage 5 by 6 less the utility's corner and its walls. The door, 1.89 m2, comes off two rooms."""
+    got = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": stop}).end()
+    now = finishes(got)
+    kitchen, utility = 2 * (5 + 6) * 2.4 - 1.89, 4 * 2 * 2.4
+    assert now[G, "Kitchen + Dining Room"] == (pytest.approx(kitchen, abs=0.01), "In doubt", True) and now[G, "Utility"][0] == pytest.approx(utility, abs=0.01)
+    rooms = [v for (st, what), v in now.items() if st == G and what != li.TOTAL]
+    assert len(rooms) == 3 and now[G, li.TOTAL][:2] == (pytest.approx(sum(x[0] for x in rooms), abs=0.01), "In doubt")
+    assert {st for st, _ in now} <= {G, li.HOUSE} and not any(x.name.startswith("Walls of the rooms") and x.storey == G for x in got.draft.not_measured)
+    assert any(x.storey == F and x.name.startswith("Walls of the rooms") for x in got.draft.not_measured)
+
+
+def test_windows_are_spoken_of_only_at_a_room_with_an_outside_wall_and_where_nobody_looked(tmp_path):
+    from bim.joblist import answers as an
+    from bim.run import listing
+    j = job(tmp_path).height(Ground={"ceiling_m": 2.4})
+    j.end()
+    r = j.steps.reading(next(x for x in j.steps.asked if x.name == G), tmp_path)
+    w = an.work([[r], [r]])
+
+    def marked():
+        got = [x for x in listing._windows_left_in(w, [replace(x, doubts=()) for x in w.lines]) if x.doubts and x.what != li.TOTAL]
+        assert {x.item for x in got} <= {li.ROOM_WALLS}
+        return {x.what.split(" (")[0] for x in got}
+    assert marked() == {"Kitchen + Dining Room", "Utility", "Garage"}
+    h = w.both[0]
+    room = next(x for x in w.lines if x.item == li.ROOM_WALLS and x.what.startswith("Utility"))
+    for i in set(room.elements) & set(h.model.walls):
+        h.model.walls[i] = replace(h.model.walls[i], external=False)
+    assert "Utility" not in marked()
+    h.looked.add(G)
+    assert marked() == set()
+
+
+def test_wall_finishes_that_are_not_theirs_are_not_in_the_draft(tmp_path):
+    got = job(tmp_path, not_yours=("Wall finishes",)).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+    assert finishes(got) == {} and len(areas(got)) == 2
+
+
+def test_it_is_not_asked_where_neither_kind_that_needs_it_is_theirs(tmp_path):
+    for folder in job(tmp_path, not_yours=("Inside walls", "Wall finishes")).go().folders:
         q = json.loads((folder / "question.json").read_text())
         assert ASKS not in q["text"] and "height" not in q
 

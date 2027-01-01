@@ -26,7 +26,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "hole_lost": "the sheet prints {0} where we hold no room", "floor_hole": "a hole in the floor is not taken off", "open_above": "the floor above may be open", "ceiling_hole": "a hole in the ceiling is not taken off",
     "all_hole": "its floor is all hole", "all_open": "the floor above is all open", "ceiling": "the ceiling is taken as flat", "slopes": "the ceiling slopes", "drop": "{0} m is printed to the ceiling, and a drop or a slope is seen",
     "two_parts": "the sheet prints {0} m2 for this open space, and its two parts measure {1} m2 together", "at_hole": "about {0} m of it is beside a hole in the floor",
-    "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",
+    "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "windows_in": "windows are not taken off, so it is too large", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",
     "space": "about {0} m2 between walls is in no room", "unfilled": "rooms and walls are not shown to fill the storey",
     "no_ring": "the outside walls do not all meet", "roof_behind": "some side walls may have the roof space behind them", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
     "walls_go_on": "the inside walls do not stop at the ceiling, by your answer",

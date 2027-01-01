@@ -268,6 +268,7 @@ flowchart TD
     h -- "2.4, and rooms<br/>that differ" --> m["by_eye.Height, 'said by the<br/>estimator': into the BIM model"]
     m --> w{"do the inside walls<br/>stop at it?"}
     w -- yes --> y["their areas,<br/>'By your answer'"]
+    m --> f["the rooms' walls to finish,<br/>'In doubt': windows<br/>are not taken off"]
     w -- "not known" --> d["their areas,<br/>'In doubt'"]
     w -- no --> no["no area for them,<br/>and the reason"]
 ```
@@ -277,7 +278,9 @@ flowchart TD
 - **The limits** are the BIM model's own for a room, 1.8 to 6.0 m. "2400" is refused with the words "in metres".
 - **The word on the walls** goes to the list as the answer to its question (`wall_head`): so it is none of the ten, and stands on "Your answers".
 - A sloping ceiling gets no flat area, whatever is given for its floor. Beside one, and beside a door taller than the ceiling, the list asks [as before](quantities.md#wall-areas).
-- It is not asked where the inside walls are not the person's work. It reads no floor again, and goes with the answer it stands in.
+- **The walls of the rooms, to finish** (`li.ROOM_WALLS`), follow from the same height: round each room, less its doors, section 28 or 29, a line a room and a total a floor. They do not hang on the word on the inside walls.
+  Nobody looks for windows in this run, so each room with an outside wall says "windows are not taken off, so it is too large", stands "In doubt", and its totals with it (`listing._windows_left_in`). No part is taken off as a guess.
+- It is not asked where neither the inside walls nor the wall finishes are the person's work. It reads no floor again, and goes with the answer it stands in.
 
 ### How many m2 have no floor (W1.508)
 

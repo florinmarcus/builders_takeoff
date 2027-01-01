@@ -746,7 +746,7 @@ def test_no_kind_of_work_is_missing_with_no_reason(tmp_path, not_yours):
     d, why = done.draft, {x.name: x.why for x in done.draft.not_measured}
     for w in work.WORKS:
         there = any(x.line.item in w.items for x in d.lines)
-        assert there == (bool(w.items) and w.name not in not_yours)
+        assert there == (bool(w.items) and w.name not in (*not_yours, "Wall finishes"))               # those need a height, and nobody gave one here
         reason = work.RULED_OUT if w.name in not_yours else work.NOT_COVERED if not w.items else None
         assert reason is None or [why[n] for n in w.needs] == [reason] * len(w.needs)
     assert {x.line.item for x in d.lines} <= {i for w in work.WORKS if w.name not in not_yours for i in w.items}

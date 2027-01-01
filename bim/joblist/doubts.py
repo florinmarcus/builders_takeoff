@@ -84,6 +84,8 @@ KINDS = {
     "two_parts": K("The sheet prints {} m2 for this open space, and its two parts measure {} m2 together. Which is right?", ROOM),
     "at_hole": K("About {} m of this length runs beside the hole in the floor. Is there skirting along it, or a stair string or nothing?", (PERIMETER,), who=ESTIMATOR),
     "at_screen": K("A glass screen, {} m of it, is a side of this room and is left out of its skirting. Does any skirting run along it?", (PERIMETER,), who=ESTIMATOR),
+    "windows_in": K("The windows of this floor were not read, so none is taken off the walls of its rooms: that area is too large by theirs. "
+                    "What are their sizes?", (ROOM_WALLS,), who=US),
     "units": K("No skirting goes behind the kitchen units, and we do not measure the units yet: this length is too long by theirs.", (PERIMETER,), who=US),
     "room_lost": K("A room was found and could not be held, so it is in no quantity: {}", adds=ROOM),
     "no_rooms": K("No room is held on this storey, so none of its floor, ceiling or skirting is in a total. What rooms does it have?", adds=ROOM),

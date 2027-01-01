@@ -17,12 +17,12 @@ ASK = (" How high is the ceiling on this floor, and do the inside walls stop at 
 HOW = ('With "yes" the answer may hold "height": "ceiling_m": metres, of most rooms, or "unknown"; "walls_stop": "yes", "no" or "unknown"; and "rooms": '
        'those that differ, by their names in the question\'s "height", each with metres or "unknown".')
 UNKNOWN, STOPS = "unknown", {"yes": True, "no": False, "unknown": None}
-NEEDED_BY = "Inside walls"                                    # the kind of work whose areas need it
+NEEDED_BY = {"Inside walls", "Wall finishes"}                 # the kinds of work whose areas need it
 
 
 def asked(seen: Mapping, not_yours: Collection[str]) -> dict:
     """What the question file holds for it: the rooms by name. Empty: it is not asked."""
-    return {} if NEEDED_BY in not_yours else {"height": seen.get("height") or {"rooms": {}}}
+    return {} if set(not_yours) >= NEEDED_BY else {"height": seen.get("height") or {"rooms": {}}}
 
 
 def taken(got: Mapping, floor: str, question: Mapping) -> HeightSaid | None:
