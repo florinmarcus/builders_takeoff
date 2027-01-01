@@ -1,0 +1,157 @@
+{
+  "tree": "af50aab29ea647ebe2e1f4bdd895bdcdb407e136",
+  "head": "06d53e0c83a7a62be1e669224810aa5c69f17ea5",
+  "base": "6012fe7038fe168b0ac9bc14ebda241360b9d388",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:09:50Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/LOOK.md",
+      "kind": "remark",
+      "problem": "LOOK.md says a room of unknown kind is stone grey `#d8d0c0`. That is only the warm palette's `plain` colour. In the cool palette, `viewer/palettes.js` uses `#cdd3d8`.",
+      "fix": "Write both colours: `#d8d0c0` in the warm palette, `#cdd3d8` in the cool one."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/README.md",
+      "kind": "remark",
+      "problem": "README says `viewer/` is a folder of plain files that the browser takes as they are, with no build. The source folder cannot be opened like that: `three.js` and `the-house.js` are only written by `build.mjs`, into `build/viewer-<name>/`.",
+      "fix": "Say: run `npm ci && node build.mjs`, then open `build/viewer-house/index.html`. The viewer's own files need no bundling, but the library and the house file are added by that step."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/README.md",
+      "kind": "remark",
+      "problem": "README says `HOUSEFILE=<a file>` puts any other house into the page, and `build.mjs` also writes it as one file 'for a private link'. Nothing says that a firm's house, with its drawing pictures, must not be published that way.",
+      "fix": "Add one sentence: a firm's house and its built pages stay on the firm's storage or this machine, and are never put on a link."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/examples/house.json",
+      "kind": "wrong number",
+      "problem": "Opening this example, first floor line l46 \"Inside walls, area of one face\" shows 85.6 m2, \"length by the 2.40 m you typed\". Its own length line l45 is 35.6 m, and the sizes of the 11 walls it lists also add to 35.6 m. 35.6 \u00d7 2.40 = 85.44, so the line should read 85.4. The 85.6 is copied unchanged by make.mjs from data/house-3.json.",
+      "fix": "Change 85.6 to 85.4 on that line in data/house-3.json, or have make.mjs compute it from the listed wall lengths and the typed height. Then run `node viewer/examples/make.mjs` to rebuild house.json."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/ui.js",
+      "kind": "wrong number",
+      "problem": "heights() decides whether walls are the same height by comparing height(e) strings, and those include the source note. Take two inside walls, both 2.4 m, one 'you typed it' and one 'printed on the section'. The floor card and the 'walls and doors' stop then say their heights are \"not all the same\", which is false.",
+      "fix": "Build the set from the number only, for example (e.top.m - (e.foot ? e.foot.m : 0)).toFixed(2). When the heights match but the sources differ, give the one height and list the sources."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/page.js",
+      "kind": "lost data",
+      "problem": "read.js moves every line with `of` into that thing's `own`. lines() lists only rooms, not-counted things and things with no place. A draft line whose `of` is a placed wall, door or stairs therefore never appears in 'All the numbers', and search cannot find it. Only clicking that one thing in the picture shows it. check.cjs tests only lines without `of`, so it does not catch this.",
+      "fix": "In lines(), also list every thing with own.length > 0, or list its own lines under the floor. Extend check.cjs and the hard example with a line whose `of` is a wall or a door."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/LOOK.md",
+        "prototypes/bim-model-viewer/README.md",
+        "prototypes/bim-model-viewer/build.mjs",
+        "prototypes/bim-model-viewer/viewer/check.cjs",
+        "prototypes/bim-model-viewer/viewer/draw.js",
+        "prototypes/bim-model-viewer/viewer/examples/hard.json"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/LOOK.md",
+          "kind": "remark",
+          "problem": "LOOK.md says a room of unknown kind is stone grey `#d8d0c0`. That is only the warm palette's `plain` colour. In the cool palette, `viewer/palettes.js` uses `#cdd3d8`.",
+          "fix": "Write both colours: `#d8d0c0` in the warm palette, `#cdd3d8` in the cool one."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/README.md",
+          "kind": "remark",
+          "problem": "README says `viewer/` is a folder of plain files that the browser takes as they are, with no build. The source folder cannot be opened like that: `three.js` and `the-house.js` are only written by `build.mjs`, into `build/viewer-<name>/`.",
+          "fix": "Say: run `npm ci && node build.mjs`, then open `build/viewer-house/index.html`. The viewer's own files need no bundling, but the library and the house file are added by that step."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/README.md",
+          "kind": "remark",
+          "problem": "README says `HOUSEFILE=<a file>` puts any other house into the page, and `build.mjs` also writes it as one file 'for a private link'. Nothing says that a firm's house, with its drawing pictures, must not be published that way.",
+          "fix": "Add one sentence: a firm's house and its built pages stay on the firm's storage or this machine, and are never put on a link."
+        }
+      ],
+      "seconds": 48.6,
+      "tokens": {
+        "input": 168865,
+        "output": 6983
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/house.json"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/viewer/examples/house.json",
+          "kind": "wrong number",
+          "problem": "Opening this example, first floor line l46 \"Inside walls, area of one face\" shows 85.6 m2, \"length by the 2.40 m you typed\". Its own length line l45 is 35.6 m, and the sizes of the 11 walls it lists also add to 35.6 m. 35.6 \u00d7 2.40 = 85.44, so the line should read 85.4. The 85.6 is copied unchanged by make.mjs from data/house-3.json.",
+          "fix": "Change 85.6 to 85.4 on that line in data/house-3.json, or have make.mjs compute it from the listed wall lengths and the typed height. Then run `node viewer/examples/make.mjs` to rebuild house.json."
+        }
+      ],
+      "seconds": 26.2,
+      "tokens": {
+        "input": 345362,
+        "output": 3864
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/make.mjs",
+        "prototypes/bim-model-viewer/viewer/examples/newer.json",
+        "prototypes/bim-model-viewer/viewer/index.html",
+        "prototypes/bim-model-viewer/viewer/page.js",
+        "prototypes/bim-model-viewer/viewer/palettes.js",
+        "prototypes/bim-model-viewer/viewer/read.js",
+        "prototypes/bim-model-viewer/viewer/ui.js",
+        "prototypes/bim-model-viewer/viewer/viewer.css"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/viewer/ui.js",
+          "kind": "wrong number",
+          "problem": "heights() decides whether walls are the same height by comparing height(e) strings, and those include the source note. Take two inside walls, both 2.4 m, one 'you typed it' and one 'printed on the section'. The floor card and the 'walls and doors' stop then say their heights are \"not all the same\", which is false.",
+          "fix": "Build the set from the number only, for example (e.top.m - (e.foot ? e.foot.m : 0)).toFixed(2). When the heights match but the sources differ, give the one height and list the sources."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/viewer/page.js",
+          "kind": "lost data",
+          "problem": "read.js moves every line with `of` into that thing's `own`. lines() lists only rooms, not-counted things and things with no place. A draft line whose `of` is a placed wall, door or stairs therefore never appears in 'All the numbers', and search cannot find it. Only clicking that one thing in the picture shows it. check.cjs tests only lines without `of`, so it does not catch this.",
+          "fix": "In lines(), also list every thing with own.length > 0, or list its own lines under the floor. Extend check.cjs and the hard example with a line whose `of` is a wall or a door."
+        }
+      ],
+      "seconds": 36.3,
+      "tokens": {
+        "input": 101692,
+        "output": 5090
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 111.3,
+  "tokens": {
+    "input": 615919,
+    "output": 15937
+  }
+}
