@@ -1,0 +1,78 @@
+{
+  "tree": "9883bb35e072a9bc0baac5ef0e8c5bbfa0061f2e",
+  "head": "b26a229faab2ff8b5857a2e373d0e73bc19193ac",
+  "base": "89b1590c68fedf6ebddfc9a94e48dc106de11a89",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:00:55Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "wrong number",
+      "problem": "The new table can let a silent wrong number merge. It allows at most three STOPS marks a brief but lists five STOPS subjects. It also makes \"every number that is a guess\" a TOLD mark, and TOLD merges. Input: a brief whose silent-wrong-area mark has a guessed limit, or whose fourth safety mark is for silent wrong numbers or lost rooms. The run misses that mark, and the table says it merges with a ticket. This contradicts \"Never traded for time: no silent wrong number\" further down the same page.",
+      "fix": "State that a mark for a silent wrong number, something lost, an unintended moved room or wall, private data or a red test is always STOPS, even if its number is a guess, and does not count toward the cap. Apply the cap of three and the \"a guess is TOLD\" rule only to the other marks. Say the same in TEMPLATE.md."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The change decides something new: a TOLD miss merges, and only Florin lets a STOPS miss through. No new ADR records it, although AGENTS.md says a decision made or changed is a new ADR.",
+      "fix": "Add a new ADR for the STOPS/TOLD rule that names how it relates to ADR 0156. Do not edit 0156."
+    },
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "kind": "remark",
+      "problem": "\"When to stop\" still says any missed mark after <n> tries ends the piece. The new rule says a TOLD miss merges, so a developer could stop on a TOLD mark.",
+      "fix": "Change it to \"a STOPS mark missed after <n> tries\". State that a TOLD miss does not end the piece."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "wrong number",
+          "problem": "The new table can let a silent wrong number merge. It allows at most three STOPS marks a brief but lists five STOPS subjects. It also makes \"every number that is a guess\" a TOLD mark, and TOLD merges. Input: a brief whose silent-wrong-area mark has a guessed limit, or whose fourth safety mark is for silent wrong numbers or lost rooms. The run misses that mark, and the table says it merges with a ticket. This contradicts \"Never traded for time: no silent wrong number\" further down the same page.",
+          "fix": "State that a mark for a silent wrong number, something lost, an unintended moved room or wall, private data or a red test is always STOPS, even if its number is a guess, and does not count toward the cap. Apply the cap of three and the \"a guess is TOLD\" rule only to the other marks. Say the same in TEMPLATE.md."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The change decides something new: a TOLD miss merges, and only Florin lets a STOPS miss through. No new ADR records it, although AGENTS.md says a decision made or changed is a new ADR.",
+          "fix": "Add a new ADR for the STOPS/TOLD rule that names how it relates to ADR 0156. Do not edit 0156."
+        },
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "kind": "remark",
+          "problem": "\"When to stop\" still says any missed mark after <n> tries ends the piece. The new rule says a TOLD miss merges, so a developer could stop on a TOLD mark.",
+          "fix": "Change it to \"a STOPS mark missed after <n> tries\". State that a TOLD miss does not end the piece."
+        }
+      ],
+      "seconds": 18.9,
+      "tokens": {
+        "input": 80692,
+        "output": 2581
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 19.0,
+  "tokens": {
+    "input": 80692,
+    "output": 2581
+  }
+}
