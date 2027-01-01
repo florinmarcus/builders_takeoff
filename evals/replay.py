@@ -2,6 +2,9 @@
 and beside the rooms the outside walls and the doors by floor. Design: architecture/design/evals.md, "Replay".
 
     uv run python -m evals.replay ID=SAVED_RUN [ID=SAVED_RUN ...] --out FOLDER [--new HEAD] [--against origin/main] [--baseline dcd6f546] [--read-with COMMIT]
+    uv run python -m evals.replay --parts FOLDER FOLDER          # one page of what two machines played
+
+Broken off, the same command goes on with what is missing (`evals/replay_parts.py`).
 
 SAVED_RUN: a folder as `proto/w1451/run.py` leaves it (`gate1/`, `gate2/`, `floors/`); it is only read. --out: outside this repo, as its files hold the layout of real
 drawings (--drawn: houses drawn by code may stand anywhere). Each version runs by its own command and its own steps, in a checkout and a folder of its own, from the
@@ -12,6 +15,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -24,10 +28,11 @@ import time
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from evals import replay_outside as outer
+from evals import replay_parts as parts
 from evals.replay_ai import WHO
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -541,8 +546,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if sys.platform == "win32":
         raise SystemExit("Stopped: a replay does not run on Windows. The stand-in for the AI would not be found there, and the AI itself would be asked.")
     ap = argparse.ArgumentParser(description="Which rooms move between two versions of the code, on the same saved answers of the AI.")
-    ap.add_argument("houses", nargs="+", metavar="ID=SAVED_RUN")
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("houses", nargs="*", metavar="ID=SAVED_RUN")
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--parts", nargs="+", type=Path, metavar="FOLDER", help="what other machines played: their folders, for one page; nothing is played")
     ap.add_argument("--new", default="HEAD")
     ap.add_argument("--against", default="origin/main")
     ap.add_argument("--baseline", default=BASELINE)
@@ -550,34 +556,59 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--known", type=int, default=21)
     ap.add_argument("--at-once", type=int, default=2, help="houses replayed side by side; each reads two floors at a time")
     ap.add_argument("--drawn", action="store_true", help="houses drawn by code: their rows may stand in this repo")
+    ap.add_argument("--may-begin", action="store_true", help="only say whether this may be played into --out")
     a = ap.parse_args(argv)
+    if a.parts:
+        if a.houses or a.out:
+            raise SystemExit("Stopped: --parts only reads what was played. It takes no house and no --out.")
+        return _page(a.known, *parts.joined(a.parts, _work, _back))
+    if not a.houses or not a.out:
+        ap.error("give the houses and --out")
     out = a.out.resolve()
     if not a.drawn and any(p == ROOT or (p / ".git").exists() for p in (out, *out.parents)):          # any checkout, not this one alone
         raise SystemExit("Stopped: --out must be outside this repo. Its files hold the layout of real drawings.")
     houses = dict(x.split("=", 1) for x in a.houses)
     if bad := [h for h in houses if not re.fullmatch(r"[A-Z]-\d{3}", h)]:
         raise SystemExit(f"Stopped: {len(bad)} houses have no id like P-014. An id is printed, so it is never a name.")
-    if there := [h for h in houses if (out / h).exists()]:
-        raise SystemExit(f"Stopped: a replay of {', '.join(there)} is there already under --out, and every run is kept. Nothing was changed. "
-                         "Give a new folder.")
     names = {k: _commit(v) for k, v in (("first", a.read_with or a.baseline), ("baseline", a.baseline), ("against", a.against), ("new", a.new))}
     _all_committed(names["new"])
     # first the version the AI answered, with its own numbers, to see that the answers are its own; then every version alike, by place. The new one is always played by itself,
     # also where it is the same code as another: what then moves is the replay's own fault
-    plays = [("first", names["first"]), *dict.fromkeys((f"by place {names[k]}", names[k]) for k in ("baseline", "against")), ("new", names["new"])]
-    got: dict[tuple[str, str], Replay] = {}
-    for version in dict.fromkeys(names.values()):          # the first of them is `first`, as the others need its calls
-        with tree(version) as code:
-            for role in (r for r, v in plays if v == version):
-                with ThreadPoolExecutor(a.at_once) as pool:
-                    done = pool.map(lambda h, role=role, version=version, code=code: _once(h, Path(houses[h]).resolve(), code, version, role, out), houses)
-                    for house, x in zip(houses, done, strict=True):
-                        got[house, role] = x
-                        print(f"{house}: {_short(version)} in {x.seconds:.0f} s", file=sys.stderr, flush=True)
+    plays = [("first", names["first"]), *dict.fromkeys((BY_PLACE + names[k], names[k]) for k in ("baseline", "against")), ("new", names["new"])]
+    if len({_work(out, "", r, names["new"]) for r, _ in plays}) < len(plays):
+        raise SystemExit("Stopped: two versions are given as folders of the same name, and their plays would stand in one place. Rename one.")
+    by, n = parts.made_by(names), itertools.count(1)
+    parts.may_begin(out, by, list(houses))
+    if a.may_begin:
+        return 0
+    runs = {h: Path(x).resolve() for h, x in houses.items()}
+    saved = {h: parts.saved_mark(x) for h, x in runs.items()}
+
+    def mark(house: str, role: str) -> dict:
+        return parts.mark(house, role, by, saved[house], out / house / "first")
+    with parts.alone(out), contextlib.ExitStack() as trees, ThreadPoolExecutor(a.at_once) as pool:
+        parts.begin(out, by, names, list(houses), [r for r, _ in plays])
+        parts.put_aside(out, [(_work(out, h, r, names["new"]), lambda h=h, r=r: mark(h, r)) for h in houses for r, _ in plays])
+        code = {v: trees.enter_context(tree(v)) for v in dict.fromkeys(names.values())}
+
+        def played(house: str) -> dict[tuple[str, str], Replay]:
+            """All versions of one house, `first` before the others, as they need its calls."""
+            began, its = time.monotonic(), {}
+            for role, version in plays:
+                its[house, role] = parts.once(_work(out, house, role, names["new"]), lambda role=role: mark(house, role),
+                                              lambda role=role, version=version: _once(house, runs[house], code[version], version, role, out), _back)
+            print(f"{house}: done in {time.monotonic() - began:.0f} s, {next(n)} of {len(houses)} houses", file=sys.stderr, flush=True)
+            return its
+        got = {k: x for its in pool.map(played, houses) for k, x in its.items()}
+    return _page(a.known, names, list(houses), got)
+
+
+def _page(known: int, names: Mapping[str, str], houses: Sequence[str], got: Mapping[tuple[str, str], Replay]) -> int:
+    """Both comparisons, printed. 1 where something moved, or was not compared, between the new version and the one that decides."""
     moved = False
     for title, was in ((f"{_short(names['new'])} against {_short(names['against'])}, which decides", "against"), (f"{_short(names['new'])} against the fixed baseline {_short(names['baseline'])}", "baseline")):
-        rows = [(h, x := _fit(got[h, f"by place {names[was]}"], got[h, "first"]), y := got[h, "new"], compare(h, x, y)) for h in houses]
-        print("\n".join(report(a.known, title, rows)), end="\n\n")
+        rows = [(h, x := _fit(got[h, BY_PLACE + names[was]], got[h, "first"]), y := got[h, "new"], compare(h, x, y)) for h in houses]
+        print("\n".join(report(known, title, rows)), end="\n\n")
         if was == "against":
             moved = any(x.result != SAME for h, x, y, found in rows for x in (*found, *beside(h, x, y))) or any(x.fault or y.fault or any(f.stop for f in (*x.floors.values(), *y.floors.values())) for _, x, y, _ in rows)
     return int(moved)
@@ -605,14 +636,30 @@ def _short(version: str) -> str:
     return Path(version).name if "/" in version or "\\" in version else version[:8]
 
 
+BY_PLACE = "by place "
+
+
+def _work(out: Path, house: str, role: str, new: str) -> Path:
+    """The folder of one play. `new`: the new version, for its role says only "new"."""
+    return out / house / ("first" if role == "first" else f"new {_short(new)}" if role == "new" else f"was {_short(role.removeprefix(BY_PLACE))}")
+
+
 def _once(house: str, run: Path, code: Path, version: str, role: str, out: Path) -> Replay:
-    """One replay; its rows and its working folder are kept under --out."""
-    work = out / house / ("first" if role == "first" else f"{'new' if role == 'new' else 'was'} {_short(version)}")
+    """One replay; its working folder is kept under --out."""
+    work = _work(out, house, role, version)
     x = replay(house, run, code, version, None if role == "first" else out / house / "first" / "calls.json", work)
     if role == "first" and not x.fault and (unlike := unlike_saved(run, work)):
         x.fault = f"the answers were not given to {_short(version)}: {len(unlike)} floors stand elsewhere in the saved run"
-    (work / "rows.json").write_text(json.dumps(asdict(x), indent=1))
     return x
+
+
+def _back(got: dict) -> Replay:
+    """A replay as it was put away."""
+    def told(x: dict | None) -> outer.Told | None:
+        return outer.Told(**x) if x else None
+    floors = {k: Floor(**{**f, "rooms": [Room(**r) for r in f["rooms"]], "outside": outer.Outside(**f["outside"]) if f["outside"] else None, "told": told(f["told"])})
+              for k, f in got["floors"].items()}
+    return Replay(**{**got, "floors": floors, "whole_house": told(got["whole_house"])})
 
 
 def _commit(version: str) -> str:

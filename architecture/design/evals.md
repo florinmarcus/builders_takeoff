@@ -358,9 +358,31 @@ It does not see an outside wall that moved and kept its length, nor a door's siz
 
 ```
 uv run python -m evals.replay P-014=RUN [P-0xx=RUN ...] --out FOLDER [--new HEAD] [--against origin/main] [--baseline dcd6f546] [--read-with COMMIT] [--at-once 2]
+uv run python -m evals.replay --parts FOLDER FOLDER               # the page of two machines' folders
 ```
 
-It ends with 0 only where every room, every length round the house and every count of doors is the same. Each run gets a new `--out`: where the house's folder is there already the tool stops and changes nothing, as every run is kept. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
+**Broken off, and shared by two machines** (W1.557, `evals/replay_parts.py`). A play of 24 houses takes hours, and a machine may be restarted.
+
+```mermaid
+flowchart LR
+    c["the same command<br/>again"] --> v{"the same versions,<br/>tool and library?"}
+    v -- "no" --> n["refused, nothing<br/>changed: a new --out"]
+    v -- "yes" --> h{"a play: whole, no fault,<br/>the same saved answers<br/>and first calls?"}
+    h -- "yes" --> t["taken up"]
+    h -- "no" --> b["put aside in `broken/`<br/>before anything is played;<br/>then played"]
+    t & b --> p["the page"]
+    m["--parts A B:<br/>two machines"] --> s{"the same versions, and<br/>every play whole, on the<br/>answers of its first?"}
+    s -- "yes" --> p
+    s -- "no" --> r["refused,<br/>in words"]
+```
+
+- **House by house**: all versions of one house, one after another; each play is put away as soon as it is done. It says how long the house took, and how many are done of how many.
+- **The mark** (`done.json` beside `rows.json`, written last): the version's commit, or a hash of the folder it was given as; the files of this tool, and of the geometry by which it finds an answer's place; Python, the PDF library and the three others that the code runs on; a hash of the saved run's answers, settings and sheets; the calls of the first play; and the hash of `rows.json` itself.
+- **A play that ended in a fault** is played again: the machine may have been the fault. It stands on the page of `--parts`, as on any page.
+- **`play.json`** in `--out` holds the versions. Any of the four versions at another commit, a changed tool or geometry, another Python or library: the folder is refused, and nothing is changed, as every run is kept. Give a new `--out`. Where only `main` or `HEAD` has moved since, give `--against` and `--new` the commits that `play.json` names, and it goes on. So is a second command while the first still plays (`playing`, a lock that goes with its process).
+- **Through `evals.keep replay`**, after a restart: first `python -m evals.keep again OUT`, which sends what was lost as failed, then the same command. It asks the replay first whether it may go on there (`--may-begin`).
+
+It ends with 0 only where every room, every length round the house and every count of doors is the same. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`, `evals/replay_parts.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_parts.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
 
 <a id="two-kept-runs"></a>
 ## Two kept runs on one page (W1.536)
