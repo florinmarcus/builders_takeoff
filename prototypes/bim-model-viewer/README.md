@@ -27,11 +27,12 @@ made-up reading of them with five planted mistakes, in other places on each page
 readings differ from the drawings and from each other, and their totals follow the wrong reading. The pages do not flag them, as
 the real tool would not know either. Which five they are is not written here: the product owner has the list.
 
-**`viewer/` is the page on the contract of #549**: it reads one file, `house({...})`, and nothing else.
+**`viewer/` is the page on the contract of #549**: it reads one file, `house({...})`, and nothing else. It is a folder of plain files: the browser takes them as
+they are, from a folder, with no server, no network and no build. Only the library is made, once: `three.js`, 609,262 bytes (`build.mjs` prints its hash).
 
 ```mermaid
 flowchart LR
-    f["the contract's file"] --> r["viewer/read.js:<br/>the one door in"] --> h["viewer/house.js<br/>draws"] & u["viewer/ui.js, page.html<br/>cards, tour, numbers"]
+    f["the contract's file"] --> r["viewer/read.js:<br/>the one door in"] --> h["viewer/draw.js<br/>draws"] & u["viewer/ui.js, page.js<br/>cards, tour, numbers"]
     r -- "newer, or not ours" --> n["says so, shows nothing"]
 ```
 

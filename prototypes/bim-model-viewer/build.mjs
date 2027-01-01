@@ -16,13 +16,17 @@ for (const [n, name] of Object.entries(NAMES)) {
   fs.writeFileSync(path.join(out, `${name}.html`), page); console.log(name, Math.round(page.length / 1024), 'KB');
 }
 if (fs.existsSync(at('src/progress.html'))) fs.copyFileSync(at('src/progress.html'), path.join(out, 'progress.html'));
-// The viewer itself (#549): the page, then one call of house({...}) with the file. HOUSEFILE: any file of the contract
-const shell = async () => {
-  const src = fs.readFileSync(at('viewer/page.html'), 'utf8'), [, title, style, body, code] = src.match(/<title>([\s\S]*?)<\/title>\s*<style>([\s\S]*?)<\/style>([\s\S]*?)<script type="module">([\s\S]*)<\/script>/);
-  const js = (await build({ stdin: { contents: code, resolveDir: at('viewer'), loader: 'js' }, bundle: true, write: false, minify: true, format: 'iife', target: 'es2022', legalComments: 'none' })).outputFiles[0].text.replaceAll('</script', '<\\/script');
-  return (json, note) => `<!DOCTYPE html>\n<html lang="en-GB"><head><meta charset="utf-8"><title>${title}</title><meta name="claude:search" content="A house in 3D and from above, stop by stop, for an estimator to see what was read from the drawings, what was not counted and what is in doubt."><meta name="viewport" content="width=device-width,initial-scale=1"><style>${fs.readFileSync(at('viewer/base.css'), 'utf8')}${style}</style></head><body>${body}\n<!--\nthree.js 0.188.0\n\n${licence}\n-->\n<script>window.NOTE=${JSON.stringify(note)}</script>\n<script>${js}</script>\n<script>${json == null ? '' : `house(${json.replaceAll('<', '\\u003c').trim()})`}</script></body></html>\n`;
-};
-const page = await shell(), put = (name, file, note) => { const t = page(file && fs.readFileSync(file, 'utf8'), note); fs.writeFileSync(path.join(out, name), t); console.log(name, Math.round(t.length / 1024), 'KB'); };
-for (const n of ['house', 'hard', 'newer']) put(`viewer-${n}.html`, at(`viewer/examples/${n}.json`), 'A made-up house, to try the page');
-put('viewer-none.html', null, '');
-if (process.env.HOUSEFILE) put('viewer.html', process.env.HOUSEFILE, '');
+// The viewer itself (#549) needs no build: a folder of plain files. Only the library is made here, once, from its fixed version.
+import crypto from 'node:crypto';
+const V = at('viewer'), NAMES3 = [...new Set([...fs.readFileSync(path.join(V, 'draw.js'), 'utf8').matchAll(/\bT\.([A-Z]\w+)/g), ...fs.readFileSync(path.join(V, 'page.js'), 'utf8').matchAll(/\bT\.([A-Z]\w+)/g)].map((m) => m[1]))].filter((n) => n !== 'OrbitControls').sort();
+const lib = (await build({ stdin: { contents: `export { ${NAMES3.join(', ')} } from 'three'; export { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';`, resolveDir: here }, bundle: true, write: false, minify: true, format: 'iife', globalName: 'THREE', target: 'es2022', legalComments: 'none' })).outputFiles[0].text;
+const three = `/*\nthree.js 0.188.0, only what the viewer needs\n\n${licence}\n*/\n${lib}`; console.log('three.js', three.length, 'bytes, sha256', crypto.createHash('sha256').update(three).digest('hex'));
+const FILES = ['index.html', 'viewer.css', 'read.js', 'palettes.js', 'draw.js', 'ui.js', 'page.js'], call = (json) => (json == null ? '' : `house(${json.replaceAll('<', '\\u003c').trim()})\n`);
+const houses = { house: at('viewer/examples/house.json'), hard: at('viewer/examples/hard.json'), newer: at('viewer/examples/newer.json'), none: null, ...(process.env.HOUSEFILE ? { mine: process.env.HOUSEFILE } : {}) };
+for (const [n, file] of Object.entries(houses)) {
+  const dir = path.join(out, `viewer-${n}`), json = file && fs.readFileSync(file, 'utf8'); fs.mkdirSync(dir, { recursive: true }); // as a run would leave it: a folder
+  for (const f of FILES) fs.copyFileSync(path.join(V, f), path.join(dir, f)); fs.writeFileSync(path.join(dir, 'three.js'), three); fs.writeFileSync(path.join(dir, 'the-house.js'), call(json));
+  const one = fs.readFileSync(path.join(V, 'index.html'), 'utf8').replace('<link rel="stylesheet" href="viewer.css">', () => `<style>${fs.readFileSync(path.join(V, 'viewer.css'), 'utf8')}</style>`) // and as one file, for a private link
+    .replace(/<script src="([\w-]+\.js)"><\/script>/g, (_, f) => `<script>${fs.readFileSync(path.join(dir, f), 'utf8').replaceAll('</script', '<\\/script')}</script>`);
+  fs.writeFileSync(path.join(out, `viewer-${n}.html`), one); console.log(`viewer-${n}`, Math.round(one.length / 1024), 'KB');
+}

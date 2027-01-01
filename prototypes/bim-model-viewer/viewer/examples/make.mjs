@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:z
 const here = import.meta.dirname, load = (f) => JSON.parse(fs.readFileSync(path.join(here, '../../data', f), 'utf8'));
 const r3 = (x) => Math.round(x * 1000) / 1000, save = (name, d) => fs.writeFileSync(path.join(here, name), JSON.stringify(d).replace(/\{"id"/g, '\n{"id"') + '\n');
 const SCALED = 'scaled off the drawing', FLOOR = { m: 0, from: 'the floor' };
-const head = (run, number) => ({ contract: '1.0', made_by: '0000000', run, edition: { number, at: '2027-01-01T14:05' } });
+const head = (run, number) => ({ contract: '1.0', made_by: '0000000', job: 'A made-up house', run, edition: { number, at: '2027-01-01T14:05' } });
 const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use: null, held: 'counted', sure: 'no doubt found', outline: null, at: null, no_place: null, foot: FLOOR, top: null, sizes: [], first_seen: null, why: null, questions: [], ...o });
 
 // 1. The house of the prototype "Take me round", y turned round: up the sheet
@@ -22,26 +22,27 @@ const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use:
     for (const e2 of f.els) {
       const base = { id: e2.id, floor: id, sure: SURE[e2.sure] || null, questions: q(e2) };
       if (e2.kind === 'gap') { d.gaps.push({ floor: id, outline: e2.poly.map(ring) }); continue; }
-      if (e2.kind === 'room') d.things.push(thing({ ...base, kind: 'room', name: e2.name, use: e2.type === 'circ' ? 'hall' : e2.type, outline: [ring(e2.poly)], top: e2.h ? { m: e2.h, from: 'you typed it' } : null }));
+      if (e2.kind === 'room') d.things.push(thing({ ...base, kind: 'room', name: e2.name, use: e2.type === 'circ' ? 'hall' : e2.type, main_line: null, outline: [ring(e2.poly)], top: e2.h ? { m: e2.h, from: 'you typed it' } : null }));
       else if (e2.kind === 'in' || e2.kind === 'out') {
         const mid = e2.kind === 'out' ? e2.line : [0, 1].map((j) => [(e2.foot[j][0] + e2.foot[3 - j][0]) / 2, (e2.foot[j][1] + e2.foot[3 - j][1]) / 2]);
-        wall = e2; k = 0; d.things.push(thing({ ...base, kind: KIND[e2.kind], outline: [ring(e2.foot)], middle: mid.map(pt), top: e2.h ? { m: e2.h, from: 'you typed it' } : null, sizes: [{ what: 'length along the middle', m: e2.len, from: SCALED }, { what: 'thickness', m: e2.t, from: SCALED }] }));
+        wall = e2; k = 0; d.things.push(thing({ ...base, kind: KIND[e2.kind], outline: [ring(e2.foot)], middle: mid.map(pt), top: e2.h ? { m: e2.h, from: 'you typed it' } : null, sizes: [{ what: 'length along the middle', number: e2.len, unit: 'm', from: SCALED }, { what: 'thickness', number: e2.t, unit: 'm', from: SCALED }] }));
       } else if (e2.kind === 'door') {
         const along = wall && wall.doors && wall.doors[k++]; let o = e2.poly, w = null; // a door that stands askew is in no wall, and stays as it was read
         if (along) { w = wall.id; const [p] = [[(wall.foot[0][0] + wall.foot[3][0]) / 2, (wall.foot[0][1] + wall.foot[3][1]) / 2]], v = Math.abs(wall.foot[1][1] - wall.foot[0][1]) > Math.abs(wall.foot[1][0] - wall.foot[0][0]), t = wall.t / 2; o = v ? [[p[0] - t, p[1] + along[0]], [p[0] + t, p[1] + along[0]], [p[0] + t, p[1] + along[1]], [p[0] - t, p[1] + along[1]]] : [[p[0] + along[0], p[1] - t], [p[0] + along[1], p[1] - t], [p[0] + along[1], p[1] + t], [p[0] + along[0], p[1] + t]]; }
-        d.things.push(thing({ ...base, kind: 'inside door', outline: [ring(o)], in_wall: w, along: along || null, sizes: [{ what: 'width', m: e2.w, from: SCALED }] }));
-      } else if (e2.kind === 'stairs') d.things.push(thing({ ...base, kind: 'stairs', held: 'not counted', sure: null, outline: [ring(e2.poly)], why: e2.why, sizes: [{ what: 'width', m: e2.width, from: SCALED }, { what: 'length', m: e2.run, from: SCALED }] }));
-      else if (e2.kind === 'nc') d.things.push(thing({ ...base, kind: 'space', name: e2.name === 'Space with no name' ? null : e2.name, held: 'not counted', sure: null, outline: e2.poly ? [ring(e2.poly)] : null, at: e2.pin ? pt(e2.pin) : null, why: e2.why }));
+        d.things.push(thing({ ...base, kind: 'inside door', outline: [ring(o)], in_wall: w, along: along || null, sizes: [{ what: 'width', number: e2.w, unit: 'm', from: SCALED }] }));
+      } else if (e2.kind === 'stairs') d.things.push(thing({ ...base, kind: 'stairs', held: 'not counted', sure: null, outline: [ring(e2.poly)], why: e2.why, sizes: [{ what: 'width', number: e2.width, unit: 'm', from: SCALED }, { what: 'length', number: e2.run, unit: 'm', from: SCALED }] }));
+      else if (e2.kind === 'nc') d.things.push(thing({ ...base, kind: 'space', name: e2.name === 'Space with no name' ? null : e2.name, held: 'not counted', sure: null, outline: e2.poly ? [ring(e2.poly)] : null, at: e2.pin ? pt(e2.pin) : null, why: e2.why, sizes: [{ what: 'area, not in the draft', number: e2.area ?? null, unit: 'm2', from: e2.area ? SCALED : 'It has no walls round it.' }] }));
       else d.things.push(thing({ ...base, kind: e2.name === 'Wall' ? 'inside wall' : e2.name === 'Door' ? 'inside door' : 'room', name: e2.flat ? 'Store' : null, held: 'thrown out', sure: null, outline: [ring(e2.poly)], why: e2.why }));
     }
     for (const l of f.lines) line(f.notMeasured ? { floor: id, item: l.text, text: '', of: null, number: null, unit: '', how: l.how, sure: null, things: [], no_place: 'The cellar was not measured.' } : { floor: id, item: l.text, text: 'the whole floor', of: null, number: l.n, unit: l.unit === 'm²' ? 'm2' : l.unit, how: l.how, sure: 'in doubt', things: l.els });
     for (const r of f.els.filter((x) => x.kind === 'room')) for (const [item, v, unit, how] of [['Floor area', r.area, 'm2', 'inside the walls'], ['Ceiling area', r.ceil, 'm2', 'taken the same as the floor'], ['Skirting', r.skirt, 'm', 'round the room, less the doors']]) line({ floor: id, item, text: r.name, of: r.id, number: v, unit, how, sure: SURE[r.sure], things: [r.id] });
   });
+  for (const t of d.things) if (t.kind === 'room') t.main_line = (d.lines.find((l) => l.of === t.id && l.item === 'Floor area') || { id: null }).id;
   save('house.json', d);
 }
 
-// 2. The hard cases, small. A drawing as a PNG, as a run would give it. It says 1.1, as a later version may: two words
-// in it are on no list of 1.0 (the use "studio", the state "waits for an answer"), and the page must go on all the same
+// 2. The hard cases, small. A drawing as a PNG, as a run would give it. It says 1.1, as a later version may: a use
+// that is on no list of 1.0 ("studio"), a kind ("ramp") and a thing on no floor; the page must go on all the same
 {
   const png = (w, h, bars) => { // white, with black bars [x0, y0, x1, y1]
     const px = Buffer.alloc((w + 1) * h, 255), T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
@@ -51,7 +52,7 @@ const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use:
   };
   const box = (a, b, c, e) => [[[a, b], [c, b], [c, e], [a, e]]], S = 100, B = [-1, -1, 10, 8], bar = (a, b, c, e) => [(a - B[0]) * S, (B[3] - e) * S, (c - B[0]) * S, (B[3] - b) * S].map(Math.round);
   const W = [[0, 0, 9, .3], [0, 5.7, 9, 6], [0, 0, .3, 6], [8.7, 0, 9, 6], [4, .3, 4.1, 5.7], [4.1, 3, 8.7, 3.1], [6.4, 3.1, 6.5, 5.7]], plan = png(1100, 900, [...W, [9, 3.5, 9.8, 3.7], [9.6, 3.5, 9.8, 5.5], [9, 5.3, 9.8, 5.5]].map((w) => bar(...w)));
-  const typed = { m: 2.4, from: 'you typed it' }, sz = (len, t) => [{ what: 'length along the middle', m: len, from: SCALED }, { what: 'thickness', m: t, from: SCALED }];
+  const typed = { m: 2.4, from: 'you typed it' }, sz = (len, t) => [{ what: 'length along the middle', number: len, unit: 'm', from: SCALED }, { what: 'thickness', number: t, unit: 'm', from: SCALED }];
   const wall = (id, i, kind, mid, o = {}) => thing({ id, floor: 'f0', kind, outline: box(...W[i]), middle: mid, in_wall: undefined, sizes: sz(r3(Math.hypot(mid[1][0] - mid[0][0], mid[1][1] - mid[0][1])), kind === 'outside wall' ? .3 : .1), ...o });
   const d = {
     ...head('made-up-2', 1), contract: '1.1',
@@ -68,11 +69,12 @@ const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use:
       wall('t5', 0, 'outside wall', [[0, .15], [9, .15]]), wall('t6', 1, 'outside wall', [[0, 5.85], [9, 5.85]]), wall('t7', 2, 'outside wall', [[.15, 0], [.15, 6]]), wall('t8', 3, 'outside wall', [[8.85, 0], [8.85, 6]]),
       wall('t9', 4, 'inside wall', [[4.05, .3], [4.05, 5.7]], { top: typed }), wall('t10', 5, 'inside wall', [[4.1, 3.05], [8.7, 3.05]], { first_seen: box(4.1, 3, 8.5, 3.1), why: 'Run on by 0.20 m to meet the next wall.' }),
       wall('t11', 6, 'inside wall', [[6.45, 3.1], [6.45, 5.7]], { top: { m: 2.1, from: 'printed on the section' } }),
-      thing({ id: 't12', floor: 'f0', kind: 'inside door', name: 'D1', outline: box(4, 1, 4.1, 1.8), in_wall: 't9', along: [.7, 1.5], top: { m: 2, from: 'printed in the door schedule' }, sizes: [{ what: 'width', m: .8, from: 'printed in the door schedule' }, { what: 'height', m: 2, from: 'printed in the door schedule' }] }),
-      thing({ id: 't13', floor: 'f0', kind: 'inside door', name: 'D2', outline: box(5, 3, 5.8, 3.1), in_wall: 't10', along: [.9, 1.7], sizes: [{ what: 'width', m: .8, from: SCALED }] }),
+      thing({ id: 't12', floor: 'f0', kind: 'inside door', name: 'D1', outline: box(4, 1, 4.1, 1.8), in_wall: 't9', along: [.7, 1.5], top: { m: 2, from: 'printed in the door schedule' }, sizes: [{ what: 'width', number: .8, unit: 'm', from: 'printed in the door schedule' }, { what: 'height', number: 2, unit: 'm', from: 'printed in the door schedule' }] }),
+      thing({ id: 't13', floor: 'f0', kind: 'inside door', name: 'D2', outline: box(5, 3, 5.8, 3.1), in_wall: 't10', along: [.9, 1.7], sizes: [{ what: 'width', number: .8, unit: 'm', from: SCALED }] }),
       thing({ id: 't14', floor: 'f0', kind: 'inside door', name: 'D3', held: 'thrown out', sure: null, at: [6.45, 5.6], in_wall: null, along: null, foot: null, why: 'It runs past the end of its wall.' }),
       thing({ id: 't15', floor: 'f0', kind: 'inside wall', held: 'thrown out', sure: null, foot: null, no_place: 'The run did not keep where it stood.', why: 'It touched no other wall.' }),
       thing({ id: 't16', floor: 'f0', kind: 'room', name: 'Larder', use: 'storage', sure: 'in doubt', no_place: 'Its name stands in the list of rooms, and on no drawing.', questions: ['q3'] }),
+      thing({ id: 't19', floor: null, kind: 'inside door', name: 'D9', outline: box(1, 1, 2, 2), in_wall: null, along: null }),
       thing({ id: 't17', floor: 'f0', kind: 'ramp', name: null, outline: box(-.9, 2, 0, 3) }),
       thing({ id: 't18', floor: 'f1', kind: 'room', name: 'Studio', use: 'studio', outline: box(.3, .3, 5.7, 3.7), sure: 'by your answer', questions: ['q5'], top: { m: 2.3, from: 'you typed it' } }),
     ],
@@ -85,6 +87,7 @@ const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use:
       .concat([{ id: 'l8', floor: 'f0', item: 'Wall shared with a neighbour', text: 'length', of: null, number: 6, unit: 'm', how: 'By your answer.', sure: 'by your answer', things: [], no_place: 'You gave its length, and not which wall it is.' }, { id: 'l9', floor: 'f1', item: 'Floor area', text: 'Studio', of: 't18', number: 18.4, unit: 'm2', how: 'Area inside the walls, scaled.', sure: 'by your answer', things: ['t18'], no_place: null }]),
     changed: [], not_measured: [{ what: 'Windows', why: 'We do not read them yet.' }, { what: 'Roof', why: 'We do not read it yet.' }],
   };
+  for (const t of d.things) if (t.kind === 'room') t.main_line = (d.lines.find((l) => l.of === t.id && l.item === 'Floor area') || { id: null }).id;
   save('hard.json', d);
 }
 // 3. From a newer version of the tool: must not be opened half

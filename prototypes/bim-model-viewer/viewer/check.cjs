@@ -1,5 +1,5 @@
 // Opens the built pages in a real browser, network off, and holds what they show against the file. Pictures go to build/proof.
-// Run after the build: NODE_PATH=$(npm root -g) node viewer/check.cjs
+// Run after the build (ONE=1: the one-file pages, not the folders): NODE_PATH=$(npm root -g) node viewer/check.cjs
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const root = path.join(__dirname, '..'), out = path.join(root, 'build'), proof = path.join(out, 'proof'), load = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'examples', n + '.json'), 'utf8'));
 fs.mkdirSync(proof, { recursive: true });
@@ -9,7 +9,7 @@ const fixed = (l) => (l.number == null ? 'not known' : `${Number.isInteger(l.num
 async function open(b, name, phone, steps) {
   const c = await b.newContext({ viewport: phone ? { width: 390, height: 780 } : { width: 1366, height: 768 }, hasTouch: !!phone, isMobile: !!phone, offline: true }), p = await c.newPage(), errors = [], asked = [];
   p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text())); p.on('request', (r) => /^http/.test(r.url()) && asked.push(r.url()));
-  await p.goto('file://' + path.join(out, name + '.html')); await p.waitForTimeout(1200);
+  await p.goto('file://' + path.join(out, fs.existsSync(path.join(out, name, 'index.html')) && !process.env.ONE ? name + '/index.html' : name + '.html')); await p.waitForTimeout(1200);
   const shot = async (n) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(proof, n + '.png') }); };
   await steps(p, shot); is(`${name}: no error`, !errors.length, errors.join('; ')); is(`${name}: asks nothing of the network`, !asked.length, asked.join()); await c.close();
 }
@@ -21,12 +21,13 @@ async function numbers(p, d, name) { // each thing and each line of the file is 
   for (const t of d.things.filter((x) => x.kind === 'room' && x.held !== 'thrown out' || x.no_place)) is(`${name}: thing ${t.id} in the list`, rows.some(([id]) => id === t.id));
   for (const t of d.things.filter((x) => x.kind === 'room' && x.held === 'counted')) {
     await p.click(`#lines [data-e="${t.id}"]`); const c = flat(await text(p, '#card'));
-    for (const l of d.lines.filter((x) => x.of === t.id)) is(`${name}: number of ${t.id}, ${l.item}`, c.includes(l.item === 'Floor area' ? (l.number == null ? 'not known' : l.number.toFixed(1)) : fixed(l)), c);
+    for (const l of d.lines.filter((x) => x.of === t.id)) is(`${name}: number of ${t.id}, ${l.item}`, c.includes(l.id === t.main_line ? (l.number == null ? 'not known' : l.number.toFixed(1)) : fixed(l)), c);
     is(`${name}: height of ${t.id}`, c.includes(t.top ? `${(t.top.m - (t.foot ? t.foot.m : 0)).toFixed(2)} m` : 'not known') && (!t.top || c.includes(t.top.from)), c);
   }
+  for (const q of await p.$$('#lines .l')) await q.click(); // each row can be clicked, one with no place too
   await p.click('[data-b=tour]');
 }
-async function tour(p, name) { const n = await p.$$eval('#track button', (x) => x.length), all = []; for (let i = 0; i < n; i++) { await p.click(`[data-k="${i}"]`); all.push(await text(p, '#tour')); } return all; }
+async function tour(p, name) { const n = await p.$$eval('#track button', (x) => x.length), all = []; for (let i = 0; i < n; i++) { await p.click(`[data-k="${i}"]`); all.push(await text(p, '#tour')); for (const q of await p.$$('#tour [data-go]')) await q.click(); } return all; }
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -36,12 +37,12 @@ async function tour(p, name) { const n = await p.$$eval('#track button', (x) => 
       const a = seen['3-take-me-round'], c = seen['viewer-house']; is('the same labels as the prototype', JSON.stringify(a) === JSON.stringify(c), `\n only before: ${a.filter((x) => !c.includes(x))}\n only now: ${c.filter((x) => !a.includes(x))}`);
       const t = seen['3-take-me-round tour'], u = seen['viewer-house tour']; console.log(`tour: ${t.length} stops before, ${u.length} now; only before: ${t.filter((x) => !u.includes(x)).join(', ') || 'none'}; only now: ${u.filter((x) => !t.includes(x)).join(', ') || 'none'}`);
     },
-    async house() { const d = load('house'); await open(b, 'viewer-house', 0, async (p, shot) => { await shot('house-1'); await numbers(p, d, 'house'); const t = await tour(p); is('house: red is explained', t[1].includes('Red')); is('house: no word of gaps not worked out', !t.join().includes('not worked out')); await p.click('[data-k="1"]'); await p.click('#lay'); await shot('house-2'); await p.click('#lay'); await p.click('[data-k="4"]'); await shot('house-3'); }); },
+    async house() { const d = load('house'); await open(b, 'viewer-house', 0, async (p, shot) => { await shot('house-1'); await numbers(p, d, 'house'); const t = await tour(p); is('house: the m2 of a space not counted', t.some((x) => x.includes('Plant room') && /not in the draft: 3.4 m²/.test(x))); is('house: the name of the job is its title', /^A made-up house/.test(await p.title())); is('house: red is explained', t[1].includes('Red')); is('house: no word of gaps not worked out', !t.join().includes('not worked out')); await p.click('[data-k="1"]'); await p.click('#lay'); await shot('house-2'); await p.click('#lay'); await p.click('[data-k="4"]'); await shot('house-3'); }); },
     async hard() {
       const d = load('hard'); await open(b, 'viewer-hard', 0, async (p, shot) => {
         await shot('hard-1'); const flag = () => p.$eval('#flag', (e) => getComputedStyle(e).display); is('hard: gaps not worked out is said on the picture', await flag() === 'block');
         await numbers(p, d, 'hard'); const t = await tour(p), all = t.join('\n'); t.filter((x) => /: the rooms/i.test(x)).forEach((x) => is('hard: and at each floor stop', x.includes('not worked out what is missing') && !x.includes('we have nothing there')));
-        for (const w of ['The run did not keep where it stood.', 'Its name stands in the list of rooms, and on no drawing.', 'You gave its length, and not which wall it is.', 'The drawing is too faint to read.', 'It runs past the end of its wall.']) is(`hard: says "${w}"`, all.includes(w));
+        for (const w of ['The run did not keep where it stood.', 'Its name stands in the list of rooms, and on no drawing.', 'You gave its length, and not which wall it is.', 'The drawing is too faint to read.', 'It runs past the end of its wall.', 'The file does not say on which floor it is.', '5 rooms, 1 of them with no place to show', 'Is there a larder at all?']) is(`hard: says "${w}"`, all.includes(w));
         is('hard: a name with signs in it is shown as it stands', all.includes('WC & <b>bath</b>'), ''); is('hard: answered questions are no open doubt', !t.some((x) => /doubt/i.test(x) && x.includes('one room or two')));
         for (const [i, n] of [[1, 'hard-2'], [2, 'hard-3']]) { await p.click(`[data-k="${i}"]`); await shot(n); } const i = t.findIndex((x) => x.includes('can not show where')); await p.click(`[data-k="${i}"]`); await shot('hard-4');
         is('hard: the key has the plain colour', (await text(p, '#kinds')).includes('Kind not known')); await p.click('[data-k="0"]'); await p.click('[data-b=nums]'); await p.fill('#find', 'studio'); await p.click('#lines [data-e]'); const c = await text(p, '#card'); is('hard: the answer stands on the card', c.includes('You said: one room'), c); await shot('hard-5');

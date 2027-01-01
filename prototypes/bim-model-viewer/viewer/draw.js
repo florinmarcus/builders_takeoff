@@ -1,10 +1,11 @@
 // The house on the screen. It only draws what the data says, and works nothing out.
-import * as T from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+(() => {
+'use strict';
+const T = window.THREE;
 
-export const COL = { foot: '#c9cccb', gap: '#e0122f', pick: '#16191b', ceil: '#fff6d8', other: '#a9a9a4' };
+const COL = { foot: '#c9cccb', gap: '#e0122f', pick: '#16191b', ceil: '#fff6d8', other: '#a9a9a4' };
 // what can be shown: layer, words, and where its colour comes from
-export const LAYERS = [
+const LAYERS = [
   ['floor', 'Floor areas', (p) => p.floors[0]], ['room', 'Rooms', (p) => p.living], ['out', 'Outside walls', (p) => p.out], ['in', 'Inside walls', (p) => p.in],
   ['door', 'Inside doors', (p) => p.door], ['stairs', 'Stairs', (p) => p.stairs], ['nc', 'Not counted', 'stripes'], ['no', 'Thrown out by checks', 'crosses'], ['other', 'Other things', () => COL.other], ['ceil', 'Ceilings', () => COL.ceil],
 ];
@@ -56,7 +57,7 @@ const middle = (poly) => { // a spot well inside, for the label; the first ring 
   return best;
 };
 
-export class House {
+class House {
   constructor(box, data, { onPick = () => {}, onView = () => {}, palette } = {}) {
     this.pal = palette; Object.assign(this, { box, data, onPick, onView, mode: '3d', gap: 8, ours: 1, pad: { t: 64, b: 8, r: 0 }, wipe: null, picked: null, lit: null });
     this.floors = data.floors; this.show = { floor: true, room: true, out: true, in: true, door: true, stairs: true, nc: true, no: true, other: true, ceil: false };
@@ -69,7 +70,7 @@ export class House {
     sun.position.set(-5, 14, 9); sc.add(hemi, sun); [hemi, sun].forEach((l) => l.layers.enableAll());
     this.p = new T.PerspectiveCamera(32, 1, .5, 400); this.o = new T.OrthographicCamera(-1, 1, 1, -1, .1, 400); this.o.up.set(0, 0, -1);
     this.p.position.set(-16, 20, 32); this.o.position.set(6, 100, 8);
-    this.pc = new OrbitControls(this.p, r.domElement); this.oc = new OrbitControls(this.o, r.domElement);
+    this.pc = new T.OrbitControls(this.p, r.domElement); this.oc = new T.OrbitControls(this.o, r.domElement);
     this.pc.maxPolarAngle = 1.5; this.pc.minDistance = 4; this.pc.maxDistance = 150; this.pc.zoomToCursor = this.oc.zoomToCursor = true;
     this.oc.enableRotate = false; this.oc.mouseButtons.LEFT = T.MOUSE.PAN; this.oc.touches.ONE = T.TOUCH.PAN; this.oc.screenSpacePanning = true; this.oc.enabled = false;
     this.oc.minZoom = .12; this.oc.maxZoom = 12;
@@ -244,7 +245,7 @@ export class House {
   light(ids) { this.lit = ids && ids.length ? new Set(ids) : null; this.paint(); }
   pick(id, go) { this.picked = id; if (id && go) this.look(id); this.paint(); }
   look(id) {
-    const e = this.byId[id], f = e.f, i = f.i; const r = e.pin ? [[e.pin[0] - 1, e.pin[1] - 1], [e.pin[0] + 1, e.pin[1] + 1]] : e.poly.flat(2);
+    const e = this.byId[id]; if (!e) return; const f = e.f, i = f.i; const r = e.pin ? [[e.pin[0] - 1, e.pin[1] - 1], [e.pin[0] + 1, e.pin[1] + 1]] : e.poly.flat(2);
     const xs = r.map((p) => p[0]), ys = r.map((p) => p[1]), m = 2.6, b = [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m];
     if (this.mode === 'top') { if (this.top !== i) { this.top = i; this.place(); this.paint(); } return this.flat(b, f.g.position); }
     this.on = this.floors.map((q) => q === f); this.paint(); // this floor alone
@@ -266,3 +267,5 @@ export class House {
     });
   }
 }
+Object.assign(window.VIEWER ||= {}, { House, LAYERS });
+})();
