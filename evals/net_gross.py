@@ -11,13 +11,12 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
-from bim.bimmodel import geometry as g
-from bim.joblist.doubts import FLOOR, KINDS
-
+Pt = tuple[float, float]
+FLOOR = "Floor area"                      # as the list calls it (`bim/joblist/doubts.py`)
 TRUTH, OURS = "w1475-truth-1", "w1551-ours-1"
 TOUCHES, COVERS = 0.10, 0.50              # less of a space of ours on a room than this only touches it; a room covered by this much is in that space's row
 SMALL, SMALL_M2 = 0.05, 1.0               # a row off by no more than this share, and by less than this, is small: not silent, and not warned of
@@ -71,6 +70,7 @@ class Floor(Sums):
 def warns(kind: str, missing: bool) -> bool:
     """Whether an open question of this kind is a warning about a floor area: of a room we hold, that it may be too large or too small; or, `missing`, that one is not
     in it."""
+    from bim.joblist.doubts import KINDS                      # our own table: the one thing of the product that this tool knows
     if kind not in KINDS:
         raise Stopped(f"{kind!r} is no kind of question that `KINDS` has: whether it warns is not known")
     k = KINDS[kind]
@@ -79,12 +79,14 @@ def warns(kind: str, missing: bool) -> bool:
 
 # ---- one floor ---------------------------------------------------------------------------------------------------------------------------------------
 
-def _shape(x: Mapping) -> list[list[g.Pt]]:
+def _area(shapes: Sequence, wanted: Callable[[tuple[bool, ...]], bool] = all) -> float:
+    """The area that lies in the shapes as `wanted` says; with none, in all of them."""
+    from bim.bimmodel import geometry
+    return geometry.area_where(shapes, wanted)[0]
+
+
+def _shape(x: Mapping) -> list[list[Pt]]:
     return [[tuple(p) for p in loop] for loop in (x["outline_mm"], *x.get("holes_mm", ()))]
-
-
-def _size(shape: Sequence) -> float:
-    return g.area_where([shape], all)[0]
 
 
 def _floor(house: str, name: str, spaces: Sequence[Mapping], got: Mapping) -> Floor:
@@ -124,23 +126,28 @@ def _on_no_ground(shape: Sequence, nobody: Sequence, true: Sequence) -> float:
     if not nobody:
         return 0.0
     n = 1 + len(nobody)
-    return g.area_where([shape, *nobody, *true], lambda on: on[0] and any(on[1:n]) and not any(on[n:]))[0] / _size(shape)
+    return _area([shape, *nobody, *true], lambda on: on[0] and any(on[1:n]) and not any(on[n:])) / _area([shape])
+
+
+def _is_in(p: Sequence[float], shape: Sequence) -> bool:
+    from bim.bimmodel import geometry
+    return geometry.point_in(tuple(p), shape)
 
 
 def _rows(mine: Mapping[str, Sequence], true: Mapping[str, Sequence]) -> Iterator[tuple[list[str], list[str]]]:
     """Which of ours stand beside which true rooms, by place alone. A space of ours goes to the one room it shares most with; a room covered by half joins the space
     that covers it; what hangs together is one row."""
-    shared = {(i, j): g.shared_area(a, b) for i, a in mine.items() for j, b in true.items()}
+    shared = {(i, j): _area([a, b]) for i, a in mine.items() for j, b in true.items()}
     with_ = {("ours", i): {("ours", i)} for i in mine} | {("true", j): {("true", j)} for j in true}
 
     def join(i: str, j: str) -> None:
         both = with_["ours", i] | with_["true", j]
         with_.update(dict.fromkeys(both, both))
     for i, a in mine.items():
-        if true and shared[i, j := max(true, key=lambda j: shared[i, j])] >= TOUCHES * _size(a) - EPS:
+        if true and shared[i, j := max(true, key=lambda j: shared[i, j])] >= TOUCHES * _area([a]) - EPS:
             join(i, j)
     for j, b in true.items():
-        if mine and shared[i := max(mine, key=lambda i: shared[i, j]), j] >= COVERS * _size(b) - EPS:
+        if mine and shared[i := max(mine, key=lambda i: shared[i, j]), j] >= COVERS * _area([b]) - EPS:
             join(i, j)
     for row in {id(x): x for x in with_.values()}.values():
         yield tuple(sorted(i for side, i in row if side == which) for which in ("ours", "true"))
@@ -154,7 +161,7 @@ def _told(missed: Sequence[tuple[float, Sequence]], got: Mapping) -> float:
     if got.get("told"):
         return sum(m2 for m2, _ in missed)
     named = [_shape(x) for x in got.get("left_out", ())]
-    here = [m2 for m2, at in missed if any(g.shared_area(x, at) >= COVERS * _size(at) - EPS for x in named) or any(g.point_in(tuple(p["at_mm"]), at) for p in places)]
+    here = [m2 for m2, at in missed if any(_area([x, at]) >= COVERS * _area([at]) - EPS for x in named) or any(_is_in(p["at_mm"], at) for p in places)]
     return sum(here) + min(amount, sum(m2 for m2, _ in missed) - sum(here))
 
 

@@ -184,6 +184,12 @@ def test_an_answered_question_is_open_no_more_and_one_on_another_room_names_this
     assert ng.plain(got, {F: 50}, {})[0]["lines"][0]["asks"] == []
 
 
+def test_the_names_it_looks_for_are_those_of_the_list():
+    from bim.joblist import lines as li
+    from bim.joblist.doubts import KINDS
+    assert (ng.FLOOR, ng.TOTAL) == (li.FLOOR, li.TOTAL) and set(ng.SAYS_NOTHING) <= set(KINDS)
+
+
 def test_the_lines_must_add_up_to_the_lists_own_total():
     got = listed()
     got["lines"][2]["quantity"] = 15.0
