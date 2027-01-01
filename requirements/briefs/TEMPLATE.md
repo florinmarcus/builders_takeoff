@@ -53,6 +53,7 @@ Which method rules (NRM sections) does this step apply? Name them, or say why no
 Fixed before the work and pushed before the first run ([the eval standard](../../architecture/design/evals-standard.md)). Or one
 line: "No score can change, because ...".
 - **Who has the problem**: <n> jobs, <n> floors, and how they were counted.
+- **What it is worth**: how many real jobs show the fault, and how many m2 or metres it moves on them, or "not counted". A piece that moves no number says what it is for instead.
 - **Guard**: can it move a room, a wall, a door or a doubt? Then [the replay](../../architecture/design/testing.md#the-replay) runs before the merge, and the PR says of each move whether it was meant.
 - **A quantity that is new**: what is in it that should not be, on a semi, a terrace, a flat, a house with a porch? Each answer is counted on real jobs, or told on the line.
 - **A doubt that goes**: which quantities does it alone keep "In doubt"? Each of them needs a doubt of its own first, or it looks sure and may be wrong.
@@ -75,7 +76,8 @@ line: "No score can change, because ...".
    commit, shortcuts in the parking lot with new IDs.
 
 ## When to stop
-The point where this piece ends, and what ends it early (a mark missed after <n> tries). Stuck: say
+The point where this piece ends, and what ends it early (a mark missed after <n> tries). **Always: a stop at 15 commits, or after two review rounds with new holes in one part.** Then the
+architect and the product owner choose: cut it, a ticket of its own, or a known limit on ticket 468. A silent wrong number on a usual drawing is never cut this way. Stuck: say
 `BLOCKED: <reason>` and stop.
 
 ## Report
