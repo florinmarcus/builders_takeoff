@@ -63,6 +63,7 @@ CASES = {
     "a boxing is neither true nor too much": (([wall("B1", 0, 0, 2, 0, "boxing")], [wall("W1", 0, 0, 2, 0)], {}), (0, 0, 0, 0, 0, 0)),
     "a true wall nearer by takes the metres before a boxing": (
         ([T, wall("B1", 0, 0.2, 6, 0.2, "boxing")], [wall("W1", 0, 0.05, 6, 0.05)], {}), (0, 0, 0, 0, 0, 0)),
+    "a floor that ran and holds no room: that is no word on its walls": (([T], [], {"told": "no room is held there"}), (0, 6, -6, 6, 0, 6)),
     "a floor that did not run is missed, and told": (([T], [], {"ran": False, "told": "x"}), (0, 6, -6, 6, 6, 0)),
 }
 
@@ -128,6 +129,35 @@ def test_a_floor_whose_walls_nobody_measured_has_no_score_and_is_named():
     mine["houses"]["P-999"]["floors"].append({"floor": "First floor", "ran": True, "walls": [wall("W9", 0, 0, 9, 0) | {"asks": []}], "lost_walls": []})
     got = nw.score(measured, mine)
     assert len(got) == 1 and nw.not_measured(measured) == ["P-999, floor 2"]
+
+
+@pytest.mark.parametrize("old", [[], ["--old", "{}/o", "--saved"]])
+def test_the_command_names_each_floor_whose_walls_nobody_measured_and_a_house_with_none(tmp_path, capsys, old):
+    measured = measure(T)
+    measured["houses"]["P-999"]["floors"].append({"floor": "First floor", "walls": None})
+    measured["houses"]["P-998"] = {"floors": [{"floor": F, "walls": None}]}
+    for name, x in (("m", measured), ("n", reading(wall("W1", 0, 0, 6, 0))), ("o", reading(wall("W1", 0, 0, 6, 0)))):
+        (tmp_path / name).write_text(json.dumps(x))
+    assert nw.main([str(tmp_path / "m"), "--new", str(tmp_path / "n"), *(x.format(tmp_path) for x in old)]) == 0
+    assert "Not measured by us, so with no score: P-999, floor 2; P-998, floor 1." in capsys.readouterr().out
+
+
+def test_the_verdict_on_walls_speaks_of_metres(tmp_path, capsys):
+    """2 m more are missed in the new version."""
+    for name, x in (("m", measure(T)), ("n", reading(wall("W1", 0, 0, 3, 0))), ("o", reading(wall("W1", 0, 0, 5, 0)))):
+        (tmp_path / name).write_text(json.dumps(x))
+    assert nw.main([str(tmp_path / "m"), "--old", str(tmp_path / "o"), "--new", str(tmp_path / "n"), "--saved"]) == 0
+    got = capsys.readouterr().out.partition("Verdict")[2]
+    assert "worse. All together up by 2.0 m;" in got and "P-999 got worse by 2.0 m." in got and "m2" not in got
+
+
+def test_a_wall_that_an_answer_took_off_its_line_is_none_of_ours():
+    """The list keeps it among the walls of the BIM model, and no line counts it."""
+    from tests.test_net_gross import listed
+    got = listed()
+    got["walls"] = {i: {"storey": F, "external": False, "start": [x, 0], "end": [x, -3.0]} for i, x in (("W1", 0), ("W2", 2.0))}
+    got["lines"].append({"storey": F, "item": "Inside wall, length along the middle", "what": "60 to 120 mm thick", "quantity": 3.0, "elements": ["W1"], "apart": False})
+    assert [w["id"] for w in ng.plain(got, {F: 50})[0]["walls"]] == ["W1"]
 
 
 def test_our_own_list_gives_its_walls_with_the_questions_that_name_them():

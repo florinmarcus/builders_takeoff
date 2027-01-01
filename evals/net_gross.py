@@ -238,7 +238,7 @@ class Verdict:
     noise: dict[str, float] = field(default_factory=dict)
 
 
-def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]], saved: bool) -> Verdict:
+def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]], saved: bool, unit: str = "m2") -> Verdict:
     """By the table "Is a change better?" of architecture/design/evals-standard.md. A side is its readings, each by house; of two the mean counts, and the larger
     difference between two of one side is the noise."""
     if not saved and min(len(old), len(new)) < 2:
@@ -255,12 +255,12 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     up, down = [h for h, (x, n) in every.items() if x > n + EPS], [h for h, (x, n) in every.items() if x < -n - EPS]
     quiet = [h for h in old[0] if (x := moved(h, "silent"))[0] > x[1] + EPS]
     all_, still = moved(None, "gross")
-    named = "".join(f"; {h} got worse by {every[h][0]:.1f} m2" for h in up)
+    named = "".join(f"; {h} got worse by {every[h][0]:.1f} {unit}" for h in up)
     if all_ > still + EPS or quiet:
         silent = f"the silent part went up on {', '.join(quiet)}" if quiet else ""
-        return Verdict("worse", "; ".join(x for x in (f"all together up by {all_:.1f} m2" if all_ > still + EPS else "", silent) if x) + named, noise)
+        return Verdict("worse", "; ".join(x for x in (f"all together up by {all_:.1f} {unit}" if all_ > still + EPS else "", silent) if x) + named, noise)
     if all_ < -still - EPS and len(down) >= 2 and not up:
-        return Verdict("better", f"all together down by {-all_:.1f} m2, on {len(down)} houses", noise)
+        return Verdict("better", f"all together down by {-all_:.1f} {unit}, on {len(down)} houses", noise)
     why = "nothing moved" if not up and not down else "some houses down and others up" if up and down else "one house only" if len(down) == 1 else "all together it did not go down by more than the noise"
     return Verdict("not proven", why + named, noise)
 
@@ -291,9 +291,11 @@ def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
     rooms, total = [x for x in lines if x["what"] != TOTAL and not x["apart"]], sum(x["quantity"] for x in lines if x["what"] == TOTAL)
     if lines and abs(sum(x["quantity"] for x in rooms) - total) > 0.005:
         raise Stopped(f"{st}: the rooms of our list do not add up to its own total")
+    inside = [x for x in got["lines"] if (x["storey"], x["item"]) == (st, INSIDE_WALL)]
+    on_line = {e for x in inside for e in x["elements"]}      # a wall that an answer took off is held still, and on no line
     walls = [{"id": i, "kind": "outside" if w["external"] else "inside", "line": [w["start"], w["end"]], "asks": list(dict.fromkeys(d["kind"] for d in asked if i in d["names"]))}
-             for i, w in got.get("walls", {}).items() if w["storey"] == st]
-    long = sum(x["quantity"] for x in got["lines"] if (x["storey"], x["item"]) == (st, INSIDE_WALL))
+             for i, w in got.get("walls", {}).items() if w["storey"] == st and (w["external"] or i in on_line)]
+    long = sum(x["quantity"] for x in inside)
     if abs(sum(math.dist(*w["line"]) for w in walls if w["kind"] == "inside") - long) > 0.005:
         raise Stopped(f"{st}: the inside walls of our list do not add up to its own lines")
     counted, missing = {x["elements"][0] for x in rooms}, [d for d in asked if warns(d["kind"], True)]
@@ -378,8 +380,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     return compared(argv, score, table, "the floor of rooms", "m2")
 
 
-def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor]], printed: Callable[[str, Mapping[str, Sums]], list[str]], what: str, unit: str) -> int:
-    """New files alone, each as a blind set; or old beside new, with the verdict. `count`: a measure and a file of ours to floors; `printed`: their table."""
+def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor]], printed: Callable[[str, Mapping[str, Sums]], list[str]], what: str, unit: str,
+             unmeasured: Callable[[Mapping], list[str]] = lambda _: []) -> int:
+    """New files alone, each as a blind set; or old beside new, with the verdict. `count`: a measure and a file of ours to floors; `printed`: their table; `unmeasured`:
+    the floors with no such measure, which are named."""
     ap = argparse.ArgumentParser(description=f"Net and gross of {what} by house, and what of it the draft warned of.")
     ap.add_argument("measure", type=Path)
     ap.add_argument("--new", type=Path, nargs="+", required=True)
@@ -391,6 +395,8 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
         floors = {p: count(measure, json.loads(p.read_text(encoding="utf-8"))) for p in (*a.old, *a.new)}
     except Stopped as e:
         raise SystemExit(f"Stopped: {e}") from e
+    if none := unmeasured(measure):
+        print(f"Not measured by us, so with no score: {'; '.join(none)}.\n")
     if not a.old:
         for n, p in enumerate(a.new, 1):
             print("\n".join(blind(f"Ours, reading {n}" if len(a.new) > 1 else "Ours", floors[p], printed, unit)) + "\n")
@@ -398,7 +404,7 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     old, new = ([by_house(floors[p]) for p in side] for side in (a.old, a.new))         # two versions: a floor that did not run is missed (ADR 0262)
     for title, side in (("Old", old), ("New", new)):
         print("\n".join(printed(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
-    got = verdict(old, new, a.saved)
+    got = verdict(old, new, a.saved, unit)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     return 0
 

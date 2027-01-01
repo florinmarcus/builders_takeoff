@@ -184,7 +184,7 @@ def _floor(house: str, f: Mapping, got: Mapping) -> Walls | None:
 def _told(inside: Sequence[_Wall], missed: Mapping[str, Sequence[Part]], mine: Sequence[_Wall], got: Mapping) -> dict[str, list[Part]]:
     """Of each true wall, which of its missed parts the draft speaks of: all where it says that the floor was not measured; what is near a wall of ours that a question
     names; and for each wall that it read and could not hold one missed wall: the one at its place, or with no place the one with the least missed."""
-    if got.get("told"):
+    if got.get("told") and not got["ran"]:                    # one that ran and holds no room is told so of its rooms alone
         return {i: list(parts) for i, parts in missed.items()}
     named = [o for o in mine if any(warns(k, lacks, INSIDE_WALL) for k in o.asks for lacks in (False, True))]
     out = {t.id: _joined([x for p in missed[t.id] for o in named if (x := _near(t, p, o))]) for t in inside}
@@ -267,7 +267,7 @@ def table(title: str, houses: Mapping[str, Metres]) -> list[str]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    return compared(sys.argv[1:] if argv is None else argv, score, table, "the length of inside walls", "m")
+    return compared(sys.argv[1:] if argv is None else argv, score, table, "the length of inside walls", "m", not_measured)
 
 
 if __name__ == "__main__":
