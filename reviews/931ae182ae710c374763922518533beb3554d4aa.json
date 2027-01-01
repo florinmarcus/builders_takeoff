@@ -1,0 +1,99 @@
+{
+  "tree": "931ae182ae710c374763922518533beb3554d4aa",
+  "head": "d1452621f771270555b61ae836d51691ab0d1b2a",
+  "base": "f7cdbf7fceb2b5353a0d1689d618064371bd2aa0",
+  "branch": "claude/bim-w1.556",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:21:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.556.md",
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "`blind` ends the list of floors that did not run with \"Why stands in the draft.\" for every such floor. A house whose run broke off has no draft: `of_run` stops on it, so it has to be left out of OURS.json. `score` then marks its floors `ran: False`, and the report points to a reason in a draft that does not exist. A house forgotten in the `plain` arguments reads the same way.",
+      "fix": "Keep apart a floor that our file marks `ran: false` from a floor or house that is not in our file. Print \"Why stands in the draft\" only for the first, and \"not in our file\" for the second."
+    },
+    {
+      "file": "tests/test_net_gross.py",
+      "kind": "remark",
+      "problem": "The new `main` path with `--new` and no `--old` (print `blind` once for each reading and return 0) has no test. The blind tests call `ng.blind` directly, and the only new `main` test passes `--old`. If `main` went back to the single mean table, the tests would still pass.",
+      "fix": "Add a test that runs `ng.main([measure, \"--new\", ours1, ours2])` on the drawn `two_houses` files and asserts \"Did it run?\", \"Ours, reading 1\" and \"Ours, reading 2\", and that the floor that did not run is not in the sums."
+    },
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "remark",
+      "problem": "The STOPS mark \"The outside walls and the shared sides add up to the typed length, to the mm\" holds only for the round-the-outside lines. In the brief's own example, 20.03 + 7.97 = 28.00, but the along-the-middle lines give 19.23 + 7.70 = 26.93. A developer has to guess which lines the mark covers.",
+      "fix": "Word the mark as: \"Round the outside, the outside walls and the shared sides add up to the typed length, to the mm; along the middle, they add up to the worked-out middle length, to the mm.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "`blind` ends the list of floors that did not run with \"Why stands in the draft.\" for every such floor. A house whose run broke off has no draft: `of_run` stops on it, so it has to be left out of OURS.json. `score` then marks its floors `ran: False`, and the report points to a reason in a draft that does not exist. A house forgotten in the `plain` arguments reads the same way.",
+          "fix": "Keep apart a floor that our file marks `ran: false` from a floor or house that is not in our file. Print \"Why stands in the draft\" only for the first, and \"not in our file\" for the second."
+        },
+        {
+          "file": "tests/test_net_gross.py",
+          "kind": "remark",
+          "problem": "The new `main` path with `--new` and no `--old` (print `blind` once for each reading and return 0) has no test. The blind tests call `ng.blind` directly, and the only new `main` test passes `--old`. If `main` went back to the single mean table, the tests would still pass.",
+          "fix": "Add a test that runs `ng.main([measure, \"--new\", ours1, ours2])` on the drawn `two_houses` files and asserts \"Did it run?\", \"Ours, reading 1\" and \"Ours, reading 2\", and that the floor that did not run is not in the sums."
+        }
+      ],
+      "seconds": 33.4,
+      "tokens": {
+        "input": 252659,
+        "output": 4414
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.556.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "remark",
+          "problem": "The STOPS mark \"The outside walls and the shared sides add up to the typed length, to the mm\" holds only for the round-the-outside lines. In the brief's own example, 20.03 + 7.97 = 28.00, but the along-the-middle lines give 19.23 + 7.70 = 26.93. A developer has to guess which lines the mark covers.",
+          "fix": "Word the mark as: \"Round the outside, the outside walls and the shared sides add up to the typed length, to the mm; along the middle, they add up to the worked-out middle length, to the mm.\""
+        }
+      ],
+      "seconds": 31.0,
+      "tokens": {
+        "input": 120201,
+        "output": 4360
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 64.5,
+  "tokens": {
+    "input": 372860,
+    "output": 8774
+  }
+}
