@@ -33,6 +33,10 @@ function read(file) {
     const b = f.drawing && f.drawing.box;
     return { id: f.id, name: f.name, order: f.order, notMeasured: f.measured ? null : f.why_not || 'No reason is given.', beside: f.why_beside, over: f.over, picture: f.drawing && f.drawing.picture, box: b && [b[0], -b[3], b[2], -b[1]], main_line: f.main_line, els: [], lost: [], lines: [] };
   });
+  // floors that lie one over the other are one pile; the largest pile is the house, the lowest if two are as large. The rest stands beside it
+  const piles = []; floors.forEach((f) => { f.over && piles.length ? piles.at(-1).push(f) : piles.push([f]); });
+  const size = (p) => p.filter((f) => !f.notMeasured).length, main = piles.reduce((a, b) => (size(b) > size(a) ? b : a), piles[0] || []);
+  for (const p of piles) for (const f of p) { f.pile = p; f.beside = p === main ? null : p[0].beside || 'We could not tell how it stands over the floor below.'; }
   const at = Object.fromEntries(floors.map((f) => [f.id, f])), things = {};
   for (const t of d.things) {
     const known = KINDS[t.kind], held = t.held, f = at[t.floor];
@@ -53,7 +57,7 @@ function read(file) {
   // the number that stands on a room: the line that the file names
   for (const e of Object.values(things)) e.main = (e.main_line && e.own.find((l) => l.id === e.main_line)) || null;
   if (d.gaps) d.gaps.forEach((g, i) => { const f = at[g.floor]; if (f) { const e = { id: `gap ${i}`, kind: 'gap', name: 'Nothing here', poly: pieces(g.outline), f, asks: [], own: [], sizes: [] }; f.els.push(e); things[e.id] = e; } });
-  return { floors, things, questions, open, rest, gaps: d.gaps ? null : d.why_no_gaps || 'No reason is given.', job: d.job, notMeasured: list(d.not_measured).map((x) => [x.what, x.why]), edition: d.edition };
+  return { floors, piles: [main, ...piles.filter((p) => p !== main).reverse()], things, questions, open, rest, gaps: d.gaps ? null : d.why_no_gaps || 'No reason is given.', job: d.job, notMeasured: list(d.not_measured).map((x) => [x.what, x.why]), edition: d.edition };
 }
 Object.assign(window.VIEWER ||= {}, { read });
 })();

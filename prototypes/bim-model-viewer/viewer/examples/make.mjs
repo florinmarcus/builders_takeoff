@@ -16,8 +16,9 @@ const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use:
   const d = { ...head('made-up-1', 3), floors: [], things: [], questions, gaps: [], why_no_gaps: null, lines: [], changed: [], not_measured: old.notMeasured.map(([what, why]) => ({ what, why })) };
   let n = 0; const line = (o) => d.lines.push({ id: `l${++n}`, no_place: null, ...o });
   old.floors.forEach((f, i) => {
-    const id = `f${f.order}`, [a, b, c, e] = f.box;
-    d.floors.push({ id, name: f.name, order: f.order, measured: !f.notMeasured, why_not: f.notMeasured || null, drawing: { picture: 'data:image/svg+xml;base64,' + Buffer.from(plans[i]).toString('base64'), box: [a, r3(TOP - e), c, r3(TOP - b)] }, over: f.order === 1 ? [0, 0] : null, why_beside: f.beside || null });
+    const order = f.order + 1; // from the lowest floor up, as the contract counts: the cellar is 0
+    const id = `f${order}`, [a, b, c, e] = f.box;
+    d.floors.push({ id, name: f.name, order, measured: !f.notMeasured, why_not: f.notMeasured || null, drawing: { picture: 'data:image/svg+xml;base64,' + Buffer.from(plans[i]).toString('base64'), box: [a, r3(TOP - e), c, r3(TOP - b)] }, over: f.order === 1 ? [0, 0] : null, why_beside: f.beside || (f.order === 0 ? 'The cellar below it was not measured.' : null) });
     let wall = null, k = 0;
     for (const e2 of f.els) {
       const base = { id: e2.id, floor: id, sure: SURE[e2.sure] || null, questions: q(e2) };
@@ -34,7 +35,8 @@ const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use:
       else if (e2.kind === 'nc') d.things.push(thing({ ...base, kind: 'space', name: e2.name === 'Space with no name' ? null : e2.name, held: 'not counted', sure: null, outline: e2.poly ? [ring(e2.poly)] : null, at: e2.pin ? pt(e2.pin) : null, why: e2.why, sizes: [{ what: 'area, not in the draft', number: e2.area ?? null, unit: 'm2', from: e2.area ? SCALED : 'It has no walls round it.' }] }));
       else d.things.push(thing({ ...base, kind: e2.name === 'Wall' ? 'inside wall' : e2.name === 'Door' ? 'inside door' : 'room', name: e2.flat ? 'Store' : null, held: 'thrown out', sure: null, outline: [ring(e2.poly)], why: e2.why }));
     }
-    for (const l of f.lines) line(f.notMeasured ? { floor: id, item: l.text, text: '', of: null, number: null, unit: '', how: l.how, sure: null, things: [], no_place: 'The cellar was not measured.' } : { floor: id, item: l.text, text: 'the whole floor', of: null, number: l.text === 'Inside walls, area of one face' ? Math.round(f.lines.find((x) => x.text === 'Inside walls, length').n * f.h * 10) / 10 : l.n, unit: l.unit === 'm²' ? 'm2' : l.unit, how: l.how, sure: 'in doubt', things: l.els });
+    if (f.notMeasured) d.not_measured.unshift({ what: f.lines[0].text, why: f.notMeasured });
+    else for (const l of f.lines) if (l.n == null) d.not_measured.push({ what: `${l.text}, ${f.name}`, why: 'The height is not known.' }); else line({ floor: id, item: l.text, text: 'the whole floor', of: null, number: l.text === 'Inside walls, area of one face' ? Math.round(f.lines.find((x) => x.text === 'Inside walls, length').n * f.h * 10) / 10 : l.n, unit: l.unit === 'm²' ? 'm2' : l.unit, how: l.how, sure: 'in doubt', things: l.els });
     for (const r of f.els.filter((x) => x.kind === 'room')) for (const [item, v, unit, how] of [['Floor area', r.area, 'm2', 'inside the walls'], ['Ceiling area', r.ceil, 'm2', 'taken the same as the floor'], ['Skirting', r.skirt, 'm', 'round the room, less the doors']]) line({ floor: id, item, text: r.name, of: r.id, number: v, unit, how, sure: SURE[r.sure], things: [r.id] });
   });
   for (const f of d.floors) f.main_line = (d.lines.find((l) => l.floor === f.id && l.of === null && l.item === 'Floor area') || { id: null }).id;
@@ -83,7 +85,7 @@ const thing = (o) => ({ id: o.id, floor: o.floor, kind: o.kind, name: null, use:
       { id: 'q1', text: 'One side of this room is a line our code drew. What stands there?', answer: null }, { id: 'q2', text: 'Is the floor in these two rooms tiled?', answer: null }, { id: 'q3', text: 'Is there a larder at all?', answer: null },
       { id: 'q4', text: 'What is this room?', answer: null }, { id: 'q5', text: 'Is the studio one room or two?', answer: 'one room' }, { id: 'q6', text: 'Is the house new, or is it there already?', answer: null }],
     gaps: null, why_no_gaps: 'Not worked out yet.',
-    lines: [['Floor area', 'the whole floor', null, 46.5, 'm2', ['t1', 't2', 't3', 't4']], ['Floor area', 'Kitchen', 't1', 20, 'm2', ['t1']], ['Skirting', 'Kitchen', 't1', 17.4, 'm', ['t1']], ['Floor area', 'Bedroom / Store', 't2', 12.4, 'm2', ['t2']], ['Floor area', 'a room with no name', 't3', 6, 'm2', ['t3']], ['Floor area', 'WC & <b>bath</b>', 't4', null, 'm2', ['t4']], ['Inside wall, one face', 'between the kitchen and the bedroom', 't9', 13, 'm2', ['t9']], ['Inside doors', 'the whole floor', null, 2, 'nr', ['t12', 't13']]]
+    lines: [['Floor area', 'the whole floor', null, 46.5, 'm2', ['t1', 't2', 't3', 't4']], ['Floor area', 'Kitchen', 't1', 20, 'm2', ['t1']], ['Skirting', 'Kitchen', 't1', 17.4, 'm', ['t1']], ['Floor area', 'Bedroom / Store', 't2', 12.4, 'm2', ['t2']], ['Floor area', 'a room with no name', 't3', 6, 'm2', ['t3']], ['Inside wall, one face', 'between the kitchen and the bedroom', 't9', 13, 'm2', ['t9']], ['Inside doors', 'the whole floor', null, 2, 'nr', ['t12', 't13']]]
       .map(([item, text, of, number, unit, things], i) => ({ id: `l${i + 1}`, floor: 'f0', item, text, of, number, unit, how: 'Area inside the walls, scaled.', sure: 'in doubt', things, no_place: null }))
       .concat([{ id: 'l20', floor: 'f0', item: 'Wall shared with a neighbour', text: 'length', of: null, number: 6, unit: 'm', how: 'By your answer.', sure: 'by your answer', things: [], no_place: 'You gave its length, and not which wall it is.' }, { id: 'l21', floor: 'f1', item: 'Floor area', text: 'Studio', of: 't18', number: 18.4, unit: 'm2', how: 'Area inside the walls, scaled.', sure: 'by your answer', things: ['t18'], no_place: null }]),
     changed: [], not_measured: [{ what: 'Windows', why: 'We do not read them yet.' }, { what: 'Roof', why: 'We do not read it yet.' }],

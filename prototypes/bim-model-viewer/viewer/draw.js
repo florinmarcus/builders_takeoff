@@ -117,18 +117,17 @@ class House {
     }
     f.tag = [x0 + .2, y1]; // where the floor's own name stands
   }
-  place() { // floors that could not be laid over the others stand beside them; on a tall screen, in front
-    const pile = this.floors.filter((f) => !f.beside && !f.notMeasured), side = this.floors.filter((f) => !pile.includes(f)).reverse(), tall = this.w < this.h, top = this.mode === 'top';
-    let x = 0, z = 0; const B = [1e9, 1e9, -1e9, -1e9];
-    pile.forEach((f, i) => {
-      if (f.over) { x += f.over[0]; z -= f.over[1]; } f.g.position.set(x, top ? 0 : i * this.gap, z); f.up = i;
-      B[0] = Math.min(B[0], f.box[0] + x); B[1] = Math.min(B[1], f.box[1] + z); B[2] = Math.max(B[2], f.box[2] + x); B[3] = Math.max(B[3], f.box[3] + z);
-    });
-    if (!pile.length) B.fill(0);
-    let a = tall ? B[0] : B[1] - 1.5; for (const f of side) { const b = f.box; f.up = 0; tall ? f.g.position.set(a - b[0], 0, B[3] + .8 - b[1]) : f.g.position.set(B[2] + .8 - b[0], 0, a - b[1]); a += (tall ? b[2] - b[0] : b[3] - b[1]) + .8; }
+  place() { // the house, and beside it what could not be laid over it; on a tall screen, in front
+    const tall = this.w < this.h, top = this.mode === 'top'; let H = null, a = 0;
+    for (const p of this.data.piles) {
+      let x = 0, z = 0; const B = [1e9, 1e9, -1e9, -1e9]; // the ground that this pile covers
+      for (const f of p) { if (f.over && f !== p[0]) { x += f.over[0]; z -= f.over[1]; } f.sx = x; f.sz = z; B[0] = Math.min(B[0], f.box[0] + x); B[1] = Math.min(B[1], f.box[1] + z); B[2] = Math.max(B[2], f.box[2] + x); B[3] = Math.max(B[3], f.box[3] + z); }
+      let dx = 0, dz = 0; if (!H) { H = B; a = tall ? B[0] : B[1] - 1.5; } else { dx = tall ? a - B[0] : H[2] + .8 - B[0]; dz = tall ? H[3] + .8 - B[1] : a - B[1]; a += (tall ? B[2] - B[0] : B[3] - B[1]) + .8; }
+      p.forEach((f, i) => { f.up = i; f.g.position.set(f.sx + dx, top ? 0 : i * this.gap, f.sz + dz); });
+    }
   }
   paint() { // what is seen, and in which colour
-    const s = this.show, top = this.mode === 'top', pile = this.floors.filter((f, i) => this.on[i] && !f.beside && !f.notMeasured).length > 1;
+    const s = this.show, top = this.mode === 'top', pile = this.floors.some((f, i) => this.on[i] && f.pile.some((q) => q !== f && this.on[q.i]));
     this.floors.forEach((f, i) => { f.g.visible = top ? i === this.top : this.on[i]; f.sheet.material.opacity = top || !pile || !f.up ? 1 : .6; });
     for (const m of this.meshes) {
       const u = m.userData, l = u.layer, e = u.e;
