@@ -1,0 +1,107 @@
+{
+  "tree": "754cafc3f5be958703d36aa902b8f9a922dd424c",
+  "head": "f40f74b23183516c3acf06935128801a534f967f",
+  "base": "2c8dfbb045d02f98394bf4876fa7b1d3145e10f1",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:53:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/large_gap.py",
+      "kind": "remark",
+      "problem": "Input: a floor where some rooms are not theirs and a large space is in no room. `_lines` deliberately takes the whole floor's lines, but `_said` still says \"the list has {listed} m2 of floor there\". `listed` then includes the rooms that are not theirs, so the first sheet quotes a floor amount that the draft's own part total does not hold, under \"ONLY YOUR PART of this job is in the numbers\".",
+      "fix": "When `w.both[0].others` is not empty, have the sentence say what the amount is, for example \"{listed} m2 of floor is listed there, rooms that are not yours included\". Add a case for it in the tests of the parted floor."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/scope.py",
+        "bim/run/gates.py",
+        "bim/run/large_gap.py",
+        "bim/run/listing.py",
+        "bim/run/part.py",
+        "bim/run/run.py",
+        "tests/code_size.txt"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/large_gap.py",
+          "kind": "remark",
+          "problem": "Input: a floor where some rooms are not theirs and a large space is in no room. `_lines` deliberately takes the whole floor's lines, but `_said` still says \"the list has {listed} m2 of floor there\". `listed` then includes the rooms that are not theirs, so the first sheet quotes a floor amount that the draft's own part total does not hold, under \"ONLY YOUR PART of this job is in the numbers\".",
+          "fix": "When `w.both[0].others` is not empty, have the sentence say what the amount is, for example \"{listed} m2 of floor is listed there, rooms that are not yours included\". Add a case for it in the tests of the parted floor."
+        }
+      ],
+      "seconds": 99.6,
+      "tokens": {
+        "input": 757747,
+        "output": 14140
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_part_at_the_stops.py",
+        "tests/test_part_of_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.5,
+      "tokens": {
+        "input": 39982,
+        "output": 881
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 69.9,
+      "tokens": {
+        "input": 408358,
+        "output": 10055
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 177.1,
+  "tokens": {
+    "input": 1206087,
+    "output": 25076
+  }
+}
