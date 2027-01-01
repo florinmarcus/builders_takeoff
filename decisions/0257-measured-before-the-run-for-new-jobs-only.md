@@ -10,7 +10,8 @@ On a known job a seal proves little: we built on it.
 ## Decision
 
 - **A job the tool has never read:** measured first, by a session that builds nothing. The builders do not see the measure, and its hash stands on the ticket. That is all of it.
-- **A known job:** no seal and no special conditions. The replay shows that nothing got worse; a missing measure is made when it is needed.
+- **A known job:** no seal and no special conditions. The replay names the rooms that moved, not whether they are right; a moved room is held against a measure, made then if missing.
+  What a replay cannot play (a prompt, pictures, the AI's version) needs fresh readings, scored against a measure.
 - To Florin we say "measured before the run".
 
 ## Not changed

@@ -65,7 +65,7 @@ flowchart LR
 
 - The drawing reader's own number is never its own reference. A fresh measure is made without sight of it.
 - **A job the tool has never read** is measured before the run, by a session that builds nothing. The builders do not see the measure; its hash stands on the ticket. No more than that.
-- **A known job** needs none of this: the [replay](evals.md) shows that nothing got worse, and a missing measure is made when it is needed ([ADR 0257](../../decisions/0257-measured-before-the-run-for-new-jobs-only.md)).
+- **A known job** needs no seal. The [replay](evals.md#replay) names the rooms that moved, not whether they are right: a moved room is held against a measure, made then if missing, without sight of ours. What a replay cannot play (a prompt, pictures, the AI's version) needs fresh readings, scored against a measure ([ADR 0257](../../decisions/0257-measured-before-the-run-for-new-jobs-only.md)).
 - What cannot be measured off the lines is read off the sheet: a name, a height, a level, a material.
 - When a reference is put right, the old and the new count are both shown: a better reference is not a better reader.
 - Not built: `evals.reader_compare` still holds a room against its printed area (P630).
