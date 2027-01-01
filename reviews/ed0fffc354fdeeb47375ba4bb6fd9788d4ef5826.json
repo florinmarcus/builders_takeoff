@@ -1,0 +1,85 @@
+{
+  "tree": "ed0fffc354fdeeb47375ba4bb6fd9788d4ef5826",
+  "head": "d4fcc2d8dc582e62e7e8d88a4fd72acf4e2f1565",
+  "base": "43d5a5b75a6a005557a7e06eeeb87e045997255e",
+  "branch": "claude/bim-w1.494",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T23:40:19Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.494.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/keep.py",
+      "kind": "lost data",
+      "problem": "`check` passes when it has checked nothing. With a mistyped RUN, the wrong folder for a replay (RUN given instead of OUT), or a machine with no local copies, `starts(beside(a.run))` is empty. `python -m evals.keep check /wrong/path` then prints nothing and exits 0. The runner's rule (\"one file missing or unlike: not merged\") would take that as passed and could drop the machine, losing runs that were never kept.",
+      "fix": "In `check`, stop non-zero with a clear message when `starts(beside(a.run))` is empty, for example \"Stopped: nothing was kept from this RUN, so nothing was checked\". Add a test that runs `check` on a folder with no kept starts."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The new `evals.keep try` line does not say where its file goes. `attempt()` in evals/keep.py writes a lasting object to `bt-cloud/runs/_try/<time>-<random>/try.txt`. The data map describes `bt-cloud/runs/` only as holding `<house>/<run>/` folders, so someone who finds `_try/` there has no entry for it.",
+      "fix": "Add to the command's comment or to the `bt-cloud/runs/` row: `try` writes `runs/_try/<time>-<random>/try.txt`, which stays there and is not listed as a run."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "tests/test_keep.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/keep.py",
+          "kind": "lost data",
+          "problem": "`check` passes when it has checked nothing. With a mistyped RUN, the wrong folder for a replay (RUN given instead of OUT), or a machine with no local copies, `starts(beside(a.run))` is empty. `python -m evals.keep check /wrong/path` then prints nothing and exits 0. The runner's rule (\"one file missing or unlike: not merged\") would take that as passed and could drop the machine, losing runs that were never kept.",
+          "fix": "In `check`, stop non-zero with a clear message when `starts(beside(a.run))` is empty, for example \"Stopped: nothing was kept from this RUN, so nothing was checked\". Add a test that runs `check` on a folder with no kept starts."
+        }
+      ],
+      "seconds": 52.5,
+      "tokens": {
+        "input": 441798,
+        "output": 7010
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The new `evals.keep try` line does not say where its file goes. `attempt()` in evals/keep.py writes a lasting object to `bt-cloud/runs/_try/<time>-<random>/try.txt`. The data map describes `bt-cloud/runs/` only as holding `<house>/<run>/` folders, so someone who finds `_try/` there has no entry for it.",
+          "fix": "Add to the command's comment or to the `bt-cloud/runs/` row: `try` writes `runs/_try/<time>-<random>/try.txt`, which stays there and is not listed as a run."
+        }
+      ],
+      "seconds": 30.6,
+      "tokens": {
+        "input": 199138,
+        "output": 4131
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 83.1,
+  "tokens": {
+    "input": 640936,
+    "output": 11141
+  }
+}
