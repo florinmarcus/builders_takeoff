@@ -1,0 +1,157 @@
+{
+  "tree": "addc17e28283b73e771865d41f7aa7bc0cfc7e3d",
+  "head": "e28685871545472b7934db17fad8addb581b9531",
+  "base": "3daaecc15b28a0322918c67c86dbf8638173dba2",
+  "branch": "claude/bim-w1.550-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:50:43Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.550.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "This change drops the leading underscore from functions in `bim/joblist/held/`, but the design pages still name the old ones. quantities.md cites `held._roof_behind`, `held._stairs` and `held._drops`, and bim-model-inside.md cites `held._open_spaces`. None of these exists now.",
+      "fix": "In quantities.md use `ask_roof_behind` (held/outside.py), `hold_stairs` (held/holes.py) and `with_drops` (held/heights.py). In bim-model-inside.md use `ask_open_spaces` (held/holes.py)."
+    },
+    {
+      "file": "tests/test_held_steps.py",
+      "kind": "remark",
+      "problem": "The brief's second PR says each step cut out of the four long functions gets a name and a test of its own. `ask_of_uneven`, `ask_of_inside` and `wall_in` (bim/joblist/held/walls.py) and `hold_openings_in_floors` (bim/joblist/held/storey.py) are new steps that this test file never calls or checks by themselves.",
+      "fix": "Add a small drawn-floor test for each. `ask_of_uneven`: an uneven wall gives a `reader` doubt about the wall and the rooms beside it. `wall_in`: `taken` gives Basis.ASSUMED with its question, and `by_eye` gives Basis.BY_EYE. `ask_of_inside`: the head and side questions are noted on the walls held. `hold_openings_in_floors`: a hole read by eye is held."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The edited paragraph says `tools/split_list.py` goes out in the first commit of the second PR, and the file is no longer in the repo. \"Read first\" still sends a session to it (\"whose table is the design\"), and the first mark still runs `tools/split_list.py --check --of COMMIT`. A fresh session would not find it.",
+      "fix": "In \"Read first\" and in the first mark, say the script is gone from the tree and is read or run from its commit in PR 575. Alternatively, point \"Read first\" to the two tables under \"In scope\"."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The new \"Left\" line names only `hold_printed` (50) and `hold_stairs` (37) as functions over 25 branches. `tests/code_size.txt` also lists `bim/joblist/answers/work.py: work 45 branches`, which came from `answers.py`, one of the ticket's two files.",
+      "fix": "Add `work` in `answers/work.py` (45 branches) to the \"Left\" line."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The new mark says that at every call of `hold` in the tests, the code before and after the cutting held the same, field by field. It names no script or command, and `tools/same_runs.py` compares run folders, not the fields of `Held`. A fresh session cannot repeat the check.",
+      "fix": "Name how the field-by-field comparison is run (the script or commit, and the command), or say it was a one-off by the developer and is not kept in the repo."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers/names.py",
+        "bim/joblist/answers/places.py",
+        "bim/joblist/answers/said.py",
+        "bim/joblist/answers/state.py",
+        "bim/joblist/answers/steps.py",
+        "bim/joblist/answers/walls.py",
+        "bim/joblist/answers/work.py",
+        "bim/joblist/held/doors.py",
+        "bim/joblist/held/heights.py",
+        "bim/joblist/held/holes.py",
+        "bim/joblist/held/outside.py",
+        "bim/joblist/held/reading.py",
+        "bim/joblist/held/rooms.py",
+        "bim/joblist/held/state.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "This change drops the leading underscore from functions in `bim/joblist/held/`, but the design pages still name the old ones. quantities.md cites `held._roof_behind`, `held._stairs` and `held._drops`, and bim-model-inside.md cites `held._open_spaces`. None of these exists now.",
+          "fix": "In quantities.md use `ask_roof_behind` (held/outside.py), `hold_stairs` (held/holes.py) and `with_drops` (held/heights.py). In bim-model-inside.md use `ask_open_spaces` (held/holes.py)."
+        }
+      ],
+      "seconds": 54.9,
+      "tokens": {
+        "input": 399855,
+        "output": 8028
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held/storey.py",
+        "bim/joblist/held/walls.py",
+        "tests/code_size.txt",
+        "tests/test_held_steps.py",
+        "tests/test_same_runs.py",
+        "tests/test_split_list.py",
+        "tools/same_runs.py",
+        "tools/split_list.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_held_steps.py",
+          "kind": "remark",
+          "problem": "The brief's second PR says each step cut out of the four long functions gets a name and a test of its own. `ask_of_uneven`, `ask_of_inside` and `wall_in` (bim/joblist/held/walls.py) and `hold_openings_in_floors` (bim/joblist/held/storey.py) are new steps that this test file never calls or checks by themselves.",
+          "fix": "Add a small drawn-floor test for each. `ask_of_uneven`: an uneven wall gives a `reader` doubt about the wall and the rooms beside it. `wall_in`: `taken` gives Basis.ASSUMED with its question, and `by_eye` gives Basis.BY_EYE. `ask_of_inside`: the head and side questions are noted on the walls held. `hold_openings_in_floors`: a hole read by eye is held."
+        }
+      ],
+      "seconds": 35.9,
+      "tokens": {
+        "input": 197976,
+        "output": 4918
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/night-28-dec.md",
+        "requirements/briefs/W1.550.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The edited paragraph says `tools/split_list.py` goes out in the first commit of the second PR, and the file is no longer in the repo. \"Read first\" still sends a session to it (\"whose table is the design\"), and the first mark still runs `tools/split_list.py --check --of COMMIT`. A fresh session would not find it.",
+          "fix": "In \"Read first\" and in the first mark, say the script is gone from the tree and is read or run from its commit in PR 575. Alternatively, point \"Read first\" to the two tables under \"In scope\"."
+        },
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The new \"Left\" line names only `hold_printed` (50) and `hold_stairs` (37) as functions over 25 branches. `tests/code_size.txt` also lists `bim/joblist/answers/work.py: work 45 branches`, which came from `answers.py`, one of the ticket's two files.",
+          "fix": "Add `work` in `answers/work.py` (45 branches) to the \"Left\" line."
+        },
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The new mark says that at every call of `hold` in the tests, the code before and after the cutting held the same, field by field. It names no script or command, and `tools/same_runs.py` compares run folders, not the fields of `Held`. A fresh session cannot repeat the check.",
+          "fix": "Name how the field-by-field comparison is run (the script or commit, and the command), or say it was a one-off by the developer and is not kept in the repo."
+        }
+      ],
+      "seconds": 19.1,
+      "tokens": {
+        "input": 79444,
+        "output": 2544
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 110.1,
+  "tokens": {
+    "input": 677275,
+    "output": 15490
+  }
+}

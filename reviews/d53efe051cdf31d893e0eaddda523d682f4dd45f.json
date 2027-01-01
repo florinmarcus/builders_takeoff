@@ -1,0 +1,75 @@
+{
+  "tree": "d53efe051cdf31d893e0eaddda523d682f4dd45f",
+  "head": "f5d094b4ddc3a0b467cff49083cf4795c4932aa7",
+  "base": "ed7745ab50fe18b6fa4540c5065cf95146f9de4f",
+  "branch": "claude/evals-w1.551-e",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:08:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new bullet 'An older list does not say how many m2 a space in no room has ... No house is played again for it' seems to contradict the 'Out of our own list' bullet below, which says a list made before W1.551 stops the tool and the house is played again. The two mean different lists. The older one here has the `doubts` key but no `m2` on its `space` questions, and the text does not say so.",
+      "fix": "Say which list is meant: 'A list that has `doubts` but was made before a `space` question carried its m2 does not say how many m2 a space in no room has.'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 60.8,
+      "tokens": {
+        "input": 490223,
+        "output": 8295
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new bullet 'An older list does not say how many m2 a space in no room has ... No house is played again for it' seems to contradict the 'Out of our own list' bullet below, which says a list made before W1.551 stops the tool and the house is played again. The two mean different lists. The older one here has the `doubts` key but no `m2` on its `space` questions, and the text does not say so.",
+          "fix": "Say which list is meant: 'A list that has `doubts` but was made before a `space` question carried its m2 does not say how many m2 a space in no room has.'"
+        }
+      ],
+      "seconds": 38.0,
+      "tokens": {
+        "input": 257822,
+        "output": 5244
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 98.9,
+  "tokens": {
+    "input": 748045,
+    "output": 13539
+  }
+}

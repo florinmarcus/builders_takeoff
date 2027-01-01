@@ -1,0 +1,138 @@
+{
+  "tree": "d5aeedb022004da900c5a865bfec461746fe258e",
+  "head": "4ff7f14b21259ccf1eecea3db397d34036db0c3e",
+  "base": "c13c57fbbe69913f96986d863b97bf31dbb8b5bb",
+  "branch": "claude/bim-w1.550",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:41:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.550.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/answers/__init__.py",
+      "kind": "remark",
+      "problem": "`bim/run/listing.py:46` still annotates `works` with `an.nf.M2`. The old module `answers.py` had `nf` as an attribute, but the new package does not: only its submodules import `no_floor`. With `from __future__ import annotations` nothing breaks when the code runs, but the name no longer resolves: a type checker or `get_type_hints(listing.works)` fails on it. The brief says that what other code takes from the module stays there.",
+      "fix": "In `bim/run/listing.py`, add `from bim.joblist import no_floor as nf` and annotate with `nf.M2`."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The page still cites `held._roof_behind`, `held._stairs`, `held._drops` and `answers._names` / `_called`. After the split, `held/__init__.py` and `answers/` no longer expose these private names at package level, so the references point to places that do not exist.",
+      "fix": "Write them as `held/outside.py` `_roof_behind`, `held/holes.py` `_stairs`, `held/heights.py` `_drops`, and `answers/names.py` `_names` / `_called`."
+    },
+    {
+      "file": "architecture/design/questions.md",
+      "kind": "remark",
+      "problem": "The page still cites `answers._second`, `_walls_left_open`, `_carried`, `_needless`, `_walls_needless`, `_taken_out`, `_doors_out` and `_outlined` as members of `answers`. After the split they are in submodules and the package does not expose them.",
+      "fix": "Name the submodule file under `bim/joblist/answers/` that holds each function."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/answers/__init__.py",
+        "bim/joblist/answers/names.py",
+        "bim/joblist/answers/places.py",
+        "bim/joblist/answers/said.py",
+        "bim/joblist/answers/state.py",
+        "bim/joblist/answers/steps.py",
+        "bim/joblist/answers/walls.py",
+        "bim/joblist/answers/work.py",
+        "bim/joblist/held.py",
+        "bim/joblist/held/__init__.py",
+        "bim/joblist/held/doors.py",
+        "bim/joblist/held/heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/answers/__init__.py",
+          "kind": "remark",
+          "problem": "`bim/run/listing.py:46` still annotates `works` with `an.nf.M2`. The old module `answers.py` had `nf` as an attribute, but the new package does not: only its submodules import `no_floor`. With `from __future__ import annotations` nothing breaks when the code runs, but the name no longer resolves: a type checker or `get_type_hints(listing.works)` fails on it. The brief says that what other code takes from the module stays there.",
+          "fix": "In `bim/run/listing.py`, add `from bim.joblist import no_floor as nf` and annotate with `nf.M2`."
+        }
+      ],
+      "seconds": 39.1,
+      "tokens": {
+        "input": 439638,
+        "output": 5616
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held/holes.py",
+        "bim/joblist/held/outside.py",
+        "bim/joblist/held/reading.py",
+        "bim/joblist/held/rooms.py",
+        "bim/joblist/held/state.py",
+        "bim/joblist/held/storey.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_holes.py",
+        "tests/test_joblist_roof_space.py",
+        "tests/test_joblist_stairs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.1,
+      "tokens": {
+        "input": 217598,
+        "output": 3631
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run-door-height.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.550.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The page still cites `held._roof_behind`, `held._stairs`, `held._drops` and `answers._names` / `_called`. After the split, `held/__init__.py` and `answers/` no longer expose these private names at package level, so the references point to places that do not exist.",
+          "fix": "Write them as `held/outside.py` `_roof_behind`, `held/holes.py` `_stairs`, `held/heights.py` `_drops`, and `answers/names.py` `_names` / `_called`."
+        },
+        {
+          "file": "architecture/design/questions.md",
+          "kind": "remark",
+          "problem": "The page still cites `answers._second`, `_walls_left_open`, `_carried`, `_needless`, `_walls_needless`, `_taken_out`, `_doors_out` and `_outlined` as members of `answers`. After the split they are in submodules and the package does not expose them.",
+          "fix": "Name the submodule file under `bim/joblist/answers/` that holds each function."
+        }
+      ],
+      "seconds": 26.7,
+      "tokens": {
+        "input": 138138,
+        "output": 3737
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 91.0,
+  "tokens": {
+    "input": 795374,
+    "output": 12984
+  }
+}

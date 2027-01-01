@@ -1,0 +1,77 @@
+{
+  "tree": "2417ab8c385f68dc4af09858aa7fb2653d3745d3",
+  "head": "759d2ee7e36d18a22b2920e5f034bf76f5c27689",
+  "base": "2365d8ba6c7ee783a5b77e51daee678cf20d9fd7",
+  "branch": "claude/evals-w1.551-g",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:34:44Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "In the blind branch of `compared`, `every(measure, ours[p])` runs outside the `try` that turns `NoScore` and `Stopped` into messages. Take a measure with some floors by place and some by number. The by-place count passes, then `every` also counts the by-number floors. Bad numbers there, or an older file of ours with lost doors and no `rooms` on those floors, end in a traceback. The remaining door tables are then not printed. No test covers this.",
+      "fix": "Inside the existing `try`, compute `all_floors = {p: every(measure, x) for p, x in ours.items()} if every else {}` and pass `all_floors.get(p)` to `blind`. Add a test with a mixed measure and an old-format lost door on the by-number floor."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/net_gross_walls.py",
+        "evals/our_doors.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "In the blind branch of `compared`, `every(measure, ours[p])` runs outside the `try` that turns `NoScore` and `Stopped` into messages. Take a measure with some floors by place and some by number. The by-place count passes, then `every` also counts the by-number floors. Bad numbers there, or an older file of ours with lost doors and no `rooms` on those floors, end in a traceback. The remaining door tables are then not printed. No test covers this.",
+          "fix": "Inside the existing `try`, compute `all_floors = {p: every(measure, x) for p, x in ours.items()} if every else {}` and pass `all_floors.get(p)` to `blind`. Add a test with a mixed measure and an old-format lost door on the by-number floor."
+        }
+      ],
+      "seconds": 43.8,
+      "tokens": {
+        "input": 225761,
+        "output": 5779
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.3,
+      "tokens": {
+        "input": 120806,
+        "output": 3198
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 68.2,
+  "tokens": {
+    "input": 346567,
+    "output": 8977
+  }
+}

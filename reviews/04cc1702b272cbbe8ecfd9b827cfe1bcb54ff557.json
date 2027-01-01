@@ -1,0 +1,85 @@
+{
+  "tree": "04cc1702b272cbbe8ecfd9b827cfe1bcb54ff557",
+  "head": "cf7980962453a8e8438846785735bd20ccfb968f",
+  "base": "ed2864647887d85968ed74ea4d9d505a2294c8f7",
+  "branch": "claude/evals-w1.551-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:44:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "With `--new` alone, `blind` leaves floors that did not run out of the net and gross table and names their m2 on a separate line. evals.md says so and cites #482. But evals-standard.md, rule 6 under \"What we measure\", still says a house we could not read counts as all missed, never left out. Brief W1.551, step 1 point 6, says the same and was not updated. The two design pages now disagree on how a blind test is scored.",
+      "fix": "In evals-standard.md rule 6, state the exception: for one reading of a blind set, floors that did not run are told apart with their m2 and are not in net and gross; beside another version they count as missed. Record the #482 ruling under the brief's \"Decided\" heading."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new rule \"One reading alone is told as a blind set is\" gives net and gross for only the floors that ran, and lists the floors that did not run apart with their m2. This contradicts evals-standard.md rule 6 (\"A house we could not read counts as all missed, never left out\") and accepted ADR 0153 point 5 (\"a house not read counts as all missed\"). The doc cites a ruling by Florin on #482, but no new ADR records that exception, and brief W1.551 point 6 still says \"missed whole\" with no exception. A scorer following the standard and one using this tool would give different gross figures for the same run with a stopped floor.",
+      "fix": "Record Florin's ruling in a new ADR. Add the one-reading exception to rule 6 in evals-standard.md and to point 6 of requirements/briefs/W1.551.md. Show the one-reading output (\"did it run\", then net and gross of the floors that ran) as its own branch in the \"The table by house\" diagram."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "With `--new` alone, `blind` leaves floors that did not run out of the net and gross table and names their m2 on a separate line. evals.md says so and cites #482. But evals-standard.md, rule 6 under \"What we measure\", still says a house we could not read counts as all missed, never left out. Brief W1.551, step 1 point 6, says the same and was not updated. The two design pages now disagree on how a blind test is scored.",
+          "fix": "In evals-standard.md rule 6, state the exception: for one reading of a blind set, floors that did not run are told apart with their m2 and are not in net and gross; beside another version they count as missed. Record the #482 ruling under the brief's \"Decided\" heading."
+        }
+      ],
+      "seconds": 28.0,
+      "tokens": {
+        "input": 220480,
+        "output": 3766
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new rule \"One reading alone is told as a blind set is\" gives net and gross for only the floors that ran, and lists the floors that did not run apart with their m2. This contradicts evals-standard.md rule 6 (\"A house we could not read counts as all missed, never left out\") and accepted ADR 0153 point 5 (\"a house not read counts as all missed\"). The doc cites a ruling by Florin on #482, but no new ADR records that exception, and brief W1.551 point 6 still says \"missed whole\" with no exception. A scorer following the standard and one using this tool would give different gross figures for the same run with a stopped floor.",
+          "fix": "Record Florin's ruling in a new ADR. Add the one-reading exception to rule 6 in evals-standard.md and to point 6 of requirements/briefs/W1.551.md. Show the one-reading output (\"did it run\", then net and gross of the floors that ran) as its own branch in the \"The table by house\" diagram."
+        }
+      ],
+      "seconds": 33.4,
+      "tokens": {
+        "input": 250107,
+        "output": 4539
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 61.4,
+  "tokens": {
+    "input": 470587,
+    "output": 8305
+  }
+}

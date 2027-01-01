@@ -1,0 +1,143 @@
+{
+  "tree": "46ebcfdb782507c622a78449243e4a58be828c42",
+  "head": "fd22ecdcb788f5850a50c592e0f588fcfc5e9dd8",
+  "base": "07eb4887e4f4dafa45b6a6a6e0421d1b97f3b93f",
+  "branch": "claude/evals-w1.551-f",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:34:09Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "wrong number",
+      "problem": "One lost outside wall is counted as a warning twice. `_told` filters `lost_walls` by the table's item, and both the outside and the shared table use ROUND. Input: one `outside_wall_lost` with no place, on a floor with one missed outside wall and one missed shared wall. The outside table marks its whole missed wall as warned, and the shared table does the same for its own. The draft asked about one wall, so the silent metres are understated. The brief and the design say a wall read and not held warns of one missed wall.",
+      "fix": "Give out each lost outside wall once across the outside and shared tables. For example, match it against the missed true walls of both kinds together (the one at its place, or with no place the one with the least missed), and let only that wall's table count it. Add a drawn case with one lost wall and one missed wall of each kind."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "With two readings a side, `_mean` takes `missed_as` and `over_as` (Counters of metres) from the first reading only. The table is headed 'the mean of 2 readings'. Input: reading 1 calls 4 m of shared wall outside and reading 2 calls none. The line 'The same metres in two tables' prints 4.0 m instead of 2.0 m, beside over and missed figures that are means.",
+      "fix": "In `_mean`, average a Counter key by key over all readings (sum the Counters, then divide each value by the number of readings). Keep 'first reading's' only for the list of stretches. Add a case with two readings that differ in `missed_as`."
+    },
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "wrong number",
+      "problem": "evals.md says a wall read and not held warns of one missed wall, and the brief says one wall of its kind. `outside_wall_lost` moves ROUND, which both the outside and the shared tables use, and `_told` runs once per table. Take one such question with no place (`held.py` raises one for a bay seen by eye) on a floor with a missed outside wall and a missed shared wall. It marks one wall in each table as warned, so two walls are warned by one question and SILENT comes out too low.",
+      "fix": "Spend each lost-wall question once across the outside and shared tables, for example by pooling their missed walls before choosing the one it warns of. Add a drawn case with one question, one missed outside wall and one missed shared wall, and state the rule under 'What warns' in evals.md."
+    },
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "wrong number",
+      "problem": "The brief's rule for `inside_wall_lost`, part of the scorer's rules fixed by hash, ends 'and no more metres than it says'. evals.md drops that limit, and `_told` marks the whole missed length of the chosen wall. Our file keeps only `kind` and `at` for a lost wall. So a question about a short lost piece, placed on or assigned to a long missed wall, counts all of that wall as warned and understates SILENT.",
+      "fix": "Carry the lost wall's length as data into `lost_walls` and cap the warned metres at it, with a drawn case. If the scorer's rule has no such limit, or the length cannot be had, get the architect's ruling and correct row 39 of the brief and 'What warns' in evals.md."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "This page now says the wall tables are built, but `architecture/design/evals-standard.md` still says no tool prints walls (line 74: 'for walls and doors none does yet'; line 121: 'for walls and doors no tool prints it yet'). A scoring session following it would still make the wall table by hand.",
+      "fix": "In evals-standard.md, point both lines to `evals/net_gross_walls.py` (evals.md, 'Walls, metre by metre') and leave only the number of doors as not printed (P531)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "evals/our_walls.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "wrong number",
+          "problem": "One lost outside wall is counted as a warning twice. `_told` filters `lost_walls` by the table's item, and both the outside and the shared table use ROUND. Input: one `outside_wall_lost` with no place, on a floor with one missed outside wall and one missed shared wall. The outside table marks its whole missed wall as warned, and the shared table does the same for its own. The draft asked about one wall, so the silent metres are understated. The brief and the design say a wall read and not held warns of one missed wall.",
+          "fix": "Give out each lost outside wall once across the outside and shared tables. For example, match it against the missed true walls of both kinds together (the one at its place, or with no place the one with the least missed), and let only that wall's table count it. Add a drawn case with one lost wall and one missed wall of each kind."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "With two readings a side, `_mean` takes `missed_as` and `over_as` (Counters of metres) from the first reading only. The table is headed 'the mean of 2 readings'. Input: reading 1 calls 4 m of shared wall outside and reading 2 calls none. The line 'The same metres in two tables' prints 4.0 m instead of 2.0 m, beside over and missed figures that are means.",
+          "fix": "In `_mean`, average a Counter key by key over all readings (sum the Counters, then divide each value by the number of readings). Keep 'first reading's' only for the list of stretches. Add a case with two readings that differ in `missed_as`."
+        }
+      ],
+      "seconds": 82.2,
+      "tokens": {
+        "input": 710342,
+        "output": 11817
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.7,
+      "tokens": {
+        "input": 37040,
+        "output": 698
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "wrong number",
+          "problem": "evals.md says a wall read and not held warns of one missed wall, and the brief says one wall of its kind. `outside_wall_lost` moves ROUND, which both the outside and the shared tables use, and `_told` runs once per table. Take one such question with no place (`held.py` raises one for a bay seen by eye) on a floor with a missed outside wall and a missed shared wall. It marks one wall in each table as warned, so two walls are warned by one question and SILENT comes out too low.",
+          "fix": "Spend each lost-wall question once across the outside and shared tables, for example by pooling their missed walls before choosing the one it warns of. Add a drawn case with one question, one missed outside wall and one missed shared wall, and state the rule under 'What warns' in evals.md."
+        },
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "wrong number",
+          "problem": "The brief's rule for `inside_wall_lost`, part of the scorer's rules fixed by hash, ends 'and no more metres than it says'. evals.md drops that limit, and `_told` marks the whole missed length of the chosen wall. Our file keeps only `kind` and `at` for a lost wall. So a question about a short lost piece, placed on or assigned to a long missed wall, counts all of that wall as warned and understates SILENT.",
+          "fix": "Carry the lost wall's length as data into `lost_walls` and cap the warned metres at it, with a drawn case. If the scorer's rule has no such limit, or the length cannot be had, get the architect's ruling and correct row 39 of the brief and 'What warns' in evals.md."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "This page now says the wall tables are built, but `architecture/design/evals-standard.md` still says no tool prints walls (line 74: 'for walls and doors none does yet'; line 121: 'for walls and doors no tool prints it yet'). A scoring session following it would still make the wall table by hand.",
+          "fix": "In evals-standard.md, point both lines to `evals/net_gross_walls.py` (evals.md, 'Walls, metre by metre') and leave only the number of doors as not printed (P531)."
+        }
+      ],
+      "seconds": 32.2,
+      "tokens": {
+        "input": 117632,
+        "output": 4717
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 121.2,
+  "tokens": {
+    "input": 865014,
+    "output": 17232
+  }
+}

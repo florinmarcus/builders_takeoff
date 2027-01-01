@@ -1,0 +1,55 @@
+{
+  "tree": "1b061c4905635ac1fac2cb4120f132042f594df8",
+  "head": "c7b24e4b5643593a42bf515a36fb9c86f73a9db9",
+  "base": "a5991cad5cf8efc935db5bf3aa30a3d2836b3d3f",
+  "branch": "claude/evals-w1.551-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:59:58Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "Rule 6 under \"What we measure\" cites ADR 0263 for how an unread house or floor is scored, but there is no 0263 file in decisions/ at this commit (the latest found is 0262). A session cannot check who decided the new blind-set rule or what it says. AGENTS.md also asks for a new ADR when a decision is made or changed.",
+      "fix": "Add the decisions/0263-*.md record of this rule in the same change. If the number is not meant to exist yet, cite the source that does exist, Florin's decision on issue #482 (as evals.md \"The table by house\" does), in place of \"(ADR 0263)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "Rule 6 under \"What we measure\" cites ADR 0263 for how an unread house or floor is scored, but there is no 0263 file in decisions/ at this commit (the latest found is 0262). A session cannot check who decided the new blind-set rule or what it says. AGENTS.md also asks for a new ADR when a decision is made or changed.",
+          "fix": "Add the decisions/0263-*.md record of this rule in the same change. If the number is not meant to exist yet, cite the source that does exist, Florin's decision on issue #482 (as evals.md \"The table by house\" does), in place of \"(ADR 0263)\"."
+        }
+      ],
+      "seconds": 16.7,
+      "tokens": {
+        "input": 115663,
+        "output": 2205
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 16.7,
+  "tokens": {
+    "input": 115663,
+    "output": 2205
+  }
+}

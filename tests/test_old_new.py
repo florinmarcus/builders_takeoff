@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from bim.bimmodel.wall_parts import STATES
+from bim.reader.job import plan_lines as pl
 from evals import old_new as on
 
 PT = 72 / 25.4
@@ -47,7 +49,7 @@ def moved(lines, by=(3.21, -1.73), turn=0.0):
 
 
 def lay(now, before, held, strips=()):
-    return on.laid(on.Floor("P-901", "Ground floor", held_m=sum(w.length for w in held)), held, on.Lines(now), on.Lines(before), strips)
+    return on.laid(on.Floor("P-901", "Ground floor", held_m=sum(w.length for w in held)), held, pl.Lines(now), pl.Lines(before), strips)
 
 
 def states(x):
@@ -64,7 +66,7 @@ ALL = [*OUT, *INSIDE]
 @pytest.mark.parametrize("turn", [0, 90, 180, 270, 0.4])
 def test_the_same_plan_elsewhere_on_its_sheet_all_stands_its_door_too(turn):
     x = lay(drawn(ALL), moved(drawn(ALL), turn=turn), ALL)
-    assert not x.why_not and x.fit.off_mm < 5 and x.fit.share > 0.9
+    assert not x.why_not and x.fit.off_m < 0.005 and x.fit.share > 0.9
     assert states(x) == {"N": {"stands": 11.0}, "S": {"stands": 11.0}, "W": {"stands": 7.0}, "E": {"stands": 7.0}, "P": {"stands": 6.7}, "Q": {"stands": 6.8}}
 
 
@@ -337,7 +339,7 @@ def test_a_line_that_runs_on_past_the_box_counts_for_its_part_inside(tmp_path):
     ((-5, 5), (15, 5), ((0, 5), (10, 5))), ((5, 15), (5, 5), ((5, 10), (5, 5))), ((2, 2), (3, 3), ((2, 2), (3, 3))), ((-5, 5), (5, 15), None), ((-2, 3), (4, 9), ((0, 5), (4, 9))),
     ((11, 0), (11, 9), None), ((-1, 5), (-3, 5), None)])
 def test_what_is_kept_of_a_line(a, b, inside):
-    got = on.inside(a, b, (0, 0, 10, 10))
+    got = pl.inside(a, b, (0, 0, 10, 10))
     assert got == inside if inside is None else got == tuple(pytest.approx(p) for p in inside)
 
 
@@ -364,3 +366,7 @@ def test_rows_in_a_checkout_an_address_for_a_house_and_a_floor_of_no_run_are_ref
     old.write_text(json.dumps({"P-901": {"Ground flor": {}}}))
     with pytest.raises(SystemExit, match="no floors of its run"):
         on.main([f"P-901={run}", "--old", str(old), "--out", str(tmp_path / "o")])
+
+
+def test_the_words_are_those_of_the_bim_model():
+    assert (on.STANDS, on.NEW, on.UNCLEAR) == STATES

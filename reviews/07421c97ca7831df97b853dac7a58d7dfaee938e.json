@@ -1,0 +1,88 @@
+{
+  "tree": "07421c97ca7831df97b853dac7a58d7dfaee938e",
+  "head": "555ba719916d20bac3ffd9e6fb18787d0adce86e",
+  "base": "e3bdfa7d81dd16963149bbe523b5e35eeb6cda81",
+  "branch": "claude/evals-w1.551-e",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:23:26Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`_told` passes only the missed rooms to `_room_at`, so a question whose place lies inside a true room we do hold is still moved to a missed room within 0.5 m. Input: G1 is held, G2 beside it is missed, and a `space` question of 3 m2 is placed inside G1, 0.3 m from G2. 3 m2 of G2 is counted as warned although no question is placed in it or on a wall beside it, so SILENT comes out too low. evals.md lists this as a known limit, but the printed score is still wrong, and in our favour.",
+      "fix": "Give `_told` the outlines of all true rooms on the floor. Snap to the nearest missed room only when the point is inside no true room, such as on a wall; a point inside a held room warns of no missed room. Add a drawn case with that input expecting the whole of G2 silent, and remove the 'Known limit' sentence from evals.md."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new bullet 'An older list does not say how many m2 a space in no room has' does not say which list it means. It ends 'No house is played again for it'. The 'Out of our own list' bullet says a list made before W1.551 stops the tool and the house is played again. The code and `test_a_list_made_before_the_amounts_has_net_and_gross_and_no_silent_part` mean a different list: one that has the `doubts` key but whose `space` doubt has `m2` null. A fresh session can read the two bullets as contradicting each other.",
+      "fix": "Reword the start of the bullet, for example: 'A list that has `doubts`, but no `m2` on a `space` doubt (made before the amounts were written down), does not say how many m2 a space in no room has.'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`_told` passes only the missed rooms to `_room_at`, so a question whose place lies inside a true room we do hold is still moved to a missed room within 0.5 m. Input: G1 is held, G2 beside it is missed, and a `space` question of 3 m2 is placed inside G1, 0.3 m from G2. 3 m2 of G2 is counted as warned although no question is placed in it or on a wall beside it, so SILENT comes out too low. evals.md lists this as a known limit, but the printed score is still wrong, and in our favour.",
+          "fix": "Give `_told` the outlines of all true rooms on the floor. Snap to the nearest missed room only when the point is inside no true room, such as on a wall; a point inside a held room warns of no missed room. Add a drawn case with that input expecting the whole of G2 silent, and remove the 'Known limit' sentence from evals.md."
+        }
+      ],
+      "seconds": 53.1,
+      "tokens": {
+        "input": 388769,
+        "output": 7153
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new bullet 'An older list does not say how many m2 a space in no room has' does not say which list it means. It ends 'No house is played again for it'. The 'Out of our own list' bullet says a list made before W1.551 stops the tool and the house is played again. The code and `test_a_list_made_before_the_amounts_has_net_and_gross_and_no_silent_part` mean a different list: one that has the `doubts` key but whose `space` doubt has `m2` null. A fresh session can read the two bullets as contradicting each other.",
+          "fix": "Reword the start of the bullet, for example: 'A list that has `doubts`, but no `m2` on a `space` doubt (made before the amounts were written down), does not say how many m2 a space in no room has.'"
+        }
+      ],
+      "seconds": 33.1,
+      "tokens": {
+        "input": 241667,
+        "output": 4498
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 86.3,
+  "tokens": {
+    "input": 630436,
+    "output": 11651
+  }
+}
