@@ -1,0 +1,112 @@
+{
+  "tree": "2f9819c569b060ee6096790c472f075d1afd0414",
+  "head": "c50efc22731f9364c6ad088f90c03a01d037e42a",
+  "base": "9c80c4e4b723109d97aa4cacce9ea17b08b5ef11",
+  "branch": "claude/bim-w1.525",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T03:24:27Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.525.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay_outside.py",
+      "kind": "wrong number",
+      "problem": "In a house of two blocks there is one list per block. `read_told` merges their total doubts into one set keyed only by `item` (`out.doubts[x[\"item\"]] = sorted({*out.doubts.get(...), ...})`), both by floor and for the whole house. Suppose block A's 'Ceiling area' total loses `no_stair` or stops waiting for an answer, while block B's total of the same item still carries it. The union does not change, so the replay says 'same' and the lost doubt is never told. A total that disappears from one block is hidden the same way, with no 'no total now'. The before and after doubt counts also come out short. No test reads two lists into one `Told`.",
+      "fix": "Keep each list's totals apart. Pass the block mark (the list's folder name, as `_floor` already computes it) into `read_told` and key `doubts` by (mark, item), showing the mark in the text; or keep a Counter of (item, doubt) and of totals, so one block's loss changes the count. Add a red-first test with two lists where only one block loses a doubt, and one where only one block loses its total, by floor and for the whole house."
+    },
+    {
+      "file": "evals/replay_outside.py",
+      "kind": "wrong number",
+      "problem": "The new design rule in evals.md says a kind of doubt less on a total is `moved`. For a house in blocks this does not hold. `read_told` is fed one list.json per block and takes the union of doubt kinds per item. Input: two blocks whose Ground floor 'All rooms listed' Floor area totals both carry doubt q, and a change drops q from one block only. The union is still {q}, so the floor row and the whole-house row say `same`, although one total now looks surer. A total that disappears from one block while the other keeps it is hidden the same way.",
+      "fix": "Keep the doubts per list as well as per item, for example keyed by (list folder, item), or count each kind across blocks and compare the counts. Add a drawn two-block case that fails first, and say in the Replay section how blocks are compared."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The Mermaid diagram under 'Beside the rooms, by floor' still shows only the outside walls and the doors going into same, moved or not comparable. The text below it now also compares the doubts on the totals and what is not measured, for each floor and the whole house.",
+      "fix": "Add two nodes from each version's own list, 'doubts on totals' and 'not measured' (by floor and whole house), both leading to the same, moved or not comparable node."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "'A floor that a list does not speak of is not told' is false as written. The code tells such a floor when the other version has walls, doors, totals or unmeasured names there: it compares against an empty record and reports `gone`, 'no total now' or a count of less. Only a floor where neither side has anything, and not both lists speak, is left out.",
+      "fix": "Write: 'Where neither version has one and a list does not speak of the floor, no row is made. Where one version has something and the other list does not speak of the floor, it is told as gone or new.'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_outside.py",
+        "tests/test_replay.py",
+        "tests/test_replay_outside.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay_outside.py",
+          "kind": "wrong number",
+          "problem": "In a house of two blocks there is one list per block. `read_told` merges their total doubts into one set keyed only by `item` (`out.doubts[x[\"item\"]] = sorted({*out.doubts.get(...), ...})`), both by floor and for the whole house. Suppose block A's 'Ceiling area' total loses `no_stair` or stops waiting for an answer, while block B's total of the same item still carries it. The union does not change, so the replay says 'same' and the lost doubt is never told. A total that disappears from one block is hidden the same way, with no 'no total now'. The before and after doubt counts also come out short. No test reads two lists into one `Told`.",
+          "fix": "Keep each list's totals apart. Pass the block mark (the list's folder name, as `_floor` already computes it) into `read_told` and key `doubts` by (mark, item), showing the mark in the text; or keep a Counter of (item, doubt) and of totals, so one block's loss changes the count. Add a red-first test with two lists where only one block loses a doubt, and one where only one block loses its total, by floor and for the whole house."
+        }
+      ],
+      "seconds": 43.1,
+      "tokens": {
+        "input": 400550,
+        "output": 5871
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.525.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay_outside.py",
+          "kind": "wrong number",
+          "problem": "The new design rule in evals.md says a kind of doubt less on a total is `moved`. For a house in blocks this does not hold. `read_told` is fed one list.json per block and takes the union of doubt kinds per item. Input: two blocks whose Ground floor 'All rooms listed' Floor area totals both carry doubt q, and a change drops q from one block only. The union is still {q}, so the floor row and the whole-house row say `same`, although one total now looks surer. A total that disappears from one block while the other keeps it is hidden the same way.",
+          "fix": "Keep the doubts per list as well as per item, for example keyed by (list folder, item), or count each kind across blocks and compare the counts. Add a drawn two-block case that fails first, and say in the Replay section how blocks are compared."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The Mermaid diagram under 'Beside the rooms, by floor' still shows only the outside walls and the doors going into same, moved or not comparable. The text below it now also compares the doubts on the totals and what is not measured, for each floor and the whole house.",
+          "fix": "Add two nodes from each version's own list, 'doubts on totals' and 'not measured' (by floor and whole house), both leading to the same, moved or not comparable node."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "'A floor that a list does not speak of is not told' is false as written. The code tells such a floor when the other version has walls, doors, totals or unmeasured names there: it compares against an empty record and reports `gone`, 'no total now' or a count of less. Only a floor where neither side has anything, and not both lists speak, is left out.",
+          "fix": "Write: 'Where neither version has one and a list does not speak of the floor, no row is made. Where one version has something and the other list does not speak of the floor, it is told as gone or new.'"
+        }
+      ],
+      "seconds": 36.7,
+      "tokens": {
+        "input": 109426,
+        "output": 5034
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 79.8,
+  "tokens": {
+    "input": 509976,
+    "output": 10905
+  }
+}
