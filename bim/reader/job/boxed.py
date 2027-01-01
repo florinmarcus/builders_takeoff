@@ -10,12 +10,13 @@ from dataclasses import dataclass
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
-from bim.bimmodel.rules import JOIN_M, STEADY_M, THICK_EXISTING_M, UNEVEN_M, UNEVEN_PCT
+from bim.bimmodel.rules import JOIN_M, STEADY_M, THICK_EXISTING_M, UNEVEN_PCT
 from bim.reader.job.curved import LEAST_M, TURN_DEG, Arcs, beside, centres, turned, union
 from bim.reader.job.faces import END_MM, ONE_LINE_MM, foot, one_line
 from bim.reader.job.meets import meet
 
 STEP_MM = 0.02                # how finely the depth between the two faces is followed along the wall
+PIECE_M = 0.025               # how far the depth may run on in one piece; of a thin wall, by the share of it that the BIM model holds
 SHORT_M = 1.5 * JOIN_M        # no piece is shorter: the BIM model takes no face of a join's length
 
 Faces = tuple[Line, Line]
@@ -141,7 +142,7 @@ def _pieces(run: Sequence[_One], lines: Sequence[Line], held: Sequence[Faces], m
         if d is None or not THICK_EXISTING_M[0] * mm <= d <= THICK_EXISTING_M[1] * mm:
             continue
         goes_on = out and a - out[-1][-1][1] < STEP_MM
-        if goes_on and (abs(d - out[-1][0][2]) <= max(STEADY_M * mm, min(UNEVEN_M * mm, out[-1][0][2] * UNEVEN_PCT / 100)) or a - out[-1][0][0] <= SHORT_M * mm):
+        if goes_on and (abs(d - out[-1][0][2]) <= max(STEADY_M * mm, min(PIECE_M * mm, out[-1][0][2] * UNEVEN_PCT / 100)) or a - out[-1][0][0] <= SHORT_M * mm):
             out[-1].append((a, b, d))
         else:
             out.append([(a, b, d)])

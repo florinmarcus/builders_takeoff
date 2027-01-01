@@ -42,7 +42,7 @@ bim/reader/floor/__init__.py: 1 wide lines
 bim/reader/floor/ask.py: 1 wide lines
 bim/reader/habit_runner.py: 1 wide lines
 bim/reader/habits/floor_pattern.py: 1 wide lines
-bim/reader/job/boxed.py: 2 wide lines, _pieces 31 branches
+bim/reader/job/boxed.py: 1 wide lines, _pieces 31 branches
 bim/reader/job/corners.py: _joined 30 branches
 bim/reader/job/curved.py: 1 wide lines
 bim/reader/job/door_openings.py: 3 wide lines

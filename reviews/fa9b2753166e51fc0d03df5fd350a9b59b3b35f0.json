@@ -1,0 +1,78 @@
+{
+  "tree": "fa9b2753166e51fc0d03df5fd350a9b59b3b35f0",
+  "head": "2df949e365d5f59d3de64fa0ddcb81c785e43a5a",
+  "base": "89b1590c68fedf6ebddfc9a94e48dc106de11a89",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:07:13Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The change makes a new merge decision: a missed TOLD mark merges, a STOPS miss needs Florin, and a brief may name at most three extra stops. AGENTS.md says a decision made or changed is a new ADR. A search of the repo's .md files for STOPS and TOLD found no ADR that records it.",
+      "fix": "Add a new ADR for the two kinds of mark, and say how it sits with ADR 0156 (Florin looks before a missed mark stops a piece). Do not edit 0156."
+    },
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "kind": "remark",
+      "problem": "The new rule says a missed TOLD mark still merges. The template's 'When to stop' still says a missed mark ends the piece (line 74). evals-standard.md also still says to stop when the mark is missed (step 5, and 'stop at the first failure'). A developer who misses a TOLD mark cannot tell whether to stop or to open the PR.",
+      "fix": "Make the template's 'When to stop' read 'a STOPS mark missed after <n> tries'. In evals-standard.md, say that only a STOPS miss stops, and that a TOLD miss is written as missed with its ticket, linking to loop.md#what-a-missed-mark-means."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "'Three of one kind: the thing itself is looked at' can be read two ways. The table just above uses 'Kind' for STOPS or TOLD, so it could mean any three TOLD misses, or three misses on the same subject, such as question counts.",
+      "fix": "Write 'Three told misses about the same thing (for example, how many questions a house gets): the product owner has the thing itself looked at, not the mark.'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The change makes a new merge decision: a missed TOLD mark merges, a STOPS miss needs Florin, and a brief may name at most three extra stops. AGENTS.md says a decision made or changed is a new ADR. A search of the repo's .md files for STOPS and TOLD found no ADR that records it.",
+          "fix": "Add a new ADR for the two kinds of mark, and say how it sits with ADR 0156 (Florin looks before a missed mark stops a piece). Do not edit 0156."
+        },
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "kind": "remark",
+          "problem": "The new rule says a missed TOLD mark still merges. The template's 'When to stop' still says a missed mark ends the piece (line 74). evals-standard.md also still says to stop when the mark is missed (step 5, and 'stop at the first failure'). A developer who misses a TOLD mark cannot tell whether to stop or to open the PR.",
+          "fix": "Make the template's 'When to stop' read 'a STOPS mark missed after <n> tries'. In evals-standard.md, say that only a STOPS miss stops, and that a TOLD miss is written as missed with its ticket, linking to loop.md#what-a-missed-mark-means."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "'Three of one kind: the thing itself is looked at' can be read two ways. The table just above uses 'Kind' for STOPS or TOLD, so it could mean any three TOLD misses, or three misses on the same subject, such as question counts.",
+          "fix": "Write 'Three told misses about the same thing (for example, how many questions a house gets): the product owner has the thing itself looked at, not the mark.'"
+        }
+      ],
+      "seconds": 23.6,
+      "tokens": {
+        "input": 87545,
+        "output": 3230
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 23.6,
+  "tokens": {
+    "input": 87545,
+    "output": 3230
+  }
+}

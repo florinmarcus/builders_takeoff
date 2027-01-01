@@ -1,0 +1,124 @@
+{
+  "tree": "c227ec9a3d2a6481f51b563c6b2dfbc3564831be",
+  "head": "f64dd62cda3b6c3ebefa83e1760c2425003b087e",
+  "base": "89b1590c68fedf6ebddfc9a94e48dc106de11a89",
+  "branch": "claude/bim-w1.521",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:37:39Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.521.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/old_new.py",
+      "kind": "wrong number",
+      "problem": "`sheet()` keeps a line only if both its ends are inside the box, so a line that crosses the box edge is dropped whole, including the part inside. Input: on the old plan, a party or front wall drawn as one line that runs on past `box_mm`, for example into the neighbour's plot or past a tight hand-typed box. The held wall on it then finds no old line within 50 mm. `judge()` calls it \"new\" although it stands, and those metres count against the 90% mark.",
+      "fix": "Clip each segment to the box and keep the part inside, instead of discarding it. Add a drawn case where an old wall face runs past the box edge and the held wall must still be \"stands\"."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "`lay()` refuses any floor with more than one `floors/<slug>/*/config.json`. `bim/run/run.py` makes a second reading folder whenever a person gives another scale at gate 2, so such a run reports the floor as not tried and no mark is worked out.",
+      "fix": "Pick the reading that was listed, as `evals/replay.py` `saved_floors` does, instead of requiring exactly one folder."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "The marks are printed whenever every floor passed in was tried. If only some of the houses are passed, it prints \"fits on 2 of 2 floors (mark: 9 of 11)\" and a not-clear share against 25%. The design says no mark is worked out over fewer floors.",
+      "fix": "Print the mark lines only when all 11 floors of the brief are present and tried. Otherwise use the \"no mark is worked out\" line, and add a test."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "The module says what is printed holds only ids, floors, counts and metres. A missing or unreadable old PDF, `gate1/answer.json` or `--old` file raises an uncaught traceback that prints the full path, which can hold a firm's or a street's name.",
+      "fix": "Catch file errors in `main()` and `_paged()` and stop with a message that names only the house id and floor number."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The \"Old or new\" section leaves out two cases that `evals/old_new.py` acts on. In `laid`, a floor where fewer than half the face places lie on lines of its own new plan does not fit, and all its metres are \"not clear\". In `lay`, a floor with held walls but not exactly one reading in the run is not tried, so no mark is worked out. A reader of the \"It fits\" and \"Over fewer floors\" bullets could not explain either result.",
+      "fix": "Add to the \"It fits\" bullet: \"At least half of the held faces must lie on lines of the new plan itself.\" Add to the \"Over fewer floors\" bullet: \"A floor with no reading, or more than one, in the run was not tried.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/old_new.py",
+        "tests/test_evals.py",
+        "tests/test_old_new.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/old_new.py",
+          "kind": "wrong number",
+          "problem": "`sheet()` keeps a line only if both its ends are inside the box, so a line that crosses the box edge is dropped whole, including the part inside. Input: on the old plan, a party or front wall drawn as one line that runs on past `box_mm`, for example into the neighbour's plot or past a tight hand-typed box. The held wall on it then finds no old line within 50 mm. `judge()` calls it \"new\" although it stands, and those metres count against the 90% mark.",
+          "fix": "Clip each segment to the box and keep the part inside, instead of discarding it. Add a drawn case where an old wall face runs past the box edge and the held wall must still be \"stands\"."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "`lay()` refuses any floor with more than one `floors/<slug>/*/config.json`. `bim/run/run.py` makes a second reading folder whenever a person gives another scale at gate 2, so such a run reports the floor as not tried and no mark is worked out.",
+          "fix": "Pick the reading that was listed, as `evals/replay.py` `saved_floors` does, instead of requiring exactly one folder."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "The marks are printed whenever every floor passed in was tried. If only some of the houses are passed, it prints \"fits on 2 of 2 floors (mark: 9 of 11)\" and a not-clear share against 25%. The design says no mark is worked out over fewer floors.",
+          "fix": "Print the mark lines only when all 11 floors of the brief are present and tried. Otherwise use the \"no mark is worked out\" line, and add a test."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "The module says what is printed holds only ids, floors, counts and metres. A missing or unreadable old PDF, `gate1/answer.json` or `--old` file raises an uncaught traceback that prints the full path, which can hold a firm's or a street's name.",
+          "fix": "Catch file errors in `main()` and `_paged()` and stop with a message that names only the house id and floor number."
+        }
+      ],
+      "seconds": 75.2,
+      "tokens": {
+        "input": 211776,
+        "output": 10280
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md",
+        "requirements/briefs/W1.521.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The \"Old or new\" section leaves out two cases that `evals/old_new.py` acts on. In `laid`, a floor where fewer than half the face places lie on lines of its own new plan does not fit, and all its metres are \"not clear\". In `lay`, a floor with held walls but not exactly one reading in the run is not tried, so no mark is worked out. A reader of the \"It fits\" and \"Over fewer floors\" bullets could not explain either result.",
+          "fix": "Add to the \"It fits\" bullet: \"At least half of the held faces must lie on lines of the new plan itself.\" Add to the \"Over fewer floors\" bullet: \"A floor with no reading, or more than one, in the run was not tried.\""
+        }
+      ],
+      "seconds": 21.2,
+      "tokens": {
+        "input": 59713,
+        "output": 2943
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 96.5,
+  "tokens": {
+    "input": 271489,
+    "output": 13223
+  }
+}

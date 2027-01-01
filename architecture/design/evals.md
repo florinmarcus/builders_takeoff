@@ -317,24 +317,74 @@ flowchart LR
 | moved | there or not; split or joined; its outline, its floor line or its ceiling line by more than 0.05 m2, or as much of its outline elsewhere though its size is the same; its name; counted or not; in the total or listed apart; sure or in doubt; a warning less or more |
 | not comparable | it stands within 0.3 m of a thing the AI was never shown, anywhere along that thing; the printed height it was given stands there no more; or, for its whole floor: a call failed in the version that the answers were given to; the question itself is another one; the AI was called for what it was never asked; it was never shown a thing whose place no file holds, as a door with no wall; the ceiling plan prints a height that the AI was not shown; or what a person said of a space at stop 2 fits none that is asked about now |
 
+**Beside the rooms, by floor** (W1.515, step 1c): the outside walls and the doors, read off the same list. They cost the most when they are wrong, and a room says nothing of them.
+
+```mermaid
+flowchart LR
+    l[("each version's<br/>own list")] --> w["outside walls: metres held,<br/>closed or open, length round,<br/>the doubts on them"] --> c{"same, moved,<br/>not comparable"}
+    l --> d["doors: how many inside,<br/>how many outside"] --> c
+```
+
+| They are | When |
+|---|---|
+| moved | the length held or the length round by more than 0.05 m; closed or open; gone or new; a warning less or more. Doors: one more or less |
+| not comparable | a thing the AI was never shown stands within 0.3 m of an outside wall, or of a door; where the walls do not close, any strip or open end it was never shown, wherever it stands; for doors, anything it was never asked whether it is one; what makes a whole floor not comparable; or a version's list names these lines in words we do not know |
+
+It does not see an outside wall that moved and kept its length, nor a door's size or place: one door gone and another found is the same count. Of a house in blocks each has a list of its own; one of them open, and the floor is told as open.
+
 **Two comparisons.** With `main` as it is now: this one decides. With the fixed baseline, `dcd6f546`: how far we have come. The baseline is made by the same tool, and never moves; a newer one may stand beside it.
 
 **Who says yes.** A loss is accepted by the product owner, by room, in writing; never by the one who merges.
 
-- **It needs replaying**: `bim/`, `proto/` that the run uses, prompts. Such changes merge one at a time. Nothing else waits.
+- **It needs replaying**: any code in `bim/`, or in the parts of `proto/` that the run uses, that can reach the list ([which check for which change](testing.md#the-replay)). Such changes merge one at a time. Nothing else waits. A new prompt, other pictures or another version of the AI cannot be replayed: they need fresh readings.
 - **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo, or any other checkout, is refused.
 - **What a person said at stop 2** is taken from the reading that was listed, never from another reading of that floor.
 - **It stops rather than miss a move**: where changes here are not committed, as a replay of `HEAD` would not see them; and where two floors' names give one folder.
 - **Nobody but the stand-in answers.** Before each replay it is asked who it is; where it is not found or cannot run, the tool stops. On Windows it stops at once. A house with rooms on a floor for which no call was written down is not compared.
 - **On lines of their own**, not in a room's result: where a floor stops, its scale, how many wall strips were found, another question to the AI, other pictures.
-- **It does not cover** new pictures and prompts, what the job is (W1.479; asked first, left unanswered on both sides, and told; P1253), a person's answers at stop 3, doors, walls, stairs and windows as items, or the workbook. Pictures are drawn again by each version, so a changed one is only told: the answer is still the one given to the old picture.
+- **It does not cover** new pictures and prompts, what the job is (W1.479; asked first, left unanswered on both sides, and told; P1253), a person's answers at stop 3, inside walls, stairs and windows, or the workbook. Pictures are drawn again by each version, so a changed one is only told: the answer is still the one given to the old picture.
 - **Step 1b joins here**: `rows.json` holds each room by place, to be laid beside our own measures by a session that writes no code. Right and wrong, and McNemar, are not in this tool.
 
 ```
 uv run python -m evals.replay P-014=RUN [P-0xx=RUN ...] --out FOLDER [--new HEAD] [--against origin/main] [--baseline dcd6f546] [--read-with COMMIT] [--at-once 2]
 ```
 
-It ends with 0 only where every room is the same. Each run gets a new `--out`: where the house's folder is there already the tool stops and changes nothing, as every run is kept. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`. **Tests:** `tests/test_replay.py`: the same code twice, and one planted fault for each kind of move.
+It ends with 0 only where every room, every length round the house and every count of doors is the same. Each run gets a new `--out`: where the house's folder is there already the tool stops and changes nothing, as every run is kept. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
+
+## Old or new: a try (W1.521)
+
+Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0253](../../decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).
+
+```mermaid
+flowchart LR
+    n["the new plan, and<br/>the walls held on it"] --> f{"code looks for the one place<br/>where both faces of most walls<br/>lie on lines of the old plan"}
+    o["the old plan of the floor,<br/>named by a person"] --> f
+    f -- "none, or two alike,<br/>or over 50 mm off" --> q["does not fit:<br/>all its metres not clear"]
+    f -- "one" --> j["each wall, every 0.1 m,<br/>by its two faces"]
+    j --> s["both there: stands"]
+    j --> w["neither: new"]
+    j --> u["else: not clear"]
+```
+
+| A piece of wall | When |
+|---|---|
+| stands | each face that the new plan draws lies on a line of the old one that runs the same way, within 15 mm, or twice what the whole old plan is off, 50 mm at most |
+| new | no such line within 50 mm of either face, whatever else runs beside it |
+| not clear | one face only; or between the two distances; or it would stand, but six or more other lines run along it within half a metre, as boards and tiles do, and may lie under its faces by chance; or its floor does not fit |
+
+- **An opening** in the new plan takes the state of the wall on both its sides, where they say the same; else it is not clear. So does a drawn piece under 0.3 m, or it keeps its own. A doorway closed up is new, in its own length.
+- **The end of a wall**: under 0.3 m it takes the state of the wall before it, as a held wall runs on into the corner. Longer, it is judged by its own faces; where the new plan draws none there, it is not clear. A whole wall under 0.3 m is not clear.
+- **What took its state from a neighbour is a default, so its metres are told** by floor; a floor where it is over 5% of what is called is named.
+- **Over fewer floors no mark is worked out.** A house whose run holds no list stops, and is named; a floor with no old sheet was not tried. The report says how many of the floors were.
+- **It fits** where both faces of at least a third of the held wall lie on the old plan, no other place more than 0.3 m away or turned comes within 90% of it, and four in five of the lines that answer one another lie within 50 mm. The old plan may be turned by right angles and a little more; it must be at the same scale, or at one that is named.
+- **Taken out, not proved**: metres of what the finders take for a wall on the old plan, where the new one draws nothing. Nobody was asked whether each is a wall; and on a sheet drawn in one line weight the finders find few or none, so this number may be far too small.
+- **It cannot tell** a wall rebuilt in the same place, a wall only plastered or lined where one face moved, or anything where the old plan is a picture. The box of the old plan is a person's: what lies outside it is not seen, and a wall that runs on past it counts for its part inside.
+
+```
+uv run --group bim python -m evals.old_new P-036=RUN ... --old OLD.json --out FOLDER
+```
+
+It prints ids, floors by number, counts and metres. `rows.json` holds each piece with its place, for the scorer: outside every checkout. **Code:** `evals/old_new.py`. **Tests:** `tests/test_old_new.py`, pairs of plans drawn by code.
 
 <a id="how-far-we-trust-the-count"></a>
 ## How far we trust the count

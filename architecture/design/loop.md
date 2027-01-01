@@ -123,6 +123,19 @@ the way along; the picture shows the last one.
 - "Seen" means a job or floor whose drawings, readings or scores the builder used or looked at before the work. Its result
   is reported as known, never as blind. The holdout is not touched ([evals](evals.md)).
 
+<a id="what-a-missed-mark-means"></a>
+**What a missed mark means is said before the run** (1 Jan 2027: four marks were missed by a hair in one night, each let through for a fair reason, and several of their numbers were set by feel). Each mark [in the brief](../../requirements/briefs/TEMPLATE.md) is one of two kinds:
+
+| Kind | For what | Missed |
+|---|---|---|
+| **STOPS** | always, even where its number is a guess, what **the change brings or makes bigger**: a silent wrong number; something lost; a room or a wall that moved and was not meant to; private data; a red test. Besides these a brief may name at most three of its own, none of them a guess | no merge. Florin alone lets it through. For a silent wrong number, private data and a red test the team does not ask to be let through: it is mended, or taken out, or, for a number, the tool says that it is in doubt |
+| **TOLD** | the rest, such as how many questions a house gets or how handy a tool is | it merges, the miss stays written as missed, with its ticket |
+
+- After the run neither the number nor the kind changes.
+- A wrong or missing number that stood on `main` before the change does not stop it: it goes to the known faults (ticket 468) with what it is worth, a silent one first. Not so for private data or a secret found on `main`, and a red `main`: private data or a secret is written on no ticket or other public page; the session stops and tells the manager, who tells Florin at once, so that it can be taken out. A red `main` is mended before the next merge.
+- **The mark a piece was made for** is a STOPS where its number has a reason. Where its number is a guess, or the brief did not say, a miss goes to the product owner before the merge, with what the piece does all the same (W1.511 named 1 wall of 4, and they heard of it after).
+- The product owner counts the misses that were told. Three of one kind: the thing itself is looked at, not the mark.
+
 **Is it worth it?** Before a mend that takes over half an hour, the developer answers four questions and tells the manager (Florin, 31 Dec 2026: good enough, with the known faults written down):
 1. Was it seen on a real job? Never seen: a parking row, no more, unless a usual drawing would give a silent wrong number.
 2. What does it cost on the whole house: how likely it is, times the money? One door is small; an outside wall is not.
