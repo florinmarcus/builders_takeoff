@@ -356,7 +356,7 @@ flowchart TD
     val -- "held" --> hole["a hole, ASSUMED;<br/>one question a group, with<br/>each area, every time"]
 ```
 
-- **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `held._stairs` offers the hole. `Reading.stairs` is None where the stairs step did not run: then nothing changes.
+- **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `hold_stairs` (`bim/joblist/held/holes.py`) offers the hole. `Reading.stairs` is None where the stairs step did not run: then nothing changes.
 - **Each floor by its own plan.** No other floor is looked at, and no place between floors is used. So it opens no ceiling below: that one keeps the question it had.
 - **A room under a stair keeps its floor** (Florin). Where the outline runs into a second room by over a tenth of the stair, or fills three quarters of a room, nothing comes off and it is asked.
 - **Where it starts,** only its drawn steps come off, to the break line; the floor past it, and in front of the first step, stays. The stairs step often measures the whole flight, past that line too. Over 0.15 of it past the line, the outline is cut there (W1.416, [how](reader-rooms.md#up-to-the-break-line), `stairs.where_it_starts`), before anything is asked of the rooms it lies over: a room or a cupboard past the line keeps its floor. Where the drawing does not tell the side, or shows no break line on the lowest floor read, it is a question and nothing comes off: never the whole flight.

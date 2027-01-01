@@ -206,7 +206,7 @@ flowchart LR
 
 - **`under`** says whose ceiling it opens, and `shift`: what to add to a place on the hole's plan to get the same place on that storey's plan, since each
   storey has its own origin. It has a basis of its own. Not known: none, and no ceiling changes.
-- **A space with no floor makes a hole itself** (W1.313): `held._open_spaces` offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where the
+- **A space with no floor makes a hole itself** (W1.313): `ask_open_spaces` (`bim/joblist/held/holes.py`) offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where the
   sheet itself says what it is: labelled a lift, a void or a stair, **and that word printed inside its outline**, as its name or as another text (`held.WORDS`). No limit on width or size.
   - **Why the word:** the label "void" means two things, open to below and a dead space between two walls. A strip behind a wall is no opening in the ceiling under it.
   - A stair counts on the top storey read only: one with a storey above may only go up. A shaft may start on its own floor.
