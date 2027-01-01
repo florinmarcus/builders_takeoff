@@ -163,7 +163,8 @@ class Held:
         if len(things := [i for i in about if i in held]) > 1:
             others = [i for i in about if i not in held]
             return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at, who=who) for i in things][0]
-        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at, who=who)
+        lost = kind == "open_end" and not set(about) & set(self.model.walls)          # its wall was not found again: any may be the one (W1.540)
+        d = Doubt("end_lost" if lost else kind, st, said or text(kind, *words), about, waits, of=kind if lost else "", at=at, who=who)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 

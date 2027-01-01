@@ -118,36 +118,39 @@ right?" at that door, and says all else that is in doubt there, so one place is 
 <a id="which-lines"></a>
 ## On which lines a doubt stands
 
-**Not built yet** (W1.540, [ADR 0259](../../decisions/0259-a-doubt-about-one-thing-stands-on-the-lines-that-hold-it.md)). A doubt that names a room, a wall or a door we hold speaks of that one, and of no other. Item by item:
+W1.540, [ADR 0259](../../decisions/0259-a-doubt-about-one-thing-stands-on-the-lines-that-hold-it.md), `lines._reached`. A doubt that names a room, a wall or a door we hold speaks of that one, and of no other. Item by item:
 
 ```mermaid
 flowchart TD
     d["a doubt that names<br/>something we hold"] --> h{"a line of this item<br/>holds it?"}
-    h -- "yes" --> own["that line; and, if the item is in `adds`<br/>and nothing is settled, its total too"]
-    h -- "no" --> s{"settled by<br/>an answer?"}
+    h -- "yes" --> own["that line; and, if the item is in `adds`<br/>and nothing is settled, its total or all its lines too"]
+    h -- "no" --> r{"a room with no line here,<br/>of an item with a total?"}
+    r -- "yes" --> tt["that total: the room is missing<br/>from it, answered or not"]
+    r -- "no" --> s{"settled by<br/>an answer?"}
     s -- "yes" --> a["no line: it stands on<br/>'Your answers'"]
-    s -- "no" --> m{"is the item in the kind's `adds`,<br/>or the kind `reader` or `looked`?"}
-    m -- "yes" --> t["the floor's total, or<br/>every line of an item with none"]
-    m -- "no" --> g{"does it stand<br/>on any other item?"}
+    s -- "no" --> m{"is the item in the kind's `adds`,<br/>or the kind `reader`, `looked` or `space`?"}
+    m -- "yes" --> t["the floor's total, or every<br/>line of an item with none"]
+    m -- "no" --> g{"an item with no total, and it<br/>stands on another item?"}
     g -- "yes" --> n["not on this one"]
     g -- "no" --> t
 ```
 
-**`adds` is what this may be missing from**: the number may be too large or too small by something that we do not hold. Only such a thing can sit in a line that does not name it. So an item in `adds` has the doubt on its total even where a line of it holds the thing.
+None of it where none can be missing: the room is a stair or a void or has no skirting by an answer, or a line of the same family holds the thing, as a door of the other kind.
 
-| The doubt is about | Kinds | Where no line holds it |
+**`adds` is what this may be missing from**: the number may be too large or too small by something that we do not hold. Only such a thing can sit in a line of walls or doors that does not name it.
+
+| The doubt is about | Kinds | Where no line holds it, beside the rooms' totals |
 |---|---|---|
 | a door we may have lost | `inside_door_lost`; `door_lost` | the inside doors, the floor in the doorways, and the inside walls less their openings: the door may still be in that area. `door_lost`: the outside doors too. Not the area with the openings left in |
-| an outside door we may have lost | `outside_door_lost` | the outside doors' lines. Not the inside walls |
-| a window, a wall, a room we may have lost | `window_lost`, `opening_lost`, `inside_wall_lost`, `outside_wall_lost`, `room_lost` | the items it would be counted in |
-| a space in no room, where a wall may be missed | `space` | the rooms' totals, and the inside walls: length and both areas |
-| a room with no line of its own | `all_open` (ceiling), `all_hole` (floor) | that total: some of it may be there |
-| a wall that may be none | `not_new` | the totals of the rooms: what it covers may be floor |
-| a wall's open end, where that wall is not found again | `end_lost`, asked as `open_end` (`Doubt.of`) | every wall, by length and area: any of them may be the one |
-| a question we have no words of our own for | `reader`, `looked` | as before W1.540: every item in the kind's `changes` of which no line holds it, but where none can be missing: the room is a stair or a void, or a line of the same family holds the thing, as a door of the other kind |
-| anything else | all other kinds | the items in the kind's `adds`, as `runs_in`, `windows_asked` or `stair`. A kind with none, as `open_end` with its wall found, `size_inside`, `roof_behind` or `joined`: nowhere else |
+| an outside door we may have lost | `outside_door_lost` | the outside doors. Not the inside walls |
+| a window or a wall we may have lost | `window_lost`, `opening_lost`, `inside_wall_lost`, `outside_wall_lost` | the items it would be counted in |
+| a wall's open end, where that wall is not found again | `end_lost`, asked as `open_end` (`Doubt.of`) | the walls, by length and area: any of them may be the one |
+| what may be about anything: a question we have no words of our own for, or a space in no room where a wall may be missed | `reader`, `looked`; `space` | as before W1.540: every item it may change, but where it names a wall and a line of walls holds that one; the outside lengths by [their own rule](#the-length-round-the-house) |
+| a shut space beside the house | `beside` | the outside lengths |
+| anything else | all other kinds | the items in the kind's `adds`, as `runs_in` or `windows_asked`. A kind with none of walls or doors, as `open_end` with its wall found, `size_inside` or `roof_behind`: nowhere else |
 
-A doubt about a whole floor, or that names nothing we hold, stands on that floor's totals and lines as before. **No doubt is lost**: one that stands on no line by this rule stands where it did.
+A doubt about a whole floor, or that names nothing we hold, stands on that floor's totals and lines as before. **No doubt is lost**: an open one that would stand nowhere stands where it might. A room whose ceiling is all open has no line, so the total says it: "of the ceiling of Landing you said: yes, there is some".
+**A line can so read "No doubt found" where it read "By your answer"**: that answer was about another thing.
 
 ## The order
 
