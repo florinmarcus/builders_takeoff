@@ -285,7 +285,7 @@ A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.32
 
 ### An inside wall that looks out (W1.511)
 
-`seen_through.looks_out`, on the same look through a wall as [is it inside](quantities.md#is-it-inside). `bim/joblist/looks_out.py` gives them storey by storey. No list asks yet. An outside wall that was taken for an inside wall has a room behind one side, and the open air before the other:
+`seen_through.looks_out`, on the same look through a wall as [is it inside](quantities.md#is-it-inside). `bim/joblist/looks_out.py` puts them in words for [the question on an open ring](questions.md#walls-that-look-out). An outside wall that was taken for an inside wall has a room behind one side, and the open air before the other:
 
 ```mermaid
 flowchart LR
@@ -298,7 +298,8 @@ flowchart LR
 
 - **It gives the part, never the whole wall**: on 3 of the 4 known floors only 0.4 to 0.75 m of a wall of 2 to 4 m stands outside.
 - A room we refused does not trip it while its walls stand: the look meets them. With its outside wall missing too, a partition looks out.
-- Two such walls that look at each other over a yard hide each other.
+- **Known limits.** Two such walls that look at each other over a yard hide each other. A wall before a space held in no room, such as a garage, is named for nothing. Counted on the 36 known floors: 1 of the 4 with such a wall is named, and 2 others in vain.
+- A part under 0.05 m is none (`CRUMB_M`): two faces read a hair apart leave it.
 
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)

@@ -11,6 +11,7 @@ from bim.bimmodel.elements import Edge, Line, Pt, Room, Wall
 from bim.bimmodel.regions import Region, body_of, empty_regions, open_spaces
 
 OUTSIDE_M = 0.5          # this much of outer face round it, or more: it is outside (a guess: rules-register.md)
+CRUMB_M = 0.05           # a part of a wall shorter than this looks nowhere: what two faces read a hair apart leave
 INSIDE_M = 1.0           # else this much of inside wall, or more: it is inside (a guess too)
 BEYOND_M = 0.05          # a room is looked for this far behind the wall's other face
 
@@ -67,12 +68,12 @@ def _behind(e: Edge, w: Wall, rooms: Sequence[Sequence[Sequence[Pt]]]) -> float:
 def looks_out(walls: Sequence[Wall], rooms: Iterable[Room]) -> dict[str, tuple[Line, ...]]:
     """The inside walls of one storey of which a part may be outside wall, and those parts, each along the wall's middle line. There a room or any other space
     is held right behind one side; and straight out from the other nothing is, to the edge of the plan, or an outside wall is met on its outer face, with a
-    room right behind it."""
+    room right behind it. A part under CRUMB_M is none."""
     shapes, bodies = [r.points for r in rooms if r.loops], [(w, body_of(w)) for w in walls]
     out = {}
     for w in (w for w in walls if not w.external):
         others = [(x, b) for x, b in bodies if x.id != w.id]
-        if parts := sorted(x for way in (1, -1) for x in _out(w, way, others, shapes)):
+        if parts := sorted(x for way in (1, -1) for x in _out(w, way, others, shapes) if (x[1] - x[0]) * g.length((w.start, w.end)) >= CRUMB_M):
             out[w.id] = tuple((_at((w.start, w.end), a), _at((w.start, w.end), b)) for a, b in parts)
     return out
 
@@ -138,4 +139,4 @@ def _crosses(line: Line, side: Line) -> float | None:
     return t if 0 < t < 1 and 0 <= u <= 1 else None
 
 
-__all__ = ["BEYOND_M", "INSIDE_M", "OUTSIDE_M", "Round", "looks_out", "round_space", "spaces_between"]
+__all__ = ["BEYOND_M", "CRUMB_M", "INSIDE_M", "OUTSIDE_M", "Round", "looks_out", "round_space", "spaces_between"]

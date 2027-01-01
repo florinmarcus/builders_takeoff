@@ -58,7 +58,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | such floor, and not said whether it has a ceiling (W1.470) | none is counted | the ceiling total |
 | a part of a space given as floor, and all of it off the ceiling below (W1.470) | nobody said which part | that ceiling, and its total |
 | a part of a space given as floor with a ceiling, where some of the space is open to the floor above (W1.470) | nobody said which part | that ceiling |
-| a wall not sure | an open end; outside walls that do not meet, [asked once a house](questions.md#one-fact) | that wall's length; skirting along it |
+| a wall not sure | an open end; outside walls that do not meet, [asked once](questions.md#one-fact); [walls that look out](questions.md#walls-that-look-out) | that wall's length; skirting along it |
 | a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
@@ -189,7 +189,6 @@ flowchart LR
 - Of a space that is not found again between the walls held we cannot tell.
 - The empty spaces of a storey are worked out once for all its questions (`spaces_between`): that is slow on a large storey.
 - **It misses rooms**: a small one keeps its question, and the total stays "In doubt". The weak place is an attached garage and the rooms along its wall. How often, and the two limits: [the rules register](rules-register.md).
-- The same look finds [walls that look out](bim-model-inside.md#it-looks-out).
 
 <a id="walked-into"></a>
 

@@ -5,11 +5,17 @@ from __future__ import annotations
 import pytest
 
 from bim.bimmodel import geometry as g
+from bim.bimmodel import seen_through
 from bim.bimmodel.seen_through import looks_out
 from bim.joblist import held as h
-from bim.joblist.looks_out import rows
+from bim.joblist import lines as li
+from bim.joblist import looks_out as looks
+from bim.joblist.doubts import ANY_WALL, text
+from bim.run import listing, money, work
+from bim.run.listing import Storey
 from tests import joblist_house as d
 from tests.test_joblist_not_counted import G
+from tests.test_run_parts import F, tagged
 from tests.test_seen_through import box, court, strip, wings, without
 
 
@@ -75,8 +81,88 @@ def test_a_line_with_no_room_beside_it_is_not_named():
     assert "X" not in of(strip(external=False), G)
 
 
-def test_the_count_for_the_known_floors_tells_each_storey_once():
-    one, = rows(h.hold([h.Reading(G, taken(d.upper(), "S"), d.doors(), 50, "P-1")]))
-    wall, = one["walls"]
-    assert (wall["wall"], [x["long_m"] for x in wall["parts"]], wall["roof_behind"]) == ("S", [8.0], False) and one["ring_open"]
-    assert {tuple(wall["parts"][0][k]) for k in ("from", "to")} == {(0.0, -0.15), (8.0, -0.15)}
+# ---- what the question on an open ring says of them -------------------------------------------------------------------------------------------
+
+LINE = "On this storey we hold these as inside walls, and past them nothing of the house is read: "
+
+
+def drawn(a):
+    of = [Storey(F, h.Reading(F, a, tagged(1, 1.5), 50, "P-1"))]
+    return of, listing.works(of, {})
+
+
+def asked(works):
+    return [s for w in works for q in w.open if q.id == "no_ring" for s in q.spots]
+
+
+def states(of, works):
+    return {(x.line.item, x.line.what): x.state for x in listing.draft(of, works).lines if x.line.item in (*ANY_WALL, li.FLOOR)}
+
+
+def test_the_question_names_the_part_with_its_length_and_its_rooms_and_marks_it():
+    _, works = drawn(taken(d.upper(), "S"))
+    spot, = asked(works)
+    assert spot.text.startswith(text("no_ring")) and f"{LINE}8.00 m beside Landing and Bathroom. Are they outside walls?" in spot.text
+    assert (4.0, -0.15) in {tuple(round(c, 2) for c in p) for p in spot.at} and len(spot.at) == 3          # and the two ends of the ring that meet no other
+    assert [c.key for c in spot.choices] == ["gap", "meet", "inside"]
+
+
+def test_the_lines_that_hold_a_named_wall_are_in_doubt_by_that_question_and_the_others_are_not():
+    """S is 300 mm thick, a line of its own; the partition P, of 100 mm, is named by nobody."""
+    of, works = drawn(taken(d.upper(), "S"))
+    now = states(of, works)
+    assert now[li.INSIDE_WALL, "280 mm thick and over"] == "In doubt" and now[li.INSIDE_WALL, "60 to 120 mm thick"] == "No doubt found"
+    line, = (x for x in listing.draft(of, works).lines if x.line.item == li.INSIDE_WALL and x.state == "In doubt")
+    assert line.how.count(h.FACES_OUT[1:]) == 1 and {y.asks for y in line.line.doubts if y.moves(li.INSIDE_WALL)} == {"no_ring"}
+
+
+@pytest.mark.parametrize("key", ["gap", "meet", "inside"])
+def test_no_answer_moves_a_number_or_turns_a_wall_and_each_is_said_once(key):
+    of, was = drawn(taken(d.upper(), "S"))
+    spot, = asked(was)
+    now = listing.works(of, {spot.place: key})
+    assert [x.quantity for w in now for x in w.lines] == [x.quantity for w in was for x in w.lines] and not asked(now) and states(of, now) == states(of, was)
+    said, = (c.words for c in spot.choices if c.key == key)
+    for x in listing.draft(of, now).lines:
+        assert x.how.lower().count(f"you said: {said.lower()}") == (x.line.item == li.OUTSIDE_WALL or x.line.what == "280 mm thick and over")
+    assert not [w for w in now[0].both[0].model.walls.values() if w.external and w.id not in {i for i, y in was[0].both[0].model.walls.items() if y.external}]
+
+
+def test_an_open_ring_with_no_such_wall_asks_as_before():
+    a = d.upper()
+    del a["walls"]["S"]                                       # not read at all, and its rooms with it
+    a["rooms"] = {}
+    spot, = asked(drawn(a)[1])
+    assert spot.text == text("no_ring") and [c.key for c in spot.choices] == ["gap", "meet", "inside"]
+
+
+def test_where_the_ring_closes_the_look_says_nothing():
+    """A partition in a ring that closes, with the room behind it refused and nothing else there, would be named for nothing."""
+    _, works = drawn(d.upper())
+    assert not asked(works) and not [x for w in works for x in w.both[0].doubts if x.kind == "faces_out"]
+
+
+def test_a_part_under_half_a_metre_is_not_named_and_one_of_half_a_metre_is(monkeypatch):
+    for least, count in ((8.0, 1), (8.01, 0)):
+        monkeypatch.setattr(looks, "NAMED_M", least)
+        m = h.hold([h.Reading(G, taken(d.upper(), "S"), d.doors(), 50, "P-1")]).model
+        assert len(looks.named(m, G).walls) == count
+
+
+def test_a_crumb_falls_away_in_the_look_itself(monkeypatch):
+    monkeypatch.setattr(seen_through, "CRUMB_M", 0.2)
+    assert of(taken(wings(), "E1")) == {"E1": [3.6]}          # 0.1 m more without it
+
+
+def test_two_parts_are_named_the_longest_first():
+    a = taken(d.upper(), "S", "E")
+    spot, = asked(drawn(a)[1])
+    assert f"{LINE}8.00 m beside Landing and Bathroom; 6.00 m beside Bathroom. Are they" in spot.text
+
+
+def test_two_open_floors_one_of_them_with_a_named_wall_are_one_question_that_says_both():
+    of = [Storey(G, h.Reading(G, taken(d.ground(), "E"), tagged(1, 1.5), 50, "P-1")), Storey(F, h.Reading(F, d.upper(), tagged(11, 1.5), 50, "P-2"))]
+    del of[1].reading.answers["walls"]["S"]
+    of[1].reading.answers["rooms"] = {}
+    one, = (x for x in money.doubts(listing.works(of, {}), work.kept(())) if x.question == "no_ring")
+    assert one.storeys == (G, F) and [LINE in x for x in one.says] == [True, False]

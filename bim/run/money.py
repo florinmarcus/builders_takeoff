@@ -9,6 +9,7 @@ from bim.joblist import lines as li
 from bim.joblist import questions as qs
 from bim.joblist.answers import Spot, Work
 from bim.joblist.doubts import KINDS, Doubt, sizes
+from bim.joblist.looks_out import OPENS
 from bim.run import work
 
 MOST = 10                                 # doubts put to a person in one job (ADR 0212)
@@ -95,7 +96,8 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
             for s in q.spots:
                 if s.place in led or not (q.id == ALWAYS or any(w.lines[n - 1].item in items for n in s.moves)):
                     continue
-                key = (q.id, s.storey, s.place) if qs.touches(q.id) else (q.id, "" if KINDS[q.id].one_fact or q.id == ALWAYS else s.storey, s.text, s.choices)
+                floor = "" if KINDS[q.id].one_fact or q.id == ALWAYS else s.storey
+                key = (q.id, s.storey, s.place) if qs.touches(q.id) else (q.id, floor, s.text.partition(OPENS)[0], s.choices)
                 found.setdefault(key, []).append((w, s))
                 texts[key] = TEXT.get(q.id, q.text)
     out, floors = [], [s for w in works for s in w.both[0].model.storeys]
