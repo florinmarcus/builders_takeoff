@@ -29,7 +29,7 @@ def measure(*spaces, house="P-999", floor=F):
 
 
 def reading(*lines, house="P-999", floor=F, **more):
-    return {"form": ng.OURS, "houses": {house: {"floors": [{"floor": floor, "lines": list(lines), **more}]}}}
+    return {"form": ng.OURS, "houses": {house: {"floors": [{"floor": floor, "lines": list(lines), "ran": True, **more}]}}}
 
 
 def score(spaces, lines, **more):
@@ -163,8 +163,8 @@ def two_houses(**ground):
     room, up = true("G1", 0, 0, 5, 4), true("G2", 0, 0, 5, 2)
     measured = {"form": ng.TRUTH, "houses": {"P-998": {"floors": [{"floor": F, "spaces": [room]}, {"floor": "First floor", "spaces": [up]}]}, "P-999": {"floors": [{"floor": F, "spaces": [room]}]}}}
     none = {"lines": [], "ran": False, "told": "step 05 rooms"}
-    mine = {"form": ng.OURS, "houses": {"P-998": {"floors": [{"floor": F, "lines": [ours("R1", 0, 0, 5, 4, m2=22.0)], **ground}, {"floor": "First floor", **none}]},
-                                        "P-999": {"floors": [{"floor": F, "lines": [ours("R1", 0, 0, 5, 4)]}]}}}
+    mine = {"form": ng.OURS, "houses": {"P-998": {"floors": [{"floor": F, "lines": [ours("R1", 0, 0, 5, 4, m2=22.0)], "ran": True, **ground}, {"floor": "First floor", **none}]},
+                                        "P-999": {"floors": [{"floor": F, "lines": [ours("R1", 0, 0, 5, 4)], "ran": True}]}}}
     return measured, mine
 
 
@@ -173,6 +173,18 @@ def test_a_floor_that_did_not_run_is_told_apart_and_is_in_no_sum_of_what_ran():
     got = "\n".join(ng.blind("Ours", ng.score(*two_houses())))
     assert "2 of 3 floors, and 1 of 2 houses whole" in got and "P-998, floor 2: 10.0 m2" in got
     assert "| all | 40.0 | 42.0 | +2.0 (+5%) | 2.0 (5%) |" in got and "First floor" not in got and "step 05" not in got
+
+
+@pytest.mark.parametrize("old", ["form", "ran"])
+def test_a_file_that_does_not_say_whether_a_floor_ran_stops_it(old):
+    """As the first form of the file did not: a floor that was not measured would count as one that ran, and its m2 as an error."""
+    measured, mine = two_houses()
+    if old == "form":
+        mine["form"] = "w1551-ours-1"
+    else:
+        del mine["houses"]["P-999"]["floors"][0]["ran"]
+    with pytest.raises(ng.Stopped, match="w1551-ours-1|whether the floor ran"):
+        ng.score(measured, mine)
 
 
 def test_a_floor_that_was_read_badly_has_run():

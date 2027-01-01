@@ -19,7 +19,7 @@ from pathlib import Path
 
 Pt = tuple[float, float]
 FLOOR = "Floor area"                      # as the list calls it (`bim/joblist/doubts.py`)
-TRUTH, OURS = "w1475-truth-1", "w1551-ours-1"
+TRUTH, OURS = "w1475-truth-1", "w1551-ours-2"
 TOUCHES, COVERS = 0.10, 0.50              # less of a space of ours on a room than this only touches it; a room covered by this much is in that space's row
 SMALL, SMALL_M2 = 0.05, 1.0               # a row off by no more than this share, and by less than this, is small: not silent, and not warned of
 STILL_M2 = 0.1                            # of saved answers, less than this on a house is no move
@@ -202,7 +202,9 @@ def score(measure: Mapping, ours: Mapping) -> list[Floor]:
         for n, f in enumerate(h["floors"], 1):
             got = mine.get(f["floor"], {"ran": False})
             x = _floor(house, f["floor"], f["spaces"], got)
-            x.ran, x.number = got.get("ran", True), n
+            if "ran" not in got:
+                raise Stopped(f"{house}, {f['floor']}: our file does not say whether the floor ran")
+            x.ran, x.number = got["ran"], n
             out.append(x)
     return out
 
@@ -282,7 +284,7 @@ def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
     return {"floor": st, "lines": [line(x) for x in rooms],
             "left_out": [{"id": i, "outline_mm": mm(r["loops"][0])} for i, r in got["rooms"].items() if r["storey"] == st and i not in counted],
             "points": [{"kind": d["kind"], "at_mm": mm([d["at"]])[0]} for d in missing if d["at"]],
-            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], **({} if ran else {"ran": False}), **({"told": told} if told else {})}
+            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], "ran": ran, **({"told": told} if told else {})}
 
 
 def of_run(run: Path) -> list[dict]:
