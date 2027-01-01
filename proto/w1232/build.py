@@ -12,7 +12,6 @@ import math
 import re
 import sys
 from collections import Counter
-from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,21 +25,21 @@ from bim.bimmodel import (
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
-from bim.bimmodel.regions import ClosingLine, body_of
+from bim.bimmodel.regions import body_of
 from bim.bimmodel.room_rules import AREA_PCT
 from bim.bimmodel.rules import JOIN_M
+from bim.reader.floor import names as names_read
+from bim.reader.floor import spaces as spaces_read
 from bim.reader.floor.gaps import word_at
 from bim.reader.floor.lines import (
     END_MM,
-    rough,
     stem,
 )
 from bim.reader.floor.pictures import tiles
-from bim.reader.floor.texts import page_texts
 from bim.reader.floor.walls import FloorBuild, read_walls
 from bim.reader.job import second_space
-from bim.reader.job.doors import Host, swings
-from bim.reader.job.ends import CLOSED, THROUGH
+from bim.reader.job.doors import Host
+from bim.reader.job.ends import CLOSED
 from bim.reader.job.grid_step import grid_step
 from bim.reader.job.left_open import (
     end_at,
@@ -51,30 +50,17 @@ from bim.reader.job.left_open import (
 )
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.open_lines import (
-    Printed,
-    Seen,
-    along_walls,
     fits,
     no_length,
-    open_lines,
     splits,
 )
-from bim.reader.job.open_lines import not_held as walls_not_held
 from bim.reader.job.room_names import (
-    Text,
     area_to_check,
-    fits_no_room,
-    room_names,
-    rooms_among,
 )
-from bim.reader.job.room_names import asked as texts_asked
 from bim.reader.job.screens import one_side_unnamed
 
 PRINTED = {"printed at the name": Basis.DIMENSIONED, "from the sheet's room list": Basis.SCHEDULE,
            "calculated from the printed sizes": Basis.CALCULATED, "summed": Basis.CALCULATED}
-# what the AI may say stands in a gap, and the edge it makes; anything else closes nothing
-KINDS = {"open between rooms": "open", "glazed screen": "other", "not sure": "assumed",
-         THROUGH: "assumed"}
 
 
 def main(config: Path, run: Path) -> None:
@@ -85,72 +71,14 @@ def main(config: Path, run: Path) -> None:
     step = grid_step(read_level_sheet(Path(cfg["plan"]), 0, tuple(cfg["plan_box_mm"]), found["scale"], src).segments)
     w = read_walls(b, trace, step and step * k)
     model, ask, up, down, held, not_held, log, refused = b.model, b.ask, b.up, b.down, b.held, b.not_held, b.log, b.refused
-    gaps, gap_of, own, ends, cut, ring, over = w.ends.gaps, w.ends.gap_of, w.ends.own, w.ends.run, w.cut, w.cut.outside, w.over
-    walls, piers, bent, arcs, odd, judged, by_hatch = model.walls, w.piers, w.bent, w.arcs, w.odd, w.judged, w.by_hatch
-    as_found, settled, layers, done = w.as_found, w.settled, w.layers, w.done
-    ran = {(r.wall, r.at) for r in ends.ran}
-    closing, shut = [], {i: "run on to the wall it meets" for (w, at), i in gap_of.items() if (own[w], at) in ran} | dict.fromkeys(over, "wall run on through an opening")
-    for gap in gaps:
-        word = word_at(words["G"], gap["id"], gap["start"]).get("what")
-        if gap["end"] and word in KINDS and gap["id"] not in over:
-            kind = KINDS[word]
-            closing.append(ClosingLine(gap["start"], gap["end"], kind, gap["id"] if kind in ("open", "other") else None))
-            shut[gap["id"]] = word
-
-    # W1.249: a thin glass screen is an edge between two rooms, never a wall: it has no thickness here
-    glass = json.loads((run / "glass.json").read_text(encoding="utf-8")) if (run / "glass.json").exists() else []
-    screens = [ClosingLine(tuple(x["start"]), tuple(x["end"]), "other", x["id"]) for x in glass if x["what"] == "glass screen"]
-    for x in glass:
-        if x["what"] == "not sure":
-            ask(f"{x['id']}, a line drawn from wall to wall across {x['space']}: is it a glass screen between two rooms?", x["id"])
-
-    texts, box = page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"])
-    printed = room_names(texts, box, ai_said(run, texts_asked(texts, box)))        # W1.337: the AI says which text names a room; no answer there: code alone
-    names = printed.names
-    for n in names:
-        if n.listed is not None:
-            ask(f"{n.number or n.name}: the name prints {n.area} m2 and the room list {n.listed} m2: which is right?", n.name)
-    if printed.denied:
-        ask("code reads these as rooms' names and the AI says they are none; no room is named by them: " + "; ".join(n.name for n in printed.denied), st)
-    on_plan = [(i, t) for i, t in printed.lone_areas if inside(t.box, cfg["plan_box_mm"])]
-    if on_plan:
-        ask("area read, no name: which room is each? " + "; ".join(f"{i} {t.text}" for i, t in on_plan), st)
-
-    def read_in(r):                                           # the names printed inside a space, and the rooms they name
-        mine = [n for n in names if g.point_in(up(n.at), r.points)]
-        return mine, rooms_among(mine)
-
-    def says(r):
-        who = read_in(r)[1]
-        area = area_to_check(who)
-        return Printed(len(who), area[0] if area else None, any(g.point_in(p, r.points) for p in other))
-
-    def place(t):
-        return up(((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2))
-    other = [place(t) for _, t in (*printed.unsure, *printed.lone_areas)]
-    # W1.244, W1.336: a line of ours cuts no room the sheet says is whole, and none where nothing stands there
-    # W1.349: but it stays, and is asked about, where a wall was seen that is not held, or a door is drawn
-    drawn = sheet.lines(found["scale"])
-    leaves = swings(drawn)
-    as_read = {s.id: (s.face_a, s.face_b) for s in settled} | as_found        # before any end was moved
-    nobody_saw = {x.wall.id for x in ends.stretches}           # W1.452: any other wall was read, one that is assumed too
-    was_seen = {**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused if i not in nobody_saw}, **{
-        t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}
-    unheld = walls_not_held(was_seen, list(walls.values()))
-    opened = open_lines(list(walls.values()), closing, piers, says, screens, Seen(unheld, leaves, END_MM * k))
-    regions = opened.regions
-    outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
-    # W1.337: a text the AI cannot tell is the name, with a question, of a space that prints no other
-    doubtful = {n.at: n for r in regions if not read_in(r)[0] for n in printed.maybe if g.point_in(up(n.at), r.points)}
-    names = [*names, *doubtful.values()]
-    # a print that cannot be its space's own, over twice the space or fitting the whole floor instead, is no area of a room
-    floor_m2, too_large = sum(r.area for r in regions), {}
-    for i, r in enumerate(regions):
-        for n in read_in(r)[0]:
-            if (own := area_to_check([n])) and fits_no_room(own[0], r.area, floor_m2, len(regions) == 1):
-                too_large.setdefault(i, []).append(replace(n, area=own[0]))
-    not_own = {(n.name, n.at) for ns in too_large.values() for n in ns}
-    names = [replace(n, area=None, size=None, area_from=None) if (n.name, n.at) in not_own else n for n in names]
+    gaps, ends, cut, ring, over = w.ends.gaps, w.ends.run, w.cut, w.cut.outside, w.over
+    walls, piers, arcs, odd, judged, by_hatch, layers, done = model.walls, w.piers, w.arcs, w.odd, w.judged, w.by_hatch, w.layers, w.done
+    closed_by = spaces_read.closing(b, w, run)
+    said = names_read.read(b, run)
+    s = spaces_read.found(b, w, closed_by, said)
+    shut, glass, texts, printed, names, doubtful, too_large = closed_by.shut, closed_by.glass, said.texts, said.printed, s.names, s.doubtful, s.too_large
+    opened, regions, outlines, floor_m2, read_in, says, place = s.opened, s.opened.regions, s.outlines, s.floor_m2, s.read_in, s.says, s.place
+    drawn, leaves, was_seen, unheld = s.drawn, s.leaves, s.was_seen, s.unheld
     unproven = {}                                             # W1.245: a room that rests on an open line, and its first question
     for s in splits(regions, outlines, list(walls.values()), says):
         who = {i: f"RG{i + 1} ({', '.join(n.name for n in read_in(regions[i])[1]) or 'no name'})" for i in s.whole}
@@ -327,7 +255,7 @@ def main(config: Path, run: Path) -> None:
            "prints_not_own": [{"region": f"RG{i + 1}", "space_m2": regions[i].area, "names": [plain(n) for n in ns]} for i, ns in too_large.items()],
            "room_list": [vars(x) for x in printed.room_list],
            "unsure_texts": [{"id": i, "text": t.text, "box": t.box} for i, t in printed.unsure],
-           "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
+           "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": names_read.inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
            "open_at_a_refused_wall": at_refused, "closed_at_a_held_corner": at_corner_, "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "seen_with_no_length": [i for i, f in was_seen.items() if no_length(f)], "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "boxed": [vars(w) for w in odd], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
@@ -373,22 +301,8 @@ def main(config: Path, run: Path) -> None:
     print("gaps", [(x["id"], x["from"], x["to"], round(x["length_m"], 2) if x["length_m"] else None) for x in gaps])
 
 
-def inside(box, plan) -> bool:
-    return plan[0] <= (box[0] + box[2]) / 2 <= plan[2] and plan[1] <= (box[1] + box[3]) / 2 <= plan[3]
-
-
 def plain(n) -> dict:
     return {k: v for k, v in vars(n).items() if k != "lines"}
-
-
-def ai_said(run: Path, now) -> dict[Text, str] | None:
-    """What the AI calls each text (label.py names), by its id and place; None where it was not asked."""
-    if not (run / "names.json").exists():
-        return None
-    had = {x["id"]: x for x in json.loads((run / "names.json").read_text(encoding="utf-8"))}
-    if [(i, t.text, list(t.box)) for i, t in now] != [(i, x["text"], x["box"]) for i, x in had.items()]:
-        raise SystemExit("names.json is of other texts than the plan's: run label.py names again")
-    return {t: had[i]["said"] for i, t in now}
 
 
 if __name__ == "__main__":
