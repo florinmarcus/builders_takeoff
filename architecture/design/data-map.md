@@ -129,7 +129,7 @@ uv run python -m evals.keep try            # one harmless file: does the storage
 - **A run killed outright** cannot save itself. Its next start is refused until `again` has sent it, as failed. The run may go on alone after its keeper was killed: `again` sends nothing while either is at work, or where that cannot be told; then a person looks, and adds `--ended`. Its machine gone, the list shows it as begun and not kept.
 - **The list** is made from the names in storage: date, house, version, reading or replay, finished, waiting or failed. Kept by hand, before this: said so.
 - **No command says yes to nothing.** `check` or `again` on a RUN that was never kept here, a list with no run in it, or a replay that made no rooms: each stops, or does not end with 0.
-- **Not here:** a firm's own use of the product, which stays with the firm. Comparing two kept runs: [Replay](evals.md) (#438).
+- **Not here:** a firm's own use of the product, which stays with the firm. Comparing them: [two kept runs on one page](evals.md#two-kept-runs).
 
 **Tests:** `tests/test_keep.py`, on drawn houses with a stand-in for `aws` that refuses a second write.
 

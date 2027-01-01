@@ -1,0 +1,135 @@
+{
+  "tree": "28741cb01f11d9b376383aacc40ad1245563efc1",
+  "head": "98823359fd36f6fdd4698ab7a8006bdfe9b26d87",
+  "base": "a458638bdec5a608c6079d237672d8464cc19527",
+  "branch": "claude/bim-w1.505-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:51:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.505.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/quantities.py",
+      "kind": "remark",
+      "problem": "In a ring by bodies, `outer_wall_areas` counts only the part of a `runs_in` wall that shows on the way round. It still takes off every opening held on that wall (`wall_areas(model, wid).deducted`). A door on the stretch inside the house is then taken off the outside face: with 0.3 m showing, that wall's net drops to 0 through the `max(0.0, ...)` clamp, and nothing says so. The searches of bim/, proto/, tools/ and evals/ found no caller, so no draft line shows this number today.",
+      "fix": "For a wall named in `by[0].runs_in`, take off only the openings that lie on the part that shows, or leave the wall out of the net total by name. Add a drawn test with a door on the inside stretch."
+    },
+    {
+      "file": "requirements/briefs/W1.505.md",
+      "kind": "remark",
+      "problem": "The brief's Out of scope asks for a parking row for `rings_apart` (two readings over 1% apart round the outside) under #476. This change does not touch requirements/parking-lot.md, and a search there for `#476` and `rings_apart` finds no such row. ADR 0187 point 6 also leaves it as a later step.",
+      "fix": "Add a parking row for the `rings_apart` question under #476, with a new ID from `python tools/next_id.py p` and a priority."
+    },
+    {
+      "file": "proto/w1451/pictures.py",
+      "kind": "remark",
+      "problem": "`only_rings` is annotated with `model: BimModel`, but the file never imports `BimModel`. It runs only because annotations are deferred. Anything that resolves the annotations would fail on the undefined name.",
+      "fix": "Add the `BimModel` import to pictures.py, from the same module the other `bim` callers use."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/regions.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/looks_out.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "tests/code_size.txt",
+        "tests/test_body_ring.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_looks_out.py",
+        "tests/test_outside_in_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/bimmodel/quantities.py",
+          "kind": "remark",
+          "problem": "In a ring by bodies, `outer_wall_areas` counts only the part of a `runs_in` wall that shows on the way round. It still takes off every opening held on that wall (`wall_areas(model, wid).deducted`). A door on the stretch inside the house is then taken off the outside face: with 0.3 m showing, that wall's net drops to 0 through the `max(0.0, ...)` clamp, and nothing says so. The searches of bim/, proto/, tools/ and evals/ found no caller, so no draft line shows this number today.",
+          "fix": "For a wall named in `by[0].runs_in`, take off only the openings that lie on the part that shows, or leave the wall out of the net total by name. Add a drawn test with a door on the inside stretch."
+        }
+      ],
+      "seconds": 118.4,
+      "tokens": {
+        "input": 627093,
+        "output": 16364
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_ring_questions.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.7,
+      "tokens": {
+        "input": 61156,
+        "output": 1350
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md",
+        "proto/w1451/pictures.py",
+        "requirements/briefs/W1.505.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.505.md",
+          "kind": "remark",
+          "problem": "The brief's Out of scope asks for a parking row for `rings_apart` (two readings over 1% apart round the outside) under #476. This change does not touch requirements/parking-lot.md, and a search there for `#476` and `rings_apart` finds no such row. ADR 0187 point 6 also leaves it as a later step.",
+          "fix": "Add a parking row for the `rings_apart` question under #476, with a new ID from `python tools/next_id.py p` and a priority."
+        },
+        {
+          "file": "proto/w1451/pictures.py",
+          "kind": "remark",
+          "problem": "`only_rings` is annotated with `model: BimModel`, but the file never imports `BimModel`. It runs only because annotations are deferred. Anything that resolves the annotations would fail on the undefined name.",
+          "fix": "Add the `BimModel` import to pictures.py, from the same module the other `bim` callers use."
+        }
+      ],
+      "seconds": 44.7,
+      "tokens": {
+        "input": 334720,
+        "output": 6574
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 174.0,
+  "tokens": {
+    "input": 1022969,
+    "output": 24288
+  }
+}

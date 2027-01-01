@@ -1,0 +1,56 @@
+{
+  "tree": "329a96bf0fa9b070742cffb029baece2a43e36e1",
+  "head": "edbedf1c82725352b043f8bedd5162b05b9b391d",
+  "base": "b8cd172a6dfc9b642bd11089412ca1cbdb85c455",
+  "branch": "claude/bim-w1.505-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T05:18:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.505.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/draft/causes.py",
+      "kind": "crash",
+      "problem": "`runs_in` gets a SHORT entry here but has no question heading. Its KINDS text contains `{}` and SHORT has no placeholder, so it is in LISTED. When a job holds two or more distinct `runs_in` cases (two outside walls running in on one floor with different lengths, or one such wall on each of two floors), `_cases` returns numbers and `_words` evaluates `HEAD.get(\"runs_in\") or ASKED[\"runs_in\"][0]`. Neither HEAD nor `questions.ASKED` has `runs_in`, so `causes()` raises KeyError and no draft is built.",
+      "fix": "Add a `runs_in` heading to HEAD in causes.py, for example \"An outside wall runs on into the house. That stretch is in no length or area here: measure it on the plan.\" Add a drawn test that calls `causes()` with two `runs_in` doubts of different words, on one storey and on two storeys."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/draft/causes.py",
+          "kind": "crash",
+          "problem": "`runs_in` gets a SHORT entry here but has no question heading. Its KINDS text contains `{}` and SHORT has no placeholder, so it is in LISTED. When a job holds two or more distinct `runs_in` cases (two outside walls running in on one floor with different lengths, or one such wall on each of two floors), `_cases` returns numbers and `_words` evaluates `HEAD.get(\"runs_in\") or ASKED[\"runs_in\"][0]`. Neither HEAD nor `questions.ASKED` has `runs_in`, so `causes()` raises KeyError and no draft is built.",
+          "fix": "Add a `runs_in` heading to HEAD in causes.py, for example \"An outside wall runs on into the house. That stretch is in no length or area here: measure it on the plan.\" Add a drawn test that calls `causes()` with two `runs_in` doubts of different words, on one storey and on two storeys."
+        }
+      ],
+      "seconds": 22.8,
+      "tokens": {
+        "input": 185341,
+        "output": 3146
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 22.8,
+  "tokens": {
+    "input": 185341,
+    "output": 3146
+  }
+}

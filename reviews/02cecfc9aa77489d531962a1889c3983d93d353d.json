@@ -1,0 +1,136 @@
+{
+  "tree": "02cecfc9aa77489d531962a1889c3983d93d353d",
+  "head": "a67b5abc86d3c701ffa48c07a78deec236a876d9",
+  "base": "90fbe5353c67be7e3a8db151a9473dc0fff3b524",
+  "branch": "claude/bim-w1.536",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T07:06:47Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.536.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/two_runs.py",
+      "kind": "wrong number",
+      "problem": "`said()` keys each stop 3 answer (and each 'what the job is' answer) only by its own text, so the question it answers is lost and equal answers collapse. A gate 3 answer can be just {\"choice\": \"new\"} (bim/run/gates.py `doubt`). Input 1: run A answers doubt 1 'new' and doubt 2 'existing', and run B answers them the other way round. Input 2: run A gives the same choice to three doubts, and run B to one. In both, the two sets are equal, so the first line says 'what moved is our code's doing' although the person's answers differ.",
+      "fix": "Key each gate 3 answer by what was asked, read from the question.json beside it (its `question` and `places`), not by the answer's text. Compare those maps, and do the same for job/ by folder or question. Add a test with two swapped answers and one with a repeated answer."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "wrong number",
+      "problem": "When drawing hashes are missing (`all(of)` is false), `page()` compares the floor whenever the page number matches and never looks at the file name. The brief allows this only where 'the file's name and the page number are the same'. Input: two runs with no `drawings` record, such as ones kept by hand, whose gate 1 names 'plans-A.pdf' page 1 and 'plans-B.pdf' page 1 for a floor. Rooms of two different drawings are then counted as gone, new or moved, with only the 'not proved' warning.",
+      "fix": "In the branch with no hashes, return a reason (not comparable: another file name) when p[\"file\"] != q[\"file\"]. Add a test with no drawing hashes and different file names."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "remark",
+      "problem": "`fetch` takes `clean` only from record['code']['committed'] and ignores `code_changed_while_it_ran`, which evals/keep.py writes. A run whose code changed while it ran gets no 'not a version of ours alone' warning, and two such runs of one commit are told 'nothing should have moved'.",
+      "fix": "Set clean to False when record.get('code_changed_while_it_ran') is True, and add a test."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "remark",
+      "problem": "When `lay` refuses a floor, it empties it on both sides, so its rooms are in no count. The summary line can then say '0 not comparable', the report can say 'No room moved.', and the command ends with 0 although a floor was not compared. Only the bullet above the table says so.",
+      "fix": "Count the refused floors and name that count in the first summary line."
+    },
+    {
+      "file": "evals/two_runs.py",
+      "kind": "remark",
+      "problem": "The brief says the page names which prompts are other ones, but `facts` prints only how many differ.",
+      "fix": "List the names of the differing prompt files in the Prompts row, or under the table."
+    },
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "The brief says a floor is not comparable where the hashes of the drawing \"or of its page\" are there and differ. The new design section in evals.md refuses only on another drawing hash or page number. `page()` in evals/two_runs.py does the same: two readings with differing plan.pdf hashes, the same page number and no `drawings` record are compared, and the first line says \"not proved that both read the same page\". The brief and the design page state two different rules.",
+      "fix": "Ask the architect which rule holds. Then either refuse a floor whose page hashes differ and no drawing hash settles it, with a drawn case in tests/test_two_runs.py, or reword the brief row and evals.md to say that a differing page hash alone does not refuse a floor and is reported as not proved."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/two_runs.py",
+        "tests/test_ai_version.py",
+        "tests/test_two_runs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/two_runs.py",
+          "kind": "wrong number",
+          "problem": "`said()` keys each stop 3 answer (and each 'what the job is' answer) only by its own text, so the question it answers is lost and equal answers collapse. A gate 3 answer can be just {\"choice\": \"new\"} (bim/run/gates.py `doubt`). Input 1: run A answers doubt 1 'new' and doubt 2 'existing', and run B answers them the other way round. Input 2: run A gives the same choice to three doubts, and run B to one. In both, the two sets are equal, so the first line says 'what moved is our code's doing' although the person's answers differ.",
+          "fix": "Key each gate 3 answer by what was asked, read from the question.json beside it (its `question` and `places`), not by the answer's text. Compare those maps, and do the same for job/ by folder or question. Add a test with two swapped answers and one with a repeated answer."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "wrong number",
+          "problem": "When drawing hashes are missing (`all(of)` is false), `page()` compares the floor whenever the page number matches and never looks at the file name. The brief allows this only where 'the file's name and the page number are the same'. Input: two runs with no `drawings` record, such as ones kept by hand, whose gate 1 names 'plans-A.pdf' page 1 and 'plans-B.pdf' page 1 for a floor. Rooms of two different drawings are then counted as gone, new or moved, with only the 'not proved' warning.",
+          "fix": "In the branch with no hashes, return a reason (not comparable: another file name) when p[\"file\"] != q[\"file\"]. Add a test with no drawing hashes and different file names."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "remark",
+          "problem": "`fetch` takes `clean` only from record['code']['committed'] and ignores `code_changed_while_it_ran`, which evals/keep.py writes. A run whose code changed while it ran gets no 'not a version of ours alone' warning, and two such runs of one commit are told 'nothing should have moved'.",
+          "fix": "Set clean to False when record.get('code_changed_while_it_ran') is True, and add a test."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "remark",
+          "problem": "When `lay` refuses a floor, it empties it on both sides, so its rooms are in no count. The summary line can then say '0 not comparable', the report can say 'No room moved.', and the command ends with 0 although a floor was not compared. Only the bullet above the table says so.",
+          "fix": "Count the refused floors and name that count in the first summary line."
+        },
+        {
+          "file": "evals/two_runs.py",
+          "kind": "remark",
+          "problem": "The brief says the page names which prompts are other ones, but `facts` prints only how many differ.",
+          "fix": "List the names of the differing prompt files in the Prompts row, or under the table."
+        }
+      ],
+      "seconds": 90.0,
+      "tokens": {
+        "input": 260218,
+        "output": 12578
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "The brief says a floor is not comparable where the hashes of the drawing \"or of its page\" are there and differ. The new design section in evals.md refuses only on another drawing hash or page number. `page()` in evals/two_runs.py does the same: two readings with differing plan.pdf hashes, the same page number and no `drawings` record are compared, and the first line says \"not proved that both read the same page\". The brief and the design page state two different rules.",
+          "fix": "Ask the architect which rule holds. Then either refuse a floor whose page hashes differ and no drawing hash settles it, with a drawn case in tests/test_two_runs.py, or reword the brief row and evals.md to say that a differing page hash alone does not refuse a floor and is reported as not proved."
+        }
+      ],
+      "seconds": 29.4,
+      "tokens": {
+        "input": 134713,
+        "output": 4071
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 119.4,
+  "tokens": {
+    "input": 394931,
+    "output": 16649
+  }
+}

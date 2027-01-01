@@ -30,6 +30,7 @@ from bim.bimmodel.floor_said import (
     most_floor,
     said_floor_area,
 )
+from bim.bimmodel.wall_parts import by_state
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -66,16 +67,58 @@ def face_areas(model: BimModel, wid: str) -> tuple[Value, Value]:
 def centre_line(model: BimModel, storey: str) -> Value:
     """The perimeter of the closed storey's loop of external wall axes."""
     loop = model.loop(storey)
+    if by := model.body_ring(storey):                         # half way between the outside and the inside, steps in it
+        return _of([*_walls_basis(model, loop), _asked(by[1])], lambda: by[0].middle)
     corners = [c for c, _ in loop]
     return _of(_walls_basis(model, loop), lambda: _perimeter(corners))
 
 
 def outer_girth(model: BimModel, storey: str) -> Value:
-    """The perimeter of the loop moved out by each wall's half thickness; the moved lines meet at the corners."""
+    """The perimeter of the loop moved out by each wall's half thickness; the moved lines meet at the corners. For a ring by bodies: along
+    the outer faces themselves, assumed."""
+    loop, walls, by = model.loop(storey), model.walls, model.body_ring(storey)
+    inputs = [*_walls_basis(model, loop), *(walls[i].thickness_value for _, i in loop), *([_asked(by[1])] if by else [])]
+    return _of(inputs, lambda: _perimeter(outer_outline(model, storey)))
+
+
+def outer_outline(model: BimModel, storey: str) -> list[Pt]:
+    """The corners of the way round the outside of a closed storey, in order. A thickness given and not read raises TypeError: `outer_girth` says missing."""
+    loop, by = model.loop(storey), model.body_ring(storey)
+    return [e.start for e in by[0].edges] if by else [p for pair in _outer(loop, _thick(model.walls, loop)) for p in dict.fromkeys(pair)]
+
+
+# ---- what of them stands, is new, is not clear (W1.529) ------------------------------------------------------
+
+def walls_by_state(model: BimModel, ids: Iterable[str]) -> dict[str, float] | None:
+    """Of these walls, each along its middle. None: of none of them is it known."""
+    return by_state(model, [(i, model.walls[i].start, model.walls[i].end) for i in ids])
+
+
+def centre_line_by_state(model: BimModel, storey: str) -> dict[str, float] | None:
+    """Of `centre_line`: each side of the loop by its own wall. For a ring by bodies: half of each side of it, outside and inside."""
     loop = model.loop(storey)
-    walls = model.walls
-    inputs = _walls_basis(model, loop) + [walls[i].thickness_value for _, i in loop]
-    return _of(inputs, lambda: _perimeter([p for pair in _outer(loop, _thick(walls, loop)) for p in dict.fromkeys(pair)]))
+    if by := model.body_ring(storey):
+        both = by_state(model, [(e.id, e.start, e.end) for e in (*by[0].edges, *by[0].inner)])
+        return both and {k: m / 2 for k, m in both.items()}
+    return by_state(model, [(i, c, loop[(n + 1) % len(loop)][0]) for n, (c, i) in enumerate(loop)])
+
+
+def outer_girth_by_state(model: BimModel, storey: str) -> dict[str, float] | None:
+    """Of `outer_girth`: each side by its own wall, its corner with it; the step between two walls in
+    one line, of two thicknesses, goes with the thicker one, whose end it is (as in `outer_wall_areas`).
+    None too where a thickness is missing: `outer_girth` has no number then."""
+    loop = model.loop(storey)
+    thick = _thick(model.walls, loop)
+    if None in thick.values():
+        return None
+    if by := model.body_ring(storey):                         # its corners are on the outer faces already, and a step is the end of the wall that shows
+        return by_state(model, [(e.id, e.start, e.end) for e in by[0].edges])
+    corners, sides = _outer(loop, thick), []
+    for n, (_, i) in enumerate(loop):
+        before = loop[n - 1][1]
+        sides.append((max(before, i, key=thick.get), *corners[n]))
+        sides.append((i, corners[n][1], corners[(n + 1) % len(loop)][0]))
+    return by_state(model, sides)
 
 
 # ---- openings and net wall areas (W1.216) ------------------------------------------------------------------
@@ -199,19 +242,39 @@ class OuterTotals:
     sources: tuple[Source, ...]
 
 
-def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
-    """Each outside wall's outer face: length along the outside x foot to where the wall stops, less its openings. A top or a foot
-    nobody read, and a gable, leave the wall out by name. An open storey raises KeyError."""
-    loop, walls = model.loop(storey), model.walls
+def _mitred(loop, walls) -> list[tuple[str, Pt, Pt, float, list[Value]]]:
+    """Each wall of a ring on middle lines: its outer face from corner to corner, its length and what that length rests on."""
     # a thickness given but not read: the measured one finds the other corners only, and every length it touches is missing
     ids, thick = [i for _, i in loop], {i: walls[i].thickness if t is None else t for i, t in _thick(walls, loop).items()}
     corners = _outer(loop, thick)
-    n, out, gross, net = len(ids), [], [], []
+    n, out = len(ids), []
     for i, wid in enumerate(ids):
         (before, start), (end, after) = corners[i], corners[(i + 1) % n]
         prev, nxt = ids[i - 1], ids[(i + 1) % n]
         long = math.dist(start, end) + sum(math.dist(a, b) for a, b, other in ((before, start, prev), (end, after, nxt)) if thick[wid] > thick[other])          # a step is the thicker one's side
-        length = _of([v for x in (wid, prev, nxt) for v in (*_faces(walls[x]), walls[x].thickness_value)], lambda long=long: long)
+        out.append((wid, start, end, long, [v for x in (wid, prev, nxt) for v in (*_faces(walls[x]), walls[x].thickness_value)]))
+    return out
+
+
+def _shown(edges, walls, asked: Value) -> list[tuple[str, Pt, Pt, float, list[Value]]]:
+    """Each wall of a ring by bodies, once: all of its outer face and its ends that shows; start and end are of the longest piece."""
+    ids, n, out = [e.id for e in edges], len(edges), []
+    for wid in dict.fromkeys(ids):
+        mine = [k for k in range(n) if ids[k] == wid]
+        near = dict.fromkeys(x for k in mine for x in (wid, ids[k - 1], ids[(k + 1) % n]))
+        most = max((edges[k] for k in mine), key=lambda e: math.dist(e.start, e.end))
+        out.append((wid, most.start, most.end, sum(math.dist(edges[k].start, edges[k].end) for k in mine),
+                    [asked, *(v for x in near for v in (*_faces(walls[x]), walls[x].thickness_value))]))
+    return out
+
+
+def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
+    """Each outside wall's outer face: length along the outside x foot to where the wall stops, less its openings. A top or a foot
+    nobody read, and a gable, leave the wall out by name. An open storey raises KeyError."""
+    loop, walls, by = model.loop(storey), model.walls, model.body_ring(storey)
+    out, gross, net = [], [], []
+    for wid, start, end, long, given in _shown(by[0].edges, walls, _asked(by[1])) if by else _mitred(loop, walls):
+        length = _of(given, lambda long=long: long)
         w, height, middle = walls[wid], face_height(model, wid), g.midpoint(start, end)
         side = min((0, 1), key=lambda k, w=w, middle=middle: math.dist(middle, g.midpoint(*(w.face_a, w.face_b)[k])))
         if w.spans == "gable":
@@ -226,8 +289,11 @@ def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
         out.append(OuterWall(wid, (w.face_a, w.face_b)[side], length, height, area, off, left))
         gross.append((wid, area, why))
         net.append((wid, left, lack))
-    return OuterTotals(storey, tuple(out), outer_girth(model, storey), _cover(gross), _cover(net),
-                       _unique([s for i in ids for s in (walls[i].source, *(o.source for o in model.openings.values() if o.wall == i))]))
+    for wid in by[0].left_out if by else ():                  # a porch's, or round a pocket: held, and no part of the way round
+        for each in (gross, net):
+            each.append((wid, Value(None, Basis.MISSING), "an outside wall that is no part of the ring round the house"))
+    sources = [s for i in dict.fromkeys(i for _, i in loop) for s in (walls[i].source, *(o.source for o in model.openings.values() if o.wall == i))]
+    return OuterTotals(storey, tuple(out), outer_girth(model, storey), _cover(gross), _cover(net), _unique(sources))
 
 
 # ---- partitions by type (W1.228) ----------------------------------------------------------------------------
@@ -471,6 +537,10 @@ def _cover(each: list[tuple[str, Value, str]]) -> Covered:
     return Covered(total, tuple(i for i, _ in known), out)
 
 
+def _asked(question: str) -> Value:
+    return Value(0.0, Basis.ASSUMED, question)
+
+
 def _walls_basis(model: BimModel, loop) -> list[Value]:
     walls = model.walls
     return [Value(0.0, walls[i].basis, walls[i].question) for _, i in loop]
@@ -597,6 +667,6 @@ def _corner(c: Pt, before: tuple[Pt, Pt, float], after: tuple[Pt, Pt, float]) ->
     return (end, step) if thick is before else (step, end)
 
 
-__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
-           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "said_ceiling_area", "total_wall_areas", "wall_areas",
-           "wall_height", "which_part_is_open"]
+__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "centre_line_by_state", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
+           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_girth_by_state", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "said_ceiling_area", "total_wall_areas", "wall_areas",
+           "wall_height", "walls_by_state", "which_part_is_open"]

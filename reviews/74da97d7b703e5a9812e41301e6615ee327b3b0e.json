@@ -1,0 +1,88 @@
+{
+  "tree": "74da97d7b703e5a9812e41301e6615ee327b3b0e",
+  "head": "daac3de970d5cb11e30b782c5bfaca34e580acab",
+  "base": "e2a109756f221d8e4f358a588ab886c3a7e7c768",
+  "branch": "claude/bim-w1.538",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:04:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.538.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/draft/sections.py",
+      "kind": "remark",
+      "problem": "Every line and total of the walls-to-finish item now begins \"For skim and paint.\" The same item's heading says \"Which finish was not read\", and these walls may be tiled (the not-measured list names plaster, tiling and paint for them). In a room with tiled walls, such as a bathroom, the draft states a finish that nobody read.",
+      "fix": "Word BOARDS as a limit on use, not as a finding of the finish. For example: \"An area to finish, not for boards. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: do not count them here again.\" If the ticket fixes the words \"skim and paint\", say in them that the finish was not read."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The \"What a line says\" table still says \"How it was measured\" is the list's `how`, as one sentence. For walls of the rooms, `takeoff._how` now puts the `Place.says` warning before it, as the new paragraph under \"Which section\" states.",
+      "fix": "Change that row to: \"the item's `says`, if it has one (see Which section), then the list's `how`, as one sentence\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "tests/test_run_height.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/draft/sections.py",
+          "kind": "remark",
+          "problem": "Every line and total of the walls-to-finish item now begins \"For skim and paint.\" The same item's heading says \"Which finish was not read\", and these walls may be tiled (the not-measured list names plaster, tiling and paint for them). In a room with tiled walls, such as a bathroom, the draft states a finish that nobody read.",
+          "fix": "Word BOARDS as a limit on use, not as a finding of the finish. For example: \"An area to finish, not for boards. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: do not count them here again.\" If the ticket fixes the words \"skim and paint\", say in them that the finish was not read."
+        }
+      ],
+      "seconds": 14.3,
+      "tokens": {
+        "input": 58610,
+        "output": 1795
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "requirements/briefs/W1.538.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The \"What a line says\" table still says \"How it was measured\" is the list's `how`, as one sentence. For walls of the rooms, `takeoff._how` now puts the `Place.says` warning before it, as the new paragraph under \"Which section\" states.",
+          "fix": "Change that row to: \"the item's `says`, if it has one (see Which section), then the list's `how`, as one sentence\"."
+        }
+      ],
+      "seconds": 14.8,
+      "tokens": {
+        "input": 99907,
+        "output": 1997
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 30.7,
+  "tokens": {
+    "input": 158517,
+    "output": 3792
+  }
+}
