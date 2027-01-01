@@ -1,0 +1,100 @@
+{
+  "tree": "9f25b07cbe9a051218e918cb515866f09e338322",
+  "head": "860eb57d975a4b34650273a7522b31959df9a0b8",
+  "base": "9c80c4e4b723109d97aa4cacce9ea17b08b5ef11",
+  "branch": "claude/bim-w1.525",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T03:12:04Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.525.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay_outside.py",
+      "kind": "wrong number",
+      "problem": "`read_told` replaces every number in the text after the colon with `#` before hashing, not only sizes. The product writes `Not counted: 3 scraps under <limit> m2` (`not_counted.scraps`, used in `needs.left_out`). If a change makes that 1 scrap, only the plural 's' keeps the hash apart from 3, and 3 scraps to 2 hashes the same, so the replay says \"same\" although a gap is no longer named. Rooms told apart only by a number are masked too: `Floor: Bedroom 2` replaced by `Floor: Bedroom 3` on a floor reads \"same\". This breaks the brief's \"a name less, more, or another\", and the merge guard passes it.",
+      "fix": "Mask only a measured size, i.e. a number directly before the unit, for example `re.sub(r\"\\d+(?:[.,]\\d+)?(?= m2)\", \"#\", rest)`. Keep room numbers and the scrap count, for instance by leaving the `N scrap(s) under` count unmasked. Add drawn cases for `3 scraps` to `2 scraps` and `Bedroom 2` to `Bedroom 3`, both expected to be \"moved\"."
+    },
+    {
+      "file": "evals/replay_outside.py",
+      "kind": "wrong number",
+      "problem": "`read_told` takes a total's doubts from its `asked` field only. `asked` leaves out the numbered questions to the estimator: `proto/w1272/house.py` builds it from causes with `if not q.id.startswith(an.ASK)`. A total built from lines that wait on question n says so only in its words (`question n: ... of it waits`), and the parts carry it in `waits`. If a change stops asking that question and the quantities stay the same (a skirting or wall-area total, say), the totals row reads \"same\". The draft then looks surer and nobody is told, which is what W1.525 is meant to catch.",
+      "fix": "For each total, also record a kind such as `waits for an answer` when any line of that item in that storey (or in the house, for the whole-house total) has a non-empty `waits`. Compare it like the other kinds, without the question's words or number. Add a drawn case where the wait is dropped and the quantity is unchanged, expected to be \"moved\"."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "wrong number",
+      "problem": "The page says that under \"Not measured\" another name of the same kind is a move, and that only wording of a reason and the size in a space's name are not. `read_told` in `evals/replay_outside.py` replaces every number after the colon with `#`, unless the rest is a bare count. So \"Not counted: 3 scraps under 0.5 m2\" (from `not_counted.scraps`) and \"Not counted: 5 scraps under 0.5 m2\" hash the same. Two leftovers more are reported as \"same\". Likewise \"Floor: Bedroom 1\" replaced by \"Floor: Bedroom 2\" reads as no move where nothing else in the two names differs.",
+      "fix": "In `read_told`, replace only sizes (a number followed by `m2` or `m`, but not the fixed \"under 0.5 m2\" limit's neighbouring count), so that scrap counts and room numbers stay in the hash. Add drawn cases for 3 to 5 scraps and for Bedroom 1 to Bedroom 2. Keep the page's wording, which then holds."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_outside.py",
+        "tests/test_replay.py",
+        "tests/test_replay_outside.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay_outside.py",
+          "kind": "wrong number",
+          "problem": "`read_told` replaces every number in the text after the colon with `#` before hashing, not only sizes. The product writes `Not counted: 3 scraps under <limit> m2` (`not_counted.scraps`, used in `needs.left_out`). If a change makes that 1 scrap, only the plural 's' keeps the hash apart from 3, and 3 scraps to 2 hashes the same, so the replay says \"same\" although a gap is no longer named. Rooms told apart only by a number are masked too: `Floor: Bedroom 2` replaced by `Floor: Bedroom 3` on a floor reads \"same\". This breaks the brief's \"a name less, more, or another\", and the merge guard passes it.",
+          "fix": "Mask only a measured size, i.e. a number directly before the unit, for example `re.sub(r\"\\d+(?:[.,]\\d+)?(?= m2)\", \"#\", rest)`. Keep room numbers and the scrap count, for instance by leaving the `N scrap(s) under` count unmasked. Add drawn cases for `3 scraps` to `2 scraps` and `Bedroom 2` to `Bedroom 3`, both expected to be \"moved\"."
+        },
+        {
+          "file": "evals/replay_outside.py",
+          "kind": "wrong number",
+          "problem": "`read_told` takes a total's doubts from its `asked` field only. `asked` leaves out the numbered questions to the estimator: `proto/w1272/house.py` builds it from causes with `if not q.id.startswith(an.ASK)`. A total built from lines that wait on question n says so only in its words (`question n: ... of it waits`), and the parts carry it in `waits`. If a change stops asking that question and the quantities stay the same (a skirting or wall-area total, say), the totals row reads \"same\". The draft then looks surer and nobody is told, which is what W1.525 is meant to catch.",
+          "fix": "For each total, also record a kind such as `waits for an answer` when any line of that item in that storey (or in the house, for the whole-house total) has a non-empty `waits`. Compare it like the other kinds, without the question's words or number. Add a drawn case where the wait is dropped and the quantity is unchanged, expected to be \"moved\"."
+        }
+      ],
+      "seconds": 62.6,
+      "tokens": {
+        "input": 566813,
+        "output": 8682
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.525.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "wrong number",
+          "problem": "The page says that under \"Not measured\" another name of the same kind is a move, and that only wording of a reason and the size in a space's name are not. `read_told` in `evals/replay_outside.py` replaces every number after the colon with `#`, unless the rest is a bare count. So \"Not counted: 3 scraps under 0.5 m2\" (from `not_counted.scraps`) and \"Not counted: 5 scraps under 0.5 m2\" hash the same. Two leftovers more are reported as \"same\". Likewise \"Floor: Bedroom 1\" replaced by \"Floor: Bedroom 2\" reads as no move where nothing else in the two names differs.",
+          "fix": "In `read_told`, replace only sizes (a number followed by `m2` or `m`, but not the fixed \"under 0.5 m2\" limit's neighbouring count), so that scrap counts and room numbers stay in the hash. Add drawn cases for 3 to 5 scraps and for Bedroom 1 to Bedroom 2. Keep the page's wording, which then holds."
+        }
+      ],
+      "seconds": 35.1,
+      "tokens": {
+        "input": 189952,
+        "output": 4747
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 97.7,
+  "tokens": {
+    "input": 756765,
+    "output": 13429
+  }
+}

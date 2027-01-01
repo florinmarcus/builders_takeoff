@@ -17,7 +17,7 @@ from bim.joblist.doubts import KINDS, SAYS_THE_STAIR, US, Doubt, told
 from bim.joblist import not_counted as nc
 from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.held import Reading, hold
-from bim.run import clock, gates, listing, money, work
+from bim.run import clock, gates, how_high, listing, money, work
 from bim.run.gates import Page, Refused
 from bim.run.job import Found
 from bim.run.listing import Storey
@@ -792,7 +792,7 @@ def test_no_kind_of_work_is_missing_with_no_reason(tmp_path, not_yours):
     d, why = done.draft, {x.name: x.why for x in done.draft.not_measured}
     for w in work.WORKS:
         there = any(x.line.item in w.items for x in d.lines)
-        assert there == (bool(w.items) and w.name not in not_yours)
+        assert there == (bool(w.items) and w.name not in (*not_yours, "Wall finishes"))               # those need a height, and nobody gave one here
         reason = work.RULED_OUT if w.name in not_yours else work.NOT_COVERED if not w.items else None
         assert reason is None or [why[n] for n in w.needs] == [reason] * len(w.needs)
     assert {x.line.item for x in d.lines} <= {i for w in work.WORKS if w.name not in not_yours for i in w.items}
@@ -882,7 +882,7 @@ def test_gate_2_asks_with_the_spaces_it_leaves_out(tmp_path, left):
     steps.read = lambda f, at, tell: Read(50, "as the test says", seen={"not_counted": left})
     (folder,) = Job(tmp_path, steps).go().folders
     said = ' Not counted on this floor: Stairs, 30.00 m2; Void, 2.10 m2. "yes" goes on without them, and the draft names them. If any of it should count, add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers: no answer can put it in yet.' if left else ""
-    assert json.loads((folder / "question.json").read_text())["text"] == f"Is the scale right, and does the outline follow the walls?{said}"
+    assert json.loads((folder / "question.json").read_text())["text"] == f"Is the scale right, and does the outline follow the walls?{said}{how_high.ASK}"
 
 
 # ---- W1.470: how much of a space that is not counted is floor ----------------------------------------------------------------------------------

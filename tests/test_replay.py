@@ -462,7 +462,7 @@ def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
     before = {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()}
     ended, said = run(saved, out, tmp_path, capsys)
     assert ended == 0 and "No room moved." in said and "not comparable" not in said.lower().replace("not comparable |", "")
-    assert "| outside walls | 1 | 0 | 0 |" in said and "| inside doors | 1 | 0 | 0 |" in said and "Of the outside walls and the doors nothing moved." in said
+    assert "| outside walls | 1 | 1 | 0 | 0 |" in said and "| inside doors | 1 | 1 | 0 | 0 |" in said and "| doubts on totals | 2 | 2 (1 with none on either side) | 0 | 0 |" in said and "| not measured | 2 | 2 (1 with none on either side) | 0 | 0 |" in said and "Of these nothing moved." in said, said
     assert {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()} == before              # the saved run is only read
 
 
@@ -567,6 +567,7 @@ def test_what_is_printed_holds_no_place_no_name_and_no_address(saved, out, tmp_p
     ended, said = run(saved, out, tmp_path, capsys, LARGER)
     rows = json.loads(next((out / "P-901").glob("was */rows.json")).read_text())["floors"]["ground-floor"]["rooms"]
     assert ended == 1 and rows and all(len(r["name"]) == 12 for r in rows)
+    said = said.replace("Kitchen, bathroom and other fittings; built-in cupboards", "")          # our own words for a kind of work, not the room's name
     for word in ("Kitchen", "Study", "P-101", str(saved), "4.0,", "-10.0", "[["):
         assert word not in said, (word, said)
 

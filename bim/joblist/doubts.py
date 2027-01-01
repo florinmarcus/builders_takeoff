@@ -84,6 +84,11 @@ KINDS = {
     "two_parts": K("The sheet prints {} m2 for this open space, and its two parts measure {} m2 together. Which is right?", ROOM),
     "at_hole": K("About {} m of this length runs beside the hole in the floor. Is there skirting along it, or a stair string or nothing?", (PERIMETER,), who=ESTIMATOR),
     "at_screen": K("A glass screen, {} m of it, is a side of this room and is left out of its skirting. Does any skirting run along it?", (PERIMETER,), who=ESTIMATOR),
+    "windows_in": K("The windows of this floor were not read, so none is taken off the walls of its rooms: that area is too large by theirs. "
+                    "What are their sizes?", (ROOM_WALLS,), who=US),
+    "doors_in": K("The size of some doors or open ways is not known, mostly the height, so they are still in the area of these walls: "
+                  "it is too large. What is it?",
+                  (ROOM_WALLS, WALL_NET), who=US),
     "units": K("No skirting goes behind the kitchen units, and we do not measure the units yet: this length is too long by theirs.", (PERIMETER,), who=US),
     "room_lost": K("A room was found and could not be held, so it is in no quantity: {}", adds=ROOM),
     "no_rooms": K("No room is held on this storey, so none of its floor, ceiling or skirting is in a total. What rooms does it have?", adds=ROOM),
@@ -101,6 +106,8 @@ KINDS = {
     "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those with a flat ceiling height to go by are taken to it. The others wait, with no area: no such height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
+    "walls_go_on": K("You said that the inside walls of this storey do not stop at the ceiling. How high they go nobody has read, so they have no area.",
+                     named_on=(INSIDE_WALL,), who=US),
     "wall_side": K("We read a height on one side of these inside walls only, and take them up to that ceiling: {}. Do they stop there?", AREAS, who=ESTIMATOR),
     "wall_two": K("These inside walls stand beside ceilings of two heights, or beside a slope. We take each up to the highest flat ceiling beside it, so it is at least this high: {}. Where do they stop?", AREAS, who=ESTIMATOR),
     "wall_door": K("A door is printed in these inside walls that is taller than the ceiling beside it: {}. Which is right?", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),

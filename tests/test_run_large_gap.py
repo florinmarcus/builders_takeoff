@@ -87,6 +87,9 @@ def test_two_places_of_one_size_are_both_said():
     of = [db.Doubt("space", G, db.text("space", "4.0"), at=(x, 5.0)) for x in (1.0, 7.0)]
     assert _name(of) == "about 4.0 and 4.0 m2 between walls is in no room"
     screens = [db.Doubt("at_screen", G, db.text("at_screen", "1.2"), about=(r,)) for r in ("K", "L")]
+    parts = [db.Doubt("two_parts", G, db.text("two_parts", *c), about=(r,)) for r, c in (("K", ("30.00", "20.00")), ("L", ("30.00", "20.00")), ("M", ("25.00", "20.00")))]
+    assert _name(parts[:2]) == "the sheet prints 30.00 m2 for this open space, and its two parts measure 20.00 m2 together"
+    assert "prints 30.00 and 25.00 m2" in _name(parts) and "measure 20.00 and 20.00 m2" in _name(parts)              # each print with its own parts
     assert _name(screens).startswith("1.2 and 1.2 m of glass screen") and _name(of[:1] * 2) == "about 4.0 m2 between walls is in no room"
 
 

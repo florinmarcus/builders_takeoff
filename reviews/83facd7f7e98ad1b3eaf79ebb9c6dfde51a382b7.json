@@ -1,0 +1,55 @@
+{
+  "tree": "83facd7f7e98ad1b3eaf79ebb9c6dfde51a382b7",
+  "head": "1de16db0282872ba93398aefcc38e3193d7ad2c8",
+  "base": "39013d9176e5b38a9dea4e78f5d6f830ffac0fd7",
+  "branch": "claude/bim-w1.518",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T04:01:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.518.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The \"Room walls\" row says that where nobody looked for windows, the line says \"windows are not taken off, so it is too large\" and stands in doubt. `_windows_left_in` in `bim/run/listing.py` does this only for rooms with an outside wall, and their totals, as run.md also says. An inner room on the same floor gets neither the words nor the doubt.",
+      "fix": "In that row, write: \"A room with an outside wall, on a floor where nobody looked for windows: ...\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The \"Room walls\" row says that where nobody looked for windows, the line says \"windows are not taken off, so it is too large\" and stands in doubt. `_windows_left_in` in `bim/run/listing.py` does this only for rooms with an outside wall, and their totals, as run.md also says. An inner room on the same floor gets neither the words nor the doubt.",
+          "fix": "In that row, write: \"A room with an outside wall, on a floor where nobody looked for windows: ...\"."
+        }
+      ],
+      "seconds": 15.6,
+      "tokens": {
+        "input": 104358,
+        "output": 2052
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 15.7,
+  "tokens": {
+    "input": 104358,
+    "output": 2052
+  }
+}
