@@ -1,0 +1,99 @@
+{
+  "tree": "8144096709f9f31ffca4480f14796d62b5b37e06",
+  "head": "c8a101d61e530ca215b806c326271747b857292c",
+  "base": "8f4c19c40b49dd03e0af9403ea415cacd21da402",
+  "branch": "claude/bim-w1.521",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T01:09:50Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.521.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/old_new.py",
+      "kind": "wrong number",
+      "problem": "Input: an old sheet named with \"page\": 2 or higher in a PDF of several pages. `sheet()` reads the vectors from that page, but passes the whole file to `candidates(pdf, vec, scale)`. `candidates` calls `read_pixels(plan)` with no page, so it reads page 1. The finders then mix one page's lines with another page's pictures, and the \"Taken out, not proved\" metres come from that mix.",
+      "fix": "Write the named page to a temporary one-page PDF outside every checkout, as `proto/w1451/steps.py` `_one` does. Use that file for `read_vectors(\u2026, 0)`, `displayed` and `candidates`. Add a test where the old plan is on page 2 and page 1 holds a picture."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "wrong number",
+      "problem": "`taken_out` removes a second finding of one wall only when both midpoints round into the same 0.2 m cell. A removed wall found both as a 0.1 m leaf and as a 0.3 m whole has midlines about 0.1 m apart. They often round into different cells, as can two near-equal midlines on a cell edge. The same wall's metres are then counted twice in \"Taken out, not proved\". The test only repeats an identical strip.",
+      "fix": "Remove duplicates by geometry: skip a place if an already counted strip runs the same way (within TURNED), lies within about a wall's thickness across and covers that point along its length. Add a test with a removed wall given as both a leaf and a whole, with offset midlines placed on either side of a cell edge."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "The short-piece pass in `judge` relabels a piece under 0.3 m that has only one neighbour, such as one at a wall's end. The design page says only a piece \"between two of one kind\" goes with them. So a short new end of a lengthened wall is reported as stands, and no test covers the end case.",
+      "fix": "In the GRAIN_M pass require a neighbour of the same kind on both sides, or state the end rule in architecture/design/evals.md and add a test for it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/old_new.py",
+        "tests/test_evals.py",
+        "tests/test_old_new.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/old_new.py",
+          "kind": "wrong number",
+          "problem": "Input: an old sheet named with \"page\": 2 or higher in a PDF of several pages. `sheet()` reads the vectors from that page, but passes the whole file to `candidates(pdf, vec, scale)`. `candidates` calls `read_pixels(plan)` with no page, so it reads page 1. The finders then mix one page's lines with another page's pictures, and the \"Taken out, not proved\" metres come from that mix.",
+          "fix": "Write the named page to a temporary one-page PDF outside every checkout, as `proto/w1451/steps.py` `_one` does. Use that file for `read_vectors(\u2026, 0)`, `displayed` and `candidates`. Add a test where the old plan is on page 2 and page 1 holds a picture."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "wrong number",
+          "problem": "`taken_out` removes a second finding of one wall only when both midpoints round into the same 0.2 m cell. A removed wall found both as a 0.1 m leaf and as a 0.3 m whole has midlines about 0.1 m apart. They often round into different cells, as can two near-equal midlines on a cell edge. The same wall's metres are then counted twice in \"Taken out, not proved\". The test only repeats an identical strip.",
+          "fix": "Remove duplicates by geometry: skip a place if an already counted strip runs the same way (within TURNED), lies within about a wall's thickness across and covers that point along its length. Add a test with a removed wall given as both a leaf and a whole, with offset midlines placed on either side of a cell edge."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "The short-piece pass in `judge` relabels a piece under 0.3 m that has only one neighbour, such as one at a wall's end. The design page says only a piece \"between two of one kind\" goes with them. So a short new end of a lengthened wall is reported as stands, and no test covers the end case.",
+          "fix": "In the GRAIN_M pass require a neighbour of the same kind on both sides, or state the end rule in architecture/design/evals.md and add a test for it."
+        }
+      ],
+      "seconds": 67.7,
+      "tokens": {
+        "input": 412810,
+        "output": 8743
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0250-old-walls-from-new-by-laying-the-old-plan-over-the-new.md",
+        "requirements/briefs/W1.521.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.4,
+      "tokens": {
+        "input": 60023,
+        "output": 1559
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 80.2,
+  "tokens": {
+    "input": 472833,
+    "output": 10302
+  }
+}
