@@ -1,0 +1,108 @@
+{
+  "tree": "75f0e6291211960bee4be3cd6ef12b81745f4237",
+  "head": "e1de9c00d7f5bfe5179d90da1adfd18c7194a54e",
+  "base": "444bccc6d2a9b33bdf0442abe2d9ddc7bd6d32e1",
+  "branch": "claude/evals-w1.551-f",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:42:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The brief still says the only product change is the `doubts` key of `list.json`, under 'Principles that apply' and 'Marks and evaluation'. The diff also adds the `around` key (written by proto/w1272/house.py), a new `quantities.way_round` and `body_ring.sides`. The claim that no score can change is argued only for `doubts`.",
+      "fix": "Name `around`, `way_round` and `sides` in those two places. Say how it was shown that no other key or number of `list.json` changes with them."
+    },
+    {
+      "file": "evals/our_walls.py",
+      "kind": "remark",
+      "problem": "`said_of` finds the standing second-stop answer only through `status.jsonl`. `Status.tell` swallows write errors and the run goes on. If the file or a floor's reading line is missing while `gate2/<floor>-<key>/answer.json` holds `shared`, the answer is dropped without a word. The shared side is then scored as outside wall.",
+      "fix": "Raise `Stopped` when a floor has a `gate2` folder with an answered `shared` but no reading line in the status file. Add a test with such a run folder."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The brief still says the only change in the product is the `doubts` key of `list.json` (\"Principles that apply\", and \"Marks and evaluation\": \"no reading and no other key changes\"). This change also has `proto/w1272/house.py` write a new `around` key to `list.json`, made by the new `quantities.way_round`. A session that follows the brief would treat the new key as out of scope, and the brief's \"no score can change\" proof does not cover it.",
+      "fix": "Update both places to name the `around` key and `quantities.way_round` as product changes, decided with the outside walls. State how it was shown that no other key or number of a list changes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "evals/our_walls.py",
+        "tests/test_body_ring.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The brief still says the only product change is the `doubts` key of `list.json`, under 'Principles that apply' and 'Marks and evaluation'. The diff also adds the `around` key (written by proto/w1272/house.py), a new `quantities.way_round` and `body_ring.sides`. The claim that no score can change is argued only for `doubts`.",
+          "fix": "Name `around`, `way_round` and `sides` in those two places. Say how it was shown that no other key or number of `list.json` changes with them."
+        },
+        {
+          "file": "evals/our_walls.py",
+          "kind": "remark",
+          "problem": "`said_of` finds the standing second-stop answer only through `status.jsonl`. `Status.tell` swallows write errors and the run goes on. If the file or a floor's reading line is missing while `gate2/<floor>-<key>/answer.json` holds `shared`, the answer is dropped without a word. The shared side is then scored as outside wall.",
+          "fix": "Raise `Stopped` when a floor has a `gate2` folder with an answered `shared` but no reading line in the status file. Add a test with such a run folder."
+        }
+      ],
+      "seconds": 131.4,
+      "tokens": {
+        "input": 838211,
+        "output": 18072
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The brief still says the only change in the product is the `doubts` key of `list.json` (\"Principles that apply\", and \"Marks and evaluation\": \"no reading and no other key changes\"). This change also has `proto/w1272/house.py` write a new `around` key to `list.json`, made by the new `quantities.way_round`. A session that follows the brief would treat the new key as out of scope, and the brief's \"no score can change\" proof does not cover it.",
+          "fix": "Update both places to name the `around` key and `quantities.way_round` as product changes, decided with the outside walls. State how it was shown that no other key or number of a list changes."
+        }
+      ],
+      "seconds": 34.5,
+      "tokens": {
+        "input": 170688,
+        "output": 4839
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 166.1,
+  "tokens": {
+    "input": 1008899,
+    "output": 22911
+  }
+}
