@@ -18,7 +18,7 @@ from tests.test_joblist_answers import read, run
 from tests.test_joblist_doubts import G, get
 
 ROOM, WALL, OTHER = "a room, or at least no wall's place", "a wall", "asked in words of our own, or not at all"
-WRITERS = {"bim/bimmodel/floor_check.py": {"Ask": 1}, "proto/w1232/build.py": {"ask": 0, "ask_of": 0}, "bim/reader/floor/walls.py": {"ask": 0},
+WRITERS = {"bim/bimmodel/floor_check.py": {"Ask": 1}, "bim/reader/floor/names.py": {"ask": 0}, "bim/reader/floor/spaces.py": {"ask": 0}, "proto/w1232/build.py": {"ask": 0, "ask_of": 0}, "bim/reader/floor/walls.py": {"ask": 0},
            "bim/reader/floor/wall_ends.py": {"ask": 0}, "bim/reader/job/second_space.py": {"question": 0}}
 # Decided by hand: the beginning, or a part no other has, of each question, and what it is about
 DECIDED = {
@@ -34,7 +34,7 @@ DECIDED = {
 }
 # Of a room, and it asks if an outside wall is in its place; of a height, on the wall itself; of a whole floor, a part of which may not be read, so that the ring is too short
 OF_BOTH = ("lies outside the outside walls", "height not printed for this wall", "the homes or the storey print")
-PASSED_ON = {"a.cause", "cause", "spaces"}                    # words another writer of this list gave, handed on
+PASSED_ON = {"a.cause", "cause", "corners"}                    # words another writer of this list gave, handed on
 
 
 def ways(n: ast.expr, given: dict[str, list[ast.expr]]) -> list[str]:

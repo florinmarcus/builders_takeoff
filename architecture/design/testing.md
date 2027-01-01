@@ -50,7 +50,7 @@ flowchart LR
 
 - **The PR lists every move** and says of each whether it was meant. One that was not stops the merge. "Not comparable" is told by house, and never counted as the same.
 - **A move that was meant is not yet better.** Right or wrong comes from the measures: the five steps. A loss goes in only once the product owner has accepted it, by room, in writing, never by the word of the one who merges ([who says yes](evals.md#replay-which-rooms-moved-w1486-step-1a-of-438)).
-- **Not for** a new prompt, other pictures or another version of the AI: those need fresh readings, two a side, and McNemar. Nor for code that cannot reach the list: the PR says so in one line.
+- **Not for** a new prompt, other pictures or another version of the AI: those need fresh readings, two a side, compared by [the gross of each house](evals-standard.md#the-two-measures). Nor for code that cannot reach the list: the PR says so in one line.
 - **Who runs it**: the scorer or the runner session, once a PR, on its last head; about 50 minutes for 16 houses.
 
 **A change to walls gets no verdict from a tool** (P308): `proto/w1268/score.py` gives lengths for a floor, not items passed or not. Report
