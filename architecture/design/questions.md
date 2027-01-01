@@ -238,7 +238,7 @@ reads it in the same words (`THEN`):
 | `names` | the room gets its name; no number changes |
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `one space` | two spaces with no wall between them become one line, the m2 once: [below](#one-space) |
-| `slopes` | the ceiling is not counted flat: no line for it, and "not measured" says what is missing: [below](#it-slopes) |
+| `slopes`, `slopes in part` | the ceiling keeps the area of the plan under it, and stays in doubt: [below](#it-slopes) |
 | `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. One exception: "some of it is there already" marks no line yet, and the first sheet says it. The single run hands on no such answer: there every line and total of a job that is not all new [is in doubt](run.md#which-doubts) |
 
 <a id="what-each-answer-does"></a>
@@ -264,7 +264,7 @@ The questions this was built on. A test gives each of their choices once, on a d
 |---|---|---|---|
 | `status` | "yes, all new": closed, and the first sheet says it | | "some of it is there already": the first sheet says it |
 | `joined` | "yes, about there" | "they are one space": `one space` | "the line is somewhere else" |
-| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes` | |
+| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes`; of `ceiling` also "only a part of it": `slopes in part`. The ceiling keeps its m2; the walls of that room go, as their height is not known | |
 | `not_new` | "yes, it is a wall" | "no": `no wall` | |
 | `door_before_way`, `door_in_front` | "no door", "one door" | "there is one", "two doors": [a door is there](#a-door-is-there) | the same, where the BIM model refuses the door |
 | `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
@@ -288,8 +288,23 @@ It holds where every part that was asked has an answer: a line of ours on the si
 
 <a id="it-slopes"></a>
 
-**It slopes** (`slopes`). The room is held in the BIM model with a sloping ceiling, said by a person. Nobody has read how steep, so there is **no area**: no line, and the totals, the house's too, say which rooms they are without. "Not measured" names each room and what would let us measure it. A room's walls up to such a ceiling have none either; the wall beside it goes by [the wall rule](quantities.md#wall-areas).
-A sloping ceiling that the reading or a section shows, with no answer, is as before: its flat area, in doubt.
+**It slopes, in a part or all over** (`slopes`, `slopes in part`; W1.522, [ADR 0251](../../decisions/0251-a-ceiling-that-slopes-is-at-least-the-plan-under-it.md)).
+
+```mermaid
+flowchart LR
+    s["read off a sheet:<br/>sloping or stepped"] --> k
+    p["a person: 'only a part<br/>of it slopes or steps'"] --> k
+    a["a person: 'it slopes<br/>or steps all over'"] --> k
+    k["one rule: the area of the plan<br/>under it, 'In doubt', and<br/>the slope adds to it"] --> t{"may another open question<br/>make it smaller, as a hole<br/>that is not taken off?"}
+    t -- "no" --> l["'at least this much'"]
+    t -- "yes" --> m["not said"]
+```
+
+- A sloping ceiling is never smaller than the plan under it, so that area is a floor under the number and no guess. The line, and the totals with it, say that the slope adds to it: "a part of it slopes or steps", or "it slopes or steps, and how steep was not read" (`lines._more`).
+- **"At least this much"** is said only where no other open question may make the ceiling smaller (`Line.is_least`), on a line and on a total. Else the slope and the other question stand side by side.
+- Whoever saw the slope, the line says the same. Before, a person's answer took the whole ceiling away, and one read off a sheet stayed.
+- Where a person said that one part of a space slopes, and not the other, the space slopes in a part. Where a sheet shows it of one part only, the space is asked about, as before.
+- A room's walls up to such a ceiling have no area, as their height is not known; the wall beside it goes by [the wall rule](quantities.md#wall-areas). "Not measured" names them.
 
 <a id="no-floor-there"></a>
 

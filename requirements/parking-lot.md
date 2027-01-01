@@ -418,6 +418,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1382 | later | bim | W1.519: where the stairs of an older reading failed, the first `--read-again` of a floor clears that and nothing else; typed again it reads the floor. Where a second reading did not end, stop 2 of the first does not say so; the terminal and the draft do. | Both told at the stop. | a command typed twice; no number moves |
 | P1390 | later | bim | W1.520: the words of a refused wall round to a whole mm ("from 306 to 281 mm, most 25 mm apart"), so the reason looks untrue, and the AI reads it at its second look. | One decimal, with the next version of that prompt. | the wall is refused or held the same; the words are part of what the AI is asked, so a change is evaluated |
 | P1391 | later | process | W1.514: the push gate asked for the docs note of commits it had passed before. Once a branch joins a main newer than its last push, `drift_problems` (`tools/gates.py`) takes main as the merge base, so it lists every file of the branch, but reads only the unpushed commits for the note. | Compare with the base itself where it is the review's made-up commit of branch and main. | a push is refused, and nothing wrong passes; two lines of docs got it through |
+| P1410 | later | bim | W1.522: where only a part of a ceiling slopes, nobody is asked how many m2 that is, so the whole ceiling stays in doubt. | Take the m2, as for floor at gate 3. | told on the line; the number is the least it can be |
 
 ## Dropped
 
