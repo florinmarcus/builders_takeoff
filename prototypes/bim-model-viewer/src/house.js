@@ -12,7 +12,7 @@ export const LAYERS = [
   ['floor', 'Floor areas', COL.floors[0]], ['room', 'Rooms', COL.rooms[1]], ['out', 'Outside walls', COL.out], ['in', 'Inside walls', COL.in],
   ['door', 'Inside doors', COL.door], ['stairs', 'Stairs', COL.stairs], ['nc', 'Not counted', 'stripes'], ['no', 'Thrown out by checks', 'crosses'], ['ceil', 'Ceilings', COL.ceil],
 ];
-const LOW = 1; // metres: how high a wall is drawn when its height is not known
+const LOW = 1, pale = (c) => '#' + new T.Color(c).lerp(new T.Color('#ffffff'), .1).getHexString(); // metres: how high a wall is drawn when its height is not known
 const ease = (k) => (k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k));
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -60,13 +60,13 @@ const middle = (poly) => { // a spot well inside, for the label
 };
 
 export class House {
-  constructor(box, data, plans, { onPick = () => {}, onView = () => {} } = {}) {
-    Object.assign(this, { box, data, onPick, onView, mode: '3d', gap: 8, ours: 1, pad: { t: 64, b: 8, r: 0 }, wipe: null, picked: null, lit: null });
+  constructor(box, data, plans, { onPick = () => {}, onView = () => {}, palette = null } = {}) {
+    this.pal = palette; Object.assign(this, { box, data, onPick, onView, mode: '3d', gap: 8, ours: 1, pad: { t: 64, b: 8, r: 0 }, wipe: null, picked: null, lit: null });
     this.floors = data.floors; this.show = { floor: true, room: true, out: true, in: true, door: true, stairs: true, nc: true, no: true, ceil: false };
     this.on = this.floors.map(() => true); this.top = 0;
     this.byId = {}; this.meshes = [];
     const r = this.r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setClearColor(COL.back); r.domElement.style.cssText = 'display:block;touch-action:none;outline:none';
+    r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setClearColor(palette ? palette.back : COL.back); r.domElement.style.cssText = 'display:block;touch-action:none;outline:none';
     box.append(r.domElement); this.tags = Object.assign(document.createElement('div'), { className: 'tags' }); box.append(this.tags);
     const sc = this.sc = new T.Scene(), hemi = new T.HemisphereLight('#ffffff', '#c9c9c4', 2.1), sun = new T.DirectionalLight('#ffffff', 1.5);
     sun.position.set(-5, 14, 9); sc.add(hemi, sun); [hemi, sun].forEach((l) => l.layers.enableAll());
@@ -130,12 +130,17 @@ export class House {
       const u = m.userData, l = u.layer, e = u.e;
       m.visible = l === 'foot' || l === 'gap' ? true : l === 'floor' ? s.floor && !s.room : s[l];
       const on = this.picked === e.id, lit = this.lit && this.lit.has(e.id), dim = this.lit && !lit && !on && l !== 'gap';
-      const col = on && l !== 'gap' && l !== 'foot' && !u.map ? COL.pick : lit && ['out', 'in', 'door'].includes(l) ? '#5b82ea' : dim ? '#dcdcd8' : u.col;
+      const col = on && l !== 'gap' && l !== 'foot' && !u.map ? (this.pal ? '#16191b' : COL.pick) : lit && !this.pal && ['out', 'in', 'door'].includes(l) ? '#5b82ea' : dim ? '#e9e9e6' : this.tone(u);
       m.material.color.set(col); const map = dim ? null : u.map || null; if (m.material.map !== map) { m.material.map = map; m.material.needsUpdate = true; }
       m.material.opacity = u.op * this.ours; m.material.depthWrite = m.material.opacity > .95;
-      if (u.line) { u.line.material.color.set(on ? COL.pick : '#20262a'); u.line.material.opacity = (on ? 1 : lit ? .9 : .5) * Math.max(.25, this.ours); }
+      if (u.line) { u.line.material.color.set(on && !this.pal ? COL.pick : '#20262a'); u.line.material.opacity = (on ? 1 : lit ? .9 : .5) * Math.max(.25, this.ours); }
     }
     this.label(); this.draw();
+  }
+  setPalette(p) { this.pal = p; this.r.setClearColor(p.back); this.paint(); }
+  tone(u) { // the colour of a thing: by the palette, if the page has one
+    const p = this.pal, e = u.e, l = u.layer; if (!p) return u.col;
+    return l === 'room' ? p[e.type] : l === 'floor' ? p.floors[e.f.i] : l === 'out' || l === 'in' ? (e.h ? p[l] : pale(p[l])) : l === 'door' || l === 'stairs' ? p[l] : u.col;
   }
   label() {
     const L = []; const s = this.show;
