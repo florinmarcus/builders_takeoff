@@ -1,0 +1,79 @@
+{
+  "tree": "8ac1cb87982704b5ef456f6c1ab28f51e458eebd",
+  "head": "f65ed2d1930253ec88cfd3928450b105596942c2",
+  "base": "5876775d9eaa885c3160687a711c185e36fe68d3",
+  "branch": "claude/w1.542-jobs-page-3",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:21:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The line 'Run on 1 Jan 2027, not yet in the set that can be played again' includes P-038. The P-038 row further down says 'not run', because its lettering is drawn as lines. The two statements contradict each other.",
+      "fix": "Take P-038 out of the 'Run on 1 Jan 2027' list and say it was tried and did not run: 'P-038 was tried and did not run.'"
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The 'Inside walls, metres, jobs never seen before' row names P-031, P-032 and P-046 but says nothing of P-049. P-049 ran on one floor and has an outside walls figure. A reader cannot tell whether its inside walls were not scored or were left out. The brief's principle 4 says what was not measured reads 'not known'.",
+      "fix": "Add 'P-049 not known' to the Net, Gross and With no word cells of that row, or give its scored figures."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "Several wall rows give gross without net ('not told here', 'not told since the script was mended', 'P-031 not known' beside a gross of 3%). AGENTS.md says every amount is scored net and gross. The page does not say whether the gross figures shown come from before or after the script was mended.",
+      "fix": "Fill in net from the same scored run as each gross figure. Where that is not possible, say why, and say which script version gave the gross figures."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The line 'Run on 1 Jan 2027, not yet in the set that can be played again' includes P-038. The P-038 row further down says 'not run', because its lettering is drawn as lines. The two statements contradict each other.",
+          "fix": "Take P-038 out of the 'Run on 1 Jan 2027' list and say it was tried and did not run: 'P-038 was tried and did not run.'"
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The 'Inside walls, metres, jobs never seen before' row names P-031, P-032 and P-046 but says nothing of P-049. P-049 ran on one floor and has an outside walls figure. A reader cannot tell whether its inside walls were not scored or were left out. The brief's principle 4 says what was not measured reads 'not known'.",
+          "fix": "Add 'P-049 not known' to the Net, Gross and With no word cells of that row, or give its scored figures."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "Several wall rows give gross without net ('not told here', 'not told since the script was mended', 'P-031 not known' beside a gross of 3%). AGENTS.md says every amount is scored net and gross. The page does not say whether the gross figures shown come from before or after the script was mended.",
+          "fix": "Fill in net from the same scored run as each gross figure. Where that is not possible, say why, and say which script version gave the gross figures."
+        }
+      ],
+      "seconds": 27.8,
+      "tokens": {
+        "input": 49196,
+        "output": 4127
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 27.8,
+  "tokens": {
+    "input": 49196,
+    "output": 4127
+  }
+}

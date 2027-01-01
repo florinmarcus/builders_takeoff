@@ -30,7 +30,7 @@ Counted on 1 Jan 2027.
 - Nothing is stored under P-016 and P-018. The seven never used are P-002, P-004 to P-008 and P-013: stored, and nobody here knows why they were left.
 - **Two blind tests so far**, eight new houses each: [the first](blind-test.md), [the second](blind-test-2.md). A house is blind once; then it is known.
 - **The 25 that can be played again:** P-003, P-009 to P-012, P-014, P-015, P-017, P-019 to P-026; F-005, F-007, F-009, F-011, F-012; P-030, P-036, P-039, P-040.
-- **Measured and waiting for their first run:** P-031, P-032, P-034, P-038, P-046, P-049.
+- **Measured and waiting for its first run:** P-034. Run on 1 Jan 2027, not yet in the set that can be played again: P-031, P-032, P-038, P-046, P-049, B-002.
 
 ## By kind of job
 
@@ -75,7 +75,12 @@ part of it that the draft did not warn of.
 | Refurbishment | P-040 | +2.8% | 2.9% | 0 | the same |
 | Extension | P-030 | -31.4% | 42.7% | 0 | the same; its lost room came back later that day |
 | Fit-out | P-039 | -6.5% | 12.2% | 2.25 m2 | the same |
-| Flats | 0 | not known | not known | not known | |
+| Refurbishment, never seen before | P-031, one floor of two | -82% | 88% | 0 | 1 Jan 2027, version 3bf17167, two readings, first and second; here only the first ran |
+| A flat in a block, never seen before | P-032 | -5%, -4% | 9%, 9% | 0, 0 | the same |
+| Flats, never seen before | P-046 | -3%, -4% | 53%, 56% | 1%, 1% | the same |
+| Fit-out, never seen before | P-049, one floor of six | 0% | 26% | 5% | the same; only the second reading ran |
+| Extension, never seen before | P-038 | not run | not run | | the same: its lettering is drawn as lines |
+| Refurbishment of the second firm, parts of it known | B-002 | -6%, -13% | 7%, 14% | 0, 1% | the same |
 
 **A blind set is told in two parts, always together** (Florin, 1 Jan 2027, on ticket 482): did it run, and how right is it where it ran. The verdict of the second test does not change by it: "not decided", on
 all eight houses. Part 2 alone is no proof, as it leaves out the houses that failed.
@@ -83,7 +88,8 @@ all eight houses. Part 2 alone is no proof, as it leaves out the houses that fai
 | Blind set | 1. Did it run? | 2. How right where it ran |
 |---|---|---|
 | Second blind test | 6 of 8 houses. P-020 and P-022 did not, no scale was taken: 230.3 m2 of 1,468.0 | net +2.5%, gross 3.1%; all eight, the two counted as missed: net -13.6%, gross 18.3% |
-| The four of 1 Jan 2027 (P-030, P-036, P-039, P-040) | 4 of 4, no floor stopped | the four rows above |
+| The four of 1 Jan 2027 (P-030, P-036, P-039, P-040) | 4 of 4, no floor stopped | their four rows above |
+| The five unseen of 1 Jan 2027 (P-031, P-032, P-038, P-046, P-049) | **5 of 14 floors in each reading: 9% and 28% of the m2.** Most fell by faults of our own program | their rows above; by job on ticket 482, in shares |
 
 **The 21 known new houses are 16 public ones and five of the first firm. Two of the 16, P-020 and P-022, are not in the row of 14, and it looks better without them.** Both readings, version 5b81f681:
 
@@ -91,13 +97,18 @@ all eight houses. Part 2 alone is no proof, as it leaves out the houses that fai
 |---|---|---|---|
 | P-020, one floor | +5.2%, +9.4% | 9.2%, 11.4% | 0, 0 |
 | P-022 | **-52.0%**, -11.2% | **63.9%**, 23.8% | **53.05 m2**, 0 |
+| P-022, read three times anew after its mend, version 3bf17167 | -21%, -7%, -6% | 34%, 23%, 24% | 1.1 m2 each |
 
-The mend for P-022 is on `main` since 1 Jan 2027; the house has not been read anew and scored since (ticket 560).
+It ran each time on both floors (ticket 560).
 
 | Other than rooms | Net | Gross | With no word | Jobs |
 |---|---|---|---|---|
 | Outside walls, metres | +2.1% | 4.2% | 4.6 m of 712 | F-005, F-007, F-009, F-011, F-012, first reading, 1 Jan 2027. Worked out from 22.1 m too many and 7.5 m missing |
 | Inside walls, metres | -2.4% | 3.1% | not known | F-005, F-007, F-008, F-009, F-011, F-012, two floors each, first reading, 27 Dec 2026, **not scored since**. Added up floor by floor, so what cancels out inside a floor is hidden. [The table](inside.md#result-of-the-walls) |
+| Inside walls, metres, jobs never seen before | P-031 not known; P-032 +1%, 0%; P-046 +5%, +5% | P-031 3%; P-032 9%, 7%; P-046 8%, 9% | P-031 not known; P-032 6%, 3%; P-046 2%, 2% | 1 Jan 2027, version 3bf17167, the floors that ran |
+| Inside walls, metres, B-002 | not told here | 10%, 10% | not told here | the same |
+| Outside walls, metres, jobs never seen before | P-049 -2%; the others not told since the script was mended | P-031 66%; P-032 219%, 199%; P-046 70%, 71%; P-049 43% | P-031 0; P-032 0, 3%; P-046 48%, 48%; P-049 8% | the same. P-046 is its ground floor |
+| Outside walls, metres, B-002 | not told here | 11%, 11% | 2%, 2% | the same |
 | Length round the house | not scored by net and gross yet | | | |
 | Doors | not scored by missed and made up yet on today's version; [December](inside.md#result-of-the-second-fresh-run) | | | |
 | Ceilings | not scored | | | |
@@ -108,11 +119,10 @@ The mend for P-022 is on `main` since 1 Jan 2027; the house has not been read an
 them. Apart from both, 92.9 m are "not clear", and the draft says so; 23.1 m of them are new wall. So all new wall is 130.7 m: 107.7 called and 23.1 not clear, rounded. The costly way round, new wall called
 old, is 2.7 m of those 130.7. On three floors the old plan does not fit, and nothing is called there. These four jobs are the ones it was built on.
 
-**Measured by us and not scored yet:** P-031, P-032, P-034, P-038, P-046, P-049 and B-002 (rooms, outside walls, and more); the inside walls of the new jobs are measured on P-036, P-039 and B-002
-only, and there only the new ones.
+**Measured by us and not scored yet:** P-034, kept for Florin.
 
 **How to read it**
 - Our own measure was made by an AI. Its way was held against a designer's BIM model on one easy floor and was good there; that of the eight first P houses was not checked.
 - The refurbishments, the extension and the fit-out were chosen, not drawn by lot. One or two jobs say little about the next.
-- On every refurbishment old floor is still counted as new work. No row above shows it.
+- On every altered building the draft counts all floor and ceiling as work; for about three quarters of it the sheets do not say whether it is (ticket 372). No row above shows it.
 - A lean is told to a builder only from five jobs of a kind on (ticket 539).
