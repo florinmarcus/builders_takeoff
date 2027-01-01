@@ -1,6 +1,6 @@
 # ADR 0255: a person gives one door height for the house
 
-Status: proposed, 1 Jan 2027 (W1.534). The shape is the architect's, on ticket 520. Design: [how high the doors are](../architecture/design/run.md#how-high-the-doors-are-w1534).
+Status: proposed, 1 Jan 2027 (W1.534). The shape is the architect's, on ticket 520. Design: [how high the doors are](../architecture/design/run-door-height.md).
 
 **Context.** With a ceiling height (ADR 0247) the draft has wall areas, and no door came off them: the height of 0 of 255 inside doors was read on 20 known houses. The inside walls came out about 14% too large, and the
 walls of the rooms about 8%, by a guess of 2.0 m2 a door.

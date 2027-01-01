@@ -1,0 +1,149 @@
+{
+  "tree": "bf18e5efb7e19aa902651a5ed73e3aee8dbc9bd5",
+  "head": "2a63f446e26139f0891b5f21027f53b43473a694",
+  "base": "e529044182a057363f3880a5a6fe7222a2a672c7",
+  "branch": "claude/bim-w1.531",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:33:46Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.531.md",
+    "requirements/briefs/W1.536.md",
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0254-a-held-wall-says-which-part-of-it-stands.md",
+      "kind": "remark",
+      "problem": "ADR 0253, point 3, says that if one mark of the try is missed, nothing is built on it. ADR 0254 reports two missed marks and builds anyway, on the product owner's yes, but never says it replaces that point. A reader of both finds two decisions that contradict each other.",
+      "fix": "Add to ADR 0254's Decision: \"This replaces point 3 of ADR 0253 for walls only, by the product owner's yes of 1 Jan 2027 (ticket 372).\" Leave ADR 0253 unedited."
+    },
+    {
+      "file": "architecture/design/bim-model.md",
+      "kind": "remark",
+      "problem": "The state diagram now says both \"closed --> closed: any add refused (storey-closed)\" and \"closed --> closed: add_wall_parts\". `add_wall_parts` is an add that a closed storey accepts, so the first line is false.",
+      "fix": "Change the first label to \"any other add refused (storey-closed)\"."
+    },
+    {
+      "file": "architecture/design/bim-model.md",
+      "kind": "remark",
+      "problem": "The Quantities line links to \"what stands\" and says each answer of `quantities.py` is a `Value`. `walls_by_state`, `centre_line_by_state` and `outer_girth_by_state` return a dict of metres by state, or `None`, as bim-model-old-walls.md says.",
+      "fix": "Write \"each answer a `Value`, but for the three `_by_state` (metres by state, or none)\"."
+    },
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "The brief says \"An equal picture proves the same page\". `page()` in `evals/two_runs.py` never uses picture hashes as proof, and the proofs listed in evals.md, \"Two kept runs\", do not include them.",
+      "fix": "Delete that sentence from the brief, so that only the drawing hash, the page file, the mark and the shared reading count as proof."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/wall_parts.py",
+        "bim/reader/job/old_plan.py",
+        "bim/reader/job/plan_lines.py",
+        "bim/run/run.py",
+        "evals/two_runs.py",
+        "tests/test_ai_version.py",
+        "tests/test_body_ring.py",
+        "tests/test_old_plan.py",
+        "tests/test_shared_sides.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 116.4,
+      "tokens": {
+        "input": 734874,
+        "output": 15514
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_two_runs.py",
+        "tests/test_wall_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.9,
+      "tokens": {
+        "input": 76684,
+        "output": 1208
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0254-a-held-wall-says-which-part-of-it-stands.md",
+        "decisions/0256-a-person-says-which-sides-join-a-neighbour.md",
+        "requirements/briefs/W1.529.md",
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0254-a-held-wall-says-which-part-of-it-stands.md",
+          "kind": "remark",
+          "problem": "ADR 0253, point 3, says that if one mark of the try is missed, nothing is built on it. ADR 0254 reports two missed marks and builds anyway, on the product owner's yes, but never says it replaces that point. A reader of both finds two decisions that contradict each other.",
+          "fix": "Add to ADR 0254's Decision: \"This replaces point 3 of ADR 0253 for walls only, by the product owner's yes of 1 Jan 2027 (ticket 372).\" Leave ADR 0253 unedited."
+        },
+        {
+          "file": "architecture/design/bim-model.md",
+          "kind": "remark",
+          "problem": "The state diagram now says both \"closed --> closed: any add refused (storey-closed)\" and \"closed --> closed: add_wall_parts\". `add_wall_parts` is an add that a closed storey accepts, so the first line is false.",
+          "fix": "Change the first label to \"any other add refused (storey-closed)\"."
+        },
+        {
+          "file": "architecture/design/bim-model.md",
+          "kind": "remark",
+          "problem": "The Quantities line links to \"what stands\" and says each answer of `quantities.py` is a `Value`. `walls_by_state`, `centre_line_by_state` and `outer_girth_by_state` return a dict of metres by state, or `None`, as bim-model-old-walls.md says.",
+          "fix": "Write \"each answer a `Value`, but for the three `_by_state` (metres by state, or none)\"."
+        },
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "The brief says \"An equal picture proves the same page\". `page()` in `evals/two_runs.py` never uses picture hashes as proof, and the proofs listed in evals.md, \"Two kept runs\", do not include them.",
+          "fix": "Delete that sentence from the brief, so that only the drawing hash, the page file, the mark and the shared reading count as proof."
+        }
+      ],
+      "seconds": 45.3,
+      "tokens": {
+        "input": 289650,
+        "output": 6646
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 172.8,
+  "tokens": {
+    "input": 1101208,
+    "output": 23368
+  }
+}

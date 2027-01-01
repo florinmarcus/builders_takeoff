@@ -185,3 +185,16 @@ def test_the_real_steps_hand_it_on_to_the_list():
     from proto.w1272 import house as h
     x = HeightSaid(2.4, True, "2026-01-02T03:04+00:00", (((6.5, 3.0), None),), DoorSaid(1.98, True, "Ground floor"))
     assert h.height_of(json.loads(json.dumps(asdict(x))), "P-1", 1) == seen(x, "P-1", 1)
+
+
+def test_a_door_as_drawn_keeps_its_own_line_and_the_area_says_that_its_height_was_typed(tmp_path):
+    """W1.532 with W1.534: no size is printed for it, so its width is as drawn and in no doubt. The height is the person's: the area never looks read."""
+    plain = unread(1, 1.0, mark=None, hole_w=[0.9, "scaled"], leaf_w=None, leaf_h=None, doubts=["no size is printed for it"])
+    (one := tmp_path / "one").mkdir()
+    (two := tmp_path / "two").mkdir()
+    was, now = (house(at, plain, first=x).end() for at, x in ((one, None), (two, {"m": 2.05, "of": "hole"})))
+    doors = [next(x for x in got.draft.lines if x.line.item == li.INSIDE_DOOR) for got in (was, now)]
+    assert doors[0].description == doors[1].description and "height not read" in doors[1].description and "width as drawn" in doors[1].description
+    net, kitchen = line(now, AREAS[1]), line(now, li.ROOM_WALLS, what="Kitchen")
+    assert net.state == "By your answer" and all("1 at 2.050 m, as you gave it" in x.how for x in (net, kitchen)) and left_in(now) == []
+    assert all(x.state == "In doubt" for x in left_in(was)) and len(left_in(was)) >= 4
