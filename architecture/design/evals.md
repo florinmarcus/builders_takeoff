@@ -364,6 +364,44 @@ uv run python -m evals.replay P-014=RUN [P-0xx=RUN ...] --out FOLDER [--new HEAD
 
 It ends with 0 only where every room, every length round the house and every count of doors is the same. Each run gets a new `--out`: where the house's folder is there already the tool stops and changes nothing, as every run is kept. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
 
+<a id="two-kept-runs"></a>
+## Two kept runs on one page (W1.536)
+
+Purpose: today's version beside any older one, house by house: which rooms were won, lost or moved ([#464](https://github.com/florinmarcus/builders_takeoff/issues/464)). The replay plays both versions anew; this takes two runs as they were [kept](data-map.md#every-run-keeps-itself-w1494) and plays nothing, so a run can be compared whatever its age, and a second reading too. It says what changed, never what is right.
+
+```mermaid
+flowchart LR
+    a[("an older<br/>kept run")] --> f{"can it be read, and<br/>compared fairly?"}
+    b[("today's<br/>kept run")] --> f
+    f -- "no" --> w["the house or the floor is<br/>not comparable, and why"]
+    f -- "yes" --> k{"the same answers<br/>of the AI, by hash?"}
+    k -- "no" --> r2["two readings:<br/>what moved may be<br/>the AI's luck"]
+    k -- "yes" --> s{"the same said at the stops,<br/>the same Python<br/>and PDF library?"}
+    s -- "yes" --> r1["two versions:<br/>what moved is<br/>our code's doing"]
+    s -- "no, or not told" --> r3["the same AI answers,<br/>and what else differs"]
+    r1 & r2 & r3 --> c["the replay's own comparison,<br/>room by room, by place"]
+```
+
+- **The first line on a pair says which of the three it is**, and every warning with it: code stood beside the commit, or nobody says whether; it is not proved that both read the same page; the answers are told apart by the folders' names alone, or what the AI was never asked is not told, as in a replay kept by hand.
+- **Our code is blamed only where nothing else differs.** What was said at a stop goes by what it says: the scale, the box and the sheets, a floor left out, how much of a space is floor, what the job is, the doubts. A replay leaves the question on what the job is unanswered, so beside its own reading it says so.
+- **Which goes beside which**, where two versions are named: first the runs that stand on the same reading, a replay by the one it names; where there is none, reading 1 beside reading 1, and 2 beside 2. Of several the latest. What is left out is named, and a pair can be named by hand.
+- **Nothing of today's version kept of a house**: the page says so, with the command that makes it.
+
+| Not compared | When |
+|---|---|
+| the house | a run has no list, or one in a form we do not know; a room has no outline; a file is not the one that was kept, by its hash; a replay broke off |
+| a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
+| a room, the outside walls, the doors, the doubts | as in the [replay](#replay) |
+
+**The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program, Python, the PDF library and the prompts of both.
+
+```
+uv run python -m evals.two_runs OLD NEW [--house P-009 ...]          # two versions, each a commit
+uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the pair itself
+```
+
+**Not here:** better or worse, which needs two readings a side and McNemar (#463); playing old code. It needs the storage's login and only reads; what it fetched is deleted at the end. The shut houses are refused. What is printed holds ids, floors, counts, m2, commits and dates. It ends with 0 where every pair was compared. **Code:** `evals/two_runs.py`. **Tests:** `tests/test_two_runs.py`: one for each row above, and a drawn house whose two kept replays give the very rows that the replay prints of them.
+
 ## Old or new: a try (W1.521)
 
 Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0253](../../decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).
