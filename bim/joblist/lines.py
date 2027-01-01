@@ -118,8 +118,9 @@ class Line:
 
     @property
     def key(self) -> tuple[str, str, str, bool]:
-        """What no other line of the list has: `keyed` raises when two share one."""
-        return self.storey, self.item, self.room or self.what, self.doubt
+        """What no other line of the list has: `keyed` raises when two share one. Doors as drawn have one name here, in doubt or not: another reading may
+        doubt one that this one does not (W1.532)."""
+        return self.storey, self.item, self.room or self.what.replace(AS_DRAWN, NOT_READ), self.doubt
 
 
 def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple[str, str, str, bool], Line]:
@@ -378,16 +379,21 @@ def _one_look(h: Held, openings: Iterable[str]) -> str:
 
 def _doors(h: Held, st: str) -> list[Line]:
     """Doors with one leaf, size and fire rating are one line. The size is the leaf's; an outside door's is its hole's."""
-    m, groups = h.model, {}
-    for o in (o for o in m.openings.values() if o.storey == st and o.kind == "door"):
-        item = OUTSIDE_DOOR if m.walls[o.wall].external else INSIDE_DOOR
-        groups.setdefault((item == OUTSIDE_DOOR, TWO_DOORS if o.id in h.two else door_size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
+    m, groups, asked = h.model, {}, {i for d in h.doubts for i in d.about}
+    doors = {o: (m.walls[o.wall].external, TWO_DOORS if o.id in h.two else door_size(o)) for o in m.openings.values() if o.storey == st and o.kind == "door"}
+    unsure = {its for o, its in doors.items() if o.id in asked}
+    for o, its in doors.items():                              # one as drawn is not parted from those of its size that are in doubt
+        groups.setdefault((*its, o.id in asked or o.id in h.as_drawn and its in unsure), []).append(o)
     out = []
     for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0]):
         number = len(doors) * (2 if size == TWO_DOORS else 1)
-        out.append(Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, number, "nr", Basis.CALCULATED, tuple(o.id for o in doors),
+        what = size if doubt or not h.as_drawn & {o.id for o in doors} else size.replace(NOT_READ, AS_DRAWN)
+        out.append(Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, what, number, "nr", Basis.CALCULATED, tuple(o.id for o in doors),
                         _once(o.source for o in doors), _counted(doors, size), doubt=doubt))
     return out + _lone_doors(h, st)
+
+
+NOT_READ, AS_DRAWN = "as drawn: no printed size read", "width as drawn, no printed size read"           # of a door in doubt, and of one in none
 
 
 def _counted(doors: Sequence[Opening], size: str) -> str:
@@ -451,7 +457,7 @@ def door_size(o: Opening) -> str:
         leaf = {"pair": "pair, both leaves together ", "single": "single leaf ", "sliding": "sliding leaf "}.get(o.leaf, "leaf ")
         return leaf + mm(o.leaf_size.width, o.leaf_size.height) + fire
     printed = o.width.basis is Basis.SCHEDULE or (o.width.basis is Basis.ASSUMED and o.mark)      # assumed: printed for its tag, and in doubt; with no tag, a guess
-    seen = "no printed size read" if o.width.number is None else "as drawn: no printed size read" if not printed else "as the schedule prints it" + ", in doubt" * (o.width.basis is Basis.ASSUMED)
+    seen = "no printed size read" if o.width.number is None else NOT_READ if not printed else "as the schedule prints it" + ", in doubt" * (o.width.basis is Basis.ASSUMED)
     return f"opening {mm(o.width, o.height)}, {seen}{fire}"
 
 
