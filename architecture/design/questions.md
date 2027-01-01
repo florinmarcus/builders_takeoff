@@ -105,7 +105,7 @@ For `stair_off`, "Yes, about as marked" settles it, and "No, or not all of it" i
 **A space our reading took for a stair, a void or a lift, and that a person walks into** (`walked`, W1.462, [which ones](quantities.md#walked-into)) is asked about as a whole, once a room. "Yes, but for the stair you took off, if any" settles it; "No, some or all of it has no floor" is written down and the lines stay a question.
 
 <a id="one-door-or-two"></a>
-**One door, or two side by side** (`two_doors`, W1.495, [which places](bim-reader-job.md#two-doors-side-by-side)). It stands in place of "Is this door
+**One door, or two side by side** (`two_doors`, W1.495, [which places](reader-doors.md#two-doors-side-by-side)). It stands in place of "Is this door
 right?" at that door, and says all else that is in doubt there, so one place is one question.
 
 | Answer | What it does |

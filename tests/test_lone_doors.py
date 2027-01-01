@@ -1,4 +1,4 @@
-"""A door drawn where no wall is held (W1.377; design: architecture/design/bim-reader-job.md, "A door with no wall"). Every value is invented."""
+"""A door drawn where no wall is held (W1.377; design: architecture/design/reader-doors.md, "A door with no wall"). Every value is invented."""
 from __future__ import annotations
 
 import json

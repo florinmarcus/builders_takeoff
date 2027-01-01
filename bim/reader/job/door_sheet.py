@@ -1,5 +1,5 @@
 """A page's drawn lines, true curves among them, its words, and where ink is seen on it, for the inside doors (design:
-architecture/design/bim-reader-job.md, "Inside doors"). `sheet_vectors.read_vectors` leaves curves out; here each is cut into short pieces, so a
+architecture/design/reader-doors.md, "Inside doors"). `sheet_vectors.read_vectors` leaves curves out; here each is cut into short pieces, so a
 swing drawn either way is found the same. Whether a wall is drawn across a doorway is read off the page as a person sees it: a file may hold a
 wall right through, clipped or painted over.
 """

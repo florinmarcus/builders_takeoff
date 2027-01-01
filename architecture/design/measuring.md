@@ -66,7 +66,7 @@ flowchart TD
 - **Where an outline comes from:** a space the drawing closes and that has no floor, or a hole read by eye with two printed sizes; or a stair as drawn in the room, on any storey, always assumed and asked about ([W1.372](quantities.md#stair-opening)). Never from the word "Lift" alone.
 - **The ceiling under a space with no floor** comes off only where the sheet itself prints what the space is (void, lift, stair) inside its outline. The AI's label alone will not do: it calls
   a dead space between two walls a void too. With no word nothing comes off, and the question stays: [the whole rule](bim-model-inside.md#a-hole-in-a-floor).
-- **A roof light** the BIM model holds goes by the same rule, on the plan of its own room. No reading offers one yet ([design](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed)).
+- **A roof light** the BIM model holds goes by the same rule, on the plan of its own room. No reading offers one yet ([design](reader-windows.md#roof-lights-w1419-element-built-reader-designed)).
 - **Where:** `nrm.HOLES`, handed to `lines.lines`. The BIM model and the plain quantities take every hole off and know no limit.
 
 <a id="doorway"></a>
@@ -135,9 +135,9 @@ So nothing counts twice, and the depth of the floor between is not lost. That fl
 | On the sheet | What it means | What we do |
 |---|---|---|
 | "do not scale", beside a scale | the architect's note. The drawing is to scale | measure it like any other ([ADR 0134](../../decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md)) |
-| "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](bim-reader-job.md#2-the-scale-of-every-drawing) |
+| "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](reader-scale.md#2-the-scale-of-every-drawing) |
 
-On a drawing with a scale, the list goes by a printed size for a door; elsewhere it measures. A floor is our own outline wherever the room has one: [a printed area is a check and a note](bim-model-inside.md#a-print-larger-than-its-space). The scale must still [hold for its paper](bim-reader-job.md#page-scale).
+On a drawing with a scale, the list goes by a printed size for a door; elsewhere it measures. A floor is our own outline wherever the room has one: [a printed area is a check and a note](bim-model-inside.md#a-print-larger-than-its-space). The scale must still [hold for its paper](reader-scale.md#page-scale).
 The note makes no question and no doubt, in the list or in the review file (W1.334). A scale that nothing checked is another thing: it is said once for each sheet, on [the first page](draft.md#the-workbook).
 Where nobody knows the scale, no list is made (`proto/w1272/house.py`).
 

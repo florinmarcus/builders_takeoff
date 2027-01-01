@@ -1,6 +1,6 @@
 """A stair measured off the lines the AI named (W1.326): the ones called tread are put in order, each step from one to the next is checked against what a
 stair can do, and the outline runs through their ends. Plain geometry in metres, y up. The AI gives ids and words, never a number or a place.
-Design: architecture/design/bim-reader-job.md, "Stairs and their openings".
+Design: architecture/design/reader-rooms.md, "Stairs and their openings".
 """
 from __future__ import annotations
 

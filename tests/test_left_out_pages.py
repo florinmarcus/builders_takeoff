@@ -1,4 +1,4 @@
-"""W1.446: a page left out for a price gives no size, and the size is asked about, never guessed in silence (design: architecture/design/bim-reader-job.md,
+"""W1.446: a page left out for a price gives no size, and the size is asked about, never guessed in silence (design: architecture/design/reader-windows.md,
 "Which sheets print the sizes"). The real steps, on a floor drawn by code."""
 import json
 import subprocess

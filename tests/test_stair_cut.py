@@ -1,5 +1,5 @@
 """A stair that starts on a floor, up to its break line (W1.416). Every case is drawn here in metres with made-up sizes; no firm's sheet.
-Design: architecture/design/bim-reader-job.md, "Up to the break line"."""
+Design: architecture/design/reader-rooms.md, "Up to the break line"."""
 from __future__ import annotations
 
 import math

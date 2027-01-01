@@ -1,4 +1,4 @@
-"""The roof reader (W1.330; architecture/design/bim-reader-job.md, "Roofs"): lines drawn by code, invented sizes, as real roof plans draw them.
+"""The roof reader (W1.330; architecture/design/reader-heights.md, "Roofs"): lines drawn by code, invented sizes, as real roof plans draw them.
 The house is 10 x 8 m at 1:100, so 100 x 80 paper mm, hipped at 45 degrees on plan; at 30 degrees its true area is 80 / cos 30 = 92.376 m2."""
 from __future__ import annotations
 
