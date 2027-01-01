@@ -24,10 +24,11 @@ NO, NO_AREA = "No, they go on above it, or stop below it", "The inside walls hav
 @dataclass(frozen=True)
 class DoorSaid:
     """`number`: of the inside doors whose height was not read, metres; None: not known. `is_leaf`: of the door itself, not the hole. `floor`: the one it
-    was given for, where that is another."""
+    was given for, where that is another. `when`: date and time, with a number."""
     number: float | None
     is_leaf: bool = False
     floor: str = ""
+    when: str = ""
 
     @property
     def hole(self) -> float:
@@ -68,9 +69,11 @@ def seen(said: HeightSaid | None, sheet: str, page: int) -> tuple[eye.Height | e
     """What the list takes: the floor's height, each named room's own, and the doors'. One with none has none: the floor's does not stand in for it."""
     if said is None:
         return ()
-    source, on = Source(sheet, page, f"typed by you at the second stop, {said.when}"), said.stops is False
+    def typed(when: str) -> Source:
+        return Source(sheet, page, f"typed by you at the second stop, {when}")
+    source, on = typed(said.when), said.stops is False
     whole = [] if said.number is None else [eye.Height(said.number, source, basis=Basis.SAID, goes_on=on)]
-    doors = [eye.DoorHeight(said.door.hole, source, said.door.words)] if said.door and said.door.number else []
+    doors = [eye.DoorHeight(said.door.hole, typed(said.door.when or said.when), said.door.words)] if said.door and said.door.number else []
     return *whole, *(eye.Height(n, source, (tuple(at),), basis=Basis.SAID, goes_on=on) for at, n in said.rooms), *doors
 
 

@@ -38,11 +38,11 @@ def words(high: Mapping, house: tuple[str, DoorSaid | None] | None) -> str:
     return ASK + (DOORS if house is None else TAKEN.format(house[1].hole, house[0]) if house[1] and house[1].number else "")
 
 
-def with_doors(said: HeightSaid | None, house: tuple[str, DoorSaid | None] | None, got: Mapping, floor: str) -> HeightSaid | None:
-    """The answer of a floor with the doors' height given for the house, where it says nothing of its own doors."""
+def with_doors(said: HeightSaid | None, house: tuple[str, DoorSaid | None] | None) -> HeightSaid | None:
+    """The answer of a floor with the doors' height given for the house, where it says nothing of its own doors. It keeps the time it was given at."""
     if house is None or not (house[1] and house[1].number) or (said and said.door):
         return said
-    return replace(said or HeightSaid(None, None, gates.when(got, f"the second stop, {floor}", "with the height")), door=replace(house[1], floor=house[0]))
+    return replace(said or HeightSaid(None, None, house[1].when), door=replace(house[1], floor=house[0]))
 
 
 def taken(got: Mapping, floor: str, question: Mapping) -> HeightSaid | None:
@@ -64,9 +64,10 @@ def taken(got: Mapping, floor: str, question: Mapping) -> HeightSaid | None:
     number = _metres(x.get("ceiling_m", UNKNOWN), at)
     each = tuple((tuple(rooms[name]), _metres(n, f"{at}, {name}")) for name, n in own.items())
     door = _doors(x["doors"], f"the second stop, {floor}, doors") if "doors" in x else None
-    if number is None and not any(n for _, n in each):
-        return HeightSaid(None, None, gates.when(got, f"the second stop, {floor}", "with the height"), door=door) if door else None
-    return HeightSaid(number, STOPS[stops], gates.when(got, f"the second stop, {floor}", "with the height"), each, door)
+    if not (is_high := number is not None or any(n for _, n in each)) and not door:
+        return None
+    when = gates.when(got, f"the second stop, {floor}", "with the height")
+    return HeightSaid(number, STOPS[stops] if is_high else None, when, each if is_high else (), door and replace(door, when=when))
 
 
 def _doors(x: object, at: str) -> DoorSaid:

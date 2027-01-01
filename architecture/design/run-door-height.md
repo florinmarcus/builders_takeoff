@@ -26,4 +26,5 @@ flowchart TD
 - **A printed height that cannot be** is a question about that door: the given one does not hide it, and the door stays in.
 - **The first sheet** says it by floor, also where it was given for another: "Its inside doors with no height read are taken as 2.050 m, as you gave it for the Ground floor." It speaks of a ceiling only where one was typed.
 - Outside doors, open ways and windows do not take it.
+- On a later floor it keeps the date and time it was given at (`DoorSaid.when`), so a floor whose answer is only "yes" needs no time of its own.
 - A floor that was answered before the height was given takes it at the next start, and is not asked again.

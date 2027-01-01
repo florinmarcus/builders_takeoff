@@ -1,5 +1,5 @@
 """A person gives one door height for the house, and the doors whose height was not read come off the wall areas (W1.534; design:
-architecture/design/run.md, "How high the doors are"). The house is `joblist_house.py`, every size invented: 2.4 m high, two doors of 0.9 m in the wall
+architecture/design/run-door-height.md). The house is `joblist_house.py`, every size invented: 2.4 m high, two doors of 0.9 m in the wall
 between the kitchen (22.0 m round) and the garage; numbers by hand."""
 from __future__ import annotations
 
@@ -8,7 +8,9 @@ import re
 
 import pytest
 
+from bim.joblist import height_said
 from bim.joblist import lines as li
+from bim.run import how_high
 from bim.run.gates import Refused
 from tests import joblist_house as d
 from tests.test_run_height import AREAS, DOORS_IN, F, G, Job, Rooms, cells
@@ -198,3 +200,17 @@ def test_a_door_as_drawn_keeps_its_own_line_and_the_area_says_that_its_height_wa
     net, kitchen = line(now, AREAS[1]), line(now, li.ROOM_WALLS, what="Kitchen")
     assert net.state == "By your answer" and all("1 at 2.050 m, as you gave it" in x.how for x in (net, kitchen)) and left_in(now) == []
     assert all(x.state == "In doubt" for x in left_in(was)) and len(left_in(was)) >= 4
+
+
+def test_a_later_floor_that_says_only_yes_needs_no_time_and_the_door_keeps_the_time_it_was_given_at(tmp_path):
+    """Times are not asked for where nothing was typed. The height was typed for the ground floor, so its source says that floor's time."""
+    given = {"answered": "2026-03-02T09:02:00+00:00", "height": {"ceiling_m": 2.4, "walls_stop": "yes", "doors": {"m": 2.05, "of": "hole"}}}
+    asks = {"height": {"rooms": {}}}
+    house_ = ("Ground floor", how_high.taken(given, G, asks).door)
+    for later in ({}, {"answered": "2026-03-02T11:30:00+00:00"}):
+        said = how_high.with_doors(how_high.taken(later, F, asks), house_)
+        door, = height_said.seen(said, "P-1", 1)
+        assert door.source.how == "typed by you at the second stop, 2026-03-02T09:02+00:00" and "for the Ground floor" in door.words
+    own = how_high.taken({**given, "answered": "2026-03-02T11:30:00+00:00", "height": {"ceiling_m": 2.5}}, F, asks)
+    ceiling, door = height_said.seen(how_high.with_doors(own, house_), "P-1", 1)
+    assert "11:30" in ceiling.source.how and "09:02" in door.source.how
