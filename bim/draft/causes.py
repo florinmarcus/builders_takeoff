@@ -169,15 +169,17 @@ def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Se
         for unit, much in held[k].values():
             amount[unit] = amount.get(unit, 0.0) + much
         cases = _cases(of[k]) if first.asks in LISTED else {}
-        out[k] = Cause(n, _words(name, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(first),
+        out[k] = Cause(n, _words(name, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(tuple(of[k])),
                        tuple(dict.fromkeys(KINDS[d.asks].who for d in of[k])), tuple(dict.fromkeys(d.storey for d in of[k])), tuple(ref for ref, *_ in on.get(k, ())),
                        sum(only for *_, only in on.get(k, ())), amount, tuple(named.get(k, ())), cases, first.answer if first.is_kept else "", first.did if first.is_kept else "")
     return out
 
 
-def _name(d: Doubt) -> str:
-    """Its few words, with no case in them."""
-    return re.sub(r"\{\d\}", "…", SHORT.get(d.asks, "see the question")).rstrip(" :.…")
+def _name(of: Sequence[Doubt]) -> str:
+    """Its few words. A case at their end is left out, as it may be long; one in the middle is a number or a name: each different one stands there."""
+    words = re.sub(r"[ :.,]*\{\d\}\.?$", "", SHORT.get(of[0].asks, "see the question"))
+    cases = [c for d in of if (c := _fits(d))]
+    return re.sub(r"\{(\d)\}", lambda m: " and ".join(dict.fromkeys(c[int(m[1])] for c in cases)) or "some", words)
 
 
 def _cases(of: Iterable[Doubt]) -> dict[Doubt, int]:

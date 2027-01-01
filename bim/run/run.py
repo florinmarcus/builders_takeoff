@@ -18,7 +18,7 @@ from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
-from bim.run import gates, how_many, listing, money, work
+from bim.run import gates, how_many, large_gap, listing, money, work
 from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
@@ -26,9 +26,10 @@ from bim.run.listing import Storey
 from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
+AGAIN = "read again.txt"                   # beside a floor's readings: how often a person had it read anew
 AT_ONCE = 2                               # floors read at the same time
 STATUS, RUN, READING, PAPERS = "status.jsonl", "run", "reading", "papers"
-ONCE = "Each floor was read once. No second reading was laid beside it, so nothing here says that two readings agree."
+ONCE = "Each floor stands on one reading, and nothing here says that two readings agree."
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     if (got := gates.answered(first)) is None:
         return Stop(1, (first,))
     floors, not_yours = gates.sheets(got, pages, work.NAMES)
+    floors = _times_read(home, floors)
     if again := jb.stands_on_old(job, {f.name: f.plan for f in floors}, _beside(floors)):
         return Stop(1, (first,), f"{again} {jb.STAY}")        # before anything is read: at the draft's end it would be told too late
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
@@ -138,7 +140,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     used = {p for f in floors for p in f.pages}
     gone = [s.name for s in storeys if s.reading is None]
     read_ = [x.floor for x in looked if x.storey.reading]
-    notes = [*jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_)), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+    notes = [*large_gap.notes(works), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_)), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
@@ -205,6 +207,15 @@ def _at(home: Path, f: Floor, key: str) -> Path:
     return home / "floors" / slug(f.name) / key
 
 
+def _times_read(home: Path, floors: Sequence[Floor]) -> tuple[Floor, ...]:
+    """Each floor with how often a person had it read again after it was read whole. It is part of its mark: so it is read anew, and nothing said of
+    the old one holds."""
+    def times(f: Floor) -> int:
+        path = home / "floors" / slug(f.name) / AGAIN
+        return int(path.read_text(encoding="utf-8")) if path.exists() else 0
+    return tuple(replace(f, again=times(f)) for f in floors)
+
+
 def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
     """One floor read as far as it can be, and told: its reading, then each step done now."""
     at = _at(home, f, key)
@@ -222,7 +233,8 @@ def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
 
 def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> _Looked:
     """One floor read, looked at, and read again at each other scale a person gives."""
-    tried = set()
+    start, tried, short = replace(f, again=0), set(), ""           # `short`: what the draft must say of this floor besides
+    twice = bool(f.again)
     while True:
         key = steps.key(f)
         at, here = _at(home, f, key), f"{f.number}, page {f.plan.page} of {f.plan.file}"
@@ -230,27 +242,35 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
 
         def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
             return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits)
+        if got.failed and f.again:                            # the first reading stands till the second is read whole
+            f, short = start, f" The second reading did not end: {got.failed.rstrip('.')}."
+            continue
         if got.failed:
             return out(f"It could not be read: {got.failed}")
         folder = home / "gate2" / f"{slug(f.name)}-{key}"
         known = got.scale is not None
-        says = (gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)
-        text = _right(got.seen.get("not_counted", ()), got.seen.get("spaces", ())) if known else f"What is the scale of this drawing? {got.how}"
+        says = (*((gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)), *([gates.FIRST] if f.again else []))
+        text = f"What is the scale of this drawing? {got.how}"
+        if known:
+            text = _right(got.seen.get("not_counted", ()), got.seen.get("spaces", ())) + large_gap.words(got.seen)
         gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says), **({"how_to_answer": SPACES} if known and got.seen.get("spaces") else {})}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
             return out("Nobody answered whether its scale and outline are right." if known else f"Nobody knows its scale: {got.how}", waits=folder)
         a = gates.look(said_, f.name, says, got.seen.get("spaces", ()))
         clock.add(GATES[1], f.name, folder.name, said_)
+        if a.says == gates.FIRST:                             # with its own answer at this stop, and those of the third that stood on it
+            f, tried = start, set()
+            continue
         if a.says == gates.OUT:
             return out("A person left this floor out at gate 2.")
         if a.says == gates.WRONG:
             return out("A person said at gate 2 that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
         if a.says == gates.YES:
             by = f"scale 1:{f.scale:g} given by a person at gate {f.scale_gate}" if f.scale else ""
-            short = " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
+            short += " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
             f = replace(f, said=a.said)
             short += "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
-            return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{short}")
+            return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{large_gap.which(f, twice)}{short}")
         tried.add((f.scale, f.sure))
         f = f.at(a.scale, a.sure, 2)
         if (f.scale, f.sure) in tried:
@@ -302,7 +322,8 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             notes.append(f"An earlier answer at gate 3 to \"{q['text']}\" is not used: what was said the job is takes its place.")
             continue
         if not any(on):
-            notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q.get('asks', q['text'])} {', '.join(q['stands_on'])}".strip())
+            notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q.get('asks', q['text'])} {', '.join(q['stands_on'])}".strip()
+                         + " Where it still stands it is asked again.")
             continue
         m2 |= much
         for of, new in zip(answers, how_many.answers(q["question"], on, much), strict=True):
@@ -332,4 +353,4 @@ def _offers(w: an.Work, question: str, place: str, choice: str) -> bool:
     return of is not None and choice in (qs.UNKNOWN, *(c.key for c in of))
 
 
-__all__ = ["ONCE", "STATUS", "Done", "Read", "Steps", "Stop", "go", "slug"]
+__all__ = ["AGAIN", "ONCE", "STATUS", "Done", "Read", "Steps", "Stop", "go", "slug"]

@@ -166,7 +166,31 @@ flowchart TD
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
 - **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.
 - **Ten is ten put to a person**, those no longer used too.
-- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason; [the stairs](#the-stairs-step-w1463) alone do not stop a floor. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. Of such a fault they say its kind alone; the terminal says its last line, and the step's log says all. A floor that was read whole is not read again: its answers stand on it.
+- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason; [the stairs](#the-stairs-step-w1463) alone do not stop a floor. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. Of such a fault they say its kind alone; the terminal says its last line, and the step's log says all. A floor that was read whole is read anew, [once](#a-large-part-is-missing-w1519).
+
+### A large part is missing (W1.519)
+
+A space in no room was named, but not how much it weighs, so a draft with most of a floor missing read like any other.
+
+```mermaid
+flowchart LR
+    r["a floor, read"] --> q{"in no room: over a<br/>quarter of the floor<br/>that is listed?"}
+    q -- "no" --> n["nothing new is said"]
+    q -- "yes" --> s["stop 2 says both m2,<br/>and that it can be read<br/>again, once"]
+    s -- "the person goes on" --> d["the draft's first note<br/>says both m2"]
+    s -- "--read-again FLOOR" --> t["the floor is read anew;<br/>the first reading is kept"]
+    t --> w{"stop 2 names both<br/>readings by m2:<br/>which one stands?"}
+    w -- "yes" --> two["the second"]
+    w -- "the first reading" --> one["the first, with all<br/>that was said of it"]
+```
+
+- **The words**: "Ground floor: about 80.0 m2 is in no room, and the list has 9.60 m2 of floor there. It is in no number." First of all notes on the draft's first sheet. Two such spaces are named by their two sizes, never as a sum, as both are rough. No number of the draft moves. The quarter is [a guess](rules-register.md#the-single-run).
+- **It is the same space that [is named as in no room](quantities.md#spaces-left-out)**: what is not named there is not weighed here.
+- **The person decides, not the run.** Stop 2 says that the floor can be read again: "it may or may not find it". The question file says how (`read_again`).
+- **Only that floor is read anew**, under a mark of its own; the other floors and their answers stay. Its stop 2 is asked again. An answer of gate 3 that stood on the first reading is not used for the second; the draft names it and says that it is asked again where it still stands.
+- **Once a floor.** `read again.txt` beside its readings says that it was. A second try is refused in a sentence.
+- **Which one stands** is the person's word, and the draft's first sheet says that the floor was read twice and which reading it stands on. Where the second did not end, the first stands and the draft says why.
+- A space's name in the middle of a question's few words is written out on the first sheet, never as three dots.
 
 ### The stairs step (W1.463)
 
@@ -280,7 +304,7 @@ flowchart TD
 
 | What | What the run does |
 |---|---|
-| `proto/w1272/house.py` lays two readings side by side; the run makes one | It is given the same one twice. That finds no difference **and proves nothing**, so the draft's first sheet says each floor was read once, and the workbook "two readings agree" and the marked plans are not made |
+| `proto/w1272/house.py` lays two readings side by side; the run makes one | It is given the same one twice. That finds no difference **and proves nothing**, so the draft's first sheet says that each floor stands on one reading, and the workbook "two readings agree" and the marked plans are not made |
 | The list takes each storey as standing on the one before it. With a floor out in the middle, a void upstairs would come off the wrong ceiling | The floors on each side of a gap are listed apart, and their totals added up after |
 | A floor under one that is not measured: nobody can say what a stair or a void takes off its ceiling | Its ceilings are "in doubt", with that question; so is the ceiling a stair or shaft of the floor beside the gap opens. These are marks: gate 3 does not ask them (P1135) |
 | A floor left alone by a gap passes for a house of one floor, which needs no stair | The list's own rule is asked where the stair may be, as in a taller house, and those lines are "in doubt" (a mark too) |
@@ -330,6 +354,7 @@ flowchart LR
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
+| `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/listing.py` | the floors to the list, and the list to the draft |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |

@@ -33,7 +33,8 @@ def main() -> None:
     ap.add_argument("folder", type=Path)
     ap.add_argument("run", type=Path)
     ap.add_argument("--no-answer", action="store_true", help="do not wait for what the job is, nor at gates 2 and 3: the draft says that nobody confirmed the job, a floor nobody looked at is not measured, a doubt stays a mark")
-    ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed")
+    ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed; "
+                    "one that was read: read it anew, once")
     ap.add_argument("--model", type=exact, help="another full version of the AI, for the whole run")
     a = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")                  # a question holds words of the papers: a letter that the terminal lacks stops nothing
@@ -46,7 +47,7 @@ def main() -> None:
     same = [sys.executable, str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
     steps = Scripts(folder, a.model, lambda floor: typed([*same, "--read-again", floor]))
     if a.read_again and not steps.again(a.read_again, home / "floors"):
-        raise SystemExit(f"Stopped: no reading of {a.read_again!r} failed, so there is nothing to read again.")
+        raise SystemExit(f"Stopped: no floor {a.read_again!r} was read in this run, or it was read twice already: nothing to read again.")
     status = Status(home / single.STATUS)
     try:
         got = single.go(steps, home, a.no_answer, status)

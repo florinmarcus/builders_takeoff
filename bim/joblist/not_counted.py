@@ -95,10 +95,10 @@ def _is_held(h: Held, d: Doubt) -> bool:
 def _rough(sizes: Sequence[float | None], is_inside: bool) -> str:
     """Spaces between walls in no room, each by its rough size; and that we cannot tell what they are, where the walls do not say."""
     what = "it is a room" if len(sizes) == 1 else "they are rooms"
-    return f"{' and '.join(map(_about, sizes))} {IN_NO_ROOM}{'' if is_inside else f' (we cannot tell if {what} or outside)'}"
+    return f"{' and '.join(map(about, sizes))} {IN_NO_ROOM}{'' if is_inside else f' (we cannot tell if {what} or outside)'}"
 
 
-def _about(m2: float | None) -> str:
+def about(m2: float | None) -> str:
     return "a space of no known size" if m2 is None else f"about {m2:.1f} m2"
 
 
@@ -145,7 +145,7 @@ def added_up(of: Sequence[Space]) -> str:
 
 def marks(of: Sequence[Space]) -> list[dict]:
     """Each space between walls that is in no room, for the picture: a point in it, metres on the plan, and what stands beside the mark. It has no outline."""
-    return [{"at": list(s.at), "words": f"{_about(s.m2)}, in no room{'' if s.is_inside else ': a room, or outside?'}"} for s in of if s.at]
+    return [{"at": list(s.at), "words": f"{about(s.m2)}, in no room{'' if s.is_inside else ': a room, or outside?'}"} for s in of if s.at]
 
 
-__all__ = ["ADD", "LARGE_M2", "SAY", "Space", "added_up", "asked", "marks", "named", "not_counted", "scraps"]
+__all__ = ["ADD", "LARGE_M2", "SAY", "Space", "about", "added_up", "asked", "marks", "named", "not_counted", "scraps"]

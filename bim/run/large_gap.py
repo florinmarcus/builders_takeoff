@@ -1,0 +1,71 @@
+"""A large part of a floor in no room: said first on the draft's first sheet, and at the second stop with the way on (W1.519; design:
+architecture/design/run.md, "A large part is missing"). It names what `not_counted` has, and works out no quantity."""
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+
+from bim.joblist import lines as li
+from bim.joblist import nrm
+from bim.joblist.answers import Work
+from bim.joblist.held import Held
+from bim.joblist.not_counted import Space, about, not_counted
+from bim.run.gates import Floor
+
+NOT_SO = "The first reading was not at this scale."
+LARGE = 0.25                              # of what the floor lists (a guess: rules-register.md)
+WAY_ON = " If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it."
+
+
+def _sums(lines: Sequence[li.Line], spaces: Iterable[Space], st: str) -> tuple[float, list[float]]:
+    """The floor that a storey lists, m2, and the rough size of each space in no room there."""
+    listed = next((x.quantity for x in lines if (x.storey, x.item, x.what) == (st, li.FLOOR, li.TOTAL)), 0.0)
+    return listed, [s.m2 for s in spaces if s.storey == st and s.at and s.m2]
+
+
+def _said(listed: float, rough: Sequence[float], st: str) -> str:
+    """The sentence on one floor; empty: what is in no room there is no large part of it. Sizes that are rough are named one by one, never as a sum."""
+    if sum(rough) <= LARGE * listed:
+        return ""
+    has = f"{listed:.2f} m2 of" if listed else "no"
+    return f"{st}: {' and '.join(map(about, rough))} is in no room, and the list has {has} floor there. It is in no number."
+
+
+def notes(works: Iterable[Work]) -> list[str]:
+    """For the first sheet, floor by floor."""
+    return [x for w in works for st in w.both[0].model.storeys if (x := _said(*_sums(w.lines, not_counted(w.both[0]), st), st))]
+
+
+def _of(h: Held, floor: str) -> tuple[float, list[float]]:
+    return _sums(li.lines(h, nrm.HOLES), not_counted(h), floor)
+
+
+def seen(h: Held, floor: str, first: Held | None = None, second: bool = False, twice: bool = False) -> dict:
+    """What the second stop's question holds of it, for a floor just read; nothing where no large part is missing and it was read once. `second`: this is
+    the second reading, and `first` the one before it at this scale, if there is one; `twice`: there are two, so there is no third."""
+    said = _said(*_of(h, floor), floor)
+    out = {"large_gap": said} if said else {}
+    if said and not twice:
+        out["read_again"] = f"start the same run again with --read-again '{floor}'"
+    if second:
+        both = _both(_of(first, floor), _of(h, floor)) if first else NOT_SO
+        out["read_twice"] = f"This floor was read twice. {both} Which one stands? \"Yes\" is to this one."
+    return out
+
+
+def _both(first: tuple[float, list[float]], now: tuple[float, list[float]]) -> str:
+    a, b = (f"{listed:.2f} m2 of floor listed and {' and '.join(map(about, rough)) or 'nothing'} in no room" for listed, rough in (first, now))
+    return f"The first reading: {a}. This one: {b}."
+
+
+def words(at_stop: dict) -> str:
+    """The same as the second stop says it."""
+    said = [at_stop.get("read_twice", ""), at_stop.get("large_gap", "") + (WAY_ON if "read_again" in at_stop else "")]
+    return "".join(f" {x}" for x in said if x)
+
+
+def which(f: Floor, twice: bool) -> str:
+    """For the draft's first sheet: which of two readings of a floor it stands on."""
+    return f" It was read twice, and the draft stands on the {'second' if f.again else 'first'} reading; the other is kept." if twice else ""
+
+
+__all__ = ["LARGE", "notes", "seen", "which", "words"]
