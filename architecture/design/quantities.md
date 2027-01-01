@@ -438,7 +438,7 @@ flowchart TD
   prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
-- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run.md#how-high-the-ceiling-is-w1518). A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
+- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run.md#how-high-the-ceiling-is-w1518). A person [may give one](run.md#how-high-the-doors-are-w1534). A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind

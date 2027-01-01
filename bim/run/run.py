@@ -16,6 +16,7 @@ from typing import Protocol
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
+from bim.joblist.height_said import DoorSaid
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
 from bim.run import gates, how_high, how_many, large_gap, listing, money, work
@@ -119,7 +120,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
 
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
         list(pool.map(lambda f: _read(steps, home, f, steps.key(f), status), floors))
-    looked = [_floor(steps, home, f, clock, status, not_yours) for f in floors]
+    looked = _look(steps, home, floors, clock, status, not_yours)
     for x in looked:
         if x.storey.reading is None and (no_answer or not x.waits):          # whatever its reading came to, the draft has no number of it
             status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why)
@@ -197,6 +198,7 @@ class _Looked:
     at: Path
     note: str = ""
     waits: Path | None = None
+    doors: tuple[str, DoorSaid | None] | None = None          # of the first floor where the doors' height is asked: its name, and what was said
 
 
 def slug(name: str) -> str:
@@ -232,8 +234,17 @@ def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
     return got
 
 
-def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not_yours: Collection[str]) -> _Looked:
-    """One floor read, looked at, and read again at each other scale a person gives."""
+def _look(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock, status: Status, not_yours: Collection[str]) -> list[_Looked]:
+    """Each floor in its order, with what the first one that is asked says of the doors of the house."""
+    out: list[_Looked] = []
+    for f in floors:
+        out.append(_floor(steps, home, f, clock, status, not_yours, next((x.doors for x in out if x.doors), None)))
+    return out
+
+
+def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not_yours: Collection[str],
+           house: tuple[str, DoorSaid | None] | None) -> _Looked:
+    """One floor read, looked at, and read again at each other scale a person gives. `house`: what an earlier floor says of the doors (`_Looked.doors`)."""
     tried, short, back = set(), "", False                     # `short`: what the draft must say of it besides; `back`: the first of two readings stands
     anew = read_anew(home / "floors" / slug(f.name))
     while True:
@@ -244,7 +255,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         got = _read(steps, home, f, key, status)
 
         def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
-            return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits)
+            return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits, doors=(f.name, None) if waits and high and not house else None)
         if got.failed and f.again:                            # the first reading stands till the second is read whole
             back, short = True, f" The second reading did not end: {got.failed.rstrip('.')}."
             continue
@@ -257,7 +268,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         if known:
             at.parent.mkdir(parents=True, exist_ok=True)
             noted(at.parent, STANDS).write_text(once, encoding="utf-8")
-        gates.ask(folder, _question(f, got, says, high), lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
+        gates.ask(folder, _question(f, got, says, high, house), lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
             return out("Nobody answered whether its scale and outline are right." if known else f"Nobody knows its scale: {got.how}", waits=folder)
         a, height = gates.look(said_, f.name, says, got.seen.get("spaces", ())), how_high.taken(said_, f.name, high)
@@ -272,21 +283,22 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         if a.says == gates.YES:
             by = f"scale 1:{f.scale:g} given by a person at gate {f.scale_gate}" if f.scale else ""
             short += " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
-            f = replace(f, said=a.said, height=height)
+            f = replace(f, said=a.said, height=how_high.with_doors(height, house, said_, f.name))
             short += "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
-            return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{large_gap.which(f, twice)}{short}")
+            return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{large_gap.which(f, twice)}{short}",
+                           doors=(f.name, height and height.door) if high and not house else None)
         tried.add((f.scale, f.sure))
         f, short, back = f.at(a.scale, a.sure, 2), "", False                  # what came of a second reading is of that scale alone
         if (f.scale, f.sure) in tried:
             raise Refused(f"gate 2, {f.name}: 1:{f.scale:g} was given before, and another scale after it. Change one of the answers in {home / 'gate2'}")
 
 
-def _question(f: Floor, got: Read, says: Sequence[str], high: Mapping) -> dict:
+def _question(f: Floor, got: Read, says: Sequence[str], high: Mapping, house: tuple[str, DoorSaid | None] | None) -> dict:
     """The question of the second stop, for its file. `high`: what it holds for the height of the ceiling; empty: that is not asked."""
     known, seen = got.scale is not None, {k: v for k, v in got.seen.items() if k != "height"}
     text = _right(seen.get("not_counted", ()), seen.get("spaces", ())) + large_gap.words(seen) if known else f"What is the scale of this drawing? {got.how}"
     how = [*([SPACES] if known and seen.get("spaces") else []), *([how_high.HOW] if high else [])]
-    return {"gate": 2, "floor": f.name, "text": text + how_high.ASK * bool(high), "scale": got.scale, "scale_how": _how(f, got), **seen, **high,
+    return {"gate": 2, "floor": f.name, "text": text + how_high.words(high, house), "scale": got.scale, "scale_how": _how(f, got), **seen, **high,
             "says": list(says), **({"how_to_answer": " ".join(how)} if how else {})}
 
 

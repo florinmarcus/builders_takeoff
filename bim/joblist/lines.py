@@ -361,7 +361,18 @@ def _less(h: Held, x: Walls) -> str:
     counts = {name: sum(y.count for y in left if y.is_way == is_way) for name, is_way in (("door", False), ("open way", True))}
     kinds = [f"{n} {name}{'s' if n > 1 else ''}" for name, n in counts.items() if n]
     still = f"; the {what} of {' and '.join(kinds)} is not known, so {'it is' if sum(y.count for y in left) == 1 else 'they are'} still in it: too large" if left else ""
-    return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s){still}"
+    return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s){_by_answer(h, x)}{still}"
+
+
+def _by_answer(h: Held, x: Walls) -> str:
+    """How many of them come off at a height that a person gave; nothing where none does (W1.534)."""
+    off = [y for y in _doors_in(h, x) if y.is_off]
+    given: dict[str, int] = {}
+    for y in off:
+        if by := h.door_by.get(y.id):
+            given[by] = given.get(by, 0) + y.count
+    read = sum(y.count for y in off if y.id not in h.door_by)
+    return ": " + "; ".join((*(f"{n} {by}" for by, n in given.items()), *([f"{read} at the height read"] if read else []))) if given else ""
 
 
 def _names(h: Held, x: Walls) -> str:
@@ -440,7 +451,9 @@ def _doorways(h: Held, st: str) -> list[Line]:
 
 
 def door_size(o: Opening) -> str:
-    """What a door's line calls it: leaf, size and fire rating."""
+    """What a door's line calls it: leaf, size and fire rating. A height that a person gave for all doors is no reading of this one."""
+    if o.height.basis is Basis.SAID:
+        o = replace(o, height=Value(None, Basis.MISSING, o.height.question))
     def mm(w: Value, x: Value) -> str:
         if w.number is None:
             return "width not read" + (f", {x.number * 1000:.0f} mm high" if x.number is not None else "")
