@@ -19,8 +19,6 @@ from functools import partial
 
 from evals.net_gross import (
     EPS,
-    INSIDE_WALL,
-    ROUND,
     Floor,
     Stopped,
     Sums,
@@ -29,6 +27,7 @@ from evals.net_gross import (
     share,
     warns,
 )
+from evals.our_walls import AT_ENDS, INSIDE_WALL, ROUND
 
 TRUTH = "w1551-walls-1"
 # each table: what it is called, and the length of the list that its questions must move. A shared wall is a part of the length round the outside
@@ -37,7 +36,6 @@ LINE = {"inside": "line", "outside": "outer", "shared": "near"}             # wh
 UNSURE = "can not tell"                   # outside or shared, as nobody can see it on the sheet: in neither table
 NEITHER = ("boxing", "either way")        # no true wall and no mistake of ours: ours there come out of the count
 KINDS = (*TABLES, UNSURE, *NEITHER)
-AT_ENDS = ("no_ring", "ring_bodies")      # they name every outside wall of the floor: so they speak of their places alone
 BESIDE_M, TURNED = 0.30, 5.0              # a metre is held where ours runs this near and turned this little (degrees): the scorer's rules, ticket 482
 OFF_LINE_M = 0.10                         # held, and told beside: further off than this
 NEAR_M = 0.50                             # a question on a wall speaks of what is missed this near to it
@@ -115,6 +113,7 @@ class _Ours:
     asks: tuple[str, ...]
     lines: Mapping[str, tuple[Pt, Pt]]
     of: Part = (0.0, 1.0)
+    counts: bool = True                   # it is in one of our lengths. What is no part of the way round is in none
 
     def as_(self, kind: str) -> _Wall:
         a, b = self.lines[kind]
@@ -130,7 +129,8 @@ def _ours(got: Mapping, where: str, kind: str) -> list[_Ours]:
             if kind != "inside":
                 raise Stopped(f"{where}: the faces of the outside walls are not in our file: make it again with `net_gross plain`")
             x = {**x, "outer": x["line"], "near": x["line"]}
-        out.append(_Ours(x["id"], x["kind"], tuple(x.get("asks", ())), {k: tuple(tuple(p) for p in x[LINE[k] if x["kind"] != "inside" else "line"]) for k in TABLES}))
+        out.append(_Ours(x["id"], x["kind"], tuple(x.get("asks", ())), {k: tuple(tuple(p) for p in x[LINE[k] if x["kind"] != "inside" else "line"]) for k in TABLES},
+                         counts=not x.get("in_no_length")))
     return out
 
 
@@ -226,9 +226,11 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str = "inside") -> Walls 
     true = _walls(f["walls"], f"{house}, {f['floor']}, measure")
     said = got.get("part_shared", ())
     ours, item = _parted(_ours(got, f"{house}, {f['floor']}, ours", kind), true, said), TABLES[kind][1]
+    if kind == "outside" and "round" in got and abs(sum(w.as_(kind).long for w in ours if w.kind != "inside" and w.counts) - got["round"]) > 0.005:
+        raise Stopped(f"{house}, {f['floor']}: the outer faces of our outside walls do not add up to the list's own length round the outside")
     out = Walls(house=house, name=f["floor"], rings=int(bool(kind != "inside" and got.get("ring_open"))), part=sum(x["m"] for x in said) if kind != "inside" else 0.0,
                 earth=sum(math.dist(*w["line"]) for w in f["walls"] if w["kind"] == kind and w.get("earth")))
-    these, mine = [w for w in true if w.kind == kind], [w.as_(kind) for w in ours if w.kind == kind]
+    these, mine = [w for w in true if w.kind == kind], [w.as_(kind) for w in ours if w.kind == kind and w.counts]
     warned = {w.id: {k for k in w.asks if k not in AT_ENDS and warns(k, False, item)} for w in mine}
     missed, over = ({w.id: [(0.0, w.long)] for w in of} for of in (these, mine))
     held = 0.0
@@ -252,8 +254,8 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str = "inside") -> Walls 
     out.silent += max(out.gross - out.warned - out.silent, 0.0)         # the little that slants are longer than what they hold: no stretch shows it
     lacking, too_much = _pieces(these, missed), {w.id: over[w.id] for w in mine}
     for other in (k for k in TABLES if k != kind):
-        out.missed_as[other] = _sum([p for _, _, p, _, _ in _held(lacking, [w.as_(kind) for w in ours if w.kind == other])])
-        beyond = [p for w in ours if w.kind == kind for p in _pieces([w.as_(other)], {w.id: _stretched(too_much[w.id], w.as_(other).long / w.as_(kind).long)})]
+        out.missed_as[other] = _sum([p for _, _, p, _, _ in _held(lacking, [w.as_(kind) for w in ours if w.kind == other and w.counts])])
+        beyond = [p for w in ours if w.kind == kind and w.counts for p in _pieces([w.as_(other)], {w.id: _stretched(too_much[w.id], w.as_(other).long / w.as_(kind).long)})]
         out.over_as[other] = _sum([p for _, _, _, p, _ in _held([t for t in true if t.kind == other], beyond)])
     out.missed_as, out.over_as = +out.missed_as, +out.over_as                             # none is no entry
     if abs(out.net - (out.ours - out.true)) > 1e-4 or abs(out.warned + out.silent - out.gross) > 1e-4 or abs(sum(map(_sum, missed.values())) - out.missed) > 1e-4:

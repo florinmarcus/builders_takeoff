@@ -293,3 +293,95 @@ def test_on_any_floor_the_metres_of_outside_and_shared_walls_close(seed):
     assert got["outside"].ours + got["outside"].aside == pytest.approx(whole["outside"] - m) and got["shared"].ours + got["shared"].aside == pytest.approx(whole["shared"] + m)
     for x in got.values():
         assert sum(x.missed_as.values()) <= x.missed + 1e-6 and sum(x.over_as.values()) <= x.over + 1e-6
+
+
+# ---- outside walls out of our own list ---------------------------------------------------------------------------------------------------------
+
+def drawn_list(tmp_path):
+    """The drawn house of the list's own tests, 8.6 x 6.6 m over its outer faces, its walls 0.3 m thick: as the product writes it."""
+    from pathlib import Path
+
+    from tests.test_joblist import drawn_house
+    house, setting, saved = drawn_house(tmp_path)
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    return json.loads((tmp_path / "out" / "list.json").read_text())
+
+
+def around(shared=(), **more):
+    """What is true of its ground floor: four sides, of which these, by number, are shared: then 0.3 m further in, and as long as the room."""
+    outer = [((-0.3, -0.3), (8.3, -0.3)), ((8.3, -0.3), (8.3, 6.3)), ((8.3, 6.3), (-0.3, 6.3)), ((-0.3, 6.3), (-0.3, -0.3))]
+    near = [((0, 0), (8, 0)), ((8, 0), (8, 6)), ((8, 6), (0, 6)), ((0, 6), (0, 0))]
+    return [wall(f"T{n}", *(near if n in shared else outer)[n][0], *(near if n in shared else outer)[n][1], "shared" if n in shared else "outside") for n in range(4)]
+
+
+def a_place(got, n):
+    """What an answer of the second stop calls the side that the wall `n` of the ground floor is."""
+    w = [w for w in got["walls"].values() if w["storey"] == F and w["external"]][n]
+    (x0, y0), (x1, y1) = w["start"], w["end"]
+    return f"{math.dist(w['start'], w['end']):.2f} m at {(x0 + x1) / 2 + 0.0:.2f};{(y0 + y1) / 2 + 0.0:.2f}"
+
+
+def said(*sides):
+    from bim.joblist.sides import SharedSaid
+    return SharedSaid("1 Jan 2027, 10:00", tuple((place, n, part) for n, (place, part) in enumerate(sides, 1)))
+
+
+@pytest.mark.parametrize(("part", "outside", "shared"), [(None, (21.8, 0), (8, 0)), (3.0, (27.4, 5.6), (8 * 3 / 8.6, 0))])
+def test_a_list_that_the_product_wrote_and_a_side_that_a_person_said_is_shared(tmp_path, part, outside, shared):
+    """Its first side is shared, 8 m in the room and 8.6 outside. Said of all of it: both tables are right. Said of 3 m of it: 5.6 m stay outside walls, and are over."""
+    got = drawn_list(tmp_path)
+    floor = ng.plain(got, {F: 50, "First floor": 50}, shared={F: said((a_place(got, 0), part))})[0]
+    assert "ring_open" not in floor and floor["round"] == pytest.approx(30.4)
+    for kind, (mine, over) in (("outside", outside), ("shared", shared)):
+        x, = nw.score(measure(*around(shared=[0])), {"form": ng.OURS, "houses": {"P-999": {"floors": [floor]}}}, kind)
+        assert (x.ours, x.over) == (pytest.approx(mine), pytest.approx(over, abs=1e-6)), kind
+
+
+def test_a_side_that_is_not_held_now_counts_for_nothing_as_in_the_draft(tmp_path):
+    floor = ng.plain(drawn_list(tmp_path), {F: 50, "First floor": 50}, shared={F: said(("9.99 m at 1.00;1.00", None))})[0]
+    assert not [w for w in floor["walls"] if w["kind"] == "shared"] and "part_shared" not in floor
+
+
+def test_the_sides_go_by_the_names_that_the_draft_gives_them(tmp_path):
+    """`a_place` and the tool name a side as `sides.sides_of` does, which wrote the question."""
+    from bim.joblist import held, sides
+    from tests.test_joblist_answers import random_house
+    import random
+    pair, asks = random_house(random.Random(3))
+    m = held.hold(pair[0], asks).model
+    st = pair[0][0].storey
+    got = {"walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in m.walls.items()}, "rooms": {}, "lines": []}
+    from evals import our_walls as ow
+    for s in sides.sides_of(m, st):
+        mine = ow.walls_of(got, st, [], said((s.place, None)))["walls"]
+        assert {w["id"] for w in mine if w["kind"] == "shared"} == set(s.walls) != set()
+
+
+def test_faces_that_do_not_add_up_to_the_lists_own_length_stop_the_outside_walls_alone(tmp_path):
+    floor = ng.plain(drawn_list(tmp_path), {F: 50, "First floor": 50})[0]
+    mine = {"form": ng.OURS, "houses": {"P-999": {"floors": [{**floor, "round": 30.0}]}}}
+    assert nw.score(measure(*around()), mine)
+    with pytest.raises(ng.Stopped, match="own length round the outside"):
+        nw.score(measure(*around()), mine, "outside")
+
+
+def test_an_open_ring_gives_its_loose_ends_and_no_length_of_its_own():
+    from tests.test_net_gross import doubt, listed
+    got = listed(doubt("no_ring", "W2", at=[4.0, 0.3]), doubt("no_ring", "W2", at=[0.0, 0.3], settled=True))
+    got["walls"] = {"W2": {"storey": F, "external": True, "start": [0, 0.15], "end": [4.0, 0.15], "faces": [[[0, 0.3], [4.0, 0.3]], [[0, 0], [4.0, 0]]]}}
+    floor, = ng.plain(got, {F: 50})
+    assert floor["ring_open"] and floor["ring_ends"] == [[4.0, 0.3]] and "round" not in floor
+    assert floor["walls"][0]["outer"] == [[0, 0.3], [4.0, 0.3]] and floor["walls"][0]["near"] == [[0, 0], [4.0, 0]]
+
+
+@pytest.mark.parametrize("stands", ["b", "a"])
+def test_the_answer_that_counts_is_that_of_the_reading_the_run_names_last(tmp_path, stands):
+    """Two scales were tried: each has its folder at the second stop, and the sides of the one that stands are taken."""
+    for key, side in (("a", "1.00 m at 0.00;0.00"), ("b", "2.00 m at 0.00;0.00")):
+        at = tmp_path / "gate2" / f"ground-floor-{key}"
+        at.mkdir(parents=True)
+        (at / "question.json").write_text(json.dumps({"sides": [{"side": 1, "place": side, "long_m": 1.0, "at": [0, 0]}]}))
+        (at / "answer.json").write_text(json.dumps({"says": "yes", "shared": {side: "all"}, "answered": "2027-01-01T10:00+00:00"}))
+    (tmp_path / "status.jsonl").write_text("".join(json.dumps({"step": "reading", "state": "done", "floor": F, "at": f"floors/ground-floor/{k}"}) + "\n" for k in ("ab" if stands == "b" else "ba")) + '{"st')
+    from evals import our_walls as ow
+    assert ow.said_of(tmp_path)[F].sides[0][0] == {"a": "1.00 m at 0.00;0.00", "b": "2.00 m at 0.00;0.00"}[stands]

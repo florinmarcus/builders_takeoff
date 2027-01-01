@@ -473,12 +473,13 @@ flowchart LR
 - **What warns**: a question that can change that length and names that wall, for every metre of it that is over; for what is missed, such a question on any wall of ours within 0.5 m of it. A wall read and not held warns of one missed wall: the one at its place, or with no place the one with the least missed.
 - **An open ring** warns of a whole straight stretch, missed or over, that comes within 0.5 m of a loose end. Its question names every outside wall of the floor, so those names count for nothing.
 - **A side shared only in part**: a person gave metres and no place. They are laid where the truth has shared metres beside that side, and what is left of them where the side begins. **It favours us**, so the table says how many metres they are.
+- **Ours, out of the list**: both faces of each outside wall, the face nearer to the rooms as the near one. Which sides are shared stands in the answer of the [second stop](run.md#a-wall-shared-with-a-neighbour-w1531), not in the list (P1463). Our outer faces must add up to the list's own length round the outside, else the count of outside walls stops; on a ring that does not close there is no such length, and the table says "ring open".
 - **Boxing, or "either way" in the measure**: no wall and no mistake. Ours there come out of the count, but a true wall nearer by takes them first. So does "can not tell", where the sheet does not show whether an outside wall is shared.
 - **Beside the table** too: metres held 100 to 300 mm off; held rightly and asked about; silent stretches over 1 m, each by the id of its wall.
 - **Not measured is no 0.** A floor whose walls nobody measured has `walls: null`, and one where nobody marked what is shared has neither a shared wall nor `shared_marked`: no score, and it is named.
 - **Known limit.** Of two pairs the nearer goes first by the middle of the stretch they share, not metre by metre: it differs only where two walls of ours cross beside one true wall.
 
-**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py`, its tests `tests/test_net_gross_walls.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
+**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py` and `evals/our_walls.py`, their tests `tests/test_net_gross_walls.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
 
 ## Old or new: a try (W1.521)
 

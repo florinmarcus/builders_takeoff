@@ -1,0 +1,86 @@
+"""The walls of our own file, out of `list.json` and the answers of the second stop (W1.551, step 2; design: architecture/design/evals.md, "Walls, metre by metre").
+Used by `net_gross.plain`; it measures nothing and reads no words."""
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from types import SimpleNamespace
+
+INSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length round the outside"
+LOST_WALLS = ("inside_wall_lost", "outside_wall_lost")
+AT_ENDS = ("no_ring", "ring_bodies")      # the questions on a ring that is open: each stands at one of its loose ends
+
+
+def walls_of(got: Mapping, st: str, asked: Sequence[Mapping], said: object = None) -> dict:
+    """What our file holds of the walls of a floor. `asked`: its open questions; `said`: which of its sides a person said are shared (`bim.run.shared.taken`)."""
+    lines = {item: [x for x in got["lines"] if (x["storey"], x["item"]) == (st, item)] for item in (INSIDE_WALL, ROUND)}
+    on_line = {item: {e for x in of for e in x["elements"]} for item, of in lines.items()}         # a wall that an answer took off is held still, and on no line
+    held = {i: w for i, w in got.get("walls", {}).items() if w["storey"] == st and (w["external"] or i in on_line[INSIDE_WALL])}
+    shared, parts = _shared(held, said)
+    edges = [(a, b) for r in got["rooms"].values() if r["storey"] == st for loop in r["loops"] for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)]
+    out = []
+    for i, w in held.items():
+        x = {"id": i, "kind": "inside" if not w["external"] else "shared" if i in shared else "outside", "line": [w["start"], w["end"]],
+             "asks": list(dict.fromkeys(d["kind"] for d in asked if i in d["names"]))}
+        if w["external"] and w.get("faces"):
+            x["near"], x["outer"] = _faces(w["faces"], edges)
+        if w["external"] and lines[ROUND] and i not in on_line[ROUND]:
+            x["in_no_length"] = True                          # it is no part of the way round
+        out.append(x)
+    around = {"round": sum(x["quantity"] for x in lines[ROUND])} if lines[ROUND] else {"ring_open": True} if any(w["external"] for w in held.values()) else {}
+    return {"walls": out, "lost_walls": [{"kind": d["kind"], "at": d["at"]} for d in asked if d["kind"] in LOST_WALLS],
+            **({"ring_ends": ends} if (ends := [d["at"] for d in asked if d["kind"] in AT_ENDS and d["at"]]) else {}), **({"part_shared": parts} if parts else {}), **around}
+
+
+def _faces(faces: Sequence, edges: Sequence) -> list:
+    """The two faces of an outside wall: the one in the room first. It is the nearer to the rooms; with no room the shorter, as it is the inner one at a corner."""
+    from bim.bimmodel import geometry as g
+
+    def off(face: Sequence) -> float:
+        return min((g.distance_to_segment(g.midpoint(*map(tuple, face)), (tuple(a), tuple(b))) for a, b in edges), default=0.0)
+    return sorted(faces, key=lambda f: (round(off(f), 6), math.dist(*f)))
+
+
+def _shared(held: Mapping[str, Mapping], said: object) -> tuple[set[str], list[dict]]:
+    """The walls of each side that a person said is shared, by the product's own names of sides; and of a side that is so in part, its walls and the metres. A side that
+    is not held now counts for nothing, as in the draft (`bim.joblist.sides.parted`)."""
+    if said is None or not said.sides:
+        return set(), []
+    from bim.bimmodel import geometry as g
+    from bim.joblist.runs import named, straight
+    walls = [SimpleNamespace(id=i, start=tuple(w["start"]), end=tuple(w["end"]), length=math.dist(w["start"], w["end"]),
+                             thickness=g.distance_to_line(g.midpoint(*map(tuple, w["faces"][0])), tuple(map(tuple, w["faces"][1])))) for i, w in held.items() if w["external"]]
+    runs, whole, parts = {named(run)[0]: [w.id for w in run] for run in straight(walls)}, set(), []
+    for place, _, part in said.sides:
+        ids = runs.get(place, [])
+        if part is None:
+            whole |= set(ids)
+        elif ids:
+            parts.append({"walls": ids, "m": part})
+    return whole, parts
+
+
+def said_of(run: Path) -> dict[str, object]:
+    """By floor, what a person said of its shared sides, in the answer of the second stop that stands: that of the reading the run's status file names last."""
+    from bim.run import gates
+    from bim.run.run import READING, STATUS
+    from bim.run.shared import taken
+    last = {}
+    for line in (run / STATUS).read_text(encoding="utf-8").splitlines() if (run / STATUS).exists() else ():
+        try:
+            x = json.loads(line)
+        except ValueError:                                    # cut short when a run was stopped
+            continue
+        if x["step"] == READING and x.get("at"):
+            last[x["floor"]] = run / "gate2" / f"{gates.slug(x['floor'])}-{Path(x['at']).name}"
+    out = {}
+    for st, at in last.items():
+        answer = gates.answered(at)
+        if answer and (at / gates.QUESTION).exists():
+            out[st] = taken(answer, st, {k: v for k, v in json.loads((at / gates.QUESTION).read_text(encoding="utf-8")).items() if k == "sides"})
+    return out
+
+
+__all__ = ["INSIDE_WALL", "ROUND", "said_of", "walls_of"]
