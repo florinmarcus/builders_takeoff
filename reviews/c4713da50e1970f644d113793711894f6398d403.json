@@ -1,0 +1,103 @@
+{
+  "tree": "c4713da50e1970f644d113793711894f6398d403",
+  "head": "2c6935eea33424874458602a1bb8a89deba62da1",
+  "base": "0b17d1c142c4261b096a0fb68872d4853d6263b5",
+  "branch": "claude/bim-w1.556",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:30:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.556.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "wrong number",
+      "problem": "In scope 4 tests one thickness and square corners only on the outside walls held. On an open floor, part of the outline is not held. Input: a semi with front, back and gable read at 0.30 m, and the 0.20 m shared side not read at all. Typing 28.00 gives 28.00 - 4 x 0.30 = 26.80 m along the middle, but the true length is 26.90 m. An unread slanting or differently thick stretch fails the same way. Point 5 then removes the `no_ring` doubt, so the line can look sure. The closed-floor mark cannot catch this, because there every wall is held.",
+      "fix": "State that the rule assumes the unread part has the same thickness and square corners. Keep the middle line IN DOUBT, or give it a doubt of its own that says this, since nothing shows the unread walls. Add a drawn case to Done means with an unread shared side of another thickness, and one with an unread slanting stretch."
+    },
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "remark",
+      "problem": "In scope 4 allows outside walls to differ by up to 10 mm, but does not say which thickness goes into 'outside less 4 x the thickness'. The average is named only for the Far check, 'for this check alone'. A developer has to guess.",
+      "fix": "Name the thickness used for the middle line, for example the length-weighted average of the held outside walls."
+    },
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "remark",
+      "problem": "Done means lists a 'no outside wall held' case but never says what should happen. `_walls` writes no outside wall line then. The sentence has no 'We read' number, there is no thickness, and both Far tests have nothing to compare with.",
+      "fix": "Say what happens with no outside wall held, for example that the question is not asked, or which line the typed length gives and that no middle line follows."
+    },
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "remark",
+      "problem": "'For the architect' leaves two points open, with the developer's proposals for shared sides and for old and new walls. The brief bars code only until W1.550 is on `main`. It does not say whether these proposals may be built before the architect answers.",
+      "fix": "Say whether to build the proposals as written, or to wait for the architect's answer on those two parts."
+    },
+    {
+      "file": "requirements/briefs/W1.556.md",
+      "kind": "remark",
+      "problem": "'When to stop' leaves out the template's standing stop at 15 commits.",
+      "fix": "Add 'a stop at 15 commits' to 'When to stop'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.556.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "wrong number",
+          "problem": "In scope 4 tests one thickness and square corners only on the outside walls held. On an open floor, part of the outline is not held. Input: a semi with front, back and gable read at 0.30 m, and the 0.20 m shared side not read at all. Typing 28.00 gives 28.00 - 4 x 0.30 = 26.80 m along the middle, but the true length is 26.90 m. An unread slanting or differently thick stretch fails the same way. Point 5 then removes the `no_ring` doubt, so the line can look sure. The closed-floor mark cannot catch this, because there every wall is held.",
+          "fix": "State that the rule assumes the unread part has the same thickness and square corners. Keep the middle line IN DOUBT, or give it a doubt of its own that says this, since nothing shows the unread walls. Add a drawn case to Done means with an unread shared side of another thickness, and one with an unread slanting stretch."
+        },
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "remark",
+          "problem": "In scope 4 allows outside walls to differ by up to 10 mm, but does not say which thickness goes into 'outside less 4 x the thickness'. The average is named only for the Far check, 'for this check alone'. A developer has to guess.",
+          "fix": "Name the thickness used for the middle line, for example the length-weighted average of the held outside walls."
+        },
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "remark",
+          "problem": "Done means lists a 'no outside wall held' case but never says what should happen. `_walls` writes no outside wall line then. The sentence has no 'We read' number, there is no thickness, and both Far tests have nothing to compare with.",
+          "fix": "Say what happens with no outside wall held, for example that the question is not asked, or which line the typed length gives and that no middle line follows."
+        },
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "remark",
+          "problem": "'For the architect' leaves two points open, with the developer's proposals for shared sides and for old and new walls. The brief bars code only until W1.550 is on `main`. It does not say whether these proposals may be built before the architect answers.",
+          "fix": "Say whether to build the proposals as written, or to wait for the architect's answer on those two parts."
+        },
+        {
+          "file": "requirements/briefs/W1.556.md",
+          "kind": "remark",
+          "problem": "'When to stop' leaves out the template's standing stop at 15 commits.",
+          "fix": "Add 'a stop at 15 commits' to 'When to stop'."
+        }
+      ],
+      "seconds": 37.7,
+      "tokens": {
+        "input": 97393,
+        "output": 5207
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 37.7,
+  "tokens": {
+    "input": 97393,
+    "output": 5207
+  }
+}
