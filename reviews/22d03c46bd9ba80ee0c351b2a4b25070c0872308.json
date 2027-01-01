@@ -1,0 +1,67 @@
+{
+  "tree": "22d03c46bd9ba80ee0c351b2a4b25070c0872308",
+  "head": "a0c9c91f4e85637c8f9eda88d16b4f21ce9416e5",
+  "base": "bca052b6fa6ff780893967b2dd87c409265b2a9a",
+  "branch": "claude/bim-w1.536",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:15:53Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.536.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "Question 3 says \"124 of the 413 older runs\" had uncommitted code, and the architect is asked to decide with that figure. ADR 0241 gives the 413. I found no source in the repo for the 124, and the brief names none.",
+      "fix": "Say where the 124 was counted (who, when, and how, for example the #464 comment or the runner's count), or drop the figure."
+    },
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "The tool fetches kept runs of real houses from S3, and these hold room outlines and the stop answers. The brief says what may be printed, but not where the fetched files go. evals.replay refuses an output folder inside a checkout for the same kind of data.",
+      "fix": "Add under In scope: fetched files go only to a temporary folder outside every checkout, which is removed when the tool ends."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "Question 3 says \"124 of the 413 older runs\" had uncommitted code, and the architect is asked to decide with that figure. ADR 0241 gives the 413. I found no source in the repo for the 124, and the brief names none.",
+          "fix": "Say where the 124 was counted (who, when, and how, for example the #464 comment or the runner's count), or drop the figure."
+        },
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "The tool fetches kept runs of real houses from S3, and these hold room outlines and the stop answers. The brief says what may be printed, but not where the fetched files go. evals.replay refuses an output folder inside a checkout for the same kind of data.",
+          "fix": "Add under In scope: fetched files go only to a temporary folder outside every checkout, which is removed when the tool ends."
+        }
+      ],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 142452,
+        "output": 5385
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 38.6,
+  "tokens": {
+    "input": 142452,
+    "output": 5385
+  }
+}
