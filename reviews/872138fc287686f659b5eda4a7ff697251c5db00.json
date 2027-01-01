@@ -1,0 +1,79 @@
+{
+  "tree": "872138fc287686f659b5eda4a7ff697251c5db00",
+  "head": "8b8a22f746474bf3f42709cf7251896eed052907",
+  "base": "3bf171673a04744026b1cb12d0abd9718115fbfc",
+  "branch": "claude/w1.542-jobs-page-2",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:53:45Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "wrong number",
+      "problem": "The new rule says a house or floor that fails to run is not a measuring error, and gives the second blind test as net +2.5%, gross 3.1% 'where it ran'. This contradicts evals-standard.md rule 6 ('A house we could not read counts as all missed, never left out') and evals.md ('A floor or a house we did not read is missed whole'). By those rules the same eight houses are net -13.6%, gross 18.3% (blind-test-2.md). blind-test-2.md also says that leaving the two out is no verdict and no proof. The page never shows the whole-set figure, so P-020 and P-022 drop out of the headline score. The brief asks for no new scoring rule.",
+      "fix": "In the 'never seen before' row and the blind-set table, give the scored figure, all eight: net -13.6%, gross 18.3%. Show +2.5% / 3.1% beside it, marked as information only. If Florin has changed the rule, record it in a new ADR and change evals-standard.md rule 6 and evals.md in the same change."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "wrong number",
+      "problem": "The old and new wall figures do not agree with each other and name no source a reader can open. The table gives 107.7 m of new wall, but the text says '2.7 m of 130.7 m of new wall' without saying what differs. '92.9 m, 14% of all' does not follow from the page: 92.9 of 414.0 + 107.7 + 92.9 is 15%, and no total 'all' is given. Both rows say 'With no word: see below', but the text below gives no such figure. Only 'the version of PR 551' is cited, and no other page searched in architecture, requirements, decisions or evals holds these numbers.",
+      "fix": "Name where the figures are recorded, for example the result comment on ticket 372. Say what each total covers (why 107.7 m and 130.7 m differ, and what the 14% is a share of), or correct them. In the 'With no word' cells give the silent metres, or write 'not known'."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The page says there have been two blind tests so far, of eight new houses each. The new table then lists 'The four of 1 Jan 2027' under 'Blind set', so a reader cannot tell whether P-030, P-036, P-039 and P-040 were scored blind.",
+      "fix": "Say whether the four were unseen when first run. If they were not, rename the column 'Set' or drop that row."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "wrong number",
+          "problem": "The new rule says a house or floor that fails to run is not a measuring error, and gives the second blind test as net +2.5%, gross 3.1% 'where it ran'. This contradicts evals-standard.md rule 6 ('A house we could not read counts as all missed, never left out') and evals.md ('A floor or a house we did not read is missed whole'). By those rules the same eight houses are net -13.6%, gross 18.3% (blind-test-2.md). blind-test-2.md also says that leaving the two out is no verdict and no proof. The page never shows the whole-set figure, so P-020 and P-022 drop out of the headline score. The brief asks for no new scoring rule.",
+          "fix": "In the 'never seen before' row and the blind-set table, give the scored figure, all eight: net -13.6%, gross 18.3%. Show +2.5% / 3.1% beside it, marked as information only. If Florin has changed the rule, record it in a new ADR and change evals-standard.md rule 6 and evals.md in the same change."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "wrong number",
+          "problem": "The old and new wall figures do not agree with each other and name no source a reader can open. The table gives 107.7 m of new wall, but the text says '2.7 m of 130.7 m of new wall' without saying what differs. '92.9 m, 14% of all' does not follow from the page: 92.9 of 414.0 + 107.7 + 92.9 is 15%, and no total 'all' is given. Both rows say 'With no word: see below', but the text below gives no such figure. Only 'the version of PR 551' is cited, and no other page searched in architecture, requirements, decisions or evals holds these numbers.",
+          "fix": "Name where the figures are recorded, for example the result comment on ticket 372. Say what each total covers (why 107.7 m and 130.7 m differ, and what the 14% is a share of), or correct them. In the 'With no word' cells give the silent metres, or write 'not known'."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The page says there have been two blind tests so far, of eight new houses each. The new table then lists 'The four of 1 Jan 2027' under 'Blind set', so a reader cannot tell whether P-030, P-036, P-039 and P-040 were scored blind.",
+          "fix": "Say whether the four were unseen when first run. If they were not, rename the column 'Set' or drop that row."
+        }
+      ],
+      "seconds": 37.9,
+      "tokens": {
+        "input": 192208,
+        "output": 5393
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 37.9,
+  "tokens": {
+    "input": 192208,
+    "output": 5393
+  }
+}
