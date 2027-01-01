@@ -39,6 +39,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist import door_said as ds
 from bim.joblist import floor_said as fs
 from bim.joblist import height_said as hs
+from bim.joblist import wall_types as wt
 from bim.joblist import no_floor as nf
 from bim.joblist import openings as op
 from bim.joblist import places as pl
@@ -114,6 +115,7 @@ class Reading:
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
     floor_said: tuple[fs.FloorAnswer, ...] = ()               # what a person said at gate 2 of its spaces on no floor line
     slopes: dict[str, str] = field(default_factory=dict)      # the rooms whose ceiling a person said slopes, and the words: `SAID_SLOPES`
+    types: wt.TypesSaid | None = None                         # the types a person gave its inside walls
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -163,7 +165,8 @@ class Held:
         if len(things := [i for i in about if i in held]) > 1:
             others = [i for i in about if i not in held]
             return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at, who=who) for i in things][0]
-        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at, who=who, m2=m2)
+        lost = kind == "open_end" and not set(about) & set(self.model.walls)          # its wall was not found again: any may be the one (W1.540)
+        d = Doubt("end_lost" if lost else kind, st, said or text(kind, *words), about, waits, of=kind if lost else "", at=at, who=who, m2=m2)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
@@ -318,7 +321,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         if (thick := m.walls[now].thickness) > rules.new_range(w["external"])[1] + rules.EPS:
             h.note(st, "not_new", f"{thick:.3f}", about=(now,))
     if inside := [w.id for w in m.walls.values() if w.storey == st and not w.external]:
-        h.note(st, "type", about=inside)
+        wt.hold(h, r, inside)
         if head:
             h.note(st, head, about=inside)
         for (kind, words), walls in sides.items():

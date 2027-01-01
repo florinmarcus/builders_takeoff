@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pymupdf
 
+from bim.bimmodel.regions import body_of
 from bim.joblist import held
 from bim.joblist import places as pl
 from bim.joblist.floor_said import place_of
@@ -15,6 +16,7 @@ from bim.joblist.held import Reading
 from bim.reader.job import scale_check as finder
 from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
+from bim.run.by_type import MANY
 from bim.run.gates import Floor, Page
 from bim.run.job import Found, as_it_was
 from bim.run.money import Asked
@@ -261,6 +263,20 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
             s.beside(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), f"side {x['side']}", BLUE)
         # last: their words give way to those that stand there
         s.marks([(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), x["words"]) for x in seen.get("in_no_room", ())])
+    s.save(to)
+
+
+def walls(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: Path) -> None:
+    """The second picture of the stop: each straight run of inside wall with its number, for its type (W1.546). Of many, twice as large."""
+    s, h = Sheet(plan, 0, f.box_mm, SIDE * (1 + (len(runs) > MANY))), held.hold([reading])
+
+    def at(p: Sequence[float]) -> pymupdf.Point:
+        return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
+    for x in runs:
+        for w in (h.model.walls[h.ids[f.name, i]] for i in x["walls"]):
+            s.shape([[at(p) for p in body_of(w)]], RED, 1.5, 0.25)
+    for x in runs:
+        s.beside(at(x["at"]), str(x["wall"]), RED)
     s.save(to)
 
 

@@ -268,8 +268,8 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | Gate | It holds |
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
-| 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
-| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](#how-high-the-ceiling-is-w1518) and [`shared`](#a-wall-shared-with-a-neighbour-w1531), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; [`by_type`](wall-types.md): true where inside walls are priced by type; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](#how-high-the-ceiling-is-w1518) and [`shared`](#a-wall-shared-with-a-neighbour-w1531) and [`types`](wall-types.md); or "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
 
 ### How high the ceiling is (W1.518)
@@ -457,6 +457,7 @@ flowchart LR
 | `bim/run/money.py` | which doubt is asked next |
 | `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |
 | `bim/run/shared.py`, `bim/joblist/sides.py` | gate 2: which sides join a neighbour's house, asked and taken; the sides, and a length in its two parts |
+| `bim/run/by_type.py`, `bim/joblist/wall_types.py` | gates 1 and 2: whether inside walls are priced by type, and the type of each; into the BIM model, and the lines' groups |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |

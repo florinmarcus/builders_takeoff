@@ -76,10 +76,10 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
-lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line. On the outside lengths only [a doubt about an outside wall](questions.md#the-length-round-the-house) stands (W1.516).
+lines those are: the ones on the elements the doubt is about; and, [where more may be missing](questions.md#which-lines), the total, or all lines of a wall or a door. On the outside lengths only [a doubt about an outside wall](questions.md#the-length-round-the-house) stands (W1.516).
 **Clear** does not mean checked.
 
-**No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](reader-rooms.md#second-space)). Every doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
+**No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](reader-rooms.md#second-space)). Every open doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
 assumed for two reasons, of which only one can change the floor, shows that one alone on its floor line; answered, the floor is clear (P611). By design on none:
 
 | Kind | Why |
@@ -109,7 +109,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
 | Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](reader-doors.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
-| Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
+| Inside walls, length | along the middle, openings not taken off, by [type](bim-model-inside.md#the-type-a-person-gave) where given, and drawn thickness, cut at 60, 120, 200, 280 mm |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length | along the middle of the closed ring; open: the walls added up, in doubt |

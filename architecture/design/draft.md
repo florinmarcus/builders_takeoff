@@ -47,7 +47,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt; where a door is still in it: "less 1 of its 2 doors", in doubt; a house total names each floor that is not in it (W1.518, W1.537, [how high the ceiling is](run.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling. One that slopes says that the slope adds to it, and "at least this much" where no other open question may make it smaller (W1.522) |
-| Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
+| Inside walls: length, both areas. Where a person gave their type (W1.546): 20 if they said "framed", 14 if "brick or block" | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
 | Wall shared with a neighbour: both lengths (W1.531: [by a person's word](run.md#a-wall-shared-with-a-neighbour-w1531)) | not settled: 14 | whether it is brick or block; who pays for it is for the firm to say |
 | Skirting | not settled: 22 or 28 | timber or not |
@@ -110,7 +110,7 @@ Meanwhile the column "Of them, with nothing else in doubt" of the sheet "Questio
 
 ## Questions
 
-`causes.py`. One question is one kind of doubt, as in [questions.md](questions.md#one-cause-one-question). What the case adds (a door's fault, a wall we could not hold) has one place:
+`causes.py`. One question is one kind of doubt, as in [questions.md](questions.md#one-cause-one-question). Two kinds may ask one question, in few words of their own: an open end is "a wall ends with nothing drawn to close it", or, where that wall is not found again, "a wall ends with nothing drawn at its end" (`end_lost`, W1.540). What the case adds (a door's fault, a wall we could not hold) has one place:
 
 ```mermaid
 flowchart LR

@@ -200,7 +200,7 @@ def facts(a: Kept, b: Kept) -> Iterator[str]:
         return ", ".join(f"{k} {v}" for k, v in got.items()) if isinstance(got, Mapping) else str(got or NOT_TOLD)
     yield from ("| | Older | Newer |", "|---|---|---|")
     yield f"| Folder | {a.folder} | {b.folder} |"
-    ai = [", ".join(sorted(set(((x.record.get("ai") or {}).get("answers") or {}).values()))) for x in (a, b)]
+    ai = [", ".join(sorted(set(((x.record.get("ai") or {}).get("answers") or {}).values()) or {keep._version(p) for p in x.home.glob("floors/**/*_raw.json")})) or NOT_TOLD for x in (a, b)]
     for name, of in (("The AI's version", ai), ("The program that carried each answer", [" and ".join(carried(x)) for x in (a, b)]), *((n, [x.record.get(k) for x in (a, b)]) for n, k in (("Its effort", "effort"), ("The `claude` program at the start", "claude"), ("Made with", "made_with")))):
         yield f"| {name} | {short(of[0])} | {short(of[1])} |"
     pictures = [{re.sub(r"^.*floors/([^/]+)/[^/]+/", r"\1/", k): v for k, v in x.hashes.items() if k.endswith(".png") and "floors/" in k and not re.match(r"(first|was )", k)} for x in (a, b)]
@@ -208,6 +208,42 @@ def facts(a: Kept, b: Kept) -> Iterator[str]:
         other = sorted({k.rsplit("/", 1)[-1] if name == "Prompts" else k for k in p.keys() | q.keys() if p.get(k) != q.get(k)}) if p and q else []
         which = "" if not other else "; not the same in both: " + ", ".join(other) if name == "Prompts" else f"; {len(other)} not the same in both"
         yield f"| {name} | {len(p) or NOT_TOLD} | {len(q) or NOT_TOLD}{which} |"
+
+    if NOT_TOLD in (*ai, *(short(x.record.get(k)) for x in (a, b) for k in ("effort", "claude", "made_with")), *(v for x in (a, b) for v in carried(x))):
+        yield from ("", f'"{NOT_TOLD}": that run did not write it down. That alone is no doubt on the run; what may have moved a room for it stands in the first line.')
+
+
+# ---- in plain words ----------------------------------------------------------------------------------------------------------------------------------
+
+def doubt_alone(what: str) -> bool:
+    """Of what moved, whether all of it is a doubt: the room itself is as it was."""
+    return all(re.match(r"in doubt (now|no more)$|(.*: )?a (warning|doubt) (less|more): ", x) for x in what.split("; "))
+
+
+def plain(row: str) -> str:
+    """A row of the replay's page, its doubts in the words of the draft's one table. What a case adds is left out: it can come off a sheet."""
+    from bim.draft.causes import SHORT
+    if (m := re.search(r"\| moved: (.+) \|$", row)) and doubt_alone(m[1]):
+        row = row.replace("| moved: ", "| moved, a doubt alone: ")
+    said = {k: re.sub(r"\{\d\}", "...", re.sub(r"[.:,] ?\{\d\}$", "", v)) for k, v in SHORT.items()}
+    return re.sub(r"(a (?:warning|doubt) (?:less|more): )([^;|]+?)(?=;| \|$)", lambda m: m[1] + said.get(m[2], m[2]), row)
+
+
+def by_floor(x: rp.Replay, y: rp.Replay, found: Sequence[rp.Change]) -> Iterator[str]:
+    """The m2 listed on each floor, and how the moved rooms are split. A floor with no room in either run has no line: why is said elsewhere."""
+    yield from ("| Floor | m2 listed before | after | Net change |", "|---|---|---|---|")
+    for n, (s, f) in enumerate(x.floors.items(), 1):
+        if not (mine := [c for c in found if c.floor == f.name]):
+            continue
+        before, after = (round(sum(map(rp._in_total, k.rooms)), 2) for k in (f, y.floors[s]))
+        unfair = [c for c in mine if c.result == rp.NOT]
+        net = "not comparable" if len(unfair) == len(mine) else f"{after - before + 0.0:+.2f}"
+        if unfair and len(unfair) < len(mine):
+            net += f", of which {sum(c.m2_after - c.m2_before for c in unfair) + 0.0:+.2f} where rooms are not comparable"
+        yield f"| {rp.shown(f.name, n)} | {before:.2f} | {after:.2f} | {net} |"
+    if moved := [c for c in found if c.result == rp.MOVED]:
+        alone = sum(doubt_alone(c.what) for c in moved)
+        yield from ("", f"Of {len(moved)} moved: {len(moved) - alone} in the room itself (its m2, outline, ceiling or name), {alone} in a doubt alone.")
 
 
 # ---- one pair ----------------------------------------------------------------------------------------------------------------------------------------
@@ -239,7 +275,7 @@ def lay(house: str, a: Kept, b: Kept) -> tuple[list[str], Counter | None]:
     found = rp.compare(house, x, y)
     said = rp.report(1, f"{b.commit} beside {a.commit}", [(house, x, y, found)])[2:]
     said[2:5] = [f"{line.rsplit('|', 2)[0]}|" for line in said[2:5]]                           # its seconds: a reading does not tell them
-    return [head, "", kind(a, b, x, y, proved), "", *facts(a, b), "", *out, *([""] if out else []), *said], Counter(c.result for c in found) + left
+    return [head, "", kind(a, b, x, y, proved), "", *by_floor(x, y, found), "", *facts(a, b), "", *out, *([""] if out else []), *map(plain, said)], Counter(c.result for c in found) + left
 
 
 # ---- which ones --------------------------------------------------------------------------------------------------------------------------------------

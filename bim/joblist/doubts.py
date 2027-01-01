@@ -33,7 +33,8 @@ PART_OF = {SHARED_WALL: OUTSIDE_WALL, SHARED_ROUND: ROUND}
 class Kind:
     text: str = "{}"                      # the question in plain words, {} for what the case adds
     changes: tuple[str, ...] = ()         # the items whose lines on its elements it can change
-    adds: tuple[str, ...] = ()            # the items more of which may be there: their total is in doubt
+    # the items this may be missing from: too large or too small by something we do not hold, so their total is in doubt (W1.540)
+    adds: tuple[str, ...] = ()
     named_on: tuple[str, ...] = ()        # the items whose lines name it, though it changes nothing
     guess: bool = True                    # False: the number stands, and only waits for the answer
     who: str = "plan"                     # who can answer it: PLAN, ESTIMATOR or US
@@ -111,12 +112,15 @@ KINDS = {
     "runs_in": K("Outside walls run on into the house, for {}. Each such stretch is an inside wall: it is in no length and no area here, so those of the "
                  "inside walls are too small. Measure it on the plan.", adds=(INSIDE_WALL, *AREAS), who=US),
     "beside": K("A shut space of {} stands beside the house. We take it as outside: it is in no floor, and the walls round it alone are in no "
-                "length. Is it outside, such as an open porch, and not a space under the roof that is part of the house?", (OUTSIDE_WALL, ROUND), ROOM),
+                "length. Is it outside, such as an open porch, and not a space under the roof that is part of the house?", adds=(*ROOM, OUTSIDE_WALL, ROUND)),
     # the inside walls that the question on an open ring names, as they look out of the house: asked as `of` says, never by itself (W1.511)
     "faces_out": K(changes=(INSIDE_WALL, *AREAS), who=US),
     "roof_behind": K("The rooms under a sloping roof often stop at a wall with the roof space behind it, not open air. On this storey a ceiling slopes, or the storey is smaller than the one below both ways. "
                      "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long.", (OUTSIDE_WALL, ROUND), named_on=(OUTSIDE_DOOR,)),
     "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
+    # the same, where that wall is not found again: any of them may be the one. Asked as `of` says (W1.540)
+    "end_lost": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?",
+                  (PERIMETER, ROOM_WALLS), (INSIDE_WALL, OUTSIDE_WALL, *AREAS), who=US),
     "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those with a flat ceiling height to go by are taken to it. The others wait, with no area: no such height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
@@ -141,9 +145,9 @@ KINDS = {
     "schedule": K("Please check these doors' sizes: {}.", (*A_DOOR, *BESIDE), who=ESTIMATOR),       # one cause on many doors
     "way": K("Please check this open way: {}.", BESIDE),
     "no_width": K("The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured.", (*A_DOOR, *BESIDE)),
-    "inside_door_lost": K("{}", BESIDE, (INSIDE_DOOR, DOORWAY)),
+    "inside_door_lost": K("{}", (PERIMETER, ROOM_WALLS), (INSIDE_DOOR, DOORWAY, WALL_NET)),
     "outside_door_lost": K("{}", BESIDE, (OUTSIDE_DOOR,)),
-    "door_lost": K("{}", BESIDE, A_DOOR),
+    "door_lost": K("{}", (PERIMETER, ROOM_WALLS), (*A_DOOR, WALL_NET)),
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
     "wall_out": K("You said that this is no wall, so {} is in no length and no area, and the rooms beside it were found again without it.", ROOM, who=US),
     "lone_door": K("A door is drawn here and we hold no wall. Is there a wall? The door is counted, and nothing comes off a wall or a skirting for it.", (INSIDE_DOOR,)),
@@ -157,7 +161,8 @@ KINDS = {
     "lone_wide": K("You said that a door stands here. How wide it is was read off the drawing alone, and we hold no wall there, so it comes off no wall "
                    "and no skirting.", named_on=(INSIDE_DOOR,), who=US),
     "door_before_way": K("{} is drawn {} m in front of this opening, which we hold with no door in it. Is it a door of the house? It is not counted.", adds=(INSIDE_DOOR,)),
-    "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
+    "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?",
+                   (PERIMETER, ROOM_WALLS), (WALL_NET,), who=ESTIMATOR),
     # the windows, and what the openings' step could not name in the outside walls
     "window": K("Please check this window: {}.", (WINDOW, ROOM_WALLS)),
     "no_height": K("No height was read for {}, so nothing comes off the wall area for them. How high are they?", (WINDOW, ROOM_WALLS)),

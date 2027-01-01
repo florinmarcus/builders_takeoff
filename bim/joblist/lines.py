@@ -45,6 +45,7 @@ from bim.joblist.doubts import (
 from bim.joblist.held import FLAT, IN_PART, SCRAP_M2, SLOPES, Held, is_listed
 from bim.joblist.not_counted import Space, added_up, not_counted
 from bim.joblist.stairs import DRAWN
+from bim.joblist.wall_types import by_type
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
@@ -89,6 +90,7 @@ class Line:
     left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
     without: tuple[str, ...] = ()         # a house total: the floors that have nothing in it
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
+    made: str = ""                        # what its walls are made of, by the person who gave their type (W1.546)
 
     @property
     def is_least(self) -> bool:
@@ -153,22 +155,44 @@ def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     return doubted(out, lambda x: on.get(x.key, ()))
 
 
+ANYTHING = ("reader", "looked", "space")   # it may be about anything: we have no words of our own for it, or a wall may be missed there
+
+
 def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
-    """The lines a doubt reaches: those on its elements; and where it finds none, or more may be there, the storey's total, or every line of an item with none."""
-    out, k = [], KINDS[d.kind]
+    """The lines a doubt reaches: those on its elements; and, where this may be missing from the item (`Kind.adds`), the storey's total, or every line of an
+    item with none (W1.540). Where no line of a room's item holds it, its total does too, as do all lines for one that names nothing we hold or that
+    may be about anything. One that an answer settled goes no further than its own lines, if it names anything."""
+    out, late, k, held = [], [], KINDS[d.kind], _names_held(h.model, d)
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
         if item in (OUTSIDE_WALL, ROUND) and not on_the_outside(d, h.model.walls):
             continue                                          # W1.516: a question about a room is no doubt of the length round the house
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
         hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
-        family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
-        rooms = [i for i in d.about if i in h.model.rooms]
-        settled = (rooms and all(not is_listed(h.model.rooms[i]) or (item == PERIMETER and no_skirting(h, i)) for i in rooms)) or any(
-            x.storey == d.storey and x.item in family and x.what != TOTAL and set(d.about) & set(x.elements) for x in lines)      # no line of it, and none is missing: a stair, or a door of the other kind
-        if item in k.adds or (not hit and not settled):
-            hit += total_of(lines, d.storey, item) if item in ROOM else here
+        rooms, whole = [i for i in d.about if i in h.model.rooms], _none_missing(h, lines, d, item)
         out += hit
-    return out
+        if item in k.adds or not (hit or whole):
+            gone = item in ROOM and rooms and not hit         # the room has no line here, and its total says why, answered or not
+            sure = item in k.adds or item in ROOM or not held or d.kind in ANYTHING
+            (out if sure else late).extend([] if held and d.settled and not gone else _missing_from(lines, d.storey, item))
+    return out or late                                        # one that would stand nowhere stands where it might
+
+
+def _none_missing(h: Held, lines: Sequence[Line], d: Doubt, item: str) -> bool:
+    """Whether an item with no line of what a doubt is about misses none: it is a stair, or a door of the other kind."""
+    family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
+    rooms = [i for i in d.about if i in h.model.rooms]
+    return bool(rooms) and all(not is_listed(h.model.rooms[i]) or (item == PERIMETER and no_skirting(h, i)) for i in rooms) or any(
+        x.storey == d.storey and x.item in family and x.what != TOTAL and set(d.about) & set(x.elements) for x in lines)
+
+
+def _names_held(m: BimModel, d: Doubt) -> bool:
+    """Whether a doubt is about a thing that the list holds, and not about a whole storey, or about nothing we know."""
+    return d.storey not in d.about and any(i in m.walls or i in m.openings or i in m.lone_doors or (i in m.rooms and is_listed(m.rooms[i])) for i in d.about)
+
+
+def _missing_from(lines: Sequence[Line], st: str, item: str) -> list[Line]:
+    """Where something this storey may be without would be: a total, or every line of an item that has none."""
+    return total_of(lines, st, item) if item in ROOM else [x for x in lines if (x.storey, x.item) == (st, item)]
 
 
 def total_of(lines: Sequence[Line], st: str, item: str) -> list[Line]:
@@ -503,34 +527,48 @@ def _walls(h: Held, st: str) -> list[Line]:
     m = h.model
     walls, out = [w for w in m.walls.values() if w.storey == st], []
 
-    def line(item: str, what: str, of, number: float, how: str, known: Basis | None = None) -> None:
-        t = sorted(round(w.thickness * 1000) for w in of)
-        known = known or _weakest(of)
-        out.append(Line(st, item, what, number, "m", known, tuple(w.id for w in of), _once(w.source for w in of),
-                        f"{how}; openings not taken off; thickness as drawn {t[0]} mm"
-                        + (f" to {t[-1]} mm" if t[0] != t[-1] else "") + SHARED[item == INSIDE_WALL]))
-    for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
-        if band := [w for w in walls if not w.external and pl.wall_group(w.thickness) == what]:
-            lifted, least = ({i for x in h.doubts if x.kind == kind and not (kind == "wall_two" and x.settled) for i in x.about} for kind in ("wall_door", "wall_two"))
-            line(INSIDE_WALL, what, band, sum(w.length for w in band), "each wall along its middle, added up")
-            if high := [w for w in band if w.height.number is not None]:
-                area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
-                basis, by = hs.known(h, ids)
-                how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high"
-                       f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}{', or from the highest one beside it: at least this high, as such a wall often goes on above' if least & set(ids) else ''}{', or up to the head of a taller door' if lifted & set(ids) else ''}, {by}; one side; "
-                       + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
-                for item, number, said, doors, held in ((WALL_GROSS, area.gross, "openings not taken off", (), ()), (WALL_NET, area.gross - area.off, _less(h, area), area.doors, _doors_in(h, area))):
-                    out.append(Line(st, item, out[-1].what, number, "m2", basis, (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said,
-                                    doors=held))
+    for what, band in by_type(m, [w for w in walls if not w.external]):
+        out += _inside(h, st, what, band)
     outside = [w for w in walls if w.external]
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
         by, how = _by_touch(h, st)
-        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, f"round the ring of outside walls, along the middle{how}", by)
-        line(ROUND, "all", ring, qty.outer_girth(m, st).number, f"round the outside face of the ring of outside walls{how}", by)
+        out.append(_length(st, OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, f"round the ring of outside walls, along the middle{how}", by))
+        out.append(_length(st, ROUND, "all", ring, qty.outer_girth(m, st).number, f"round the outside face of the ring of outside walls{how}", by))
     elif outside:
-        line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), f"the outside walls along the middle, added up as read: {_open(outside)}")
+        out.append(_length(st, OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), f"the outside walls along the middle, added up as read: {_open(outside)}"))
     return out
+
+
+def _length(st: str, item: str, what: str, of: Sequence[Wall], number: float, how: str, known: Basis | None = None, made: str = "") -> Line:
+    t = sorted(round(w.thickness * 1000) for w in of)
+    drawn = f"thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")
+    return Line(st, item, what, number, "m", known or _weakest(of), tuple(w.id for w in of), _once(w.source for w in of),
+                f"{how}; openings not taken off; {drawn}{SHARED[item == INSIDE_WALL]}", made=made)
+
+
+def _inside(h: Held, st: str, what: str, band: Sequence[Wall]) -> list[Line]:
+    """The length and both areas of one group of inside walls."""
+    m, said = h.model, h.model.types_said.get(band[0].id)
+    made, by_answer = (said.made, "; its type by your answer") if said else ("", "")
+    out = [_length(st, INSIDE_WALL, what, band, sum(w.length for w in band), f"each wall along its middle, added up{by_answer}", made=made)]
+    if high := [w for w in band if w.height.number is not None]:
+        area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
+        basis, by = hs.known(h, ids)
+        how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high{_taken(h, high)}, {by}{by_answer}; one side; "
+               + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
+        for item, number, words, doors, held in ((WALL_GROSS, area.gross, "openings not taken off", (), ()), (WALL_NET, area.gross - area.off, _less(h, area), area.doors, _doors_in(h, area))):
+            sources = _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors)))
+            out.append(Line(st, item, what, number, "m2", basis, (*ids, *doors), sources, how + words, doors=held, made=made))
+    return out
+
+
+def _taken(h: Held, high: Sequence[Wall]) -> str:
+    """Where the heights of these walls are from, as far as no sheet prints them for the walls."""
+    lifted, least = ({i for x in h.doubts if x.kind == kind and not (kind == "wall_two" and x.settled) for i in x.about} & {w.id for w in high} for kind in ("wall_door", "wall_two"))
+    return (f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}"
+            f"{', or from the highest one beside it: at least this high, as such a wall often goes on above' if least else ''}"
+            f"{', or up to the head of a taller door' if lifted else ''}")
 
 
 def _weakest(walls: Sequence[Wall]) -> Basis:
