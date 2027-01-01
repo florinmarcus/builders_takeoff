@@ -56,6 +56,11 @@ CASES = {
     "two missed rooms, 4 and 6, and a question with an amount of 7": (
         ([true("G1", 0, 0, 2, 2), true("G2", 2, 0, 3, 2)], [], {"amounts": [{"kind": "unfilled", "m2": 7.0}]}), (0, 0, 10, -10, 10, 7, 0, 3)),
     "an amount of 30 warns of no more than is missed": (([true("G1", 0, 0, 2, 2)], [], {"amounts": [{"kind": "unfilled", "m2": 30.0}]}), (0, 0, 4, -4, 4, 4, 0, 0)),
+    "two missed rooms of 3, one read as 3 and not held, and the floor not filled by the same 3": (
+        ([true("G1", 0, 0, 3, 1), true("G2", 3, 0, 3, 1)], [], {"amounts": [{"kind": "room_lost", "m2": 3.0}, {"kind": "unfilled", "m2": 3.0}]}), (0, 0, 6, -6, 6, 3, 0, 3)),
+    "the same with a place for the first": (
+        ([true("G1", 0, 0, 3, 1), true("G2", 3, 0, 3, 1)], [], {"points": [{"kind": "room_lost", "at_mm": [30, 10]}], "amounts": [{"kind": "unfilled", "m2": 4.0}]}),
+        (0, 0, 6, -6, 6, 4, 0, 2)),
     "two of ours on one true room, 9 and 2 of 12, a question on one of them": (
         ([true("G1", 0, 0, 4, 3)], [ours("R1", 0, 0, 3, 3), ours("R2", 3, 0, 1, 2, "side")], {}), (0, 1, 0, -1, 1, 1, 0, 0)),
     "a space that lies on a room by 9% only touches it": (
@@ -254,6 +259,30 @@ def test_a_list_that_the_product_wrote_becomes_the_plain_file_and_is_scored(tmp_
     measured = {"form": ng.TRUTH, "houses": {"P-999": {"floors": [{"floor": st, "scale": 50, "spaces": of} for st, of in rooms.items()]}}}
     ground, first = ng.score(measured, {"form": ng.OURS, "houses": {"P-999": {"floors": floors}}})
     assert parts(ground) == (0, 1, 17.4, -18.4, 18.4, 18.4, 0, 0) and parts(first) == (0,) * 8
+
+
+def test_a_question_that_only_two_readings_raise_is_in_the_list_as_data_too(tmp_path):
+    """The second reading has the wall P 0.2 m further east, so the Garage is 1.2 m2 smaller there: that question stands on its line, and not among the doubts held."""
+    from pathlib import Path
+
+    from tests import joblist_house as d
+    from tests.test_joblist import drawn_house
+    house, setting, saved = drawn_house(tmp_path)
+    other = d.copy(d.ground())
+    for f in ("face_a", "face_b"):
+        other["walls"]["P"][f] = [[x + 0.2, y] for x, y in other["walls"]["P"][f]]
+    for r in other["rooms"].values():
+        for e in (e for loop in r["loops"] for e in loop):
+            for k in ("from", "to"):
+                if e[k][0] in (5.0, 5.1):
+                    e[k] = [e[k][0] + 0.2, e[k][1]]
+    one = setting["storeys"][0]["readings"][0]
+    setting["storeys"][0]["readings"], setting["asks"] = [one, [saved("other.json", other), *one[1:]]], []
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    got = json.loads((tmp_path / "out" / "list.json").read_text())
+    garage = next(x["elements"][0] for x in got["lines"] if x["what"] == "Garage" and x["item"] == "Floor area")
+    line, = (x for x in ng.plain(got, {F: 50, "First floor": 50})[0]["lines"] if x["id"] == garage)
+    assert "differ" in line["asks"] and ng.warns("differ", False)
 
 
 # ---- the command -----------------------------------------------------------------------------------------------------------------------------

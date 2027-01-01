@@ -156,14 +156,15 @@ def _rows(mine: Mapping[str, Sequence], true: Mapping[str, Sequence]) -> Iterato
 
 def _told(missed: Sequence[tuple[float, Sequence]], got: Mapping) -> float:
     """How much of the missed rooms the draft speaks of: all of the floor where it says that it was not measured; a room where it names a space as not counted there, or
-    asks about a place in it; and of the others as much as an amount it gives with no place."""
-    places = [p for p in got.get("points", ()) if warns(p["kind"], True)]
-    amount = sum(x["m2"] for x in got.get("amounts", ()) if warns(x["kind"], True))
+    asks about a place in it; and of the others as much as an amount it gives with no place. What is not filled on a floor (`unfilled`) holds the rooms that are lost
+    there too, so it is never added to them."""
+    places, amounts = [p for p in got.get("points", ()) if warns(p["kind"], True)], [x for x in got.get("amounts", ()) if warns(x["kind"], True)]
+    gap, lost = (sum(x["m2"] for x in amounts if (x["kind"] == "unfilled") == is_gap) for is_gap in (True, False))
     if got.get("told"):
         return sum(m2 for m2, _ in missed)
     named = [_shape(x) for x in got.get("left_out", ())]
     here = [m2 for m2, at in missed if any(_area([x, at]) >= COVERS * _area([at]) - EPS for x in named) or any(_is_in(p["at_mm"], at) for p in places)]
-    return sum(here) + min(amount, sum(m2 for m2, _ in missed) - sum(here))
+    return sum(here) + min(max(lost, gap - sum(here)), sum(m2 for m2, _ in missed) - sum(here))
 
 
 def _closes(x: Floor, true: float, ours: float) -> None:
