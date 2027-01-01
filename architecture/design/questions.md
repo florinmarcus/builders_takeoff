@@ -67,7 +67,7 @@ flowchart LR
 |---|---|---|
 | "outline A, the sheet gives B" and "A between its walls and B printed" | same room, same two sizes (`doubts.sizes`). The one that names most is asked, the other takes its answer (`money.follow`) | two rooms, or other sizes |
 | "the sheet gives more area than the space has", over many rooms | each of its rooms is asked by a question of its own. It is "right" when all are, "wrong" when one is | one of its rooms is not asked elsewhere: then it is asked itself |
-| the same words on two floors | the table says that it is one fact of the job (`Kind.one_fact`): the flat ceiling | a stair, or any kind with an answer that takes something off |
+| the same words on two floors | the table says that it is asked once for the job (`Kind.one_fact`): the flat ceiling; outside walls that do not all meet, its floors as the places (W1.516) | a stair, or any kind with an answer that takes something off |
 
 **Names that last.** The ids held in the BIM model are handed out in order: a door left out, or a space parted, moves them all. So no doubt and no answer
 goes by one. `answers.work` first holds the house with no answers, and names each element once: its storey and the first reading's own id; the second
@@ -166,6 +166,26 @@ flowchart LR
 - **On the old page of questions** the walls are asked about by themselves. It is the second half of a doubt that was asked before, not a new one.
 - **Split when the yes comes, not when the doubt is made.** Two doubts from the start would be two questions in a draft that nobody has answered, and would give the first a new place, so answers saved before would not fit it.
 - **What is left** is a doubt of its own (`size_walls`, made by `answers._walls_left_open`), on the same wall lines as before. Two wordings of one room leave one. With no yes there is none, and nothing changes.
+
+<a id="the-length-round-the-house"></a>
+**The length round the house** (W1.516). A doubt stands on an outside wall's length only if it is about an outside wall (`doubts.on_the_outside`, asked by `lines._reached`). Else a room's name in doubt would make a right length "In doubt".
+
+```mermaid
+flowchart TD
+    d["a doubt that can reach<br/>the outside lengths"] --> r{"a question of the reading<br/>about a room's name or size?<br/>(ABOUT_A_ROOM)"}
+    r -- yes --> off["off them: it stays on<br/>all its other lines"]
+    r -- no --> w{"does it name walls?"}
+    w -- "yes, one held as outside" --> on["on them"]
+    w -- "yes, inside ones only" --> off
+    w -- "none" --> n{"a question of the reading that<br/>names only rooms, and is not<br/>about a wall?"}
+    n -- yes --> off
+    n -- no --> on
+```
+
+- **Why by its words first**: the floor check lists all the walls round a room beside a question about its size, the outside ones too. The same test holds this list and `ABOUT_A_WALL` to what was decided by hand.
+- **A "no, something is wrong"** to such a question reaches the lengths if it names an outside wall. A print for the whole floor that does not fit stays on them too: a part of the floor may not be read.
+- **Words nobody thought of** stay on the length where they name an outside wall, or nothing at all.
+- **After a yes about a room** the question on the walls beside it leaves these lengths alone (`size_inside`), as they were in no doubt. "No, something is wrong" is a person's word on those walls, and stands on them.
 
 **An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
 added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and
