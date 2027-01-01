@@ -9,9 +9,11 @@ from dataclasses import replace
 import pytest
 
 from bim.draft import takeoff as dr
+from bim.joblist import answers as an
 from bim.joblist import doubts as db
 from bim.joblist import held as hh
 from bim.joblist import lines as li
+from bim.joblist import questions as qs
 from bim.joblist import scope
 from bim.joblist.held import Reading
 from bim.joblist.wall_types import TypesSaid
@@ -82,6 +84,7 @@ def amounts(h, *, but=()):
     return out
 
 
+INSIDE = (li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET)
 OF_THE_FLOOR = (li.OUTSIDE_WALL, li.ROUND)
 DOORS = (d.door(1, "P", (5.05, 1.5)), d.door(2, "Q", (6.5, 2.05)), d.door(3, "V", (1.0, 3.95)))
 
@@ -301,3 +304,23 @@ def test_a_type_that_was_given_is_parted_as_its_wall_is():
         assert any("type not given" in w for _, w in part) and {k: part.get(k, 0.0) + rest.get(k, 0.0) for k in whole} == pytest.approx(whole, abs=1e-6)
     x = next(x for x in li.lines(three(three_on_the_right(), *others, types=types)[1]) if "type S1" in x.what)
     assert x.made == "framed" and "its type by your answer" in x.how and "4.00 m more as thick stand beside rooms that are not yours alone" in x.how
+
+
+def test_a_wall_that_a_look_takes_out_comes_off_each_list_by_the_metres_it_had_there():
+    """P, 6.0 m with a door, is taken out: 2.0 m of it, beside the store, were theirs."""
+    look = an.Seen(G, "Which wall counts?", (li.INSIDE_WALL,), ("P",), (qs.Choice("off", "None", qs.LESS, less=("P",)), qs.Choice("on", "This")))
+    a, doors = three_on_the_right(), d.doors(*DOORS)
+    for others in (("Kitchen", "Dining Room", "Utility", "Garage"), ("Store",)):
+        r = Reading(G, a, doors, 50, "P-1", seen=(HIGH,))
+        part = three(a, *others, doors=DOORS)[1].others
+        said = [x for x in hh.hold([r]).model.rooms.values() if hh.is_listed(x)]
+        of = scope.PartSaid(tuple(scope.place(x) for x in said if x.id in part), tuple(scope.place(x) for x in said if x.id not in part))
+        got = []
+        for p in (None, of, replace(of, rest=True)):
+            now = [replace(r, part=p)]
+            got.append(Counter())
+            for x in (x for x in an.work((now, now), seen=(look,), said={look.place: "off"}).lines if x.item in INSIDE):
+                got[-1][x.item] += x.quantity
+        whole, mine, rest = got
+        assert {i: mine[i] + rest[i] for i in INSIDE} == pytest.approx({i: whole[i] for i in INSIDE}, abs=1e-6)
+        assert min(*mine.values(), *rest.values()) > -1e-9 and whole[li.INSIDE_WALL] == pytest.approx(7.0, abs=0.06)

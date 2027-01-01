@@ -3,6 +3,7 @@ architecture/design/run.md, "A large part is missing"). It names what `not_count
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 
 from bim.joblist import lines as li
 from bim.joblist import nrm
@@ -35,7 +36,13 @@ def _said(listed: float, rough: Sequence[float], is_inside: bool, st: str, look_
 
 def notes(works: Iterable[Work]) -> list[str]:
     """For the first sheet, floor by floor."""
-    return [x for w in works for st in w.both[0].model.storeys if (x := _said(*_sums(w.lines, not_counted(w.both[0]), st), st))]
+    return [x for w in works for st in w.both[0].model.storeys if (x := _said(*_sums(_lines(w), not_counted(w.both[0]), st), st))]
+
+
+def _lines(w: Work) -> Sequence[li.Line]:
+    """Of the whole floor, also where only some of its rooms are their work (W1.543): a gap is large or not beside all that was read."""
+    h = w.both[0]
+    return li.lines(replace(h, others=set()), nrm.HOLES) if h.others else w.lines
 
 
 def _of(h: Held, floor: str) -> tuple[float, list[float], bool]:

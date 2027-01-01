@@ -65,7 +65,8 @@ def rest(storeys: Sequence[Storey], answers: Sequence[Sequence[an.Answer]]) -> l
 
 def as_drawn(done: Sequence[an.Work], not_yours: Collection[str] = ()) -> list[str]:
     """Said once for the job, in place of a question at each (W1.532): how the widths of these doors are known."""
-    n = sum(len(w.both[0].as_drawn) for w in done) if li.INSIDE_DOOR in work.kept(not_yours) else 0
+    its = [scope.has_opening(h, h.model.openings[i]) for h in (w.both[0] for w in done) for i in h.as_drawn]
+    n = sum(its) if li.INSIDE_DOOR in work.kept(not_yours) else 0
     return [f"{n} inside door{'s' * (n > 1)}: no printed size was read, {'their widths are' if n > 1 else 'its width is'} as drawn."] if n else []
 
 

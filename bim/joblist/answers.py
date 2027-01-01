@@ -18,6 +18,7 @@ from bim.joblist import nrm
 from bim.joblist import places as pl
 from bim.joblist import openings as op
 from bim.joblist import questions as qs
+from bim.joblist import scope
 from bim.joblist.compare import (
     Row,
     changed,
@@ -612,10 +613,10 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
 
 
 def _much(h: Held, y: li.Line, walls: Sequence[str]) -> float:
-    """What these walls add to the line."""
+    """What these walls add to the line: of a part of the job only the stretches that it counts (W1.543)."""
     if y.item not in AREAS or not walls:
-        return sum(h.model.walls[i].length for i in walls)
-    x = li.inside_walls(h.model, walls)
+        return sum(scope.of_wall(h, w).long if y.item == li.INSIDE_WALL else w.length for w in (h.model.walls[i] for i in walls))
+    x = li.walls_of_list(h, walls)
     return x.gross - (x.off if y.item == li.WALL_NET else 0.0)
 
 

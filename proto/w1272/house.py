@@ -334,7 +334,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         n = sum(x.number in y for y in waiting) if x.said else 0
         if n:
             changes.append({"by": "your answers", "storey": "", "item": f"Question {x.number}: {x.said[0].lower() + x.said[1:]}", "what": f"{n} lines waited for it", "before": "waiting", "after": "no longer waiting", "number": None})
-    unsure = {e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.WINDOW) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
+    unsure = {e for x in all_ if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.WINDOW) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
     out.mkdir(parents=True, exist_ok=True)
     (out / "list.json").write_text(json.dumps({
         "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": [*house.get("notes", []), *(f"{x}, page {page} ({', '.join(on)}), scale {how}" for (x, page, how), on in scales.items())],

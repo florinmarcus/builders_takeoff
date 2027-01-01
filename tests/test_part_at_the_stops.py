@@ -11,14 +11,16 @@ import pytest
 from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.joblist.scope import PartSaid, place
-from bim.run import gates, listing, part
+from bim.run import large_gap, listing, part
 from bim.run.gates import Floor, Page, Refused
 from bim.run.run import Stop
 from tests import joblist_house as d
+from tests.test_joblist_doubts import NOT_PRINTED, drawn
 from tests.test_joblist_heights import high
 from tests.test_part_of_job import three_on_the_right
 from tests.test_run_parts import F, Fake, G
 from tests.test_shared_sides import AT, Job
+from tests.test_space_in_no_room import missing
 
 SHEET = "Not your work"
 ROOMS = [{"place": "5.70 m2 at 6.50;1.00", "called": "Store, 5.70 m2", "at": [6.5, 1.0]}, {"place": "9.00 m2 at 2.00;2.00", "called": "a space with no name read, 9.00 m2", "at": [2.0, 2.0]}]
@@ -275,3 +277,24 @@ def test_only_the_metres_of_their_part_wait_for_a_height(others, has, not_):
     got = drafted(three_on_the_right(), d.doors(), *others, seen=(high(2.4, "Utility"),))
     said = " ".join(x.why for x in got.not_measured if x.name.startswith("Inside walls that wait"))
     assert all(x in said for x in has) and not any(x in said for x in not_)
+
+
+def test_a_gap_is_large_beside_the_whole_floor_and_not_beside_their_rooms():
+    """17.4 m2 are in no room, beside 29.59 m2 that are listed; 4.0 m2 would be no large part of them, though it is of the utility's 4.0."""
+    for m2, says in ((17.4, True), (4.0, False)):
+        r = hh.Reading(G, missing(f"an empty space of {m2:.2f} m2 at (6.50, 3.00) is no room: a room or a shaft not held?"), d.doors(), 50, "P-1")
+        rooms = [x for x in hh.hold([r]).model.rooms.values() if hh.is_listed(x)]
+        kitchen, = (x for x in rooms if "Kitchen" in x.names)
+        said = PartSaid((place(kitchen),), tuple(place(x) for x in rooms if x is not kitchen))
+        whole, mine = (large_gap.notes(listing.works([listing.Storey(G, replace(r, part=x))], {})) for x in (None, said))
+        assert mine == whole and bool(mine) is says
+
+
+def test_the_widths_as_drawn_are_told_of_their_doors_alone():
+    doors = d.doors(drawn(1, 1.0, NOT_PRINTED), drawn(2, 2.05, NOT_PRINTED, wall="Q", x=6.5))
+    r = hh.Reading(G, three_on_the_right(), doors, 50, "P-1")
+    rooms = [x for x in hh.hold([r]).model.rooms.values() if hh.is_listed(x)]
+    out = [x for x in rooms if set(x.names) & {"Store", "Garage"}]
+    said = PartSaid(tuple(map(place, out)), tuple(place(x) for x in rooms if x not in out))
+    told = [listing.as_drawn(listing.works([listing.Storey(G, replace(r, part=x))], {}))[0].split(":")[0] for x in (None, said)]
+    assert told == ["2 inside doors", "1 inside door"]

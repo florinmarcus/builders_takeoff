@@ -410,6 +410,14 @@ def inside_walls(m: BimModel, ids: Iterable[str], long: Mapping[str, float] | No
     return Walls(gross, got.deducted.number, doors, left)
 
 
+def walls_of_list(h: Held, ids: Sequence[str]) -> Walls:
+    """The same, of the stretches that the list which is being made counts, and of the doors in them."""
+    if not (h.others or h.rest):
+        return inside_walls(h.model, ids)
+    not_here = [o.id for o in h.model.openings.values() if o.wall in ids and not scope.is_cut_from(h, o)]
+    return inside_walls(h.model, ids, {i: scope.of_wall(h, h.model.walls[i]).long for i in ids}, not_here)
+
+
 def _unsized(m: BimModel, doors: Iterable[str]) -> tuple[str, ...]:
     return tuple(i for i in doors if None in (m.openings[i].width.number, m.openings[i].height.number))
 
@@ -588,8 +596,7 @@ def _inside(h: Held, st: str, what: str, group: Sequence[Wall]) -> list[Line]:
     out = [_length(st, INSIDE_WALL, what, band, sum(long.values()), f"each wall along its middle, added up{told}", made=made)]
     if high := [w for w in band if w.height.number is not None]:
         ids = [w.id for w in high]
-        not_here = [o.id for o in m.openings.values() if o.wall in ids and not scope.is_cut_from(h, o)]
-        area, late = inside_walls(m, ids, long if h.others or h.rest else None, not_here), [x for i, x in long.items() if i not in ids]
+        area, late = walls_of_list(h, ids), [x for i, x in long.items() if i not in ids]
         basis, by = hs.known(h, ids)
         how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high{_taken(h, high)}, {by}{told}; one side; "
                + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
