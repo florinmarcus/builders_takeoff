@@ -1,0 +1,161 @@
+{
+  "tree": "c5df2b4bf2071248d56e6ab75a8e5db17716434b",
+  "head": "52612f7417a2d03abbc6370d5586c77334f87989",
+  "base": "7eab1c648c23fbd6fd4ca251860e7a643c85f594",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:54:10Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "wrong number",
+      "problem": "`of_it` is worked out once in `_walls` and is not updated when a line's quantity changes later. `answers._looked` (bim/joblist/answers.py:597) takes walls out of a length line when a person's answer says so, with `replace(y, quantity=..., elements=...)`, and leaves `of_it` as it was. Take a floor with an old plan and an answer that removes a 3 m inside wall after stop 2. The line shrinks by 3 m, but the \"of it, stands / new / not clear\" rows under it still include those 3 m, so they add up to more than the line. This breaks the brief's STOPS mark that the three make up each length, and decision (d): no wall, no part. The 'not clear' metres in the doubt can also still count the removed wall. `compare.compare` (bim/joblist/compare.py:219) likewise swaps in the second reading's quantity and keeps the first reading's `of_it`.",
+      "fix": "Wherever a length line's elements or quantity change, work `of_it` out again. In `_looked`, use `ow.of_it(qty.walls_by_state(h.model, kept_wall_ids), h.old.get(y.storey))`. In `compare`, when `took` replaces the quantity, use the second line's `of_it`, or drop `of_it` so the line stays in doubt. Add a test where a gate 3 answer takes a wall out on a floor with an old plan, and check that the three parts still add up to the line."
+    },
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "The new `lent` calculation can count metres that took nothing from a neighbour. A short opening between a truly unclear run and a new run merges into the 'not clear' part. Because that part also holds real unclear places, the opening's metres are added to the 'From a neighbour' column. The old code gave 0 for it.",
+      "fix": "Count `lent` only for places whose own state is not the final one and that took the state from a firm neighbour, for example by having `old_plan._settled` report which pieces took it. Add a case for this to tests/test_old_new.py."
+    },
+    {
+      "file": "tests/test_old_plan.py",
+      "kind": "remark",
+      "problem": "The chance-made plan test can pass while checking nothing. If the fit fails on a seed, `got.parts` is empty, `len(got.parts) == 0` holds and the loop over walls is skipped. A change that made `lay` refuse all 12 inputs would still pass here. The removed test had asserted that both outcomes and all states occur.",
+      "fix": "Assert `not got.why_not` for each seed, or for the seeds known to fit, so the end-to-end and adjacent-state checks are sure to run."
+    },
+    {
+      "file": "tests/test_old_plan.py",
+      "kind": "remark",
+      "problem": "`test_the_numbers_are_those_that_were_tried` says another number is another rule, but leaves some of the rule's numbers unpinned: `op.COARSE_M`, `op.ELSEWHERE_M`, `op.TURNED_OVER`, `op.BIN_M`, `op.TRIES` and `op.MOST_OFF`. The try now takes the rule from the product, so nothing holds these against the values that were tried.",
+      "fix": "Add those six to the tuple with their current values (0.5, 0.3, 1.0, 0.02, 6, 0.8)."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The \"Is all of this new work?\" bullet still says without exception that the draft's first sheet says old and new are not told apart. Where any floor's old plan fits, `old_plans.of_job` returns `WALLS_APART` instead, which says that the lengths of some walls are told apart.",
+      "fix": "Change the sentence to: \"The draft's first sheet says that old and new are not told apart, or, where an old plan fits on a floor, that they are told apart for some wall lengths alone, and every number still counts all of it as new work.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_walls.py",
+        "bim/reader/job/old_plan.py",
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/listing.py",
+        "bim/run/old_plans.py",
+        "bim/run/run.py",
+        "evals/old_new.py",
+        "evals/replay.py",
+        "tests/test_old_in_draft.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "wrong number",
+          "problem": "`of_it` is worked out once in `_walls` and is not updated when a line's quantity changes later. `answers._looked` (bim/joblist/answers.py:597) takes walls out of a length line when a person's answer says so, with `replace(y, quantity=..., elements=...)`, and leaves `of_it` as it was. Take a floor with an old plan and an answer that removes a 3 m inside wall after stop 2. The line shrinks by 3 m, but the \"of it, stands / new / not clear\" rows under it still include those 3 m, so they add up to more than the line. This breaks the brief's STOPS mark that the three make up each length, and decision (d): no wall, no part. The 'not clear' metres in the doubt can also still count the removed wall. `compare.compare` (bim/joblist/compare.py:219) likewise swaps in the second reading's quantity and keeps the first reading's `of_it`.",
+          "fix": "Wherever a length line's elements or quantity change, work `of_it` out again. In `_looked`, use `ow.of_it(qty.walls_by_state(h.model, kept_wall_ids), h.old.get(y.storey))`. In `compare`, when `took` replaces the quantity, use the second line's `of_it`, or drop `of_it` so the line stays in doubt. Add a test where a gate 3 answer takes a wall out on a floor with an old plan, and check that the three parts still add up to the line."
+        },
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "The new `lent` calculation can count metres that took nothing from a neighbour. A short opening between a truly unclear run and a new run merges into the 'not clear' part. Because that part also holds real unclear places, the opening's metres are added to the 'From a neighbour' column. The old code gave 0 for it.",
+          "fix": "Count `lent` only for places whose own state is not the final one and that took the state from a firm neighbour, for example by having `old_plan._settled` report which pieces took it. Add a case for this to tests/test_old_new.py."
+        }
+      ],
+      "seconds": 80.2,
+      "tokens": {
+        "input": 784361,
+        "output": 10881
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_old_new.py",
+        "tests/test_old_plan.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_old_plan.py",
+          "kind": "remark",
+          "problem": "The chance-made plan test can pass while checking nothing. If the fit fails on a seed, `got.parts` is empty, `len(got.parts) == 0` holds and the loop over walls is skipped. A change that made `lay` refuse all 12 inputs would still pass here. The removed test had asserted that both outcomes and all states occur.",
+          "fix": "Assert `not got.why_not` for each seed, or for the seeds known to fit, so the end-to-end and adjacent-state checks are sure to run."
+        },
+        {
+          "file": "tests/test_old_plan.py",
+          "kind": "remark",
+          "problem": "`test_the_numbers_are_those_that_were_tried` says another number is another rule, but leaves some of the rule's numbers unpinned: `op.COARSE_M`, `op.ELSEWHERE_M`, `op.TURNED_OVER`, `op.BIN_M`, `op.TRIES` and `op.MOST_OFF`. The try now takes the rule from the product, so nothing holds these against the values that were tried.",
+          "fix": "Add those six to the tuple with their current values (0.5, 0.3, 1.0, 0.02, 6, 0.8)."
+        }
+      ],
+      "seconds": 18.6,
+      "tokens": {
+        "input": 127211,
+        "output": 2493
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The \"Is all of this new work?\" bullet still says without exception that the draft's first sheet says old and new are not told apart. Where any floor's old plan fits, `old_plans.of_job` returns `WALLS_APART` instead, which says that the lengths of some walls are told apart.",
+          "fix": "Change the sentence to: \"The draft's first sheet says that old and new are not told apart, or, where an old plan fits on a floor, that they are told apart for some wall lengths alone, and every number still counts all of it as new work.\""
+        }
+      ],
+      "seconds": 45.9,
+      "tokens": {
+        "input": 296304,
+        "output": 6320
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 144.8,
+  "tokens": {
+    "input": 1207876,
+    "output": 19694
+  }
+}

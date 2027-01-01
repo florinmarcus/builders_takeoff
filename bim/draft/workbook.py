@@ -27,6 +27,7 @@ WHO = {ESTIMATOR: "You", PLAN: "Anyone who looks at the plan", US: "Nobody: we d
 RULE = Border(bottom=Side(style="thin", color="D0D5DD"))
 COLUMNS = (("Ref", 8), ("Storey", 14), ("Description", 44), ("Quantity", 11), ("Unit", 6), ("How it was measured", 58), ("Sheet and page", 30), ("How far to trust it", 17), ("What is in doubt", 64))
 FIRST_WIDE = 120
+BY_OLD_PLAN = "By the old plan, laid over the new one by our code. Check it on the two plans"
 TOP = 5                                   # questions named on the first sheet
 TRUST = 8                                 # the column that takes the colour
 NOT_CHECKED = "NOBODY HAS CHECKED THESE NUMBERS. It is a draft for an estimator to check. No prices. Do not order or quote from it."
@@ -165,6 +166,10 @@ def _line(ws: Worksheet, row: int, x: DraftLine) -> int:
         cell.fill, cell.font = TOTAL, Font(name=FONT, size=10, bold=cell.column < 6)
     ws.cell(row, 4).number_format = "0" if x.line.unit == "nr" else "0.00"
     ws.cell(row, TRUST).fill = PatternFill("solid", fgColor=STATE[x.state])
+    for what, number, sheet in x.of_it:                       # in no total, and with no ref: no question hangs on them
+        had, after = after, _row(ws, after, ("", "", f"of it, {what}", number, x.line.unit, BY_OLD_PLAN, sheet, "", ""), COLUMNS)
+        ws.cell(had, 3).alignment = Alignment(wrap_text=True, vertical="top", indent=2)
+        ws.cell(had, 4).number_format = "0.00"
     return after
 
 

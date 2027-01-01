@@ -12,8 +12,8 @@ flowchart LR
     l --> s["listing.draft:<br/>its passes, to the<br/>shared sides"]
     p["what a person said<br/>of each floor<br/>(PartSaid)"] --> c
     s --> c{"scope.parted:<br/>the one cut"}
-    c -- theirs --> t["totals, 'without',<br/>'not measured'"] --> d["the draft"]
-    c -- "the rest" --> r["the sheet<br/>'Not your work'"]
+    c -- theirs --> t["old from new, totals,<br/>'without', 'not measured'"] --> d["the draft"]
+    c -- "the rest" --> o["old from new,<br/>totals"] --> r["the sheet<br/>'Not your work'"]
 ```
 
 **Everything before the cut works on the whole floor and knows nothing of a part. What comes after it may read the part** (`Cut.floors`). A first build made the list for a part from the start, and five pieces of code that read the list took their part for the whole floor; `tests/test_part_in_draft.py` has a test for each.
@@ -31,6 +31,7 @@ flowchart LR
 - **A line that is cut keeps the words of how the whole was measured**, then says what is here: "of your part: 4.00 m of these 13.00 m of wall, less 1.89 m2 for 1 opening(s)".
 - **A wall between a room of theirs and one that is not** is in their part alone. The sheet of the rest says so, as another firm would miss it there. Counted on 22 floors of 10 known houses: the metres beside other rooms only are 9 to 45% of such walls for one room, 4 to 32% for two side by side. So they are not counted whole.
 - **A stretch with no room held on either side** is theirs, and the line says how many metres. Spaces on no floor line, as a stair, are nobody's rooms here. A wall that stands among other rooms alone goes with them whole.
+- **How much of a length stands already** ([by the old plan](bim-model-old-walls.md)) is told after the cut, on each list, as no length may move behind it. Where a line holds a wall that is parted between the two lists, nobody knows which of its metres stand: it says "not told apart by the old plan".
 - **No wall of the BIM model is cut**: only its metres are told in two.
 
 ## The doubts

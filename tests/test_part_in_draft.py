@@ -7,12 +7,15 @@ from dataclasses import replace
 
 import pytest
 
+from bim.bimmodel import WallPart
 from bim.draft import workbook
 from bim.joblist import answers as an
 from bim.joblist import held as hh
 from bim.joblist import lines as li
+from bim.joblist import old_walls as ow
 from bim.joblist import questions as qs
 from bim.joblist.scope import PartSaid, place
+from bim.joblist.wall_types import TypesSaid
 from bim.run import large_gap, listing
 from tests import joblist_house as d
 from tests.test_draft import HIGH
@@ -168,3 +171,23 @@ def test_what_their_part_has_no_line_of_is_named_though_the_rest_has_one():
 def test_the_doors_told_as_drawn_are_those_of_the_whole_floor():
     doors = d.doors(drawn(1, 1.0, NOT_PRINTED), drawn(2, 2.05, NOT_PRINTED, wall="Q", x=6.5))
     assert listing.as_drawn(listing.works([storey(three_on_the_right(), doors, ("Store", "Garage"))], {}))[0].startswith("2 inside doors: ")
+
+
+def test_what_stands_by_the_old_plan_makes_up_each_length_of_either_list_or_is_not_told():
+    """An altered floor, and the store alone is theirs. P, of a type of its own, is parted: 2.0 m of its 6.0. Q, between the store and the garage, is theirs whole;
+    U and V are of the rest whole. Of every wall the first 0.5 m stand, the next 0.5 m are not clear, and the rest is new."""
+    of = storey(three_on_the_right(), None, ("Kitchen", "Utility", "Garage"), types=TypesSaid("2027-01-01T09:00:00+00:00", (("S1", "framed", ("P",)),)))
+    walls = [w for w in hh.hold([of.reading]).model.walls.values()]
+    old = ow.OldWalls(ow.Source("old.pdf", 1, "the old plan"), "", tuple(
+        (w.face_a, w.face_b, (WallPart(0.0, 0.5, "stands"), WallPart(0.5, 1.0, "not clear"), WallPart(1.0, w.length, "new"))) for w in walls))
+    of = replace(of, reading=replace(of.reading, old=old))
+    got = listing.draft([of], listing.works([of], {}), all_new=False)
+    mine, rest = ({x.line.what.partition(",")[0]: x.line for x in lines if x.line.item == li.INSIDE_WALL} for lines in (got.lines, got.not_theirs))
+    for x in (*mine.values(), *rest.values()):
+        if x.of_it:
+            assert x.of_it.stands + x.of_it.new + x.of_it.unclear == pytest.approx(x.quantity, abs=0.001)
+        else:
+            assert "not told apart by the old plan" in x.how
+    assert [(round(x["type S1"].quantity, 1), x["type S1"].of_it) for x in (mine, rest)] == [(2.0, None), (4.0, None)]
+    assert mine["type not given"].of_it.stands == pytest.approx(0.5) and rest["type not given"].of_it.stands == pytest.approx(1.0)
+    assert all("counted as new" in x.how for x in (mine["type not given"], rest["type not given"]))

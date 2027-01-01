@@ -428,6 +428,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1455 | later | bim | W1.543: a part of a job goes by whole floors and whole rooms. An area that is a part of a room, or parts of the job that do not stand on one another, as on B-002, can not be said. | A drawn area on the picture. | the person leaves the room in or out, and the first sheet names it |
 | P1458 | later | bim | W1.546: a straight run of inside wall has one type. Where it changes type half way, as at a wet room, the person gives the type of most of it, or none. | Let an answer give metres of a run, as a shared side does. | the lines add up either way; how often it happens is not counted |
 | P1459 | later | bim | W1.546: where some walls of a floor have a type and some none, the question "Is each thickness of inside wall one type of wall?" is still asked of the others, in words that do not speak of types given. | Word it for the walls left. | it changes no number, and is asked only late by money |
+| P1463 | later | evals | W1.529: a floor whose scale nobody finds keeps no page of its schedules, its ceiling plan or its other plans, as the run cuts them out only once it has a scale. `evals/replay.py` then stops for the whole house: "the saved run holds no schedules 1.pdf". | Cut them out beside the plan, before the scale is looked for, as the old plan is. | a floor with no scale is asked about at the second stop, and known houses have one on every floor |
 
 ## Dropped
 

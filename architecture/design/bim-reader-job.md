@@ -33,7 +33,7 @@ because the prototype broke the first one.
    `thickness_judged`: those flags mark a number the AI judged, and here the AI judges none.
 
 <a id="known-exception"></a>
-**What runs today: a known exception to principle 3, waiting for Florin.** The rough rooms reading (`proto/w1232/`) also asks the AI
+**What runs today: a known exception to principle 3, waiting for Florin.** The rough rooms reading (`proto/w1232/`; its steps move to `bim/reader/floor/` one by one) also asks the AI
 for positions. No finder gives every wall, so the AI traces the walls and piers no strip gives whole, in rough sheet units
 ([prompt](../../bim/reader/floor/prompts/trace_walls.v2.md)). Code then looks for the drawn lines near each trace and measures those.
 

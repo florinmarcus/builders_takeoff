@@ -1,8 +1,7 @@
 """The plan of a floor as it is now, laid over the new one: which part of each held wall stands already, is new, or is not clear (W1.529, ticket 372;
 design: architecture/design/bim-model-old-walls.md). Code alone finds and measures; the AI is not asked.
 
-The rule and its numbers are those of the try (W1.521, `evals/old_new.py`), where 98.7% of what it called was right on 8 floors;
-a test holds the two together."""
+The rule and its numbers are those of the try (W1.521), where 98.7% of what it called was right on 8 floors; `evals/old_new.py` takes them from here."""
 from __future__ import annotations
 
 import math
@@ -77,7 +76,7 @@ def lay(walls: Sequence[Wall], new: Lines, old: Lines) -> Laid:
     `new`, `old`: the lines of the two plans, each in its own sheet's place."""
     if not walls:
         return Laid(None, "no wall is held on it")
-    faces = [x for w in walls for _, both in _places(w, STEP_M) for x in both]
+    faces = [x for w in walls for _, both in along_wall(w, STEP_M) for x in both]
     if sum(new.off(p, a) is not None for p, a in faces) < len(faces) * OWN_PLAN:
         return Laid(None, "its walls do not lie on the lines of its own plan")
     fit = find(walls, old)
@@ -86,7 +85,7 @@ def lay(walls: Sequence[Wall], new: Lines, old: Lines) -> Laid:
     return Laid(fit, fit.why_not, {} if fit.why_not else {w.id: judge(w, fit, new, old) for w in walls})
 
 
-def _places(w: Wall, step: float) -> Iterator[tuple[float, Place]]:
+def along_wall(w: Wall, step: float) -> Iterator[tuple[float, Place]]:
     """Along the wall, from its start: how much of its length each place stands for, 0 to 1."""
     n = max(1, round((math.dist(*w.face_a) + math.dist(*w.face_b)) / 2 / step))
     for i in range(n):
@@ -101,7 +100,7 @@ def find(walls: Sequence[Wall], old: Lines) -> Fit | None:
     longs = [x for x in old.all if math.dist(*x) >= LONG_M]
     if not walls or not longs:
         return None
-    faces, places = [f for w in walls for f in (w.face_a, w.face_b)], [both for w in walls for _, both in _places(w, COARSE_M)]
+    faces, places = [f for w in walls for f in (w.face_a, w.face_b)], [both for w in walls for _, both in along_wall(w, COARSE_M)]
     best = []
     for quarter in range(4):
         tried = [(_share(x, places, old), x) for x in _tries(faces, longs, main_way(longs) - main_way(faces) + 90 * quarter)]
@@ -189,7 +188,7 @@ def _nearer(x: Fit, places: Sequence[Place], old: Lines) -> Fit:
 
 def judge(w: Wall, at: Fit, new: Lines, old: Lines) -> tuple[WallPart, ...]:
     """Part by part along the wall, from its start."""
-    each = [(_state(both, at, new, old), share * w.length) for share, both in _places(w, STEP_M)]
+    each = [(state_at(both, at, new, old), share * w.length) for share, both in along_wall(w, STEP_M)]
     runs = [(state, sum(m for _, m in some)) for state, some in groupby(each, key=lambda x: x[0])]
     settled = [(state, sum(m for _, m in some)) for state, some in groupby(_settled(runs), key=lambda x: x[0])]
     out, start = [], 0.0
@@ -198,7 +197,7 @@ def judge(w: Wall, at: Fit, new: Lines, old: Lines) -> tuple[WallPart, ...]:
     return (*out[:-1], replace(out[-1], end=w.length))
 
 
-def _state(both: Place, at: Fit, new: Lines, old: Lines) -> str:
+def state_at(both: Place, at: Fit, new: Lines, old: Lines) -> str:
     """One place. A face counts where the new plan draws it: both on the old plan too, at the very place, it stands; none near, it is new; else nobody can tell.
     Empty where the new plan draws neither: an opening, or the wall's end in a corner."""
     sure = min(NEAR_M, max(SURE_M, 2 * at.off_m))             # an old plan drawn by another hand lies less close everywhere
@@ -232,4 +231,4 @@ def _settled(runs: Sequence[tuple[str, float]]) -> Iterator[tuple[str, float]]:
             yield state if beside and state else UNCLEAR, m
 
 
-__all__ = ["Fit", "Laid", "find", "judge", "lay"]
+__all__ = ["STEP_M", "Fit", "Laid", "along_wall", "find", "judge", "lay", "state_at"]
