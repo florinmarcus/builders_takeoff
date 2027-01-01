@@ -257,6 +257,73 @@ def test_nothing_is_said_of_seconds_which_a_reading_does_not_tell(store, capsys)
     assert "Seconds" not in said and "| P-901 | 1 | 1 | 1 | 0 | 0 | 0.00 | 0.00 |\n" in said
 
 
+# ---- in plain words (W1.539) -------------------------------------------------------------------------------------------------------------------------
+
+def asked(files, room, *kinds, sure=None):
+    """The same run with these doubts on the floor line of a room."""
+    files = json.loads(json.dumps(files))
+    next(x for x in files["list/list.json"]["lines"] if x["elements"] == [room] and x["item"] == "Floor area")["asked"] = list(kinds)
+    if sure is not None:
+        files["list/list.json"]["rooms"][room]["clear"] = sure
+    return files
+
+
+def test_each_floor_says_its_m2_before_and_after_and_the_net_change(store, capsys):
+    kept(store, OLD, house(rooms(3, 4)))
+    kept(store, NEW, house(rooms(3, 4.5, 2)))
+    assert f"{SAME}.\n\n| Floor | m2 listed before | after | Net change |\n|---|---|---|---|\n| Ground floor | 28.00 | 38.00 | +10.00 |\n" in laid(capsys)
+    assert "| Ground floor | 38.00 | 28.00 | -10.00 |" in laid(capsys, f"P-901={NEW},{OLD}")
+    assert "| Ground floor | 28.00 | 28.00 | +0.00 |" in laid(capsys, f"P-901={OLD},{OLD}")
+
+
+def test_no_net_change_is_told_of_a_floor_that_is_not_compared(store, capsys):
+    kept(store, OLD, house(rooms(3)))
+    kept(store, NEW, house(rooms(4), mark="m2", scale=100.0))
+    assert "| Ground floor |" not in laid(capsys, ends=1)
+
+
+@pytest.mark.parametrize("nowhere, row", [(False, "| Ground floor | 28.00 | 31.20 | +3.20, of which +2.00 where rooms are not comparable |"), (True, "| Ground floor | 28.00 | 31.20 | not comparable |")])
+def test_what_cannot_be_compared_is_told_beside_the_net_change(store, capsys, nowhere, row):
+    a, b = f"2026-05-03-100000-{AAA}-replay-of-x", f"2026-05-03-100000-{BBB}-replay-of-x"
+    replayed(store, a, house(rooms(3, 4)))
+    at = [] if nowhere else [[8, 1], [8, 2]]
+    replayed(store, b, house(rooms(3.3, 4.5)), calls={"k": {"floor": "ground-floor", "call": "run/trace_raw", "failed": False, "never_shown": ["H1"], "items": {"H1": {"points": at}}}})
+    assert row in laid(capsys, AAA, BBB)
+
+
+def test_a_doubt_alone_is_told_apart_and_every_reason_stands_in_the_drafts_words(store, capsys):
+    """`stair_in` has words of its own; `door` and `two_parts` leave room for what the case adds; no table knows `of_old`."""
+    from bim.draft.causes import SHORT
+    kept(store, OLD, asked(house(rooms(3, 4, 5)), "R1", "stair_in", "of_old"))
+    new = asked(house(rooms(3, 4.5, 5)), "R1", "door", "two_parts", sure=False)
+    kept(store, NEW, asked(new, "R2", "side"))
+    said = laid(capsys)
+    row = next(x for x in said.splitlines() if "| R1 | R1 |" in x)
+    assert row == (f"| P-901 | Ground floor | R1 | R1 | 12.00 | 12.00 | moved, a doubt alone: in doubt now; a warning less: of_old; a warning less: {SHORT['stair_in']}; a warning more: a door to check; "
+                   "a warning more: the sheet prints ... m2 for this open space, and its two parts measure ... m2 together |")
+    assert f"| moved: outline 16.00 to 18.00 m2; on the list 16.00 to 18.00 m2; its ceiling 16.00 to 18.00 m2; a warning more: {SHORT['side']} |" in said
+    assert "0 rooms the same, 3 moved, 0 not comparable" in said and "Of 3 moved: 2 in the room itself (its m2, outline, ceiling or name), 1 in a doubt alone." in said
+
+
+def test_no_kind_of_the_drafts_table_loses_a_word_or_lets_its_room_through():
+    from bim.draft.causes import SHORT
+    for k in SHORT:
+        row = f"| P-901 | Ground floor | R1 | R1 | 1.00 | 2.00 | moved: outline 1.00 to 2.00 m2; a warning more: {k}; in doubt now |"
+        said = two.plain(row)
+        assert "{" not in said and said.startswith("| P-901 | Ground floor | R1 | R1 | 1.00 | 2.00 | moved: outline 1.00 to 2.00 m2; a warning more: ") and said.endswith("; in doubt now |") and "...." not in said
+    other = "| P-901 | Ground floor | not measured | 1 | 2 | moved: 1 more: door |"                   # the list's own words, no doubt's kind
+    assert two.plain(other) == other
+
+
+def test_of_one_kept_by_hand_the_answers_say_which_ai_gave_them_and_not_told_is_no_doubt_on_it(store, capsys):
+    files = house(rooms(3))
+    files["floors/ground-floor/m1/run/trace_raw.json"] = {"result": "wall", "modelUsage": {"claude-x-1": {}}}
+    by_hand(store, OLD, files)
+    kept(store, NEW, house(rooms(3)))
+    said = laid(capsys)
+    assert "| The AI's version | claude-x-1 | claude-x-1 |" in said and "| Its effort | not told | CLAUDE_EFFORT high |" in said and '"not told": that run did not write it down. That alone is no doubt on the run' in said
+
+
 # ---- what cannot be read -----------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("change, why", [
@@ -427,7 +494,7 @@ def test_two_kept_replays_say_the_same_as_the_replay_that_plays_both(store, tmp_
     def rows(text):
         return [x for x in text.splitlines() if re.match(r"\| (P-901 \| (?!.*\d \| \d+ \| \d+ \| \d+ \| \d+)|outside|inside|doubts|not measured)", x)]
     said = laid(capfd, f"P-901={one},{other}")
-    assert rows(said.split("**")[2]) == rows(of_replay) and "moved: gone" in said and "| inside doors | 1 | 0 | moved: 1 less |" in said, (said, of_replay)
+    assert rows(said.split("**")[2]) == [*map(two.plain, rows(of_replay))] and "moved: gone" in said and "| inside doors | 1 | 0 | moved: 1 less |" in said, (said, of_replay)
     assert first(said) == SAME + "."
     said = laid(capfd, f"P-901={reading},{one}")                               # a reading, and our own code on its answers
     assert "No room moved." in said and first(said) == SAME + "."
