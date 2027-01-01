@@ -65,7 +65,8 @@ class Floor:
     ends: list[Pt] = field(default_factory=list)
     alone: list[tuple[str, Pt]] = field(default_factory=list)             # those of them that no drawn line joins to another, each with an id
     gaps: list[list[Found]] = field(default_factory=list)                 # each gap that lines would close
-    names_outside: int = 0                # of a closed ring: room names printed outside it
+    names_outside: int | None = None      # of a closed ring: room names printed outside it; None: not checked
+    no_lines: bool = False                # the sheet holds no drawn line (a picture): none could be looked for
 
     @property
     def would_close(self) -> bool:
@@ -249,12 +250,14 @@ def look(house: str, number: int, run: Path, name: str, out: Path) -> Floor:
         if way := got.get("around", {}).get(name):
             ring = [tuple(a) for _, a, _ in way["outside"]]
             read = next((p for p in (at / "run" / "again" / "glass", at / "run" / "again", at / "run") if (p / "answers.json").exists()), None)
-            names = json.loads((read / "answers.json").read_text(encoding="utf-8")).get("names_read", []) if read else []
-            places = [(n["at"][0] * scale / 1000, -n["at"][1] * scale / 1000) for n in names]
-            floor.names_outside = sum(not g.point_in(p, [ring]) for p in places)
+            names = json.loads((read / "answers.json").read_text(encoding="utf-8")).get("names_read") if read else None
+            if names:                     # no name read is no check either
+                places = [(n["at"][0] * scale / 1000, -n["at"][1] * scale / 1000) for n in names]
+                floor.names_outside = sum(not g.point_in(p, [ring]) for p in places)
         return floor
     floor.ring = "open"
     every = strokes(sheet_lines(at / "plan.pdf", cfg["plan_box_mm"], scale))
+    floor.no_lines = not every
     ends, gaps, alone = closing(walls, every)
     floor.ends, n = [g.midpoint(*e) for e in ends], 0
     floor.alone = [(f"{house}/{number}/E{k}", g.midpoint(*e)) for k, e in enumerate(alone, 1)]
@@ -302,12 +305,17 @@ def report(floors: Sequence[Floor]) -> list[str]:
         of = [f for gap in x.gaps for f in gap]
         by = Counter(f.beside for f in of)
         opened = x.ring == "open"
-        cells = (len(x.ends), len(x.gaps), "yes" if x.would_close else "no", by["one line"], by["lines close beside it"], by["another line as a wall's other face"], sum(f.mass for f in of)) if opened else ("-",) * 7
-        out.append(f"| {x.house} | {x.number} | {x.ring} | {' | '.join(map(str, cells))} | {x.names_outside if x.ring == 'closed' else '-'} |")
+        whole = "not looked: no drawn line on the sheet" if x.no_lines else "yes" if x.would_close else "no"
+        outside = "-" if x.ring != "closed" else "not checked" if x.names_outside is None else x.names_outside
+        cells = (len(x.ends), len(x.gaps), whole, by["one line"], by["lines close beside it"], by["another line as a wall's other face"], sum(f.mass for f in of)) if opened else ("-",) * 7
+        out.append(f"| {x.house} | {x.number} | {x.ring} | {' | '.join(map(str, cells))} | {outside} |")
     open_ = [x for x in floors if x.ring == "open"]
     counted = [x for x in floors if x.ring in ("open", "closed")]
+    closed = [x for x in floors if x.ring == "closed"]
     return [*out, "", f"{len(open_)} of {len(counted)} floors stand open, on {len({x.house for x in open_})} houses. On {sum(bool(x.gaps) for x in open_)} of them drawn lines would close a gap, and on "
-            f"{sum(x.would_close for x in open_)} the whole ring. {len(floors) - len(counted)} floors not counted. {sum(x.names_outside > 0 for x in floors)} closed rings have a room's name outside."]
+            f"{sum(x.would_close for x in open_)} the whole ring. {len(floors) - len(counted)} floors not counted. {sum(bool(x.names_outside) for x in closed)} closed rings "
+            f"have a room's name outside, and {sum(x.names_outside is None for x in closed)} of {len(closed)} were not checked for it. "
+            f"{sum(x.no_lines for x in open_)} open floors stand on a sheet with no drawn line, where none could be looked for."]
 
 
 def said(rows: Sequence[dict], says: dict[str, str]) -> list[str]:

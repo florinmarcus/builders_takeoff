@@ -105,7 +105,7 @@ def test_the_command_finds_the_lines_of_a_run_and_counts_what_a_person_says_they
     assert sl.main([*houses, "--out", str(out)]) == 0
     got = capsys.readouterr().out
     assert "| P-901 | 1 | open | 2 | 1 | yes | 1 | 0 | 0 | 0 | - |" in got and "| P-902 | 1 | open | 2 | 0 | no |" in got and "| P-903 | 1 | closed |" in got
-    assert "2 of 3 floors stand open, on 2 houses. On 1 of them drawn lines would close a gap, and on 1 the whole ring. 0 floors not counted. 1 closed rings have a room's name outside." in got
+    assert "2 of 3 floors stand open, on 2 houses. On 1 of them drawn lines would close a gap, and on 1 the whole ring. 0 floors not counted. 1 closed rings have a room's name outside, and 0 of 1 were not checked" in got
     assert "Hall" not in got and "Ground" not in got and sorted(p.name for p in out.glob("*.png")) == ["P-901 floor 1.png", "P-902 floor 1.png"]
     with pytest.raises(SystemExit, match="no answer yet"):
         sl.main(["--said", str(out)])
@@ -135,3 +135,33 @@ def test_nothing_is_written_into_a_checkout_or_over_another_count(tmp_path):
     (tmp_path / "out" / "rows.json").write_text("[]")
     with pytest.raises(SystemExit, match="every run is kept"):
         sl.main([f"P-901={tmp_path / 'P-901'}", "--out", str(tmp_path / "out")])
+
+
+@pytest.mark.parametrize("gone", ["around", "answers", "names_read", "no name"])
+def test_a_closed_ring_whose_names_were_not_checked_says_so_and_never_nought(tmp_path, capsys, gone):
+    """An older list holds no ring, an older reading no names: that is a check not made, not a clean floor."""
+    house = a_run(tmp_path, [*U, EAST], [], True, names=[] if gone == "no name" else [(5, 4), (12, 4)])
+    answers, of = next((tmp_path / "P-901").rglob("answers.json")), tmp_path / "P-901" / "list" / "list.json"
+    if gone == "around":
+        of.write_text(json.dumps({k: v for k, v in json.loads(of.read_text()).items() if k != "around"}))
+    elif gone == "answers":
+        answers.unlink()
+    elif gone == "names_read":
+        answers.write_text("{}")
+    assert sl.main([house, "--out", str(tmp_path / "out")]) == 0
+    got = capsys.readouterr().out
+    assert "| closed |" in got and "| not checked |" in got
+    assert "0 closed rings have a room's name outside, and 1 of 1 were not checked for it." in got
+
+
+def test_an_open_floor_whose_sheet_holds_no_drawn_line_says_so(tmp_path, capsys):
+    """A picture page: no line was looked at, so 'no line closes it' would be untrue."""
+    house = a_run(tmp_path, U, [ONE])
+    pdf = pymupdf.open()
+    pdf.new_page(width=600, height=600)
+    pdf.save(next((tmp_path / "P-901").rglob("plan.pdf")).with_name("new.pdf"))
+    new = next((tmp_path / "P-901").rglob("new.pdf"))
+    new.replace(new.with_name("plan.pdf"))
+    assert sl.main([house, "--out", str(tmp_path / "out")]) == 0
+    got = capsys.readouterr().out
+    assert "| not looked: no drawn line on the sheet |" in got and "1 open floors stand on a sheet with no drawn line, where none could be looked for." in got
