@@ -217,8 +217,10 @@ OUTSIDE = {
         ([wall("T1", 0, 0, 9, 0, "outside"), N | {"line": [[0, 9], [1, 9]]}], [], {"ring_ends": [[-0.4, 0]]}), (0, 9, 9, 0), (0, 1, 0, 1)),
     "the same 0.6 m from it": (([wall("T1", 0, 0, 9, 0, "outside"), N | {"line": [[0, 9], [1, 9]]}], [], {"ring_ends": [[-0.6, 0]]}), (0, 9, 0, 9), (0, 1, 0, 1)),
     "2 m too long, and the loose end is there": (([O, N | {"line": [[0, 9], [1, 9]]}], [side("W1", 0, 8)], {"ring_ends": [[8, 0.15]]}), (2, 0, 2, 0), (0, 1, 0, 1)),
-    "an outside wall read and not held, with no place, warns of the shortest missed of each table": (
-        ([O, N], [], {"lost_walls": [{"kind": "outside_wall_lost", "at": None}]}), (0, 6, 6, 0), (0, 4, 4, 0)),
+    "one outside wall read and not held, with no place, warns of one missed wall: the shortest of both tables": (
+        ([O, N], [], {"lost_walls": [{"kind": "outside_wall_lost", "at": None}]}), (0, 6, 0, 6), (0, 4, 4, 0)),
+    "the same at a place on the outside wall": (([O, N], [], {"lost_walls": [{"kind": "outside_wall_lost", "at": [2.0, 0.1]}]}), (0, 6, 6, 0), (0, 4, 0, 4)),
+    "two of them warn of both": (([O, N], [], {"lost_walls": [{"kind": "outside_wall_lost", "at": None}] * 2}), (0, 6, 6, 0), (0, 4, 4, 0)),
     "a side of 10 m, 4 said to be shared, and in truth 6": (
         ([wall("T1", 0, 0, 4, 0, "outside"), wall("T2", 4, 0.3, 10, 0.3, "shared")], [side("W1", 0, 10)], {"part_shared": [{"walls": ["W1"], "m": 4.0}]}), (2, 0, 0, 2), (0, 2, 0, 2)),
     "a side of 10 m, 4 said to be shared, and in truth 3": (
@@ -238,6 +240,14 @@ def test_the_same_metres_in_two_tables_are_told_beside_both():
     assert got["outside"].over_as == {"shared": 4.0} and got["outside"].missed_as == {} and got["shared"].missed_as == {"outside": 4.0}
     said = {k: "\n".join(nw.table("Ours", {"P-999": x}, k)) for k, x in got.items()}
     assert "4.0 m of the over are truly shared" in said["outside"] and "4.0 m of the missed are called outside by us" in said["shared"]
+
+
+def test_the_mean_of_two_readings_holds_for_what_is_told_beside_the_table_too():
+    """One reading calls the 4 m shared wall outside, the other calls it shared."""
+    wrong, right = ({"P-999": of_kind("outside", [O, N], ours)} for ours in ([side("W1", 0, 10)], [side("W1", 0, 6), side("W2", 6, 10, 0, "shared")]))
+    for of in ([wrong, right], [right, wrong]):
+        got, = ng._mean(of).values()
+        assert (got.over, got.over_as) == (2, {"shared": 2})
 
 
 def test_what_is_told_beside_the_outside_walls():

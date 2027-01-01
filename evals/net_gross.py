@@ -394,7 +394,9 @@ def _mean(side: Sequence[Mapping[str, Sums]]) -> dict[str, Sums]:
     """The mean of the readings of one side. What is no number, as the stretches of walls named one by one, is the first reading's."""
     def mean(h: str, name: str) -> object:
         of = [getattr(r[h], name) for r in side]
-        return of[0] if isinstance(of[0], list | Counter) else sum(of) / len(of)
+        if isinstance(of[0], Counter):
+            return Counter({k: m / len(of) for k, m in sum(of, Counter()).items()})
+        return of[0] if isinstance(of[0], list) else sum(of) / len(of)
     return {h: x.sums()(**{f.name: mean(h, f.name) for f in fields(x.sums())}) for h, x in side[0].items()}
 
 

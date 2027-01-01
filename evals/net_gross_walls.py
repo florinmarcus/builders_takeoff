@@ -229,14 +229,13 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str = "inside") -> Walls 
         raise Stopped(f"{house}, {f['floor']}: the outer faces of our outside walls do not add up to the list's own length round the outside")
     out = Walls(house=house, name=f["floor"], rings=int(bool(kind != "inside" and got.get("ring_open"))), part=sum(x["m"] for x in said) if kind != "inside" else 0.0,
                 earth=sum(math.dist(*w["line"]) for w in f["walls"] if w["kind"] == kind and w.get("earth")))
-    these, mine = [w for w in true if w.kind == kind], [w.as_(kind) for w in ours if w.kind == kind and w.counts]
+    these, mine, pairs = _laid(true, ours, kind)
     warned = {w.id: {k for k in w.asks if k not in AT_ENDS and warns(k, False, item)} for w in mine}
     missed, over = ({w.id: [(0.0, w.long)] for w in of} for of in (these, mine))
     held = 0.0
-    neither = NEITHER if kind == "inside" else (*NEITHER, UNSURE)
-    for t, o, on_true, on_ours, off in _held([*these, *(w for w in true if w.kind in neither)], mine):
+    for t, o, on_true, on_ours, off in pairs:
         over[o.id], long = _less(over[o.id], on_ours), _sum([on_true])
-        if t.kind in neither:
+        if t.kind != kind:
             out.aside += _sum([on_ours])
             continue
         missed[t.id], held = _less(missed[t.id], on_true), held + long
@@ -244,7 +243,8 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str = "inside") -> Walls 
         out.asked_though_right += long if warned[o.id] else 0.0
     out.true, out.ours = sum(w.long for w in these), sum(w.long for w in mine) - out.aside
     out.missed, out.over = (max(x - held, 0.0) for x in (out.true, out.ours))             # what is held has one length, that of the true metres: a slant is longer, and that little is over
-    told, ends = _told(these, missed, [w.as_(kind) for w in ours], got, item), () if kind == "inside" else got.get("ring_ends", ())
+    beside = {"outside": "shared", "shared": "outside"}.get(kind)           # one outside wall not held is one missed wall, in the one table or the other
+    told, ends = _told(these, missed, [w.as_(kind) for w in ours], got, item, _missed(*_laid(true, ours, beside)) if beside else []), () if kind == "inside" else got.get("ring_ends", ())
     for w in mine:
         parts = over[w.id]
         out.add("over", w.id, parts, parts if warned[w.id] else _at_ends(w, parts, ends), warned[w.id] == {"reader"})
@@ -262,6 +262,22 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str = "inside") -> Walls 
     return out
 
 
+def _laid(true: Sequence[_Wall], ours: Sequence[_Ours], kind: str) -> tuple[list[_Wall], list[_Wall], list]:
+    """The true walls of a table, ours, and which holds which. What is no mistake of ours, or cannot be told, takes part: it is of another kind than the table's."""
+    these, mine = [w for w in true if w.kind == kind], [w.as_(kind) for w in ours if w.kind == kind and w.counts]
+    neither = NEITHER if kind == "inside" else (*NEITHER, UNSURE)
+    return these, mine, list(_held([*these, *(w for w in true if w.kind in neither)], mine))
+
+
+def _missed(these: Sequence[_Wall], mine: Sequence[_Wall], pairs: Sequence) -> list[tuple[_Wall, list[Part]]]:
+    """Each true wall of a table with what is missed of it, those held whole left out."""
+    left = {w.id: [(0.0, w.long)] for w in these}
+    for t, _, on_true, _, _ in pairs:
+        if t.id in left:
+            left[t.id] = _less(left[t.id], on_true)
+    return [(w, left[w.id]) for w in these if left[w.id]]
+
+
 def _is_marked(f: Mapping) -> bool:
     return bool(f.get("shared_marked")) or any(w["kind"] == "shared" for w in f["walls"])
 
@@ -275,22 +291,26 @@ def _at_ends(w: _Wall, parts: Sequence[Part], ends: Sequence[Pt]) -> list[Part]:
     return [(a, b) for a, b in parts if any(_off(tuple(p), w.at(a), w.at(b)) <= NEAR_M + EPS for p in ends)]
 
 
-def _told(these: Sequence[_Wall], missed: Mapping[str, Sequence[Part]], ours: Sequence[_Wall], got: Mapping, item: str) -> dict[str, list[Part]]:
+def _told(these: Sequence[_Wall], missed: Mapping[str, Sequence[Part]], ours: Sequence[_Wall], got: Mapping, item: str,
+          others: Sequence[tuple[_Wall, list[Part]]] = ()) -> dict[str, list[Part]]:
     """Of each true wall, which of its missed parts the draft speaks of: all where it says that the floor was not measured; what is near a wall of ours, of any kind,
-    that a question names; and for each wall that it read and could not hold one missed wall: the one at its place, or with no place the one with the least missed."""
+    that a question names; and for each wall that it read and could not hold one missed wall: the one at its place, or with no place the one with the least missed.
+    `others`: what is missed in another table that such a wall may belong to: then it warns of nothing here."""
     if got.get("told") and not got["ran"]:                    # one that ran and holds no room is told so of its rooms alone
         return {i: list(parts) for i, parts in missed.items()}
     named = [o for o in ours if any(warns(k, lacks, item) for k in o.asks if k not in AT_ENDS for lacks in (False, True))]
     out = {t.id: _joined([x for p in missed[t.id] for o in named if (x := _near(t, p, o))]) for t in these}
     lost = [x["at"] for x in got.get("lost_walls", ()) if warns(x["kind"], True, item)]
-    left = {t.id: t for t in these if missed[t.id]}
+    left = {t.id: (t, parts) for t, parts in (*((t, missed[t.id]) for t in these if missed[t.id]), *others)}
     for at in sorted(lost, key=lambda at: at is None):        # those with a place first
-        def far(t: _Wall, at: Sequence[float] | None = at) -> float:
-            return _sum(missed[t.id]) if at is None else min(_off(tuple(at), t.at(a), t.at(b)) for a, b in missed[t.id])
-        if left and (at is None or far(min(left.values(), key=far)) <= NEAR_M + EPS):
-            t = min(left.values(), key=far)
-            out[t.id] = list(missed[t.id])
-            del left[t.id]
+        def far(i: str, at: Sequence[float] | None = at) -> tuple[float, str]:
+            t, parts = left[i]
+            return (_sum(parts) if at is None else min(_off(tuple(at), t.at(a), t.at(b)) for a, b in parts)), i      # of two alike the same one for both tables
+        if left and (at is None or min(map(far, left))[0] <= NEAR_M + EPS):
+            i = min(left, key=far)
+            if i in out:
+                out[i] = list(missed[i])
+            del left[i]
     return out
 
 
