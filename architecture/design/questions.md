@@ -216,7 +216,7 @@ flowchart LR
 - **It names every outside wall left out** of the way round, with its length: a dormer's piece, a wall round a pocket.
 - **One plain question, here and for an open ring**: "Do the walls meet where the rings are?" The picture has a ring at each such place, and marks no wall but those the question names (`pictures.only_rings`); with no place to ring, it marks the walls. Where an answer cannot settle the length, "Your answers" says why: it is only walls added up.
 - **A second shut space beside the house**, such as a porch, is a question of its own (`beside`), and its walls are in no length. Where we hold it as a room, the question says that it is counted, and no answer takes it off yet: the floor stays in doubt.
-- The floor check runs on such a floor, so it may ask what it could not before.
+- **The floor check runs on such a floor**, and says so if the rooms do not fill it. If they do, the floor and ceiling totals still rest on this one question, until a yes (the architect): a room and its outside walls may both be unread, the walls that were read touch without them, and the rooms fill what is left.
 
 **An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
 added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and

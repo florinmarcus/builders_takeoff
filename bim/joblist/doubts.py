@@ -95,7 +95,8 @@ KINDS = {
                  "Do the walls meet where the rings are on the picture?",
                  (OUTSIDE_WALL, ROUND), one_fact=True),
     "ring_bodies": K("The outside walls do not all meet end to end, but they touch all the way round the house. So this floor is taken as closed, and the "
-                     "length round it goes along their faces. Do the walls meet where the rings are on the picture?", (OUTSIDE_WALL, ROUND)),
+                     "length round it goes along their faces. Do the walls meet where the rings are on the picture? If not, a room may be missing too.",
+                     (OUTSIDE_WALL, ROUND), (FLOOR, CEILING)),
     "beside": K("A shut space of {} stands beside the house, such as an open porch. We take it as outside: it is in no floor, and the walls round it "
                 "alone are in no length. Is it outside?", (OUTSIDE_WALL, ROUND), ROOM),
     # the inside walls that the question on an open ring names, as they look out of the house: asked as `of` says, never by itself (W1.511)

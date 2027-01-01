@@ -185,6 +185,37 @@ def test_no_floor_or_room_moves_by_it():
     assert rooms(butted()) == rooms(d.ground())
 
 
+def too_small():
+    """The Garage and its outside walls were not read, and the wall P beside it was taken for an outside wall: the walls that were read touch all the way round without them, and the rooms fill it."""
+    a = d.ground()
+    for i in ("E", "P"):
+        a["walls"].pop(i)
+    a["rooms"].pop("R3")
+    a["names_read"] = [n for n in a["names_read"] if n["name"] != "Garage"]
+    a["walls"]["E"] = {**d.wall(((5.0 + d.T, 0), (5.0 + d.T, d.IN_Y)), ((5.0, 0), (5.0, d.IN_Y)), True), "id": "E"}
+    for i in ("S", "N"):
+        for f in ("face_a", "face_b"):
+            a["walls"][i][f] = [[max(-d.T, min(5.0 + d.T, x)), y] for x, y in a["walls"][i][f]]
+    for room in a["rooms"].values():
+        for loop in room["loops"]:
+            for e in loop:
+                e["id"] = "E" if e.get("id") == "P" else e.get("id")
+                e["face"] = "b" if e["id"] == "E" else e.get("face")
+    return a
+
+
+@pytest.mark.parametrize(("said", "sure"), [({}, False), ({"ring_bodies": "unknown"}, False), ({"ring_bodies": "yes"}, True), ({"ring_bodies": "no"}, False)])
+def test_the_floor_and_ceiling_totals_rest_on_the_question_until_a_yes(said, sure):
+    """A room and its outside walls may be missing, and the check fits all the same: the total would be too small with no word of it (the architect)."""
+    w = run(too_small(), **said)
+    assert w.both[0].model.is_closed(G) == (said.get("ring_bodies") != "no")
+    for item in (li.FLOOR, li.CEILING):
+        x, = (x for x in w.lines if (x.item, x.what) == (item, li.TOTAL))
+        by = {y.asks for y in x.own if y.moves(item)}
+        assert by == (set() if sure else {"ring_bodies"} if said.get("ring_bodies") != "no" else {"unfilled"})
+    assert "unfilled" not in kinds(w.both[0]) or said.get("ring_bodies") == "no"
+
+
 def test_the_draft_has_both_lengths_in_doubt_and_the_question_once():
     of = [Storey(G, Reading(G, butted(), tagged(1, 1.5), 50, "P-1")), Storey(F, Reading(F, d.upper(), tagged(11, 1.5), 50, "P-2"))]
     x = listing.draft(of, listing.works(of, {}))
