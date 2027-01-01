@@ -62,3 +62,5 @@ def test_the_first_sheet_names_what_is_out_floor_by_floor():
     assert said.startswith("ONLY YOUR PART") and "Not your work, and not read, so its amounts are not known: Loft." in said
     assert f"No room is yours on: {F}. So its outside walls are not in your part either" in said and f"Some rooms are not yours on: {G}." in said and "Second floor" not in said
     assert part.notes(None, {}) == []
+    for none in ({}, {G: PartSaid((), (a, b))}):                                 # nobody left anything out: no word of "your part"
+        assert part.notes((), none) == [part.NONE_LEFT_OUT]

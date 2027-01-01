@@ -17,6 +17,7 @@ ASK = " Which rooms on this floor are not yours? Give the numbers on the picture
 HOW = ('With "yes" the answer may hold "not_mine": "none"; or a list, the "place" of each room that is not theirs, as the question\'s "rooms" have it, not its '
        'number.')
 NONE = "none"
+NONE_LEFT_OUT = "You said that only a part of this job is yours, and no floor and no room was left out: these numbers are of the WHOLE job."
 NOT_THEIRS = "You said at the first stop that this floor is not your work. It was not read."
 
 
@@ -87,7 +88,8 @@ def notes(floors: Collection[str] | None, said: Mapping[str, PartSaid]) -> list[
     does the outside alone sees it."""
     if floors is None:
         return []
-    parts = {st: p for st, p in said.items() if p.others}
+    if not (parts := {st: p for st, p in said.items() if p.others}) and not floors:
+        return [NONE_LEFT_OUT]
     whole, rooms = (", ".join(st for st, p in parts.items() if bool(p.theirs) == some) for some in (False, True))
     out = ["ONLY YOUR PART of this job is in the numbers, as you said at the stops."]
     if floors:
