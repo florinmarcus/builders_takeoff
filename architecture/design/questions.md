@@ -247,7 +247,7 @@ The questions this was built on. A test gives each of their choices once, on a d
 |---|---|---|---|
 | `status` | "yes, all new": closed, and the first sheet says it | | "some of it is there already": the first sheet says it |
 | `joined` | "yes, about there" | "they are one space": `one space` | "the line is somewhere else" |
-| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes`; of `ceiling` also "only a part of it": `slopes in part`. The words change, and no number | |
+| `ceiling`, `drop` | "flat", "the rest is flat" | "it slopes or steps": `slopes`; of `ceiling` also "only a part of it": `slopes in part`. The ceiling keeps its m2; the walls of that room go, as their height is not known | |
 | `not_new` | "yes, it is a wall" | "no": `no wall` | |
 | `door_before_way`, `door_in_front` | "no door", "one door" | "there is one", "two doors": [a door is there](#a-door-is-there) | the same, where the BIM model refuses the door |
 | `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
@@ -283,7 +283,7 @@ flowchart LR
 
 - A sloping ceiling is never smaller than the plan under it, so that area is a floor under the number and no guess. The line says why there is more: "a part of it slopes or steps", or "it slopes or steps, and how steep was not read" (`lines._more`).
 - Whoever saw the slope, the line says the same. Before, a person's answer took the whole ceiling away, and one read off a sheet stayed.
-- Where one part of a space slopes and the other is flat, the space slopes in a part.
+- Where a person said that one part of a space slopes, and not the other, the space slopes in a part. Where a sheet shows it of one part only, the space is asked about, as before.
 - A room's walls up to such a ceiling have no area, as their height is not known; the wall beside it goes by [the wall rule](quantities.md#wall-areas). "Not measured" names them.
 
 <a id="no-floor-there"></a>

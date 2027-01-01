@@ -1,6 +1,6 @@
 # ADR 0251: a ceiling that slopes is at least the plan under it
 
-Status: proposed, 1 Jan 2027 (W1.522). The shape is the architect's, on ticket 500. Design: [it slopes](../architecture/design/questions.md#it-slopes). Changes the second choice of [ADR 0222](0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md) on slopes.
+Status: proposed, 1 Jan 2027 (W1.522). The shape is the architect's, on ticket 500. Design: [it slopes](../architecture/design/questions.md#it-slopes). Takes the place of what [ADR 0222](0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md) decided on "it slopes".
 
 **Context.** A person who said "it slopes or steps" took the whole ceiling of that room out of the draft: 137.9 m2 on three of four new jobs, about 112 of it in rooms where only a part slopes; one room of 56.5 m2 went for one step.
 A slope that the run read off a sheet stayed in the total. So an answer made the draft worse.

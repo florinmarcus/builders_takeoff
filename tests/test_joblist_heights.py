@@ -532,7 +532,7 @@ def test_what_a_person_says_of_the_drop():
     assert (x.quantity, x.basis) == (pytest.approx(40.83, rel=0.01), Basis.SAID)
     assert not any(x.what == "Garage" and x.item == li.ROOM_WALLS for x in no.lines) and "drop" not in {q.id for q in no.open}
     assert li.ALL_MORE in get(no.lines, G, li.CEILING, "Garage").how                                 # W1.522: at least the plan under it
-    assert ("Ceiling and wall areas where the ceiling slopes", text("slopes")) in {(x.name, x.why) for x in needs.left_out(no.both[0])}
+    assert ("Walls up to a ceiling that slopes, and what the slope adds to that ceiling", text("slopes")) in {(x.name, x.why) for x in needs.left_out(no.both[0])}
 
 
 def test_two_rooms_with_a_drop_are_one_question_with_two_places():
@@ -548,7 +548,7 @@ def test_a_room_that_slopes_has_no_lining_and_its_wall_goes_up_to_the_flat_ceili
     assert set(areas(held)) == {(li.ROOM_WALLS, OPEN), (li.ROOM_WALLS, "Utility"), (li.ROOM_WALLS, ALL), (li.WALL_GROSS, BAND), (li.WALL_NET, BAND)}
     assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(24.24)
     assert text("slopes") in get(li.lines(held), G, li.ROOM_WALLS, ALL).questions and whole(held, "wall_two") and not whole(held, "wall_wait")
-    assert any(x.name == "Ceiling and wall areas where the ceiling slopes" for x in needs.left_out(held))
+    assert any(x.name == "Walls up to a ceiling that slopes, and what the slope adds to that ceiling" for x in needs.left_out(held))
 
 
 def test_a_stair_and_a_room_open_to_the_floor_above_have_no_wall_area_and_the_total_says_more_may_be_there():

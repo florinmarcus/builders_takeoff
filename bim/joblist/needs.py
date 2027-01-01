@@ -83,7 +83,7 @@ GONE = {"all_hole": ("Floor", "Its floor is all hole.", "The stair drawings and 
 
 
 SAID = {"said_walls": ("Skirting and walls", PLAN), "said_ceiling": ("Ceiling", SECTIONS)}
-OURS = {"slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN), "lone_door_out": ("A door left out by your answer", PLAN),
+OURS = {"slopes": ("Walls up to a ceiling that slopes, and what the slope adds to that ceiling", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN), "lone_door_out": ("A door left out by your answer", PLAN),
         "screen_door": ("A screen's or a shower's door", PLAN), "wall_out": ("A wall left out by your answer", PLAN)}
 
 OURS |= {"walls_go_on": ("How high the inside walls go", SECTIONS)}
