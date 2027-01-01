@@ -98,6 +98,7 @@ classDiagram
         add_hole(HoleIn) Result
         add_ceiling_hole(CeilingHoleIn) Result
         say_floor(FloorSaidIn) Result
+        add_wall_parts(WallPartsIn) Result
         add_roof(RoofIn) Result
         add_roof_part(RoofPartIn) Result
         close_roof(name, question) Result
@@ -114,6 +115,7 @@ classDiagram
         holes: dict id to Hole
         ceiling_holes: dict id to CeilingHole
         floor_said: dict room id to FloorSaid
+        wall_parts: dict wall id to WallPartsIn
         roofs: dict name to Roof
         roof_parts: dict id to RoofPart
         dimensions: dict id to DimensionString
@@ -405,7 +407,7 @@ flowchart LR
 
 Not built: the drawing reader does not name parts yet (`bim/reader/offer.py` adds one storey, no part).
 
-Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `Value`.
+Quantities ([what stands](bim-model-inside.md#which-part-stands)), `bim/bimmodel/quantities.py`: plain code, read only, each answer a `Value`.
 
 | Quantity | How | Basis of the answer |
 |---|---|---|
@@ -414,13 +416,12 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 | `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
 | `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; [nearly in line](#two-walls-nearly-in-line), a step), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
 
-`centre_line` and `outer_girth` need a closed storey (the loop); on an open storey they raise `KeyError`, as
-`footprint_area` does. For a floor closed across parts, each of its storeys answers the floor's one loop. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
+`centre_line` and `outer_girth` need a closed storey (the loop); on an open one they raise `KeyError`. On a floor closed across parts, each storey answers the floor's one loop. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
 input's that carries one.
 
-Next steps, not built: leaves and build-ups (a cavity wall as two leaves and their layers), gable walls under
-a roof ([roofs](bim-model-roof.md) themselves are built, W1.330). Inside walls with a type and a status, and their length and gross area by type, are built (W1.228), and rooms with their floor and ceiling areas (W1.232), and
-inside doors with their size, tag and count (W1.254); linings are designed, not built: [inside the building](bim-model-inside.md) (W1.227). The IFC file does not carry storey or wall heights yet: only the first reader writes an IFC file, on our test sheets,
+Next steps, not built: leaves and build-ups (a cavity wall's leaves and layers), gable walls under
+a roof ([roofs](bim-model-roof.md) themselves are built, W1.330). Built: inside walls with type, status, length and gross area by type (W1.228), rooms with floor and ceiling areas (W1.232), and
+inside doors with their size, tag and count (W1.254); linings are only designed: [inside the building](bim-model-inside.md) (W1.227). The IFC file does not carry storey or wall heights yet: only the first reader writes an IFC file, on our test sheets,
 from its own walls, not from the BIM model (P221, P246).
 
 <a id="openings-in-walls-w1216"></a>
@@ -653,6 +654,7 @@ stateDiagram-v2
     open --> open: close_storey refused (parts-apart, floor-levels, no-crossing, lining-is-wall, room rules across parts, walls-close, footprint-area)
     open --> closed: close_storey accepted
     closed --> closed: any add refused (storey-closed)
+    closed --> closed: add_wall_parts
 ```
 
 ## Rules and tolerances (written before the code)

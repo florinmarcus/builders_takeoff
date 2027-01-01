@@ -45,6 +45,9 @@ flowchart LR
 | `bim/bimmodel/room_rules.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/hole_rules.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/floor_said.py` | `architecture/design/bim-model-inside.md` |
+| `bim/bimmodel/wall_parts.py` | `architecture/design/bim-model-inside.md` |
+| `bim/reader/job/old_plan.py` | `architecture/design/bim-model-inside.md` |
+| `bim/reader/job/plan_lines.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/seen_through.py` | `architecture/design/quantities.md` |
 | `bim/bimmodel/roof_*.py` | `architecture/design/bim-model-roof.md` |
 | `bim/bimmodel/ceiling_*.py` | `architecture/design/bim-model-ceiling.md` |

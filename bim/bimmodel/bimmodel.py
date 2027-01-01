@@ -1,7 +1,7 @@
 """The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
 The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through
-`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_lone_door`, `add_room`, `add_hole`, `add_ceiling_hole`, `add_roof`, `add_roof_part`, `say_floor`, `add_dimensions`, `ask`, `answer`, `close_storey` and `close_roof` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
+`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_lone_door`, `add_room`, `add_hole`, `add_ceiling_hole`, `add_roof`, `add_roof_part`, `say_floor`, `add_wall_parts`, `add_dimensions`, `ask`, `answer`, `close_storey` and `close_roof` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
 
@@ -37,12 +37,13 @@ from bim.bimmodel.elements import (
 )
 from bim.bimmodel.floor_said import FloorSaidAdds
 from bim.bimmodel.roof_adds import RoofAdds
+from bim.bimmodel.wall_parts import WallPartAdds
 
 NEAR_M = 1.0
 NEAR_MAX = 5
 
 
-class BimModel(RoofAdds, FloorSaidAdds):
+class BimModel(RoofAdds, FloorSaidAdds, WallPartAdds):
     def __init__(self) -> None:
         self._storeys: dict[str, StoreyIn] = {}
         self._wall_types: dict[str, WallType] = {}
@@ -60,6 +61,7 @@ class BimModel(RoofAdds, FloorSaidAdds):
         self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1, "H": 1, "L": 1}
         self._start_roofs()
         self._start_floor_said()
+        self._start_wall_parts()
 
     # ---- reads ----------------------------------------------------------------------------------------------
     @property
@@ -122,7 +124,7 @@ class BimModel(RoofAdds, FloorSaidAdds):
                 tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
                 tuple(self._questions.items()), tuple(self._wall_types.items()),
                 tuple(self._rooms.items()), tuple(self._holes.items()), tuple(self._ceiling_holes.items()), tuple(self._lone_doors.items()),
-                self._roof_snapshot(), tuple(self._floor_said.items()), tuple(sorted(self._next.items())))
+                self._roof_snapshot(), tuple(self._floor_said.items()), tuple(self._wall_parts.items()), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------
     def add_storey(self, s: StoreyIn) -> Result:

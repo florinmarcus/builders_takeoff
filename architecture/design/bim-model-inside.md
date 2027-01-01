@@ -281,6 +281,36 @@ flowchart LR
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
+<a id="which-part-stands"></a>
+### Which part of a wall stands (the pieces built, W1.529; no run calls them yet)
+
+On an altered house some walls stand already, and one wall may be old for half its length. The plan of the floor as it is now, laid over the new one, tells them apart ([ADR 0254](../../decisions/0254-a-held-wall-says-which-part-of-it-stands.md)). Code alone does it; the AI is not asked.
+
+```mermaid
+flowchart LR
+    m[("the walls held,<br/>their ends moved<br/>and joined")] --> l
+    n["the lines of<br/>the new plan"] --> l
+    o["the lines of the old plan<br/>of this very floor"] --> l{"old_plan.lay: one place<br/>where both faces of most<br/>walls lie on old lines?"}
+    l -- "no" --> w["why not, in words;<br/>no wall gets a part"]
+    l -- "yes" --> p["each wall from its start:<br/>stands, new, not clear"]
+    p -- "add_wall_parts" --> c{"wall-parts"}
+    c -- "fails" --> r["Refused"]
+    c -- "passes" --> h[("wall_parts, by wall")]
+    h --> q["walls_by_state,<br/>centre_line_by_state,<br/>outer_girth_by_state"]
+```
+
+- **A record beside the wall.** `status` ("new", "existing") is another thing: it decides how thick a wall may be, and is never written here. No wall, length, room or close changes by a part.
+- **After the walls are held**, never on the strips: their ends are moved and joined first, and a part laid before that could lie past its wall.
+- **The rule and its numbers are those of the try** ([old or new](evals.md#old-or-new-a-try-w1521)), held together by a test. Eight of 11 floors fitted there, and of what it called 98.7% was right.
+- **The three make up the length of today.** Along the middle each side of the ring is split by its own wall. Round the outside a corner goes with the end of its own wall, and the step between two walls in one line with the thicker one.
+- **A floor where the old plan does not fit, or that has none, has no parts**: then the three are not given at all, and it is as today. A wall with none among others that have some is "not clear".
+- In code: `bim/reader/job/plan_lines.py` (the lines of a sheet, by the way they run), `bim/reader/job/old_plan.py` (where the old plan lies, and what each wall is), `bim/bimmodel/wall_parts.py`. Not in the IFC file.
+
+| Id | Rule | Tolerance | Must refuse |
+|---|---|---|---|
+| `wall-unknown` | its wall is held | - | a wall not held |
+| `wall-parts` | once a wall; in the three words; from its start to its end, with no gap and no part twice | 1 mm | a gap; an overlap; parts that end before the wall or past it; another word; a second record |
+
 <a id="it-looks-out"></a>
 
 ### An inside wall that looks out (W1.511)
@@ -467,8 +497,7 @@ them would repeat the long build. So step 1 is rough, on the same terms as the
 The list says "rough" and how much of it is traced. Found against traced is also the first real measure of what step 6 needs.
 
 **Can wait:** fire rating and board layers on a wall type; height, width and girth bands; fair ends, deflection heads, beads;
-bulkheads, boxing and suspended ceiling types; reveals; finishes chosen room by room from a finishes schedule; status by
-laying the existing plan over the proposed one; curved walls; picture pages; the IFC file.
+bulkheads, boxing and suspended ceiling types; reveals; finishes chosen room by room from a finishes schedule; curved walls; picture pages; the IFC file.
 
 <a id="how-a-reading-is-scored"></a>
 ## How a reading is scored
@@ -560,6 +589,7 @@ Built (W1.228): `WallTypeIn`, `WallType`, `add_wall_type`, the wall's new fields
 | `bim/bimmodel/floor_check.py` | the floor check |
 | `bim/bimmodel/quantities.py` | `floor_area`, `rooms_by_storey` |
 | `tests/test_bim_rooms.py` | their tests |
+| `bim/bimmodel/wall_parts.py`, and the three `_by_state` of `quantities.py` | which part of a wall stands (W1.529); tests in `tests/test_wall_parts.py`, `tests/test_old_plan.py` |
 | `bim/bimmodel/leaf.py`; `LeafSize`, `leaf_size`, `opening_status_unanswered`, `inside_doors_by_size` | inside doors (W1.254); tests in `tests/test_bim_doors.py` |
 
 Planned, not built:
