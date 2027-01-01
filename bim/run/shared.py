@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 
 from bim.bimmodel import BimModel
-from bim.joblist.sides import SharedSaid, sides_of
+from bim.joblist import lines as li
+from bim.joblist.sides import SharedSaid, parted, sides_of
 from bim.run import gates
 from bim.run.gates import Refused
+from bim.run.question import FloorQuestion
 
 ASK = (" Does a side of this house join a neighbour's? Give the numbers on the picture, or say none. "
        "If only a part of a side joins, say how many metres of it.")
@@ -61,4 +63,15 @@ def typed(said: SharedSaid | None) -> str:
     return f" You typed which sides join a neighbour's house: {'; '.join(of) or NONE}."
 
 
-__all__ = ["ASK", "HOW", "asked", "seen", "taken", "typed"]
+
+def _onto(lines: list[li.Line], st: str, m: BimModel, said: SharedSaid) -> list[li.Line]:
+    """Each length of the outside walls of this floor in its two parts."""
+    return [y for x in lines for y in (parted(x, m, said) if x.item in li.PARTED and x.storey == st else [x])]
+
+
+QUESTION = FloorQuestion(
+    "shared", ("sides",), how=HOW, seen=lambda h, st: {"sides": seen(h.model, st)}, asked=lambda seen_, at: asked(seen_, at.not_yours),
+    words=lambda question, _: ASK * bool(question), taken=lambda got, question, at: taken(got, at.floor, question), typed=lambda _, said, __: typed(said),
+    onto_lines=_onto)
+
+__all__ = ["ASK", "HOW", "QUESTION", "asked", "seen", "taken", "typed"]

@@ -409,6 +409,8 @@ flowchart LR
 | `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
+| `bim/run/question.py`, `floor_questions.py` | gate 2: what a question of a floor is, and the list of them ([to add one](run-questions.md#to-add-a-question)) |
+| `bim/run/height_on_walls.py` | gate 3: what was said of the height, as the answer to whether the inside walls stop at the ceiling |
 | `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |
 | `bim/run/shared.py`, `bim/joblist/sides.py` | gate 2: which sides join a neighbour's house, asked and taken; the sides, and a length in its two parts |
 | `bim/run/by_type.py`, `bim/joblist/wall_types.py` | gates 1 and 2: whether inside walls are priced by type, and the type of each; into the BIM model, and the lines' groups |

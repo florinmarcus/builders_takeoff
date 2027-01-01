@@ -325,6 +325,7 @@ def test_what_stands_beside_the_commit_is_kept(desk, tmp_path):
 
 @pytest.mark.parametrize("how", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
 def test_one_broken_off_is_kept_as_failed(desk, how):
+    """Red for Ctrl-C alone where the suite was started behind a shell's "&": what such a shell starts does not hear it."""
     p = apart(desk)
     p.send_signal(how)
     assert p.wait(60) not in (0, 3)

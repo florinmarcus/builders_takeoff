@@ -34,7 +34,7 @@ class Rooms(Fake):
     def reading(self, f, at):
         self.asked = [*(x for x in getattr(self, "asked", ()) if x.name != f.name), f]
         r = super().reading(f, at)
-        return replace(r, seen=seen(f.height, r.sheet, r.page))
+        return replace(r, seen=seen(f.told.get("height"), r.sheet, r.page))
 
 
 class Job(Base):
@@ -365,8 +365,9 @@ def test_it_is_not_asked_where_neither_kind_that_needs_it_is_theirs(tmp_path):
 def test_the_real_steps_hand_the_height_on_to_the_list():
     pytest.importorskip("pymupdf")
     from proto.w1272 import house
+    r = Reading(G, {}, {}, 50, "P-1")
     x = HeightSaid(2.4, True, "2026-01-02T03:04+00:00", (((6.5, 3.0), None),))
-    assert house.height_of(json.loads(json.dumps(vars(x))), "P-1", 1) == seen(x, "P-1", 1)
+    assert house.as_said(r, {"height_said": json.loads(json.dumps(vars(x)))}).seen == seen(x, "P-1", 1) and house.as_said(r, {}) == r
 
 
 def test_what_a_slope_leaves_out_is_named_under_not_measured(tmp_path):

@@ -4,6 +4,42 @@
 
 What a person is asked about a floor at [gate 2](run.md#what-each-gate-shows-and-takes), in the same question and the same answer file as its scale and outline. Two have a page of their own: [how high the inside doors are](run-door-height.md), and [the type of each inside wall](wall-types.md).
 
+## To add a question
+
+One new file, and one line in `QUESTIONS` (`bim/run/floor_questions.py`). The run walks that list and names no question of this stop (W1.559).
+
+```mermaid
+flowchart LR
+    subgraph own["a file each, a line in the list"]
+        q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q4["the next one"]
+    end
+    own --> list["floor_questions.py:<br/>QUESTIONS, in the<br/>order they are asked"]
+    steps["steps.py: what is<br/>held of the floor"] -- "seen" --> list
+    list -- "asked, words, how" --> file["the one question file<br/>of the stop"]
+    answer["the one answer file"] -- "taken, or refused" --> list
+    list -- "typed" --> sheet["the draft's first sheet"]
+    list -- "into the reading" --> held["the list is<br/>worked out"] -- "onto the lines" --> draft["the draft"]
+```
+
+A question is one record, `FloorQuestion` (`bim/run/question.py`). Its parts are plain functions of its own file:
+
+| Part | In plain words |
+|---|---|
+| `key` | its word in the answer file; the run keeps what was said under it |
+| `holds`, `seen` | the names under which the question file has what it is about, and how that is read off the floor as held |
+| `asked` | what the question file holds for it here; empty: it is not asked |
+| `words`, `how` | the sentence for the person; and for the one who writes the answer file |
+| `taken` | the answer, read. One that cannot be is refused with the reason |
+| `typed` | what the draft's first sheet says of it |
+| `into_reading` with `read`, or none | an answer that changes what is worked out, as a height: into the reading, before the list is made. `read` takes it back out of `house.json`, where it stands as `<key>_said` |
+| `onto_lines`, or none | an answer that only changes finished lines, as a shared side: last of all |
+
+- **The order of the list is the order on the screen and in the answer file.**
+- `asked`, `words` and `taken` may ask about the floor's name, whose work it is, the answer of the first stop, and what was said on the floors before (`AtFloor`). So the height of the doors is asked once for the house.
+- **Not in the record**: a number drawn on the picture (`proto/w1451/pictures.py`). And `run.py` still names two things that are not of this stop: whether inside walls are priced by type at all, which the first stop asks; and what was said of the height as an answer to the third (`height_on_walls.py`).
+- The scale, the outline and the spaces that are not counted are the stop itself, and stand in `gates.py`.
+- The proof is `tests/test_floor_questions.py`: a made-up question, added by its line, goes through the whole run.
+
 ## How high the ceiling is (W1.518)
 
 The areas of the inside walls need a height, and no plan prints one. So the second stop asks, once a floor ([ADR 0247](../../decisions/0247-a-person-gives-the-ceiling-height-once-a-floor.md)):
@@ -50,7 +86,7 @@ flowchart TD
     s --> e["together the length<br/>as it was"]
 ```
 
-- **The outline does not change**, and no question does: only a length is told in two parts, last of all (`listing._shared`, `sides.parted`). So both parts take every doubt and word of the whole. An open floor has one length, and that one is parted; the shared part may be too short there too.
+- **The outline does not change**, and no question does: only a length is told in two parts, last of all (`listing._by_what_was_said`, `sides.parted`). So both parts take every doubt and word of the whole. An open floor has one length, and that one is parted; the shared part may be too short there too.
 - **A side** (`sides.sides_of`) is a straight run of outside walls that go on from one another. It is cut where it turns or where its thickness changes, never at an inside wall: that would give a number for each room. Its part of each length is the BIM model's (`quantities.ring_parts`). Where walls only touch, the ends that show belong to the side they stand on.
 - **The answer file** (`shared.HOW`): `"shared": "none"`, or `"shared": {"6.30 m at 8.15;3.00": "all"}`, or a number of metres of it. A side goes by its place, never by its number, so an answer never moves to another side. The metres of a part are the person's own, and the line says so. They are fewer than the side has in either length: a wall that goes on in its line and is no part of the way round, as of a porch, is not counted (`Side.long`). Where later less of the side is left, the line says what was given and what was used.
 - **On each floor by itself**: nothing is carried to another floor, as an extension may join on the ground floor only.
