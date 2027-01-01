@@ -177,7 +177,7 @@ def test_the_stretch_of_an_outside_wall_inside_the_house_is_told_and_keeps_the_i
     add(a, S2=(((3.3, y0), (d.IN_X + d.T, y0)), ((3.3, y1), (d.IN_X + d.T, y1))), X=(((3.0, y0), (3.0, 2.0)), ((3.3, y0), (3.3, 2.0))))
     w = run(a, **said)
     d_, = (x for x in w.both[0].doubts if x.kind == "runs_in")
-    assert w.both[0].model.is_closed(G) and "for 2.00 m" in d_.text and not asked(w, "runs_in")
+    assert w.both[0].model.is_closed(G) and "for 2.00 m." in d_.text and not asked(w, "runs_in")
     inside = [x for x in w.lines if x.item == li.INSIDE_WALL]
     assert inside and {x.basis for x in inside} == {Basis.ASSUMED}
 
@@ -194,8 +194,19 @@ def with_spine(st, far):
 
 def test_two_such_walls_in_one_job_are_two_cases_of_one_question_in_the_draft():
     of = [Storey(st, Reading(st, with_spine(st, far), tagged(1 + 10 * n, 1.5), 50, f"P-{n}")) for n, (st, far) in enumerate(((G, 2.0), (F, 1.5)))]
-    one, = (x for x in listing.draft(of, listing.works(of, {})).causes if "runs on into the house" in x.text)
+    one, = (x for x in listing.draft(of, listing.works(of, {})).causes if "run on into the house" in x.text)
     assert "2.00 m" in one.text and "1.50 m" in one.text
+
+
+def test_two_such_walls_on_one_floor_are_both_told_also_where_they_are_as_long():
+    """As on a known floor, its two dormer cheeks: the same words twice would pass for one wall."""
+    a = with_spine(G, 2.0)
+    for f in ("face_a", "face_b"):
+        a["walls"]["S2"][f][1] = [6.0, a["walls"]["S2"][f][0][1]]
+    y0, y1 = sorted({a["walls"]["S"]["face_a"][0][1], a["walls"]["S"]["face_b"][0][1]})
+    add(a, S3=(((6.3, y0), (d.IN_X + d.T, y0)), ((6.3, y1), (d.IN_X + d.T, y1))), Y=(((6.0, y0), (6.0, 2.0)), ((6.3, y0), (6.3, 2.0))))
+    of = [x for x in run(a).both[0].doubts if x.kind == "runs_in"]
+    assert len(of) == 2 and len({x.about for x in of}) == 2 and all("2.00 m and 2.00 m" in x.text for x in of)
 
 
 def test_every_kind_whose_cases_are_listed_has_words_to_stand_above_them():
@@ -213,6 +224,15 @@ def test_a_porch_is_asked_about_and_in_no_length():
     assert {x.basis for x in two(run(porch(1.8), ring_bodies="yes", beside="out")).values()} == {Basis.SAID}
 
 
+def test_a_no_to_the_porch_keeps_both_lengths_in_doubt_and_moves_nothing():
+    """What a part of the house that we left out should do to the lengths is a later piece."""
+    was, now = run(porch(1.8)), run(porch(1.8), ring_bodies="yes", beside="in")
+    assert {x.basis for x in two(now).values()} == {Basis.ASSUMED} and not asked(now, "beside")
+    assert all(x.how.count("you said: no, it is part of the house") == 1 for x in two(now).values())
+    assert [x.quantity for x in now.lines] == [x.quantity for x in was.lines]
+    assert "such as an open porch, and not a space under the roof that is part of the house" in asked(was, "beside")[0].text
+
+
 def test_a_porch_held_as_a_room_is_said_to_be_counted_and_no_answer_makes_its_floor_sure():
     """Its walls are in no outside length, and its 3.60 m2 are still in the floor: the question says so, and "outside" takes nothing off."""
     a, y = porch(1.8), -d.T
@@ -220,7 +240,7 @@ def test_a_porch_held_as_a_room_is_said_to_be_counted_and_no_answer_makes_its_fl
     a["names_read"].append({"name": "Porch", "at": d.at(2.1, y - 1)})
     was = run(a)
     spot, = asked(was, "beside")
-    assert "we hold it as a room and count it: Porch, 3.60 m2. Is it outside?" in spot.text and "in no floor" not in spot.text
+    assert "we hold it as a room and count it: Porch, 3.60 m2. Is it outside, such as an open porch," in spot.text and "in no floor" not in spot.text
     now = run(a, ring_bodies="yes", beside="out")
     floors = {x.what: x for x in now.lines if x.item == li.FLOOR}
     assert floors["Porch"].quantity == pytest.approx(3.6) and {floors["Porch"].basis, floors[li.TOTAL].basis} == {Basis.ASSUMED}

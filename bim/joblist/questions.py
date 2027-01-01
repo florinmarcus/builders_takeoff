@@ -111,7 +111,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
                 C("inside", "Yes, but you hold some of them as inside walls", did=ONLY_ADDED_UP))),
     "ring_bodies": ("The outside walls touch all the way round the house, but not end to end. Do the walls meet where the rings are?",
                     (C("yes", "Yes, they meet there", SETTLES), C("no", "No, they do not", did=NOT_CLOSED))),
-    "beside": ("Is this shut space beside the house outside, such as an open porch?",
+    "beside": ("Is this shut space beside the house outside, such as an open porch, and not a space under the roof that is part of the house?",
                (C("out", "Yes, it is outside", SETTLES), C("in", "No, it is part of the house"))),
     "roof_behind": ("Do some of the side walls of this storey have the roof space behind them, not open air?", (C("no", "No, all of them are outside walls", SETTLES), C("yes", "Yes, some of them do"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
