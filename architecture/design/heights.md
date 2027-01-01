@@ -3,8 +3,8 @@
 **Purpose:** each room's floor to ceiling height, and each storey's floor level and floor to floor height, from the numbers the sheets print. Wall areas and
 wall finishes wait for them ([the list, wall areas](quantities.md#wall-areas)).
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader, a whole job](bim-reader-job.md#5-heights) → **this page**. Code:
-> `bim/reader/job/heights/`; run by a Claude session: `proto/w1332/`. Built on [the level finders](bim-reader-job.md#level-finders-as-built-w1230).
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader, a whole job](reader-heights.md#5-heights) → **this page**. Code:
+> `bim/reader/job/heights/`; run by a Claude session: `proto/w1332/`. Built on [the level finders](reader-heights.md#level-finders-as-built-w1230).
 > Why: [ADR 0147](../../decisions/0147-ceiling-heights-are-picked-by-id-in-two-blind-looks.md), [ADR 0161](../../decisions/0161-a-level-is-a-ceilings-only-where-words-say-so.md).
 
 ## The picture

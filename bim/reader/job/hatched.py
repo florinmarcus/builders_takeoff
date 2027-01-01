@@ -1,5 +1,5 @@
 """A wall with a line drawn along one side only: its other side is the straight edge of its hatch. Plain geometry in paper mm, no drawing file and
-no AI (design: architecture/design/bim-reader-job.md, "Walls with a hatch and no line behind it").
+no AI (design: architecture/design/reader-walls.md, "Walls with a hatch and no line behind it").
 """
 from __future__ import annotations
 

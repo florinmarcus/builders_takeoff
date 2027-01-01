@@ -1,5 +1,5 @@
 """What one plan prints that may be the tag of an opening: its tags, and its plain numbers, for the search of schedule sheets (design:
-architecture/design/bim-reader-job.md, "Which sheets print the sizes")."""
+architecture/design/reader-windows.md, "Which sheets print the sizes")."""
 from __future__ import annotations
 
 import json

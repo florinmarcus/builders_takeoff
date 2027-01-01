@@ -1,6 +1,6 @@
 # Results: a roof's slopes read by line id (W1.330, 29 Dec 2026): two of four marks missed
 
-**Nobody has to read this page.** It keeps what was found, as measured; no rule lives only here. The design: [the reader, roofs](../design/bim-reader-job.md#roofs), [roofs in the BIM model](../design/bim-model-roof.md).
+**Nobody has to read this page.** It keeps what was found, as measured; no rule lives only here. The design: [the reader, roofs](../design/reader-heights.md#roofs), [roofs in the BIM model](../design/bim-model-roof.md).
 What is open: the [parking lot](../../requirements/parking-lot.md), P354, P355, P450 to P457.
 
 **In short, and it holds for all below:**

@@ -1,4 +1,4 @@
-"""One wall measured on the page's own drawn lines: a trace, a strip or a pier (design: architecture/design/bim-reader-job.md).
+"""One wall measured on the page's own drawn lines: a trace, a strip or a pier (design: architecture/design/reader-walls.md).
 Paper mm on the sheet as displayed. Needs PyMuPDF."""
 from __future__ import annotations
 

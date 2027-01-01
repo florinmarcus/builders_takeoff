@@ -49,7 +49,7 @@ Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too sma
 3. Count the items over and under. Nearly all one way: probably one fault, not chance.
 4. Never add units together: m2 with m2, m with m, doors with doors. Only money joins them ([principle 9](../ARCHITECTURE.md#principles)).
 5. **The house is the unit.** Rooms of one house go wrong together. Show every house, then the total. With five to eight houses only a large difference shows.
-6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. A house or a floor we could not read is never left out: in a blind set it is told apart, with its true amount, beside the net and gross of what ran; where two versions are compared it counts as all missed (ADR 0263).
+6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. New houses are told in two parts, always together: did it run, and how right it is where it ran ([below](#a-blind-set)).
 7. Two spaces run together: one row against the sum of its rooms, and beside it the m2 that stand in the wrong room.
 8. Our own outline is scored, never a printed area we copied, and scored [against our own measure](#what-we-compare-with).
 
@@ -99,10 +99,16 @@ A fix that helps no second job is never "better". Each try on the same floors is
 
 ## The two measures
 
+<a id="a-blind-set"></a>
+**A set the tool had never read is told in two parts, always together** ([ADR 0263](../../decisions/0263-a-blind-set-is-told-in-two-parts.md)):
+
+1. **Did it run?** Floors and houses read, of all; each that failed by name, with its m2 and why. A floor whose outline a person rightly called wrong has no draft: it stands here too.
+2. **How right is it where it ran?** Net, gross and the silent part, on the floors that gave a draft. A floor read badly has run, and stays in, however far off.
+
 <a id="better-or-worse"></a>
 **Is a change better?** The gross of each house, old beside new, and its silent part ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
 
-**Each kind of quantity by itself:** floor better and inside walls worse are two verdicts, never one. A floor that stops, or is not read, counts as all missed.
+**Each kind of quantity by itself:** floor better and inside walls worse are two verdicts, never one. Here a floor that stops, or is not read, counts as all missed: else a change that makes hard floors stop would look better.
 
 A house **moves** when its gross, or the silent part, changes by more than the noise. Saved answers played back: every move is our code's, and under 0.1 m2 or 0.1 m on a house is no move. Fresh readings, two a side: the noise is what the two readings of one side differ, the larger of the two sides.
 

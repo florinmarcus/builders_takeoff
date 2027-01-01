@@ -1,5 +1,5 @@
 """Lines that could be a thin glass screen: drawn from wall to wall across a space in which the sheet names more than one room. Plain
-geometry in metres; the AI then says of each, by id, whether it is one (design: architecture/design/bim-reader-job.md, "Glass screens").
+geometry in metres; the AI then says of each, by id, whether it is one (design: architecture/design/reader-rooms.md, "Glass screens").
 """
 from __future__ import annotations
 

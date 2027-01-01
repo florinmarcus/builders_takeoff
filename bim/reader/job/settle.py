@@ -1,5 +1,5 @@
 """Found pieces and traced walls that are one wall, settled into one set before any is offered to the BIM model.
-Plain geometry in metres, no drawing and no AI (design: architecture/design/bim-reader-job.md, "Pieces and traces settled").
+Plain geometry in metres, no drawing and no AI (design: architecture/design/reader-walls.md, "Pieces and traces settled").
 """
 from __future__ import annotations
 

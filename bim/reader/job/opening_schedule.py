@@ -1,6 +1,6 @@
 """The sizes a sheet prints for a window or an outside door, by its tag: from a row of a ruled table, or from a card (a line "Reference: ..."
 and the lines under it). What a size is of is said by the words beside it, and it is sure only when we know every one of them; two that may both be the hole are none (design:
-architecture/design/bim-reader-job.md, "Windows and outside doors").
+architecture/design/reader-windows.md, "Windows and outside doors").
 """
 from __future__ import annotations
 

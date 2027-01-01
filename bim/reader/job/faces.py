@@ -1,5 +1,5 @@
 """A wall's two faces measured on the page's drawn lines, each face on one line, stretch by stretch. Plain geometry in paper mm,
-no drawing file and no AI (design: architecture/design/bim-reader-job.md, "Faces on one drawn line").
+no drawing file and no AI (design: architecture/design/reader-walls.md, "Faces on one drawn line").
 """
 from __future__ import annotations
 
