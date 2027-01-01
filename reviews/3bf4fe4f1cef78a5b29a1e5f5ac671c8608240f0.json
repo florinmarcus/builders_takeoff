@@ -1,0 +1,124 @@
+{
+  "tree": "3bf4fe4f1cef78a5b29a1e5f5ac671c8608240f0",
+  "head": "0a6cf7a60b5c114773e704bb5ba56de9e5bdc839",
+  "base": "805914c70709d7e97c7a0d01ea8a7f3d6192f330",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:44:13Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "A never-shown thing that has no place marks no room. `near` items (a door with no wall) have `points: []`, so `_places` returns nothing and `never_shown` stays empty. Input: the new version makes a `near` call that was also made before, but it includes one more wall-less door, or a cutting whose pixels changed, so its hash matches none. The stand-in answers \"not a door\". Rooms that are otherwise unchanged are reported `same` and the run can end 0, although the AI was never asked about that thing. Brief: no match means \"not comparable\".",
+      "fix": "In `_floor`, when a never-shown item has no place, mark the whole floor not comparable, for example with a Floor field that `_of_floor` adds to `whole`. Also print it on a line of its own. Add a test with one unmatched `near` item whose rooms do not move."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "Only the \"Floor area\" line's quantity is compared (`lines` filters on `item == \"Floor area\"`), and from \"Ceiling area\" only the asked ids are taken. Input: a change to the roof light or hole-above deduction moves a room's ceiling m2 on the list, with outline, floor line and questions unchanged. The replay says \"Nothing moved\" and ends 0.",
+      "fix": "Keep the ceiling line's quantity in `Room` too. In `_moved`, report it when it appears, disappears or differs by more than 0.05 m2. Add a planted-fault test, and say \"floor or ceiling line\" in the design table."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "`_gate2` replaces every saved gate 2 answer other than \"outline wrong\" or \"leave it out\" with a bare `{\"says\": \"yes\"}`, so a person's `spaces` (floor m2 and ceiling of spaces not counted) are dropped. Input: a saved run whose gate 2 answer was `yes` with `spaces`. Both versions list those rooms without the m2 the saved list had, so a change that moves them shows as `same`. Nothing says the answers were left out.",
+      "fix": "Carry `spaces` and `answered` over from the saved answer when it said \"yes\" with spaces. Spaces are named by place, and gates.py reports one that is no longer asked. Where they cannot be carried, mark the floor not comparable. Add a test with a gate 2 space answer."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "leak",
+      "problem": "`job()` raises `SystemExit(f\"{floor}: the saved run holds no {name} ...\")` with `floor = slug(f[\"name\"])`, the floor name a person typed. Input: a floor named after an address, such as \"12 Zanzibar Road\", in a saved run that lacks schedules 1.pdf. The terminal prints \"12-zanzibar-road\". The brief's mark (g) says printed text holds no address or room name, and the report itself passes names through `shown()` for this reason.",
+      "fix": "Name the floor in that message by the house id and `shown(f[\"name\"], n)` (its number unless the name is plain). Add a test with an invented address as the floor name and a missing file."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The Replay section says a change under bim/, proto/ or a prompt is replayed on all known houses before it merges, but not who runs it or how. The brief says a developer cannot reach S3, where the saved runs are, and that a 'runner session' runs the command. A fresh developer or manager cannot tell from this page whose step it is before the merge.",
+      "fix": "Add one line to the Replay section: the developer asks the manager, the session with S3 access downloads the saved run folders outside the repo and runs the command, and the manager checks the printed table before the merge."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "A never-shown thing that has no place marks no room. `near` items (a door with no wall) have `points: []`, so `_places` returns nothing and `never_shown` stays empty. Input: the new version makes a `near` call that was also made before, but it includes one more wall-less door, or a cutting whose pixels changed, so its hash matches none. The stand-in answers \"not a door\". Rooms that are otherwise unchanged are reported `same` and the run can end 0, although the AI was never asked about that thing. Brief: no match means \"not comparable\".",
+          "fix": "In `_floor`, when a never-shown item has no place, mark the whole floor not comparable, for example with a Floor field that `_of_floor` adds to `whole`. Also print it on a line of its own. Add a test with one unmatched `near` item whose rooms do not move."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "Only the \"Floor area\" line's quantity is compared (`lines` filters on `item == \"Floor area\"`), and from \"Ceiling area\" only the asked ids are taken. Input: a change to the roof light or hole-above deduction moves a room's ceiling m2 on the list, with outline, floor line and questions unchanged. The replay says \"Nothing moved\" and ends 0.",
+          "fix": "Keep the ceiling line's quantity in `Room` too. In `_moved`, report it when it appears, disappears or differs by more than 0.05 m2. Add a planted-fault test, and say \"floor or ceiling line\" in the design table."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "`_gate2` replaces every saved gate 2 answer other than \"outline wrong\" or \"leave it out\" with a bare `{\"says\": \"yes\"}`, so a person's `spaces` (floor m2 and ceiling of spaces not counted) are dropped. Input: a saved run whose gate 2 answer was `yes` with `spaces`. Both versions list those rooms without the m2 the saved list had, so a change that moves them shows as `same`. Nothing says the answers were left out.",
+          "fix": "Carry `spaces` and `answered` over from the saved answer when it said \"yes\" with spaces. Spaces are named by place, and gates.py reports one that is no longer asked. Where they cannot be carried, mark the floor not comparable. Add a test with a gate 2 space answer."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "leak",
+          "problem": "`job()` raises `SystemExit(f\"{floor}: the saved run holds no {name} ...\")` with `floor = slug(f[\"name\"])`, the floor name a person typed. Input: a floor named after an address, such as \"12 Zanzibar Road\", in a saved run that lacks schedules 1.pdf. The terminal prints \"12-zanzibar-road\". The brief's mark (g) says printed text holds no address or room name, and the report itself passes names through `shown()` for this reason.",
+          "fix": "Name the floor in that message by the house id and `shown(f[\"name\"], n)` (its number unless the name is plain). Add a test with an invented address as the floor name and a missing file."
+        }
+      ],
+      "seconds": 94.0,
+      "tokens": {
+        "input": 1058615,
+        "output": 12644
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The Replay section says a change under bim/, proto/ or a prompt is replayed on all known houses before it merges, but not who runs it or how. The brief says a developer cannot reach S3, where the saved runs are, and that a 'runner session' runs the command. A fresh developer or manager cannot tell from this page whose step it is before the merge.",
+          "fix": "Add one line to the Replay section: the developer asks the manager, the session with S3 access downloads the saved run folders outside the repo and runs the command, and the manager checks the printed table before the merge."
+        }
+      ],
+      "seconds": 43.7,
+      "tokens": {
+        "input": 186695,
+        "output": 5811
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 137.7,
+  "tokens": {
+    "input": 1245310,
+    "output": 18455
+  }
+}
