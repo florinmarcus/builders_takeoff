@@ -18,7 +18,7 @@ from bim.joblist.places import UNDER_M2
 from bim.joblist.stairs import Seen
 
 ADD = "If any of it should count, add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers: no answer can put it in yet."
-SAY = "If any of it should count, say how much at gate 2, or add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers."
+SAY = "If any of it should count, say how much at the second stop, or add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers."
 
 
 ROUGH = re.compile(r"^About ([\d.]+) m2 between these walls")             # the size in the words of the doubt `space`, as `doubts.of_reader` writes them

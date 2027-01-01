@@ -147,7 +147,7 @@ def test_the_clock_adds_up_a_day_with_a_pause_and_a_missing_time(tmp_path):
     c.save()
     rows = {(r.gate, r.floor): (r.minutes, r.timed, r.not_timed) for r in clock.Clock(tmp_path / "clock.json").rows()}
     assert rows == {("gate 1", ""): (5.0, 1, 0), ("gate 2", G): (1.5, 1, 0), ("gate 2", F): (None, 0, 1), ("gate 3", G): (0.5, 1, 0), (clock.SET_UP, ""): (20.0, 1, 0)}
-    assert clock.said(c.rows())[-2:] == ["All gates: 7.0 minutes, and 1 answer not timed", "Set-up by hand, apart from them: 20.0 minutes"]
+    assert clock.said(c.rows())[-2:] == ["All stops: 7.0 minutes, and 1 answer not timed", "Set-up by hand, apart from them: 20.0 minutes"]
     assert "gate 2, First floor: 1 answer not timed" in clock.said(c.rows())
 
 
@@ -258,7 +258,7 @@ def test_a_floor_with_no_known_scale_is_not_told_as_read(tmp_path):
     assert [(x["state"], x.get("why")) for x in facts(tmp_path) if x["step"] == "reading"] == [("started", None), ("waiting", "as the test says")] * 2
     job.look(Ground={"says": "leave it out"})
     job.doubts()
-    assert [(x["state"], x.get("why")) for x in facts(tmp_path) if x["step"] == "reading"][-1] == ("failed", "A person left this floor out at gate 2.")
+    assert [(x["state"], x.get("why")) for x in facts(tmp_path) if x["step"] == "reading"][-1] == ("failed", "A person left this floor out at the second stop.")
 
 
 def test_a_floor_left_out_is_told_so_while_another_still_waits(tmp_path):
@@ -635,7 +635,7 @@ def test_a_floor_left_alone_by_a_gap_still_asks_where_the_stair_is():
 
 
 def test_a_line_measured_at_a_persons_scale_is_no_better_than_said_and_so_are_its_totals():
-    of = [Storey(n, Reading(n, h.upper(), tagged(k, 1.5), 50, "P"), note=note) for k, n, note in ((1, G, ""), (11, F, "scale 1:50 given by a person at gate 2"))]
+    of = [Storey(n, Reading(n, h.upper(), tagged(k, 1.5), 50, "P"), note=note) for k, n, note in ((1, G, ""), (11, F, "scale 1:50 typed by you at the second stop"))]
     works = listing.works(of, {})
     d = listing.draft(of, works)
     known = {(x.storey, x.item, x.what): x.known.value for x in (y.line for y in d.lines)}
@@ -764,7 +764,7 @@ def test_a_floor_that_cannot_be_read_and_one_left_out_are_in_the_draft_by_name(t
     job = Job(tmp_path, Fake(house(), fails={F: "step 02 trace_walls: refused twice"}))
     job.look(Second={"says": "leave it out"})
     _, done = job.doubts()
-    assert {x.storey: x.why for x in done.draft.not_measured if x.storey} | {G: ""} == {G: "", F: "It could not be read: step 02 trace_walls: refused twice", S: "A person left this floor out at gate 2."}
+    assert {x.storey: x.why for x in done.draft.not_measured if x.storey} | {G: ""} == {G: "", F: "It could not be read: step 02 trace_walls: refused twice", S: "A person left this floor out at the second stop."}
 
 
 def test_with_no_floor_measured_the_draft_has_no_number_and_says_all(tmp_path):
@@ -797,7 +797,7 @@ def test_no_kind_of_work_is_missing_with_no_reason(tmp_path, not_yours):
         assert reason is None or [why[n] for n in w.needs] == [reason] * len(w.needs)
     assert {x.line.item for x in d.lines} <= {i for w in work.WORKS if w.name not in not_yours for i in w.items}
     assert ("ceiling" in [q["question"] for q in asked]) == ("Ceilings" not in not_yours)
-    assert not not_yours or any(f"Ruled out at gate 1, as not your work: {', '.join(not_yours)}." == x for x in done.notes)
+    assert not not_yours or any(f"Ruled out at the first stop, as not your work: {', '.join(not_yours)}." == x for x in done.notes)
     assert "Pages of the folder that were not used: Site.pdf page 1." in done.notes
 
 
@@ -817,7 +817,7 @@ def test_a_changed_scale_reads_its_own_floor_again_and_an_answer_about_it_is_not
     assert job.steps.log[3:] == [(F, 100)]
     assert [x.quantity for x in get(after.draft, G, li.FLOOR)] == [x.quantity for x in get(before.draft, G, li.FLOOR)]
     rooms = get(after.draft, F, li.FLOOR)
-    assert all("scale 1:100 given by a person at gate 2" in x.how for x in rooms if x.what != li.TOTAL)
+    assert all("scale 1:100 typed by you at the second stop" in x.how for x in rooms if x.what != li.TOTAL)
     assert any("was not used, as its floor was read again" in x and F in x for x in after.notes)
     (first / "answer.json").write_text(was)                   # back again: the old reading is still there
     _, back = job.doubts()
@@ -928,7 +928,7 @@ def test_what_is_said_of_a_space_at_gate_2_goes_into_the_draft(tmp_path, said, f
     job = with_spaces(tmp_path, **said)
     _, done = job.doubts()
     x = found(done.draft)
-    assert (x and x.line.quantity) == floor and (x is None or x.state == "By your answer" and "iven by a person at gate 2, 2026-" in x.how)
+    assert (x and x.line.quantity) == floor and (x is None or x.state == "By your answer" and "yped by you at the second stop, 2026-" in x.how)
     names = [y.name for y in done.draft.not_measured]
     assert ("Not counted: Stairs, 30.00 m2" in names) is (not said) and ("No floor, by your answer: Stairs, 30.00 m2" in names) is (said.get("floor") == "none")
 

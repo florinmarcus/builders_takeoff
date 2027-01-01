@@ -22,6 +22,7 @@ DOORS = " How high are the inside doors, in metres: the door itself, or the hole
 TAKEN = " The inside doors are taken as {:g} m high here, as you gave it for the {}. If they differ on this floor, give their height."
 DOOR_H_M = 1.8, 3.0                                           # an inside door or its hole (a guess: rules-register.md)
 UNKNOWN, STOPS = "unknown", {"yes": True, "no": False, "unknown": None}
+THERE = {True: "The inside walls stop there.", False: "The inside walls do not stop there.", None: "Whether the inside walls stop there is not known."}
 NEEDED_BY = {"Inside walls", "Wall finishes"}                 # the kinds of work whose areas need it
 
 
@@ -41,14 +42,14 @@ def with_doors(said: HeightSaid | None, house: tuple[str, DoorSaid | None] | Non
     """The answer of a floor with the doors' height given for the house, where it says nothing of its own doors."""
     if house is None or not (house[1] and house[1].number) or (said and said.door):
         return said
-    return replace(said or HeightSaid(None, None, gates.when(got, f"gate 2, {floor}", "with the height")), door=replace(house[1], floor=house[0]))
+    return replace(said or HeightSaid(None, None, gates.when(got, f"the second stop, {floor}", "with the height")), door=replace(house[1], floor=house[0]))
 
 
 def taken(got: Mapping, floor: str, question: Mapping) -> HeightSaid | None:
     """The height in an answer of the second stop. None: none was given. One that cannot be is refused, and nothing of the answer is kept."""
     if (x := got.get("height")) is None or not question:
         return None
-    at, rooms = f"gate 2, {floor}, height", question["height"]["rooms"]
+    at, rooms = f"the second stop, {floor}, height", question["height"]["rooms"]
     if not isinstance(x, Mapping):
         raise Refused(f"{at}: {x!r} is no answer")
     if lost := sorted(set(x) - {"ceiling_m", "walls_stop", "rooms", "doors"}):
@@ -62,10 +63,10 @@ def taken(got: Mapping, floor: str, question: Mapping) -> HeightSaid | None:
         raise Refused(f"{at}: {other[0]!r} is no room of this floor. They are {', '.join(rooms)}")
     number = _metres(x.get("ceiling_m", UNKNOWN), at)
     each = tuple((tuple(rooms[name]), _metres(n, f"{at}, {name}")) for name, n in own.items())
-    door = _doors(x["doors"], f"gate 2, {floor}, doors") if "doors" in x else None
+    door = _doors(x["doors"], f"the second stop, {floor}, doors") if "doors" in x else None
     if number is None and not any(n for _, n in each):
-        return HeightSaid(None, None, gates.when(got, f"gate 2, {floor}", "with the height"), door=door) if door else None
-    return HeightSaid(number, STOPS[stops], gates.when(got, f"gate 2, {floor}", "with the height"), each, door)
+        return HeightSaid(None, None, gates.when(got, f"the second stop, {floor}", "with the height"), door=door) if door else None
+    return HeightSaid(number, STOPS[stops], gates.when(got, f"the second stop, {floor}", "with the height"), each, door)
 
 
 def _doors(x: object, at: str) -> DoorSaid:
@@ -86,6 +87,20 @@ def _doors(x: object, at: str) -> DoorSaid:
     if x.get("of") not in ("door", "hole"):
         raise Refused(f"{at}: say of what: 'door', the door itself, or 'hole', the hole in the wall")
     return DoorSaid(float(n), x["of"] == "door")
+
+
+def typed(got: Mapping, said: HeightSaid | None) -> str:
+    """For the draft's first sheet: the heights that a person typed for a floor, in their own words (W1.537), and what its doors are taken as, also where it was
+    given for another floor. Of a ceiling only where one was typed. Nothing where none was."""
+    if said is None:
+        return ""
+    def high(n: object) -> str:
+        return "not known" if n in (None, UNKNOWN) else f"{n:g} m"
+    out = ""
+    if said.is_of_a_ceiling:
+        own = [f"{name} {high(n)}" for name, n in (got["height"].get("rooms") or {}).items()]
+        out = f" You typed its ceiling height: {'; '.join((high(said.number), *own))}. {THERE[said.stops]}"
+    return out + (f" Its inside doors with no height read are taken as {said.door.words}." if said.door and said.door.number else "")
 
 
 def _metres(n: object, at: str) -> float | None:
@@ -115,4 +130,4 @@ def on_the_walls(storeys: Sequence[listing.Storey], works: list[Work], answers: 
     return listing.works(storeys, given) if said else works
 
 
-__all__ = ["ASK", "DOOR_H_M", "HOW", "asked", "on_the_walls", "taken", "with_doors", "words"]
+__all__ = ["ASK", "DOOR_H_M", "HOW", "asked", "on_the_walls", "taken", "typed", "with_doors", "words"]

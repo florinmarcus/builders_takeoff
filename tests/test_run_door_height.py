@@ -127,7 +127,7 @@ def test_a_printed_height_that_cannot_be_is_not_hidden_by_a_given_one(tmp_path):
     (two := tmp_path / "two").mkdir()
     tall = d.door(1, "P", (5.05, 1.0), hole_h=[2.6, "schedule"], leaf_h=[2.54, "schedule"])
     was, now = (house(at, tall, first=x).end() for at, x in ((one, None), (two, {"m": 2.0, "of": "hole"})))
-    assert cells(was) == cells(now)
+    assert cells(was)[:-1] == cells(now)[:-1]                # all but the first sheet, which says what was typed
 
 
 @pytest.mark.parametrize(("said", "says"), [
@@ -139,12 +139,21 @@ def test_what_cannot_be_is_refused_in_a_plain_sentence(tmp_path, said, says):
         house(tmp_path, unread(1, 1.0), first=said).go()
 
 
+def test_the_first_sheet_says_the_doors_in_words_of_their_own_and_no_ceiling_that_nobody_typed(tmp_path):
+    """Given for the ground floor, with no ceiling height there; the first floor takes it, and has a ceiling height."""
+    j = Job(tmp_path, Rooms({G: (d.ground(), d.doors(unread(1, 1.0))), F: (d.upper(), d.doors())}))
+    got = j.height(Ground={"doors": {"m": 2.05, "of": "hole"}}, First={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+    ground, first = (next(x for x in got.notes if x.startswith(f"{f} (")) for f in (G, F))
+    assert ground.endswith("Its inside doors with no height read are taken as 2.050 m, as you gave it.") and "ceiling height" not in ground
+    assert first.endswith("You typed its ceiling height: 2.4 m. The inside walls stop there. Its inside doors with no height read are taken as 2.050 m, as you gave it for the Ground floor.")
+
+
 def test_with_no_ceiling_height_it_changes_nothing(tmp_path):
     (one := tmp_path / "one").mkdir()
     (two := tmp_path / "two").mkdir()
     was, now = (Job(at, Rooms({G: (d.ground(), d.doors(unread(1, 1.0))), F: (d.upper(), d.doors())})).height(**x).end()
                 for at, x in ((one, {}), (two, {"Ground": {"doors": {"m": 2.0, "of": "hole"}}})))
-    assert cells(was) == cells(now)
+    assert cells(was)[:-1] == cells(now)[:-1]                # all but the first sheet, which says what was typed
 
 
 @pytest.mark.parametrize("how", ["with an unknown ceiling", "from another floor"])

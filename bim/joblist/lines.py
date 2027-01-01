@@ -85,6 +85,7 @@ class Line:
     doubts: tuple[Doubt, ...] = ()        # all that reach it, and the questions that only name it
     own: tuple[Doubt, ...] = ()           # a total's own, beyond its lines'
     left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
+    without: tuple[str, ...] = ()         # a house total: the floors that have nothing in it
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
 
     @property

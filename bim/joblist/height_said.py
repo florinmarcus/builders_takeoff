@@ -68,7 +68,7 @@ def seen(said: HeightSaid | None, sheet: str, page: int) -> tuple[eye.Height | e
     """What the list takes: the floor's height, each named room's own, and the doors'. One with none has none: the floor's does not stand in for it."""
     if said is None:
         return ()
-    source, on = Source(sheet, page, f"given by a person at gate 2, {said.when}"), said.stops is False
+    source, on = Source(sheet, page, f"typed by you at the second stop, {said.when}"), said.stops is False
     whole = [] if said.number is None else [eye.Height(said.number, source, basis=Basis.SAID, goes_on=on)]
     doors = [eye.DoorHeight(said.door.hole, source, said.door.words)] if said.door and said.door.number else []
     return *whole, *(eye.Height(n, source, (tuple(at),), basis=Basis.SAID, goes_on=on) for at, n in said.rooms), *doors

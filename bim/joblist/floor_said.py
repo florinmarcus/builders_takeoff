@@ -58,20 +58,20 @@ def hold(h: Held, r: Reading) -> None:
     st, m, found = r.storey, h.model, _found(h, r.storey) if r.floor_said else {}
     for a in r.floor_said:
         if (room := found.get(a.place)) is None:
-            h.note(st, "no_effect", said=f"What a person said at gate 2, {a.when}, of a space of {a.place} is not used: no space that is left out lies there now.")
+            h.note(st, "no_effect", said=f"What a person said at the second stop, {a.when}, of a space of {a.place} is not used: no space that is left out lies there now.")
             continue
         most = most_floor(m, room.id)
         m2 = most if a.m2 is None else a.m2
         if a.m2 is None and most < OVERLAP_M2:                # else we would write down a "none" that nobody said
-            h.note(st, "no_effect", said=f"A person said at gate 2, {a.when}, that all of {called(room)} is floor. It adds nothing: another room or hole covers all of it.")
+            h.note(st, "no_effect", said=f"A person said at the second stop, {a.when}, that all of {called(room)} is floor. It adds nothing: another room or hole covers all of it.")
             continue
         words = _words(room, a, m2)
         q = h.question(f"How much of this space is floor: {called(room)}, {a.place.partition(' m2 ')[2]}?", st, room.id)
-        m.answer(q, f"{words}. Given at gate 2, {a.when}.")
-        got = m.say_floor(FloorSaidIn(room.id, Value(m2, Basis.SAID, q), Source(r.sheet, r.page, f"given by a person at gate 2, {a.when}"), a.ceiling))
+        m.answer(q, f"{words}. Given at the second stop, {a.when}.")
+        got = m.say_floor(FloorSaidIn(room.id, Value(m2, Basis.SAID, q), Source(r.sheet, r.page, f"typed by you at the second stop, {a.when}"), a.ceiling))
         if not got.accepted:
             h.refused.append(f"{st} {room.id}: {got.rule}: {got.message}")
-            h.note(st, "no_effect", said=f"What a person said at gate 2, {a.when}, of {called(room)} is not used: {got.message}")
+            h.note(st, "no_effect", said=f"What a person said at the second stop, {a.when}, of {called(room)} is not used: {got.message}")
             continue
         h.doubts = [told(d, words, True) if d.kind == "stair" and room.id in d.about else d for d in h.doubts]
         if not m2:
