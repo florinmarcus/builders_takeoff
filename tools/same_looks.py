@@ -5,7 +5,7 @@
 OLD, NEW: two checkouts. OUT: a new folder, outside both, as it holds the floors' drawings. FOLDER: where saved readings of floors are, at any depth: each a
 `config.json` with its `run/`. Every look is played on a copy of each, by the old code and by the new, and the answer it gets is the one that is saved there; then
 again with one made up that is allowed, and with one that is refused, twice. Compared: the words and the options of each question, every picture and text it could open, byte for byte, all that
-was printed, and every file that was left. No AI is called, and nothing of a floor is printed but its number here. Ends with 0 where nothing differs.
+was printed, and every file that was left. No AI is called, and nothing of a floor is printed but its number here. Ends with 0 where nothing differs and each look that moved has asked something.
 """
 from __future__ import annotations
 
@@ -122,7 +122,10 @@ def main() -> None:
         for how in HOW:
             of = [(n, x) for n, x in enumerate(got) if x[:2] == (look, how)]
             print(f"{look}, {how}: {len(of)} played, {sum(x[2] for _, x in of)} questions, {sum(bool(x[3]) for _, x in of)} differ {[(n, x[3]) for n, x in of if x[3]][:5] or ''}")
-    sys.exit(any(x[3] for x in got) or not got)
+    silent = [look for look, (_, module, *_) in LOOKS.items() if (new / "bim" / "reader" / "floor" / f"{module}.py").exists() and not any(x[2] for x in got if x[0] == look)]
+    if silent:
+        print(f"NOT SHOWN: {', '.join(silent)}: moved, and not one question was asked in these readings")
+    sys.exit(any(x[3] for x in got) or bool(silent) or not got)
 
 
 if __name__ == "__main__":
