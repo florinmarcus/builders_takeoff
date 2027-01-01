@@ -14,7 +14,7 @@ from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import places as pl
 from bim.joblist.compare import _near, compare, doors_apart, pair_rooms
-from bim.joblist.doubts import KINDS, Doubt, of_reader, text
+from bim.joblist.doubts import KINDS, Doubt, as_data, of_reader, text
 from tests import joblist_house as d
 
 SEEN = Source("S-1", 1, "read by eye: a section")
@@ -276,6 +276,20 @@ def test_a_tag_with_no_place_doubts_every_door_and_the_skirting_of_the_storey():
     (printed(d.ground(), ("Stair", 12.0, 3.0)), {(FLOORS, ALL), (SKIRT, ALL)})])
 def test_what_is_found_and_not_held_doubts_the_totals_it_would_add_to(a, want):
     assert in_doubt(one(a)) == want
+
+
+def test_a_doubt_goes_out_as_data_with_what_it_names_its_place_and_how_much_may_be_missing():
+    """Of a room not held its m2 as read, and of a floor not filled what is not, 48.0 less 30.6 m2; a space between walls has its place. No word of a doubt goes with it."""
+    a = no_garage()
+    a["not_held"] = [{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x", "message": "It lies over another.", "outline_m2": 3.2}]
+    a["questions"] = asked("an empty space of 3.20 m2 at (3.00, 2.00) is no room", "P")
+    held = one(a)
+    out = as_data(held.doubts)
+    of = {x["kind"]: x for x in out}
+    assert len(out) == len(held.doubts) and all(x.keys() == {"kind", "storey", "names", "whole_storey", "at", "m2", "settled"} for x in out)
+    assert of["room_lost"] == {"kind": "room_lost", "storey": G, "names": [], "whole_storey": False, "at": None, "m2": 3.2, "settled": False}
+    assert round(of["unfilled"]["m2"], 1) == 17.4 and (of["space"]["at"], of["space"]["m2"]) == ([3.0, 2.0], None) and held.ids[G, "P"] in of["space"]["names"]
+    assert "Store" not in str(out)
 
 
 def test_an_inside_wall_refused_doubts_the_rooms_round_it():

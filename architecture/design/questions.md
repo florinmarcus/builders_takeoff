@@ -146,7 +146,7 @@ An item that is not in the kind's `adds` gets none of it where none can be missi
 | an outside door we may have lost | `outside_door_lost` | the outside doors. Not the inside walls |
 | a window or a wall we may have lost | `window_lost`, `opening_lost`, `inside_wall_lost`, `outside_wall_lost` | the items it would be counted in |
 | a wall's open end, where that wall is not found again | `end_lost`, asked as `open_end` (`Doubt.of`) | the walls, by length and area: any of them may be the one |
-| what may be about anything: a question we have no words of our own for, or a space in no room where a wall may be missed | `reader`, `looked`; `space` | as before W1.540: every item it may change, but where it names a wall and a line of walls holds that one; the outside lengths by [their own rule](#the-length-round-the-house) |
+| what may be about anything: a question we have no words of our own for, or a space in no room where a wall may be missed | `reader`, `looked`; `space` | while it is open, as before W1.540: every item it may change, but where it names a wall and a line of walls holds that one; the outside lengths by [their own rule](#the-length-round-the-house) |
 | a shut space beside the house | `beside` | the outside lengths |
 | anything else | all other kinds | the items in the kind's `adds`, as `runs_in` or `windows_asked`. A kind with none of walls or doors, as `open_end` with its wall found, `size_inside` or `roof_behind`: nowhere else |
 
@@ -199,7 +199,7 @@ flowchart LR
 ```
 
 - **Which questions**: every one that a saved reading holds as words of its own (`reader`), but for a short list of those about a wall (`doubts.ABOUT_A_WALL`), such as "a wall's end stops short of the next: do they meet?". A yes to one on the list settles the walls it names; asked on a room alone, it settles none. The floor check lists a room's walls beside many questions about the room ("is it the name of the room?"), so the walls a question lists say nothing. **A wording nobody thought of leaves the walls in doubt**, never the other way.
-- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py`, `walls.py`, `wall_ends.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
+- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py`, `walls.py`, `wall_ends.py`, `names.py`, `spaces.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
 - **A look at the marked plans** (`looked`) that marks a room and a wall together follows the same rule. One that marks walls alone is about them, and one with choices written for it settles what it marks. Our own kinds of question, as `not_new`, settle what the table of doubts says they can change. A question that names nothing reaches every wall of the floor, and those stay in doubt too.
 - **On the old page of questions** the walls are asked about by themselves. It is the second half of a doubt that was asked before, not a new one.
 - **Split when the yes comes, not when the doubt is made.** Two doubts from the start would be two questions in a draft that nobody has answered, and would give the first a new place, so answers saved before would not fit it.

@@ -155,8 +155,8 @@ class Held:
     stair_told: set[str] = field(default_factory=set)         # the rooms held whose stair `_stairs` took off or asked about
     stair_not: set[str] = field(default_factory=set)          # those where all it found is, the AI says, no stair: asked about, and no sign of where the storey's stair is (W1.452)
 
-    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "") -> str:
-        """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's.
+    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "", m2: float | None = None) -> str:
+        """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's. `m2`: how much may be missing.
         Over several things that an answer to it may take off or change, it is one doubt a thing: such an answer is for one (W1.388)."""
         about = tuple(dict.fromkeys(about))
         held = getattr(self.model, t) if (t := qs.touches(kind)) and waits is None else {}
@@ -164,7 +164,7 @@ class Held:
             others = [i for i in about if i not in held]
             return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at, who=who) for i in things][0]
         lost = kind == "open_end" and not set(about) & set(self.model.walls)          # its wall was not found again: any may be the one (W1.540)
-        d = Doubt("end_lost" if lost else kind, st, said or text(kind, *words), about, waits, of=kind if lost else "", at=at, who=who)
+        d = Doubt("end_lost" if lost else kind, st, said or text(kind, *words), about, waits, of=kind if lost else "", at=at, who=who, m2=m2)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
@@ -175,20 +175,21 @@ class Held:
         if have or not known:
             self.note(low, kind, about=have)
 
-    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None, who: str = "") -> str:
+    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None, who: str = "",
+             m2: float | None = None) -> str:
         """Something found and not held: the doubt's words. Two lost in the same words, but for a room's size, are two."""
         first = said = text(kind, *words)
         n = 1
         while any((d.storey, re.sub(qs.SIZE, "", d.text)) == (st, re.sub(qs.SIZE, "", said)) for d in self.doubts):
             n += 1
             said = f"{first} (Number {n} like this.)"
-        self.note(st, kind, about=about, said=said, at=at, who=who)
+        self.note(st, kind, about=about, said=said, at=at, who=who, m2=m2)
         return said
 
     def lost_room(self, st: str, names: Sequence[str], m2: float | None, rule: str | None, why: str, at: tuple[float, float] | None = None) -> None:
         """A room found and not held, whoever refused it: asked about by its name, its size as read and why (W1.417)."""
         called = f"{' + '.join(names) or 'a space with no name read'}{f', {m2:.2f} m2 as read' if m2 else ''}"
-        self.lost_rooms[st, self.lost(st, "room_lost", f"{called}. {WHY.get(rule or '', why)}", at=at)] = called, m2
+        self.lost_rooms[st, self.lost(st, "room_lost", f"{called}. {WHY.get(rule or '', why)}", at=at, m2=m2)] = called, m2
 
     def question(self, words: str, st: str, *on: str) -> str:
         return self.model.ask(words, st, on or (st,)).id
@@ -363,7 +364,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     if _closed(h, st):
         c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in a["piers"]])
         if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
-            h.note(st, "unfilled", st, f"{c.space:.1f}", f"{c.rooms + c.bodies:.1f}")
+            h.note(st, "unfilled", st, f"{c.space:.1f}", f"{c.rooms + c.bodies:.1f}", m2=max(c.space - c.rooms - c.bodies, 0.0))
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r

@@ -1,0 +1,117 @@
+{
+  "tree": "4489b75f957747fba4891950c559fd82e66a9b15",
+  "head": "28739db56917627c7dffe6ad94b88ef8fdfe7d0a",
+  "base": "160e62bea595f8bd4c49ab21a44dd00e4441b61a",
+  "branch": "claude/evals-w1.551",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:12:54Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`_told` takes every room in `here` off the `unfilled` amount (`gap - sum(here)`), including rooms found through `left_out`. Those are rooms we hold (a garage listed apart, or a space taken as a stair), so the floor check counts them as filled and they are never part of the gap. Example: one floor misses a 4 m2 room named in `left_out` and another 6 m2 room, and has an `unfilled` amount of 6. The tool gives warned = 4 + max(0, 6 - 4) = 6 and SILENT = 4. It should give warned = 10 and SILENT = 0. The silent figure can also flip the verdict to \"worse\".",
+      "fix": "Take off `gap` only the missed rooms warned by a point and not named in `left_out` (those can lie in the unfilled space): `extra = max(lost, gap - sum(pointed_only))`, still capped at `missed - sum(here)`. Add a drawn case to tests/test_net_gross.py with a named held room of 4, a missed room of 6 and an `unfilled` amount of 6, expecting warned 10 and silent 0."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new 'The table by house' row sits between the 'Scores' row and the row that begins 'Replaced by the row above'. That older target and verdict band row now reads as replaced by the table's row-pairing rule, not by 'Scores (W1.549)'.",
+      "fix": "Move the new row above the 'Scores' row, or below the 'Replaced by the row above' row."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new section gives a command that takes OURS.json, but no command makes that file from list.json. `plain()` is only a function, and the section does not say what to pass it (every floor's scale, the reasons a floor was not measured) or how to wrap its result (`form: w1551-ours-1`, `houses`, `floors`). The scoring session, which writes no code, cannot follow it.",
+      "fix": "Add a command in evals/net_gross.py that reads list.json with the house id and scales and writes OURS.json, and show it in this section. Until then, write down the exact file form and the call to `plain`."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "'Done means' asks that rows P531 and P1461 be told as done for what is built. In requirements/parking-lot.md only P531 says so. P1461 still points to the scoring session's own script for rooms and does not name evals/net_gross.py.",
+      "fix": "Update row P1461 in requirements/parking-lot.md: net, gross, silent and the verdict for the floor of rooms are printed by evals/net_gross.py (W1.551). The older tools still print shares and McNemar."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py",
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`_told` takes every room in `here` off the `unfilled` amount (`gap - sum(here)`), including rooms found through `left_out`. Those are rooms we hold (a garage listed apart, or a space taken as a stair), so the floor check counts them as filled and they are never part of the gap. Example: one floor misses a 4 m2 room named in `left_out` and another 6 m2 room, and has an `unfilled` amount of 6. The tool gives warned = 4 + max(0, 6 - 4) = 6 and SILENT = 4. It should give warned = 10 and SILENT = 0. The silent figure can also flip the verdict to \"worse\".",
+          "fix": "Take off `gap` only the missed rooms warned by a point and not named in `left_out` (those can lie in the unfilled space): `extra = max(lost, gap - sum(pointed_only))`, still capped at `missed - sum(here)`. Add a drawn case to tests/test_net_gross.py with a named held room of 4, a missed room of 6 and an `unfilled` amount of 6, expecting warned 10 and silent 0."
+        }
+      ],
+      "seconds": 65.7,
+      "tokens": {
+        "input": 244139,
+        "output": 8980
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new 'The table by house' row sits between the 'Scores' row and the row that begins 'Replaced by the row above'. That older target and verdict band row now reads as replaced by the table's row-pairing rule, not by 'Scores (W1.549)'.",
+          "fix": "Move the new row above the 'Scores' row, or below the 'Replaced by the row above' row."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new section gives a command that takes OURS.json, but no command makes that file from list.json. `plain()` is only a function, and the section does not say what to pass it (every floor's scale, the reasons a floor was not measured) or how to wrap its result (`form: w1551-ours-1`, `houses`, `floors`). The scoring session, which writes no code, cannot follow it.",
+          "fix": "Add a command in evals/net_gross.py that reads list.json with the house id and scales and writes OURS.json, and show it in this section. Until then, write down the exact file form and the call to `plain`."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "'Done means' asks that rows P531 and P1461 be told as done for what is built. In requirements/parking-lot.md only P531 says so. P1461 still points to the scoring session's own script for rooms and does not name evals/net_gross.py.",
+          "fix": "Update row P1461 in requirements/parking-lot.md: net, gross, silent and the verdict for the floor of rooms are printed by evals/net_gross.py (W1.551). The older tools still print shares and McNemar."
+        }
+      ],
+      "seconds": 42.9,
+      "tokens": {
+        "input": 145905,
+        "output": 6008
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 108.7,
+  "tokens": {
+    "input": 390044,
+    "output": 14988
+  }
+}

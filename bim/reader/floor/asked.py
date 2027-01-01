@@ -5,12 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import threading
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+NOT_TOLD = "not told"
 NAME, BEFORE = "ai.jsonl", "ai.json"      # BEFORE: what a reading begun up to W1.514 has in its place
 EARLIER = "asked before they were counted"
 GOOD, REFUSED, NOT_READ, BUSY = "good", "refused", "not read", "busy"
@@ -26,9 +28,11 @@ def put(reading: Path, answer: Path, prompt: str, version: str, second: bool, ma
     return told
 
 
-def came(reading: Path, told: str, how: str, by: Sequence[str], seconds: float, waits: Sequence[float]) -> None:
-    """Its answer is there, or will not come. `seconds`: without the waits."""
-    _add(reading, {"id": told, "state": "came", "how": how, "answered_by": list(by), "seconds": seconds, "waited": len(waits), "waited_seconds": sum(waits)})
+def came(reading: Path, told: str, how: str, by: Sequence[str], seconds: float, waits: Sequence[float], program: str = "",
+         tokens_in: int | None = None) -> None:
+    """Its answer is there, or will not come. `seconds`: without the waits; `program`: the version of the program that carried the question."""
+    _add(reading, {"id": told, "state": "came", "how": how, "answered_by": list(by), "seconds": seconds, "waited": len(waits),
+                   "waited_seconds": sum(waits), "program": program or NOT_TOLD, "tokens_in": NOT_TOLD if tokens_in is None else tokens_in})
 
 
 def marked(command: Iterable[str], folder: Path) -> str:
@@ -88,6 +92,12 @@ def questions(reading: Path) -> list[dict]:
     return list(out.values())
 
 
+def programs(readings: Iterable[Path]) -> list[str]:
+    """The versions of the program that the answers of these readings came through, the oldest first; "not told" last, where an answer does not say."""
+    its = {x.get("program", NOT_TOLD) for at in readings for x in questions(at) if x.get("how") in (GOOD, REFUSED, NOT_READ)}
+    return sorted(its, key=lambda x: (x == NOT_TOLD, [int(n) for n in re.findall(r"\d+", x)], x))
+
+
 def begun_by(reading: Path) -> set[str]:
     """The versions whose answers this reading stands on, by its record, old or new; none: it has none yet."""
     its = {x["version"] for x in questions(reading) if x.get("how") == GOOD}
@@ -96,4 +106,5 @@ def begun_by(reading: Path) -> set[str]:
     return its
 
 
-__all__ = ["BEFORE", "BUSY", "GOOD", "NAME", "NOT_READ", "REFUSED", "begun_by", "came", "is_answered", "is_short", "marked", "put", "questions", "taken"]
+__all__ = ["BEFORE", "BUSY", "GOOD", "NAME", "NOT_READ", "NOT_TOLD", "REFUSED", "begun_by", "came", "is_answered",
+           "is_short", "marked", "programs", "put", "questions", "taken"]

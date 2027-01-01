@@ -3,8 +3,8 @@ from the doubts that reach it and from nothing else; no code reads a question's 
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping
-from dataclasses import dataclass, replace
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass, field, replace
 
 from bim.bimmodel import Wall
 
@@ -211,6 +211,7 @@ class Doubt:
     settled: bool = False                 # the answer leaves nothing to doubt
     did: str = ""                         # what we did with the answer, in words; "" while nothing is said, or "I don't know"
     who: str = ""                         # something not held, or its printed tags: who it is, where its words alone could be another's
+    m2: float | None = field(default=None, compare=False)     # how much may be missing, where that is known as it is made; its words say it too
 
     @property
     def asks(self) -> str:
@@ -229,6 +230,13 @@ class Doubt:
     def moves(self, item: str) -> bool:
         """Whether it can change a line of the item: what makes the line no longer clear."""
         return not self.settled and self.about_item(item)
+
+
+def as_data(doubts: Iterable[Doubt]) -> list[dict]:
+    """Doubts as plain data: the one way out for whoever reads them without our code, so that nothing is read out of their words (W1.551). `names`: the things
+    held that it is about; `at`: its place in metres, as the BIM model has them. None of its words, as they may hold a room's name."""
+    return [{"kind": d.kind, "storey": d.storey, "names": [i for i in d.about if i != d.storey], "whole_storey": d.storey in d.about,
+             "at": list(d.at) if d.at else None, "m2": d.m2, "settled": d.settled} for d in doubts]
 
 
 NOT_IN = " (written down, and not worked into a number yet)"
@@ -284,4 +292,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "SHARED_ROUND", "SHARED_WALL", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]
+__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "SHARED_ROUND", "SHARED_WALL", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "as_data", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]

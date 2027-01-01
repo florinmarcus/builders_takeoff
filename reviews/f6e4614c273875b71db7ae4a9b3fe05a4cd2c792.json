@@ -1,0 +1,124 @@
+{
+  "tree": "f6e4614c273875b71db7ae4a9b3fe05a4cd2c792",
+  "head": "83ecf0830048ecf38613fe77e71480becedb5d67",
+  "base": "160e62bea595f8bd4c49ab21a44dd00e4441b61a",
+  "branch": "claude/evals-w1.551",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T12:28:46Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`_plain` builds `points` and `amounts` from every `says` text in `list.json` and never checks whether the question is still open. `list.json` keeps answered questions (`Work.questions`, `bim/joblist/answers.py`: \"answered or not\"; `house.py` writes all their `says`). Input: a list made with answers, where a `space`, `unfilled` or `room_lost` spot was answered and settled (for example \"it is outside\"). It still warns, so a missed room is counted as \"warned of\" instead of SILENT, and the silent figure and the verdict come out wrong. Room lines are filtered to open questions, but these are not, and no test covers it.",
+      "fix": "Count a point or an amount only for a spot that is not settled. `list.json` does not say this per `says` text, so have `house.py` write the open texts or a per-spot settled flag and read that in `_plain`. Failing that, raise `Stopped` when a `space`, `unfilled` or `room_lost` question carries a non-empty answer. Add a drawn case with an answered `space` question."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "lost data",
+      "problem": "`score` walks only the measure's houses. A house in OURS that the measure does not have is silently dropped, for example a mistyped id or the wrong measure file. Likewise, two floor entries with the same name in one of OURS's houses collapse in the `mine` dict and the first one's lines vanish. `_closes` cannot see either, so the tool prints a table although it does not hold every m2 of both files, which the design says makes it stop. Floors that the measure lacks already stop it.",
+      "fix": "Raise `Stopped` when `set(ours['houses']) - set(measure['houses'])` is not empty, and when a floor name occurs twice in a house's floors, in either file. Add a case for each."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"The table by house\" says the tool stops where the rows do not hold every m2 of both files once. `score` in evals/net_gross.py loops only over the measure's houses. A house that is in OURS.json but not in the measure (a mistyped id, say) is left out with no stop. Only an extra floor of a known house stops it.",
+      "fix": "Either make `score` stop on a house id in ours that the measure does not have, with a drawn case, or say in this bullet that such a house is not read."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The command takes OURS.json, but the section does not say how to make it. `plain()` has no command line and returns only one house's floors. It also needs `scales`, `asked_at` and `told`. The form `w1551-ours-1` and the `houses` wrapper appear only in the code, so a fresh scoring session has to guess.",
+      "fix": "Add a short example to the section: the shape of OURS.json (`form`, `houses`, `floors`), the `plain()` call that fills each house, and where `scales`, `asked_at` and `told` come from."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "\"Done means\" asks for rows P531 and P1461 to be told as done for what is built. P531 names `evals/net_gross.py`, but P1461 in requirements/parking-lot.md still says to start from the scoring session's own script and does not name the new tool.",
+      "fix": "Update the P1461 row: net and gross with the verdict for rooms are now in `evals/net_gross.py`, and what is left is the older tools that still print shares and McNemar."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`_plain` builds `points` and `amounts` from every `says` text in `list.json` and never checks whether the question is still open. `list.json` keeps answered questions (`Work.questions`, `bim/joblist/answers.py`: \"answered or not\"; `house.py` writes all their `says`). Input: a list made with answers, where a `space`, `unfilled` or `room_lost` spot was answered and settled (for example \"it is outside\"). It still warns, so a missed room is counted as \"warned of\" instead of SILENT, and the silent figure and the verdict come out wrong. Room lines are filtered to open questions, but these are not, and no test covers it.",
+          "fix": "Count a point or an amount only for a spot that is not settled. `list.json` does not say this per `says` text, so have `house.py` write the open texts or a per-spot settled flag and read that in `_plain`. Failing that, raise `Stopped` when a `space`, `unfilled` or `room_lost` question carries a non-empty answer. Add a drawn case with an answered `space` question."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "lost data",
+          "problem": "`score` walks only the measure's houses. A house in OURS that the measure does not have is silently dropped, for example a mistyped id or the wrong measure file. Likewise, two floor entries with the same name in one of OURS's houses collapse in the `mine` dict and the first one's lines vanish. `_closes` cannot see either, so the tool prints a table although it does not hold every m2 of both files, which the design says makes it stop. Floors that the measure lacks already stop it.",
+          "fix": "Raise `Stopped` when `set(ours['houses']) - set(measure['houses'])` is not empty, and when a floor name occurs twice in a house's floors, in either file. Add a case for each."
+        }
+      ],
+      "seconds": 56.6,
+      "tokens": {
+        "input": 915228,
+        "output": 7557
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"The table by house\" says the tool stops where the rows do not hold every m2 of both files once. `score` in evals/net_gross.py loops only over the measure's houses. A house that is in OURS.json but not in the measure (a mistyped id, say) is left out with no stop. Only an extra floor of a known house stops it.",
+          "fix": "Either make `score` stop on a house id in ours that the measure does not have, with a drawn case, or say in this bullet that such a house is not read."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The command takes OURS.json, but the section does not say how to make it. `plain()` has no command line and returns only one house's floors. It also needs `scales`, `asked_at` and `told`. The form `w1551-ours-1` and the `houses` wrapper appear only in the code, so a fresh scoring session has to guess.",
+          "fix": "Add a short example to the section: the shape of OURS.json (`form`, `houses`, `floors`), the `plain()` call that fills each house, and where `scales`, `asked_at` and `told` come from."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "\"Done means\" asks for rows P531 and P1461 to be told as done for what is built. P531 names `evals/net_gross.py`, but P1461 in requirements/parking-lot.md still says to start from the scoring session's own script and does not name the new tool.",
+          "fix": "Update the P1461 row: net and gross with the verdict for rooms are now in `evals/net_gross.py`, and what is left is the older tools that still print shares and McNemar."
+        }
+      ],
+      "seconds": 25.5,
+      "tokens": {
+        "input": 78205,
+        "output": 3780
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 82.1,
+  "tokens": {
+    "input": 993433,
+    "output": 11337
+  }
+}
