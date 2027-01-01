@@ -10,7 +10,7 @@ from bim.bimmodel import rules
 from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.joblist.held import Reading
-from bim.run import listing, work
+from bim.run import listing, money, work
 from bim.run.listing import Storey
 from tests import joblist_house as h
 from tests.test_joblist_answers import random_house
@@ -93,6 +93,14 @@ def test_an_outside_wall_held_as_an_inside_wall_leaves_the_ring_open():
 def test_a_job_that_is_not_all_new_says_so_on_each():
     got = outside(drafted(storeys(), all_new=False))
     assert len(got) == 4 and {x.state for x in got.values()} == {"In doubt"} and all(listing.SOME_STAYS in x.how for x in got.values())
+
+
+def test_a_house_with_two_open_floors_is_asked_once_with_a_place_for_each():
+    low = h.ground()
+    low["walls"]["E"]["external"] = False
+    of = [Storey(G, Reading(G, low, tagged(1, 1.5), 50, "P")), Storey(F, Reading(F, short(h.upper()), tagged(11, 1.5), 50, "P"))]
+    one, = (x for x in money.doubts(listing.works(of, {}), work.kept(())) if x.question == "no_ring")
+    assert one.storeys == (G, F) and one.places == (f"no_ring|{G}|", f"no_ring|{F}|") and one.text.endswith(money.EACH_FLOOR)
 
 
 def test_no_answer_makes_an_open_ring_sure_and_each_is_said_once_however_many_ends_are_marked():
