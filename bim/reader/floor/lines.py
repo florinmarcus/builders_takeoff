@@ -124,7 +124,7 @@ def at_faces(la, lb, mid, bodies):
     for body in bodies:
         for k, p in enumerate(body):
             q = body[(k + 1) % len(body)]
-            if g.angle_between_deg(la, (p, q)) > 30:
+            if g.angle_between_deg(la, (p, q)) > 30 and not no_meeting(lb, (p, q)):
                 pa, pb = meet(la, (p, q)), meet(lb, (p, q))
                 if g.distance_to_segment(g.midpoint(pa, pb), (p, q)) < 0.2 and math.dist(g.midpoint(pa, pb), mid) <= END_MM:
                     yield body, pa, pb

@@ -21,3 +21,14 @@ def test_a_floor_that_stopped_is_read(seed):
 @pytest.mark.parametrize("first", [0, SWAPPED])
 def test_forty_floors_at_random_are_read(first):
     assert {n: why for n in range(first, first + 40) if (why := stops(n)[0])} == {}
+
+
+def test_a_strip_cut_far_off_any_sheet_is_named_as_not_measured():
+    got = [(x["id"], x["rule"], x["message"]) for x in stops(2392)[1]["not_held"] if x["rule"] == "not measured"]
+    assert ("X2", "not measured", "it runs along a wall already held, and cut there it came out longer than any sheet") in got
+
+
+def test_a_side_that_one_face_of_a_wall_runs_along_is_no_end_for_it():
+    from bim.reader.floor.lines import at_faces
+    body = [(0, 0), (10, 0), (10, 3), (0, 3)]
+    assert list(at_faces(((2, 6), (5, 3.1)), ((2, 3.1), (5, 3.1)), (5, 3.1), [body])) == []
