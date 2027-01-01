@@ -20,25 +20,16 @@ from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, field
 from itertools import pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from bim.bimmodel import Basis, Source
-from bim.bimmodel import elements as held_
-from bim.bimmodel.elements import Line, Pt
-from bim.bimmodel.wall_parts import NEW, STANDS, UNCLEAR
-from bim.reader.job import old_plan as rule
-from bim.reader.job.old_plan import Fit
-from bim.reader.job.plan_lines import (
-    TURNED,
-    Lines,
-    across,
-    along,
-    apart,
-    inside,
-    unit,
-    way,
-)
+if TYPE_CHECKING:
+    from bim.bimmodel import elements
+    from bim.bimmodel.elements import Line, Pt
+    from bim.reader.job.old_plan import Fit
+    from bim.reader.job.plan_lines import Lines
 
 ROOT = Path(__file__).resolve().parents[1]
+STANDS, NEW, UNCLEAR = "stands", "new", "not clear"                      # the words of `bim/bimmodel/wall_parts.py`; a test holds them together
 MANY = 0.05                               # a floor is named where more of its called metres took their state from a neighbour
 @dataclass(frozen=True)
 class Wall:
@@ -50,16 +41,19 @@ class Wall:
     def length(self) -> float:
         return sum(math.dist(*f) for f in self.faces) / 2
 
-    def held(self) -> held_.Wall:
+    def held(self) -> elements.Wall:
         """As the BIM model holds it: both faces run one way, and the middle between them."""
+        from bim.bimmodel import Basis, Source
+        from bim.bimmodel.elements import Wall as Held
         (a, b), (c, d) = self.faces
         if math.dist(a, c) + math.dist(b, d) > math.dist(a, d) + math.dist(b, c):
             c, d = d, c
         ends = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in ((a, c), (b, d))]
-        return held_.Wall(self.id, "", *ends, 0.0, self.external, Source("a run", 1, ""), Basis.SCALED, None, face_a=(a, b), face_b=(c, d))
+        return Held(self.id, "", *ends, 0.0, self.external, Source("a run", 1, ""), Basis.SCALED, None, face_a=(a, b), face_b=(c, d))
 
     def places(self) -> Iterator[tuple[float, tuple[Pt, Pt]]]:
         """Along the wall: how many metres each place stands for, and its point on either face."""
+        from bim.reader.job import old_plan as rule
         for share, both in rule.along_wall(w := self.held(), rule.STEP_M):
             yield share * w.length, tuple(p for p, _ in both)
 
@@ -78,6 +72,7 @@ class Piece:
 
 def judge(wall: Wall, at: Fit, new: Lines, old: Lines) -> list[Piece]:
     """Piece by piece along the wall, by the product's own rule. `lent`: where the place itself says another thing than the piece it is in, as an opening does."""
+    from bim.reader.job import old_plan as rule
     w = wall.held()
     each, far = [], 0.0
     for share, both in rule.along_wall(w, rule.STEP_M):
@@ -96,6 +91,7 @@ def judge(wall: Wall, at: Fit, new: Lines, old: Lines) -> list[Piece]:
 
 def taken_out(strips: Sequence[Wall], at: Fit, new: Lines, old: Lines) -> float:
     """Metres of what may be a wall on the old plan, where the new one draws neither face. Not proved: nobody was asked whether it is a wall."""
+    from bim.reader.job.plan_lines import unit, way
     u, total, counted = unit(-at.turn), 0.0, []
     for w in sorted(strips, key=lambda w: -w.length):         # one wall may be found twice, as a leaf and as a whole: the longest counts
         for n, pts in w.places():
@@ -109,6 +105,7 @@ def taken_out(strips: Sequence[Wall], at: Fit, new: Lines, old: Lines) -> float:
 
 def _covers(w: Wall, pts: tuple[Pt, Pt]) -> bool:
     """Whether this strip lies over a place of another one that runs the same way: the two are one wall."""
+    from bim.reader.job.plan_lines import TURNED, across, along, apart, unit, way
     (a, b), (c, _) = w.faces
     u, its_way = unit(way(a, b)), (way(*pts) - 90) % 180
     t, sides, its = sorted((along(u, a), along(u, b))), sorted((across(u, a), across(u, c))), sorted(across(u, p) for p in pts)
@@ -142,6 +139,7 @@ def sheet(pdf: Path, page: int, box: Sequence[float], scale: float) -> tuple[Lin
 
     from bim.reader.floor.find import candidates
     from bim.reader.floor.texts import displayed
+    from bim.reader.job.plan_lines import Lines, inside
     from bim.reader.sheet_vectors import read_vectors
     # the page as a file of its own, as the finders look at a file's first page; in the machine's folder for passing files, and gone after
     with tempfile.TemporaryDirectory(prefix="bt-old-") as tmp, pymupdf.open(pdf) as whole:
@@ -190,6 +188,7 @@ def lay(house: str, run: Path, floor: str, old: dict | None) -> Floor:
 
 
 def laid(out: Floor, walls: Sequence[Wall], new: Lines, was: Lines, strips: Sequence[Wall]) -> Floor:
+    from bim.reader.job import old_plan as rule
     got = rule.lay([w.held() for w in walls], new, was)
     out.fit, out.why_not = got.fit, got.why_not
     if out.fit and not out.why_not:
