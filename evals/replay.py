@@ -70,6 +70,7 @@ class Floor:
     scale: float | None = None
     strips: int | None = None
     outside: outer.Outside | None = None                             # its outside walls and doors, where it is on the list
+    told: outer.Told | None = None        # the doubts on its totals, and what of it is not measured
     never_shown_of: list[str] = field(default_factory=list)          # of each of the places in `never_shown`, the kind of call
 
 
@@ -81,6 +82,7 @@ class Replay:
     seconds: float
     floors: dict[str, Floor]
     fault: str = ""
+    whole_house: outer.Told | None = None
     of_job: int = 0                       # questions to the AI that are of no floor: what the job is
 
 
@@ -188,11 +190,14 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
     calls = [json.loads(p.read_text()) for p in sorted(log.glob("*.json"))]
     (work / "calls.json").write_text(json.dumps({f"{c['floor']}|{c['call']}": c for c in calls}))
     names = {slug(f["name"]): f["name"] for f in json.loads((run / "gate1" / "answer.json").read_text())["floors"]}
+    whole = None
+    for f in sorted((home / "list").rglob("list.json")):
+        whole = outer.read_told(json.loads(f.read_text()), None, whole)
     out = {s: _floor(n, home, s, calls, s in floors) for s, n in names.items()}
     for s, n in names.items():
         out[s].unsaid = unsaid.get(n, 0)
     fault = _unheard(out, calls) if r.returncode == 0 else "the run itself broke off"
-    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, fault, sum(not c["floor"] for c in calls))
+    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, fault, of_job=sum(not c["floor"] for c in calls), whole_house=whole)
 
 
 def _stand_in(work: Path, settings: Mapping, code: Path) -> dict[str, str]:
@@ -259,6 +264,8 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
         mark = "" if f.parent.name == "list" else f"{f.parent.name}/"
         if any(x["storey"] == name for x in got["lines"]):
             out.outside = outer.read(got, name, out.outside)
+        if any(x["storey"] == name for x in (*got["lines"], *got.get("not_measured", ()))):
+            out.told = outer.read_told(got, name, out.told)
         for i, r in got["rooms"].items():
             if r["storey"] == name:
                 out.rooms.append(Room(mark + i, r["loops"], round(_area(r["loops"]), 3), floor.get(i), ceiling.get(i), r["listed"], hashlib.sha256(r["name"].encode()).hexdigest()[:12], r["clear"],
@@ -367,13 +374,18 @@ def compare(house: str, old: Replay, new: Replay) -> list[Change]:
 
 
 def beside(house: str, old: Replay, new: Replay) -> list[outer.Beside]:
-    """The outside walls and the doors of each floor that either version lists."""
-    out = []
+    """Of each floor that either version lists: its outside walls, its doors, the doubts on its totals and what is not measured; these two of the whole house too."""
+    out, whole = [], ""
     for folder in dict.fromkeys((*old.floors, *new.floors)):
         a, b = old.floors.get(folder), new.floors.get(folder)
         if a and b and (a.outside or b.outside):
             unsure = [x for f in (a, b) for x in zip(f.never_shown_of, f.never_shown, strict=True)]
             out += outer.compare(house, a.name, a.outside or outer.Outside(), b.outside or outer.Outside(), _whole(a, b), unsure)
+        if a and b and (a.told or b.told):
+            out += outer.compare_told(house, a.name, a.told or outer.Told(), b.told or outer.Told(), _whole(a, b))
+        whole = whole or (_whole(a, b) if a and b else "")
+    if old.whole_house or new.whole_house:
+        out += outer.compare_told(house, outer.WHOLE, old.whole_house or outer.Told(), new.whole_house or outer.Told(), whole)
     return out
 
 
@@ -479,7 +491,7 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
     """Ids, floors, counts and m2: no place, no room's name, nothing off a sheet."""
     sound = [x for x in houses if x[1] and x[2] and not x[1].fault and not x[2].fault]
     done = [x for x in sound if x[3]]                         # where every floor stops, nothing is compared
-    out = [f"{len(done)} of {known} known houses compared: rooms, outside walls and the count of doors. It shows what changed. It says nothing of new houses.", "", f"**{title}**", "",
+    out = [f"{len(done)} of {known} known houses compared: rooms, outside walls, the count of doors, the doubts on totals and what is not measured. It shows what changed. It says nothing of new houses.", "", f"**{title}**", "",
            "| House | Rooms before | after | Same | Moved | Not comparable | m2 up | m2 down | Seconds |", "|---|---|---|---|---|---|---|---|---|"]
     for house, old, new, found in houses:
         if not old or not new or old.fault or new.fault:
@@ -496,7 +508,7 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
     out += ["", "| House | Floor | Before | After | m2 before | after | What |", "|---|---|---|---|---|---|---|"] if every else ["", none]
     for x in sorted(every, key=lambda x: (x.result == NOT, -abs(x.m2_after - x.m2_before))):
         out.append(f"| {x.house} | {shown(x.floor, number[x.house, x.floor])} | {x.before or '-'} | {x.after or '-'} | {x.m2_before:.2f} | {x.m2_after:.2f} | {x.result}: {x.what} |")
-    out += outer.report([(shown(x.floor, number[x.house, x.floor]), x) for house, old, new, _ in sound for x in beside(house, old, new)])
+    out += outer.report([(shown(x.floor, number[x.house, x.floor]) if (x.house, x.floor) in number else x.floor, x) for house, old, new, _ in sound for x in beside(house, old, new)])
     also = []
     for house, old, new, _ in sound:
         also += [f"- {house}: {new.of_job} questions to the AI on the whole job were not answered"] if new.of_job else []

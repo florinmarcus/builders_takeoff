@@ -330,6 +330,17 @@ flowchart LR
 | moved | the length held or the length round by more than 0.05 m; closed or open; gone or new; a warning less or more. Doors: one more or less |
 | not comparable | a thing the AI was never shown stands within 0.3 m of an outside wall, or of a door; where the walls do not close, any strip or open end it was never shown, wherever it stands; for doors, anything it was never asked whether it is one; what makes a whole floor not comparable; or a version's list names these lines in words we do not know |
 
+**Where neither version has one** on a floor that both lists speak of, as an outside door, that is the same, and the row says how many of its floors are such. A floor that a list does not speak of is not told.
+
+**The doubts on the totals, and what is not measured** (W1.525, step 1d), by floor and for the whole house, off the same list. They are what the draft says of its own gaps, and a change that loses one makes it look surer than it is.
+
+| They are | When |
+|---|---|
+| moved | on a total of an item, a kind of doubt less or more, or the total itself gone or new; under "Not measured", one name less or more, or another name of the same kind. New wording of a doubt or of a reason is no move, nor is the size in the name of a space |
+| not comparable | what makes a whole floor not comparable; for the whole house, one such floor |
+
+What is printed of a name is what stands before its colon, our own words: behind it a room's name may stand, and of that only a hash is kept.
+
 It does not see an outside wall that moved and kept its length, nor a door's size or place: one door gone and another found is the same count. Of a house in blocks each has a list of its own; one of them open, and the floor is told as open.
 
 **Two comparisons.** With `main` as it is now: this one decides. With the fixed baseline, `dcd6f546`: how far we have come. The baseline is made by the same tool, and never moves; a newer one may stand beside it.
