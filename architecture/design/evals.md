@@ -277,6 +277,38 @@ more go down and none up). Tried on made-up changes, the count says "worse" wron
 reads no file; `evals.compare` takes `binom_p` from it), `evals/reader_scores.py` (the adapter), `evals/reader_compare.py` (pairing,
 verdict, report, command), `evals/reader_rules_sim.py` (the two rules). Written rule only: no gate checks that it was run.
 
+## Old or new: a try (W1.521)
+
+Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0250](../../decisions/0250-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).
+
+```mermaid
+flowchart LR
+    n["the new plan, and<br/>the walls held on it"] --> f{"code looks for the one place<br/>where both faces of most walls<br/>lie on lines of the old plan"}
+    o["the old plan of the floor,<br/>named by a person"] --> f
+    f -- "none, or two alike,<br/>or over 50 mm off" --> q["does not fit:<br/>all its metres not clear"]
+    f -- "one" --> j["each wall, every 0.1 m,<br/>by its two faces"]
+    j --> s["both there: stands"]
+    j --> w["neither: new"]
+    j --> u["else: not clear"]
+```
+
+| A piece of wall | When |
+|---|---|
+| stands | each face that the new plan draws lies on a line of the old one that runs the same way, within 15 mm, or twice what the whole old plan is off, 50 mm at most |
+| new | no such line within 50 mm of either face |
+| not clear | one face only; or between the two distances; or six or more other lines run along it within half a metre, as boards and tiles do; or its floor does not fit |
+
+- **An opening** in the new plan goes with the wall on both its sides. A doorway closed up is new, in its own length. A piece under 0.3 m between two of one kind goes with them.
+- **It fits** where both faces of at least a third of the held wall lie on the old plan, no other place more than 0.3 m away or turned comes within 90% of it, and four in five of the lines that answer one another lie within 50 mm. The old plan may be turned by right angles and a little more; it must be at the same scale, or at one that is named.
+- **Taken out, not proved**: metres of what the finders take for a wall on the old plan, where the new one draws nothing. Nobody was asked whether each is a wall.
+- **It cannot tell** a wall rebuilt in the same place, a wall only plastered or lined where one face moved, or anything where the old plan is a picture.
+
+```
+uv run --group bim python -m evals.old_new P-036=RUN ... --old OLD.json --out FOLDER
+```
+
+It prints ids, floors by number, counts and metres. `rows.json` holds each piece with its place, for the scorer: outside every checkout. **Code:** `evals/old_new.py`. **Tests:** `tests/test_old_new.py`, pairs of plans drawn by code.
+
 <a id="how-far-we-trust-the-count"></a>
 ## How far we trust the count
 
