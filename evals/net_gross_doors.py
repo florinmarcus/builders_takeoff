@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from evals.net_gross import EPS, Floor, Stopped, Sums, compared, floors, warns
+from evals.net_gross import EPS, Floor, NoScore, Stopped, Sums, compared, floors, warns
 from evals.our_doors import DOORS
 
 TRUTH = "w1551-doors-1"
@@ -74,7 +74,7 @@ def _may_be(x: Mapping, t: Mapping) -> bool:
         return math.dist(at, x["at"]) <= HELD_M + EPS
     return all(g.point_in(at, [[tuple(p) for p in loop] for loop in room])
                or min(g.distance_to_segment(at, (tuple(a), tuple(b))) for loop in room for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)) <= HELD_M + EPS
-               for room in x.get("rooms", ()))
+               for room in x["rooms"])
 
 
 def _told(missed: Mapping[str, Sequence[Mapping]], ours: Sequence[Mapping], got: Mapping) -> dict[str, set[str]]:
@@ -127,6 +127,10 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str, by_number: bool) -> 
         return None
     if "doors" not in got and got["ran"]:
         raise Stopped(f"{house}, {f['floor']}: our file has no doors: make it again with `net_gross plain`")
+    if any("rooms" not in x for x in got.get("lost_doors", ())):
+        raise NoScore(f"our file of {house} was made before its lost doors named their rooms: make it again with `net_gross plain`")
+    if by_number and (set(true) != set(TABLES) or any(not isinstance(n, int) or n < 0 for n in true.values())):
+        raise Stopped(f"{house}, {f['floor']}: doors by number are a number for inside and for outside, and no more")
     ours = got.get("doors", ())
     for of, kinds in (((), ()) if by_number else (true, (*TABLES, EITHER)), (ours, TABLES)):
         if len({x["id"] for x in of}) < len(of) or any(x["kind"] not in kinds for x in of):
@@ -177,7 +181,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     for kind, by_number in ((k, n) for k in TABLES for n in (False, True)):
         compared(sys.argv[1:] if argv is None else argv, lambda m, o, k=kind, n=by_number: score(m, o, k, n), lambda t, h, k=kind, n=by_number: table(t, h, k, n),
                  f"the number of {kind} doors{AT_LEAST if by_number else ''}", "doors", (lambda _: []) if by_number else not_measured,
-                 "of numbers alone nobody knows the gross" if by_number else "")
+                 "of numbers alone nobody knows the gross" if by_number else "",
+                 lambda m, o, k=kind: [*score(m, o, k), *score(m, o, k, True)])
     return 0
 
 

@@ -26,7 +26,7 @@ def parts(x):
 
 
 def lost(kind, *at):
-    return {"kind": kind, "at": list(at) or None}
+    return {"kind": kind, "at": list(at) or None, "rooms": []}
 
 
 def box(x, y):
@@ -115,6 +115,31 @@ def test_floors_with_numbers_alone_are_a_sum_of_their_own_at_least_and_prove_not
     assert got.count("New: inside doors, number\n") == 1 and got.count("New: inside doors, where we have numbers alone") == 1
     assert "| all | 2 | 2 | +0 (+0%) | 0 (0%) |" in got and "GROSS, at least" in got and "| all | 2 | 0 | -2 (-100%) | 2 (100%) |" in got
     assert "Verdict on the number of inside doors, where we have numbers alone: not proven" in got and ": better" not in got and ": worse" not in got
+
+
+@pytest.mark.parametrize("wrong", [{"inside": 5, "outside": 1, "either way": 1}, {"inside": 5}, {"inside": 5, "outside": None}, {"inside": 5, "outside": -1}])
+def test_numbers_that_are_not_one_for_each_kind_stop_the_count(wrong):
+    with pytest.raises(ng.Stopped, match="a number for inside and for outside"):
+        nd.score(*files(wrong, []), by_number=True)
+
+
+def test_a_file_whose_lost_doors_say_nothing_of_rooms_has_no_score():
+    """Made before they did: each such door would pass for one that may be anywhere on its floor."""
+    for true in ([A], {"inside": 1, "outside": 0}):
+        measured, mine = files(true, [], lost_doors=[{"kind": "inside_door_lost", "at": None}])
+        with pytest.raises(ng.NoScore, match="make it again"):
+            nd.score(measured, mine, by_number=isinstance(true, dict))
+
+
+def test_whether_it_ran_is_told_of_all_floors_in_both_tables(tmp_path, capsys):
+    """The ground floor is measured by place, and ran; the first floor by number, and did not: the house is not whole."""
+    measured, mine = files([A], [door("D1", 0)])
+    measured["houses"]["P-999"]["floors"].append({"floor": "First floor", "doors": {"inside": 2, "outside": 0}})
+    for name, x in (("m", measured), ("n", mine)):
+        (tmp_path / name).write_text(json.dumps(x))
+    assert nd.main([str(tmp_path / "m"), "--new", str(tmp_path / "n")]) == 0
+    got = capsys.readouterr().out
+    assert got.count("1 of 2 floors, and 0 of 1 houses whole. Not: P-999, floor 2: 2.0 doors") == 2 and "1 of 1" not in got
 
 
 def test_what_rests_on_the_kind_door_alone_is_told():
