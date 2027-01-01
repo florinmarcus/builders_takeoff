@@ -420,6 +420,11 @@ def door_size(o: Opening) -> str:
     return f"opening {mm(o.width, o.height)}, {seen}{fire}"
 
 
+# What a length of walls cannot tell apart, by whether it is of inside walls (W1.530; the count and the real mend: ticket 515)
+SHARED = {False: "; a wall shared with a neighbour is counted in, if this floor has one",
+          True: "; a wall between two houses of the same job is counted in, if there is one"}
+
+
 def _walls(h: Held, st: str) -> list[Line]:
     m = h.model
     walls, out = [w for w in m.walls.values() if w.storey == st], []
@@ -428,7 +433,8 @@ def _walls(h: Held, st: str) -> list[Line]:
         t = sorted(round(w.thickness * 1000) for w in of)
         known = known or _weakest(of)
         out.append(Line(st, item, what, number, "m", known, tuple(w.id for w in of), _once(w.source for w in of),
-                        f"{how}; openings not taken off; thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")))
+                        f"{how}; openings not taken off; thickness as drawn {t[0]} mm"
+                        + (f" to {t[-1]} mm" if t[0] != t[-1] else "") + SHARED[item == INSIDE_WALL]))
     for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
         if band := [w for w in walls if not w.external and pl.wall_group(w.thickness) == what]:
             lifted, least = ({i for x in h.doubts if x.kind == kind and not (kind == "wall_two" and x.settled) for i in x.about} for kind in ("wall_door", "wall_two"))
