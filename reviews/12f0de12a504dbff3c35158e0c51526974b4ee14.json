@@ -1,0 +1,162 @@
+{
+  "tree": "12f0de12a504dbff3c35158e0c51526974b4ee14",
+  "head": "2ec162a80c8ef667ed5699b0661756a84453ed1a",
+  "base": "1a6e4446c51325ca51dba55aefe96908865166f2",
+  "branch": "claude/evals-w1.551-d",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T15:09:18Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "wrong number",
+      "problem": "Floors whose walls are `null` are dropped without a word. `_floor` returns None, and `not_measured()` is called only by a test, never by `main`/`compared`. With a measure holding a measured ground floor and a first floor with `walls: null`, the command prints True, NET, GROSS and 'Did it run? 1 of 1 floors' with no sign that a floor was left out. A house with every floor null vanishes from the table. The brief (principle 4) and the design say what nobody measured is named.",
+      "fix": "Have `compared` take a function that gives the unmeasured floors, pass `not_measured`, and print them by house id and floor number under both the blind-set and the old/new output, including houses with no measured floor. Add a test through `main` that looks for the floor's name in the output."
+    },
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "wrong number",
+      "problem": "`_told` treats any `got['told']` as 'the floor was not measured' and marks every missed inside metre as warned. `_plain` also sets `told` to 'no room is held there' for a floor that ran and has a `no_rooms` doubt. `no_rooms` adds only rooms (`adds=ROOM`), not inside walls. So on a floor with no room held but walls read, each missed inside wall is counted as warned and SILENT is understated.",
+      "fix": "Blanket-warn the walls only when the floor did not run (`not got['ran']`), not for the no-rooms `told`. Add a case with `ran: True, told: 'no room is held there'` and a missed wall, expected silent."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`compared` passes `unit` to `blind` but not to `verdict`, which hardcodes 'm2'. With `net_gross_walls --old A --new B --saved`, where walls got worse or better, it prints 'Verdict on the length of inside walls: worse. All together up by 2.0 m2; P-999 got worse by 2.0 m2' for what are metres. The only walls verdict test takes the 'one house only' path with no house named worse, so it does not see this.",
+      "fix": "Give `verdict` a `unit` argument (default 'm2'), use it in `named` and in both 'all together' messages, and pass it from `compared`. Add a walls case with a worse house that asserts ' m' and no 'm2'."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "crash",
+      "problem": "`_plain` now stops unless every inside wall in `list.json['walls']` adds up to the inside-wall lines. When an answered 'looked' question takes inside walls off (`Choice.less`), `answers._looked` removes them from the lines and their quantity (answers.py:593-597), but `house.py` still writes every model wall. `proto/w1272/house.py:280-282` allows for exactly this (`set(a.walls) - taken`). On such a run `net_gross plain` raises 'the inside walls of our list do not add up', which also blocks the floor-area file that used to be written.",
+      "fix": "Take as our walls only those that stand in an inside-wall line's `elements` (inside) and check their lengths against the lines. Alternatively, have `list.json` say which walls an answer took off and skip them. Add a drawn list where one wall is in `walls` but taken off its line."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "`_mean` takes `stretches` from the first reading only. The table headed 'the mean of 2 readings' then lists under 'Silent over 1 m' only reading 1's stretches, and one that is silent only in reading 2 is not named.",
+      "fix": "List the stretches of every reading, each marked with its reading number, or say in the printed line that they are reading 1's."
+    },
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "remark",
+      "problem": "The brief's step 2 rule for a lost wall with no place says it warns of the shortest missed wall 'and no more metres than it says'. `_told` warns of the whole wall with no cap, and the design section in evals.md leaves the cap out.",
+      "fix": "Apply the cap from a length carried as data on the doubt, or record in the brief and design that `inside_wall_lost` carries no length, so no cap is applied."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "Rule 6 cites ADR 0263 for how an unread house or floor is scored, but decisions/ has no 0263 file at this commit; the latest is 0262. A session cannot check who decided the blind-set rule or what it says.",
+      "fix": "Add the decisions/0263-*.md record in this change, or cite the source that exists (Florin's decision on issue #482, as evals.md does) in place of \"(ADR 0263)\"."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "\"How to get the table today\", further down this file, still says no tool prints the table for walls (P531). This change documents `evals.net_gross_walls` for inside walls in evals.md, so a scoring session following this line would add up inside walls by hand.",
+      "fix": "Say that `evals/net_gross.py` prints the floor of rooms and `evals/net_gross_walls.py` the inside walls (link evals.md#inside-walls-metre-by-metre), and that only outside walls and doors have no tool (P531)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "wrong number",
+          "problem": "Floors whose walls are `null` are dropped without a word. `_floor` returns None, and `not_measured()` is called only by a test, never by `main`/`compared`. With a measure holding a measured ground floor and a first floor with `walls: null`, the command prints True, NET, GROSS and 'Did it run? 1 of 1 floors' with no sign that a floor was left out. A house with every floor null vanishes from the table. The brief (principle 4) and the design say what nobody measured is named.",
+          "fix": "Have `compared` take a function that gives the unmeasured floors, pass `not_measured`, and print them by house id and floor number under both the blind-set and the old/new output, including houses with no measured floor. Add a test through `main` that looks for the floor's name in the output."
+        },
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "wrong number",
+          "problem": "`_told` treats any `got['told']` as 'the floor was not measured' and marks every missed inside metre as warned. `_plain` also sets `told` to 'no room is held there' for a floor that ran and has a `no_rooms` doubt. `no_rooms` adds only rooms (`adds=ROOM`), not inside walls. So on a floor with no room held but walls read, each missed inside wall is counted as warned and SILENT is understated.",
+          "fix": "Blanket-warn the walls only when the floor did not run (`not got['ran']`), not for the no-rooms `told`. Add a case with `ran: True, told: 'no room is held there'` and a missed wall, expected silent."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`compared` passes `unit` to `blind` but not to `verdict`, which hardcodes 'm2'. With `net_gross_walls --old A --new B --saved`, where walls got worse or better, it prints 'Verdict on the length of inside walls: worse. All together up by 2.0 m2; P-999 got worse by 2.0 m2' for what are metres. The only walls verdict test takes the 'one house only' path with no house named worse, so it does not see this.",
+          "fix": "Give `verdict` a `unit` argument (default 'm2'), use it in `named` and in both 'all together' messages, and pass it from `compared`. Add a walls case with a worse house that asserts ' m' and no 'm2'."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "crash",
+          "problem": "`_plain` now stops unless every inside wall in `list.json['walls']` adds up to the inside-wall lines. When an answered 'looked' question takes inside walls off (`Choice.less`), `answers._looked` removes them from the lines and their quantity (answers.py:593-597), but `house.py` still writes every model wall. `proto/w1272/house.py:280-282` allows for exactly this (`set(a.walls) - taken`). On such a run `net_gross plain` raises 'the inside walls of our list do not add up', which also blocks the floor-area file that used to be written.",
+          "fix": "Take as our walls only those that stand in an inside-wall line's `elements` (inside) and check their lengths against the lines. Alternatively, have `list.json` say which walls an answer took off and skip them. Add a drawn list where one wall is in `walls` but taken off its line."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "`_mean` takes `stretches` from the first reading only. The table headed 'the mean of 2 readings' then lists under 'Silent over 1 m' only reading 1's stretches, and one that is silent only in reading 2 is not named.",
+          "fix": "List the stretches of every reading, each marked with its reading number, or say in the printed line that they are reading 1's."
+        },
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "remark",
+          "problem": "The brief's step 2 rule for a lost wall with no place says it warns of the shortest missed wall 'and no more metres than it says'. `_told` warns of the whole wall with no cap, and the design section in evals.md leaves the cap out.",
+          "fix": "Apply the cap from a length carried as data on the doubt, or record in the brief and design that `inside_wall_lost` carries no length, so no cap is applied."
+        }
+      ],
+      "seconds": 73.8,
+      "tokens": {
+        "input": 580924,
+        "output": 9654
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "Rule 6 cites ADR 0263 for how an unread house or floor is scored, but decisions/ has no 0263 file at this commit; the latest is 0262. A session cannot check who decided the blind-set rule or what it says.",
+          "fix": "Add the decisions/0263-*.md record in this change, or cite the source that exists (Florin's decision on issue #482, as evals.md does) in place of \"(ADR 0263)\"."
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "\"How to get the table today\", further down this file, still says no tool prints the table for walls (P531). This change documents `evals.net_gross_walls` for inside walls in evals.md, so a scoring session following this line would add up inside walls by hand.",
+          "fix": "Say that `evals/net_gross.py` prints the floor of rooms and `evals/net_gross_walls.py` the inside walls (link evals.md#inside-walls-metre-by-metre), and that only outside walls and doors have no tool (P531)."
+        }
+      ],
+      "seconds": 31.1,
+      "tokens": {
+        "input": 219389,
+        "output": 4209
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 105.0,
+  "tokens": {
+    "input": 800313,
+    "output": 13863
+  }
+}
