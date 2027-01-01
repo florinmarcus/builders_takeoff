@@ -1,0 +1,100 @@
+{
+  "tree": "21145d108842d92bf012577d5ab6243c11f15279",
+  "head": "c4ebc3a5931dda47b91e73bb93c05f628b95fe38",
+  "base": "e3bdfa7d81dd16963149bbe523b5e35eeb6cda81",
+  "branch": "claude/evals-w1.551-e",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:36:52Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "leak",
+      "problem": "`blind()` now prints the run's free-text reason for a floor that did not run, and only floor names are replaced. The text is `str(e)` from `bim/run/run.py` or a floor's `why`. For example, a malformed gate answer raises `Refused(f\"{path}: it is no JSON ...\")` (`bim/run/gates.py`), so the full run-folder path goes into the score table, and an OSError would likewise carry a drawing's file name. Folder and file names of a real job can hold the firm's name or an address, and this table is what gets passed on to tickets. The tool's docstring (\"house ids, floors by number and m2\") and evals.md (\"no name and no place\") promise otherwise. A manual \"read them first\" note does not guard it.",
+      "fix": "Do not print the raw words. Print a fixed reason chosen by code (for example 'no scale', 'reading failed', 'run broke off', 'not written down'), and leave the full text in OURS.json or the run's status file, outside git. Add a test where `why` holds a path and a file name and assert that neither is printed."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"Who runs it\" says the tool prints \"house ids and m2, no name and no place\". The \"Why a floor did not run\" point says the printed reason is the run's own words and may name a file, and `blind` in evals/net_gross.py prints them with only the floor names replaced. A session that trusts the first sentence could pass the output on unread.",
+      "fix": "Change the \"Who runs it\" sentence to: \"It prints house ids, floor numbers, m2 and, for a floor that did not run, the run's own reason, which may name a file: read it before it goes anywhere else.\""
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"An older list\" (no m2 for a space in no room, and \"No house is played again for it\") reads against the later point \"A list made before W1.551 has no such key: the tool stops, and the house is played again\". A reader cannot tell which lists still get a table.",
+      "fix": "Say which list is meant, for example: \"A list that has `doubts` but no `m2` on a `space` question ...\", and say that a list with no `doubts` key at all is the other case, where the tool stops."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "leak",
+          "problem": "`blind()` now prints the run's free-text reason for a floor that did not run, and only floor names are replaced. The text is `str(e)` from `bim/run/run.py` or a floor's `why`. For example, a malformed gate answer raises `Refused(f\"{path}: it is no JSON ...\")` (`bim/run/gates.py`), so the full run-folder path goes into the score table, and an OSError would likewise carry a drawing's file name. Folder and file names of a real job can hold the firm's name or an address, and this table is what gets passed on to tickets. The tool's docstring (\"house ids, floors by number and m2\") and evals.md (\"no name and no place\") promise otherwise. A manual \"read them first\" note does not guard it.",
+          "fix": "Do not print the raw words. Print a fixed reason chosen by code (for example 'no scale', 'reading failed', 'run broke off', 'not written down'), and leave the full text in OURS.json or the run's status file, outside git. Add a test where `why` holds a path and a file name and assert that neither is printed."
+        }
+      ],
+      "seconds": 46.7,
+      "tokens": {
+        "input": 388630,
+        "output": 6210
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"Who runs it\" says the tool prints \"house ids and m2, no name and no place\". The \"Why a floor did not run\" point says the printed reason is the run's own words and may name a file, and `blind` in evals/net_gross.py prints them with only the floor names replaced. A session that trusts the first sentence could pass the output on unread.",
+          "fix": "Change the \"Who runs it\" sentence to: \"It prints house ids, floor numbers, m2 and, for a floor that did not run, the run's own reason, which may name a file: read it before it goes anywhere else.\""
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"An older list\" (no m2 for a space in no room, and \"No house is played again for it\") reads against the later point \"A list made before W1.551 has no such key: the tool stops, and the house is played again\". A reader cannot tell which lists still get a table.",
+          "fix": "Say which list is meant, for example: \"A list that has `doubts` but no `m2` on a `space` question ...\", and say that a list with no `doubts` key at all is the other case, where the tool stops."
+        }
+      ],
+      "seconds": 34.9,
+      "tokens": {
+        "input": 164354,
+        "output": 4972
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 81.7,
+  "tokens": {
+    "input": 552984,
+    "output": 11182
+  }
+}

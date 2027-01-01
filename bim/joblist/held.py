@@ -46,7 +46,7 @@ from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist import stairs as sr
-from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
+from bim.joblist.doubts import FLOOR, Doubt, missing_m2, of_reader, text
 from bim.joblist.looks_out import named
 from bim.joblist.no_wall import without as without_walls
 from bim.joblist.walked_into import with_rooms
@@ -636,7 +636,7 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
     voids = {v["space"] for v in a.get("voids", ())}
     region = {i: _region(x) for i, x in a["rooms"].items()}   # as the reading's questions call it, parted since or not
     ends = {x["id"]: tuple(x["start"]) for x in a["gaps"] if x.get("start") and x.get("to") is None}       # a wall's end that stands open
-    mine = [(*of_reader(_named(q["cause"], r)), q["elements"], _place(q["cause"]) or next((ends[e] for e in q["elements"] if e in ends), None)) for q in a["questions"]]
+    mine = [(*of_reader(_named(q["cause"], r)), q["elements"], _place(q["cause"]) or next((ends[e] for e in q["elements"] if e in ends), None), missing_m2(q["cause"])) for q in a["questions"]]
     for c in (x for x in r.seen if isinstance(x, eye.Ceiling)):
         for ref in (ref for ref in c.rooms if not _find(r, ref)):
             h.note(st, "no_effect", said=f"A ceiling was read by eye on {c.source.drawing}, page {c.source.page}, and no room for it was found: {ref}.")
@@ -659,7 +659,7 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         known = Basis.ASSUMED if any(kind == "side" for kind, _ in about) else Basis(x["outline_basis"])
         unsure = by.text if by else None
         if known is Basis.ASSUMED and not (by and by.waits):
-            unsure = next((said for kind, said, on, _ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and region[i] in on), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
+            unsure = next((said for kind, said, on, *_ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and region[i] in on), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
             if unsure is None:                                # the void's own question stands in for no other, and there no line of ours need stand
                 void = voids & {region[i], *(p["region"] for p in x.get("parts", {}).values())}
                 about.append(("reader", unsure := NOT_SURE) if void else ("side", unsure := text("side")))
@@ -716,12 +716,12 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
     held = {**{i: h.ids.get((st, i)) for i in a["walls"]}, **{x["id"]: h.ids.get((st, i)) for i, x in a["walls"].items()}, }
     at_gap = {x["id"]: [i for i, w in h.model.walls.items() if w.storey == st and min(math.dist(x["start"], w.start), math.dist(x["start"], w.end)) <= w.thickness]
               for x in a["gaps"] if x.get("start")}                # by its place: the name it gives its wall is from before the last numbering
-    for kind, said, on, at in mine:
+    for kind, said, on, at, m2 in mine:
         if kind == "open_end" and any(_corner(h, at_gap.get(e, ())) for e in on):
             continue                                          # the walls held meet there: nothing stands open, and nothing is asked
         if kind:
             about = [y for e in on for y in (held.get(e), *at_gap.get(e, ()), *(h.ids.get((st, i)) for i, was in region.items() if e in (i, was))) if y]
-            h.note(st, kind, about=about, said=said, at=at)
+            h.note(st, kind, about=about, said=said, at=at, m2=m2)
             if kind == "joined" and any(i in h.model.rooms and h.model.rooms[i].ceiling == "none" for i in about):
                 h.note(st, "stair_beside", about=[i for i in about if i in h.model.rooms and h.is_listed(i)])
 

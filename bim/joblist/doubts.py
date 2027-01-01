@@ -286,10 +286,16 @@ def text(kind: str, *words: object) -> str:
     return KINDS[kind].text.format(*(words or ("",)))
 
 
+def missing_m2(cause: str) -> float | None:
+    """How many m2 a saved question of the reading says are in no room. The reading keeps it as a sentence, so it is taken here, where the doubt is made."""
+    find = next(find for find, kind in READER if kind == "space")
+    return float(m[1]) if of_reader(cause)[0] == "space" and (m := find.search(cause)) else None
+
+
 def of_reader(cause: str) -> tuple[str | None, str]:
     """A saved question of the reading: its kind, and its words. None: one we ask ourselves."""
     kind, m = next((kind, m) for find, kind in READER if (m := find.search(cause)))
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "SHARED_ROUND", "SHARED_WALL", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "as_data", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]
+__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "SAYS_THE_STAIR", "SHARED_ROUND", "SHARED_WALL", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "as_data", "missing_m2", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]
