@@ -382,7 +382,7 @@ flowchart LR
 - **Each says** the thickness as drawn, that openings are not taken off, and that what the wall is made of was not read, so [its section is not settled](draft.md#which-section).
 - **Still "not covered"**: the area, and with it the openings in these walls and what they are made of. A kind of work may be covered in part: a need that no item of the list meets stays named (`work.not_measured`).
 - **In doubt** also where the job is not all new, where the roof space may be behind a wall, and by [any doubt about an outside wall](questions.md#the-length-round-the-house). A question about a room is none.
-- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479.
+- **Known limits.** A line sees only its ring: on known floors a dormer's line was taken on its window's sill, 4 cm out, and a chimney stack was left out, and the list has no word on either (#476). A wall read as inside leaves the ring open; which one it is comes with #479. A wall shared with a neighbour, as in a terrace, is counted as outside wall where it is read so, and as inside wall where it is read so; nothing tells it apart, so each of these lengths says that it may hold one (W1.530; the count and the mend: #515).
 
 ## Tests
 
