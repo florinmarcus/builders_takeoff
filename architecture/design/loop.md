@@ -128,10 +128,11 @@ the way along; the picture shows the last one.
 
 | Kind | For what | Missed |
 |---|---|---|
-| **STOPS** | always, even where its number is a guess: a silent wrong number; something lost; a room or a wall that moved and was not meant to; private data; a red test. Besides these a brief may name at most three of its own, none of them a guess | no merge. Florin alone lets it through, and a silent wrong number, private data or a red test nobody does |
+| **STOPS** | always, even where its number is a guess, what **the change brings or makes bigger**: a silent wrong number; something lost; a room or a wall that moved and was not meant to; private data; a red test. Besides these a brief may name at most three of its own, none of them a guess | no merge. Florin alone lets it through. For a silent wrong number, private data and a red test the team does not ask to be let through: it is mended, or taken out, or, for a number, the tool says that it is in doubt |
 | **TOLD** | the rest, such as how many questions a house gets or how handy a tool is | it merges, the miss stays written as missed, with its ticket |
 
 - After the run neither the number nor the kind changes.
+- A fault that stood on `main` before the change does not stop it: it goes to the known faults (ticket 468) with what it is worth.
 - The product owner counts the misses that were told. Three of one kind: the thing itself is looked at, not the mark.
 
 **Is it worth it?** Before a mend that takes over half an hour, the developer answers four questions and tells the manager (Florin, 31 Dec 2026: good enough, with the known faults written down):
