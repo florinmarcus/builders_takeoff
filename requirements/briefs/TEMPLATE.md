@@ -53,9 +53,16 @@ Which method rules (NRM sections) does this step apply? Name them, or say why no
 Fixed before the work and pushed before the first run ([the eval standard](../../architecture/design/evals-standard.md)). Or one
 line: "No score can change, because ...".
 - **Who has the problem**: <n> jobs, <n> floors, and how they were counted.
+- **Guard**: can it move a room, a wall, a door or a doubt? Then [the replay](../../architecture/design/testing.md#the-replay) runs before the merge, and the PR says of each move whether it was meant.
 - **Eval**: <which steps, and with what command>.
 - **Decision rule**: <what result means keep, drop, or stop>.
 - **Marks**, as numbers (an amount: [net and gross](../../architecture/design/evals-standard.md#what-we-measure)): <what, how much, on which floors>.
+- **Each mark says, before the run** ([why](../../architecture/design/loop.md#what-a-missed-mark-means)):
+  1. where its number comes from: a count on real jobs, what it costs in money, or "a guess";
+  2. what a miss means: **STOPS** the merge, or **TOLD**, and the ticket that follows. What the change brings or makes bigger of these always
+     STOPS, even with a guessed number: a silent wrong number, something lost, a room or a wall moved that was not meant to, private data, a red test.
+     At most three others stop, and none that is a guess;
+  3. for a count under about 30 things: what a miss by one means, as one house moves it.
 - **Compared on**: <jobs and floors>, before and after, two readings a side.
 - **Known**: <jobs and floors this was built on, or that the builder has seen>. **Fresh**: <the rest, or none>.
 

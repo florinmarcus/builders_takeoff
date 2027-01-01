@@ -13,7 +13,7 @@ import pytest
 from bim.joblist import answers, needs
 from bim.joblist import lines as li
 from bim.joblist import questions as qs
-from bim.joblist.doubts import KINDS, US, Doubt, told
+from bim.joblist.doubts import KINDS, SAYS_THE_STAIR, US, Doubt, told
 from bim.joblist import not_counted as nc
 from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.held import Reading, hold
@@ -641,6 +641,52 @@ def test_a_room_with_the_m2_of_its_stair_said_keeps_it_on_its_ceiling():
     lines = listing.draft(of, listing.works(of, {place: "some"}, {place: 4.2})).lines
     says = {x.line.item: listing.UNREAD in x.line.how for x in lines if (x.line.storey, x.line.what) == (F, "Landing")}
     assert (says[li.FLOOR], says[li.CEILING]) == (False, True)
+
+
+def unread_with_m2(*printed, m2=1.5):
+    """The same floor, with these words printed in its bathroom or its landing, and each question on them answered with m2. The state and the words on those two floor lines."""
+    a = h.upper()
+    for word, (x, y) in printed:
+        a["unsure_texts"].append({"text": word, "box": [*h.at(x - 0.1, y + 0.1), *h.at(x + 0.1, y - 0.1)]})
+    of = [Storey(G, Reading(G, h.ground(), tagged(1, 1.5), 50, "P-1")), Storey(F, Reading(F, a, tagged(11, 1.5), 50, "P-2"), no_stairs="made up")]
+    spots = [(q.id, s) for w in listing.works(of, {}) for q in w.questions for s in q.spots if s.storey == F and s.most_m2 and q.id in {f"{t.lower()}_in" for t, _ in printed}]
+    said = {s.place: next(c.key for c in s.choices if c.key in ("some", "stops")) for _, s in spots}
+    assert {i for i, _ in spots} == {f"{t.lower()}_in" for t, _ in printed}
+    d = listing.draft(of, listing.works(of, said, dict.fromkeys(said, m2)))
+    return {x.line.what: (x.state, listing.UNREAD in x.line.how, x.line.quantity) for x in d.lines if x.line.storey == F and x.line.item == li.FLOOR}
+
+
+BATH, LANDING = (6.5, 3.0), (3.0, 2.0)
+
+
+@pytest.mark.parametrize("word", ["LIFT", "VOID"])
+def test_the_m2_of_a_lift_or_a_void_say_nothing_of_a_stair_and_the_room_keeps_it(word):
+    """W1.508 takes m2 for these too. In the bathroom no other question stands on the line, so without the mark it would be too big and say nothing."""
+    assert unread_with_m2((word, BATH))["Bathroom"] == ("In doubt", True, pytest.approx(17.4 - 1.5))
+
+
+def test_the_m2_of_a_stair_take_it_off_and_beside_a_lift_answered_too_only_where_they_are_the_ones_used():
+    assert unread_with_m2(("STAIR", BATH))["Bathroom"] == ("By your answer", False, pytest.approx(17.4 - 1.5))
+    stair, lift = ("STAIR", BATH), ("LIFT", (6.0, 1.0))       # one number a room, the first: the other is written down, and its doubt stays
+    assert unread_with_m2(stair, lift)["Bathroom"] == ("In doubt", False, pytest.approx(17.4 - 1.5))
+    assert unread_with_m2(lift, stair)["Bathroom"] == ("In doubt", True, pytest.approx(17.4 - 1.5))
+    assert unread_with_m2(("STAIR", LANDING), ("LIFT", BATH))["Bathroom"][:2] == ("In doubt", True)
+
+
+@pytest.mark.parametrize("kind", sorted(k for k, (_, choices) in qs.ASKED.items() if any(c.takes_m2 for c in choices)))
+def test_of_all_kinds_that_take_m2_only_those_of_a_stair_take_it_off_and_only_off_that_rooms_floor(kind):
+    from tests import test_no_floor_there as nofloor          # it may import from here itself
+    make, room, _, key = nofloor.CASES[kind]
+    of = [Storey(x.storey, x, no_stairs="made up" if x.storey == F else "") for x in nofloor.house(make()[0], **make()[1])]
+    join = {s.place: "yes" for w in listing.works(of, {}) for q in w.open if q.id == "joined" and kind == "stair_beside" for s in q.spots}
+    place, = (s.place for w in listing.works(of, {}) for q in w.questions if q.id == kind for s in q.spots if s.storey == F)
+
+    def marked(said, m2):
+        return {(x.line.item, x.line.what) for x in listing.draft(of, listing.works(of, said, m2)).lines if x.line.storey == F and listing.UNREAD in x.line.how}
+    was, now = marked(join, {}), marked({**join, place: key}, {place: 1.5})
+    assert {(li.CEILING, room), (li.FLOOR, li.TOTAL)} <= was and ((li.FLOOR, room) in was) == (kind != "all_hole")          # a floor all hole has no line before the answer
+    assert ((li.FLOOR, room) in now) == (kind not in SAYS_THE_STAIR)
+    assert was - now == ({(li.FLOOR, room)} if kind in SAYS_THE_STAIR else set())
 
 
 def test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it():
