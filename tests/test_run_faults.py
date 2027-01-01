@@ -59,7 +59,7 @@ def lines(draft, floor):
 
 
 @pytest.mark.parametrize("at", ["key", "read", "show_floor", "reading"])
-def test_a_fault_at_any_thing_the_run_does_for_a_floor_costs_that_floor_alone(tmp_path, at):
+def test_a_fault_at_any_thing_the_run_does_for_a_floor_costs_that_floor_alone(tmp_path, at, capfd):
     (tmp_path / "a").mkdir()
     (tmp_path / "b").mkdir()
     got, alone = ended(tmp_path / "a", Trips(house(), at)), ended(tmp_path / "b", Fake(house(), fails={F: "x"}))
@@ -68,6 +68,9 @@ def test_a_fault_at_any_thing_the_run_does_for_a_floor_costs_that_floor_alone(tm
     assert why == f"It could not be read: {faults.FAULT}IndexError, at wall T3" and any(F in x and x.startswith("NOT MEASURED") for x in got.notes)
     its = [x for x in logged(tmp_path / "a") if x["floor"] == F]
     assert its and all((x["top"], x["kind"], x["error"]) == (faults.FLOOR, faults.OURS, "IndexError") and f"{HERE}:" in x["line"] and x["line"].endswith(" _trip") for x in its)
+    assert f"{F} is not measured: {faults.FAULT}IndexError: list index out of range, at wall T3 (tests/{HERE}:" in capfd.readouterr().err
+    last = [x for x in map(json.loads, (tmp_path / "a" / "status.jsonl").read_text().splitlines()) if (x["floor"], x["step"]) == (F, "reading")][-1]
+    assert last["state"] == "failed" and last["fault"]["line"] == its[-1]["line"]
     assert all("[][1]" in x["printed"] for x in its) and {x["floor"] for x in logged(tmp_path / "a")} == {F}
 
 

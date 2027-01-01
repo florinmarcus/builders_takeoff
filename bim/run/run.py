@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -141,13 +142,13 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
     clock.add(SET_UP, "", "gate1", {"floors": got["floors"]}, got.get("set_up") or {})
 
-    lost: dict[str, str] = {}                                 # of each floor that tripped here: why, so that it is not tried, and logged, once more
+    lost: dict[str, faults.Told] = {}                         # of each floor that tripped here: why, so that it is not tried, and logged, once more
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
         list(pool.map(lambda f: _top(f, lambda: _read(steps, home, f, steps.key(f), status), lambda why: lost.update({f.name: why})), floors))
     looked = _look(steps, home, floors, clock, status, not_yours, by_type.wanted(got, not_yours), lost)
     for x in looked:
         if x.storey.reading is None and (no_answer or not x.waits):          # whatever its reading came to, the draft has no number of it
-            status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why)
+            status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why, **x.told)
     if (wait := tuple(x.waits for x in looked if x.waits)) and not no_answer:
         return Stop(2, wait)
     storeys = [x.storey for x in looked]
@@ -237,6 +238,7 @@ class _Looked:
     note: str = ""
     waits: Path | None = None
     doors: tuple[str, DoorSaid | None] | None = None          # of the first floor where the doors' height is asked: its name, and what was said
+    told: Mapping[str, object] = field(default_factory=dict)  # what tripped in the run's own work for it, for the status file
 
 
 def _took(home: Path, floors: Sequence[Floor], clock: Clock) -> list[str]:
@@ -275,7 +277,7 @@ def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
     return got
 
 
-def _top(f: Floor, do: Callable[[], T], instead: Callable[[str], T]) -> T:
+def _top(f: Floor, do: Callable[[], T], instead: Callable[[faults.Told], T]) -> T:
     """The top of a floor: what trips in all that is done for it is logged, and costs this floor alone. An answer that cannot be used is a person's to
     mend, and stops the run."""
     try:
@@ -283,11 +285,13 @@ def _top(f: Floor, do: Callable[[], T], instead: Callable[[str], T]) -> T:
     except Refused:
         raise
     except Exception as e:  # noqa: BLE001  one of the three places that catch everything
-        return instead(faults.log(e, faults.FLOOR, f.name).shared())
+        got = faults.log(e, faults.FLOOR, f.name)
+        print(f"{f.name} is not measured: {got.whole()}{f' ({got.line})' if got.line else ''}", file=sys.stderr, flush=True)
+        return instead(got)
 
 
 def _look(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock, status: Status, not_yours: Collection[str], priced: bool,
-          lost: Mapping[str, str]) -> list[_Looked]:
+          lost: Mapping[str, faults.Told]) -> list[_Looked]:
     """Each floor in its order, with what the first one that is asked says of the doors of the house. `priced`: as `_floor` takes it.
     `lost`: why a floor tripped already."""
     out: list[_Looked] = []
@@ -298,9 +302,10 @@ def _look(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock, statu
             listing.works([got.storey], {})                   # laid down alone first: a fault in it is this floor's, and not the house's
         return got
 
-    def gone(f: Floor, why: str) -> _Looked:
+    def gone(f: Floor, why: faults.Told) -> _Looked:
         where = f"{f.number}, page {f.plan.page} of {f.plan.file}"
-        return _Looked(f, Storey(f.name, None, f"It could not be read: {why}", where), "", home / "floors" / slug(f.name))
+        storey = Storey(f.name, None, f"It could not be read: {why.shared()}", where)
+        return _Looked(f, storey, "", home / "floors" / slug(f.name), told={"fault": why.record()})
     for f in floors:
         out.append(gone(f, lost[f.name]) if f.name in lost else _top(f, lambda f=f: whole(f), lambda why, f=f: gone(f, why)))
     return out
