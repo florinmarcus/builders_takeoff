@@ -1,0 +1,56 @@
+{
+  "tree": "67c20c0b06d5b18b390b4db32c0c8bb95117fa8b",
+  "head": "e82cfa73e3bbbfaf87d3a714610f13adea8edafd",
+  "base": "00ac06b9ca7315469b48d5fd8c59ee94e854fa91",
+  "branch": "claude/bim-w1.550-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:48:30Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.550.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-model-inside.md",
+      "kind": "remark",
+      "problem": "The edited bullet on a space with no floor still cites `held.WORDS`. After the split, `WORDS` is defined in `bim/joblist/held/holes.py`, and `bim/joblist/held/__init__.py` does not export it, so `held.WORDS` no longer exists.",
+      "fix": "Write `WORDS` in `bim/joblist/held/holes.py` in place of `held.WORDS`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/quantities.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-inside.md",
+          "kind": "remark",
+          "problem": "The edited bullet on a space with no floor still cites `held.WORDS`. After the split, `WORDS` is defined in `bim/joblist/held/holes.py`, and `bim/joblist/held/__init__.py` does not export it, so `held.WORDS` no longer exists.",
+          "fix": "Write `WORDS` in `bim/joblist/held/holes.py` in place of `held.WORDS`."
+        }
+      ],
+      "seconds": 14.0,
+      "tokens": {
+        "input": 86890,
+        "output": 1965
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 14.1,
+  "tokens": {
+    "input": 86890,
+    "output": 1965
+  }
+}
