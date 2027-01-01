@@ -1,0 +1,79 @@
+{
+  "tree": "147e231df6151e84910cac0e5b778f0a6ebc268c",
+  "head": "de1ea80a5809ff264cb3d7b0edc6f2ebbbf33679",
+  "base": "a5991cad5cf8efc935db5bf3aa30a3d2836b3d3f",
+  "branch": "claude/evals-w1.551-d",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:52:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "Step 2 is now in scope, but the rest of the brief still covers only the floor. 'Inputs' describes only floor lines in m2 in the plain file, not walls, their open questions or the lost-wall places. 'Marks' lists no wall cases. The verdict's 'under 0.1 is no move' has no stated meaning for metres. 'When to stop' ends at step 1's PR. A fresh session would have to guess the inputs, the done test and the verdict rule for walls.",
+      "fix": "Before step 2 code, add to the brief: the wall fields of both plain files; the drawn wall cases with hand-worked sums; the verdict threshold for metres, or 'no verdict for walls'; and when step 2 stops and reports."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The 'Neither true nor too much' row says ours on 'boxing' or 'either way' lines 'come out first, but a true wall nearer by takes them before'. Both cannot come first, so the order of matching can be read two ways.",
+      "fix": "State the order plainly, for example: 'Match true lines and neither lines together, nearer pair first. A metre of ours matched to a neither line counts in nothing.' Correct the wording if the scorer's rule is different."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The lost-wall row names only `inside_wall_lost` but says it warns of a missed wall 'of its kind'. `KINDS` also has `outside_wall_lost`, and the brief does not say whether that one warns for outside walls in the same way.",
+      "fix": "Name both kinds in the row (`inside_wall_lost`, `outside_wall_lost`), or say that `outside_wall_lost` warns of nothing."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "Step 2 is now in scope, but the rest of the brief still covers only the floor. 'Inputs' describes only floor lines in m2 in the plain file, not walls, their open questions or the lost-wall places. 'Marks' lists no wall cases. The verdict's 'under 0.1 is no move' has no stated meaning for metres. 'When to stop' ends at step 1's PR. A fresh session would have to guess the inputs, the done test and the verdict rule for walls.",
+          "fix": "Before step 2 code, add to the brief: the wall fields of both plain files; the drawn wall cases with hand-worked sums; the verdict threshold for metres, or 'no verdict for walls'; and when step 2 stops and reports."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The 'Neither true nor too much' row says ours on 'boxing' or 'either way' lines 'come out first, but a true wall nearer by takes them before'. Both cannot come first, so the order of matching can be read two ways.",
+          "fix": "State the order plainly, for example: 'Match true lines and neither lines together, nearer pair first. A metre of ours matched to a neither line counts in nothing.' Correct the wording if the scorer's rule is different."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The lost-wall row names only `inside_wall_lost` but says it warns of a missed wall 'of its kind'. `KINDS` also has `outside_wall_lost`, and the brief does not say whether that one warns for outside walls in the same way.",
+          "fix": "Name both kinds in the row (`inside_wall_lost`, `outside_wall_lost`), or say that `outside_wall_lost` warns of nothing."
+        }
+      ],
+      "seconds": 24.0,
+      "tokens": {
+        "input": 74105,
+        "output": 3457
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 24.0,
+  "tokens": {
+    "input": 74105,
+    "output": 3457
+  }
+}

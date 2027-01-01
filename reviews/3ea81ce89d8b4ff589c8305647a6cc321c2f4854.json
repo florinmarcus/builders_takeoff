@@ -1,0 +1,88 @@
+{
+  "tree": "3ea81ce89d8b4ff589c8305647a6cc321c2f4854",
+  "head": "cedaf6ab5929a0eb9ddb71f65601239ce90ec8ac",
+  "base": "9d4dba9579d27032585a139fd0f8786a2f3f4767",
+  "branch": "claude/bim-w1.546",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T12:07:02Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.546.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/type_said.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/runs.py",
+        "bim/joblist/sides.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/by_type.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "tests/code_size.txt",
+        "tests/test_by_type.py",
+        "tests/test_lines_by_type.py",
+        "tests/test_type_said.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 73.8,
+      "tokens": {
+        "input": 286386,
+        "output": 9738
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "decisions/0261-a-person-gives-the-type-of-an-inside-wall.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.546.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 61.6,
+      "tokens": {
+        "input": 402283,
+        "output": 8663
+      },
+      "turns": 23
+    }
+  ],
+  "seconds": 135.6,
+  "tokens": {
+    "input": 688669,
+    "output": 18401
+  }
+}

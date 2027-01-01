@@ -1,5 +1,6 @@
 """A try, no product code (W1.521, issue 372): does the plan of a floor as it is now, laid over the new plan, tell the walls that stand from the new ones?
 Design: architecture/design/evals.md, "Old or new". Code alone finds and measures; the AI is not asked.
+The rule is the product's own since W1.529 (`bim/reader/job/old_plan.py`): here is only what a try needs beside it, the files of a run, what was taken out, and the counts.
 
     uv run --group bim python -m evals.old_new P-036=RUN ... --old OLD.json --out FOLDER
 
@@ -16,88 +17,20 @@ import sys
 import tempfile
 from collections import defaultdict
 from collections.abc import Iterator, Sequence
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field
 from itertools import pairwise
 from pathlib import Path
-from statistics import median
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from bim.bimmodel import elements
+    from bim.bimmodel.elements import Line, Pt
+    from bim.reader.job.old_plan import Fit
+    from bim.reader.job.plan_lines import Lines
 
 ROOT = Path(__file__).resolve().parents[1]
-STEP_M = 0.1                              # a wall is judged at each of these along its length
-NEAR_M = 0.05                             # the same line on both plans: the ticket's mark
-SURE_M = 0.015                            # the very same line, where the old plan lies that close; between the two nobody can tell
-CROWD, CROWD_M = 6, 0.5                   # so many other lines beside a wall, as boards or tiles have: one of them under each face proves nothing
-WIDE_M = 0.15                             # how far a line is looked for when it is told how far off the old plan lies
-TURNED = 3.0                              # degrees: lines within this run the same way
-LONG_M = 0.5                              # a shorter line does not vote on where the old plan lies
-LEAST, RIVAL = 1 / 3, 0.9                 # it fits where so much of the held walls lies on it by both faces, and no other place comes so near to the best
-GRAIN_M = 0.3                             # a shorter piece is a junction or a line's end, not a state of its own
+STANDS, NEW, UNCLEAR = "stands", "new", "not clear"                      # the words of `bim/bimmodel/wall_parts.py`; a test holds them together
 MANY = 0.05                               # a floor is named where more of its called metres took their state from a neighbour
-PEAKS = 12
-STANDS, NEW, UNCLEAR = "stands", "new", "not clear"
-
-Pt = tuple[float, float]
-Line = tuple[Pt, Pt]
-
-
-class Lines:
-    """The lines of a plan, in metres, found by the way they run and where they lie."""
-
-    def __init__(self, lines: Sequence[Line]) -> None:
-        self.all = [(a, b) for a, b in lines if math.dist(a, b) > 0.02]
-        self._ways: dict[float, dict[int, list[tuple[float, float, float, float]]]] = {}
-
-    def _way(self, angle: float) -> dict[int, list[tuple[float, float, float, float]]]:
-        """Those that run this way: by strips of a quarter metre across it, each as (from, to) along it and how far across it lies at either end."""
-        angle = round(angle % 180, 1) % 180
-        if angle not in self._ways:
-            u, by = _unit(angle), defaultdict(list)
-            for a, b in self.all:
-                if _apart(way(a, b), angle) <= TURNED:
-                    (t0, d0), (t1, d1) = sorted((_dot(u, p), _across(u, p)) for p in (a, b))
-                    for k in range(math.floor((min(d0, d1) - WIDE_M) * 4), math.floor((max(d0, d1) + WIDE_M) * 4) + 1):
-                        by[k].append((t0, t1, d0, d1))
-            self._ways[angle] = by
-        return self._ways[angle]
-
-    def _past(self, p: Pt, angle: float, reach: float = 0.0) -> Iterator[float]:
-        """How far each line that runs this way past `p` lies across it, with its sign."""
-        u = _unit(round(angle % 180, 1) % 180)
-        t, d = _dot(u, p), _across(u, p)
-        for k in range(math.floor((d - reach) * 4), math.floor((d + reach) * 4) + 1):
-            for t0, t1, d0, d1 in self._way(angle).get(k, ()):
-                if t0 - 0.02 <= t <= t1 + 0.02:
-                    yield d0 + (d1 - d0) * max(0.0, min(1.0, (t - t0) / (t1 - t0))) - d
-
-    def off(self, p: Pt, angle: float, most: float = NEAR_M) -> float | None:
-        """The nearest of them; None: none within `most`."""
-        best = min(self._past(p, angle), key=abs, default=None)
-        return best if best is not None and abs(best) <= most else None
-
-    def crowd(self, p: Pt, angle: float, but: float) -> int:
-        """How many lines run this way beside `p`, two a centimetre apart as one, but for those nearer to it than `but`: a wall's own."""
-        return len({round(d, 2) for d in self._past(p, angle, CROWD_M) if but < abs(d) <= CROWD_M})
-
-
-def _unit(angle: float) -> Pt:
-    return math.cos(math.radians(angle)), math.sin(math.radians(angle))
-
-
-def _dot(u: Pt, p: Pt) -> float:
-    return u[0] * p[0] + u[1] * p[1]
-
-
-def _across(u: Pt, p: Pt) -> float:
-    return u[0] * p[1] - u[1] * p[0]
-
-
-def way(a: Pt, b: Pt) -> float:
-    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 180
-
-
-def _apart(a: float, b: float) -> float:
-    return min((a - b) % 180, (b - a) % 180)
-
-
 @dataclass(frozen=True)
 class Wall:
     id: str
@@ -108,127 +41,21 @@ class Wall:
     def length(self) -> float:
         return sum(math.dist(*f) for f in self.faces) / 2
 
-    def places(self, step: float = STEP_M) -> Iterator[tuple[float, tuple[Pt, Pt]]]:
-        """Along the wall: how many metres each place stands for, and its point on either face."""
+    def held(self) -> elements.Wall:
+        """As the BIM model holds it: both faces run one way, and the middle between them."""
+        from bim.bimmodel import Basis, Source
+        from bim.bimmodel.elements import Wall as Held
         (a, b), (c, d) = self.faces
         if math.dist(a, c) + math.dist(b, d) > math.dist(a, d) + math.dist(b, c):
             c, d = d, c
-        n = max(1, round(self.length / step))
-        for i in range(n):
-            t = (i + 0.5) / n
-            yield self.length / n, ((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), (c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t))
+        ends = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in ((a, c), (b, d))]
+        return Held(self.id, "", *ends, 0.0, self.external, Source("a run", 1, ""), Basis.SCALED, None, face_a=(a, b), face_b=(c, d))
 
-
-# ---- where the old plan lies ---------------------------------------------------------------------------------------------------------------------
-
-@dataclass(frozen=True)
-class Fit:
-    """From the new plan to the old one: turned by `turn` degrees about the sheet's corner, then moved. `off_mm`: four in five of the lines that answer one another lie within it."""
-    turn: float
-    move: Pt
-    share: float
-    off_mm: float
-    rival: float                          # the next best place, of the best one
-
-    def __call__(self, p: Pt) -> Pt:
-        u = _unit(self.turn)
-        return u[0] * p[0] - u[1] * p[1] + self.move[0], u[1] * p[0] + u[0] * p[1] + self.move[1]
-
-    @property
-    def why_not(self) -> str:
-        return f"only {self.share:.0%} of the held walls lies on it" if self.share < LEAST else \
-            f"another place fits nearly as well ({self.rival:.0%})" if self.rival > RIVAL else \
-            f"it lies {self.off_mm:.0f} mm off" if self.off_mm > NEAR_M * 1000 else ""
-
-
-def main_way(lines: Sequence[Line]) -> float:
-    """The angle, 0 to 90, that most of the length runs along or square to."""
-    by: dict[int, float] = defaultdict(float)
-    for a, b in lines:
-        by[round(way(a, b) % 90 * 2) % 180] += math.dist(a, b)
-    top = max(by, key=lambda k: by[k] + by.get((k + 1) % 180, 0) + by.get((k - 1) % 180, 0)) / 2
-    near = [(((way(a, b) - top + 45) % 90) - 45, math.dist(a, b)) for a, b in lines]
-    near = [(x, n) for x, n in near if abs(x) <= 1]
-    return (top + sum(x * n for x, n in near) / sum(n for _, n in near)) % 90
-
-
-def _peaks(ours: Sequence[tuple[float, float]], theirs: Sequence[tuple[float, float]]) -> list[float]:
-    """How far across to move, best first: each pair of lines that run the same way votes for the distance between them, by the shorter's length."""
-    votes: dict[int, float] = defaultdict(float)
-    for d, n in ours:
-        for e, m in theirs:
-            votes[round((e - d) / 0.02)] += min(n, m)
-    out: list[int] = []
-    for k in sorted(votes, key=lambda k: -(votes[k] + votes.get(k - 1, 0) + votes.get(k + 1, 0))):
-        if all(abs(k - x) > 4 for x in out):
-            out.append(k)
-            if len(out) == PEAKS:
-                break
-    return [k * 0.02 for k in out]
-
-
-def fit(walls: Sequence[Wall], old: Lines) -> Fit | None:
-    """The one place where most of the held walls lie on lines of the old plan. None: there is nothing to lay one on the other by."""
-    faces, longs = [f for w in walls for f in w.faces], [x for x in old.all if math.dist(*x) >= LONG_M]
-    if not faces or not longs:
-        return None
-    ours, theirs = main_way(faces), main_way(longs)
-    places = [[(p, way(*f)) for p, f in zip(at, w.faces, strict=True)] for w in walls for _, at in w.places(0.5)]
-    found = []
-    for k in range(4):
-        x = Fit(theirs - ours + 90 * k, (0.0, 0.0), 0, 0, 0)
-        moved = [(x(a), x(b)) for a, b in faces]
-        both = []
-        for angle in (theirs, theirs + 90):
-            u = _unit(angle)
-            mine, its = ([(_across(u, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), math.dist(a, b)) for a, b in of if _apart(way(a, b), angle) <= TURNED] for of in (moved, longs))
-            both.append(_peaks(mine, its) or [0.0])
-        u = _unit(theirs)
-        for d in both[0]:                                     # across the one way, and across the other
-            for e in both[1]:
-                move = (-u[1] * d - u[0] * e, u[0] * d - u[1] * e)
-                at = Fit(x.turn, move, 0, 0, 0)
-                found.append((_share(at, places, old), at))
-    # the best few of each way round are moved on by what is left, and then held against each other by how close they lie: on a hatched floor many places
-    # have a line within reach of each face, and only the true one has it at its very place
-    best = []
-    for turn in {x.turn for _, x in found}:
-        best += [_nearer(x, places, old) for _, x in sorted((y for y in found if y[1].turn == turn), key=lambda y: -y[0])[:6]]
-    best.sort(key=lambda x: -_closeness(x, places, old))
-    top, first = best[0], _closeness(best[0], places, old)
-    rival = max((_closeness(x, places, old) for x in best if math.dist(x.move, top.move) > 0.3 or abs(x.turn - top.turn) > 1), default=0.0)
-    return replace(top, rival=rival / first if first else 1.0)
-
-
-def _share(x: Fit, places: Sequence[Sequence[tuple[Pt, float]]], old: Lines) -> float:
-    """Of the places along the walls, those where both faces lie on a line: in a hatched floor or among furniture one face soon does, two rarely."""
-    return sum(all(old.off(x(p), a + x.turn) is not None for p, a in both) for both in places) / len(places)
-
-
-def _closeness(x: Fit, places: Sequence[Sequence[tuple[Pt, float]]], old: Lines) -> float:
-    """As the share, each place by its worse face: whole at the very line, nothing at the edge of what counts."""
-    def by(p: Pt, a: float) -> float:
-        d = old.off(x(p), a + x.turn)
-        return 0.0 if d is None else 1 - abs(d) / NEAR_M
-    return sum(min(by(p, a) for p, a in both) for both in places) / len(places)
-
-
-def _nearer(x: Fit, places: Sequence[Sequence[tuple[Pt, float]]], old: Lines) -> Fit:
-    """Moved on by what is left between the lines that answer one another, twice; then told how well it lies."""
-    def left(most: float) -> list[tuple[float, float]]:
-        return [(d, a + x.turn) for both in places for p, a in both if (d := old.off(x(p), a + x.turn, most)) is not None]
-    for _ in range(2):
-        by: dict[int, list[tuple[float, float]]] = defaultdict(list)
-        for d, a in left(NEAR_M):
-            a = round(a % 180, 1) % 180                       # as `off` took it: across a line that runs at 179 degrees is the other way than at 1
-            by[round(a / 90) % 2].append((-d, a - 180) if a > 135 else (d, a))
-        move = list(x.move)
-        for some in by.values():
-            d, a = median(d for d, _ in some), median(a for _, a in some)
-            move = [move[0] - math.sin(math.radians(a)) * d, move[1] + math.cos(math.radians(a)) * d]
-        x = Fit(x.turn, (move[0], move[1]), 0, 0, 0)
-    wide = sorted(abs(d) for d, _ in left(WIDE_M))
-    return Fit(x.turn, x.move, _share(x, places, old), 1000 * wide[int(len(wide) * 0.8)] if wide else math.inf, 0.0)
+    def places(self) -> Iterator[tuple[float, tuple[Pt, Pt]]]:
+        """Along the wall: how many metres each place stands for, and its point on either face."""
+        from bim.reader.job import old_plan as rule
+        for share, both in rule.along_wall(w := self.held(), rule.STEP_M):
+            yield share * w.length, tuple(p for p, _ in both)
 
 
 # ---- what each wall is ---------------------------------------------------------------------------------------------------------------------------
@@ -244,48 +71,28 @@ class Piece:
 
 
 def judge(wall: Wall, at: Fit, new: Lines, old: Lines) -> list[Piece]:
-    """Piece by piece along the wall. A face counts where the new plan draws it: both on the old plan too, at the very place, it stands; none near, it is new;
-    else nobody can tell. Where the new plan draws neither face there is an opening, or the wall's end in a corner."""
-    got: list[list] = []
-    sure = min(NEAR_M, max(SURE_M, 2 * at.off_mm / 1000))     # an old plan drawn by another hand lies less close everywhere
-    for n, pts in wall.places():
-        mid = ((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)
-        offs = [old.off(at(p), way(*f) + at.turn) for p, f in zip(pts, wall.faces, strict=True) if new.off(p, way(*f)) is not None]
-        state = "" if not offs else NEW if offs == [None] * len(offs) else STANDS if all(d is not None and abs(d) <= sure for d in offs) else UNCLEAR
-        if state == STANDS and old.crowd(at(mid), way(*wall.faces[0]) + at.turn, math.dist(*pts) / 2 + NEAR_M) >= CROWD:
-            state = UNCLEAR
-        if got and got[-1][0] == state:
-            got[-1][1:4] = [got[-1][1] + n, got[-1][2], mid]
-        else:
-            got.append([state, n, mid, mid])
-    out: list[list] = []
-    for state, lent, n, a, b in _settled(got):
-        if out and out[-1][0] == state:
-            out[-1][1:5] = [out[-1][1] + lent, out[-1][2] + n, out[-1][3], b]
-        else:
-            out.append([state, lent, n, a, b])
-    return [Piece(wall.id, wall.external, s, round(n, 3), round(lent, 3), (a, b)) for s, lent, n, a, b in out]
+    """Piece by piece along the wall, by the product's own rule. `lent`: where the place itself says another thing than the piece it is in, as an opening does."""
+    from bim.reader.job import old_plan as rule
+    w = wall.held()
+    each, far = [], 0.0
+    for share, both in rule.along_wall(w, rule.STEP_M):
+        each.append((far + share * w.length / 2, share * w.length, rule.state_at(both, at, new, old)))
+        far += share * w.length
 
-
-def _settled(got: Sequence[Sequence]) -> Iterator[tuple]:
-    """Each piece with its state, and how many of its metres took it from a neighbour: the nearest pieces on either side that are drawn and long enough.
-    An opening, or a piece too short, takes what both sides say; at a wall's end only what is under 0.3 m in all takes what its one side says."""
-    firm = [bool(s) and n >= GRAIN_M - 1e-6 for s, n, *_ in got]
-    for i, (state, n, a, b) in enumerate(got):
-        if firm[i]:
-            yield state, 0.0, n, a, b
-            continue
-        left, right = next((j for j in range(i - 1, -1, -1) if firm[j]), None), next((j for j in range(i + 1, len(got)) if firm[j]), None)
-        beside = {got[j][0] for j in (left, right) if j is not None}
-        end = got[left + 1:] if right is None and left is not None else got[:right] if left is None and right is not None else []
-        takes = len(beside) == 1 and sum(x[1] for x in end) < GRAIN_M + 1e-6
-        # none beside it: the whole wall is shorter than a piece, or is drawn nowhere long enough
-        yield (next(iter(beside)), n, n, a, b) if takes else (state if beside and state else UNCLEAR, 0.0, n, a, b)
+    def on(x: float) -> Pt:
+        return tuple(a + (b - a) * x / w.length for a, b in zip(w.start, w.end, strict=True))
+    out = []
+    for x in rule.judge(w, at, new, old):
+        its = [(m, state) for mid, m, state in each if x.start <= mid < x.end]
+        lent = sum(m for m, state in its if state != x.state) if x.state != UNCLEAR or any(state == UNCLEAR for _, state in its) else 0.0          # a door between old and new took nothing
+        out.append(Piece(wall.id, wall.external, x.state, round(x.end - x.start, 3), round(lent, 3), (on(x.start), on(x.end))))
+    return out
 
 
 def taken_out(strips: Sequence[Wall], at: Fit, new: Lines, old: Lines) -> float:
     """Metres of what may be a wall on the old plan, where the new one draws neither face. Not proved: nobody was asked whether it is a wall."""
-    u, total, counted = _unit(-at.turn), 0.0, []
+    from bim.reader.job.plan_lines import unit, way
+    u, total, counted = unit(-at.turn), 0.0, []
     for w in sorted(strips, key=lambda w: -w.length):         # one wall may be found twice, as a leaf and as a whole: the longest counts
         for n, pts in w.places():
             back = [(x * u[0] - y * u[1], x * u[1] + y * u[0]) for x, y in ((p[0] - at.move[0], p[1] - at.move[1]) for p in pts)]
@@ -298,10 +105,11 @@ def taken_out(strips: Sequence[Wall], at: Fit, new: Lines, old: Lines) -> float:
 
 def _covers(w: Wall, pts: tuple[Pt, Pt]) -> bool:
     """Whether this strip lies over a place of another one that runs the same way: the two are one wall."""
+    from bim.reader.job.plan_lines import TURNED, across, along, apart, unit, way
     (a, b), (c, _) = w.faces
-    u, across = _unit(way(a, b)), (way(*pts) - 90) % 180
-    t, sides, its = sorted((_dot(u, a), _dot(u, b))), sorted((_across(u, a), _across(u, c))), sorted(_across(u, p) for p in pts)
-    return _apart(way(a, b), across) <= TURNED and t[0] <= _dot(u, pts[0]) <= t[1] and min(sides[1], its[1]) > max(sides[0], its[0])
+    u, its_way = unit(way(a, b)), (way(*pts) - 90) % 180
+    t, sides, its = sorted((along(u, a), along(u, b))), sorted((across(u, a), across(u, c))), sorted(across(u, p) for p in pts)
+    return apart(way(a, b), its_way) <= TURNED and t[0] <= along(u, pts[0]) <= t[1] and min(sides[1], its[1]) > max(sides[0], its[0])
 
 
 # ---- the files -----------------------------------------------------------------------------------------------------------------------------------
@@ -331,6 +139,7 @@ def sheet(pdf: Path, page: int, box: Sequence[float], scale: float) -> tuple[Lin
 
     from bim.reader.floor.find import candidates
     from bim.reader.floor.texts import displayed
+    from bim.reader.job.plan_lines import Lines, inside
     from bim.reader.sheet_vectors import read_vectors
     # the page as a file of its own, as the finders look at a file's first page; in the machine's folder for passing files, and gone after
     with tempfile.TemporaryDirectory(prefix="bt-old-") as tmp, pymupdf.open(pdf) as whole:
@@ -348,19 +157,6 @@ def sheet(pdf: Path, page: int, box: Sequence[float], scale: float) -> tuple[Lin
         edges = [(s.a, s.b) for s in vec.segments] + [x for o in vec.outlines for x in pairwise((*o.corners, o.corners[0]))]
         strips = [(line(*c.face_a), line(*c.face_b)) for c in found]
         return Lines([x for e in edges if (x := line(*e))]), [Wall("", (a, b)) for a, b in strips if a and b]
-
-
-def inside(a: Pt, b: Pt, box: Sequence[float]) -> Line | None:
-    """The part of a line that lies in the box: a wall may be drawn in one line with the house next door's."""
-    t0, t1, d = 0.0, 1.0, (b[0] - a[0], b[1] - a[1])
-    for i in (0, 1):
-        if not d[i]:
-            if not box[i] <= a[i] <= box[i + 2]:
-                return None
-            continue
-        enters, leaves = sorted(((box[i] - a[i]) / d[i], (box[i + 2] - a[i]) / d[i]))
-        t0, t1 = max(t0, enters), min(t1, leaves)
-    return ((a[0] + d[0] * t0, a[1] + d[1] * t0), (a[0] + d[0] * t1, a[1] + d[1] * t1)) if t0 < t1 else None
 
 
 def slug(name: str) -> str:
@@ -392,12 +188,9 @@ def lay(house: str, run: Path, floor: str, old: dict | None) -> Floor:
 
 
 def laid(out: Floor, walls: Sequence[Wall], new: Lines, was: Lines, strips: Sequence[Wall]) -> Floor:
-    places = [(p, way(*f)) for w in walls for _, at in w.places() for p, f in zip(at, w.faces, strict=True)]
-    if sum(new.off(p, a) is not None for p, a in places) < len(places) / 2:
-        out.why_not = "its held walls do not lie on the lines of its own plan"
-        return out
-    out.fit = fit(walls, was)
-    out.why_not = "the old plan has no lines in its box: a picture, or the wrong box" if not out.fit else out.fit.why_not
+    from bim.reader.job import old_plan as rule
+    got = rule.lay([w.held() for w in walls], new, was)
+    out.fit, out.why_not = got.fit, got.why_not
     if out.fit and not out.why_not:
         out.pieces = [p for w in walls for p in judge(w, out.fit, new, was)]
         out.out_m = taken_out(strips, out.fit, new, was)
@@ -413,7 +206,7 @@ def report(floors: Sequence[Floor]) -> list[str]:
     many = []
     for x in floors:
         number[x.house] += 1
-        told = f"{x.fit.share:.0%} | {x.fit.off_mm:.0f}" if x.fit else "- | -"
+        told = f"{x.fit.share:.0%} | {x.fit.off_m * 1000:.0f}" if x.fit else "- | -"
         out.append(f"| {x.house} | floor {number[x.house]} | {'no: ' + x.why_not if x.why_not else 'yes'} | {told} | {x.held_m:.1f} | {x.metres(STANDS):.1f} | {x.metres(NEW):.1f} | {x.metres(UNCLEAR):.1f} | "
                    f"{x.lent:.1f} | {'-' if x.why_not else f'{x.out_m:.1f}'} |")
         if sum(p.lent for p in x.pieces if p.state != UNCLEAR) > MANY * (x.metres(STANDS) + x.metres(NEW)):

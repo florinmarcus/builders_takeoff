@@ -210,20 +210,20 @@ def test_a_step_in_a_ring_by_bodies_goes_with_the_wall_whose_end_shows():
     for i in ("W1", "W3", "W4", "W5"):
         parts(m, i, (m.walls[i].length, U))
     got = qty.outer_girth_by_state(m, G)
-    assert (got[S], got[N]) == pytest.approx((2.0 + 0.1, 3.0 + 0.4), abs=0.003)                 # the step; its other end, 0.4 m, at the corner
+    assert (got[S], got[N]) == pytest.approx((2.0 + 0.1, 3.0), abs=0.003)                       # the step; its other end, 0.4 m, is a part of the east side it stands in
     got = qty.centre_line_by_state(m, G)
-    assert (got[S], got[N]) == pytest.approx(((2.1 + 2.0) / 2, (3.4 + 2.7) / 2), abs=0.003)       # inside it shows from x = 5 to 9.7
+    assert (got[S], got[N]) == pytest.approx(((2.1 + 2.0) / 2, (3.0 + 2.7) / 2), abs=0.003)       # inside it shows from x = 5 to 9.7
     make_up(m)
 
 
 def test_what_a_wall_runs_on_into_the_house_is_in_no_part():
-    """It stands in the ring by its end, 0.3 m, and by its end in the house. Its 3 m inside are another wall's, and are in neither length."""
+    """Its end shows in the line of the south side, 0.3 m, and is a part of the walls beside it there. Its 3 m inside are another wall's, and are in neither length."""
     m = RUNS_IN[0](*RUNS_IN[1])
     assert [i for i, _ in m.body_ring(G)[0].runs_in] == ["W2"]
     parts(m, "W2", (0.3, S), (3.3, N))
     for i in ("W1", "W3", "W4", "W5", "W6"):
         parts(m, i, (m.walls[i].length, U))
-    assert qty.outer_girth_by_state(m, G) == pytest.approx({S: 0.3, N: 0.0, U: 35.7}, abs=0.003)
+    assert qty.outer_girth_by_state(m, G) == pytest.approx({S: 0.0, N: 0.0, U: 36.0}, abs=0.003)
     got = qty.centre_line_by_state(m, G)
-    assert (got[S], got[N]) == pytest.approx((0.15, 0.15), abs=0.003)
+    assert (got[S], got[N]) == (0.0, 0.0)
     make_up(m)

@@ -318,6 +318,37 @@ def test_a_line_that_may_be_a_glass_screen_is_asked_about_and_parts_no_room(tmp_
         ("S1, a line drawn from wall to wall across RG1: is it a glass screen between two rooms?", ["S1"])]
 
 
+def test_a_glass_screen_with_a_room_named_on_one_side_alone_is_asked_about_and_both_spaces_are_unsure(tmp_path):
+    read(tmp_path, SIDES | WHOLE)
+    done = again(tmp_path, "glass.json", [{"id": "S1", "what": "glass screen", "space": "RG1", "start": [5, -9.5], "end": [10, -9.5]}])
+    got = json.loads((tmp_path / "run" / "answers.json").read_text())
+    assert done.returncode == 0 and len(got["rooms"]) == 2 and {r["outline_basis"] for r in got["rooms"].values()} == {"assumed"}
+    asked, = (q for q in got["questions"] if "no room is named on one side of it" in q["cause"])
+    assert sorted(asked["elements"]) == ["RG1", "RG2"]
+
+
+def said_closed(tmp_path, strips, glass=()):
+    """The AI calls every open end already closed."""
+    gaps = read(tmp_path, strips, inside=("H5",), gaps={})["gaps"]
+    assert gaps and again(tmp_path, "glass.json", list(glass)).returncode == 0
+    done = again(tmp_path, "words.json", {"RG": {}, "G": {x["id"]: {"what": "already closed", "at": x["start"]} for x in gaps}})
+    assert done.returncode == 0
+    return json.loads((tmp_path / "run" / "answers.json").read_text())
+
+
+def test_an_end_that_lies_along_a_held_wall_in_a_corner_is_not_asked_about(tmp_path):
+    """Two outside walls 30 mm apart: one is run on to the other, whose own free end then lies along it."""
+    got = said_closed(tmp_path, {**SIDES, **WHOLE, "H1": level(4, 4.3, -0.3, 4.97), "H3": upright(5, 5.3, 0, 4.3)})
+    assert got["closed_at_a_held_corner"] == ["G2"] and got["said_closed_still_open"] == {}
+
+
+@pytest.mark.parametrize("glass", [(), ({"id": "S1", "what": "glass screen", "space": "RG1", "start": [9, -8.05], "end": [10, -8.05]},)])
+def test_an_end_the_ai_calls_closed_is_asked_about_unless_something_held_runs_on_from_it(tmp_path, glass):
+    got = said_closed(tmp_path, SIDES | WHOLE | {"H5": level(1.9, 2.0, 0, 4)}, glass)
+    assert got["closed_at_a_held_corner"] == [] and (got["said_closed_still_open"] == {}) is bool(glass)
+    assert any("a wall's end that stands open" in q["cause"] for q in got["questions"]) is not bool(glass)
+
+
 def test_the_ais_words_on_other_texts_than_the_plans_stop_the_step(tmp_path):
     read(tmp_path, SIDES | WHOLE, said={"Bedroom": "room"})
     done = again(tmp_path, "names.json", [{"id": "T1", "text": "Study", "box": [0, 0, 1, 1], "said": "room"}])
@@ -550,6 +581,45 @@ def test_one_trace_across_a_way_through_in_a_round_wall_holds_both_sides_of_it(t
     held = [w["id"] for w in got["walls"].values() if w["id"].startswith("T1")]
     assert got["not_held"] == [] and len(got["curved"]) == 2 and len(set(held)) == len(held)
     assert sum(w["length_m"] for w in got["walls"].values() if w["id"].startswith("T1")) == pytest.approx(math.radians(28 + 24) * 3.55, rel=0.02)
+
+
+def short_bay(side, along_, r=1.0, half=0.06):
+    """A round wall of one short piece across a held wall's inner face, its two arcs and its trace: 60 mm of it in the room, and 60 in the wall."""
+    w, turn = math.degrees(half / r), {"left": 90, "right": 90, "top": 0, "bottom": 0}[side]
+    at = {"left": (0, along_ - r), "right": (5, along_ - r), "top": (along_ - r, 4), "bottom": (along_ - r, 0)}[side]
+    return [bent(at, q, turn - w, turn + w) for q in (r, r + 0.1)], tuple(tuple((at[0] + q * math.cos(math.radians(d)), at[1] + q * math.sin(math.radians(d)))
+                                                                                for d in (turn - w, turn + w)) for q in (r, r + 0.1))
+
+
+@pytest.mark.parametrize("bays", [[("left", 1.5)], [("right", 3.0)], [("top", 1.5)], [("bottom", 1.5)], [("left", 1.2), ("left", 2.8)], [("right", 3.0), ("top", 1.5), ("left", 1.5)]])
+def test_a_round_piece_that_a_held_face_leaves_no_length_is_refused_and_the_floor_is_read(tmp_path, bays):
+    """W1.553: both its ends are within 80 mm of that face, and both go to it. Alone it stopped the floor in settle.py, and a second round wall after it in meets.py.
+    The rooms are those of the quarter round wall alone: 3.14 m2 behind it, and 20 - 3.46 m2."""
+    short = [short_bay(*x) for x in bays]
+    got = read(tmp_path, SIDES | WHOLE, words=[("Store", (4, 0.7))], curves=[quarter(2.0), quarter(2.1), *(c for arcs, _ in short for c in arcs)],
+               traces=[along(2.0, 3, 30), along(2.0, 30, 60), along(2.0, 60, 87), *(t for _, t in short)])
+    assert sorted((x["id"], x["message"]) for x in got["not_held"]) == [(f"T{n}.1", "A wall face is shorter than 10 mm.") for n in range(4, 4 + len(bays))]
+    rooms = {r["names"][0]: (round(r["outline_m2"], 1), r["outline_basis"]) for r in got["rooms"].values()}
+    assert rooms == {"Store": (3.1, "calculated"), "Bedroom": (16.5, "calculated")}
+
+
+@pytest.mark.parametrize("inside", [("H9",), ()])
+@pytest.mark.parametrize("faces, says", [
+    ((((2, 2.1), (4, 2.1)), ((2, 2), (2, 2))), "A wall face is shorter than 10 mm."),               # one face has no length, either of the two
+    ((((2, 2), (2, 2)), ((2, 2.1), (4, 2.1))), "A wall face is shorter than 10 mm."),
+    ((((2, 4.1), (4, 3.5)), ((2, 3.6), (4, 3.6))), "The wall's two faces cross."),                  # one face along the side that the other runs into
+])
+def test_a_found_strip_that_cannot_be_cut_is_refused_in_words_and_the_room_is_read(tmp_path, faces, says, inside):
+    """W1.553: face a of the last starts in the wall above and leaves it through its lower side; face b runs the same way as that side, and meets it nowhere."""
+    got = read(tmp_path, SIDES | WHOLE | {"H9": faces}, inside=inside)
+    assert [(x["id"], x["message"]) for x in got["not_held"]] == [("H9", says)]
+    assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
+
+
+def test_a_trace_with_a_face_of_no_length_is_named_as_not_measured_and_the_room_is_read(tmp_path):
+    got = read(tmp_path, SIDES | WHOLE, traces=[(((2, 2), (2, 2)), ((2, 2.1), (3, 2.1)))])
+    assert [(x["id"], x["rule"], x["message"]) for x in got["not_held"]] == [("T1", "not measured", "traced with a face of no length")]
+    assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
 
 
 def two_pages(path, second=("Ref", "Structural opening size")):

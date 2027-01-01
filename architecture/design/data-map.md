@@ -106,7 +106,7 @@ uv run python -m evals.keep try            # one harmless file: does the storage
 **A folder** is `<YYYY-MM-DD-hhmmss>-<commit, 8 letters>-<what>`, the time in UTC when it began (to the minute only in those kept before W1.524, which are read as ever). `<what>` is `reading-1`, `reading-2`, or `replay-of-<the kept folder whose answers it played>`.
 
 - **One start, one folder.** A run stops at a question and is started again; each start is kept, and its record names the one it goes on from. A folder that is there already is never shared: the start waits for the next second. The one that holds a run whole, to its draft, is the last one `finished`.
-- **A replay** is one folder a house, with a part for each version it played; the commit in its name is the new version's. The answers are those of the reading it names, not copied again.
+- **A replay** is one folder a house, with a part for each version it played; the commit in its name is the new version's. The answers are those of the reading it names, not copied again. One broken off [goes on in the same `--out`](evals.md#replay) as a start of its own, once `again` has sent the lost one; one that was killed is never kept as finished (W1.557).
 
 | In the folder | What |
 |---|---|

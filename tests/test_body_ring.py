@@ -238,3 +238,33 @@ def test_a_part_of_the_building_with_no_wall_in_the_ring_is_still_refused():
     q = m.ask("x", "00", ("00",)).id
     r = m.close_storey("00", ("wing 00",), by_bodies=q)
     assert r.rule == "walls-close" and "wing 00" in r.message and not m.is_closed("00")
+
+
+def around(m):
+    """The way round as the lengths have it (W1.551): `way_round`, checked against them."""
+    out, near = qty.way_round(m, "00")
+    long = {i: sum(math.dist(a, b) for j, a, b in out if j == i) for i, *_ in out}
+    assert sum(long.values()) == pytest.approx(qty.outer_girth(m, "00").number, abs=1e-6)
+    assert long == pytest.approx({i: x for i, (_, x) in qty.ring_parts(m, "00").items()}, abs=1e-6)
+    assert all(math.dist(b, a2) < 1e-6 for (_, _, b), (_, a2, _) in zip(out, [*out[1:], out[0]], strict=True))                # one line, with no gap
+    return out, near
+
+
+def test_the_way_round_holds_the_end_of_a_wall_that_shows_at_a_corner():
+    """WEST is 7.4 m long and stops at SOUTH and NORTH, whose ends of 0.3 m show in its line: its side is 8 m, and 7.4 m in the room."""
+    out, near = around(closed(model(BOX)))
+    west = [(a, b) for i, a, b in out if i == "W4"]
+    assert sum(math.dist(a, b) for a, b in west) == pytest.approx(8, abs=0.003)
+    assert {i: round(math.dist(a, b), 2) for i, a, b in near} == {"W1": 9.4, "W2": 7.4, "W3": 9.4, "W4": 7.4}
+
+
+def test_the_way_round_of_a_ring_that_meets_end_to_end_turns_at_the_corners_of_both_faces():
+    """10 x 8 m over all, each wall drawn to the middle of the next: 36 m round, and 9.4 and 7.4 m in the room. The south wall is 0.4 m thick, its inner face 0.1 m further in."""
+    m = model((across(0.15, 9.85, 0, 0.4), upright(0.2, 7.85, 9.7, 10), across(9.85, 0.15, 7.7, 8), upright(7.85, 0.2, 0, 0.3)))
+    assert m.close_storey("00").accepted
+    out, near = around(m)
+    assert sum(math.dist(a, b) for _, a, b in out) == pytest.approx(36) and [round(math.dist(a, b), 2) for _, a, b in near] == [9.4, 7.3, 9.4, 7.3]
+
+
+def test_an_open_storey_has_no_way_round():
+    assert qty.way_round(model(BOX[:3]), "00") is None

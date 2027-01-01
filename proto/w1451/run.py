@@ -3,7 +3,7 @@
     python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR] [--model VERSION]
 
 FOLDER: the job's PDFs. RUN: where the run keeps its questions, readings, list and draft; outside this repo, as it holds a firm's drawings.
-It stops at a gate and names the question's folder. Look at `question.json` and `picture.png`, write `answer.json` beside them, and start the same command again.
+It stops at a gate and names the question's folder. Look at `question.json` and `picture.png` (and `walls.png`, where the question names it), write `answer.json` beside them, and start the same command again.
 """
 from __future__ import annotations
 

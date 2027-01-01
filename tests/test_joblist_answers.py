@@ -167,7 +167,7 @@ def test_a_door_one_reading_alone_has_is_asked_about_there_and_an_answer_does_no
     lost, = ((q.id, s) for q in run(a, b).open for s in q.spots if q.id == "inside_door_lost")
     assert "Our second reading found door D2 here" in lost[1].text and lost[1].at[0] == pytest.approx((5.05, 4.5))
     yes, no = (get(run(a, b, {lost[1].place: x}).lines, G, li.INSIDE_DOOR, LEAF) for x in ("yes", "no"))
-    assert (yes.quantity, yes.clear, no.quantity, no.basis) == (1, False, 1, Basis.SAID)
+    assert (yes.quantity, yes.clear, no.quantity, no.basis) == (1, False, 1, Basis.CALCULATED)       # a no is about that place, and about no other door (W1.540)
     place = f"door|{G}|D2"
     assert "did not find it" in door_spots(run(b, a))[place]
     kept, gone = (run(b, a, {place: x}) for x in ("yes", "no"))
@@ -425,7 +425,7 @@ def test_no_skirting_beside_a_hole_holds_for_both_readings(who):
     names = an.work(pair).names[who]
     both = an.work(pair).both
     both[1 - who].doubts = [x for x in both[1 - who].doubts if x.kind != "at_hole"]
-    an._settle(both, (names, names), {f"at_hole|{G}|R1": next(c for c in qs.ASKED["at_hole"][1] if c.does == qs.SHORTER)})
+    an.places._settle(both, (names, names), {f"at_hole|{G}|R1": next(c for c in qs.ASKED["at_hole"][1] if c.does == qs.SHORTER)})
     assert [h.bare for h in both] == [{"R1"}] * 2
 
 

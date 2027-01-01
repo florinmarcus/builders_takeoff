@@ -1,0 +1,193 @@
+{
+  "tree": "fddf6b18c58b5f601f868bf434ef24cb3ad6f197",
+  "head": "46c8d17449cc761d1de989de0304989705f8f226",
+  "base": "0440735211b42b93b0e81614bbde0023b9b3071d",
+  "branch": "claude/bim-w1.550",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T17:23:46Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.550.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/same_runs.py",
+      "kind": "wrong number",
+      "problem": "`found` only looks at folders that hold a `list` directory. Input: a house that stops at a gate in both BEFORE and AFTER, so it has `gate1/` or `gate2/*/question.json` and no `list/`. Its questions are never compared. If they differ and any other house has a draft, the tool prints '0 not the same; 0 files in one alone' and exits 0. The brief's STOPS marks 3 and 4 rest on this count.",
+      "fix": "Find run folders by any of `list`, `gate*` or `draft`, not by `list` alone. Print how many runs were compared, and fail on a run with no draft unless it is reported by name. Add a test with a run that stops at a gate and has a changed question."
+    },
+    {
+      "file": "tools/same_runs.py",
+      "kind": "wrong number",
+      "problem": "Masking can hide differences. (1) The key dict is built after `MARK.sub`, so `gate2/ground-<markA>/question.json` and `gate2/ground-<markB>/question.json` in one run become one key. One file silently replaces the other and is never compared, so a change in it gives '0 not the same'. (2) The same pattern is applied to file text, and digits are hex, so any run of exactly 10 digits (a 10-digit number, or a 10-place decimal fraction) is masked on both sides.",
+      "fix": "Stop with a non-zero exit when two paths map to one key. In file text, mask only the marks actually taken from the run's folder names or mark fields, not every 10-character hex run. Add a test for both."
+    },
+    {
+      "file": "tools/split_list.py",
+      "kind": "leak",
+      "problem": "`--check` does not check what its docstring says: that the files there now are the ones it would make. `proved` reads only the file names in `files`, compares only non-import, non-docstring, non-`__all__` statements, and skips `__init__.py`. Inputs that pass: code added to `held/__init__.py`, an extra `held/extra.py`, or an import line changed to take a name from somewhere else. The brief's STOPS mark 1 ('the new files hold nothing else') would then let unreviewed code through inside the large move commit.",
+      "fix": "In `--check`, apply the same ruff I,F401 fix to the generated texts in a temporary folder. Compare every file, `__init__.py` included, byte for byte with the one on disk, and fail on any extra `.py` file in the package. Add a test for each of the three inputs."
+    },
+    {
+      "file": "tools/split_list.py",
+      "kind": "lost data",
+      "problem": "The source is read from `git show HEAD:...` (or `--of`), then `held.py` and `answers.py` are unlinked and the package files overwritten, with no check that the checkout is clean. Input: uncommitted edits in `bim/joblist/held.py`, or hand edits in a generated package file before a second run. The script deletes or overwrites them and they cannot be got back from git. 'Run it on a clean checkout' is only said in the docstring.",
+      "fix": "Before writing anything, when not `--check`, run `git status --porcelain` on the two old files, the two package folders, the four tests and the size list. Stop if any of them has changes the script did not make."
+    },
+    {
+      "file": "tools/same_runs.py",
+      "kind": "remark",
+      "problem": "The docstring says each draft is compared cell by cell 'with its look', and the brief says 'with colours'. `cells` compares only number format, fill colour, bold, comment and link. Font colour (the red 'not checked' line in `bim/draft/workbook.py`), font size, borders, alignment, row heights and sheet order are not compared.",
+      "fix": "Compare `c.font`, `c.fill`, `c.border` and `c.alignment` in full, plus row heights and the order of sheet names. Otherwise say in the docstring and the brief which parts of the look are compared."
+    },
+    {
+      "file": "tools/split_list.py",
+      "kind": "remark",
+      "problem": "The two new tools, which carry the brief's STOPS marks, have no test. Nothing would catch a comparison or a check that passes when it should fail.",
+      "fix": "Add a small test with invented runs and an invented two-function module: a changed cell, a changed question and a changed new file must each fail."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The mark for the known houses says the runner uses `evals.replay`, then `same_runs.py`, including \"P-011 with Florin's answers\". `evals.replay` runs with `--no-answer` and writes only the gate1 and gate2 answers. It never carries over the gate3 answers to the list's questions. Following the brief, the P-011 comparison runs without those answers, so the moved code in `answers` that applies them is not exercised.",
+      "fix": "Give the separate command for P-011: run `proto/w1451/run.py` before and after on copies of the saved run that keep its `gate3/*/answer.json`, then `same_runs.py` on the two folders."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The STOPS mark says no file outside the two packages changes except the six test lines, the size list and the pages. The change also adds `tools/same_runs.py`, which stays, and the brief itself. `tools/split_list.py` is added and later removed. Read literally, the PR fails its own mark.",
+      "fix": "Add `tools/same_runs.py`, this brief and the temporary `tools/split_list.py` to the mark's list of allowed changes."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The brief says \"nothing imports backwards, and the script stops if something would\". `_no_ring` in `tools/split_list.py` stops only on an import cycle inside one package. An import that goes against the diagram's arrows without making a cycle is accepted.",
+      "fix": "Say: \"The script stops if the files of a package would import each other in a ring. The arrows show one order that has none.\""
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The first mark says `--check` proves the new files hold nothing else. `proved()` skips `__init__.py`, imports, docstrings and `__all__`. It reads only the file names the script itself makes, and it does not check which of those files a statement is in. An extra file in a package, or a statement added to `__init__.py`, passes.",
+      "fix": "Either narrow the mark to what is checked, or have `--check` compare each package folder's file list and file texts (after the same ruff fix) with what the script makes."
+    },
+    {
+      "file": "requirements/briefs/W1.550.md",
+      "kind": "remark",
+      "problem": "The pages step lists only `flows.md`, `quantities.md` and `questions.md`. `architecture/design/run-door-height.md:6` also names `bim/joblist/held.py` as code, so it would point to a file that no longer exists.",
+      "fix": "Add `run-door-height.md` to step 2 and name the new file there that puts the door height into the BIM model."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/same_runs.py",
+        "tools/split_list.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/same_runs.py",
+          "kind": "wrong number",
+          "problem": "`found` only looks at folders that hold a `list` directory. Input: a house that stops at a gate in both BEFORE and AFTER, so it has `gate1/` or `gate2/*/question.json` and no `list/`. Its questions are never compared. If they differ and any other house has a draft, the tool prints '0 not the same; 0 files in one alone' and exits 0. The brief's STOPS marks 3 and 4 rest on this count.",
+          "fix": "Find run folders by any of `list`, `gate*` or `draft`, not by `list` alone. Print how many runs were compared, and fail on a run with no draft unless it is reported by name. Add a test with a run that stops at a gate and has a changed question."
+        },
+        {
+          "file": "tools/same_runs.py",
+          "kind": "wrong number",
+          "problem": "Masking can hide differences. (1) The key dict is built after `MARK.sub`, so `gate2/ground-<markA>/question.json` and `gate2/ground-<markB>/question.json` in one run become one key. One file silently replaces the other and is never compared, so a change in it gives '0 not the same'. (2) The same pattern is applied to file text, and digits are hex, so any run of exactly 10 digits (a 10-digit number, or a 10-place decimal fraction) is masked on both sides.",
+          "fix": "Stop with a non-zero exit when two paths map to one key. In file text, mask only the marks actually taken from the run's folder names or mark fields, not every 10-character hex run. Add a test for both."
+        },
+        {
+          "file": "tools/split_list.py",
+          "kind": "leak",
+          "problem": "`--check` does not check what its docstring says: that the files there now are the ones it would make. `proved` reads only the file names in `files`, compares only non-import, non-docstring, non-`__all__` statements, and skips `__init__.py`. Inputs that pass: code added to `held/__init__.py`, an extra `held/extra.py`, or an import line changed to take a name from somewhere else. The brief's STOPS mark 1 ('the new files hold nothing else') would then let unreviewed code through inside the large move commit.",
+          "fix": "In `--check`, apply the same ruff I,F401 fix to the generated texts in a temporary folder. Compare every file, `__init__.py` included, byte for byte with the one on disk, and fail on any extra `.py` file in the package. Add a test for each of the three inputs."
+        },
+        {
+          "file": "tools/split_list.py",
+          "kind": "lost data",
+          "problem": "The source is read from `git show HEAD:...` (or `--of`), then `held.py` and `answers.py` are unlinked and the package files overwritten, with no check that the checkout is clean. Input: uncommitted edits in `bim/joblist/held.py`, or hand edits in a generated package file before a second run. The script deletes or overwrites them and they cannot be got back from git. 'Run it on a clean checkout' is only said in the docstring.",
+          "fix": "Before writing anything, when not `--check`, run `git status --porcelain` on the two old files, the two package folders, the four tests and the size list. Stop if any of them has changes the script did not make."
+        },
+        {
+          "file": "tools/same_runs.py",
+          "kind": "remark",
+          "problem": "The docstring says each draft is compared cell by cell 'with its look', and the brief says 'with colours'. `cells` compares only number format, fill colour, bold, comment and link. Font colour (the red 'not checked' line in `bim/draft/workbook.py`), font size, borders, alignment, row heights and sheet order are not compared.",
+          "fix": "Compare `c.font`, `c.fill`, `c.border` and `c.alignment` in full, plus row heights and the order of sheet names. Otherwise say in the docstring and the brief which parts of the look are compared."
+        },
+        {
+          "file": "tools/split_list.py",
+          "kind": "remark",
+          "problem": "The two new tools, which carry the brief's STOPS marks, have no test. Nothing would catch a comparison or a check that passes when it should fail.",
+          "fix": "Add a small test with invented runs and an invented two-function module: a changed cell, a changed question and a changed new file must each fail."
+        }
+      ],
+      "seconds": 53.4,
+      "tokens": {
+        "input": 110330,
+        "output": 7446
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.550.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The mark for the known houses says the runner uses `evals.replay`, then `same_runs.py`, including \"P-011 with Florin's answers\". `evals.replay` runs with `--no-answer` and writes only the gate1 and gate2 answers. It never carries over the gate3 answers to the list's questions. Following the brief, the P-011 comparison runs without those answers, so the moved code in `answers` that applies them is not exercised.",
+          "fix": "Give the separate command for P-011: run `proto/w1451/run.py` before and after on copies of the saved run that keep its `gate3/*/answer.json`, then `same_runs.py` on the two folders."
+        },
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The STOPS mark says no file outside the two packages changes except the six test lines, the size list and the pages. The change also adds `tools/same_runs.py`, which stays, and the brief itself. `tools/split_list.py` is added and later removed. Read literally, the PR fails its own mark.",
+          "fix": "Add `tools/same_runs.py`, this brief and the temporary `tools/split_list.py` to the mark's list of allowed changes."
+        },
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The brief says \"nothing imports backwards, and the script stops if something would\". `_no_ring` in `tools/split_list.py` stops only on an import cycle inside one package. An import that goes against the diagram's arrows without making a cycle is accepted.",
+          "fix": "Say: \"The script stops if the files of a package would import each other in a ring. The arrows show one order that has none.\""
+        },
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The first mark says `--check` proves the new files hold nothing else. `proved()` skips `__init__.py`, imports, docstrings and `__all__`. It reads only the file names the script itself makes, and it does not check which of those files a statement is in. An extra file in a package, or a statement added to `__init__.py`, passes.",
+          "fix": "Either narrow the mark to what is checked, or have `--check` compare each package folder's file list and file texts (after the same ruff fix) with what the script makes."
+        },
+        {
+          "file": "requirements/briefs/W1.550.md",
+          "kind": "remark",
+          "problem": "The pages step lists only `flows.md`, `quantities.md` and `questions.md`. `architecture/design/run-door-height.md:6` also names `bim/joblist/held.py` as code, so it would point to a file that no longer exists.",
+          "fix": "Add `run-door-height.md` to step 2 and name the new file there that puts the door height into the BIM model."
+        }
+      ],
+      "seconds": 40.4,
+      "tokens": {
+        "input": 255643,
+        "output": 5706
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 93.8,
+  "tokens": {
+    "input": 365973,
+    "output": 13152
+  }
+}

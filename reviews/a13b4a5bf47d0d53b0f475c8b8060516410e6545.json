@@ -1,0 +1,108 @@
+{
+  "tree": "a13b4a5bf47d0d53b0f475c8b8060516410e6545",
+  "head": "68bff614eadae0ff56cac49f945ac79bec928e01",
+  "base": "444bccc6d2a9b33bdf0442abe2d9ddc7bd6d32e1",
+  "branch": "claude/evals-w1.551-f",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:14:40Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "crash",
+      "problem": "Input: a list with an outside wall that is no part of the way round, such as a second leaf behind the south wall (the case in test_a_second_wall_behind_one_is_in_no_length_and_holds_nothing). `walls_of` writes that wall as {kind: outside or shared, in_no_length: true} with no `outer` or `near`. `_ours` requires both on every wall that is not inside, so for the outside and shared tables it raises Stopped ('the faces of the outside walls are not in our file: make it again'). `main` then exits, and making the file again gives the same result. The test only checks `walls_of` and never scores it.",
+      "fix": "In `_ours`, take a wall marked `in_no_length` before the outer/near check: give it its own `line` for both faces and keep counts=False. In `_parted`, leave walls with counts=False out of `mine`, so that said shared metres are not spent on a wall that is in no length. Add a test that runs `nw.score(..., 'outside')` and `nw.score(..., 'shared')` on the second-leaf model, including one with `part_shared`."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The brief still says the only product change is the key `doubts` of `list.json` (Principles that apply, Marks and evaluation, and decision 5: \"No other key and no number of a list changes\"). This change also writes a new key `around` from `proto/w1272/house.py`, using the new `quantities.way_round`. The \"no score can change\" reasoning therefore does not cover what was built.",
+      "fix": "Add `around` (from `quantities.way_round`) beside `doubts` in those three places. Say that it is a new key only and that no existing key or number changes, and how that was shown."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "This page now says the wall length tables are built (`evals.net_gross_walls`). `architecture/design/evals-standard.md` lines 74 and 121 still say that for walls and doors no tool prints net and gross yet (P531), so a scoring session could add walls up by its own script.",
+      "fix": "In both places of evals-standard.md, name `evals/net_gross_walls.py` for inside, outside and shared walls, and leave only the number of doors under P531."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "evals/our_walls.py",
+        "tests/test_body_ring.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "crash",
+          "problem": "Input: a list with an outside wall that is no part of the way round, such as a second leaf behind the south wall (the case in test_a_second_wall_behind_one_is_in_no_length_and_holds_nothing). `walls_of` writes that wall as {kind: outside or shared, in_no_length: true} with no `outer` or `near`. `_ours` requires both on every wall that is not inside, so for the outside and shared tables it raises Stopped ('the faces of the outside walls are not in our file: make it again'). `main` then exits, and making the file again gives the same result. The test only checks `walls_of` and never scores it.",
+          "fix": "In `_ours`, take a wall marked `in_no_length` before the outer/near check: give it its own `line` for both faces and keep counts=False. In `_parted`, leave walls with counts=False out of `mine`, so that said shared metres are not spent on a wall that is in no length. Add a test that runs `nw.score(..., 'outside')` and `nw.score(..., 'shared')` on the second-leaf model, including one with `part_shared`."
+        }
+      ],
+      "seconds": 72.1,
+      "tokens": {
+        "input": 353030,
+        "output": 9656
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The brief still says the only product change is the key `doubts` of `list.json` (Principles that apply, Marks and evaluation, and decision 5: \"No other key and no number of a list changes\"). This change also writes a new key `around` from `proto/w1272/house.py`, using the new `quantities.way_round`. The \"no score can change\" reasoning therefore does not cover what was built.",
+          "fix": "Add `around` (from `quantities.way_round`) beside `doubts` in those three places. Say that it is a new key only and that no existing key or number changes, and how that was shown."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "This page now says the wall length tables are built (`evals.net_gross_walls`). `architecture/design/evals-standard.md` lines 74 and 121 still say that for walls and doors no tool prints net and gross yet (P531), so a scoring session could add walls up by its own script.",
+          "fix": "In both places of evals-standard.md, name `evals/net_gross_walls.py` for inside, outside and shared walls, and leave only the number of doors under P531."
+        }
+      ],
+      "seconds": 36.8,
+      "tokens": {
+        "input": 157316,
+        "output": 5291
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 109.1,
+  "tokens": {
+    "input": 510346,
+    "output": 14947
+  }
+}
