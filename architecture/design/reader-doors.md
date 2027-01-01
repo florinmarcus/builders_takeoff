@@ -64,7 +64,7 @@ flowchart LR
   | wall held; the BIM model validator refuses the opening | the look-again round; then listed with the refusal and its read area | its own wall, in the list only |
   | its wall is not held (refused, a pier, an open side), or no wall was matched | listed with what is known | **no wall.** It is never taken off the area of walls that are held |
 
-  How the list meets the net wall area is question 3 for Florin.
+  How the list meets the net wall area is [question 3 for Florin](bim-reader-job.md#questions-for-florin).
 
 <a id="inside-doors"></a>
 ### Inside doors (built, W1.254)
@@ -302,32 +302,10 @@ The tests of a cell are not proven by it: they need made-up tables first.
 
 <a id="unseen-tables"></a>
 
-**Tables the reader was not made for (W1.256).** Three lists of made-up headings and tables, each read with the door's drawn width and without it. They are drawn cases (`UNSEEN` in the test file).
+**Tables the reader was not made for (W1.256, W1.258, W1.259).** Eight lists of made-up headings and tables, all drawn cases (`UNSEEN` and `UNSEEN_PAGES` in the test file). [What each list found](../results/reader.md#tables-the-reader-was-not-made-for).
 
-| List | Tables | A sure size where there should be none, at first | Now |
-|---|---|---|---|
-| 1, written with the reader's rules | 30 | 0 | 0 |
-| 2, written when the reader had stopped changing | 16 | 6 | 1, reaches no door |
-| 3, written after that repair | 12 | 1, only where the plan draws no leaf | 0 |
-
-- **What list 2 found.** Five had one cause: a title was not held to the rule for headings, so door types, kitchen units, gates, hatches and doors to be removed read as doors. Now a title has the rule too. The sixth is a row for a range of marks: no single tag on a plan is that mark, so its doors get no size.
 - **What list 3 found.** A height typed under the width. Against a drawn leaf it was a question already; a place with no swing has none to compare. There a printed leaf over 1.4 m is now a question, and since W1.289 so is a width more than 15% off the break in the wall.
-- **Outcomes** of the 57 drawn cases, since W1.259: right 6, a question on at least one row 42, no rows 9. Right: a count of hinges or row numbers beside the marks, ironmongery or windows below the doors, a wall's thickness beside the size.
-  Questions: a count of leaves beside one width; a lining or a handle beside the size (since W1.258); item numbers and odd thicknesses (since W1.259); two heading rows; a column for each leaf; two leaf widths; an active leaf; frame and leaf in one heading; height before width; two sizes or a count in one cell; other units; a size of no said thing. No rows: revisions, types and ironmongery alone; windows and doors with holes only; marks along the top; two tables side by side; floor, room or drawing numbers for marks.
-
-**Five more lists, four after W1.258's changes and one after W1.259's**, each written with the reader standing still, now with pages, and with the hole checked beside the leaf (`UNSEEN_PAGES`). A hidden leaf is a hole held as sure while the row prints a leaf we did not read.
-
-| List | Tables | Sure and wrong, at first | A leaf hidden, at first | Now |
-|---|---|---|---|---|
-| 4 | 33 | 5 | 3 | 0 |
-| 5 | 30 | 1 | 7 | 0 |
-| 6 | 20 | 2 | 4 | 0 |
-| 7 | 18 | 2 | 3 | 1 wrong: a gate, below |
-| 8, after the rule that every cell is accounted for (W1.259) | 36 | 2 | 4 | 2 wrong, 3 hidden: the limits below |
-
-- **What they found.** Another table overleaf or under a line in the same columns; a bare "ID", which may be a row's number; and a leaf's width in a notes, type, room, fire or mark cell, in other units, or run together with its height.
 - **The rule tested by script (W1.259).** Digits in 55 written forms and 3 numbers are put in every cell of three good rows, alone, before and after what stands there. No sure size comes out unless the cell is on a short list written by hand of what may be read, and the size held is the one printed.
-- **List 8 met no number in a row's own cell that passed.** What it found stands outside the row's cells or is no number: a size in a heading (mended: a heading is a cell too), and the limits below.
 - **Known limits, not mended.**
   - A size in words ("seven ninety") or Roman numbers under a heading that names no size: the rule counts numbers.
   - A size for all doors said outside the table, or in a line that reads as a door's row of its own ("Note 1"): only the rows beside a line with no mark are questions.

@@ -46,11 +46,7 @@ How often the extent holds the whole drawing (every printed length, 95% of its i
 elevations and roofs. Known drawings only. Where it falls short, a title or a loose edge is left out; two elevations and sections took a neighbour in. It takes under 1.2 s, on the densest known sheet 1.9 s
 (2.3 s on its first run), and only where the box proves nothing and nothing in it disagrees.
 
-**Result, 29 Dec 2026**, drawings all known, so it proves no new house: 255 drawings, 0 wrong and none lost; 1,120 boxes moved 5 to 20 mm (the door check left out), 0 wrong where the code before had 3, none lost, 1 more
-right. The four boxes of the blind test that were tried read 1:100; two of them were asked about before. **How it came about:** the first version lost two right plans of the 1,120, and let a neighbour's two lengths in on a drawn case. Both were
-mended by rules that stood already and name no house. The one who built it knew the four blind boxes.
-**On 29 plans of 13 houses**, looked up and scored by another session: 29 have the right scale (27 before), none is lost; P-010's second floor and P-017's ground floor are the two found. Their rooms were read again, the worse of two readings: over the 13 houses the
-floor area is 9.8% off gross and -0.6% net (11.6% and -2.4% before), P-010 15.9% and -10.0% (28.2% and -22.3%), P-017 0.3% and +0.3% (it had stopped). A mend on two known houses, no proof on new ones.
+Result: [the drawing's extent](../results/reader.md#the-extent).
 
 ### Wall labels
 

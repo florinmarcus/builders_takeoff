@@ -1152,6 +1152,6 @@ flowchart TB
   prove the front half of this design (finders, resolver, labels by id), because it does not use it.
 - Four of the prototype's steps had no place in this design: parts of a building, storeys traced per floor plan,
   heights from elevations and sections, and openings. They are designed since W1.222, not built, but for the level finders and, from the plan and the schedule, windows and outside doors (W1.318):
-  [drawing reader, a whole job](bim-reader-job.md) lists its built pieces first. That design has 6 questions for Florin and a build order.
+  [drawing reader, a whole job](bim-reader-job.md) says which page holds each part. That design has 6 questions for Florin.
 - A picture page is still out of reach on real jobs both ways: the reader's pixel finder has never run on a real scan,
   and the prototype cannot read one at all.

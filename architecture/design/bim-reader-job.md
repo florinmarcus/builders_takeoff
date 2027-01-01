@@ -2,18 +2,12 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for fifteen pieces: the level finders
-of step 5** ([as built](reader-heights.md#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
-([as built](reader-walls.md#faces-on-one-drawn-line), W1.239), **a curved wall as short straight ones** ([as built](reader-walls.md#curved-walls), W1.336), **found pieces and traces settled into one set**
-([as built](reader-walls.md#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](reader-walls.md#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](reader-walls.md#ends-run-on), W1.246), **outside walls run to
-their corners** ([as built](reader-walls.md#outside-corners), W1.247), **the ring shut** ([as built](reader-walls.md#the-ring-shut), W1.331), **how far an open line goes** ([as built](reader-rooms.md#open-lines), W1.244, W1.245, W1.336), **the two looks of the AI** ([as built](reader-walls.md#two-looks), W1.242, prototype)
-**a gap said closed that is not, asked about** ([as built](reader-walls.md#gaps-left-open), W1.250), **a sign of a second space in a room, asked about** ([as built](reader-rooms.md#second-space), W1.265), **thin glass screens as edges** ([as built](reader-rooms.md#glass-screens), W1.249)
-**the room names, areas and sizes a sheet prints** ([as built](reader-rooms.md#room-names), W1.240), **inside doors** ([as built](reader-doors.md#inside-doors), W1.254, prototype step), **windows and outside doors** ([as built](reader-windows.md#outside-openings), W1.318, prototype step) and **roofs** ([as built](reader-heights.md#roofs), W1.330, prototype step). **Stairs and their openings** ([as built](reader-rooms.md#stairs), W1.326) are built too, but failed on new houses (W1.340) and were mended on them (W1.345): do not join them to a reading before a new blind test. It is written from what the outside-wall prototype proved on
+openings. **Designed, not built, but for what [the pages of its parts](#the-pages) say is built.** It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `boxed.py`, `hatched.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/`, and `python tools/where.py <topic>` for the file. The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -334,29 +328,6 @@ today (no OCR).
 In neither case does the AI read a number off the page, and in neither case is a number `assumed`. A page that is
 both (a picture with vector text over it) is read both ways, row by row.
 
-## Build order
-
-Each step is testable alone, on small cases drawn by code, before the next begins. The first steps need no AI: labels are
-given as fixed files, as the one-sheet reader's tests do.
-
-**A small drawn case comes first in every step, never a new sheet generator** (the same rule as [inside the
-building](bim-model-inside.md#build-order)): a tiny made-up page drawn in the test itself, failing before the code. The third column says
-what the small cases must hold. A real job follows in the same step ([the five steps](evals-standard.md)).
-
-| Order | Step | The small cases hold | Tested alone by |
-|---|---|---|---|
-| 1 | walls of two storeys: a hand-given drawing list, fixed labels, no heights (every height `missing`, with its question); the frame; which wall stands on which | a second storey's plan of the same building, in its own box, shifted on its page | both storeys offered and closed; the upper plan placed; a set-back stretch found; an upper plan that cannot be placed ends as a question |
-| 2 | parts from the rings; storey names; fixed names | a block with a one-storey wing; an oversail | the patches; every wall's part; a wall cut at a junction |
-| 3 | the run report | nothing new | every list above filled by a made-up job with a pier, a party wall, a missing height |
-| 4 (the finders built ahead, W1.230) | heights from level marks and level lines, fixed picks; the datum; disagreeing drawings; the one split | an elevation and a section of the building: outline, level lines, level marks | storeys with heights per part; a wing taller than the block's ground storey accepted after one split; two printed heights that disagree end as missing |
-| 5 (built ahead in part, W1.318, W1.325: [as built](reader-windows.md#outside-openings); not the elevation boxes) | openings: plan gaps and schedule rows, fixed labels | window and door symbols in the walls, tags, a schedule table; boxes on the elevation | every opening on its wall with its size; the "found but not held" cases |
-| 6 | gap candidates | a wall that is all sliding door; an open car port side | the gap wall offered with assumed faces and its opening; the open side listed |
-| 7 | the drawing list by code: boxes, title blocks, the crop | title blocks; two drawings on one sheet; a later revision | the list equals the hand-given one of step 1 |
-| 8 | the answer shape for every id kind in `labels.py`; the checker's doubtful rules | nothing new | refused answers: a digit, an unknown id, a label from another kind's set |
-| 9 | the scale check: **built** for one drawing in its box ([as built](reader-scale.md#page-scale), W1.335); `from the plan` is not | printed dimensions; a sheet printed at twice its stated scale | the wrong stated scale caught; a scale from the plan's width accepted only on a standard scale |
-| 10 | the AI in the loop (`tools/expert_run.py`, prepare and apply), then picture pages and pages with no readable text | the same sheets printed as pictures, and with lettering as outlines | two runs give the same accepted ids |
-| 11 | the same real jobs the prototype ran | | the reader's walls against the walls the prototype accepted, wall by wall; a wall the finders miss is a finder gap with a real case |
-
 ## Tests
 
 The rule is the reader's: no fix without a failing flavour, drawn by code ([testing.md](testing.md)). Pass marks are
@@ -375,18 +346,6 @@ written before the code. Every case is a made-up building; no firm's name, title
 - **Must-refuse and must-question cases count as much as the passes.**
 - **Two runs, the same labels, the same numbers.** With labels fixed, every number is byte-identical. With the AI in
   the loop the pass mark is on labels: the accepted ids of two runs.
-
-## Decided here (the design's own job)
-
-The first version put these to Florin. Both red teams said they are the design's to settle.
-
-| Was a question | Decided |
-|---|---|
-| labels for a gap candidate; a label for piers | in the closed sets above. A pier is listed with its length and not offered |
-| a height code measures between lines the AI picked | `scaled`, by what `Basis` means. Never `assumed` |
-| a drawing scaled from another drawing | allowed only when the ratio lands on a standard scale within 2%; else no scale |
-| printed size against the plan gap | the printed size wins, centred on the gap; with nothing printed the width is the plan's; an elevation never gives a width |
-| naming parts | a closed set; code numbers same-named parts |
 
 ## Questions for Florin
 
@@ -420,10 +379,6 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 
 ## What could not be designed from the evidence
 
-- **Windows and outside doors on plans.** Both inside doors ([as built](reader-doors.md#inside-doors)) and, since W1.318, windows and outside doors ([as built](reader-windows.md#outside-openings)) are found by code and named by the AI. There is no survey of how the work jobs draw windows and doors, so code looks for
-  jambs, not for window symbols, and the AI says by id what stands between them. It has run on five known houses only.
-- **Window schedules.** The door schedule reader is built ([inside doors](reader-doors.md#inside-doors), `door_schedule.py`). Tables and cards of windows
-  and outside doors are read by `opening_schedule.py` ([as built](reader-windows.md#outside-openings)), built on the sheets of four known houses.
 - **Drawing boxes on a sheet.** "Frames and title lines" is a first rule; how real sheets separate two drawings was
   not studied.
 - **Tying an elevation to a side of the building.** Title words and a width match are a first rule. Two sides of
@@ -431,50 +386,5 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Title blocks.** Nothing beyond the drawing survey's file-name rules is known about how title blocks vary.
 - **A roof storey's height.** The BIM model's 2.0 to 6.0 m range was written for full storeys. A top storey with a
   low wall head goes in with its height missing. A better rule belongs to the BIM model and has no evidence yet.
-- **The leaves of a cavity wall in the BIM model.** Out of scope above; no evidence yet on how to hold them.
-- **Text in pictures and lettering drawn as outlines.** No OCR is designed. All 3 F-013 sheets read for W1.230 have no
-  text item at all, so every level and dimension on them is out of reach until it is.
-- **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
+- **Every tolerance of this design, here and on the pages of its parts** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
-
-## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `boxed.py`, `hatched.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, the windows and outside doors, and the roofs)
-
-| Planned | What |
-|---|---|
-| `bim/reader/job/drawing_list.py` | step 1: boxes, the crop, the list's checks; title-block readers as plug-ins beside it |
-| `bim/reader/scale.py`, `bim/reader/job/scale_check.py` | step 2: a drawing's printed scales, and their proof, **built** (W1.335); `from the plan` is not |
-| `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
-| `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
-| `bim/reader/job/curved.py` | step 3: a curved wall measured on two drawn arcs, as short straight walls, **built** (W1.336); tests in `tests/test_curved.py` |
-| `bim/reader/job/boxed.py` | step 3: [a wall with a line on one face and an arc on the other](reader-walls.md#walls-curved-on-one-face), as short pieces, **built** (W1.383); tests in `tests/test_boxed.py` |
-| `bim/reader/job/hatched.py` | step 3: [a wall with a hatch and no line behind it](reader-walls.md#walls-with-a-hatch-and-no-line-behind-it) (built, W1.394): plain geometry in paper mm |
-| `bim/reader/job/meets.py` | step 3: [slanted walls that end at one point, met face to face](reader-walls.md#slanted-walls-meet), **built** (W1.367); tests in `tests/test_wall_meets.py` |
-| `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](reader-walls.md#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
-| `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
-| `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246), or through an opening by its label (W1.356); tests in `tests/test_wall_ends.py` |
-| `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
-| `bim/reader/job/ring.py` | step 3: an open ring cut another way at its corners and thicker stretches, kept only when `walls-close` accepts it, **built** (W1.331); tests in `tests/test_ring_shut.py` |
-| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on one, **built** (W1.244, W1.245, W1.336), called by `floor/spaces.py`; tests in `tests/test_open_lines.py` |
-| `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
-| `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
-| `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320); tests in `tests/test_stairs.py` |
-| `bim/reader/job/stair_lines.py`, `stair_labels.py`, `stair_cut.py`, `stair_offer.py` | step 3: the lines at a place with their ids, a stair measured off the lines the AI names, its outline up to the break line, and its opening offered to the BIM model, **built; no reading calls `offer`** (W1.326); run by `proto/w1232/stairs.py`, which writes `stairs.json` (with `opening`) for [the list](quantities.md#stair-opening) (W1.372); tests in `tests/test_stair_labels.py`, `tests/test_stair_offer.py` |
-| `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, and of a void in a space, **built** (W1.265, W1.336); tests in `tests/test_second_space.py` |
-| `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
-| `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
-| `bim/reader/job/lone_doors.py` | a door drawn with no wall held, and one in front of an opening, **built** (W1.377); its look is `proto/w1232/near_look.py`; tests in `tests/test_lone_doors.py` |
-| `bim/reader/job/door_openings.py` | inside doors drawn without a usual swing: two jambs and a sign, **built** (W1.328); tests in `tests/test_door_openings.py` |
-| `bim/reader/job/two_doors.py` | one place that may be [two doors side by side](reader-doors.md#two-doors-side-by-side), **built** (W1.495); tests in `tests/test_two_doors.py` |
-| `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
-| `bim/reader/job/room_names.py`, `room_words.json` | names, areas, sizes and room list, from the page's text, **built** (W1.240, W1.241), called by `floor/names.py`; which texts are a known room's name ([used by the list](quantities.md#walked-into), W1.462); tests in `tests/test_room_names.py` |
-| `bim/reader/job/roof_lines.py`, `roof_sides.py`, `pitches.py`, `roof_offer.py` | [roofs](reader-heights.md#roofs): lines, corners, pitch, what is offered, **built** (W1.330); tests in `tests/test_roof_reader.py` |
-| `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
-| `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
-| `bim/reader/job/heights/` | step 5: ceiling heights and storey levels, **built** (W1.332): [heights.md](heights.md); tests in `tests/test_heights.py` |
-| `bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`, `opening_sheet.py`, `opening_words.json` | step 6, windows and outside doors: the places in a held outside wall, whose tag it is, the size the schedule or a card prints, a page's words and rules, the words as data, **built** (W1.318, W1.325); tests in `tests/test_outside_openings.py` |
-| `bim/reader/job/schedule_sheets.py` | steps 5 and 6: which pages print the sizes, and which of two printed sizes is an opening's, **built** ([W1.415, W1.434, W1.446](reader-windows.md#which-sheets-print-the-sizes)); tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py` |
-| boxes on the elevations (heights, sills, arched heads) | step 6, the rest: planned |
-| `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |
-| `bim/reader/labels.py` (changed) | the id kinds, their closed sets and the `picks` block, as data |
-
-The one-sheet core (`bim/reader/core/`) is closed and is not changed by any of this.

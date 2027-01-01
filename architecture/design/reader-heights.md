@@ -105,7 +105,7 @@ flowchart LR
   are designed and not built
   ([bim model](bim-model.md#part-b-additions-basis-and-questions-built-storeys-built-by-w1207-eaves-and-ridge-designed-not-built)).
   Until then every gable is listed as "not measured: gable" with the length of the wall under it. That includes a
-  masonry gable that rises through a roof storey where no other outside wall stands. See question 5 for Florin.
+  masonry gable that rises through a roof storey where no other outside wall stands. See [question 5 for Florin](bim-reader-job.md#questions-for-florin).
 - **Chimney stacks.** A chimney breast on a storey is walls like any other (part name `chimney`). The stack above
   the eaves is not measured; it is listed.
 - **A foot below the floor.** A garage door or an outside door can stand a small step below the floor. The wall on a
@@ -151,33 +151,11 @@ styles, with texts that must not be taken (a width, a U-value, a date, a length 
 vertical dimension found, none invented, numbers exact. The drawing survey read floor plans only, so the first 4
 styles are our guess at common ones; the last 2 are copied in shape from work jobs.
 
-**Tested on real drawings** (2 elevations and 1 section a job; the count is an AI's, from the page pictures alone,
-frozen before the first run; it is not a person's count):
+Result on real drawings: [the level finders](../results/reader.md#the-level-finders).
 
-| Job | Printed levels: found of counted | Vertical dimensions: found of counted | False |
-|---|---|---|---|
-| F-007 | 12 of 12 | 48 of 49 | 0 |
-| F-008 | 13 of 13 | 90 of 90 | 0 |
-| F-009 (elevations are pictures with nothing printed) | none printed | 7 of 7 | 0 |
-| F-012 | none printed | 39 of 48 | 0 |
-| **Readable pages** | **25 of 25** | **184 of 194** | **0** |
-| F-013 (lettering drawn as outlines, no text items) | 0 of 13 | 0 of 36 | 0 |
-
-- The first run found 0 of 25 levels and 173 of 194 dimensions, with 3 false. Two rounds of fixes followed, each with a
-  failing drawn case first, so **these pages were tuned on**.
-- **8 other drawings of F-007, F-008 and F-012, first run after the last fix, nothing changed since:** 29 of 37
-  levels (78%), 103 of 110 dimensions (94%), 0 false. Of the 8 misses, 1 is a level mark with a word before "Level"
-  and the other 7 are head-room marks (1.0, 1.5, 2.0 m above a floor) that the AI counted as levels.
 - **Not found yet** (parking lot P269, P270): a level mark with a word before "Level"; a small dimension whose number is pulled aside on
   a leader; pages with lettering as outlines
   (P271).
-
-**Against the prototype's heights:** of the 35 heights the AI read in the two W1.206 runs (17 or 18 a run), code finds
-the same number printed, to the millimetre, or as a difference of two printed levels, for 14: F-007 2 of 4, F-008 8
-of 12, F-009 0 of 6, F-012 4 of 7, F-013 0 of 6. The AI itself called 14 of the 35 scaled, so 14 of its 21 printed ones
-are confirmed. The same number on the job's sheets is not proof it is the right wall's height: that is the pick's job, not
-built. A difference can match by chance: seen once (a scaled height equal to a difference across two buildings),
-not counted.
 
 <a id="roofs"></a>
 ## 7. Roofs (built, W1.330, prototype step)

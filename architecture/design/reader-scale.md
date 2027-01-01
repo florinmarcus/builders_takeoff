@@ -153,15 +153,4 @@ flowchart LR
 - **Who calls it:** `bim/reader/floor/find.py` and `proto/w1330/roof.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
 - **Slow** on sheets thick with hatch: up to a minute and a half, in the door finder, which the weak check runs at three scales (P502).
 
-**Result, 29 Dec 2026** (the brief allows one mend, and the work stopped after it; the manager then allowed mend 2, for the wrong scale only; Florin decides the merge), 255 drawings of 14 jobs, all known now, so it proves nothing on a new house. Scales measured by fresh sub-agents and sealed before the code ran. "Right": within 1.5%.
-
-| Mark | Needed | First try | After mend 1 | After mend 2 |
-|---|---|---|---|---|
-| (a) floor plans right | 95% | 54 of 59 | 56 of 59, 94.9% | 56 of 59, 94.9%: **missed** |
-| (b) sections and elevations right | 85% | 121 of 145 | 123 of 145, 84.8% | 115 of 145, 79.3%: **missed** |
-| (c) a wrong scale used | 0 | 11 | 1 | 0: met |
-| (d) the 34 firm floor plans keep their scale | all | | 34 | 34: met |
-| (e) at most one question a sheet | all | | all | **missed** on 1 of the 16 sheets that ask: two (P504) |
-
-Every drawing not right is asked about. Mend 2 (pasted pictures; a bar proves only its own drawing) took the last wrong scale away, and asks about 8 elevations of one job that were right by luck: they are pasted
-pictures too. How the 213 scales used are known: 104 checked, 63 by the bar only, 46 not checked. What is still asked about: P500, P501, P503.
+Result: [the scale](../results/reader.md#the-scale).
