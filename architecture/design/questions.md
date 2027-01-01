@@ -142,8 +142,10 @@ flowchart TD
 | a window, a wall, a room we may have lost | `window_lost`, `opening_lost`, `inside_wall_lost`, `outside_wall_lost`, `room_lost` | the items it would be counted in |
 | a space in no room, where a wall may be missed | `space` | the rooms' totals, and the inside walls: length and both areas |
 | a room with no line of its own | `all_open` (ceiling), `all_hole` (floor) | that total: some of it may be there |
+| a wall that may be none | `not_new` | the totals of the rooms: what it covers may be floor |
+| a wall's open end, where that wall is not found again | `end_lost`, asked as `open_end` (`Doubt.of`) | every wall, by length and area: any of them may be the one |
 | a question we have no words of our own for | `reader`, `looked` | as before W1.540: every item in the kind's `changes` of which no line holds it, but where none can be missing: the room is a stair or a void, or a line of the same family holds the thing, as a door of the other kind |
-| anything else | all other kinds | the items in the kind's `adds`, as `runs_in`, `windows_asked` or `stair`. A kind with none, as `open_end`, `size_inside`, `roof_behind` or `joined`: nowhere else |
+| anything else | all other kinds | the items in the kind's `adds`, as `runs_in`, `windows_asked` or `stair`. A kind with none, as `open_end` with its wall found, `size_inside`, `roof_behind` or `joined`: nowhere else |
 
 A doubt about a whole floor, or that names nothing we hold, stands on that floor's totals and lines as before. **No doubt is lost**: one that stands on no line by this rule stands where it did.
 
