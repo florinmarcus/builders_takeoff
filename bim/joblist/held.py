@@ -341,8 +341,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     fs.hold(h, r)
     _printed(h, r, stacked, whole)
     if not m.close_storey(st).accepted:
-        h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
-        h.note(st, "unfilled", said=f"The floor check did not run on the {st}: its outside walls do not close. So nothing shows that its rooms and walls fill it, and a room may be missing.")
+        _open_ring(h, st)
     else:
         c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in a["piers"]])
         if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
@@ -350,6 +349,15 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r
+
+
+def _open_ring(h: Held, st: str) -> None:
+    """The outside walls do not close: one question, with each end that meets no other marked on the plan (W1.516); and no floor check."""
+    around = [w for w in h.model.walls.values() if w.storey == st and w.external]
+    for at in [p for p, _ in rules.loose_ends(around)] or [None]:
+        h.note(st, "no_ring", about=[w.id for w in around], at=at)
+    h.note(st, "unfilled", said=f"The floor check did not run on the {st}: its outside walls do not close. So nothing shows that its rooms and walls fill it, "
+                                "and a room may be missing.")
 
 
 def _roof_behind(h: Held, r: Reading, low: Reading) -> None:
