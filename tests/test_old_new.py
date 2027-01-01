@@ -64,7 +64,7 @@ ALL = [*OUT, *INSIDE]
 @pytest.mark.parametrize("turn", [0, 90, 180, 270, 0.4])
 def test_the_same_plan_elsewhere_on_its_sheet_all_stands_its_door_too(turn):
     x = lay(drawn(ALL), moved(drawn(ALL), turn=turn), ALL)
-    assert not x.why_not and x.fit.off_mm < 5 and x.fit.share > 0.9
+    assert not x.why_not and x.fit.off_m < 0.005 and x.fit.share > 0.9
     assert states(x) == {"N": {"stands": 11.0}, "S": {"stands": 11.0}, "W": {"stands": 7.0}, "E": {"stands": 7.0}, "P": {"stands": 6.7}, "Q": {"stands": 6.8}}
 
 
