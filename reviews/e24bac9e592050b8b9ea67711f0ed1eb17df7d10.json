@@ -1,0 +1,67 @@
+{
+  "tree": "e24bac9e592050b8b9ea67711f0ed1eb17df7d10",
+  "head": "791e4ccc617e654fd08ea5d896d8e2dfc51ad747",
+  "base": "cee6ea05516015b7a27036f90fd9d97564ae87c7",
+  "branch": "claude/bim-w1.543",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:48:18Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "The inside-wall rule does not say how to count two kinds of stretch. The first has a room of theirs on one face and a room that is not theirs on the other. In scope item 4 and the 10% mark can read it as 'beside rooms that are not theirs', while decision 2 puts it in the sum beside their rooms. The second has no held room on either face. The 'What goes with a room' table keeps such a wall in, but decision 2 (over 10%: 'the rest goes to the other side') would move such a stretch to 'Not your work'. The developer has to guess both the 10% count and the fallback amount.",
+      "fix": "State that the 10% count and 'the rest' are only the stretches with no room of theirs on either face and a held room that is not theirs on at least one. State that stretches with no held room on either face stay in the part, and the line says so."
+    },
+    {
+      "file": "requirements/briefs/W1.543.md",
+      "kind": "remark",
+      "problem": "The 10% mark requires a count on parts 3 and 6 of #450 before the code. The brief also says the nine made-up parts of #450 wait for Florin's yes. A fresh developer cannot tell whether parts 3 and 6 may be used now, or whether the count, and so the code, must wait for Florin.",
+      "fix": "Say that the count on parts 3 and 6 may be made now without Florin's yes, or name what to count on until that yes is given."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.543.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "The inside-wall rule does not say how to count two kinds of stretch. The first has a room of theirs on one face and a room that is not theirs on the other. In scope item 4 and the 10% mark can read it as 'beside rooms that are not theirs', while decision 2 puts it in the sum beside their rooms. The second has no held room on either face. The 'What goes with a room' table keeps such a wall in, but decision 2 (over 10%: 'the rest goes to the other side') would move such a stretch to 'Not your work'. The developer has to guess both the 10% count and the fallback amount.",
+          "fix": "State that the 10% count and 'the rest' are only the stretches with no room of theirs on either face and a held room that is not theirs on at least one. State that stretches with no held room on either face stay in the part, and the line says so."
+        },
+        {
+          "file": "requirements/briefs/W1.543.md",
+          "kind": "remark",
+          "problem": "The 10% mark requires a count on parts 3 and 6 of #450 before the code. The brief also says the nine made-up parts of #450 wait for Florin's yes. A fresh developer cannot tell whether parts 3 and 6 may be used now, or whether the count, and so the code, must wait for Florin.",
+          "fix": "Say that the count on parts 3 and 6 may be made now without Florin's yes, or name what to count on until that yes is given."
+        }
+      ],
+      "seconds": 20.8,
+      "tokens": {
+        "input": 28912,
+        "output": 2998
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 20.8,
+  "tokens": {
+    "input": 28912,
+    "output": 2998
+  }
+}
