@@ -6,7 +6,6 @@ asks no AI, and the tests run with neither.
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -21,7 +20,7 @@ from bim.joblist.not_counted import ADD
 from bim.run import gates, how_high, how_many, large_gap, listing, money, work, worked
 from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
-from bim.run.gates import Floor, Page, Refused
+from bim.run.gates import Floor, Page, Refused, slug
 from bim.run.listing import Storey
 from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
@@ -199,10 +198,6 @@ class _Looked:
     at: Path
     note: str = ""
     waits: Path | None = None
-
-
-def slug(name: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "floor"
 
 
 def _took(home: Path, floors: Sequence[Floor], clock: Clock) -> list[str]:

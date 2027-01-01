@@ -204,6 +204,7 @@ PAGES = [Page("a.pdf", 1)]
 
 @pytest.mark.parametrize(("got", "why"), [
     ({"floors": []}, "no floor"), ({"floors": [FLOOR], "by": "somebody"}, "may not hold 'by'"), ({"floors": [{**FLOOR, "seen_by": "somebody"}]}, "may not hold"), ({"floors": [FLOOR, {**FLOOR, "name": G.upper()}]}, "one name"),
+    ({"floors": [{**FLOOR, "name": "Level -1"}, {**FLOOR, "name": "Level 1"}]}, "'Level -1' and 'Level 1' differ in signs alone"),
     ({"floors": [{**FLOOR, "page": 2}]}, "no page of the folder"), ({"floors": [{k: v for k, v in FLOOR.items() if k != "box_mm"}]}, "box_mm"), ({"floors": [{**FLOOR, "box_mm": [3, 2, 1, 4]}]}, "box_mm"),
     ({"floors": [{**FLOOR, "scale": "50"}]}, "a number"), ({"floors": [{**FLOOR, "number": ""}]}, "own number"), ({"floors": [FLOOR], "not_yours": ["Rooves"]}, "no kind of work"), ({"floors": [{**FLOOR, "schedules": [{"file": "b.pdf"}]}]}, "no page"),
     ({"floors": [{**FLOOR, "ceilings": {"file": "a.pdf", "by": "somebody"}}]}, "may not hold 'by'"), ({"floors": [FLOOR], "set_up": {"pauses": [{"from": "", "to": "", "by": "somebody"}]}}, "a pause: it may not hold 'by'"),
