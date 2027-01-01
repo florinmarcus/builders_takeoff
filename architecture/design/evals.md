@@ -455,7 +455,7 @@ flowchart LR
 
 - **Metres, not walls**: into how many pieces either side cuts a wall does not matter. So there is no "under": a wall too short is missed for the rest.
 - **Two parts, no "small"**: a wall 20 mm too long is silent by 20 mm. What lies in pieces under 0.15 m is added up beside the table.
-- **What warns**: a question that can change the length of inside walls and names that wall, for every metre of it that is over; for what is missed, such a question on a wall of ours within 0.5 m of it. A wall read and not held warns of one missed wall: the one at its place, or with no place the one with the least missed.
+- **What warns**: a question that can change the length of inside walls and names that wall, for every metre of it that is over; for what is missed, such a question on a wall of ours within 0.5 m of it, an outside wall too. A wall read and not held warns of one missed wall: the one at its place, or with no place the one with the least missed.
 - **Boxing, or "either way" in the measure**: no wall and no mistake. Ours there come out of the count, but a true wall nearer by takes them first.
 - **Beside the table**: metres held 100 to 300 mm off; missed here and held as outside wall; held rightly and asked about; silent stretches over 1 m, each by the id of its wall.
 - **A floor whose walls nobody measured** has `walls: null`: no score, and never a 0.

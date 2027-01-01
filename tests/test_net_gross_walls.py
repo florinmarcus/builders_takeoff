@@ -53,6 +53,9 @@ CASES = {
     "a question on the wall that is too long": (([T], [wall("W1", 0, 0, 7.5, 0, "inside", "not_new")], {}), (1.5, 0, 1.5, 1.5, 1.5, 0)),
     "a question on its type or its height alone": (([T], [wall("W1", 0, 0, 7.5, 0, "inside", "type", "wall_head", "wall_two")], {}), (1.5, 0, 1.5, 1.5, 0, 1.5)),
     "2 m missed at the end of a wall with a question: 0.5 m of it is warned of": (([T], [wall("W1", 0, 0, 4, 0, "inside", "open_end")], {}), (0, 2, -2, 2, 0.5, 1.5)),
+    "3 m missed that stand on an outside wall of ours with a question: the 0.4 m of it that is near": (
+        ([wall("T1", 3, 0.1, 3, 3.1)], [wall("O1", 0, 0, 6, 0, "outside", "space")], {}), (0, 3, -3, 3, 0.4, 2.6)),
+    "the same with a question that moves no inside wall": (([wall("T1", 3, 0.1, 3, 3.1)], [wall("O1", 0, 0, 6, 0, "outside", "type")], {}), (0, 3, -3, 3, 0, 3)),
     "a wall read and not held, at its place": (
         ([T, wall("T2", 0, 3, 2, 3)], [], {"lost_walls": [{"kind": "inside_wall_lost", "at": [3.0, 0.1]}]}), (0, 8, -8, 8, 6, 2)),
     "one with no place warns of the shortest missed": (([T, wall("T2", 0, 3, 2, 3)], [], {"lost_walls": [{"kind": "inside_wall_lost", "at": None}]}), (0, 8, -8, 8, 2, 6)),

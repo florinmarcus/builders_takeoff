@@ -169,7 +169,7 @@ def _floor(house: str, f: Mapping, got: Mapping) -> Walls | None:
         out.asked_though_right += long if warned[o.id] else 0.0
     out.true, out.ours = sum(w.long for w in inside), sum(w.long for w in mine) - out.aside
     out.missed, out.over = (max(x - held, 0.0) for x in (out.true, out.ours))             # what is held has one length, that of the true metres: a slant is longer, and that little is over
-    told = _told(inside, missed, mine, got)
+    told = _told(inside, missed, ours, got)
     for i, parts in over.items():
         out.add("over", i, parts, parts if warned[i] else [], warned[i] == {"reader"})
     for i, parts in missed.items():
@@ -181,12 +181,12 @@ def _floor(house: str, f: Mapping, got: Mapping) -> Walls | None:
     return out
 
 
-def _told(inside: Sequence[_Wall], missed: Mapping[str, Sequence[Part]], mine: Sequence[_Wall], got: Mapping) -> dict[str, list[Part]]:
-    """Of each true wall, which of its missed parts the draft speaks of: all where it says that the floor was not measured; what is near a wall of ours that a question
-    names; and for each wall that it read and could not hold one missed wall: the one at its place, or with no place the one with the least missed."""
+def _told(inside: Sequence[_Wall], missed: Mapping[str, Sequence[Part]], ours: Sequence[_Wall], got: Mapping) -> dict[str, list[Part]]:
+    """Of each true wall, which of its missed parts the draft speaks of: all where it says that the floor was not measured; what is near a wall of ours, inside or outside, that
+    a question names; and for each wall that it read and could not hold one missed wall: the one at its place, or with no place the one with the least missed."""
     if got.get("told") and not got["ran"]:                    # one that ran and holds no room is told so of its rooms alone
         return {i: list(parts) for i, parts in missed.items()}
-    named = [o for o in mine if any(warns(k, lacks, INSIDE_WALL) for k in o.asks for lacks in (False, True))]
+    named = [o for o in ours if any(warns(k, lacks, INSIDE_WALL) for k in o.asks for lacks in (False, True))]
     out = {t.id: _joined([x for p in missed[t.id] for o in named if (x := _near(t, p, o))]) for t in inside}
     lost = [x["at"] for x in got.get("lost_walls", ()) if warns(x["kind"], True, INSIDE_WALL)]
     left = {t.id: t for t in inside if missed[t.id]}
