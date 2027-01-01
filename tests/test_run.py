@@ -196,6 +196,8 @@ def test_a_second_reading_keeps_the_scale_that_a_person_gave_for_the_first(tmp_p
     assert job.asked.count(("Ground floor", "trace")) == n + 1
     q = json.loads((job.open(2)["Ground floor"] / "question.json").read_text())
     assert q["scale"] == 100 and "This floor was read twice" in q["text"]
+    job.go("--read-again", "Ground floor")                    # the reading at the old scale is not taken in its place
+    assert job.code == 1 and "start it without --read-again" in job.said
 
 
 def test_of_a_floor_read_twice_a_person_says_which_reading_stands(tmp_path):
@@ -228,7 +230,7 @@ def test_of_a_floor_read_twice_a_person_says_which_reading_stands(tmp_path):
     job.answer(folder, says="yes")
     job.doubts()
     now = job.draft()
-    assert "the draft stands on the second reading" in now["first"] and "its floor was read again" in now["first"] and "it is asked again" in now["first"]
+    assert "the draft stands on the second reading" in now["first"] and "its floor was read again" in now["first"] and "it was asked again or the list marks it" in now["first"]
 
 
 def test_a_plan_on_a_later_page_with_no_scale_waits_for_a_persons_and_says_whose_it_is(tmp_path):

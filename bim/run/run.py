@@ -27,6 +27,7 @@ from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
 AGAIN = "read again.txt"                   # beside a floor's readings: which of them a person had read anew
+STANDS = "stands.txt"                      # and the one the second stop last showed, by its first reading
 AT_ONCE = 2                               # floors read at the same time
 STATUS, RUN, READING, PAPERS = "status.jsonl", "run", "reading", "papers"
 ONCE = "Each floor stands on one reading, and nothing here says that two readings agree."
@@ -231,7 +232,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
     tried, short, back = set(), "", False                     # `short`: what the draft must say of it besides; `back`: the first of two readings stands
     anew = read_anew(home / "floors" / slug(f.name))
     while True:
-        twice = steps.key(f := replace(f, again=False)) in anew
+        once = steps.key(f := replace(f, again=False))
+        twice = once in anew
         key = steps.key(f := replace(f, again=twice and not back))
         at, here = _at(home, f, key), f"{f.number}, page {f.plan.page} of {f.plan.file}"
         got = _read(steps, home, f, key, status)
@@ -248,6 +250,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         says = (*((gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)), *([gates.FIRST] if f.again else []))
         text = f"What is the scale of this drawing? {got.how}"
         if known:
+            at.parent.mkdir(parents=True, exist_ok=True)
+            (at.parent / STANDS).write_text(once, encoding="utf-8")
             text = _right(got.seen.get("not_counted", ()), got.seen.get("spaces", ())) + large_gap.words(got.seen)
         gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says), **({"how_to_answer": SPACES} if known and got.seen.get("spaces") else {})}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
@@ -319,7 +323,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             continue
         if not any(on):
             notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q.get('asks', q['text'])} {', '.join(q['stands_on'])}".strip()
-                         + " Where it still stands it is asked again.")
+                         + " Where that is still in doubt, it was asked again or the list marks it.")
             continue
         m2 |= much
         for of, new in zip(answers, how_many.answers(q["question"], on, much), strict=True):
@@ -349,4 +353,4 @@ def _offers(w: an.Work, question: str, place: str, choice: str) -> bool:
     return of is not None and choice in (qs.UNKNOWN, *(c.key for c in of))
 
 
-__all__ = ["AGAIN", "ONCE", "STATUS", "Done", "Read", "Steps", "Stop", "go", "read_anew", "slug"]
+__all__ = ["AGAIN", "ONCE", "STANDS", "STATUS", "Done", "Read", "Steps", "Stop", "go", "read_anew", "slug"]

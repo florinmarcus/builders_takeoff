@@ -176,10 +176,15 @@ def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Se
 
 
 def _name(of: Sequence[Doubt]) -> str:
-    """Its few words. A case at their end is left out, as it may be long; one in the middle is a number or a name: each different one stands there."""
+    """Its few words. A case at their end is left out, as it may be long; one in the middle is a number or a name: each different one
+    stands there, and an area once for each place, as two places may be of one size."""
     words = re.sub(r"[ :.,]*\{\d\}\.?$", "", SHORT.get(of[0].asks, "see the question"))
-    cases = [c for d in of if (c := _fits(d))]
-    return re.sub(r"\{(\d)\}", lambda m: " and ".join(dict.fromkeys(c[int(m[1])] for c in cases)) or "some", words)
+    cases = [c for d in dict.fromkeys(of) if (c := _fits(d))]
+
+    def said(m: re.Match) -> str:
+        each = [c[int(m[1])] for c in cases]
+        return (" and ".join(each if m[2] else dict.fromkeys(each)) or "some") + m[2]
+    return re.sub(r"\{(\d)\}( m2|)", said, words)
 
 
 def _cases(of: Iterable[Doubt]) -> dict[Doubt, int]:

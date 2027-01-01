@@ -65,6 +65,13 @@ def test_a_floor_with_no_room_at_all_says_it_too():
     assert "the list has no floor there" in large_gap.seen(held, G)["large_gap"]
 
 
+def test_two_places_of_one_size_are_both_said():
+    from bim.draft.causes import _name
+    from bim.joblist import doubts as db
+    of = [db.Doubt("space", G, db.text("space", "4.0"), at=(x, 5.0)) for x in (1.0, 7.0)]
+    assert _name(of) == "about 4.0 and 4.0 m2 between walls is in no room" and _name(of[:1] * 2) == "about 4.0 m2 between walls is in no room"
+
+
 def test_the_first_sheet_has_a_number_where_three_dots_stood(tmp_path):
     from bim.draft import workbook
     a = missing()

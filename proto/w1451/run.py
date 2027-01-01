@@ -47,7 +47,8 @@ def main() -> None:
     same = [sys.executable, str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
     steps = Scripts(folder, a.model, lambda floor: typed([*same, "--read-again", floor]))
     if a.read_again and not steps.again(a.read_again, home / "floors"):
-        raise SystemExit(f"Stopped: no floor {a.read_again!r} was read in this run, or it was read twice already: nothing to read again.")
+        raise SystemExit(f"Stopped: no floor {a.read_again!r} was read in this run, or it was read twice already: nothing to read again. "
+                         "To go on with the run, start it without --read-again.")
     status = Status(home / single.STATUS)
     try:
         got = single.go(steps, home, a.no_answer, status)

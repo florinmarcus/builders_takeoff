@@ -28,11 +28,11 @@ from bim.joblist.not_counted import Space, asked, marks, named, not_counted
 from bim.joblist.stairs import Seen
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
-from bim.run import ask_job, gates, large_gap
+from bim.run import ask_job, large_gap
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
-from bim.run.run import AGAIN, Read, read_anew, slug
+from bim.run.run import AGAIN, STANDS, Read, read_anew, slug
 from bim.run.status import DONE, FAILED, STARTED
 from proto.w1232.schedules import closed
 from proto.w1272 import house
@@ -82,13 +82,6 @@ def shared(failed: str) -> str:
         kind = said.removeprefix(FAULT).split(":")[0]
         return f"{step}: {FAULT}{kind if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.]*', kind) else 'the terminal says which'}"
     return f"{step}: the terminal says why" if PATH.search(said) else failed
-
-
-def _stands(reading: Path) -> bool:
-    """A floor's first reading that got as far as the second stop, and no person gave another scale there."""
-    asked_ = reading.parents[2] / "gate2" / f"{reading.parent.name}-{reading.name}"
-    return not reading.name.endswith(ANEW) and (asked_ / gates.QUESTION).exists() and \
-        json.loads((asked_ / gates.QUESTION).read_text(encoding="utf-8"))["scale"] is not None and (gates.answered(asked_) or {}).get("says") != gates.SCALE
 
 
 class Scripts:
@@ -221,18 +214,16 @@ class Scripts:
         """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole is read anew, once,
         under a mark of its own: the first reading stays on disk, and no answer that stood on it is used for the new one (W1.519)."""
         n, folder = 0, at / slug(name)
-        anew = read_anew(folder)
         for log in folder.glob("*/steps.json"):
             got = json.loads(log.read_text(encoding="utf-8"))
             if got["failed"]:
                 _save(log, {**got, "failed": ""})
-            elif log.parent.name not in anew and _stands(log.parent):
-                anew.add(log.parent.name)
-                (folder / AGAIN).write_text("\n".join(sorted(anew)), encoding="utf-8")
-            else:
-                continue
-            n += 1
-        return n
+                n += 1
+        stands = {(folder / STANDS).read_text(encoding="utf-8")} if (folder / STANDS).exists() else set()
+        if n or stands <= (anew := read_anew(folder)):
+            return n
+        (folder / AGAIN).write_text("\n".join(sorted(anew | stands)), encoding="utf-8")
+        return 1
 
     def _one(self, p: Page, to: Path) -> Path:
         """One page as a file of its own: the scripts read the first page of a file."""
