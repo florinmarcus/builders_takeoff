@@ -49,7 +49,7 @@ Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too sma
 3. Count the items over and under. Nearly all one way: probably one fault, not chance.
 4. Never add units together: m2 with m2, m with m, doors with doors. Only money joins them ([principle 9](../ARCHITECTURE.md#principles)).
 5. **The house is the unit.** Rooms of one house go wrong together. Show every house, then the total. With five to eight houses only a large difference shows.
-6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. A house we could not read counts as all missed, never left out.
+6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. A house or a floor we could not read is never left out: in a blind set it is told apart, with its true amount, beside the net and gross of what ran; where two versions are compared it counts as all missed (ADR 0263).
 7. Two spaces run together: one row against the sum of its rooms, and beside it the m2 that stand in the wrong room.
 8. Our own outline is scored, never a printed area we copied, and scored [against our own measure](#what-we-compare-with).
 
