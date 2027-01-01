@@ -281,6 +281,37 @@ flowchart LR
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
+<a id="a-ring-by-bodies"></a>
+### A ring by the walls' bodies (W1.505)
+
+[ADR 0187](../../decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md), accepted by Florin. `walls-close` asks for middle lines that end on one point. A drawing asks less: walls that touch all round shut a house, also where one gets thicker, steps, or stops at the side of the next. So a floor that is shut on the sheet stayed open, and nothing round it was measured. This is a second look, asked only where the first refuses. Every join must be drawn, and nothing may stand out of the ring.
+
+```mermaid
+flowchart TD
+    first{"walls-close,<br/>as ever"} -- accepts --> old["the ring on middle lines:<br/>nothing changes"]
+    first -- refuses --> q{"is a question given<br/>(by_bodies)?"}
+    q -- no --> refused["Refused, walls-close"]
+    q -- yes --> run["two outside walls stop at one inside wall<br/>in their corner: the first runs on, 30 mm or<br/>less; else the inside wall's piece stands in"]
+    run --> cut["the bodies as drawn, a gap of 10 mm<br/>or less is a join: which spaces do they shut?"]
+    cut --> n{"how many?"}
+    n -- none --> refused
+    n -- "a second over a tenth<br/>of the first" --> refused
+    n -- "a second, 1 m2 or more" --> porch["held as outside, the walls<br/>round it alone with it (beside)"]
+    n -- "a smaller one" --> pocket["part of the house: the wall<br/>round it is in no ring (left_out)"]
+    n -- one --> look
+    porch --> look
+    pocket --> look
+    look{"one way round, no wall standing out by over 50 mm,<br/>no inside wall showing by over 30 mm,<br/>every two neighbours touching by 50 mm or more?"}
+    look -- no --> refused
+    look -- yes --> ring["the ring, along the outer faces:<br/>its lengths are assumed, on one question"]
+```
+
+- **Who asks.** `BimModel.ring_by_bodies` says whether there is one, and changes nothing. The caller asks a question and gives its id to `close_storey(..., by_bodies=...)`. With none, the floor stays refused by `walls-close`; with an id that is no question, `basis-unanswered`. Where the bodies make none either, the refusal's hint says why. Nobody gives a question yet: the list comes next.
+- **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name. `quantities` reads the lengths, `assumed`.
+- **`loop`** then has its corners on the outer faces, not on the middle lines. The floor check uses it to say what is inside.
+- **How exact.** Joins are closed with a 0.3 mm overlap, so a length may be a few millimetres long.
+- **Not told apart.** A false wall that stands in the ring's own line, or a bay left out, shuts as well as the true one. That is why the length is always asked about.
+
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)
 

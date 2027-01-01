@@ -104,7 +104,7 @@ classDiagram
         add_dimensions(DimensionString) Result
         ask(cause, storey, ids) Result
         answer(question, words) Result
-        close_storey(storey, with_parts) Result
+        close_storey(storey, with_parts, by_bodies) Result
         storeys: dict name to StoreyIn
         wall_types: dict id to WallType
         walls: dict id to Wall
@@ -703,7 +703,7 @@ reason at a time, D9).
 | `floor-levels` | - | close storey, for the floor levels that have numbers | the storeys named in one close sit on one floor level | 10 mm | `low`, `high`, `diff` |
 | `no-crossing` | 4 | close storey with other parts | as on add wall, between walls of different storeys named in the close | as on add wall | as on add wall |
 | `lining-is-wall` | - | close storey | as on add wall ([inside the building](bim-model-inside.md#the-checks)), over all the walls of the storeys named in the close | as on add wall | as on add wall (nearby: the partition, then the walls it runs beside) |
-| `walls-close` | 1 | close storey | the external walls of the storeys named make one loop, and each storey named has a wall in it: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
+| `walls-close` | 1 | close storey | the external walls of the storeys named make one loop, and each storey named has a wall in it: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop; else, asked, [their bodies](bim-model-inside.md#a-ring-by-bodies) | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
 | `footprint-area` | 5 | close storey | the area inside the loop of external wall axes (of the storeys named) is positive and sane | 10 to 2,000 m2 | `area`, `min`, `max` |
 
 <a id="a-slightly-uneven-wall"></a>
