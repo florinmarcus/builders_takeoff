@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from types import SimpleNamespace
 
 INSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length round the outside"
 LOST_WALLS = ("inside_wall_lost", "outside_wall_lost")
@@ -43,6 +43,16 @@ def _faces(faces: Sequence, edges: Sequence) -> list:
     return sorted(faces, key=lambda f: (round(off(f), 6), math.dist(*f)))
 
 
+@dataclass(frozen=True)
+class _Wall:
+    """What `bim.joblist.runs` needs of a wall to find the sides and their names."""
+    id: str
+    start: tuple[float, float]
+    end: tuple[float, float]
+    length: float
+    thickness: float
+
+
 def _shared(held: Mapping[str, Mapping], said: object) -> tuple[set[str], list[dict]]:
     """The walls of each side that a person said is shared, by the product's own names of sides; and of a side that is so in part, its walls and the metres. A side that
     is not held now counts for nothing, as in the draft (`bim.joblist.sides.parted`)."""
@@ -50,7 +60,7 @@ def _shared(held: Mapping[str, Mapping], said: object) -> tuple[set[str], list[d
         return set(), []
     from bim.bimmodel import geometry as g
     from bim.joblist.runs import named, straight
-    walls = [SimpleNamespace(id=i, start=tuple(w["start"]), end=tuple(w["end"]), length=math.dist(w["start"], w["end"]),
+    walls = [_Wall(id=i, start=tuple(w["start"]), end=tuple(w["end"]), length=math.dist(w["start"], w["end"]),
                              thickness=g.distance_to_line(g.midpoint(*map(tuple, w["faces"][0])), tuple(map(tuple, w["faces"][1])))) for i, w in held.items() if w["external"]]
     runs, whole, parts = {named(run)[0]: [w.id for w in run] for run in straight(walls)}, set(), []
     for place, _, part in said.sides:

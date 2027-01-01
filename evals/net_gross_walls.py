@@ -15,7 +15,6 @@ import sys
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from functools import partial
 
 from evals.net_gross import (
     EPS,
@@ -342,7 +341,7 @@ def _pieces(walls: Sequence[_Wall], parts: Mapping[str, Sequence[Part]]) -> list
 # ---- all floors, and what is printed -----------------------------------------------------------------------------------------------------------------
 
 def score(measure: Mapping, ours: Mapping, kind: str = "inside") -> list[Walls]:
-    return floors(measure, ours, TRUTH, partial(_floor, kind=kind))
+    return floors(measure, ours, TRUTH, lambda house, f, got: _floor(house, f, got, kind))
 
 
 def not_measured(measure: Mapping, kind: str = "inside") -> list[str]:
@@ -368,7 +367,8 @@ def table(title: str, houses: Mapping[str, Metres], kind: str = "inside") -> lis
 
 def main(argv: Sequence[str] | None = None) -> int:
     for kind, (what, _) in TABLES.items():
-        compared(sys.argv[1:] if argv is None else argv, partial(score, kind=kind), partial(table, kind=kind), f"the length of {what}", "m", partial(not_measured, kind=kind))
+        compared(sys.argv[1:] if argv is None else argv, lambda m, o, k=kind: score(m, o, k), lambda t, h, k=kind: table(t, h, k), f"the length of {what}", "m",
+                 lambda m, k=kind: not_measured(m, k))
         print()
     return 0
 
