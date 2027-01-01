@@ -46,6 +46,21 @@ Each field and its meaning: `bim/viewer/house.schema.json`. What the page cannot
 - **The colour of a room** by whole words of its name (`bim/viewer/use.json`). No number hangs on it.
 - **Not worked out yet, and it says so**: the gaps, what changed since the edition before, where a thing was first seen.
 
+## The page
+
+`bim/viewer/page/`, made by the designer: plain files, no build, no server. A person opens `index.html`; it loads its scripts and then `the-house.js`, all from its own folder. How it looks and what it says: [the look](viewer-look.md).
+
+```mermaid
+flowchart LR
+    h["the-house.js<br/>calls house({...})"] --> d["read.js, the one door:<br/>a newer contract? no file?<br/>every word made safe"] --> p["draw.js: the house"] & u["ui.js, page.js:<br/>the tour, the numbers, the cards"]
+    d -- "not ours, or newer" --> no["says so, and<br/>draws nothing"]
+```
+
+- **It works nothing out.** Each number is a line or a size of the file. Null reads "not known".
+- **Nothing of a file runs.** A room's name comes off a drawing, so it may be anything. `read.js` turns every sign that means something to a browser into plain text, once, in names of fields too; a picture passes only as a PNG inside the file. And the page's own first line lets it run its own files alone and ask the network for nothing (a content policy: it holds from a folder too, tried in Chrome).
+- **Tested in a real browser** that Python starts itself, with the page walked through as a person would. Where there is no browser the test is red.
+- **Not tested yet:** the drawing itself. three.js is one file too large for the gate, so it comes by itself and Florin merges it; a stand-in (`tests/data/viewer/no_three.js`) takes its place till then. Other browsers, Windows and a real phone were not tried.
+
 ## What turns red
 
 | A change | Test |
@@ -60,4 +75,4 @@ Each field and its meaning: `bim/viewer/house.schema.json`. What the page cannot
 
 **Built, and run on drawn houses alone.** No real house yet.
 
-**Code:** `bim/viewer/`, `bim/run/view.py`; the picture of a floor: `proto/w1451/pictures.py`. **Tests:** `tests/test_viewer_fields.py`, `test_viewer_scene.py`, `test_viewer_on_disk.py`.
+**Code:** `bim/viewer/`, `bim/run/view.py`; the picture of a floor: `proto/w1451/pictures.py`. **Tests:** `tests/test_viewer_fields.py`, `test_viewer_scene.py`, `test_viewer_on_disk.py`, `test_viewer_page.py`.
