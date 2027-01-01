@@ -1,0 +1,129 @@
+{
+  "tree": "b52dbb1710062d334faef0774831d00152cf6fdf",
+  "head": "b1977859d1213eae59257143c09afead162617ef",
+  "base": "6ec12dab4c81662d98f1db678b214628d26f5709",
+  "branch": "claude/bim-w1.531",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T07:59:38Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.531.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/quantities.py",
+      "kind": "wrong number",
+      "problem": "`ring_parts` on a ring by bodies (a floor closed only by touching) counts just the edges of kind \"wall\". The wall ends that show are given to no side, although the docstring says they belong to the side they stand on. In the `butted()` house, the south and north walls run 8.6 m and their 0.3 m ends show on the east and west sides. If a person says \"side east joins a neighbour's\", the shared lines get 6.0 m round the outside and 6.0 m along the middle, instead of 6.6 m and 6.3 m. The missing metres stay in \"outside walls\". With east and west both shared, each shared total is 0.6 to 1.2 m short. The test only shares the south side, which hides this.",
+      "fix": "Give each \"end\" edge of the body ring to the wall whose outer face it continues in line (the side it stands on), in both the outer and the middle share, so each side matches the mitred case (6.6 and 6.3 m here). Add a test that shares the east side of `butted()`, and one that shares east and west."
+    },
+    {
+      "file": "bim/joblist/sides.py",
+      "kind": "remark",
+      "problem": "`parted` takes `min(part, mine)` but still writes \"as you gave it\". `part` is checked only against the side's summed wall length (`long_m`), which can be longer than its share along the middle. For the south side of `butted()` (8.6 m long, 8.3 m along the middle), an answer of 8.5 puts 8.30 m on the middle line and says the person gave 8.30 m.",
+      "fix": "When `part > mine`, say what was typed and that it was cut to the side's length in this measure (for example \"you gave 8.50 m; this length holds 8.30 m of that side\"). Add a test for that case."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "wrong number",
+      "problem": "The section says that where walls only touch, the ends that show belong to the side they stand on. The code does not do this. In `quantities.ring_parts`, a ring by bodies counts only edges of kind \"wall\". The \"end\" edges of the outside walls are in `outer_girth` but in no wall's part, so `sides.sides_of` gives them to no side. Input: the `butted()` test house, with the south and north walls full length, and the answer that the east side is shared. The shared lines get 6.0 m round the outside and 6.0 m along the middle, but the side is 6.6 m and 6.3 m. The missing 0.6 m and 0.3 m stay on the outside-walls lines. The existing test shares only the south side, which has no such ends, so it does not catch this.",
+      "fix": "In `ring_parts` or `sides_of`, give each \"end\" edge to the side it stands on (the collinear neighbouring outer face), and count it in both lengths, so that the sides add up to `outer_girth` and `centre_line`. Add a case on `butted()` that shares the east side and expects 6.6 m round the outside and 6.3 m along the middle."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "A part of a side is checked against `long_m`, the sum of the wall lengths, but `sides.parted` clamps it with `min(part, mine)`. On `butted()`, 8.5 m of the south side is accepted. The middle line then says \"8.30 m of it, as you gave it\", which is not the number the person gave.",
+      "fix": "In `sides.parted`, add \"as you gave it\" only when `take == part`. Otherwise say that the side is only that long in this length."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/draft/sections.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/sides.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/run/shared.py",
+        "bim/run/work.py",
+        "tests/test_draft.py",
+        "tests/test_run.py",
+        "tests/test_shared_sides.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/quantities.py",
+          "kind": "wrong number",
+          "problem": "`ring_parts` on a ring by bodies (a floor closed only by touching) counts just the edges of kind \"wall\". The wall ends that show are given to no side, although the docstring says they belong to the side they stand on. In the `butted()` house, the south and north walls run 8.6 m and their 0.3 m ends show on the east and west sides. If a person says \"side east joins a neighbour's\", the shared lines get 6.0 m round the outside and 6.0 m along the middle, instead of 6.6 m and 6.3 m. The missing metres stay in \"outside walls\". With east and west both shared, each shared total is 0.6 to 1.2 m short. The test only shares the south side, which hides this.",
+          "fix": "Give each \"end\" edge of the body ring to the wall whose outer face it continues in line (the side it stands on), in both the outer and the middle share, so each side matches the mitred case (6.6 and 6.3 m here). Add a test that shares the east side of `butted()`, and one that shares east and west."
+        },
+        {
+          "file": "bim/joblist/sides.py",
+          "kind": "remark",
+          "problem": "`parted` takes `min(part, mine)` but still writes \"as you gave it\". `part` is checked only against the side's summed wall length (`long_m`), which can be longer than its share along the middle. For the south side of `butted()` (8.6 m long, 8.3 m along the middle), an answer of 8.5 puts 8.30 m on the middle line and says the person gave 8.30 m.",
+          "fix": "When `part > mine`, say what was typed and that it was cut to the side's length in this measure (for example \"you gave 8.50 m; this length holds 8.30 m of that side\"). Add a test for that case."
+        }
+      ],
+      "seconds": 75.6,
+      "tokens": {
+        "input": 523852,
+        "output": 10725
+      },
+      "turns": 27
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0254-a-person-says-which-sides-join-a-neighbour.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.531.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "wrong number",
+          "problem": "The section says that where walls only touch, the ends that show belong to the side they stand on. The code does not do this. In `quantities.ring_parts`, a ring by bodies counts only edges of kind \"wall\". The \"end\" edges of the outside walls are in `outer_girth` but in no wall's part, so `sides.sides_of` gives them to no side. Input: the `butted()` test house, with the south and north walls full length, and the answer that the east side is shared. The shared lines get 6.0 m round the outside and 6.0 m along the middle, but the side is 6.6 m and 6.3 m. The missing 0.6 m and 0.3 m stay on the outside-walls lines. The existing test shares only the south side, which has no such ends, so it does not catch this.",
+          "fix": "In `ring_parts` or `sides_of`, give each \"end\" edge to the side it stands on (the collinear neighbouring outer face), and count it in both lengths, so that the sides add up to `outer_girth` and `centre_line`. Add a case on `butted()` that shares the east side and expects 6.6 m round the outside and 6.3 m along the middle."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "A part of a side is checked against `long_m`, the sum of the wall lengths, but `sides.parted` clamps it with `min(part, mine)`. On `butted()`, 8.5 m of the south side is accepted. The middle line then says \"8.30 m of it, as you gave it\", which is not the number the person gave.",
+          "fix": "In `sides.parted`, add \"as you gave it\" only when `take == part`. Otherwise say that the side is only that long in this length."
+        }
+      ],
+      "seconds": 79.9,
+      "tokens": {
+        "input": 802580,
+        "output": 10899
+      },
+      "turns": 26
+    }
+  ],
+  "seconds": 155.6,
+  "tokens": {
+    "input": 1326432,
+    "output": 21624
+  }
+}
