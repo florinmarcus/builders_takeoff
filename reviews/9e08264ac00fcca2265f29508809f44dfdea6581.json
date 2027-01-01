@@ -1,0 +1,120 @@
+{
+  "tree": "9e08264ac00fcca2265f29508809f44dfdea6581",
+  "head": "42859f58adc777db3c6ded0a6e75bd4cb19b2918",
+  "base": "444bccc6d2a9b33bdf0442abe2d9ddc7bd6d32e1",
+  "branch": "claude/evals-w1.551-f",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:02:09Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "wrong number",
+      "problem": "`_parted` can create two walls with the same id. `our_walls.walls_of` names the pieces of a wall that shows outside in two places `W1` and `W1/2`. `_parted` renames the splits of `W1` to `W1/0`, `W1/1`, `W1/2`. Input: a side said to be shared in part, whose shared metres in the measure lie in the middle of `W1` (one cut, two rests), while `W1` also has a second piece `W1/2`. The dicts keyed by id (`over` in `_floor`, `free_o` in `_held`, `too_much`) then merge the two walls. Held, over, warned and silent metres come out wrong. The sum checks need not stop it, because the shortfall is added to `silent`, and no uniqueness check runs after `_parted`.",
+      "fix": "Give the splits in `_parted` a separator that `walls_of` never uses, e.g. `f\"{w.id}#{n}\"`, and raise `Stopped` if the ids after `_parted` are not unique. Add a case: a wall with pieces `W1` and `W1/2` and a part-shared middle on `W1`."
+    },
+    {
+      "file": "evals/our_walls.py",
+      "kind": "remark",
+      "problem": "`walls_of` sets `ring_open` whenever a floor with outside walls has no line for the length round the outside. `way_round` and the list also have no such length on a closed storey where a wall thickness was not read. The table then says \"ring open on N floor(s)\" for a ring that is closed.",
+      "fix": "Set `ring_open` only when the ring is really open (for example by an open `no_ring` question, or a closed flag written to `list.json`). Report a closed floor with an unread thickness under its own words."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The page now says the wall-length tables are built (`evals/net_gross_walls.py`), and parking row P531 agrees. `architecture/design/evals-standard.md` lines 74 and 121 still say that no tool prints the table for walls. A scoring session reading that page could keep making the wall table with its own script.",
+      "fix": "In evals-standard.md, say that `evals/net_gross_walls.py` prints the tables for inside, outside and shared walls (link evals.md#walls-metre-by-metre). Say that only doors have no tool yet."
+    },
+    {
+      "file": "requirements/briefs/W1.551.md",
+      "kind": "remark",
+      "problem": "The brief still says that the only product change is the `doubts` key of `list.json`, and that no other key changes (lines 17 and 64). This change adds the `around` key in `proto/w1272/house.py` and `quantities.way_round` in product code. The new section on outside walls does not say so, so the Marks section now states something false.",
+      "fix": "Add to the outside-walls section, and to the 'Principles that apply' and 'Marks and evaluation' sections, that `list.json` also gains the key `around`, made by `quantities.way_round`. Say that no reading and no existing number changes, and how that was shown."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "evals/net_gross.py",
+        "evals/net_gross_walls.py",
+        "evals/our_walls.py",
+        "tests/test_body_ring.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "wrong number",
+          "problem": "`_parted` can create two walls with the same id. `our_walls.walls_of` names the pieces of a wall that shows outside in two places `W1` and `W1/2`. `_parted` renames the splits of `W1` to `W1/0`, `W1/1`, `W1/2`. Input: a side said to be shared in part, whose shared metres in the measure lie in the middle of `W1` (one cut, two rests), while `W1` also has a second piece `W1/2`. The dicts keyed by id (`over` in `_floor`, `free_o` in `_held`, `too_much`) then merge the two walls. Held, over, warned and silent metres come out wrong. The sum checks need not stop it, because the shortfall is added to `silent`, and no uniqueness check runs after `_parted`.",
+          "fix": "Give the splits in `_parted` a separator that `walls_of` never uses, e.g. `f\"{w.id}#{n}\"`, and raise `Stopped` if the ids after `_parted` are not unique. Add a case: a wall with pieces `W1` and `W1/2` and a part-shared middle on `W1`."
+        },
+        {
+          "file": "evals/our_walls.py",
+          "kind": "remark",
+          "problem": "`walls_of` sets `ring_open` whenever a floor with outside walls has no line for the length round the outside. `way_round` and the list also have no such length on a closed storey where a wall thickness was not read. The table then says \"ring open on N floor(s)\" for a ring that is closed.",
+          "fix": "Set `ring_open` only when the ring is really open (for example by an open `no_ring` question, or a closed flag written to `list.json`). Report a closed floor with an unread thickness under its own words."
+        }
+      ],
+      "seconds": 77.6,
+      "tokens": {
+        "input": 777683,
+        "output": 10470
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The page now says the wall-length tables are built (`evals/net_gross_walls.py`), and parking row P531 agrees. `architecture/design/evals-standard.md` lines 74 and 121 still say that no tool prints the table for walls. A scoring session reading that page could keep making the wall table with its own script.",
+          "fix": "In evals-standard.md, say that `evals/net_gross_walls.py` prints the tables for inside, outside and shared walls (link evals.md#walls-metre-by-metre). Say that only doors have no tool yet."
+        },
+        {
+          "file": "requirements/briefs/W1.551.md",
+          "kind": "remark",
+          "problem": "The brief still says that the only product change is the `doubts` key of `list.json`, and that no other key changes (lines 17 and 64). This change adds the `around` key in `proto/w1272/house.py` and `quantities.way_round` in product code. The new section on outside walls does not say so, so the Marks section now states something false.",
+          "fix": "Add to the outside-walls section, and to the 'Principles that apply' and 'Marks and evaluation' sections, that `list.json` also gains the key `around`, made by `quantities.way_round`. Say that no reading and no existing number changes, and how that was shown."
+        }
+      ],
+      "seconds": 34.5,
+      "tokens": {
+        "input": 161468,
+        "output": 5195
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 112.2,
+  "tokens": {
+    "input": 939151,
+    "output": 15665
+  }
+}
