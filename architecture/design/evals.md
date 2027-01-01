@@ -499,7 +499,7 @@ flowchart LR
     a & b -- no --> s["SILENT"]
 ```
 
-- **Two tables**, inside doors and outside doors, never added together. A pair of leaves is one door. Two doors side by side in one opening are two. Windows, and openings with no door in them, are in neither.
+- **Two tables**, inside doors and outside doors, never added together. A pair of leaves is one door. **Both wait for Florin's word** ([#482](https://github.com/florinmarcus/builders_takeoff/issues/482)): until then no score of doors by this tool is told as final. Two doors side by side in one opening are two. Windows, and openings with no door in them, are in neither.
 - **By place**: the middle of the opening. The 0.5 m is a guess, so the table says how many were held further off than 0.25 m.
 - **Of the wrong kind**: missed in the one table and over in the other, and told beside both.
 - **What warns**: a question that can change the number of such doors, or add one. Of a door that is over, one that names it. Of a missed door, one on a door of ours within 1 m. And each question on a door that is not in the list warns of one missed door more: at its place, or by all the rooms it names, 0.5 m or less off, or with neither any one it may be; once over both tables, as many as can be paired. Questions on a door's width (`no_width`, `schedule`), and that on all the openings of a floor (`openings_asked`), warn of nothing. Where the draft says that a floor was not measured, all its doors are warned of.
