@@ -431,7 +431,7 @@ def blind(title: str, floors: Sequence[Floor], printed: Callable[[str, Mapping[s
     ran, houses = [x for x in floors if x.ran], dict.fromkeys(x.house for x in floors)
     whole = [h for h in houses if all(x.ran for x in floors if x.house == h)]
     not_ = "; ".join(f"{x.house}, floor {x.number}: {x.true:.1f} {unit}, why: {x.why or 'not written down'}" for x in floors if not x.ran)
-    return [f"1. Did it run? {len(ran)} of {len(floors)} floors{whose}, and {len(whole)} of {len(houses)} houses whole.{f' Not: {not_}.' if not_ else ''}",
+    return [f"1. Did it run? {len(ran)} of {len(floors)} floors{whose or f', and {len(whole)} of {len(houses)} houses whole'}.{f' Not: {not_}.' if not_ else ''}",
             "2. How right is it where it ran?", *printed(title, by_house(here))]
 
 
@@ -450,7 +450,8 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
              every: Callable[[Mapping, Mapping], list[Floor]] | None = None, whose: str = "") -> int:
     """New files alone, each as a blind set; or old beside new, with the verdict. `count`: a measure and a file of ours to floors; `printed`: their table; `unmeasured`:
     the floors with no such measure, which are named; `unproved`: why no verdict can be given at all; `every`: all the
-    floors, where `count` gives a part of them: whether a house ran is told of all; `whose`: which floors those are."""
+    floors, where `count` gives a part of them: whether a house ran is told of all; `whose`: which
+    floors those are, where some are not in it: then no house is called whole."""
     ap = argparse.ArgumentParser(description=f"Net and gross of {what} by house, and what of it the draft warned of.")
     ap.add_argument("measure", type=Path)
     ap.add_argument("--new", type=Path, nargs="+", required=True)
