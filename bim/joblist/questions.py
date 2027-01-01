@@ -33,7 +33,7 @@ THEN = {                                  # what the code does with an answer, a
     ONE_SPACE: "They become one line, with the m2 of both once.",
     TWO: "Two doors are counted there. How wide each is nobody has read, so what they take off the skirting and the walls stays in doubt.",
     ADDS: "The door is counted, once. How wide it is was read off the drawing alone, and it comes off no wall and no skirting.",
-    **dict.fromkeys(SLOPING, "The ceiling keeps the area of the plan under it, as at least that. How steep it is nobody has read, so it stays in doubt."),
+    **dict.fromkeys(SLOPING, "The ceiling keeps the area of the plan under it, in doubt: the slope adds to it, and nobody has read how steep it is."),
     NO_FLOOR: "It comes off the floor. Where it lies nobody said, so the skirting, the walls and the ceilings there stay in doubt.",
 }
 

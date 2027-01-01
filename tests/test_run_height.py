@@ -279,4 +279,4 @@ def test_what_a_slope_leaves_out_is_named_under_not_measured(tmp_path):
     up["rooms"]["R1"]["ceiling"] = "sloping or stepped"
     got = job(tmp_path, upper=up).height(First={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
     assert any(x.storey == F and x.name.startswith("Walls up to a ceiling that slopes") for x in got.draft.not_measured)
-    assert any(x.line.item == li.CEILING and x.line.what == "Landing" and li.AT_LEAST in x.line.how for x in got.draft.lines)
+    assert any(x.line.item == li.CEILING and x.line.what == "Landing" and li.ALL_MORE in x.line.how for x in got.draft.lines)

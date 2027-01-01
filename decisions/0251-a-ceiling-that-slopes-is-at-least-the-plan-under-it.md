@@ -5,7 +5,8 @@ Status: proposed, 1 Jan 2027 (W1.522). The shape is the architect's, on ticket 5
 **Context.** A person who said "it slopes or steps" took the whole ceiling of that room out of the draft: 137.9 m2 on three of four new jobs, about 112 of it in rooms where only a part slopes; one room of 56.5 m2 went for one step.
 A slope that the run read off a sheet stayed in the total. So an answer made the draft worse.
 
-**Decision.** A third answer: "only a part of it slopes or steps". For both answers, and for a slope read off a sheet, the ceiling keeps the area of the plan under it, as "at least this much", "In doubt", in the totals, which say "at least" too. A sloping ceiling is never smaller than that plan.
+**Decision.** A third answer: "only a part of it slopes or steps". For both answers, and for a slope read off a sheet, the ceiling keeps the area of the plan under it, "In doubt", in the totals, with the word that the slope adds to it. A sloping ceiling is never smaller than that plan. So "at least this much" is said too,
+but only where no other open question may make it smaller: a hole that is not taken off does.
 
 **Not chosen.** No area till the slope is known, as Florin has seen it: an empty line hides the size of the work. To ask how many m2 slope: a later step. To take a usual slope: a guess.
 

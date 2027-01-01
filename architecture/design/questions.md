@@ -221,7 +221,7 @@ reads it in the same words (`THEN`):
 | `names` | the room gets its name; no number changes |
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `one space` | two spaces with no wall between them become one line, the m2 once: [below](#one-space) |
-| `slopes`, `slopes in part` | the ceiling keeps the area of the plan under it, as "at least this much", and stays in doubt: [below](#it-slopes) |
+| `slopes`, `slopes in part` | the ceiling keeps the area of the plan under it, and stays in doubt: [below](#it-slopes) |
 | `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. One exception: "some of it is there already" marks no line yet, and the first sheet says it. The single run hands on no such answer: there every line and total of a job that is not all new [is in doubt](run.md#which-doubts) |
 
 <a id="what-each-answer-does"></a>
@@ -278,10 +278,13 @@ flowchart LR
     s["read off a sheet:<br/>sloping or stepped"] --> k
     p["a person: 'only a part<br/>of it slopes or steps'"] --> k
     a["a person: 'it slopes<br/>or steps all over'"] --> k
-    k["one rule: the area of the plan<br/>under it, 'at least this much',<br/>'In doubt'"] --> t["in the totals, and they<br/>say 'at least' too"]
+    k["one rule: the area of the plan<br/>under it, 'In doubt', and<br/>the slope adds to it"] --> t{"may another open question<br/>make it smaller, as a hole<br/>that is not taken off?"}
+    t -- "no" --> l["'at least this much'"]
+    t -- "yes" --> m["not said"]
 ```
 
-- A sloping ceiling is never smaller than the plan under it, so that area is a floor under the number and no guess. The line says why there is more: "a part of it slopes or steps", or "it slopes or steps, and how steep was not read" (`lines._more`).
+- A sloping ceiling is never smaller than the plan under it, so that area is a floor under the number and no guess. The line, and the totals with it, say that the slope adds to it: "a part of it slopes or steps", or "it slopes or steps, and how steep was not read" (`lines._more`).
+- **"At least this much"** is said only where no other open question may make the ceiling smaller (`Line.is_least`), on a line and on a total. Else the slope and the other question stand side by side.
 - Whoever saw the slope, the line says the same. Before, a person's answer took the whole ceiling away, and one read off a sheet stayed.
 - Where a person said that one part of a space slopes, and not the other, the space slopes in a part. Where a sheet shows it of one part only, the space is asked about, as before.
 - A room's walls up to such a ceiling have no area, as their height is not known; the wall beside it goes by [the wall rule](quantities.md#wall-areas). "Not measured" names them.

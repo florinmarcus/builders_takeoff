@@ -88,6 +88,12 @@ class Line:
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
 
     @property
+    def is_least(self) -> bool:
+        """A ceiling that slopes, or a total with one, where no other open doubt may make it smaller, as a hole that is not taken off (W1.522)."""
+        open_ = [d for d in self.doubts if not d.settled and d.moves(self.item)]
+        return self.item == CEILING and any(d.kind == "slopes" for d in open_) and all(d.kind in ONLY_MORE for d in open_)
+
+    @property
     def still_in(self) -> tuple[str, ...]:
         """The doors and open ways that an area of walls still holds, as their size was not read."""
         return tuple(x.id for x in self.doors if not x.is_off)
@@ -205,7 +211,7 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line], 
         said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in all_ if x.apart]
         aside = tuple(left) if item in (FLOOR, CEILING) else ()
         said += [f"not in it: {added_up(aside)}, named under 'Not measured'"] if aside else []
-        said += [f"{AT_LEAST}: a ceiling in it slopes or steps"] if item == CEILING and any(d.kind == "slopes" for d in doubts) else []
+        said += ["a ceiling in it slopes or steps, which adds to it"] if item == CEILING and any(d.kind == "slopes" for d in doubts) else []
         said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
         late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
         out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any((Basis.SAID if x.basis is Basis.SAID else x.known) is b for x in parts)), Basis.CALCULATED),
@@ -225,8 +231,9 @@ def called(h: Held, r: Room) -> str:
 
 
 AT_LEAST = "at least this much"
-PART_MORE = f"{AT_LEAST}: a part of it slopes or steps, so there is more than this"
-ALL_MORE = f"{AT_LEAST}: it slopes or steps, so there is more than this; how steep was not read"
+PART_MORE = "a part of it slopes or steps, which adds to this: how much was not read"
+ALL_MORE = "it slopes or steps, which adds to this: how steep was not read"
+ONLY_MORE = ("slopes", "ceiling", "drop")  # the doubts on a ceiling whose answer can only add to it
 
 
 def _more(r: Room) -> str:
