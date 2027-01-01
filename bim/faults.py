@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import mmap
 import os
+import re
 import subprocess
 import sys
 import time
@@ -27,6 +28,7 @@ TOO_MUCH = "this floor is more than our tool can work with, so it was not read"
 LOG, NAME = "BT_FAULTS", "faults.jsonl"   # where the log of this run is, for every process of it; its name in the run's folder
 STEP, FLOOR, RUN = "step", "floor", "run"                     # the three tops: what each catches, it logs first
 MOST = 4000                               # letters of one error's words that are kept
+PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
 HAND = 512                                # bytes: the last things in hand, where whoever started this process can read them
 
 
@@ -95,8 +97,8 @@ def things(e: BaseException | None) -> tuple[tuple[str, str], ...]:
 
 @dataclass(frozen=True)
 class Told:
-    """One stop as data, as it goes from one process to the next and into the record. `text` may hold a path or a word of a sheet: `shared` leaves it out
-    of a fault of ours, and whoever shows that of another kind looks first."""
+    """One stop as data, as it goes from one process to the next and into the record. `text` may hold a path or a word of a sheet: `shared` leaves it
+    out of a fault of ours."""
     kind: str
     error: str = ""                                           # the name of its type
     text: str = ""
@@ -116,8 +118,9 @@ class Told:
         return self._said(": ".join(x for x in (self.error, self.text) if x)) + self.where
 
     def shared(self) -> str:
-        """For the draft and the status file, which are passed on."""
-        return self._said(self.error or "the terminal says which") + self.where
+        """For the draft and the status file, which are passed on: a path may hold a person's name."""
+        why = self._said(self.error or "the terminal says which") + self.where
+        return "the terminal says why" if PATH.search(why) else why
 
     def _said(self, fault: str) -> str:
         if self.kind == HEAVY:

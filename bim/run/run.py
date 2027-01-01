@@ -103,8 +103,11 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
         _aside(home)
         got = _go(steps, home, no_answer, clock, status)
     except BaseException as e:                                # the top of the run. Stopped by hand too, and that is no fault
-        what = {} if isinstance(e, KeyboardInterrupt) else {"fault": faults.log(e, faults.RUN).record()}
-        status.tell(RUN, FAILED, why=str(e) or type(e).__name__, **what)
+        if isinstance(e, KeyboardInterrupt):
+            status.tell(RUN, FAILED, why="stopped by hand")
+        else:
+            got = faults.log(e, faults.RUN)
+            status.tell(RUN, FAILED, why=got.shared(), fault=got.record())
         raise
     finally:
         clock.end()

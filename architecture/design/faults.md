@@ -65,7 +65,7 @@ does not turn up there, each floor is laid down alone first, in its own top.
 - **A step that was killed cannot write.** What it had in hand stands in a small file that outlives it, and the one who started it logs that. Where a library broke it, Python's `faulthandler` has left the line.
 - **The log never breaks the run.** Where it cannot be written, the terminal has the fault, and the draft's first sheet says so.
 - **What may be copied out of a job**: `python -m bim.faults RUN/faults.jsonl` gives kind, type, code line and how often, and no word more.
-- **The draft and the [status file](run.md#the-status-file)** are passed on, so of a fault of ours they say its type and the thing in hand, never its words. The draft's first sheet has one line for all the floors that are lost.
+- **The draft and the [status file](run.md#the-status-file)** are passed on, so of a fault of ours they say its type and the thing in hand, never its words. A reason of another kind that holds a path is left out too: a path may hold a person's name (`Told.shared`). The draft's first sheet has one line for all the floors that are lost.
 - **What can be promised**: any error that Python raises ends up in the log with its exact line. Not: power gone, or a full disk.
 
 <a id="not-built"></a>

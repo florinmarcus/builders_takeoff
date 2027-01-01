@@ -556,17 +556,15 @@ def test_the_command_is_written_for_the_shell_it_is_typed_in():
                                   "can't open file 'C:\\Users\\person\\x.py'", "no room on \\\\office\\person\\x", "look in ~/person/x"])
 def test_no_reason_that_is_passed_on_holds_a_path(said):
     from bim import faults
-    from proto.w1451 import steps
     for kind in (faults.OURS, faults.REFUSED, faults.UNREADABLE):
-        got = steps.shared(faults.Told(kind, "OSError", said))
+        got = faults.Told(kind, "OSError", said).shared()
         assert got and "erson" not in got and "home" not in got and ("OSError" in got) is (kind == faults.OURS)
 
 
 def test_a_reason_in_our_own_words_is_passed_on_whole():
     from bim import faults
-    from proto.w1451 import steps
     for said in ("said: the answer is refused twice: ids missing: L3", "Stopped, nothing measured. The sheet prints 1:50 and 1:100, 1/50 / 1/100."):
-        assert steps.shared(faults.Told(faults.REFUSED, "SystemExit", said)) == said
+        assert faults.Told(faults.REFUSED, "SystemExit", said).shared() == said
 
 
 def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_drawings_to_the_draft(tmp_path, monkeypatch):

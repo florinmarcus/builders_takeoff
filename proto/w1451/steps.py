@@ -7,7 +7,6 @@ import hashlib
 import io
 import json
 import os
-import re
 import shutil
 import sys
 import threading
@@ -22,7 +21,6 @@ sys.path[:0] = [str(ROOT)]
 from bim.bimmodel import Source
 from bim.draft import takeoff as dr
 from bim.draft import workbook
-from bim.faults import Told
 from bim.joblist import old_walls
 from bim.joblist.answers import Answer
 from bim.joblist.height_said import rooms_of
@@ -52,7 +50,6 @@ SHOWN = "shown.txt"                       # beside the question of what the job 
 ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by its name
 
 
-PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
 EDGE = "beyond the edge of this picture"
 OLD_PLAN, OLD_WALLS = "old plan.pdf", "old walls.json"                   # the plan as it is now, by itself, and what each wall is by it
 ANEW = "-again"                            # ends the mark of a floor's second reading
@@ -80,13 +77,6 @@ def plain(how: str) -> str:
     for a, b in AS_ANSWER:
         how = how.replace(a, b)
     return how
-
-
-def shared(told: Told) -> str:
-    """Why a step failed, for the draft and the status file: they are passed on, and a path may hold a person's name."""
-    why = told.shared()
-    return "the terminal says why" if PATH.search(why) else why
-
 
 
 class Scripts:
@@ -190,7 +180,7 @@ class Scripts:
                 r = apart.run([*_script(name), *args, *model], at / "stopped.json", _env(), sys.executable, f.name, step)
                 (at / f"log {step}.txt").write_text(r.printed + "\n--ERR--\n" + r.wrong, encoding="utf-8")
                 if r.stopped:
-                    got |= {"failed": f"step {step}: {r.stopped.whole()}", "told": f"step {step}: {shared(r.stopped)}", "ours": r.stopped.is_ours}
+                    got |= {"failed": f"step {step}: {r.stopped.whole()}", "told": f"step {step}: {r.stopped.shared()}", "ours": r.stopped.is_ours}
                 else:
                     got["done"].append(step)
                 _save(log, got)

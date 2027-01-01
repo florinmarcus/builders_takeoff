@@ -109,6 +109,18 @@ def test_what_is_no_floors_stops_the_run_and_is_logged_first(tmp_path, monkeypat
     assert told["state"] == "failed" and told["fault"]["line"] == one["line"]
 
 
+@pytest.mark.parametrize("e", [PermissionError(13, "in use", "/home/a person/a job/draft.xlsx"), faults.Refused("/home/a person/a job/answer.json: no")])
+def test_the_status_file_is_passed_on_so_it_holds_no_path_and_the_log_does(tmp_path, monkeypatch, e):
+    job = Job(tmp_path, Fake(house()))
+
+    def breaks(_):
+        raise e
+    monkeypatch.setattr(Fake, "pages", breaks)
+    with pytest.raises(type(e)):
+        job.go()
+    assert "person" not in (tmp_path / "status.jsonl").read_text() and "a person" in logged(tmp_path)[0]["text"]
+
+
 def test_an_answer_that_cannot_be_used_still_stops_the_run_and_stopped_by_hand_is_no_fault(tmp_path, monkeypatch):
     job = Job(tmp_path, Fake(house()))
     job.look(Ground={"says": "maybe"})
