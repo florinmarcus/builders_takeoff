@@ -49,6 +49,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
+| Wall shared with a neighbour: both lengths (W1.531: [by a person's word](run.md#a-wall-shared-with-a-neighbour-w1531)) | not settled: 14 | whether it is brick or block; who pays for it is for the firm to say |
 | Skirting | not settled: 22 or 28 | timber or not |
 
 **What a line is not to be used for** stands first in its "how it was measured", on each total too, and once on the first sheet (`Place.says`). Today one item has it, the walls of the rooms (W1.538): "For skim and paint. By the standard (NRM 2, 20) the boards of a framed

@@ -1,0 +1,117 @@
+{
+  "tree": "a80287db47c812e0cb3784712566b3469221b51c",
+  "head": "2ab058fbf78de8c54b11a975ca9405bb45553765",
+  "base": "6ec12dab4c81662d98f1db678b214628d26f5709",
+  "branch": "claude/bim-w1.531",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T08:35:34Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.531.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The new diagram quotes the no-answer warning as 'a wall shared with a neighbour is counted in, if there is one'. The code (`bim/joblist/lines.py`, `SHARED[False]`) says 'if this floor has one'. The 'if there is one' wording belongs to the inside-wall warning.",
+      "fix": "In the diagram, change the quoted words to 'a wall shared with a neighbour is counted in, if this floor has one'."
+    },
+    {
+      "file": "requirements/briefs/W1.531.md",
+      "kind": "remark",
+      "problem": "The brief's 'Design first' asks for a row in quantities.md for this piece. The change does not touch quantities.md, and quantities.md says nothing about a shared or neighbour wall.",
+      "fix": "Add a short row to architecture/design/quantities.md for the 'wall shared with a neighbour' lines, linking to run.md, without making the page longer."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "`seen[\"sides\"]` is always filled, and `pictures.floor` draws every 'side n' label from it. When 'Outside walls' is in `not_yours`, `shared.asked` asks nothing, so the stop 2 picture shows side numbers that no question refers to.",
+      "fix": "Pass the floor picture only the sides that are asked about: drop `sides` from what is drawn when `shared.asked(got.seen, not_yours)` is empty."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/body_ring.py",
+        "bim/bimmodel/quantities.py",
+        "bim/draft/sections.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/sides.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/run/shared.py",
+        "bim/run/work.py",
+        "tests/test_body_ring.py",
+        "tests/test_draft.py",
+        "tests/test_run.py",
+        "tests/test_shared_sides.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 74.5,
+      "tokens": {
+        "input": 256918,
+        "output": 10245
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0254-a-person-says-which-sides-join-a-neighbour.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.531.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The new diagram quotes the no-answer warning as 'a wall shared with a neighbour is counted in, if there is one'. The code (`bim/joblist/lines.py`, `SHARED[False]`) says 'if this floor has one'. The 'if there is one' wording belongs to the inside-wall warning.",
+          "fix": "In the diagram, change the quoted words to 'a wall shared with a neighbour is counted in, if this floor has one'."
+        },
+        {
+          "file": "requirements/briefs/W1.531.md",
+          "kind": "remark",
+          "problem": "The brief's 'Design first' asks for a row in quantities.md for this piece. The change does not touch quantities.md, and quantities.md says nothing about a shared or neighbour wall.",
+          "fix": "Add a short row to architecture/design/quantities.md for the 'wall shared with a neighbour' lines, linking to run.md, without making the page longer."
+        },
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "`seen[\"sides\"]` is always filled, and `pictures.floor` draws every 'side n' label from it. When 'Outside walls' is in `not_yours`, `shared.asked` asks nothing, so the stop 2 picture shows side numbers that no question refers to.",
+          "fix": "Pass the floor picture only the sides that are asked about: drop `sides` from what is drawn when `shared.asked(got.seen, not_yours)` is empty."
+        }
+      ],
+      "seconds": 35.1,
+      "tokens": {
+        "input": 176480,
+        "output": 5148
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 109.7,
+  "tokens": {
+    "input": 433398,
+    "output": 15393
+  }
+}
