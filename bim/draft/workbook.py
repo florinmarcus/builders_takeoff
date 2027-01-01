@@ -165,6 +165,7 @@ def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str]) -> None:
     text = [(16, f"{job}: draft take-off from the drawings"), (11, NOT_CHECKED), *([(12, "Read this before you use a number"), *((10, x) for x in notes)] if notes else []), (12, "What is in it"),
             (10, f"{len(d.lines)} lines, by NRM 2 work section. {'; '.join(f'{s}: {count[s]}' for s in STATE if count[s])}."),
             *([(10, f"{unsettled} lines stand under 'Section not settled': the drawings, as read, do not say which section they belong to. Each item says what decides.")] if unsettled else []),
+            *((10, x) for x in dict.fromkeys(f"{p.title.partition(', less')[0]}: {p.says}" for g in d.groups for p, _ in g.items if p.says)),
             (10, f"{len(d.not_measured)} things are not measured. They have a sheet of their own, and none of them is a zero."),
             (10, f"{len(d.causes)} questions are open. Each stands once, in full, on the sheet 'Questions': who can answer it, and every line that hangs on it. A line names its questions by number, Q1, Q2 and on."),
             *([(10, f"{len(d.replies)} answer{' of yours is' if len(d.replies) == 1 else 's of yours are'} on the sheet 'Your answers', with what we did with each. A line in doubt may name one, A1 and on: it is written down, and the number does not have it yet.")] if d.replies else []),
