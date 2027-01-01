@@ -1,0 +1,79 @@
+{
+  "tree": "0a1da67a1b1587033c735f9c33dd0398f41871f5",
+  "head": "f7dafedcef71a0e08c33fdb7019aef36bd27d27a",
+  "base": "0650dd2a99db2b7fc3d8a665ebb06059db4e3f69",
+  "branch": "claude/bim-w1.558",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:27:58Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "wrong number",
+      "problem": "The chart says the left-out pieces are written beside the run and that every later build of this floor leaves them out. Nothing says when that record is dropped. Input: a floor that tripped once, then is rebuilt after the fault is mended, or after its files are read again and the ids change. The build still leaves out those ids, so a readable wall, or a different wall reusing an id, is not held and the quantities that depend on it come out wrong or in doubt. The numbered points and the marks do not cover this record.",
+      "fix": "In 'In scope', name the record file and tie it to a hash of the step's input files and of the code version. On any mismatch, discard it and run the full step again. Add a STOPS mark: after the fault is removed, or the files change, the next build leaves nothing out. Alternatively, drop the record and search again on every build."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "The header says the architect said yes. 'In scope' says the new whole-step design still waits for the architect's word, and 'Settled by the architect (A)' says 'Asked again'. A fresh developer cannot tell whether to build the halving design, the earlier design, or wait.",
+      "fix": "State in the header whether the halving design is approved, with date and time. If it is not, say the developer must not start until it is."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "The brief relies on W1.567 for the step's time limit, the kinds of fault and the base class for our own stops, but the repo has no W1.567 brief or other text defining them. 'Out of scope' also says nothing stops a never-ending step by the clock, while 'How much is too much' refuses the floor at the step's time limit.",
+      "fix": "State the time limit and the base class in this brief, or link the W1.567 brief and say whether work starts only after it is on main. Say that the limit is checked between tries only and does not interrupt a running step, if that is what is meant."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.558.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "wrong number",
+          "problem": "The chart says the left-out pieces are written beside the run and that every later build of this floor leaves them out. Nothing says when that record is dropped. Input: a floor that tripped once, then is rebuilt after the fault is mended, or after its files are read again and the ids change. The build still leaves out those ids, so a readable wall, or a different wall reusing an id, is not held and the quantities that depend on it come out wrong or in doubt. The numbered points and the marks do not cover this record.",
+          "fix": "In 'In scope', name the record file and tie it to a hash of the step's input files and of the code version. On any mismatch, discard it and run the full step again. Add a STOPS mark: after the fault is removed, or the files change, the next build leaves nothing out. Alternatively, drop the record and search again on every build."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "The header says the architect said yes. 'In scope' says the new whole-step design still waits for the architect's word, and 'Settled by the architect (A)' says 'Asked again'. A fresh developer cannot tell whether to build the halving design, the earlier design, or wait.",
+          "fix": "State in the header whether the halving design is approved, with date and time. If it is not, say the developer must not start until it is."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "The brief relies on W1.567 for the step's time limit, the kinds of fault and the base class for our own stops, but the repo has no W1.567 brief or other text defining them. 'Out of scope' also says nothing stops a never-ending step by the clock, while 'How much is too much' refuses the floor at the step's time limit.",
+          "fix": "State the time limit and the base class in this brief, or link the W1.567 brief and say whether work starts only after it is on main. Say that the limit is checked between tries only and does not interrupt a running step, if that is what is meant."
+        }
+      ],
+      "seconds": 27.6,
+      "tokens": {
+        "input": 95759,
+        "output": 3733
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 27.7,
+  "tokens": {
+    "input": 95759,
+    "output": 3733
+  }
+}
