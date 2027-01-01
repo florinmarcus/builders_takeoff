@@ -13,7 +13,7 @@ import pytest
 from bim.joblist import answers, needs
 from bim.joblist import lines as li
 from bim.joblist import questions as qs
-from bim.joblist.doubts import KINDS, US, Doubt, told
+from bim.joblist.doubts import KINDS, SAYS_THE_STAIR, US, Doubt, told
 from bim.joblist import not_counted as nc
 from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.held import Reading, hold
@@ -667,9 +667,26 @@ def test_the_m2_of_a_lift_or_a_void_say_nothing_of_a_stair_and_the_room_keeps_it
 
 def test_the_m2_of_a_stair_take_it_off_and_beside_a_lift_answered_too_only_where_they_are_the_ones_used():
     assert unread_with_m2(("STAIR", BATH))["Bathroom"] == ("By your answer", False, pytest.approx(17.4 - 1.5))
-    both = unread_with_m2(("STAIR", BATH), ("LIFT", (6.0, 1.0)))["Bathroom"]
-    assert both[0] == "In doubt" and both[2] == pytest.approx(17.4 - 1.5)             # one number a room: the second is written down, and its doubt stays
+    stair, lift = ("STAIR", BATH), ("LIFT", (6.0, 1.0))       # one number a room, the first: the other is written down, and its doubt stays
+    assert unread_with_m2(stair, lift)["Bathroom"] == ("In doubt", False, pytest.approx(17.4 - 1.5))
+    assert unread_with_m2(lift, stair)["Bathroom"] == ("In doubt", True, pytest.approx(17.4 - 1.5))
     assert unread_with_m2(("STAIR", LANDING), ("LIFT", BATH))["Bathroom"][:2] == ("In doubt", True)
+
+
+@pytest.mark.parametrize("kind", sorted(k for k, (_, choices) in qs.ASKED.items() if any(c.takes_m2 for c in choices)))
+def test_of_all_kinds_that_take_m2_only_those_of_a_stair_take_it_off_and_only_off_that_rooms_floor(kind):
+    from tests import test_no_floor_there as nofloor          # it may import from here itself
+    make, room, _, key = nofloor.CASES[kind]
+    of = [Storey(x.storey, x, no_stairs="made up" if x.storey == F else "") for x in nofloor.house(make()[0], **make()[1])]
+    join = {s.place: "yes" for w in listing.works(of, {}) for q in w.open if q.id == "joined" and kind == "stair_beside" for s in q.spots}
+    place, = (s.place for w in listing.works(of, {}) for q in w.questions if q.id == kind for s in q.spots if s.storey == F)
+
+    def marked(said, m2):
+        return {(x.line.item, x.line.what) for x in listing.draft(of, listing.works(of, said, m2)).lines if x.line.storey == F and listing.UNREAD in x.line.how}
+    was, now = marked(join, {}), marked({**join, place: key}, {place: 1.5})
+    assert {(li.CEILING, room), (li.FLOOR, li.TOTAL)} <= was and ((li.FLOOR, room) in was) == (kind != "all_hole")          # a floor all hole has no line before the answer
+    assert ((li.FLOOR, room) in now) == (kind not in SAYS_THE_STAIR)
+    assert was - now == ({(li.FLOOR, room)} if kind in SAYS_THE_STAIR else set())
 
 
 def test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it():

@@ -94,14 +94,11 @@ def _stair_somewhere(w: an.Work, s: Storey, lines: list[li.Line]) -> list[li.Lin
     return li.doubted(lines, lambda x: [d for d in new if x.item in li.ROOM and (x.room in d.about if d.about else x.what == li.TOTAL)])
 
 
-OF_A_STAIR = ("stair_in", "stair_beside", "stair_more")      # the questions whose m2 are a stair's
-
-
 def _given(w: an.Work) -> set[tuple[str, str, str]]:
     """The lines whose floor a person gave, by storey, room and item. Of a space given at gate 2 the ceiling too; of a room of the list the floor alone, as how
     many m2 of it are stair says nothing of the ceiling. The m2 of a lift, a void or another hole say nothing of a stair: such a room is not among them."""
     h = w.both[0]
-    other = {i for i, (asked, _) in h.less.items() if asked not in OF_A_STAIR}
+    other = {i for i, (asked, _) in h.less.items() if asked not in db.SAYS_THE_STAIR}
     return {(h.model.rooms[i].storey, i, item) for i in h.model.floor_said if i not in other
             for item in ((li.FLOOR,) if h.is_listed(i) else (li.FLOOR, li.CEILING))}
 
