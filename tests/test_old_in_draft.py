@@ -199,6 +199,19 @@ def test_an_old_plan_named_later_reads_no_floor_again(tmp_path):
     assert not any(v[2] for v in walls(sheet(job)).values())
 
 
+def test_another_box_for_the_old_plan_draws_the_picture_of_the_second_stop_again(tmp_path):
+    """Put right before anybody answered there: the colours on the picture are those that the draft will use."""
+    job = run(tmp_path, old={**OLD, "box_mm": [300, 20, 400, 200]})                                 # an empty corner of the sheet
+    (at,) = (job.run / "gate2").glob("*/picture.png")
+    before, asked = at.read_bytes(), (at.parent / "question.json").read_text()
+    job.sheets(**{G: {"old": {**OLD, "box_mm": [20, 20, 200, 260]}}})                               # cuts the house in two
+    job.go()
+    cut = at.read_bytes()
+    job.sheets(**{G: {"old": OLD}})
+    job.go()
+    assert len({before, cut, at.read_bytes()}) == 3 and (at.parent / "question.json").read_text() != asked
+
+
 def test_a_new_house_with_no_old_plan_has_no_word_of_it(tmp_path):
     job = Job(tmp_path)
     job.sheets()

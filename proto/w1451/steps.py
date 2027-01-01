@@ -215,7 +215,7 @@ class Scripts:
             seen["height"] = {"rooms": rooms_of(held)}
             seen["sides"] = shared_sides.seen(held.model, f.name)
             seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
-            seen |= {"old_walls": said} if (said := old_plans.asked(r.old)) else {}
+            seen |= {"old_walls": said, "old_plan": self._old_key(f)} if (said := old_plans.asked(r.old)) else {}             # another box: another picture
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
     def _cut_old(self, f: Floor, at: Path) -> None:
