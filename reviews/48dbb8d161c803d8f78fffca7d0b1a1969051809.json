@@ -1,0 +1,79 @@
+{
+  "tree": "48dbb8d161c803d8f78fffca7d0b1a1969051809",
+  "head": "497c81823cafc6ef24de3a893d4b4f5b6767d4f7",
+  "base": "1ab96e0fe85a02ee885bd002d94539c60a654bd5",
+  "branch": "claude/bim-w1.531",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:22:51Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.531.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.531.md",
+      "kind": "remark",
+      "problem": "The \"none\" row of the PR 1 table says \"as today, without the words that one may be counted in\", but does not say which lines lose words. The goal says neighbour walls and walls between two houses of one job are both counted in today, and PR 1 asks only about a neighbour. A developer could drop the warning on the inside lengths too, before PR 2 has asked about that wall.",
+      "fix": "Say that \"none\" drops only the neighbour sentence on the outside lengths. Say that the sentence on the inside lengths stays until PR 2's question is answered."
+    },
+    {
+      "file": "requirements/briefs/W1.531.md",
+      "kind": "remark",
+      "problem": "The goal gives 57.8 m of neighbour wall on two known houses. The PR 1 mark asks for the shared metres on P-030 and P-040, also two houses, to be within 5% of 60.3 m. The brief does not say whether these are the same houses or why the totals differ. The gap of 2.5 m is most of the 5% allowed.",
+      "fix": "Say whether 57.8 m and 60.3 m cover the same houses. If they do, say what the extra 2.5 m is, so that a miss on the mark can be read."
+    },
+    {
+      "file": "requirements/briefs/W1.531.md",
+      "kind": "remark",
+      "problem": "The table lets a person give \"only a part of a side, so many metres from its marked end\". Item 1, which says what the picture of stop 2 shows, numbers the sides but never says that an end of each side is marked. A developer would have to guess which end is meant, or how it is shown.",
+      "fix": "Add to item 1 that each numbered side has one end marked on the picture, and say how that end is chosen."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.531.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.531.md",
+          "kind": "remark",
+          "problem": "The \"none\" row of the PR 1 table says \"as today, without the words that one may be counted in\", but does not say which lines lose words. The goal says neighbour walls and walls between two houses of one job are both counted in today, and PR 1 asks only about a neighbour. A developer could drop the warning on the inside lengths too, before PR 2 has asked about that wall.",
+          "fix": "Say that \"none\" drops only the neighbour sentence on the outside lengths. Say that the sentence on the inside lengths stays until PR 2's question is answered."
+        },
+        {
+          "file": "requirements/briefs/W1.531.md",
+          "kind": "remark",
+          "problem": "The goal gives 57.8 m of neighbour wall on two known houses. The PR 1 mark asks for the shared metres on P-030 and P-040, also two houses, to be within 5% of 60.3 m. The brief does not say whether these are the same houses or why the totals differ. The gap of 2.5 m is most of the 5% allowed.",
+          "fix": "Say whether 57.8 m and 60.3 m cover the same houses. If they do, say what the extra 2.5 m is, so that a miss on the mark can be read."
+        },
+        {
+          "file": "requirements/briefs/W1.531.md",
+          "kind": "remark",
+          "problem": "The table lets a person give \"only a part of a side, so many metres from its marked end\". Item 1, which says what the picture of stop 2 shows, numbers the sides but never says that an end of each side is marked. A developer would have to guess which end is meant, or how it is shown.",
+          "fix": "Add to item 1 that each numbered side has one end marked on the picture, and say how that end is chosen."
+        }
+      ],
+      "seconds": 19.5,
+      "tokens": {
+        "input": 75622,
+        "output": 2563
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 19.5,
+  "tokens": {
+    "input": 75622,
+    "output": 2563
+  }
+}
