@@ -7,6 +7,7 @@ import json
 import pytest
 
 from evals import net_gross as ng
+from evals import our_walls as ow
 
 F = "Ground floor"
 
@@ -279,6 +280,16 @@ def test_the_verdict_on_saved_answers(case):
     assert got.word == verdict and why in got.why
 
 
+def test_it_is_never_better_where_the_silent_part_of_a_house_is_not_known():
+    """Two houses down by 3 and 2; of P-1 an older list cannot say what was silent. It may have gone up, which would be worse."""
+    old, new = houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(6, 4))
+    assert ng.verdict([old], [new], saved=True).word == "better"
+    old["P-1"].unknown = 1
+    got = ng.verdict([old], [new], saved=True)
+    assert got.word == "not proven" and "the silent part of P-1 is not compared" in got.why
+    assert ng.verdict([new], [old], saved=True).word == "worse"                   # that the gross alone shows
+
+
 def test_fresh_readings_need_two_a_side_and_their_own_difference_is_the_noise():
     """P-1 goes from 10 and 14 to 9 and 9: 3 less on the mean, and two readings of the old side differ by 4."""
     one, two, new = houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(14, 5), P_2=(8, 4)), houses(P_1=(9, 5), P_2=(5, 4))
@@ -338,7 +349,7 @@ def test_a_floor_of_the_list_with_no_scale_stops_it():
 def test_the_names_it_looks_for_are_those_of_the_list():
     from bim.joblist import lines as li
     from bim.joblist.doubts import KINDS
-    assert (ng.FLOOR, ng.TOTAL, ng.INSIDE_WALL) == (li.FLOOR, li.TOTAL, li.INSIDE_WALL) and set(ng.LOST_WALLS) <= set(KINDS)
+    assert (ng.FLOOR, ng.TOTAL, ow.INSIDE_WALL, ow.ROUND, ow.SHARED_ROUND) == (li.FLOOR, li.TOTAL, li.INSIDE_WALL, li.ROUND, li.SHARED_ROUND) and {*ow.LOST_WALLS, *ow.AT_ENDS} <= set(KINDS)
     assert set(ng.SAYS_NOTHING) <= set(KINDS)
 
 
