@@ -1,0 +1,87 @@
+{
+  "tree": "8a39e1c77a6338495460d1010c00a6cafe7d123e",
+  "head": "8b4d2ee6ff83b8099226ad5dfd195d111162c50a",
+  "base": "f182c94721fd088460d384f55fc2faeaa82e412a",
+  "branch": "claude/evals-w1.551-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T15:40:33Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "In `_told`, an amount that has a place is added to `said` even when the room at that place is already counted in full in `by_place`, or when another question gives the same space's amount. The surplus then spills onto missed rooms that nothing asks about. Input: missed rooms A (4 m2) and B (4 m2), a point at A with no m2, and a `space` point at A with m2=4. `by_place`=4, `said`=4 and `left`=4, so 8 m2 is warned and B's silent 4 m2 is lost. The same happens with two m2 questions at one place in A (for example `room_lost` and `space`, 4 each). The old code warned only A for a point inside it.",
+      "fix": "Count place-bound amounts against their own room first. Take the larger amount, not the sum, of questions at the same place. Subtract the m2 of a room already in `by_place` from the amounts placed in it (as `gap - by_place` does), so that only a real surplus of one open space reaches other rooms. Add drawn cases for both inputs."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "Files made before this change are still accepted. A `list.json` from before it has `space` doubts with `m2: null`, and an OURS.json in the same form `w1551-ours-2` has points with no `m2`. `_told` then warns of the whole missed room, while a file made now warns only up to the amount. For a 10 m2 missed room with a 3 m2 space question, `--old old.json --new new.json` shows silent rising by 7 m2 and can print 'worse' although the draft did not change.",
+      "fix": "Bump `OURS` (to `w1551-ours-3`) so that old plain files stop. In `plain`, raise `Stopped` (play the house again) on a `space` doubt whose `m2` is None. Add a test for each."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "In `_told`, an amount that has a place is added to `said` even when the room at that place is already counted in full in `by_place`, or when another question gives the same space's amount. The surplus then spills onto missed rooms that nothing asks about. Input: missed rooms A (4 m2) and B (4 m2), a point at A with no m2, and a `space` point at A with m2=4. `by_place`=4, `said`=4 and `left`=4, so 8 m2 is warned and B's silent 4 m2 is lost. The same happens with two m2 questions at one place in A (for example `room_lost` and `space`, 4 each). The old code warned only A for a point inside it.",
+          "fix": "Count place-bound amounts against their own room first. Take the larger amount, not the sum, of questions at the same place. Subtract the m2 of a room already in `by_place` from the amounts placed in it (as `gap - by_place` does), so that only a real surplus of one open space reaches other rooms. Add drawn cases for both inputs."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "Files made before this change are still accepted. A `list.json` from before it has `space` doubts with `m2: null`, and an OURS.json in the same form `w1551-ours-2` has points with no `m2`. `_told` then warns of the whole missed room, while a file made now warns only up to the amount. For a 10 m2 missed room with a 3 m2 space question, `--old old.json --new new.json` shows silent rising by 7 m2 and can print 'worse' although the draft did not change.",
+          "fix": "Bump `OURS` (to `w1551-ours-3`) so that old plain files stop. In `plain`, raise `Stopped` (play the house again) on a `space` doubt whose `m2` is None. Add a test for each."
+        }
+      ],
+      "seconds": 47.7,
+      "tokens": {
+        "input": 166878,
+        "output": 6475
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.5,
+      "tokens": {
+        "input": 67701,
+        "output": 1550
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 60.2,
+  "tokens": {
+    "input": 234579,
+    "output": 8025
+  }
+}
