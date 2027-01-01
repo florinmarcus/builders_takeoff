@@ -444,9 +444,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor]], printed: Callable[[str, Mapping[str, Sums]], list[str]], what: str, unit: str,
-             unmeasured: Callable[[Mapping], list[str]] = lambda _: []) -> int:
+             unmeasured: Callable[[Mapping], list[str]] = lambda _: [], unproved: str = "") -> int:
     """New files alone, each as a blind set; or old beside new, with the verdict. `count`: a measure and a file of ours to floors; `printed`: their table; `unmeasured`:
-    the floors with no such measure, which are named."""
+    the floors with no such measure, which are named; `unproved`: why no verdict can be given at all."""
     ap = argparse.ArgumentParser(description=f"Net and gross of {what} by house, and what of it the draft warned of.")
     ap.add_argument("measure", type=Path)
     ap.add_argument("--new", type=Path, nargs="+", required=True)
@@ -462,8 +462,9 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     except Stopped as e:
         raise SystemExit(f"Stopped: {e}") from e
     none = unmeasured(measure)
-    if none and not any(floors.values()):                     # no floor at all: a row of 0.0 would read as right
-        print(f"No score of {what}: nobody measured it, {'; '.join(none)}.")
+    if not any(floors.values()):                              # no floor at all: a row of 0.0 would read as right
+        if none:
+            print(f"No score of {what}: nobody measured it, {'; '.join(none)}.")
         return 0
     if none:
         print(f"Not measured by us, so with no score: {'; '.join(none)}.\n")
@@ -474,7 +475,7 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     old, new = ([by_house(floors[p]) for p in side] for side in (a.old, a.new))         # two versions: a floor that did not run is missed (ADR 0262)
     for title, side in (("Old", old), ("New", new)):
         print("\n".join(printed(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
-    got = verdict(old, new, a.saved, unit)
+    got = Verdict("not proven", unproved) if unproved else verdict(old, new, a.saved, unit)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     return 0
 

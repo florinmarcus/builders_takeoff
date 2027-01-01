@@ -493,7 +493,7 @@ flowchart LR
     n -- "yes, the nearest" --> h["held, each once"]
     n -- no --> m["MISSED"]
     o["one of ours<br/>that holds none"] --> v["OVER"]
-    m --> a{"does a question speak of<br/>a door that we lack there?"}
+    m --> a{"a question on a door that we<br/>lack there, or on one of ours<br/>1 m or less off?"}
     v --> b{"does a question<br/>name this door?"}
     a & b -- yes --> w["warned of"]
     a & b -- no --> s["SILENT"]
@@ -502,9 +502,11 @@ flowchart LR
 - **Two tables**, inside doors and outside doors, never added together. A pair of leaves is one door. Two doors side by side in one opening are two. Windows, and openings with no door in them, are in neither.
 - **By place**: the middle of the opening. The 0.5 m is a guess, so the table says how many were held further off than 0.25 m.
 - **Of the wrong kind**: missed in the one table and over in the other, and told beside both.
-- **What warns**: of a door that is over, a question that can change that number and names it. Of the missed, a question that can add such a door warns of one: the one within 0.5 m of its place, or with no place any one it may be; each question once over both tables. A question on all the openings of a floor (`openings_asked`) warns of nothing. Where the draft says that a floor was not measured, all its doors are warned of.
+- **What warns**: a question that can change the number of such doors, or add one. Of a door that is over, one that names it. Of a missed door, one on a door of ours within 1 m. And each question on a door that is not in the list warns of one missed door more: at its place, or by all the rooms it names, 0.5 m or less off, or with neither any one it may be; once over both tables, as many as can be paired. Questions on a door's width (`no_width`, `schedule`), and that on all the openings of a floor (`openings_asked`), warn of nothing. Where the draft says that a floor was not measured, all its doors are warned of.
+- **Where we have numbers and no places**, as of the houses scored so far, the difference by floor is all there is: one missed and one made up cancel unseen. Net is as ever; gross and silent are "at least". Such floors are a sum of their own, and give no verdict. Warned of: as many missing doors as the draft names as lost, no more.
 - **"Either way" in the measure**: nobody can tell its kind. It is in neither table, nor is one of ours that holds it; both are told beside.
 - **Ours** is what stands on the draft's lines; the file stops where its doors do not add up to them. Size, type and mark are not scored. Where nobody counted there is no score, and never a 0.
+- **Known limit.** The kind `door` asks whether a door is there, or how wide it is (P1464), and no words are read. So it warns always. It favours us: beside the table stands how many are warned of by it alone.
 - **Known limit.** Two doors side by side have one place in the list, the middle of their opening, so a wide pair of them can lie over 0.5 m from both true doors.
 
 **Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py` and `evals/our_walls.py`, their tests `tests/test_net_gross_walls.py`; `evals/net_gross_doors.py` and `evals/our_doors.py`, their tests `tests/test_net_gross_doors.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.

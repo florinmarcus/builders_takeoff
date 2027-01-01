@@ -29,6 +29,11 @@ def lost(kind, *at):
     return {"kind": kind, "at": list(at) or None}
 
 
+def box(x, y):
+    """The outline of a room of 2 x 2 m."""
+    return [[[x, y], [x + 2, y], [x + 2, y + 2], [x, y + 2]]]
+
+
 A, B, OUT = door("T1", 0), door("T2", 5), door("T3", 9, 0, "outside")
 CASES = {
     # what: (true, ours, more), inside (over, missed, warned, silent), outside (the same)
@@ -38,8 +43,16 @@ CASES = {
     "0.6 m apart is not": (([A], [door("D1", 0.6)], {}), (1, 1, 0, 2), (0, 0, 0, 0)),
     "two of ours at one true door: the second is over": (([A], [door("D1", 0.1), door("D2", 0.3)], {}), (1, 0, 0, 1), (0, 0, 0, 0)),
     "an outside door that we call inside": (([OUT], [door("D1", 9)], {}), (1, 0, 0, 1), (0, 1, 0, 1)),
-    "one over, with a question that names it": (([], [door("D1", 0, 0, "inside", "no_width")], {}), (1, 0, 1, 0), (0, 0, 0, 0)),
+    "one over, with a question that names it": (([], [door("D1", 0, 0, "inside", "two_doors")], {}), (1, 0, 1, 0), (0, 0, 0, 0)),
     "one over, with a question that is about no door": (([], [door("D1", 0, 0, "inside", "status")], {}), (1, 0, 0, 1), (0, 0, 0, 0)),
+    "one over, with questions on its size alone": (([], [door("D1", 0, 0, "inside", "no_width", "schedule")], {}), (1, 0, 0, 1), (0, 0, 0, 0)),
+    "one missed 1 m from one of ours that is asked about": (([A, door("T2", 1)], [door("D1", 0, 0, "inside", "door")], {}), (0, 1, 1, 0), (0, 0, 0, 0)),
+    "the same 1.1 m from it": (([A, door("T2", 1.1)], [door("D1", 0, 0, "inside", "door")], {}), (0, 1, 0, 1), (0, 0, 0, 0)),
+    "a lost door with no place, by the room it names, 0.4 m from it": (([A, B], [], {"lost_doors": [lost("inside_door_lost") | {"rooms": [box(5.4, 0)]}]}), (0, 2, 1, 1), (0, 0, 0, 0)),
+    "by two rooms, of which one is far from either door": (
+        ([A, B], [], {"lost_doors": [lost("inside_door_lost") | {"rooms": [box(5.4, 0), box(50, 0)]}]}), (0, 2, 0, 2), (0, 0, 0, 0)),
+    "one that may be either of two and one that may be the first alone: both warn": (
+        ([A, B], [], {"lost_doors": [lost("inside_door_lost"), lost("inside_door_lost") | {"rooms": [box(0, 0)]}]}), (0, 2, 2, 0), (0, 0, 0, 0)),
     "a lost door at the place of one of two missed": (([A, B], [], {"lost_doors": [lost("inside_door_lost", 5.2, 0)]}), (0, 2, 1, 1), (0, 0, 0, 0)),
     "one at a place where none is missed": (([A, B], [], {"lost_doors": [lost("inside_door_lost", 3, 0)]}), (0, 2, 0, 2), (0, 0, 0, 0)),
     "one with no place": (([A, B], [], {"lost_doors": [lost("inside_door_lost")]}), (0, 2, 1, 1), (0, 0, 0, 0)),
@@ -69,6 +82,47 @@ def test_beside_the_table_stands_what_the_count_does_not_say():
     assert "1 held further off than 0.25 m" in got and "1 of the over are truly outside" in got and "2 true doors of a kind that nobody can tell" in got
 
 
+NUMBERS = {
+    # what: (true inside, true outside, ours, more), inside (over, missed, warned, silent), outside (the same)
+    "3 of 5 inside doors, two lost of which one may be outside": (
+        (5, 1, [door(f"D{n}", n) for n in range(3)], {"lost_doors": [lost("inside_door_lost"), lost("door_lost")]}), (0, 2, 2, 0), (0, 1, 0, 1)),
+    "one too many, and asked about; on size alone does not count": ((1, 0, [door("D1", 0, 0, "inside", "door"), door("D2", 1, 0, "inside", "no_width")], {}), (1, 0, 1, 0), (0, 0, 0, 0)),
+    "one missed and one made up cancel unseen": ((1, 0, [door("D1", 50)], {}), (0, 0, 0, 0), (0, 0, 0, 0)),
+    "a floor that did not run": ((2, 1, [], {"ran": False, "told": "x"}), (0, 2, 2, 0), (0, 1, 1, 0)),
+}
+
+
+@pytest.mark.parametrize("case", NUMBERS)
+def test_where_we_have_numbers_alone_the_difference_is_told(case):
+    (inside, outside, ours, more), *want = NUMBERS[case]
+    measured, mine = files({"inside": inside, "outside": outside}, ours, **more)
+    assert [parts(nd.score(measured, mine, kind, by_number=True)[0]) for kind in nd.TABLES] == want
+    assert nd.score(measured, mine) == [] and nd.not_measured(measured) == []
+
+
+def test_floors_with_numbers_alone_are_a_sum_of_their_own_at_least_and_prove_nothing(tmp_path, capsys):
+    """Two floors by place and one by number. Of the last both inside doors are missed in the old version, and none in the new one."""
+    def put(name, last):
+        measured, mine = files([A, B, OUT], [door("D1", 0), door("D2", 5), door("D3", 9, 0, "outside")])
+        measured["houses"]["P-999"]["floors"].append({"floor": "First floor", "doors": {"inside": 2, "outside": 0}})
+        mine["houses"]["P-999"]["floors"].append({"floor": "First floor", "ran": True, "doors": [{"asks": [], **d} for d in last], "lost_doors": []})
+        (tmp_path / "m").write_text(json.dumps(measured))
+        (tmp_path / name).write_text(json.dumps(mine))
+    put("o", [])
+    put("n", [door("D8", 1), door("D9", 3)])
+    assert nd.main([str(tmp_path / "m"), "--old", str(tmp_path / "o"), "--new", str(tmp_path / "n"), "--saved"]) == 0
+    got = capsys.readouterr().out
+    assert got.count("New: inside doors, number\n") == 1 and got.count("New: inside doors, where we have numbers alone") == 1
+    assert "| all | 2 | 2 | +0 (+0%) | 0 (0%) |" in got and "GROSS, at least" in got and "| all | 2 | 0 | -2 (-100%) | 2 (100%) |" in got
+    assert "Verdict on the number of inside doors, where we have numbers alone: not proven" in got and ": better" not in got and ": worse" not in got
+
+
+def test_what_rests_on_the_kind_door_alone_is_told():
+    """D1 is over and asked about by `door` alone; D2 by it and another. T9 is missed beside D1."""
+    x, = nd.score(*files([door("T9", 0.8)], [door("D1", 0, 0, "inside", "door"), door("D2", 20, 0, "inside", "door", "two_doors")]))
+    assert (x.warned, x.by_door) == (3, 2) and "2 warned of by `door` alone" in "\n".join(nd.table("Ours", {"P-999": x}, "inside"))
+
+
 def test_a_floor_where_nobody_counted_doors_has_no_score_and_one_with_no_doors_in_our_file_stops_it():
     measured, mine = files(None, [])
     assert nd.score(measured, mine) == [] and nd.not_measured(measured) == ["P-999, floor 1"]
@@ -96,10 +150,11 @@ def listed(quantity=3, asked=()):
 
 def test_ours_is_what_stands_on_the_lines_of_the_list():
     from tests.test_net_gross import doubt
-    floor, = ng.plain(listed(asked=[doubt("no_width", "D1"), doubt("inside_door_lost", at=[3.0, 0.0]), doubt("door_lost", settled=True)]), {F: 50})
+    got = listed(asked=[doubt("no_width", "D1"), doubt("inside_door_lost", "R1", "W1", at=[3.0, 0.0]), doubt("door_lost", settled=True)])
+    floor, = ng.plain(got, {F: 50})
     assert [(d["id"], d["kind"], d["at"], d["asks"]) for d in floor["doors"]] == [
         ("D1", "inside", [0.0, 0.0], ["no_width"]), ("D2", "inside", [5.0, 0.0], []), ("D2/2", "inside", [5.0, 0.0], []), ("D3", "outside", [9.0, 0.0], [])]
-    assert floor["lost_doors"] == [{"kind": "inside_door_lost", "at": [3.0, 0.0]}]
+    assert floor["lost_doors"] == [{"kind": "inside_door_lost", "at": [3.0, 0.0], "rooms": [got["rooms"]["R1"]["loops"]]}]
 
 
 def test_a_line_whose_doors_do_not_add_up_stops_it():

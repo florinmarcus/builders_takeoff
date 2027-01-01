@@ -17,7 +17,7 @@ def doors_of(got: Mapping, st: str, asked: Sequence[Mapping], lacks: Sequence[st
                 raise ValueError(f"{st}: the doors of our list do not add up to its own lines")
             out += [{"id": i if n == 1 else f"{i}/{n}", "kind": kind, "at": list(got["doors"][i]["at"]), "asks": list(dict.fromkeys(d["kind"] for d in asked if i in d["names"]))}
                     for i in x["elements"] for n in range(1, int(each) + 1)]
-    return {"doors": out, "lost_doors": [{"kind": d["kind"], "at": d["at"]} for d in asked if d["kind"] in lacks]}
+    return {"doors": out, "lost_doors": [{"kind": d["kind"], "at": d["at"], "rooms": [got["rooms"][i]["loops"] for i in d["names"] if i in got["rooms"]]} for d in asked if d["kind"] in lacks]}
 
 
 __all__ = ["DOORS", "doors_of"]
