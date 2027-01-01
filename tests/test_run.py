@@ -41,7 +41,7 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     assert {(r[2], round(r[3], 2)) for r in got["lines"]} >= {("Floor, area to finish: Kitchen", 30.0), ("Floor, area to finish: Study", 17.4), ("Ceiling, area: total of the storey", 47.4), ("Inside walls, length: 60 to 120 mm thick", 6.0)}
     assert sum(r[3] for r in got["lines"] if r[2].startswith("Inside door")) == 1
     assert len(job.asked) == calls                            # every stop, and going on, asked the AI nothing
-    assert "read once" in got["first"]
+    assert "stands on one reading" in got["first"]
 
 
 def in_scope(d) -> list[tuple]:
@@ -172,8 +172,67 @@ def test_a_refused_floor_and_one_with_a_wrong_outline_are_named_in_the_draft_wit
     said.write_text(json.dumps({**json.loads(said.read_text()), "fails": {}}))
     job.go("--read-again", "Second floor")                    # the line was down: it goes on from the step that failed
     assert list(job.open(2)) == ["Second floor"]
-    job.go("--read-again", "Ground floor")
+    job.go("--read-again", "Attic")
     assert job.code == 1 and "nothing to read again" in job.said
+    n, (old,) = job.asked.count(("Ground floor", "trace")), (job.run / "floors" / "ground-floor").glob("*/steps.json")
+    was = old.read_text()
+    job.go("--read-again", "Ground floor")                    # read whole: a person has it read anew (W1.519)
+    assert job.asked.count(("Ground floor", "trace")) == n + 1 and sorted(job.open(2)) == ["Ground floor", "Second floor"]
+    both = sorted((job.run / "floors" / "ground-floor").iterdir())                          # each reading in a folder of its own: no answer of the first is taken for one of the second
+    assert old.read_text() == was and [x.name for x in both] == [old.parent.name, f"{old.parent.name}-again"]
+    assert all({x.name for x in at.rglob("*.json")} >= {"ai.json", "steps.json"} for at in both)
+    job.go("--read-again", "Ground floor")
+    assert job.code == 1 and "read twice already" in job.said and job.asked.count(("Ground floor", "trace")) == n + 1              # once a floor
+
+
+def test_a_second_reading_keeps_the_scale_that_a_person_gave_for_the_first(tmp_path):
+    """W1.519, from the review: no whole reading is paid for at a scale that was put right."""
+    job = Job(tmp_path, ("Ground floor",))
+    job.sheets()
+    job.go()
+    job.answer(job.open(2)["Ground floor"], says="another scale", scale=100, sure=True)
+    job.go()
+    job.yes()
+    n = job.asked.count(("Ground floor", "trace"))
+    job.go("--read-again", "Ground floor")
+    assert job.asked.count(("Ground floor", "trace")) == n + 1
+    q = json.loads((job.open(2)["Ground floor"] / "question.json").read_text())
+    assert q["scale"] == 100 and "This floor was read twice" in q["text"]
+    job.go("--read-again", "Ground floor")                    # the reading at the old scale is not taken in its place
+    assert job.code == 1 and "start it without --read-again" in job.said
+
+
+def test_of_a_floor_read_twice_a_person_says_which_reading_stands(tmp_path):
+    """W1.519. Only that floor is read anew; the first reading comes back with all that was said of it."""
+    job = Job(tmp_path, ("Ground floor", "First floor"))
+    job.sheets()
+    job.go()
+    job.yes()
+    job.doubts()
+    was, asked = job.draft(), list(job.asked)
+    said = job.ai / "said.json"
+    words = said.read_text()
+    said.write_text(json.dumps({**json.loads(words), "fails": {"Ground floor": ["trace"]}}))
+    job.go("--read-again", "Ground floor")                    # it does not end: the first one stands, and is not lost
+    got = job.draft()
+    assert got["lines"] == was["lines"] and "the draft stands on the first reading" in got["first"] and "The second reading did not end: step 02 trace_walls" in got["first"]
+    said.write_text(words)
+    asked = list(job.asked)
+    job.go("--read-again", "Ground floor")
+    assert {f for f, _ in job.asked[len(asked):]} == {"Ground floor"} and list(job.open(2)) == ["Ground floor"]
+    folder = job.open(2)["Ground floor"]
+    q = json.loads((folder / "question.json").read_text())
+    assert "This floor was read twice. The first reading: 47.40 m2 of floor listed and nothing in no room. This one: 47.40 m2" in q["text"], q["text"]
+    assert q["says"][-1] == "the first reading" and "read_again" not in q
+    job.answer(folder, says="the first reading")
+    job.go()
+    got = job.draft()
+    assert "read once" not in got["first"]
+    assert got["lines"] == was["lines"] and "It was read twice, and the draft stands on the first reading; the other is kept." in got["first"]
+    job.answer(folder, says="yes")
+    job.doubts()
+    now = job.draft()
+    assert "the draft stands on the second reading" in now["first"] and "its floor was read again" in now["first"] and "it was asked again or the list marks it" in now["first"]
 
 
 def test_a_plan_on_a_later_page_with_no_scale_waits_for_a_persons_and_says_whose_it_is(tmp_path):
@@ -416,6 +475,24 @@ def test_a_shortened_file_name_keeps_the_words_that_tell_two_sheets_apart():
         assert pictures.pymupdf.get_text_length(x, "hebo", 9) <= pictures.WIDE
     assert len(set(said)) == len(names)
     assert pictures._short("1. ", "ground.pdf", after, ["ground.pdf", "first.pdf"]) == f"1. ground.pdf{after}"                    # it fits: nothing is cut
+
+
+def test_the_first_question_shortens_a_file_name_as_the_sheets_question_does(tmp_path, monkeypatch):
+    """W1.517, seen on a real house: two pages whose names had lost the one word that tells them apart, in the middle."""
+    from bim.run.gates import Page
+    from bim.run.job import Found
+    from proto.w1451 import pictures
+    names = [f"24-0000 Application for a made up house issued for planning existing {floor} floor plan drawn for the applicant at the same address.pdf" for floor in ("ground", "first")]
+    for n in names:
+        h.sheet(tmp_path / n, "Ground floor", ROOMS["Ground floor"], "D1")
+    put = []
+    real = pictures.pymupdf.Page.insert_text
+    monkeypatch.setattr(pictures.pymupdf.Page, "insert_text", lambda self, p, text, **k: put.append((text, k["fontsize"])) or real(self, p, text, **k))
+    pictures.job(tmp_path, Found("in place of old", old=tuple(Page(n, 1) for n in names)), tmp_path / "p.png")
+    said = [x for x in put if "page 1" in x[0]]
+    assert len(said) == 2 and "ground" in said[0][0] and "first" in said[1][0]
+    assert all(text.endswith(", page 1: shows the old house: not measured") for text, _ in said)
+    assert all(pictures.pymupdf.get_text_length(text, "hebo", size) <= 2 * pictures.WIDE for text, size in said)
 
 
 def test_a_sheet_number_that_repeats_the_job_number_still_tells_the_sheet_apart():

@@ -32,6 +32,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "walls_go_on": "the inside walls do not stop at the ceiling, by your answer",
     "wall_wait": "some inside walls wait for a height", "wall_side": "a height on one side of a wall only", "wall_two": "an inside wall beside two ceiling heights or a slope", "wall_door": "a door taller than the ceiling beside its wall", "inside_wall_lost": "a wall was found and could not be held", "outside_wall_lost": "an outside wall was found and could not be held",
     "reader": "our reading was not sure here", "room_right": "our reading was not sure of the room", "size_walls": "you were asked about something else here, and not about the wall",
+    "size_inside": "you were asked about something else here, and not about the wall",
     "two_doors": "one door, or two side by side: {0}", "two_wide": "two doors by your answer, and how wide each is was not read",
     "door": "a door to check: {0}", "schedule": "sizes the door schedule leaves in doubt", "way": "an open way to check: {0}", "window": "a window to check: {0}",
     "no_height": "the height of a window was not read", "window_lost": "there may be a window we do not count",
@@ -170,15 +171,25 @@ def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Se
         for unit, much in held[k].values():
             amount[unit] = amount.get(unit, 0.0) + much
         cases = _cases(of[k]) if first.asks in LISTED else {}
-        out[k] = Cause(n, _words(name, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(first),
+        out[k] = Cause(n, _words(name, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(tuple(of[k])),
                        tuple(dict.fromkeys(KINDS[d.asks].who for d in of[k])), tuple(dict.fromkeys(d.storey for d in of[k])), tuple(ref for ref, *_ in on.get(k, ())),
                        sum(only for *_, only in on.get(k, ())), amount, tuple(named.get(k, ())), cases, first.answer if first.is_kept else "", first.did if first.is_kept else "")
     return out
 
 
-def _name(d: Doubt) -> str:
-    """Its few words, with no case in them."""
-    return re.sub(r"\{\d\}", "…", SHORT.get(d.asks, "see the question")).rstrip(" :.…")
+SIZES = ("space", "stair_off", "stair_more", "two_parts", "at_hole", "at_screen")           # two places of one size are two sizes, never one
+
+
+def _name(of: Sequence[Doubt]) -> str:
+    """Its few words. A case at their end is left out, as it may be long; one in the middle is a number or a name: each different one
+    stands there, and a size that is left out once for each place (`SIZES`)."""
+    words = re.sub(r"[ :.,]*\{\d\}\.?$", "", SHORT.get(of[0].asks, "see the question"))
+    cases = [c for d in dict.fromkeys(of) if (c := _fits(d))]
+
+    def said(m: re.Match) -> str:
+        each = [c[int(m[1])] for c in cases]
+        return " and ".join(each if of[0].asks in SIZES else dict.fromkeys(each)) or "some"
+    return re.sub(r"\{(\d)\}", said, words)
 
 
 def _cases(of: Iterable[Doubt]) -> dict[Doubt, int]:

@@ -1,0 +1,93 @@
+{
+  "tree": "12f28d625ef1af53c1d2175dd0dbd93dcefad0f0",
+  "head": "d29ac1fb0b864b5e55a6f179c44641037dd36dd9",
+  "base": "89a35cbb322793818cd81cab612fcdc9ba0b0cf1",
+  "branch": "claude/bim-w1.481-main",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T23:44:48Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.481.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/model-calls.md",
+      "kind": "remark",
+      "problem": "\"The scores stand on this version\" claims more than its evidence. The only support given is 617 of 617 saved answers looked at from the second blind test, and the same bullet says these are not all the saved answers. Nothing is shown for the scores from other runs.",
+      "fix": "Narrow the claim to: \"The saved answers looked at from the second blind test (617 of 617, 31 Dec 2026) name this version alone. Other scores' answers were not counted.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/ask.py",
+        "bim/run/ask_job.py",
+        "tests/run_house.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_floor_ask.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.1,
+      "tokens": {
+        "input": 225650,
+        "output": 4083
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/heights.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/run.md",
+        "decisions/0225-the-reading-asks-one-full-version-of-the-ai.md",
+        "proto/w1228/label.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/stairs.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1268/count.py",
+        "proto/w1332/heights.py",
+        "proto/w1451/run.py",
+        "requirements/briefs/W1.481.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/model-calls.md",
+          "kind": "remark",
+          "problem": "\"The scores stand on this version\" claims more than its evidence. The only support given is 617 of 617 saved answers looked at from the second blind test, and the same bullet says these are not all the saved answers. Nothing is shown for the scores from other runs.",
+          "fix": "Narrow the claim to: \"The saved answers looked at from the second blind test (617 of 617, 31 Dec 2026) name this version alone. Other scores' answers were not counted.\""
+        }
+      ],
+      "seconds": 40.1,
+      "tokens": {
+        "input": 220226,
+        "output": 5706
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 70.3,
+  "tokens": {
+    "input": 445876,
+    "output": 9789
+  }
+}

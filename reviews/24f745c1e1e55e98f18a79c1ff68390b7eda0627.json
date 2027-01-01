@@ -1,0 +1,114 @@
+{
+  "tree": "24f745c1e1e55e98f18a79c1ff68390b7eda0627",
+  "head": "67947f68a3c5e0da6b1b91202abb21a16384e67c",
+  "base": "26eacdf970e6514fc06480d2e2e895d08364c2da",
+  "branch": "claude/bim-w1.494",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T23:27:42Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.494.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/keep.py",
+      "kind": "remark",
+      "problem": "`pack` reads `prompts`, the job-answer filter (`shut`) and `code_changed_while_it_ran` from the code folder as it is when `pack` runs. `again` calls `pack` later if the keeper was killed or the copy failed. After a `git pull` in that checkout, the record gets the new prompts' hashes as this run's, and says the code changed while it ran. For a replay whose temporary worktree is gone, `prompts` is written as `{}` instead of \"not told\".",
+      "fix": "In `pack`, check that the folder's HEAD and changes still match `begun[\"code\"]` when called from `again`. If they do not, or the folder is gone, write `prompts` and `code_changed_while_it_ran` as \"not told\" and leave out the job answers. Or take the prompt hashes and the `bare` check in `begin` and store them in `begun.json`. Add a test that changes the checkout between a failed copy and `again`."
+    },
+    {
+      "file": "evals/keep.py",
+      "kind": "remark",
+      "problem": "If the run ended normally with a draft and only the copy failed (for example, disk full), `again` calls `pack(folder, ..., None, True)`. The record and the list then say `failed` and `broken_off: true`, although the run finished and nothing broke it off.",
+      "fix": "Save the exit code and the broken-off flag beside the folder as soon as `start` returns, and have `again` use them. Use `None, True` only when that note is missing. Extend `test_a_copy_that_cannot_be_made_is_said_as_loudly` to check the record's state."
+    },
+    {
+      "file": "evals/keep.py",
+      "kind": "remark",
+      "problem": "A closed terminal (SIGHUP) is meant to leave the run stopped and kept. But the `print` calls in `_kept` then write to a hung-up terminal and can raise OSError. In a replay of several houses, the first house's `Kept:` line would stop the list comprehension, and the other houses stay unsent until `again` is run.",
+      "fix": "Print through a helper that suppresses OSError, so that a dead terminal never stops the packing or sending of the remaining folders."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The new section, the brief and ADR 0241 present `python -m evals.keep replay` as working. `evals/replay.py` is not in this checkout, so the command only stops with \"Stopped: evals/replay.py is not in this checkout.\" The brief's runner mark (one replay on a real house, kept and fetched back equal) cannot be run until that file exists.",
+      "fix": "Say in the \"Every run keeps itself\" section that the replay part is not usable until `evals/replay.py` (#438) is on `main`. Say in the brief whether the replay mark waits for it or is moved to #438."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "evals/s3paths.py",
+        "tests/test_evals.py",
+        "tests/test_keep.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/keep.py",
+          "kind": "remark",
+          "problem": "`pack` reads `prompts`, the job-answer filter (`shut`) and `code_changed_while_it_ran` from the code folder as it is when `pack` runs. `again` calls `pack` later if the keeper was killed or the copy failed. After a `git pull` in that checkout, the record gets the new prompts' hashes as this run's, and says the code changed while it ran. For a replay whose temporary worktree is gone, `prompts` is written as `{}` instead of \"not told\".",
+          "fix": "In `pack`, check that the folder's HEAD and changes still match `begun[\"code\"]` when called from `again`. If they do not, or the folder is gone, write `prompts` and `code_changed_while_it_ran` as \"not told\" and leave out the job answers. Or take the prompt hashes and the `bare` check in `begin` and store them in `begun.json`. Add a test that changes the checkout between a failed copy and `again`."
+        },
+        {
+          "file": "evals/keep.py",
+          "kind": "remark",
+          "problem": "If the run ended normally with a draft and only the copy failed (for example, disk full), `again` calls `pack(folder, ..., None, True)`. The record and the list then say `failed` and `broken_off: true`, although the run finished and nothing broke it off.",
+          "fix": "Save the exit code and the broken-off flag beside the folder as soon as `start` returns, and have `again` use them. Use `None, True` only when that note is missing. Extend `test_a_copy_that_cannot_be_made_is_said_as_loudly` to check the record's state."
+        },
+        {
+          "file": "evals/keep.py",
+          "kind": "remark",
+          "problem": "A closed terminal (SIGHUP) is meant to leave the run stopped and kept. But the `print` calls in `_kept` then write to a hung-up terminal and can raise OSError. In a replay of several houses, the first house's `Kept:` line would stop the list comprehension, and the other houses stay unsent until `again` is run.",
+          "fix": "Print through a helper that suppresses OSError, so that a dead terminal never stops the packing or sending of the remaining folders."
+        }
+      ],
+      "seconds": 105.9,
+      "tokens": {
+        "input": 529448,
+        "output": 14510
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/flows.md",
+        "decisions/0241-every-run-keeps-itself.md",
+        "requirements/briefs/W1.494.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The new section, the brief and ADR 0241 present `python -m evals.keep replay` as working. `evals/replay.py` is not in this checkout, so the command only stops with \"Stopped: evals/replay.py is not in this checkout.\" The brief's runner mark (one replay on a real house, kept and fetched back equal) cannot be run until that file exists.",
+          "fix": "Say in the \"Every run keeps itself\" section that the replay part is not usable until `evals/replay.py` (#438) is on `main`. Say in the brief whether the replay mark waits for it or is moved to #438."
+        }
+      ],
+      "seconds": 41.6,
+      "tokens": {
+        "input": 282173,
+        "output": 5935
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 147.6,
+  "tokens": {
+    "input": 811621,
+    "output": 20445
+  }
+}

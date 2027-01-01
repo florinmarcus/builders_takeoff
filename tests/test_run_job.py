@@ -708,12 +708,12 @@ def test_a_drawn_job_of_each_kind_says_what_it_is_with_the_sentence_the_file_and
 def test_the_ais_raw_answers_are_kept_without_a_word_that_is_not_ours(tmp_path):
     """W1.503: also one that was refused; a paper names people, and the AI may copy from it."""
     job = drawn(tmp_path, SAYS["new"])
-    fake, both = job.ai / "claude", 'print(json.dumps({"result": json.dumps(got)}))\n    sys.exit()'
+    fake, both = job.ai / "claude", 'print(json.dumps({"result": json.dumps(got), "modelUsage": {said.get("version") or sys.argv[sys.argv.index("--model") + 1]: {}}}))\n    sys.exit()'
     text = fake.read_text()
     assert text.count(both) == 1
     fake.write_text(text.replace(both, """if "An earlier answer" not in prompt:
         got = {**got, "S": {**got["S"], "Mrs Quillfeather": ["she lives there", 71]}}
-    print(json.dumps({"result": "Mrs Quillfeather writes: " + json.dumps(got)}))
+    print(json.dumps({"result": "Mrs Quillfeather writes: " + json.dumps(got), "modelUsage": {sys.argv[sys.argv.index("--model") + 1]: {}}}))
     sys.exit()"""))
     assert first(job)["found"]["kind"] == "new"
     for look in ("look_1", "look_2"):
@@ -745,8 +745,9 @@ def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path
 def test_an_answer_of_another_model_or_prompt_is_not_taken_for_this_one(tmp_path):
     job = drawn(tmp_path, SAYS["new"])
     first(job)
-    job.go("--model", "another")
-    assert len(job.asked) == 4 and job.go("--model", "another") and len(job.asked) == 4
+    job.go("--model", "claude-made-0")
+    assert len(job.asked) == 4 and job.go("--model", "claude-made-0") and len(job.asked) == 4
+    assert "no full version" in job.go("--model", "another") and job.code
 
 
 def test_a_drawn_job_whose_ai_gives_no_answer_is_asked_with_nothing_offered(tmp_path):

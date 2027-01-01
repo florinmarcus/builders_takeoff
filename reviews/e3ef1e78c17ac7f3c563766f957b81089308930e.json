@@ -1,0 +1,139 @@
+{
+  "tree": "e3ef1e78c17ac7f3c563766f957b81089308930e",
+  "head": "3a7c5c8060d60ed7506cf81a1757b522113c3c2a",
+  "base": "09ccb44b0c84c53e2819f2916fb419ba79ac86e1",
+  "branch": "claude/bim-w1.516",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T00:05:43Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.516.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "wrong number",
+      "problem": "An open ring's length can leave 'In doubt'. The input is a floor whose outside walls do not meet, for example one read 1 m short or one held as inside, where the estimator answers the no_ring question 'No, there is a real gap'. That choice is SETTLES in questions.py, so the only doubt on the line is settled. The added-up walls then stand in the draft as 'By your answer', although the person confirmed no length and the line's own words say it may be too short or too long. Before this change the line was not in the draft. Brief item 2 says an open ring is always 'In doubt', and principle 4 says it is never sure. The new test test_an_answer_on_an_open_ring_is_said_once_however_many_ends_are_marked asserts the opposite.",
+      "fix": "Keep the open-ring line 'In doubt' whatever is answered. For example, drop SETTLES from the 'gap' choice of no_ring in bim/joblist/questions.py, so the answer is written down and the doubt stays, or keep a separate unsettled doubt on OUTSIDE_WALL while the floor is not closed. Change the test to expect 'In doubt' after 'gap'."
+    },
+    {
+      "file": "bim/joblist/doubts.py",
+      "kind": "remark",
+      "problem": "ABOUT_A_ROOM drops the doubt from the outside lengths even where the reader's question asks about wall position on a room bounded by outside walls. Examples are '... m2 between its walls and ... printed: a wall that is none, or in the wrong place?' and no_wall.py's 'is a wall missed, or one in the wrong place?'. If the misplaced wall is an outside one, a closed ring's length shows 'No doubt found' while that question is unanswered. This follows brief mark (f), so it is listed here and does not stop the change.",
+      "fix": "Take the 'm2 between its walls and' pattern out of ABOUT_A_ROOM when the doubt names an external wall, or have the architect record that this case is accepted in architecture/design/run.md."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The new section (diagram and text), quantities.md (\"open: the walls added up, in doubt\") and brief W1.516 (scope 2, \"always 'In doubt'\") say an open ring's length is in doubt. The code settles it: when a person answers the no_ring question with \"No, there is a real gap\", the line reads \"By your answer\", and tests/test_outside_in_draft.py asserts this.",
+      "fix": "In run.md and quantities.md, say the added-up length is in doubt until a person answers \"No, there is a real gap\", after which it reads \"By your answer\". Note the same exception against the brief's \"always\"."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The Doubts section still says \"Words we do not know may change every area and length\". Since W1.516 this is not true of the outside lengths: on_the_outside drops a reading question with unknown words when it names only inside walls, or only elements that are not walls and its words are not in ABOUT_A_WALL.",
+      "fix": "Add \"but for the outside lengths\" with a link to questions.md#the-length-round-the-house."
+    },
+    {
+      "file": "architecture/design/questions.md",
+      "kind": "remark",
+      "problem": "The diagram and text say a reading question with no wall is taken off the outside lengths only if it names only rooms. doubts.on_the_outside takes off any such question whose `about` is not empty and holds no wall (a door, or the storey's own name) unless its words are in ABOUT_A_WALL.",
+      "fix": "Change the diamond to \"a question of the reading that names something, but no wall, and is not about a wall?\" and the bullet to match."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_outside_in_draft.py",
+        "tests/test_run_parts.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "wrong number",
+          "problem": "An open ring's length can leave 'In doubt'. The input is a floor whose outside walls do not meet, for example one read 1 m short or one held as inside, where the estimator answers the no_ring question 'No, there is a real gap'. That choice is SETTLES in questions.py, so the only doubt on the line is settled. The added-up walls then stand in the draft as 'By your answer', although the person confirmed no length and the line's own words say it may be too short or too long. Before this change the line was not in the draft. Brief item 2 says an open ring is always 'In doubt', and principle 4 says it is never sure. The new test test_an_answer_on_an_open_ring_is_said_once_however_many_ends_are_marked asserts the opposite.",
+          "fix": "Keep the open-ring line 'In doubt' whatever is answered. For example, drop SETTLES from the 'gap' choice of no_ring in bim/joblist/questions.py, so the answer is written down and the doubt stays, or keep a separate unsettled doubt on OUTSIDE_WALL while the floor is not closed. Change the test to expect 'In doubt' after 'gap'."
+        },
+        {
+          "file": "bim/joblist/doubts.py",
+          "kind": "remark",
+          "problem": "ABOUT_A_ROOM drops the doubt from the outside lengths even where the reader's question asks about wall position on a room bounded by outside walls. Examples are '... m2 between its walls and ... printed: a wall that is none, or in the wrong place?' and no_wall.py's 'is a wall missed, or one in the wrong place?'. If the misplaced wall is an outside one, a closed ring's length shows 'No doubt found' while that question is unanswered. This follows brief mark (f), so it is listed here and does not stop the change.",
+          "fix": "Take the 'm2 between its walls and' pattern out of ABOUT_A_ROOM when the doubt names an external wall, or have the architect record that this case is accepted in architecture/design/run.md."
+        }
+      ],
+      "seconds": 95.9,
+      "tokens": {
+        "input": 886571,
+        "output": 13456
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "requirements/briefs/W1.516.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The new section (diagram and text), quantities.md (\"open: the walls added up, in doubt\") and brief W1.516 (scope 2, \"always 'In doubt'\") say an open ring's length is in doubt. The code settles it: when a person answers the no_ring question with \"No, there is a real gap\", the line reads \"By your answer\", and tests/test_outside_in_draft.py asserts this.",
+          "fix": "In run.md and quantities.md, say the added-up length is in doubt until a person answers \"No, there is a real gap\", after which it reads \"By your answer\". Note the same exception against the brief's \"always\"."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The Doubts section still says \"Words we do not know may change every area and length\". Since W1.516 this is not true of the outside lengths: on_the_outside drops a reading question with unknown words when it names only inside walls, or only elements that are not walls and its words are not in ABOUT_A_WALL.",
+          "fix": "Add \"but for the outside lengths\" with a link to questions.md#the-length-round-the-house."
+        },
+        {
+          "file": "architecture/design/questions.md",
+          "kind": "remark",
+          "problem": "The diagram and text say a reading question with no wall is taken off the outside lengths only if it names only rooms. doubts.on_the_outside takes off any such question whose `about` is not empty and holds no wall (a door, or the storey's own name) unless its words are in ABOUT_A_WALL.",
+          "fix": "Change the diamond to \"a question of the reading that names something, but no wall, and is not about a wall?\" and the bullet to match."
+        }
+      ],
+      "seconds": 48.6,
+      "tokens": {
+        "input": 381366,
+        "output": 6939
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 144.5,
+  "tokens": {
+    "input": 1267937,
+    "output": 20395
+  }
+}

@@ -33,7 +33,7 @@ Between the two readings, a door one has in a wall and the other by itself, with
 <a id="doubts"></a>
 ## Doubts
 
-A doubt has a **kind**, what it is **about** (elements, a whole storey, or not known) and its words. The table `doubts.KINDS` says once, for each
+A doubt has a **kind**, what it is **about** (elements, a whole storey, or not known) and its words. `doubts.KINDS` says once, for each
 kind, what it can change. No code reads a question's words to know what it does, but for one table, `READER`, that turns a saved
 reading's words into kinds. Words we do not know may change every area and length.
 
@@ -58,7 +58,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | such floor, and not said whether it has a ceiling (W1.470) | none is counted | the ceiling total |
 | a part of a space given as floor, and all of it off the ceiling below (W1.470) | nobody said which part | that ceiling, and its total |
 | a part of a space given as floor with a ceiling, where some of the space is open to the floor above (W1.470) | nobody said which part | that ceiling |
-| a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
+| a wall not sure | an open end; outside walls that do not meet, [asked once a house](questions.md#one-fact) | that wall's length; skirting along it |
 | a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
@@ -76,7 +76,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
-lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
+lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line. On the outside lengths only [a doubt about an outside wall](questions.md#the-length-round-the-house) stands (W1.516).
 **Clear** does not mean checked.
 
 **No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](bim-reader-job.md#second-space)). Every doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
@@ -112,7 +112,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
-| Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
+| Outside walls, length | along the middle of the closed ring; open: the walls added up, in doubt |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
 
 <a id="roof-space"></a>
@@ -159,7 +159,7 @@ flowchart LR
 - **What a person can do.** Of a stair, a lift or a void (`not_counted.SAY`): say how much is floor at gate 2, or add it by hand. Of the others (`ADD`): add it by hand, less what another room covers, as a refused room may lie over one we hold.
 - Not said here: floor a stair was [taken off](#stair-opening), as its hall's line says it; a scrap or a refused room that a person said is nothing.
 - **A space between walls that is in no room** (W1.491): only the floor check saw it (the doubt `space`), and [the walls show that it is inside](#is-it-inside). It is named "about 18.0 m2 between walls, in no room": the size is rough, and the doubt's question asks what it is. It has no outline, so it carries its place (`Space.at`) for [a mark on the picture](run.md#what-the-picture-of-gate-2-may-claim), and no answer in m2 can put it in yet.
-  - **Where the walls do not show it, one of 4 m2 or more is named too** (W1.492, `Space.is_inside`, [ADR 0240](../../decisions/0240-a-large-space-is-named-though-it-may-be-outside.md)): "about 16.0 m2 between walls, in no room (we cannot tell if it is a room or outside)". The stop and the totals join several.
+  - **Where the walls do not show it, one of 4 m2 or more is named too** (W1.492, `Space.is_inside`, [ADR 0240](../../decisions/0240-a-large-space-is-named-though-it-may-be-outside.md)): "about 16.0 m2 between walls, in no room (we cannot tell if it is a room or outside)". The stop and the totals join several. A large part of a floor [is said first](run.md#a-large-part-is-missing-w1519).
   - **A rough size is never added to a measured one**: "2 spaces, 24.36 m2, and about 18.0 m2 between walls, in no room".
   - Not named: one that a person said is outside or a shaft; one under 0.25 m2; one where a room is held after all; one that the refused rooms in the same empty space fill, to 10% of its rough size: they are named themselves. Where they do not fill it, or a refused room has no known place, both are named: "about 30.0 m2 between walls, in no room, which may hold Den, 16.00 m2 as read".
   - **Said once**: the total counts it, and under "Not measured" its question stands for it, with no second why.

@@ -16,9 +16,11 @@ from bim.bimmodel import (
     Room,
     Source,
     Value,
+    Wall,
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
+from bim.bimmodel import rules
 from bim.bimmodel.floor_said import ROUND_M2, said_floor_area
 from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.joblist import asks as ak
@@ -36,6 +38,7 @@ from bim.joblist.doubts import (
     WALLS,
     WINDOW,
     Doubt,
+    on_the_outside,
 )
 from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
 from bim.joblist.not_counted import Space, added_up, not_counted
@@ -128,6 +131,8 @@ def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
     """The lines a doubt reaches: those on its elements; and where it finds none, or more may be there, the storey's total, or every line of an item with none."""
     out, k = [], KINDS[d.kind]
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
+        if item in (OUTSIDE_WALL, ROUND) and not on_the_outside(d, h.model.walls):
+            continue                                          # W1.516: a question about a room is no doubt of the length round the house
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
         hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
         family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
@@ -150,7 +155,7 @@ def doubted(lines: Sequence[Line], found: Callable[[Line], Iterable[Doubt]]) -> 
     out = []
     for x in lines:
         new = [d for d in dict.fromkeys(found(x)) if d not in (*x.doubts, *x.own)]
-        out.append(x if not new else replace(x, own=(*x.own, *new)) if x.what == TOTAL else replace(x, doubts=(*x.doubts, *new), how="; ".join((x.how, *(d.found for d in new if d.found)))))
+        out.append(x if not new else replace(x, own=(*x.own, *new)) if x.what == TOTAL else replace(x, doubts=(*x.doubts, *new), how="; ".join((x.how, *{(d.place or n, d.found): d.found for n, d in enumerate(new) if d.found}.values()))))
     return with_totals(out)
 
 
@@ -442,8 +447,18 @@ def _walls(h: Held, st: str) -> list[Line]:
         line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, "round the ring of outside walls, along the middle")
         line(ROUND, "all", ring, qty.outer_girth(m, st).number, "round the outside face of the ring of outside walls")
     elif outside:
-        line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), "the outside walls read, added up: they do not all meet")
+        line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), f"the outside walls along the middle, added up as read: {_open(outside)}")
     return out
+
+
+def _open(outside: Sequence[Wall]) -> str:
+    """What an open ring lacks. Too short or too long: a wall may be missing, and one of a yard may be among them."""
+    far = [far for _, far in rules.loose_ends(outside)]
+    if not far:
+        return "they do not make one line round the house, so the length may be too short or too long"
+    ends = f"{len(far)} of their ends meet no other" if len(far) > 1 else "one of their ends meets no other"
+    wide = max((x for x in far if x is not None), default=None)
+    return f"they do not all meet: {ends}{'' if wide is None else f', the widest {wide:.2f} m from the next'}, so the length may be too short or too long"
 
 
 def _once(x: Iterable) -> tuple:

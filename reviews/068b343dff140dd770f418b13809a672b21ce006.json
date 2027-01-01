@@ -1,0 +1,127 @@
+{
+  "tree": "068b343dff140dd770f418b13809a672b21ce006",
+  "head": "3628e3b28f320571b852887d45d7583ef59612aa",
+  "base": "ad6f7b25c7d5df0d467c9cdb0c19015d63c7cb42",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T22:12:20Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "A failed call in the `first` replay does not stop its rooms being compared, so they can be reported \"same\" (exit 0) on answers that do not fit the code. Input: a saved look, near or stair answer, or a column answer, that names other ids than the baseline now asks about, with the same found, words and door positions. In `first`, `reply` raises \"the saved answer names other things\". `unlike_saved` does not check these calls, so `first.fault` stays empty. `_fit` (lines 560-564) copies only `first.fault` and drops `first.floors[*].asked`. The `was` and `new` replays then carry that answer by the first replay's ids with no id-set check. In `replay_ai.answer`, an id with a match but no saved word silently gets `kind.none` and is not added to `never_shown`. Both sides get the same stand-in words, so the rooms show no change.",
+      "fix": "In `_fit` (also for the `new` replay), copy each floor's `first.floors[s].asked` into the compared replay's floor, so its rooms are \"not comparable\". Also in `replay_ai.reply`, add to `log[\"never_shown\"]` every id in `same` whose matched id is missing from the saved answer (not for `trace`, where leaving a strip out is allowed). Add a test where the baseline's own call fails on an id mismatch and assert that the floor is not \"same\" and the run does not end with 0."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The Replay section says \"It ends with 0 only where every room is the same\". `evals/replay.py` `main` sets the exit code from the comparison with `--against` only. A room that moved against the fixed baseline but not against `main` still ends with 0.",
+      "fix": "Write: \"It ends with 0 only where every room is the same as with `--against`, and no house has a fault or a stopped floor. The baseline comparison does not change the exit code.\""
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The brief (mark (g), since 31 Dec) says `calls.json`, `rows.json` and `said.txt` of a replay go to private S3 `takeoff/bt-cloud/runs/`: a new folder each, nothing overwritten, 10 MB at most. The design page says only that every run is kept under a new `--out`. A session following the design would leave the runs in a temporary cloud folder. The `runs/` row in `architecture/design/data-map.md` does not list these files either.",
+      "fix": "Add one line to the Replay section: after a run on real houses, copy those three files to a new folder under `takeoff/bt-cloud/runs/` (10 MB at most), never to git, an issue or a message. Name replay runs and these files in the data-map row."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The section makes replay a condition of merging and says such changes merge one at a time. AGENTS.md task contract part 4 (Verify), which the manager follows, does not mention it. The section also does not say who runs it, though the brief says a developer cannot reach S3 and the runner session runs the command.",
+      "fix": "Say in the Replay section that the runner session runs it on the developer's command and the manager checks the table before merging. Once ADR 0228 is accepted, add one line with a link under part 4 in AGENTS.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "A failed call in the `first` replay does not stop its rooms being compared, so they can be reported \"same\" (exit 0) on answers that do not fit the code. Input: a saved look, near or stair answer, or a column answer, that names other ids than the baseline now asks about, with the same found, words and door positions. In `first`, `reply` raises \"the saved answer names other things\". `unlike_saved` does not check these calls, so `first.fault` stays empty. `_fit` (lines 560-564) copies only `first.fault` and drops `first.floors[*].asked`. The `was` and `new` replays then carry that answer by the first replay's ids with no id-set check. In `replay_ai.answer`, an id with a match but no saved word silently gets `kind.none` and is not added to `never_shown`. Both sides get the same stand-in words, so the rooms show no change.",
+          "fix": "In `_fit` (also for the `new` replay), copy each floor's `first.floors[s].asked` into the compared replay's floor, so its rooms are \"not comparable\". Also in `replay_ai.reply`, add to `log[\"never_shown\"]` every id in `same` whose matched id is missing from the saved answer (not for `trace`, where leaving a strip out is allowed). Add a test where the baseline's own call fails on an id mismatch and assert that the floor is not \"same\" and the run does not end with 0."
+        }
+      ],
+      "seconds": 91.3,
+      "tokens": {
+        "input": 915564,
+        "output": 12156
+      },
+      "turns": 24
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_replay.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.6,
+      "tokens": {
+        "input": 131706,
+        "output": 3354
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md",
+        "requirements/briefs/W1.486.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The Replay section says \"It ends with 0 only where every room is the same\". `evals/replay.py` `main` sets the exit code from the comparison with `--against` only. A room that moved against the fixed baseline but not against `main` still ends with 0.",
+          "fix": "Write: \"It ends with 0 only where every room is the same as with `--against`, and no house has a fault or a stopped floor. The baseline comparison does not change the exit code.\""
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The brief (mark (g), since 31 Dec) says `calls.json`, `rows.json` and `said.txt` of a replay go to private S3 `takeoff/bt-cloud/runs/`: a new folder each, nothing overwritten, 10 MB at most. The design page says only that every run is kept under a new `--out`. A session following the design would leave the runs in a temporary cloud folder. The `runs/` row in `architecture/design/data-map.md` does not list these files either.",
+          "fix": "Add one line to the Replay section: after a run on real houses, copy those three files to a new folder under `takeoff/bt-cloud/runs/` (10 MB at most), never to git, an issue or a message. Name replay runs and these files in the data-map row."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The section makes replay a condition of merging and says such changes merge one at a time. AGENTS.md task contract part 4 (Verify), which the manager follows, does not mention it. The section also does not say who runs it, though the brief says a developer cannot reach S3 and the runner session runs the command.",
+          "fix": "Say in the Replay section that the runner session runs it on the developer's command and the manager checks the table before merging. Once ADR 0228 is accepted, add one line with a link under part 4 in AGENTS.md."
+        }
+      ],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 122435,
+        "output": 5587
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 154.7,
+  "tokens": {
+    "input": 1169705,
+    "output": 21097
+  }
+}

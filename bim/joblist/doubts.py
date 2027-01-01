@@ -3,8 +3,10 @@ from the doubts that reach it and from nothing else; no code reads a question's 
 from __future__ import annotations
 
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
+
+from bim.bimmodel import Wall
 
 FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
 INSIDE_DOOR, OUTSIDE_DOOR, DOORWAY = "Inside door", "Outside door", "Floor in the doorways"
@@ -89,7 +91,8 @@ KINDS = {
     "unfilled": K("The rooms and walls held on the {} do not fill it: {} m2 inside the outside walls, {} m2 held. A room or a wall is missing, or held twice.", adds=(FLOOR, CEILING), who=US,
                   warns="The floor and ceiling totals of a storey are in doubt."),
     # the walls
-    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND)),
+    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?",
+                 (OUTSIDE_WALL, ROUND), one_fact=True),
     "roof_behind": K("The rooms under a sloping roof often stop at a wall with the roof space behind it, not open air. On this storey a ceiling slopes, or the storey is smaller than the one below both ways. "
                      "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long.", (OUTSIDE_WALL, ROUND), named_on=(OUTSIDE_DOOR,)),
     "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
@@ -107,6 +110,8 @@ KINDS = {
     # what is left of a question of the reading that is not about a wall, once a yes settled it (W1.474)
     "room_right": K(changes=ROOM, who=US),                               # the room's half: asked as `of` says, never by itself
     "size_walls": K("You were asked about something else here, such as a room, and not about these walls. Is each of them in its place, and none missing?", (*ANY_WALL, DOORWAY)),
+    # the same, where what was asked is no word on an outside wall: asked as `of` says (W1.516)
+    "size_inside": K(changes=(INSIDE_WALL, *AREAS, DOORWAY), who=US),
     # the doors
     "door": K("Please check this door: {}.", (*A_DOOR, *BESIDE)),
     "two_doors": K("Is this one door, or two doors side by side? {}.", (*A_DOOR, *BESIDE)),            # in place of "door" at that door (W1.495)
@@ -221,6 +226,25 @@ def spares_the_walls(d: Doubt, walls: Collection[str]) -> bool:
     return d.kind in ("reader", "looked") and not (set(d.about) & set(walls) and any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_WALL))
 
 
+# it goes once the questions of the reading carry their kind (#335)
+ABOUT_A_ROOM = (                          # the questions of the reading about a room's name or size: the walls they list stand round it
+    r"a name is printed at \(", r"m2 between its walls and", r"is this text its space's name", r"not this space's own",
+    r"gives more area than the space has", r"code reads these as rooms' names", r"no wall is held between them",
+    r"beside the room's name", r"the name prints", r"is held as one space",
+    r"a glass screen: no room is named", r"^outline [\d.]+ m2, the sheet gives", r"is there a second space in it")
+
+
+def on_the_outside(d: Doubt, walls: Mapping[str, Wall]) -> bool:
+    """Whether a doubt that can reach the outside walls is about one of them, and so stands on their lengths (W1.516). One that names walls: if one of
+    them is held as outside. One that names none is let off only where its words, or the rooms it names, say that it is about a room.
+    Once a person said that something is wrong there, the walls it names count as named."""
+    if d.kind == "reader" and not d.is_kept and any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_ROOM):
+        return False
+    if on := [walls[i] for i in d.about if i in walls]:
+        return any(w.external for w in on)
+    return d.kind != "reader" or not d.about or any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_WALL)
+
+
 def text(kind: str, *words: object) -> str:
     return KINDS[kind].text.format(*(words or ("",)))
 
@@ -231,4 +255,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "spares_the_walls", "sizes", "text", "told"]
+__all__ = ["ABOUT_A_ROOM", "ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "on_the_outside", "spares_the_walls", "sizes", "text", "told"]

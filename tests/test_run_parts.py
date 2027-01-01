@@ -499,6 +499,66 @@ def test_one_answer_may_say_flat_below_and_sloping_in_the_loft(tmp_path):
     assert {x.name for x in got.draft.not_measured if x.storey == S and "slopes or steps" in x.why} == {"Ceiling: Landing", "Ceiling: Bathroom"}
 
 
+class Anew(Fake):
+    """A floor may be read again. `unread`: the marks of the readings that do not end."""
+    unread = ()
+
+    def key(self, f):
+        return super().key(f) + ("-again" if f.again else "")
+
+    def read(self, f, at, tell):
+        return Read(50, "", "no answer") if at.name in self.unread else super().read(f, at, tell)
+
+
+def read_again(home):
+    """As `--read-again` does: the reading that stop 2 showed last."""
+    again, stands = (home / "floors" / f"ground-floor {x}.txt" for x in ("read again", "stands"))
+    again.write_text(f"{again.read_text() if again.exists() else ''}\n{stands.read_text()}")
+    assert all(x.is_dir() for x in (home / "floors" / "ground-floor").iterdir())           # all that stands there is a reading
+
+
+@pytest.mark.parametrize("ends", [True, False])
+def test_what_came_of_a_second_reading_is_not_said_of_one_at_another_scale(tmp_path, ends):
+    """W1.519, from the architect's reading: the first of two readings stood at 1:50, by a word or as the second did not end; then the scale was put right."""
+    steps = Anew({G: house()[G]})
+    steps.unread = () if ends else ("None-False-again",)
+    job = Job(tmp_path, steps)
+    job.look()
+    read_again(tmp_path)
+    if ends:
+        job.look(Ground={"says": "the first reading"})
+    first = tmp_path / "gate2" / "ground-floor-None-False"
+    job.say(first, says="another scale", scale=100)
+    job.look()
+    _, got = job.doubts()
+    note, = (x for x in got.notes if x.startswith(f"{G} ("))
+    assert "1:100" in note and "read twice" not in note and "did not end" not in note
+    read_again(tmp_path)
+    (folder,) = job.go().folders
+    assert folder.name == "ground-floor-100-False-again" and (G, 100) in steps.log[-1:] and len(steps.log) == 3 + ends
+    job.say(folder, says="yes")
+    note, = (x for x in job.doubts()[1].notes if x.startswith(f"{G} ("))
+    assert "the draft stands on the second reading" in note and "did not end" not in note
+
+
+def test_an_answer_for_all_floors_stands_on_the_others_when_one_is_read_again(tmp_path):
+    """W1.519, from the review: one answer is given for three floors, and only the floor read again is asked anew."""
+    job = Job(tmp_path, Anew(house()))
+    job.look()
+    while isinstance(got := job.go(), Stop):
+        q = json.loads((got.folders[0] / "question.json").read_text())
+        job.say(got.folders[0], choice="flat" if q["question"] == "ceiling" else "unknown")
+    was = {st: get(got.draft, st, li.CEILING) for st in (G, F, S)}
+    read_again(tmp_path)
+    job.look()
+    asked, got = job.doubts()
+    (ceiling,) = [q for q in asked if q["question"] == "ceiling"]
+    assert list(ceiling["stands_on"]) == [G] and {s for q in asked for s in q["stands_on"]} == {G}
+    assert all(get(got.draft, st, li.CEILING) == was[st] for st in (F, S)) and get(got.draft, G, li.CEILING) != was[G]
+    notes = [x for x in got.notes if "was not used" in x]
+    assert len(notes) == 3 and all("its floor was read again" in x and f"{G}. Where" in x and F not in x and S not in x for x in notes), notes
+
+
 def test_a_space_that_the_rule_counts_is_asked_once_and_in_no_other_words():
     """W1.462: read as a stair, with a room's name printed in it."""
     got = listed((F, (counted(), tagged(1, 1.5))))
@@ -509,7 +569,7 @@ def test_a_space_that_the_rule_counts_is_asked_once_and_in_no_other_words():
 
 
 def test_what_an_answer_may_take_off_is_never_one_fact_of_the_job():
-    assert [k for k, x in KINDS.items() if x.one_fact] == ["ceiling"] and not any(qs.touches(k) for k, x in KINDS.items() if x.one_fact)
+    assert [k for k, x in KINDS.items() if x.one_fact] == ["ceiling", "no_ring"] and not any(qs.touches(k) for k, x in KINDS.items() if x.one_fact)
 
 
 def test_no_word_and_no_colour_of_the_draft_says_that_two_readings_agree(tmp_path):
@@ -649,7 +709,8 @@ def test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it():
     low, high = Reading(G, h.ground(), tagged(1, 1.5), 50, "P-1"), Reading(F, a, tagged(11, 1.5), 50, "P-2")
     space = nc.asked(hold([low, high]))[0]["space"]
     for m2, has in ((None, False), (10.0, False)):
-        marked, _ = unread(a, floor_said=(FloorAnswer(space, m2, True, "2026-03-02T09:02:00+00:00"),))
+        marked, d = unread(a, floor_said=(FloorAnswer(space, m2, True, "2026-03-02T09:02:00+00:00"),))
+        assert {x.line.item for x in d.lines if x.line.storey == F and x.line.what == "Riser"} >= {li.FLOOR, li.CEILING}              # its lines are there
         assert {(i, "Riser") in marked for i in (li.FLOOR, li.CEILING)} == {has} and (li.FLOOR, "Bathroom") in marked
 
 

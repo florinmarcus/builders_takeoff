@@ -1,0 +1,163 @@
+{
+  "tree": "9d5ef75caa84dc0412ea1db6903f99b0d6515556",
+  "head": "310ff400f1237b5ccacd80a453e3969dbd27d005",
+  "base": "0ac13c20b9294be2c1fd1bbc518ff162b8082ee2",
+  "branch": "claude/bim-w1.486",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T16:44:11Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "wrong number",
+      "problem": "`report` counts every house with no `fault` as compared, even when no room of it was compared. Input: a house whose floors all stop at the scale on both sides (the brief names P-020 and P-022). `_floor` gives zero rooms and sets `stop`, but `fault` stays empty. The house adds to \"N of 21 known houses compared\", its row reads 0/0/0/0/0, and \"Nothing moved.\" can be printed, though nothing was compared. N goes on issue 438.",
+      "fix": "Put a house in `done` only if at least one room was compared (`found` is not empty). Otherwise print its row as \"stopped, no room compared\" and leave it out of N. Add a test with a house whose every floor stops on both sides."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "`_floor` takes a room's questions only from its \"Floor area\" and \"Ceiling area\" lines. The brief and the design say a room is moved by any warning less or more. A warning on another line of the same room, such as its skirting line, can be added or removed and the room is still \"same\".",
+      "fix": "Take the questions from every line whose elements hold the room. Or say in architecture/design/evals.md and the docstring that only floor and ceiling line warnings are compared."
+    },
+    {
+      "file": "evals/replay.py",
+      "kind": "remark",
+      "problem": "`--drawn` turns off the refusal of an `--out` inside the repo, on the caller's word alone. With a real house, `rows.json`, `calls.json` and the working folders (the layout of real drawings) would then land in the public repo. The brief does not ask for this option, the design says an `--out` inside the repo is refused, and no test uses the option.",
+      "fix": "Remove `--drawn`. The tests already write outside the repo."
+    },
+    {
+      "file": "tests/test_replay.py",
+      "kind": "crash",
+      "problem": "On Windows, which the gates support (P117, and test_review_runner.py works around it), a plain `uv run pytest` and the push gate's pytest go red on this file. `rp.main` raises the \"does not run on Windows\" SystemExit before any other check. So `test_rows_in_any_checkout_are_refused` and `test_rows_in_the_repo_and_a_house_called_by_its_address_are_refused` get the wrong message. The whole-way tests that go through `run()`, `test_answers_given_to_other_code_prove_nothing` and `test_no_replay_is_taken_from_an_earlier_run` also stop there. `test_a_stand_in_that_would_not_be_run_stops_the_replay` cannot make a folder named `a:b`, and `shutil.which` does not find the extensionless `claude`. A push from a Windows machine is then blocked.",
+      "fix": "Mark the tests that need a real replay or the stand-in with `@pytest.mark.skipif(sys.platform == \"win32\", reason=\"Windows only: a replay does not run there\")`. For the two refusal tests, either skip them the same way or monkeypatch `rp.sys.platform` to \"linux\" so they still check the path and id refusals. Keep `test_no_replay_where_the_stand_in_would_not_be_found` running everywhere."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The Replay section says `--out` inside this repo or any other checkout is refused. In `evals/replay.py` `main`, `--drawn` switches that refusal off, and the section and its command line never mention the flag. A session that passes `--drawn` with real saved runs can write their room layouts into the repo, against what the doc promises.",
+      "fix": "Add after the refusal: \"`--drawn` lifts this, for houses drawn by code only; never give it with a real house.\""
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "\"It ends with 0 only where every room is the same\" does not match `main`. The exit code looks only at the comparison with `--against`, so rooms moved against the baseline still give 0. It also gives 1 when a floor stops or a house has a fault.",
+      "fix": "Write: \"It ends with 0 only where, against `main`, every room is the same, no floor stops and no house has a fault. The baseline comparison is printed and does not change the exit code.\""
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The section and ADR 0228 require a replay before a merge and one-at-a-time merging, but the section does not say who runs it on the real houses. The brief says developers cannot reach S3 and a \"runner session\" does. The task contract in AGENTS.md and loop.md (part 4, Verify) does not mention replay, so a manager following it would merge without one.",
+      "fix": "In the Replay section, say that the manager has the session with S3 access run it before the merge. Add a replay line to part 4 of the task contract, or a parking row to add it once ADR 0228 is accepted."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/replay.py",
+        "evals/replay_ai.py",
+        "tests/test_evals.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "wrong number",
+          "problem": "`report` counts every house with no `fault` as compared, even when no room of it was compared. Input: a house whose floors all stop at the scale on both sides (the brief names P-020 and P-022). `_floor` gives zero rooms and sets `stop`, but `fault` stays empty. The house adds to \"N of 21 known houses compared\", its row reads 0/0/0/0/0, and \"Nothing moved.\" can be printed, though nothing was compared. N goes on issue 438.",
+          "fix": "Put a house in `done` only if at least one room was compared (`found` is not empty). Otherwise print its row as \"stopped, no room compared\" and leave it out of N. Add a test with a house whose every floor stops on both sides."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "`_floor` takes a room's questions only from its \"Floor area\" and \"Ceiling area\" lines. The brief and the design say a room is moved by any warning less or more. A warning on another line of the same room, such as its skirting line, can be added or removed and the room is still \"same\".",
+          "fix": "Take the questions from every line whose elements hold the room. Or say in architecture/design/evals.md and the docstring that only floor and ceiling line warnings are compared."
+        },
+        {
+          "file": "evals/replay.py",
+          "kind": "remark",
+          "problem": "`--drawn` turns off the refusal of an `--out` inside the repo, on the caller's word alone. With a real house, `rows.json`, `calls.json` and the working folders (the layout of real drawings) would then land in the public repo. The brief does not ask for this option, the design says an `--out` inside the repo is refused, and no test uses the option.",
+          "fix": "Remove `--drawn`. The tests already write outside the repo."
+        }
+      ],
+      "seconds": 133.0,
+      "tokens": {
+        "input": 928708,
+        "output": 18016
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_replay.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_replay.py",
+          "kind": "crash",
+          "problem": "On Windows, which the gates support (P117, and test_review_runner.py works around it), a plain `uv run pytest` and the push gate's pytest go red on this file. `rp.main` raises the \"does not run on Windows\" SystemExit before any other check. So `test_rows_in_any_checkout_are_refused` and `test_rows_in_the_repo_and_a_house_called_by_its_address_are_refused` get the wrong message. The whole-way tests that go through `run()`, `test_answers_given_to_other_code_prove_nothing` and `test_no_replay_is_taken_from_an_earlier_run` also stop there. `test_a_stand_in_that_would_not_be_run_stops_the_replay` cannot make a folder named `a:b`, and `shutil.which` does not find the extensionless `claude`. A push from a Windows machine is then blocked.",
+          "fix": "Mark the tests that need a real replay or the stand-in with `@pytest.mark.skipif(sys.platform == \"win32\", reason=\"Windows only: a replay does not run there\")`. For the two refusal tests, either skip them the same way or monkeypatch `rp.sys.platform` to \"linux\" so they still check the path and id refusals. Keep `test_no_replay_where_the_stand_in_would_not_be_found` running everywhere."
+        }
+      ],
+      "seconds": 27.3,
+      "tokens": {
+        "input": 155991,
+        "output": 3834
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0228-a-change-is-replayed-on-the-known-houses.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The Replay section says `--out` inside this repo or any other checkout is refused. In `evals/replay.py` `main`, `--drawn` switches that refusal off, and the section and its command line never mention the flag. A session that passes `--drawn` with real saved runs can write their room layouts into the repo, against what the doc promises.",
+          "fix": "Add after the refusal: \"`--drawn` lifts this, for houses drawn by code only; never give it with a real house.\""
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "\"It ends with 0 only where every room is the same\" does not match `main`. The exit code looks only at the comparison with `--against`, so rooms moved against the baseline still give 0. It also gives 1 when a floor stops or a house has a fault.",
+          "fix": "Write: \"It ends with 0 only where, against `main`, every room is the same, no floor stops and no house has a fault. The baseline comparison is printed and does not change the exit code.\""
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The section and ADR 0228 require a replay before a merge and one-at-a-time merging, but the section does not say who runs it on the real houses. The brief says developers cannot reach S3 and a \"runner session\" does. The task contract in AGENTS.md and loop.md (part 4, Verify) does not mention replay, so a manager following it would merge without one.",
+          "fix": "In the Replay section, say that the manager has the session with S3 access run it before the merge. Add a replay line to part 4 of the task contract, or a parking row to add it once ADR 0228 is accepted."
+        }
+      ],
+      "seconds": 33.6,
+      "tokens": {
+        "input": 110623,
+        "output": 4650
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 194.1,
+  "tokens": {
+    "input": 1195322,
+    "output": 26500
+  }
+}

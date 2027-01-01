@@ -1,6 +1,6 @@
 """The single run (W1.451): a job's drawings to a draft take-off, stopping only where a person decides. Design: architecture/design/run.md.
 
-    python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR] [--model NAME]
+    python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR] [--model VERSION]
 
 FOLDER: the job's PDFs. RUN: where the run keeps its questions, readings, list and draft; outside this repo, as it holds a firm's drawings.
 It stops at a gate and names the question's folder. Look at `question.json` and `picture.png`, write `answer.json` beside them, and start the same command again.
@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
+from bim.reader.floor.ask import exact
 from bim.run import gates
 from bim.run import run as single
 from bim.run.status import Status
@@ -32,8 +33,9 @@ def main() -> None:
     ap.add_argument("folder", type=Path)
     ap.add_argument("run", type=Path)
     ap.add_argument("--no-answer", action="store_true", help="do not wait for what the job is, nor at gates 2 and 3: the draft says that nobody confirmed the job, a floor nobody looked at is not measured, a doubt stays a mark")
-    ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed")
-    ap.add_argument("--model", help="which AI the reading asks")
+    ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed; "
+                    "one that was read: read it anew, once")
+    ap.add_argument("--model", type=exact, help="another full version of the AI, for the whole run")
     a = ap.parse_args()
     sys.stdout.reconfigure(errors="replace")                  # a question holds words of the papers: a letter that the terminal lacks stops nothing
     folder, home = a.folder.resolve(), a.run.resolve()
@@ -45,7 +47,8 @@ def main() -> None:
     same = [sys.executable, str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
     steps = Scripts(folder, a.model, lambda floor: typed([*same, "--read-again", floor]))
     if a.read_again and not steps.again(a.read_again, home / "floors"):
-        raise SystemExit(f"Stopped: no reading of {a.read_again!r} failed, so there is nothing to read again.")
+        raise SystemExit(f"Stopped: no floor {a.read_again!r} was read in this run, or it was read twice already: nothing to read again. "
+                         "To go on with the run, start it without --read-again.")
     status = Status(home / single.STATUS)
     try:
         got = single.go(steps, home, a.no_answer, status)
