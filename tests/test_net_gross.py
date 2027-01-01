@@ -64,6 +64,8 @@ CASES = {
     "3 m2 asked about 0.4 m beside a missed room of 4": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [48, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 3, 0, 1)),
     "3 m2 asked about inside a room that we hold, 0.3 m from a missed one of 4": (
         ([true("G1", 0, 0, 2, 2), true("G2", 2.1, 0, 2, 2)], [ours("R1", 0, 0, 2, 2)], {"points": [{"kind": "space", "at_mm": [36, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
+    "a space of 3 m2 that only the second reading doubts, on two lines of the list: that kind warns of no missed room, so its copies never add up": (
+        ([true("G1", 0, 0, 5, 2)], [], {"points": [{"kind": "second", "at_mm": [20, 20], "m2": 3.0}] * 2}), (0, 0, 10, -10, 10, 0, 0, 10)),
     "the same 0.6 m beside it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [52, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
     "a question with no amount and one of 4 m2, both in one missed room of 4, and another of 4 missed": (
         ([true("G1", 0, 0, 2, 2), true("G2", 3, 0, 2, 2)], [], {"points": [{"kind": "room_lost", "at_mm": [20, 20], "m2": None}, {"kind": "space", "at_mm": [20, 20], "m2": 4.0}]}),

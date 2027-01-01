@@ -182,7 +182,8 @@ def _told(missed: Sequence[tuple[float, Sequence]], had: Sequence, got: Mapping)
         return sum(m2 for m2, _ in missed)
     named = [_shape(x) for x in got.get("left_out", ())]
     held = [any(_area([x, at]) >= COVERS * _area([at]) - EPS for x in named) for _, at in missed]
-    asked: dict[int, Counter] = defaultdict(Counter)          # by room: two spaces of ours are two pieces of floor, and two kinds of question may be about one
+    asked: dict[int, Counter] = defaultdict(Counter)          # by room: two spaces of ours are two pieces of floor, and two kinds of question may be about one.
+    # No space stands here twice: what the list copies onto several lines is of the kind `second`, and `warns` has that of no missed room
     gap = loose = 0.0
     for x in (x for x in (*got.get("points", ()), *got.get("amounts", ())) if warns(x["kind"], True)):
         if x["kind"] == "unfilled":
