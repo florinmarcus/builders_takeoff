@@ -1,0 +1,110 @@
+{
+  "tree": "c484d551545940daa423db1445277b4f35beebb7",
+  "head": "1c8ca3a9cd5087eaea392c947d9276bfcde29be4",
+  "base": "c9ab1504a29815a809aebcb3d215da2202197c05",
+  "branch": "claude/bim-w1.564",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:12:23Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.564.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/cut_short.py",
+      "kind": "wrong number",
+      "problem": "`why()` looks for an asked end with `(y.wall, y.end) in mine`, where `mine` holds end 0 or 1. In `bim/reader/job/ends.py`, only the `through=True` Slit sets `end`. Every other left end has `end=None`: a new wall, a wall that stops part way across, a third wall, no word, or words that disagree. Input: a held wall stops short at the place and its end was left for one of these reasons. The tuple never matches, so the place is counted as \"never offered: no finder and no trace has a wall there\", although a wall is held and ends there. The table of reasons that decides the next rule is then wrong.",
+      "fix": "Match the ordinary Slit by its wall id and its position: `y.at` is the midpoint of that end, so compare it with the held wall's end in `here`. Alternatively, set `end=at` on every Slit; that file is the reader's code, so it needs its own check. Add a drawn test where a non-through end is asked about and expect \"held, and its end is asked about: ...\"."
+    },
+    {
+      "file": "evals/cut_short.py",
+      "kind": "wrong number",
+      "problem": "`places()` keeps only ids where `says.get(x.id) == WHICH` and never checks say.json. Input: a say.json that is partly filled (ids still \"\"), lacks an id, or has a mistyped answer such as \"wall with both faces draw\". Those places drop out silently, and the command prints lower counts of places, floors and houses with exit code 0. `evals.single_lines.said()` stops on both cases.",
+      "fix": "Validate as `said()` does before counting. Stop on any value outside `single_lines.SAYS`, and on any id in rows.json (gaps and alone) that has no answer. Add a test for each case."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The table under \"Why a wall is not held there\" says each place gets the first of the listed answers, but `evals/cut_short.py` can give others. At a loose end it first says \"no outside wall ends there now\" or \"it meets another outside wall now\", before any row of the table. It also says \"the floor closes now\" and \"not looked: no reading of it stands in the run\". The floor cost can also be \"inside walls that may be outside\", or \"the warning, and no name was read, so nobody can tell if a room is lost\". A reader of the counts would not find these answers in the design.",
+      "fix": "Add the four place answers to the table in the order the code checks them. Add the two missing outcomes to the \"what the floor lacks\" sentence. Say that a closed floor with no names read is reported as not checked."
+    },
+    {
+      "file": "requirements/briefs/W1.564.md",
+      "kind": "remark",
+      "problem": "The new \"Step 2\" section adds a second count, but the rest of the brief still describes step 1 only. Line 3 says \"Step 1, the count, is all that stands here\". \"In scope\" does not name `evals/cut_short.py`. \"When to stop\" says the brief of step 2 is with the architect, although the architect has now given step 2. A fresh session could not tell whether the second count is in scope or when to stop.",
+      "fix": "Update the opening line to say the brief also covers the second count. Add `evals/cut_short.py`, its doc section and `tests/test_cut_short.py` to \"In scope\", with its inputs (the filled `say.json` folder and one run per house). Rewrite \"When to stop\" for the second count: its tables go to the architect, and no reading code is written before a yes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/cut_short.py",
+        "tests/test_cut_short.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/cut_short.py",
+          "kind": "wrong number",
+          "problem": "`why()` looks for an asked end with `(y.wall, y.end) in mine`, where `mine` holds end 0 or 1. In `bim/reader/job/ends.py`, only the `through=True` Slit sets `end`. Every other left end has `end=None`: a new wall, a wall that stops part way across, a third wall, no word, or words that disagree. Input: a held wall stops short at the place and its end was left for one of these reasons. The tuple never matches, so the place is counted as \"never offered: no finder and no trace has a wall there\", although a wall is held and ends there. The table of reasons that decides the next rule is then wrong.",
+          "fix": "Match the ordinary Slit by its wall id and its position: `y.at` is the midpoint of that end, so compare it with the held wall's end in `here`. Alternatively, set `end=at` on every Slit; that file is the reader's code, so it needs its own check. Add a drawn test where a non-through end is asked about and expect \"held, and its end is asked about: ...\"."
+        },
+        {
+          "file": "evals/cut_short.py",
+          "kind": "wrong number",
+          "problem": "`places()` keeps only ids where `says.get(x.id) == WHICH` and never checks say.json. Input: a say.json that is partly filled (ids still \"\"), lacks an id, or has a mistyped answer such as \"wall with both faces draw\". Those places drop out silently, and the command prints lower counts of places, floors and houses with exit code 0. `evals.single_lines.said()` stops on both cases.",
+          "fix": "Validate as `said()` does before counting. Stop on any value outside `single_lines.SAYS`, and on any id in rows.json (gaps and alone) that has no answer. Add a test for each case."
+        }
+      ],
+      "seconds": 50.5,
+      "tokens": {
+        "input": 453215,
+        "output": 7090
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.564.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The table under \"Why a wall is not held there\" says each place gets the first of the listed answers, but `evals/cut_short.py` can give others. At a loose end it first says \"no outside wall ends there now\" or \"it meets another outside wall now\", before any row of the table. It also says \"the floor closes now\" and \"not looked: no reading of it stands in the run\". The floor cost can also be \"inside walls that may be outside\", or \"the warning, and no name was read, so nobody can tell if a room is lost\". A reader of the counts would not find these answers in the design.",
+          "fix": "Add the four place answers to the table in the order the code checks them. Add the two missing outcomes to the \"what the floor lacks\" sentence. Say that a closed floor with no names read is reported as not checked."
+        },
+        {
+          "file": "requirements/briefs/W1.564.md",
+          "kind": "remark",
+          "problem": "The new \"Step 2\" section adds a second count, but the rest of the brief still describes step 1 only. Line 3 says \"Step 1, the count, is all that stands here\". \"In scope\" does not name `evals/cut_short.py`. \"When to stop\" says the brief of step 2 is with the architect, although the architect has now given step 2. A fresh session could not tell whether the second count is in scope or when to stop.",
+          "fix": "Update the opening line to say the brief also covers the second count. Add `evals/cut_short.py`, its doc section and `tests/test_cut_short.py` to \"In scope\", with its inputs (the filled `say.json` folder and one run per house). Rewrite \"When to stop\" for the second count: its tables go to the architect, and no reading code is written before a yes."
+        }
+      ],
+      "seconds": 15.7,
+      "tokens": {
+        "input": 38292,
+        "output": 2364
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 66.3,
+  "tokens": {
+    "input": 491507,
+    "output": 9454
+  }
+}
