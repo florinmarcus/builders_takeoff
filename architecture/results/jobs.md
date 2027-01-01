@@ -62,30 +62,42 @@ Beside the PDFs: CAD drawings (DWG) for B-003 (18) and B-004 (279), and a BIM mo
 
 ## How right we are, by kind
 
-Rooms: floor area within 10% of our own measure, which an AI made and no person has checked. Net says which way we lean, gross how much is off in all.
+Floor area of the rooms, against our own measure. **Net** says which way we lean: plus is too much. **Gross** is all that is off, too much and too little added up. **With no word** is the
+part of it that the draft did not warn of.
 
-| Kind | Jobs scored | Rooms right | Net | Gross | Which run |
+| Kind | Jobs scored | Net | Gross | With no word | Which run |
 |---|---|---|---|---|---|
-| New house, known to us | 14 | 189 of 221 (86%) | +2.0% | 3.5% | 31 Dec 2026, version 5b81f681, first reading |
-| New house, never seen before | 8 | 74 of 117 (63%) by a stricter rule: the name too, and within 5% | -13.6% | 18.3% | the second blind test, 31 Dec 2026; two houses stopped and count as lost |
-| Refurbishment | 2 | 57 of 65 (88%) | +3.7% and +2.8% | 6.1% and 2.9% | P-036 and P-040, 1 Jan 2027, version 26eacdf9 |
-| Extension | 1 | 6 of 9 | -31.4% | 42.7% | P-030, the same run; its lost room came back later that day |
-| Fit-out | 1 | 6 of 12 | -6.5% | 12.2% | P-039, the same run |
-| Flats | 0 | not known | | | |
+| New house, known to us | 14 | +2.0% | 3.5% | 1.64 m2 of 2,446 | 31 Dec 2026, version 5b81f681, first reading |
+| New house, never seen before | 8 | -13.6% | 18.3% | 1.7 m2 of 1,468 | the second blind test, 31 Dec 2026; two houses stopped and count as lost |
+| Refurbishment | P-036 | +3.7% | 6.1% | 0 | 1 Jan 2027, version 26eacdf9 |
+| Refurbishment | P-040 | +2.8% | 2.9% | 0 | the same |
+| Extension | P-030 | -31.4% | 42.7% | 0 | the same; its lost room came back later that day |
+| Fit-out | P-039 | -6.5% | 12.2% | 2.25 m2 | the same |
+| Flats | 0 | not known | not known | not known | |
 
-| Other than rooms | What we know | Jobs |
-|---|---|---|
-| Outside walls, in metres | 98% right on 712 m; the worst house 93.5% | F-005, F-007, F-009, F-011, F-012, 1 Jan 2027 |
-| Length round the house | within 3% on 13 of 14 floors whose outline closed by itself; within 3% on 9 of 9 that close since 1 Jan 2027 and have a clear measure | new houses, known to us |
-| Inside walls, in metres | within 10% on 12 of 12 floors by the first reading and 11 of 12 by the second; on B-004, 5 of 5. [The table](inside.md#result-of-the-walls) | the six F jobs F-005, F-007, F-008, F-009, F-011, F-012, and B-004; floors known to us; 27 Dec 2026, **not scored since** |
-| Inside doors | 67% and 63% found in the right wall, by two readings; [the table](inside.md#result-of-the-second-fresh-run) | six floors not read before; 27 Dec 2026, **not scored since** |
-| Ceilings | **not scored** | 0 |
-| Old walls from new | 98.7% right of the metres it dared to call; 31% of all metres were left "not clear" | 4: P-030, P-036, P-039, P-040 |
+**Two known new houses are not in the 14, and the row looks better without them,** both readings, version 5b81f681:
 
-**Measured by us and not scored yet:** P-031, P-032, P-034, P-038, P-046, P-049 and B-002 (rooms, outside walls, and more); the inside walls of the new jobs are measured on P-036, P-039 and B-002 only, and there only the new ones.
+| House | Net | Gross | With no word |
+|---|---|---|---|
+| P-020, one floor | +5.2%, +9.4% | 9.2%, 11.4% | 0, 0 |
+| P-022 | **-52.0%**, -11.2% | **63.9%**, 23.8% | **53.05 m2**, 0 |
+
+The mend for P-022 is on `main` since 1 Jan 2027; the house has not been read anew and scored since.
+
+| Other than rooms | Net | Gross | With no word | Jobs |
+|---|---|---|---|---|
+| Outside walls, metres | +2.1% | 4.2% | 4.6 m of 712 | F-005, F-007, F-009, F-011, F-012, first reading, 1 Jan 2027. Worked out from 22.1 m too many and 7.5 m missing |
+| Inside walls, metres | -2.4% | 3.1% | not known | F-005, F-007, F-008, F-009, F-011, F-012, two floors each, first reading, 27 Dec 2026, **not scored since**. Added up floor by floor, so what cancels out inside a floor is hidden. [The table](inside.md#result-of-the-walls) |
+| Length round the house | not scored by net and gross yet | | | |
+| Doors | not scored by missed and made up yet on today's version; [December](inside.md#result-of-the-second-fresh-run) | | | |
+| Ceilings | not scored | | | |
+| Old walls from new | not scored by net and gross yet: of 521 m that it dared to call, 2.1 m new were called standing and 4.5 m standing were called new | | | P-030, P-036, P-039, P-040 |
+
+**Measured by us and not scored yet:** P-031, P-032, P-034, P-038, P-046, P-049 and B-002 (rooms, outside walls, and more); the inside walls of the new jobs are measured on P-036, P-039 and B-002
+only, and there only the new ones.
 
 **How to read it**
+- Our own measure was made by an AI. Its way was held against a designer's BIM model on one easy floor and was good there; that of the eight first P houses was not checked.
 - The refurbishments, the extension and the fit-out were chosen, not drawn by lot. One or two jobs say little about the next.
-- The two rules for rooms differ, so 86% and 63% are not to be set side by side.
 - On every refurbishment old floor is still counted as new work. No row above shows it.
 - A lean is told to a builder only from five jobs of a kind on (ticket 539).
