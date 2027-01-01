@@ -1,0 +1,73 @@
+{
+  "tree": "3b77b473a13187d312a8774cc898e8bf320efff1",
+  "head": "a40fbf4fe9d560c537fc41d8c1ce0e00ca78fa1c",
+  "base": "30ed9ac17cef31e55c88e9e2b1225df64b3b90c4",
+  "branch": "claude/bim-w1.548",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T13:20:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.548.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/model-calls.md",
+      "kind": "remark",
+      "problem": "The diagram under \"The one caller\" says `call` hands back \"what it printed, its seconds, the waits\". Since W1.548, `ai/caller.py` also hands back the `claude` program's version (`Call.program`), and `ask` writes it into `ai.jsonl`. The diagram does not show this, nor the `claude --version` run before each question.",
+      "fix": "Change the node to \"what it printed, its seconds, the waits, the program's version\", and show `claude --version` running just before `claude -p`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/caller.py",
+        "ai/slots.py",
+        "tests/test_ai_caller.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.2,
+      "tokens": {
+        "input": 97922,
+        "output": 1410
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/model-calls.md",
+          "kind": "remark",
+          "problem": "The diagram under \"The one caller\" says `call` hands back \"what it printed, its seconds, the waits\". Since W1.548, `ai/caller.py` also hands back the `claude` program's version (`Call.program`), and `ask` writes it into `ai.jsonl`. The diagram does not show this, nor the `claude --version` run before each question.",
+          "fix": "Change the node to \"what it printed, its seconds, the waits, the program's version\", and show `claude --version` running just before `claude -p`."
+        }
+      ],
+      "seconds": 20.7,
+      "tokens": {
+        "input": 124259,
+        "output": 2815
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 32.9,
+  "tokens": {
+    "input": 222181,
+    "output": 4225
+  }
+}
