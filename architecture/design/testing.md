@@ -37,6 +37,8 @@ better ([the eval standard](evals-standard.md)). A guard that passes is never a 
 | walls, by any of these | as its row | the five steps, with two things at step 4: `python -m evals.reader_compare` on rooms and doors, since a wall moves both; and `python proto/w1268/score.py RUN_DIR COUNT.json` on every known floor, before and after, two readings a side |
 | documents, gates, a scorer | the tests | none: say so in one line |
 
+**How often the whole suite runs at home:** once, after the last change and before the PR opens. After a join of `main` only the test files that both sides touched, and `-m bim` only where the join brings in something of `bim/reader/`: CI runs the whole again on every push. The joining commit says `Docs: no change, because what main brings in has its own docs.`
+
 <a id="the-replay"></a>
 **The replay comes before the merge** of any change that can move a room, a wall, a door or a doubt: any code in `bim/`, and in the parts of `proto/` that the run uses, that can reach the list. Most often that is `bim/reader/job/`, `bim/reader/floor/`, `bim/bimmodel/`, `bim/joblist/` and `proto/w1232/`; a finder, a habit, the core, a tolerance or the run itself can do it too. It is the guard on real houses: `main` against the branch, on the known houses, on the AI's saved answers ([how, and what it does not see](evals.md#replay-which-rooms-moved-w1486-step-1a-of-438)).
 
