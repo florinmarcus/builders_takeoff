@@ -109,6 +109,8 @@ flowchart LR
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/run/` | `architecture/design/run.md` |
+| `bim/run/how_high.py` | `architecture/design/run-questions.md` |
+| `bim/run/shared.py` | `architecture/design/run-questions.md` |
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
