@@ -67,7 +67,8 @@ part of it that the draft did not warn of.
 
 | Kind | Jobs scored | Net | Gross | With no word | Which run |
 |---|---|---|---|---|---|
-| New house, known to us | 14 | +2.0% | 3.5% | 1.64 m2 of 2,446 | 31 Dec 2026, version 5b81f681, first reading |
+| New house, known to us, public (P) | 14 of 16 | +2.0% | 3.5% | 1.64 m2 of 2,446 | 31 Dec 2026, version 5b81f681, first reading |
+| New house, known to us, first firm (F) | 5: F-005, F-007, F-009, F-011, F-012 | +3.1% | 3.7% | not told there | from saved readings, 31 Dec 2026, [an older version](blind-test-2.md); not scored on today's |
 | New house, never seen before | 8 | -13.6% | 18.3% | 1.7 m2 of 1,468 | the second blind test, 31 Dec 2026; two houses stopped and count as lost |
 | Refurbishment | P-036 | +3.7% | 6.1% | 0 | 1 Jan 2027, version 26eacdf9 |
 | Refurbishment | P-040 | +2.8% | 2.9% | 0 | the same |
@@ -75,7 +76,7 @@ part of it that the draft did not warn of.
 | Fit-out | P-039 | -6.5% | 12.2% | 2.25 m2 | the same |
 | Flats | 0 | not known | not known | not known | |
 
-**Two known new houses are not in the 14, and the row looks better without them,** both readings, version 5b81f681:
+**The 21 known new houses are 16 public ones and five of the first firm. Two of the 16, P-020 and P-022, are not in the row of 14, and it looks better without them.** Both readings, version 5b81f681:
 
 | House | Net | Gross | With no word |
 |---|---|---|---|
