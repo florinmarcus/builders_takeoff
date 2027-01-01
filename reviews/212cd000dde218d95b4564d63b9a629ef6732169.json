@@ -1,0 +1,55 @@
+{
+  "tree": "212cd000dde218d95b4564d63b9a629ef6732169",
+  "head": "c5a524b59323e226b4cd9da1b7a6961f23d98f20",
+  "base": "32f83fe93cd336c74065cc1e2f4ee40276dda58e",
+  "branch": "claude/bim-w1.550-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T20:52:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.550.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The printed-height-and-drop rule (W1.366) cites only `held/heights.py`. That file has `with_drops`, but the question that says both signs is raised in `bim/joblist/held/rooms.py` (`ceiling_of` builds it and `ask_of_room` notes it).",
+      "fix": "Cite both files: `held/heights.py` (`with_drops`, the height stands) and `held/rooms.py` (`ceiling_of`, `ask_of_room`, the question)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The printed-height-and-drop rule (W1.366) cites only `held/heights.py`. That file has `with_drops`, but the question that says both signs is raised in `bim/joblist/held/rooms.py` (`ceiling_of` builds it and `ask_of_room` notes it).",
+          "fix": "Cite both files: `held/heights.py` (`with_drops`, the height stands) and `held/rooms.py` (`ceiling_of`, `ask_of_room`, the question)."
+        }
+      ],
+      "seconds": 17.1,
+      "tokens": {
+        "input": 125365,
+        "output": 2372
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 17.2,
+  "tokens": {
+    "input": 125365,
+    "output": 2372
+  }
+}

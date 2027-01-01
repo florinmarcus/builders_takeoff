@@ -1,5 +1,5 @@
 """What an answer says of rooms, walls and doors, for the readings to be held again
-(design: architecture/design/questions.md). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/questions.md)."""
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
