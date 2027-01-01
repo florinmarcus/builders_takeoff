@@ -98,7 +98,7 @@ asks before any code. The eval, the marks and the decision rule are fixed before
 - **Evaluate** any change that can alter what the drawing reader finds: [five steps](architecture/design/evals-standard.md), stop at the first
   failure. Walls, and which check for which change: [testing](architecture/design/testing.md#which-check). Output identical: show it, no eval.
   Cannot run it here? Say so; not done until the manager has it run.
-- **Report** the verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not run and why;
+- **Report** [the verdict](architecture/design/evals-standard.md#better-or-worse) (better, worse, not proven), net and gross by house, per job, known and fresh floors apart; what was not run and why;
   "helps one job only" if so.
 
 **4. Verify (manager), before a merge.**

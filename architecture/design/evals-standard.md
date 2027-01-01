@@ -90,7 +90,7 @@ flowchart LR
 | 1. Before building | Count the jobs and floors that have this problem. State the general problem. One job only: allowed, labelled "helps one job only" | no floor has it |
 | 2. Small made-up drawings | The fix works, and stays quiet where it must not act | any case fails |
 | 3. Three real floors, three different jobs | One with the problem, two without, by a rule set in the brief | a loss, or a new one wrong with no flag, in both readings |
-| 4. All known floors, two readings a side | `python -m evals.reader_compare` | worse, or no gain |
+| 4. All known floors, two readings a side | The gross of each house and its silent part, old beside new: [better, worse, not proven](#better-or-worse) | worse, or no gain |
 | 5. A job never seen | Against its own mark, set beforehand, not by the tool. Milestones only: a job is unseen once. Never the locked holdout | the mark is missed |
 
 **A missed mark is looked at by Florin before the piece is stopped**: the failing cases as pictures, to see whether the error is ours or the count's ([how](loop.md#florin-looks-first)).
@@ -99,8 +99,18 @@ A fix that helps no second job is never "better". Each try on the same floors is
 
 ## The two measures
 
-**Is a change better?** The gross of each house, old beside new, and its silent part. Saved answers played back: every move is our code's, so no test for luck. Fresh readings: two a side, and a difference counts only
-where it is larger than the two readings of one side differ.
+<a id="better-or-worse"></a>
+**Is a change better?** The gross of each house, old beside new, and its silent part; each kind of quantity by itself ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
+
+A house **moves** when its gross, or the silent part, changes by more than the noise. Saved answers played back: the noise is nothing, every move is our code's. Fresh readings, two a side: the noise is what the two readings of one side differ, the larger of the two sides.
+
+| Verdict | When |
+|---|---|
+| **worse**, any one is enough | the gross of all houses together goes up by more than the noise; the silent part of any house goes up |
+| **better**, all are needed | the gross together goes down by more than the noise; it goes down on two houses or more; no house goes up |
+| **not proven** | all else, with the reason: one house only, nothing moved, or some houses down and others up: each is shown, and the manager decides |
+
+**How to get the table today:** no tool prints it (P531, P1461). The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
 
 `evals.reader_compare` still prints the two older measures below. They are no verdict any more (P1461):
 

@@ -12,7 +12,7 @@ The first point is Florin's. The rest is how the architect and the manager read 
 
 1. Every amount and every count is told **net and gross**, by house, then together; each kind of quantity apart. What was wrong with no word is told as **the silent part of the gross**.
 2. No share within 5, 10, 25 or 50% any more: not as headline, target or mark. So "100% within 10%" is no target. How much gross is good enough, and how much of it silent, is for Florin to say (ticket 358). Until then a brief sets its own mark, before the work.
-3. **Is a change better?** The gross of each house, old beside new. Saved answers played back: every move is our code's, and no test for luck is needed. Fresh readings: two a side, and a difference counts only where it is larger than the two readings of one side differ. McNemar goes, as it needs a line between right and wrong.
+3. **Is a change better?** The gross of each house, old beside new. Saved answers played back: every move is our code's, and no test for luck is needed. Fresh readings: two a side, and a difference counts only where it is larger than the two readings of one side differ. McNemar goes, as it needs a line between right and wrong. When better, worse and not proven apply: [the standard](../architecture/design/evals-standard.md#better-or-worse).
 
 ## Not changed
 

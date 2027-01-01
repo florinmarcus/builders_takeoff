@@ -80,4 +80,4 @@ The point where this piece ends, and what ends it early (a mark missed after <n>
 
 ## Report
 Send to the manager (session id given in your first message), plain English: what changed (commits, PR); tests; the
-verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not run and why; what is left; questions.
+[verdict](../../architecture/design/evals-standard.md#better-or-worse) (better, worse, not proven), net and gross by house, per job, known and fresh floors apart; what was not run and why; what is left; questions.
