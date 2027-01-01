@@ -30,6 +30,7 @@ from bim.bimmodel.floor_said import (
     most_floor,
     said_floor_area,
 )
+from bim.bimmodel.wall_parts import by_state
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -84,6 +85,40 @@ def outer_outline(model: BimModel, storey: str) -> list[Pt]:
     """The corners of the way round the outside of a closed storey, in order. A thickness given and not read raises TypeError: `outer_girth` says missing."""
     loop, by = model.loop(storey), model.body_ring(storey)
     return [e.start for e in by[0].edges] if by else [p for pair in _outer(loop, _thick(model.walls, loop)) for p in dict.fromkeys(pair)]
+
+
+# ---- what of them stands, is new, is not clear (W1.529) ------------------------------------------------------
+
+def walls_by_state(model: BimModel, ids: Iterable[str]) -> dict[str, float] | None:
+    """Of these walls, each along its middle. None: of none of them is it known."""
+    return by_state(model, [(i, model.walls[i].start, model.walls[i].end) for i in ids])
+
+
+def centre_line_by_state(model: BimModel, storey: str) -> dict[str, float] | None:
+    """Of `centre_line`: each side of the loop by its own wall. For a ring by bodies: half of each side of it, outside and inside."""
+    loop = model.loop(storey)
+    if by := model.body_ring(storey):
+        both = by_state(model, [(e.id, e.start, e.end) for e in (*by[0].edges, *by[0].inner)])
+        return both and {k: m / 2 for k, m in both.items()}
+    return by_state(model, [(i, c, loop[(n + 1) % len(loop)][0]) for n, (c, i) in enumerate(loop)])
+
+
+def outer_girth_by_state(model: BimModel, storey: str) -> dict[str, float] | None:
+    """Of `outer_girth`: each side by its own wall, its corner with it; the step between two walls in
+    one line, of two thicknesses, goes with the thicker one, whose end it is (as in `outer_wall_areas`).
+    None too where a thickness is missing: `outer_girth` has no number then."""
+    loop = model.loop(storey)
+    thick = _thick(model.walls, loop)
+    if None in thick.values():
+        return None
+    if by := model.body_ring(storey):                         # its corners are on the outer faces already, and a step is the end of the wall that shows
+        return by_state(model, [(e.id, e.start, e.end) for e in by[0].edges])
+    corners, sides = _outer(loop, thick), []
+    for n, (_, i) in enumerate(loop):
+        before = loop[n - 1][1]
+        sides.append((max(before, i, key=thick.get), *corners[n]))
+        sides.append((i, corners[n][1], corners[(n + 1) % len(loop)][0]))
+    return by_state(model, sides)
 
 
 # ---- openings and net wall areas (W1.216) ------------------------------------------------------------------
@@ -632,6 +667,6 @@ def _corner(c: Pt, before: tuple[Pt, Pt, float], after: tuple[Pt, Pt, float]) ->
     return (end, step) if thick is before else (step, end)
 
 
-__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
-           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "said_ceiling_area", "total_wall_areas", "wall_areas",
-           "wall_height", "which_part_is_open"]
+__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "centre_line_by_state", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
+           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_girth_by_state", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "said_ceiling_area", "total_wall_areas", "wall_areas",
+           "wall_height", "walls_by_state", "which_part_is_open"]
