@@ -3,8 +3,37 @@
 **Purpose:** one page that says how many jobs we have, how many of them we may use, how many drawings they hold, and how right the tool was on each
 kind of job. Ids, kinds and counts only: no name, no address, no quantity of a firm.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [evals](../design/evals.md#which-jobs-may-we-tune-on) → **this page**. Kept by the product owner, after every
-> scored run. Which job is shut is ruled by `SHUT` in `evals/keep.py`, not here.
+> Where am I: [architecture](../ARCHITECTURE.md) → [evals](../design/evals.md#which-jobs-may-we-tune-on) → **this page**. Kept by the product owner, on the day of every
+> new score. Which job is shut is ruled by `SHUT` in `evals/keep.py`, not here.
+
+## The big picture, 1 Jan 2027
+
+**Net** says which way we lean: plus is too much. **Gross** is all that is off, too much and too little added up. Look at gross: a net near 0 can be two faults that cancel.
+
+**Floor area of the rooms**
+
+| Set | Did it run? | Where it ran: net, gross | All, what did not run counted as missed: net, gross | Since then |
+|---|---|---|---|---|
+| **Blind test 1**, 29 Dec 2026, eight new houses | 4 of 8 houses | -4%, 10% | -42%, 46% | all eight run; they are in the row of known houses |
+| **Blind test 2**, 31 Dec 2026, eight new houses | 6 of 8 houses | +2.5%, 3.1% | -13.6%, 18.3% | all eight run, 1 Jan 2027; of the two that had failed P-020 is at gross 9% and 11%, P-022 at 23% to 34% |
+| **Blind set 3**, 1 Jan 2027, five harder jobs: refurbishment, flats, fit-out, extension; reading 1 | 5 of 14 floors, 9% of the m2 | -9%, 47% | -92%, 95% | the floors that fell are not read again yet |
+| The same, reading 2, not the same five floors | 5 of 14 floors, 28% of the m2 | 0%, 31% | -72%, 81% | the same |
+| B-002, refurbishment of the second firm, partly known; reading 1, reading 2 | 6 of 6 floors, twice | -4%, 9%; -10%, 17% | the same | reading 1 played again on version 5b797fbe, 1 Jan 2027: the same |
+| Known new houses, public, 14 | all | +2.0%, 3.5% | the same | version 5b81f681, 31 Dec 2026 |
+| Known new houses, first firm, 5 | all | +3.1%, 3.7% | the same | an older version, 31 Dec 2026 |
+
+**Walls and doors, where it ran:** net, gross. Neither blind test 1 nor 2 was scored for them.
+
+| Set | Outside walls, m | Inside walls, m | Inside doors, number |
+|---|---|---|---|
+| Blind set 3, reading 1 | +9%, 83% | +4%, 8% | +2 and 2 wrong, of 61 |
+| Blind set 3, reading 2 | +2%, 61% | +4%, 8% | +1 and 1 wrong, of 55 |
+| B-002, reading 1 | +1%, 11% | +23%, 27%; without what lies past the edge of the job +7%, 11% | +9 and 9 wrong, of 41; 8 lie past the edge |
+| B-002, reading 2 | +1%, 11% | +21%, 26%; without what lies past the edge of the job +5%, 10% | +8 and 8 wrong, of 41; all lie past the edge |
+| Known new houses, first firm | +2.1%, 4.2% | -2.4%, 3.1%, 27 Dec 2026, six houses | not scored by net and gross |
+
+**What it says:** on new houses we got better from test to test. On altered buildings and flats most floors do not run yet, mostly by faults of our own program. Inside walls hold best. Blind set 3 is a harder
+kind of job than tests 1 and 2, so the three rows are no one line of progress. In it, inside walls are without P-049 and the mezzanine of P-046, doors without P-049: not measured.
 
 ```mermaid
 flowchart LR
@@ -30,7 +59,7 @@ Counted on 1 Jan 2027.
 - Nothing is stored under P-016 and P-018. The seven never used are P-002, P-004 to P-008 and P-013: stored, and nobody here knows why they were left.
 - **Two blind tests so far**, eight new houses each: [the first](blind-test.md), [the second](blind-test-2.md). A house is blind once; then it is known.
 - **The 25 that can be played again:** P-003, P-009 to P-012, P-014, P-015, P-017, P-019 to P-026; F-005, F-007, F-009, F-011, F-012; P-030, P-036, P-039, P-040.
-- **Measured and waiting for its first run:** P-034. Run on 1 Jan 2027, not yet in the set that can be played again: P-031, P-032, P-038, P-046, P-049, B-002.
+- **Measured and waiting for its first run:** P-034. Tried on 1 Jan 2027, not yet in the set that can be played again: P-031, P-032, P-046, P-049, B-002, and P-038, which did not run.
 
 ## By kind of job
 
@@ -77,10 +106,10 @@ part of it that the draft did not warn of.
 | Fit-out | P-039 | -6.5% | 12.2% | 2.25 m2 | the same |
 | Refurbishment, never seen before | P-031, one floor of two | -82% | 88% | 0 | 1 Jan 2027, version 3bf17167, two readings, first and second; here only the first ran |
 | A flat in a block, never seen before | P-032 | -5%, -4% | 9%, 9% | 0, 0 | the same |
-| Flats, never seen before | P-046 | -3%, -4% | 53%, 56% | 1%, 1% | the same |
+| Flats, never seen before | P-046 | -3%, -4% | 53%, 56% | not told here yet | the same; the job's own rooms. In the big picture it stands on another base, the whole floor |
 | Fit-out, never seen before | P-049, one floor of six | 0% | 26% | 5% | the same; only the second reading ran |
 | Extension, never seen before | P-038 | not run | not run | | the same: its lettering is drawn as lines |
-| Refurbishment of the second firm, parts of it known | B-002 | -6%, -13% | 7%, 14% | 0, 1% | the same |
+| Refurbishment of the second firm, parts of it known | B-002 | -4%, -10% | 9%, 17% | 1%, 2% | the same. What the draft lists past the edge of the job counts as wrong, as somebody would price it |
 
 **A blind set is told in two parts, always together** (Florin, 1 Jan 2027, on ticket 482): did it run, and how right is it where it ran. The verdict of the second test does not change by it: "not decided", on
 all eight houses. Part 2 alone is no proof, as it leaves out the houses that failed.
@@ -105,10 +134,10 @@ It ran each time on both floors (ticket 560).
 |---|---|---|---|---|
 | Outside walls, metres | +2.1% | 4.2% | 4.6 m of 712 | F-005, F-007, F-009, F-011, F-012, first reading, 1 Jan 2027. Worked out from 22.1 m too many and 7.5 m missing |
 | Inside walls, metres | -2.4% | 3.1% | not known | F-005, F-007, F-008, F-009, F-011, F-012, two floors each, first reading, 27 Dec 2026, **not scored since**. Added up floor by floor, so what cancels out inside a floor is hidden. [The table](inside.md#result-of-the-walls) |
-| Inside walls, metres, jobs never seen before | P-031 not known; P-032 +1%, 0%; P-046 +5%, +5% | P-031 3%; P-032 9%, 7%; P-046 8%, 9% | P-031 not known; P-032 6%, 3%; P-046 2%, 2% | 1 Jan 2027, version 3bf17167, the floors that ran |
-| Inside walls, metres, B-002 | not told here | 10%, 10% | not told here | the same |
-| Outside walls, metres, jobs never seen before | P-049 -2%; the others not told since the script was mended | P-031 66%; P-032 219%, 199%; P-046 70%, 71%; P-049 43% | P-031 0; P-032 0, 3%; P-046 48%, 48%; P-049 8% | the same. P-046 is its ground floor |
-| Outside walls, metres, B-002 | not told here | 11%, 11% | 2%, 2% | the same |
+| Inside walls, metres, jobs never seen before | P-031 0%; P-032 +1%, 0%; P-046 +5%, +5% | P-031 3%; P-032 9%, 7%; P-046 8%, 9% | P-031 0%; P-032 6%, 3%; P-046 2%, 2% | 1 Jan 2027, version 3bf17167, the floors that ran |
+| Inside walls, metres, B-002 | +23%, +21% | 27%, 26% | 9%, 6% | the same; without what lies past the edge of the job: net +7%, +5%, gross 11%, 10%, with no word 6%, 3% |
+| Outside walls, metres, jobs never seen before | P-031 +46%; P-032 +191%, +198%; P-046 -8%, -6%; P-049 -2% | P-031 66%; P-032 219%, 199%; P-046 70%, 71%; P-049 43% | P-031 0; P-032 0, 3%; P-046 48%, 48%; P-049 8% | the same. P-046 is its ground floor |
+| Outside walls, metres, B-002 | +1%, +1% | 11%, 11% | 2%, 2% | the same |
 | Length round the house | not scored by net and gross yet | | | |
 | Doors | not scored by missed and made up yet on today's version; [December](inside.md#result-of-the-second-fresh-run) | | | |
 | Ceilings | not scored | | | |
