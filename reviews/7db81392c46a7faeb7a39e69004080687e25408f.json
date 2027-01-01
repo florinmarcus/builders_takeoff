@@ -1,0 +1,55 @@
+{
+  "tree": "7db81392c46a7faeb7a39e69004080687e25408f",
+  "head": "73fe5ad0fb116ed1ebfa3c93867c2d9c26f4078f",
+  "base": "c73edc4cf024ef84e031d34b2faf782c0e981b3a",
+  "branch": "claude/bim-w1.520",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T00:07:30Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.520.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.520.md",
+      "kind": "wrong number",
+      "problem": "In-scope item 2 and the diagram skip the angle check whenever the two end thicknesses differ by 5 mm or less, and call such a wall steady. `_ends` in `bim/bimmodel/rules.py` uses unsigned distances (`distance_to_line`), so faces that cross each other also pass. For example, face a (0,0)-(5,0) and face b (0,0.3)-(5,-0.3) give 300 mm at both ends, a difference of 0, at about 6.9 degrees. The angle check refuses this today. Under the brief's rule it would be held at 300 mm with the basis as offered and no question. No other add-wall check that I read refuses crossed faces.",
+      "fix": "State in In scope and the diagram that the angle is skipped only when both ends of face b lie on the same side of face a (signed distance); crossed faces stay refused. Add that crossed-faces case to the drawn-cases table as 'refused' both today and after."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.520.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.520.md",
+          "kind": "wrong number",
+          "problem": "In-scope item 2 and the diagram skip the angle check whenever the two end thicknesses differ by 5 mm or less, and call such a wall steady. `_ends` in `bim/bimmodel/rules.py` uses unsigned distances (`distance_to_line`), so faces that cross each other also pass. For example, face a (0,0)-(5,0) and face b (0,0.3)-(5,-0.3) give 300 mm at both ends, a difference of 0, at about 6.9 degrees. The angle check refuses this today. Under the brief's rule it would be held at 300 mm with the basis as offered and no question. No other add-wall check that I read refuses crossed faces.",
+          "fix": "State in In scope and the diagram that the angle is skipped only when both ends of face b lie on the same side of face a (signed distance); crossed faces stay refused. Add that crossed-faces case to the drawn-cases table as 'refused' both today and after."
+        }
+      ],
+      "seconds": 52.2,
+      "tokens": {
+        "input": 311397,
+        "output": 7328
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 52.2,
+  "tokens": {
+    "input": 311397,
+    "output": 7328
+  }
+}
