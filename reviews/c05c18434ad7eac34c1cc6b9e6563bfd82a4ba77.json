@@ -1,0 +1,67 @@
+{
+  "tree": "c05c18434ad7eac34c1cc6b9e6563bfd82a4ba77",
+  "head": "8c85205ddfe272f894f300fb77a7b008b1f691f8",
+  "base": "e6c57f1e17a561edbd9316cb51de2067dc3ea6df",
+  "branch": "claude/bim-w1.536",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:23:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.536.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "The page rule reads two ways. The table says a floor is not compared when the hashes of the drawing or of its page are there and differ. The paragraph below says an equal picture proves the same page. Take two runs whose drawing-file hashes differ (the set was saved again or has another sheet changed) but whose page hash or picture is equal: one rule refuses the floor and the other compares it.",
+      "fix": "State the order of proof. For example: an equal page hash or equal picture proves the same page, even if the drawing hashes differ. Failing that, differing drawing or page hashes mean another page. Add that case to the drawn-house marks."
+    },
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "\"Past that the list of differences is cut first\" does not say which part may go. It could mean the check of what else differs (stops, Python, PDF library), which the first-line rule and the drawn-house marks require. Without that check the page could blame our code when something else differs.",
+      "fix": "Name what may be cut, for example only the detailed header rows of the two runs. Say that the checks which decide the first line are never cut."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "The page rule reads two ways. The table says a floor is not compared when the hashes of the drawing or of its page are there and differ. The paragraph below says an equal picture proves the same page. Take two runs whose drawing-file hashes differ (the set was saved again or has another sheet changed) but whose page hash or picture is equal: one rule refuses the floor and the other compares it.",
+          "fix": "State the order of proof. For example: an equal page hash or equal picture proves the same page, even if the drawing hashes differ. Failing that, differing drawing or page hashes mean another page. Add that case to the drawn-house marks."
+        },
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "\"Past that the list of differences is cut first\" does not say which part may go. It could mean the check of what else differs (stops, Python, PDF library), which the first-line rule and the drawn-house marks require. Without that check the page could blame our code when something else differs.",
+          "fix": "Name what may be cut, for example only the detailed header rows of the two runs. Say that the checks which decide the first line are never cut."
+        }
+      ],
+      "seconds": 25.7,
+      "tokens": {
+        "input": 79399,
+        "output": 3468
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 25.7,
+  "tokens": {
+    "input": 79399,
+    "output": 3468
+  }
+}
