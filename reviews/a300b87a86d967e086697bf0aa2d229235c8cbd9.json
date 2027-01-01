@@ -1,0 +1,55 @@
+{
+  "tree": "a300b87a86d967e086697bf0aa2d229235c8cbd9",
+  "head": "780283be141296c0e134e2389e4061a0233e499d",
+  "base": "08b93201fee4728d8ae4db63652b3ae638c32d78",
+  "branch": "claude/bim-w1.560",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T20:06:28Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.560.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.560.md",
+      "kind": "wrong number",
+      "problem": "'Marks and evaluation' says no score can change because no reading or amount does. PR 2 renames some `door` doubts into a width kind, and the brief itself says a width question then no longer passes for a warning on the number of doors, so `evals/net_gross_doors.py` loses its known limit. Input: a house where the door count is off and that door's only doubt is its width. It counts as warned before PR 2 and as silent after, so the silent part of the net and gross score changes. A developer following this line would run no score before and after. The PR 2 marks only compare amounts, words and questions. The template's Guard line (a change that can move a doubt needs the replay before merge) is also not answered.",
+      "fix": "Keep 'No score can change' for PR 1 only. For PR 2, say that the silent part of the door-count score can change. Add a mark that scores net and gross, with the silent part, before and after on the drawn and known houses, and list each door that goes from warned to silent. Name the replay as a check before the merge. Say whether any `evals/` warning table must learn the new kind, so that width doubts are not silently dropped from scores where they counted as warnings."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.560.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.560.md",
+          "kind": "wrong number",
+          "problem": "'Marks and evaluation' says no score can change because no reading or amount does. PR 2 renames some `door` doubts into a width kind, and the brief itself says a width question then no longer passes for a warning on the number of doors, so `evals/net_gross_doors.py` loses its known limit. Input: a house where the door count is off and that door's only doubt is its width. It counts as warned before PR 2 and as silent after, so the silent part of the net and gross score changes. A developer following this line would run no score before and after. The PR 2 marks only compare amounts, words and questions. The template's Guard line (a change that can move a doubt needs the replay before merge) is also not answered.",
+          "fix": "Keep 'No score can change' for PR 1 only. For PR 2, say that the silent part of the door-count score can change. Add a mark that scores net and gross, with the silent part, before and after on the drawn and known houses, and list each door that goes from warned to silent. Name the replay as a check before the merge. Say whether any `evals/` warning table must learn the new kind, so that width doubts are not silently dropped from scores where they counted as warnings."
+        }
+      ],
+      "seconds": 28.7,
+      "tokens": {
+        "input": 113753,
+        "output": 4041
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 28.8,
+  "tokens": {
+    "input": 113753,
+    "output": 4041
+  }
+}
