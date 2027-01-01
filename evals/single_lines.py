@@ -257,7 +257,8 @@ def look(house: str, number: int, run: Path, name: str, out: Path) -> Floor:
     if at is None or not (at / "plan.pdf").exists() or got is None:
         floor.ring = "not counted: no wall of it is on a list" if got is None else "not counted: no reading of it stands in the run"
         return floor
-    walls = [w for w in got["walls"].values() if w["storey"] == name]
+    told = {i for d in got.get("doubts", []) if d["kind"] == "faces_out" and not d["settled"] for i in d["names"]}
+    walls = [{**w, "id": i, "told": i in told} for i, w in got["walls"].items() if w["storey"] == name]
     cfg, scale = json.loads((at / "config.json").read_text(encoding="utf-8")), json.loads((at / "steps.json").read_text(encoding="utf-8"))["scale"]
     if any((x["storey"], x["item"]) in ((name, r) for r in ROUND) for x in got["lines"]):
         floor.ring = "closed"
@@ -287,7 +288,8 @@ def look(house: str, number: int, run: Path, name: str, out: Path) -> Floor:
 
 
 def picture(pdf: Path, box: Sequence[float], scale: float, walls: Sequence[dict], floor: Floor, to: Path) -> None:
-    """The plan as it is drawn, the outside walls held in blue, each loose end ringed, with an id where no line joins it, and each line that would close a gap in red with its id."""
+    """The plan as it is drawn, the outside walls held in blue, each loose end ringed, with an id where no line joins it, and each line that would close a gap in red with its id.
+    The inside walls held in green with their ids; in violet those that the draft says already may be outside walls."""
     import pymupdf
     mm, zoom = 72 / 25.4, min(4.0, 2600 / max((box[2] - box[0]) * 72 / 25.4, (box[3] - box[1]) * 72 / 25.4))
 
@@ -300,6 +302,11 @@ def picture(pdf: Path, box: Sequence[float], scale: float, walls: Sequence[dict]
         page.insert_image(page.rect, pixmap=pix)
         for w in (w for w in walls if w["external"]):
             page.draw_polyline([*map(at, body(w)), at(body(w)[0])], color=(0, 0.3, 1), width=2)
+        for w in (w for w in walls if not w["external"]):
+            colour = (0.6, 0, 0.7) if w["told"] else (0, 0.55, 0.2)
+            page.draw_polyline([*map(at, body(w)), at(body(w)[0])], color=colour, width=2)
+            (x0, y0), (x1, y1) = w["start"], w["end"]
+            page.insert_text(at(((x0 + x1) / 2, (y0 + y1) / 2)) + (4, -4), w["id"], fontsize=18, color=colour)
         for e in floor.ends:
             page.draw_circle(at(e), 14, color=(1, 0.5, 0), width=3)
         for i, e in floor.alone:

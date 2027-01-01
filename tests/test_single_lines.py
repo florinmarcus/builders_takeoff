@@ -198,6 +198,19 @@ def test_an_open_ring_says_why_in_the_rules_own_words_with_no_id_and_no_size(wal
     assert sl.why_open(walls) == want
 
 
+def test_the_picture_shows_the_inside_walls_and_in_their_own_colour_those_the_draft_tells(tmp_path):
+    """Blue: outside walls. Green: inside walls. Violet: an inside wall that the draft says may be an outside one."""
+    inside = {**EAST, "external": False}
+    for house, told in (("P-901", False), ("P-902", True)):
+        run = a_run(tmp_path, [*U, inside, wall(4, T, 4 + T, 8 - T, external=False)], [], house=house)
+        f = tmp_path / house / "list" / "list.json"
+        f.write_text(json.dumps({**json.loads(f.read_text()), "doubts": [{"kind": "faces_out", "storey": "Ground floor", "names": ["W4"], "settled": False}] if told else []}))
+        assert sl.main([run, "--out", str(tmp_path / f"out {house}")]) == 0
+        pix = pymupdf.Pixmap(str(tmp_path / f"out {house}" / f"{house} floor 1.png"))
+        seen = {pix.pixel(x, y)[:3] for x in range(0, pix.width, 1) for y in range(0, pix.height, 7)}
+        assert (0, 76, 255) in seen and (0, 140, 51) in seen and ((153, 0, 178) in seen) == told
+
+
 def test_an_open_floor_with_no_loose_end_is_told_apart(tmp_path, capsys):
     """Nothing can be asked of it by a line: so it is counted by its reason, and not as a floor that lines do not close."""
     houses = [a_run(tmp_path, U, []), a_run(tmp_path, [*U, {**EAST, "external": False}, EAST], [], house="P-902"), a_run(tmp_path, [*U, EAST, wall(5, T, 5 + T, 8 - T)], [], house="P-903")]

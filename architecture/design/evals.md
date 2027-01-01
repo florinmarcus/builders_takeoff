@@ -448,6 +448,7 @@ flowchart LR
 - **Code says where, a person says what.** Nothing is concluded from a line alone.
 - **An open ring says why**, in the words of the rule that closes a floor by its walls' bodies, with no id and no size. Where no end is loose, no line can close it: those floors are counted by that reason.
 - **A check not made is told**: a closed ring with no names read or no ring on its list is "not checked", and a sheet with no drawn line "not looked", never nought. Both tables end with the floors they do not cover.
+- **The picture** has the outside walls in blue, the inside walls in green with their ids, and in violet those that the draft says may be outside walls (#479).
 - It asks no AI and only reads. What is printed holds ids, floors and counts; the pictures and `rows.json` stay outside every checkout.
 
 **Code:** `evals/single_lines.py`. **Tests:** `tests/test_single_lines.py`.
