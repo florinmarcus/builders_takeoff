@@ -437,7 +437,8 @@ def test_the_two_sizes_are_read_out_of_the_very_words_of_the_code_that_writes_th
     from bim.bimmodel import floor_check
     from bim.joblist.doubts import sizes
     source = "\n".join((Path("bim/reader/floor") / x).read_text().replace("from __future__ import annotations", "") for x in ("space_doubts.py", "rooms.py"))
-    names = {"r": SimpleNamespace(area=30.0), "area": SimpleNamespace(number=25.0), "area_from": {"RG1": "printed: beside its name"}, "rid": "RG1", "own": (25.0, "printed: beside its name")}
+    space, how = SimpleNamespace(area=30.0), "printed: beside its name"
+    names = {"r": space, "own": (25.0, how), "x": SimpleNamespace(region=space, area=SimpleNamespace(number=25.0), area_from=how)}
     said = [eval(compile(ast.Expression(n), "build", "eval"), names) for n in ast.walk(ast.parse(source)) if isinstance(n, ast.JoinedStr)
             and any(x in ast.unparse(n) for x in ("m2, the sheet gives", "{own[0]:g} m2 ("))]
     assert len(said) == 2 and [sizes(x) for x in said] == [((30.0, 25.0),)] * 2
