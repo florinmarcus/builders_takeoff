@@ -1,0 +1,67 @@
+{
+  "tree": "c44572e98769378e7bf95b3cd8751636f88d20ac",
+  "head": "710dead40aa94f38813077c522a8b67049c59d96",
+  "base": "bd429beafa5771231147446a979422231a9b567b",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:07:07Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The second score is called \"With a person's answers\", with \"how many questions ... and how many minutes\". The next bullet says a session gives the answers, not a person. The AGENTS.md line says only \"with a person's answers\". A reported score and its minutes can then be read as an estimator's own result and time. Only ADR 0268, under Price, says the answering session is no estimator.",
+      "fix": "In evals-standard.md, require every report of the second score to say who answered: a session standing in for a person, or a person. State that a session's minutes are its own and not an estimator's time. Add \"by a session that stands in for a person\" to the AGENTS.md line."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "\"Known houses are read anew beside it\" does not say which known houses or how many, so whoever plans a blind set has to guess. It also does not say whether \"the same way\" includes the answering session, which gives the known houses two scores too, or only the tool-alone run.",
+      "fix": "State which known houses are read (for example a fixed list, or the set read beside the second blind test, or \"the brief names them before the run\"). State whether they also get the with-answers score."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals-standard.md",
+        "decisions/0268-two-scores-for-a-blind-set-and-known-houses-beside-it.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The second score is called \"With a person's answers\", with \"how many questions ... and how many minutes\". The next bullet says a session gives the answers, not a person. The AGENTS.md line says only \"with a person's answers\". A reported score and its minutes can then be read as an estimator's own result and time. Only ADR 0268, under Price, says the answering session is no estimator.",
+          "fix": "In evals-standard.md, require every report of the second score to say who answered: a session standing in for a person, or a person. State that a session's minutes are its own and not an estimator's time. Add \"by a session that stands in for a person\" to the AGENTS.md line."
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "\"Known houses are read anew beside it\" does not say which known houses or how many, so whoever plans a blind set has to guess. It also does not say whether \"the same way\" includes the answering session, which gives the known houses two scores too, or only the tool-alone run.",
+          "fix": "State which known houses are read (for example a fixed list, or the set read beside the second blind test, or \"the brief names them before the run\"). State whether they also get the with-answers score."
+        }
+      ],
+      "seconds": 30.1,
+      "tokens": {
+        "input": 175904,
+        "output": 4282
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 30.2,
+  "tokens": {
+    "input": 175904,
+    "output": 4282
+  }
+}
