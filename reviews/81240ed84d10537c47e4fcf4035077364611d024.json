@@ -1,0 +1,201 @@
+{
+  "tree": "81240ed84d10537c47e4fcf4035077364611d024",
+  "head": "c54366bd5508813d71c3bde3400c14e0e1d65d9e",
+  "base": "189ffce8a2a49ba9321f2fb1ac6370ee8dd2252d",
+  "branch": "claude/docs-w1.545",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T14:14:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.545.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/layers.py",
+      "kind": "remark",
+      "problem": "The brief (In scope 4) asks for links in code to follow the moved sections, but in this part only layers.py and two tests were repointed. Other modules still cite bim-reader-job.md for sections that moved. Some of those headings have no redirect line on the top page: \"Pieces and traces settled\" (settle.py), \"Glass screens\" (screens.py), \"The step of a sheet's grid\" (grid_step.py) and \"Level finders as built\" (level_finders/*, level_sheet.py, upright_sheet.py). A reader following them does not find the section.",
+      "fix": "Repoint the design citations in those modules and their tests to the new reader-*.md page that holds each quoted heading, as was done for layers.py."
+    },
+    {
+      "file": "architecture/design/bim.md",
+      "kind": "remark",
+      "problem": "The brief's scope item 4 says links in design and results pages move to the new pages. Many still point at the one-line stubs on the top page, so a reader lands on the heavy page and needs a second hop. Examples are bim.md (#roofs, #inside-doors, #outside-openings), quantities.md, bim-model-inside.md, measuring.md, draft.md, domain-model.md, model-calls.md, questions.md, run.md, architecture/results/*.md and the proto READMEs. Nothing is broken, because the stubs exist.",
+      "fix": "Repoint each moved-heading link in those files to its reader-*.md page, for example bim-reader-job.md#roofs to reader-heights.md#roofs. Leave ADRs, old briefs and review records as they are."
+    },
+    {
+      "file": "architecture/design/reader-doors.md",
+      "kind": "remark",
+      "problem": "After the split, \"question 3 for Florin\" (section 6) points to nothing on this page. The same happens to \"See question 5 for Florin\" in architecture/design/reader-heights.md (gables). The numbered list \"Questions for Florin\" stayed on bim-reader-job.md, so a session on either new page cannot tell which question is meant without guessing.",
+      "fix": "In both places, link the words to the list on the top page: [question 3 for Florin](bim-reader-job.md#questions-for-florin) in reader-doors.md, and [question 5 for Florin](bim-reader-job.md#questions-for-florin) in reader-heights.md."
+    },
+    {
+      "file": "architecture/design/reader-walls.md",
+      "kind": "remark",
+      "problem": "The wall labels table says party walls are left out of quantities by a list because this \"is not decided (question 6)\". The new page has no question 6: it is under \"Questions for Florin\" in bim-reader-job.md, and there is no link. The \"step 4\", \"steps 5 and 6\" and \"step 6\" references likewise point to the flow on that top page without saying so.",
+      "fix": "Link \"question 6\" to bim-reader-job.md#questions-for-florin. At the first step reference, say the step numbers are those of the flow in bim-reader-job.md and link to it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/layers.py",
+        "tests/code_size.txt",
+        "tests/test_every_unsure_size.py",
+        "tests/test_wall_layers.py",
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/layers.py",
+          "kind": "remark",
+          "problem": "The brief (In scope 4) asks for links in code to follow the moved sections, but in this part only layers.py and two tests were repointed. Other modules still cite bim-reader-job.md for sections that moved. Some of those headings have no redirect line on the top page: \"Pieces and traces settled\" (settle.py), \"Glass screens\" (screens.py), \"The step of a sheet's grid\" (grid_step.py) and \"Level finders as built\" (level_finders/*, level_sheet.py, upright_sheet.py). A reader following them does not find the section.",
+          "fix": "Repoint the design citations in those modules and their tests to the new reader-*.md page that holds each quoted heading, as was done for layers.py."
+        }
+      ],
+      "seconds": 24.1,
+      "tokens": {
+        "input": 133263,
+        "output": 3209
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-roof.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/heights-off-elevations.md",
+        "architecture/design/heights.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim.md",
+          "kind": "remark",
+          "problem": "The brief's scope item 4 says links in design and results pages move to the new pages. Many still point at the one-line stubs on the top page, so a reader lands on the heavy page and needs a second hop. Examples are bim.md (#roofs, #inside-doors, #outside-openings), quantities.md, bim-model-inside.md, measuring.md, draft.md, domain-model.md, model-calls.md, questions.md, run.md, architecture/results/*.md and the proto READMEs. Nothing is broken, because the stubs exist.",
+          "fix": "Repoint each moved-heading link in those files to its reader-*.md page, for example bim-reader-job.md#roofs to reader-heights.md#roofs. Leave ADRs, old briefs and review records as they are."
+        }
+      ],
+      "seconds": 27.0,
+      "tokens": {
+        "input": 140571,
+        "output": 3828
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-doors.md",
+        "architecture/design/reader-heights.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/reader-doors.md",
+          "kind": "remark",
+          "problem": "After the split, \"question 3 for Florin\" (section 6) points to nothing on this page. The same happens to \"See question 5 for Florin\" in architecture/design/reader-heights.md (gables). The numbered list \"Questions for Florin\" stayed on bim-reader-job.md, so a session on either new page cannot tell which question is meant without guessing.",
+          "fix": "In both places, link the words to the list on the top page: [question 3 for Florin](bim-reader-job.md#questions-for-florin) in reader-doors.md, and [question 5 for Florin](bim-reader-job.md#questions-for-florin) in reader-heights.md."
+        }
+      ],
+      "seconds": 25.8,
+      "tokens": {
+        "input": 117369,
+        "output": 3777
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-scale.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.1,
+      "tokens": {
+        "input": 135020,
+        "output": 1939
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-walls.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/reader-walls.md",
+          "kind": "remark",
+          "problem": "The wall labels table says party walls are left out of quantities by a list because this \"is not decided (question 6)\". The new page has no question 6: it is under \"Questions for Florin\" in bim-reader-job.md, and there is no link. The \"step 4\", \"steps 5 and 6\" and \"step 6\" references likewise point to the flow on that top page without saying so.",
+          "fix": "Link \"question 6\" to bim-reader-job.md#questions-for-florin. At the first step reference, say the step numbers are those of the flow in bim-reader-job.md and link to it."
+        }
+      ],
+      "seconds": 23.9,
+      "tokens": {
+        "input": 199276,
+        "output": 3221
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-windows.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.4,
+      "tokens": {
+        "input": 208481,
+        "output": 3409
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/inside.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.8,
+      "tokens": {
+        "input": 61544,
+        "output": 1079
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 149.2,
+  "tokens": {
+    "input": 995524,
+    "output": 20462
+  }
+}
