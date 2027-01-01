@@ -166,6 +166,7 @@ class Scripts:
         log = at / "steps.json"
         with PDF:
             plan = self._one(f.plan, at / "plan.pdf")
+            self._cut_old(f, at)
             try:
                 check(plan, 0, list(f.box_mm))
             except NotSupported as e:
@@ -215,15 +216,19 @@ class Scripts:
             seen |= {"old_walls": said} if (said := old_plans.asked(r.old)) else {}
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
+    def _cut_old(self, f: Floor, at: Path) -> None:
+        """The old plan's page by itself, before anything is read: a floor whose reading stops has it too. Another one named before goes."""
+        if f.old and not self._old(f, at):
+            for name in (OLD_PLAN, OLD_WALLS):
+                (at / name).unlink(missing_ok=True)
+            self._one(f.old.page, at / OLD_PLAN)
+
     def _lay_old(self, f: Floor, at: Path, scale: float) -> None:
         """The old plan laid over this reading, once for each old plan and each scale: what is saved is used as it is, whatever is answered later (W1.529)."""
         if not f.old or self._old(f, at):
             return
-        for name in (OLD_PLAN, OLD_WALLS):                    # of another old plan, named before
-            (at / name).unlink(missing_ok=True)
-        page, box, its = self._one(f.old.page, at / OLD_PLAN), f.old.box_mm, f.old.scale or scale
         walls = hold([self.reading(f, at)]).model.walls.values()
-        got = old_walls.laid(list(walls), of_sheet(at / "plan.pdf", 1, f.box_mm, scale), of_sheet(page, 1, box, its),
+        got = old_walls.laid(list(walls), of_sheet(at / "plan.pdf", 1, f.box_mm, scale), of_sheet(at / OLD_PLAN, 1, f.old.box_mm, f.old.scale or scale),
                              Source(f.old.page.file, f.old.page.page, "the old plan, laid over the new one"))
         _save(at / OLD_WALLS, {"of": self._old_key(f), **old_walls.saved(got)})
 

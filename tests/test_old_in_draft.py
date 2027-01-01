@@ -151,6 +151,21 @@ def test_a_replay_has_the_old_plan_too(told, tmp_path):
     assert "old" not in rp.job("P-901", bare.run, rp.saved_floors(bare.run), tmp_path / "bare")["floors"][0]
 
 
+@pytest.mark.parametrize("why", ["a step failed", "no scale"])
+def test_a_floor_whose_reading_stopped_can_still_be_replayed(tmp_path, why):
+    from evals import replay as rp
+    job = Job(tmp_path, (G,), **({G: {"printed": None, "sizes": False}} if why == "no scale" else {}))
+    old_sheet(job)
+    if why == "a step failed":
+        said = json.loads((job.ai / "said.json").read_text())
+        (job.ai / "said.json").write_text(json.dumps({**said, "fails": {G: ["rooms"]}}))
+    job.sheets(**{G: {"old": OLD, "schedules": []}})          # a floor with no scale keeps no page of its schedules (P1451)
+    job.go()
+    assert not list(job.run.rglob("old walls.json")) and not list((job.run / "list").glob("*"))
+    given = rp.job("P-901", job.run, rp.saved_floors(job.run), tmp_path / "again")
+    assert given["floors"][0]["old"]["file"] == "ground-floor old plan.pdf"
+
+
 def test_a_floor_that_does_not_fit_has_no_part_and_the_first_sheet_says_why(tmp_path):
     job = run(tmp_path, old=OLD, across=False)
     asked = json.loads(next((job.run / "gate2").glob("*/question.json")).read_text())["text"]

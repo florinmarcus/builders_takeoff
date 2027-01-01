@@ -417,6 +417,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1381 | later | bim | W1.519: with `--no-answer`, a floor just read anew is not measured, though its first reading had an answer. | Let the first reading stand there too. | told as not measured; the run waits for a person in normal use |
 | P1382 | later | bim | W1.519: where the stairs of an older reading failed, the first `--read-again` of a floor clears that and nothing else; typed again it reads the floor. Where a second reading did not end, stop 2 of the first does not say so; the terminal and the draft do. | Both told at the stop. | a command typed twice; no number moves |
 | P1390 | later | bim | W1.520: the words of a refused wall round to a whole mm ("from 306 to 281 mm, most 25 mm apart"), so the reason looks untrue, and the AI reads it at its second look. | One decimal, with the next version of that prompt. | the wall is refused or held the same; the words are part of what the AI is asked, so a change is evaluated |
+| P1451 | later | evals | W1.529: a floor whose scale nobody finds keeps no page of its schedules, its ceiling plan or its other plans, as the run cuts them out only once it has a scale. `evals/replay.py` then stops for the whole house: "the saved run holds no schedules 1.pdf". | Cut them out beside the plan, before the scale is looked for, as the old plan is. | a floor with no scale is asked about at the second stop, and known houses have one on every floor |
 
 ## Dropped
 
