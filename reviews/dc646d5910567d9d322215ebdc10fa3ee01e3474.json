@@ -1,0 +1,120 @@
+{
+  "tree": "dc646d5910567d9d322215ebdc10fa3ee01e3474",
+  "head": "ef34bbdeb78702d5ecdfa0cfbc118cdd3e3b2b28",
+  "base": "6012fe7038fe168b0ac9bc14ebda241360b9d388",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:22:30Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "prototypes/bim-model-viewer/README.md",
+      "kind": "remark",
+      "problem": "The new text says `viewer/` is a folder of plain files that the browser takes as they are, with no build. But `viewer/index.html` loads `three.js` and `the-house.js`, and `build.mjs` writes both into `build/viewer-*`. Anyone who opens `viewer/index.html` as the text suggests gets no working page.",
+      "fix": "Say that the folder to open is `build/viewer-<name>/`, made by `npm ci && node build.mjs`. Only those output folders need no server, network or further build."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/README.md",
+      "kind": "remark",
+      "problem": "The text offers `HOUSEFILE=<a file>` to put any house into the page. `build.mjs` then also makes a one-file page, which its comment calls \"for a private link\". With a real firm's house, that file holds the firm's drawings and names, and the README gives no warning.",
+      "fix": "Add one sentence: a page built from a firm's house stays in the firm's storage and is never published or shared as a link."
+    },
+    {
+      "file": "prototypes/bim-model-viewer/viewer/page.js",
+      "kind": "remark",
+      "problem": "The search in \"All the numbers\" matches the typed text against names that read.js has already HTML-escaped. A room named \"Child's bedroom\" or \"Bed & Bath\" is held as \"Child&#39;s bedroom\" or \"Bed &#38; Bath\". Typing \"child's\" or \"& bath\" finds nothing, and the page says \"It may be a room that we missed.\"",
+      "fix": "In `lines()`, escape the query the same way as `safe` before matching (replace &, <, >, \" and ' with their `&#code;` forms), or decode the joined words before calling `includes`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/LOOK.md",
+        "prototypes/bim-model-viewer/README.md",
+        "prototypes/bim-model-viewer/build.mjs",
+        "prototypes/bim-model-viewer/viewer/check.cjs",
+        "prototypes/bim-model-viewer/viewer/draw.js",
+        "prototypes/bim-model-viewer/viewer/examples/hard.json"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/README.md",
+          "kind": "remark",
+          "problem": "The new text says `viewer/` is a folder of plain files that the browser takes as they are, with no build. But `viewer/index.html` loads `three.js` and `the-house.js`, and `build.mjs` writes both into `build/viewer-*`. Anyone who opens `viewer/index.html` as the text suggests gets no working page.",
+          "fix": "Say that the folder to open is `build/viewer-<name>/`, made by `npm ci && node build.mjs`. Only those output folders need no server, network or further build."
+        },
+        {
+          "file": "prototypes/bim-model-viewer/README.md",
+          "kind": "remark",
+          "problem": "The text offers `HOUSEFILE=<a file>` to put any house into the page. `build.mjs` then also makes a one-file page, which its comment calls \"for a private link\". With a real firm's house, that file holds the firm's drawings and names, and the README gives no warning.",
+          "fix": "Add one sentence: a page built from a firm's house stays in the firm's storage and is never published or shared as a link."
+        }
+      ],
+      "seconds": 66.3,
+      "tokens": {
+        "input": 190030,
+        "output": 9619
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/house.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.8,
+      "tokens": {
+        "input": 253833,
+        "output": 2254
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/viewer/examples/make.mjs",
+        "prototypes/bim-model-viewer/viewer/examples/newer.json",
+        "prototypes/bim-model-viewer/viewer/index.html",
+        "prototypes/bim-model-viewer/viewer/page.js",
+        "prototypes/bim-model-viewer/viewer/palettes.js",
+        "prototypes/bim-model-viewer/viewer/read.js",
+        "prototypes/bim-model-viewer/viewer/ui.js",
+        "prototypes/bim-model-viewer/viewer/viewer.css"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "prototypes/bim-model-viewer/viewer/page.js",
+          "kind": "remark",
+          "problem": "The search in \"All the numbers\" matches the typed text against names that read.js has already HTML-escaped. A room named \"Child's bedroom\" or \"Bed & Bath\" is held as \"Child&#39;s bedroom\" or \"Bed &#38; Bath\". Typing \"child's\" or \"& bath\" finds nothing, and the page says \"It may be a room that we missed.\"",
+          "fix": "In `lines()`, escape the query the same way as `safe` before matching (replace &, <, >, \" and ' with their `&#code;` forms), or decode the joined words before calling `includes`."
+        }
+      ],
+      "seconds": 47.0,
+      "tokens": {
+        "input": 109846,
+        "output": 6470
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 130.2,
+  "tokens": {
+    "input": 553709,
+    "output": 18343
+  }
+}
