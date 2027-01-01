@@ -106,6 +106,25 @@ def test_the_step_that_took_most_off_an_end_is_named(ends, want):
     assert cs._cut(x, "T1", SimpleNamespace(start=(0, 0.15), end=(ends[-1], 0.15)), 1) == want
 
 
+@pytest.mark.parametrize("end", [None, 1])
+def test_an_end_that_the_reading_asks_about_says_why_it_was_left(made, tmp_path, end):
+    """Most such ends do not say which end of the wall they are, only where."""
+    from bim.reader.job.ends import Slit
+    x = again(made, tmp_path, without("T3"))
+    place = near_corner(x)
+    wall = next(h["id"] for i, h in x.b.held.items() if place.at[0] in (x.b.model.walls[i].start, x.b.model.walls[i].end))
+    for at, want in ((place.at[0], "held, and its end is asked about: a third wall"), (on_plan(0, 0), cs.NEVER)):
+        left = SimpleNamespace(left=(Slit(wall, "T9", at, 0.05, "a third wall", end=end),))
+        now = cs.Again(x.b, SimpleNamespace(ends=SimpleNamespace(run=SimpleNamespace(left=left.left, walls=())), settled=[], as_found={}, layers=x.w.layers, done=x.w.done), x.trace)
+        assert cs.why(now, place) == want
+
+
+@pytest.mark.parametrize(("says", "stop"), [({"P-901/1/E1": ""}, "no answer yet"), ({}, "no answer yet"), ({"P-901/1/E1": "wall with both faces draw"}, "is no answer")])
+def test_an_id_with_no_answer_or_a_wrong_one_stops_the_count(says, stop):
+    with pytest.raises(SystemExit, match=stop):
+        cs.places([{"house": "P-901", "number": 1, "gaps": [], "alone": [["P-901/1/E1", [0, 0]]]}], says)
+
+
 def test_what_a_floor_lacks_is_a_room_or_the_warning_alone():
     ring = [[0, 0], [4, 0], [4, 3], [0, 3]]
     got = {"rooms": {"R1": {"storey": G, "loops": [ring]}}, "doubts": []}

@@ -336,14 +336,20 @@ def report(floors: Sequence[Floor]) -> list[str]:
             f"{sum(x.would_close for x in open_)} the whole ring. {sum(bool(x.names_outside) for x in counted)} closed rings have a room's name outside.", unseen([asdict(x) for x in floors])]
 
 
-def said(rows: Sequence[dict], says: dict[str, str]) -> list[str]:
-    """By what a person said stands there, at a line or at an end that none joins: on how many houses and floors, and how it is drawn."""
+def all_answered(rows: Sequence[dict], says: dict[str, str]) -> None:
+    """Or it stops: an answer that is none, and an id with no answer yet, would drop out of a count with no word."""
     if bad := sorted({v for v in says.values()} - {*SAYS, ""}):
         raise SystemExit(f"Stopped: {bad[0]!r} is no answer. It is one of: {'; '.join(SAYS)}")
+    ids = [i for r in rows for i in (*(f["id"] for gap in r["gaps"] for f in gap), *(i for i, _ in r["alone"]))]
+    if lost := [i for i in ids if not says.get(i)]:
+        raise SystemExit(f"Stopped: {len(lost)} ids have no answer yet, {lost[0]} first")
+
+
+def said(rows: Sequence[dict], says: dict[str, str]) -> list[str]:
+    """By what a person said stands there, at a line or at an end that none joins: on how many houses and floors, and how it is drawn."""
+    all_answered(rows, says)
     lines = [(r["house"], r["number"], f["id"], f["beside"]) for r in rows for gap in r["gaps"] for f in gap]
     ends = [(r["house"], r["number"], i, "not looked" if r["no_lines"] else "no line") for r in rows for i, _ in r["alone"]]
-    if lost := [x[2] for x in (*lines, *ends) if not says.get(x[2])]:
-        raise SystemExit(f"Stopped: {len(lost)} ids have no answer yet, {lost[0]} first")
     how = ("one line", "lines close beside it", "another line as a wall's other face", "no line", "not looked")
     out = ["| What it is | Houses | Floors | Drawn as one line | With lines close beside | With a line as another face | Ends that no line joins | Ends on a sheet with no drawn line |", "|" + "---|" * 8]
     for kind in SAYS:

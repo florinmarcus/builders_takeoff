@@ -13,13 +13,13 @@ import json
 import math
 import sys
 from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from evals.replay import saved_floors, slug
-from evals.single_lines import ROUND, far
+from evals.single_lines import ROUND, all_answered, far
 
 if TYPE_CHECKING:
     from bim.bimmodel.elements import Line, Pt
@@ -40,7 +40,8 @@ class Place:
     at: tuple[Pt, ...]
 
 
-def places(rows: Iterable[dict], says: dict[str, str]) -> dict[tuple[str, int], list[Place]]:
+def places(rows: Sequence[dict], says: dict[str, str]) -> dict[tuple[str, int], list[Place]]:
+    all_answered(rows, says)
     out: dict[tuple[str, int], list[Place]] = {}
     for r in rows:
         its = [*(Place(f["id"], (tuple(f["a"]), tuple(f["b"]))) for gap in r["gaps"] for f in gap), *(Place(i, (tuple(p),)) for i, p in r["alone"])]
@@ -123,8 +124,8 @@ def why(x: Again, place: Place) -> str:
     for s, faces in found.items():
         if s not in _taken(x) and is_there(faces):
             return f"found, and called by the AI: {x.trace['H'].get(s, 'nothing')}"
-    mine = {(x.b.held[i]["id"], k) for i, k in here.items()}
-    if left := next((y for y in x.w.ends.run.left if (y.wall, y.end) in mine), None):
+    mine = {x.b.held[i]["id"]: (outside[i].start, outside[i].end)[k] for i, k in here.items()}
+    if left := next((y for y in x.w.ends.run.left if y.wall in mine and math.dist(y.at, mine[y.wall]) <= SAME_M), None):
         return f"held, and its end is asked about: {left.why}"
     return NEVER
 
