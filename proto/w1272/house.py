@@ -30,20 +30,17 @@ from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
-from bim.joblist import held, needs, nrm, old_walls
+from bim.joblist import held, needs, nrm, old_walls, stairs
 from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
-from bim.joblist import stairs
 from bim.joblist.compare import changed, only_second, pair_rooms
 from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt, as_data
 from bim.joblist.floor_said import FloorAnswer
-from bim.joblist.height_said import DoorSaid, HeightSaid
-from bim.joblist.height_said import seen as seen_height
-from bim.joblist.wall_types import TypesSaid
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
 from bim.run import far_off
+from bim.run import floor_questions as fq
 
 SCALING = "scaling"                       # a question older HOUSE.json files hold about a "do not scale" note: no longer asked (ADR 0134)
 
@@ -69,25 +66,18 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
     for s in house["storeys"]:
         answers, doors = (json.loads(Path(f).read_text(encoding="utf-8")) for f in s["readings"][n][:2])
         found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
-        out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
+        out.append(as_said(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
-                                seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
-                                old=old_walls.read(json.loads(Path(s["old_walls"]).read_text(encoding="utf-8"))) if "old_walls" in s else None,
-                                types=types_of(s.get("types_said"))))
+                                seen=tuple(map(_eye, s.get("by_eye", ()))) if seen else (), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
+                                old=old_walls.read(json.loads(Path(s["old_walls"]).read_text(encoding="utf-8"))) if "old_walls" in s else None), s))
     return out
 
 
-def types_of(said: dict | None) -> TypesSaid | None:
-    """The types a person gave the inside walls, as a file holds them."""
-    return TypesSaid(said["when"], tuple((name, made, tuple(walls)) for name, made, walls in said["types"])) if said else None
-
-
-def height_of(said: dict | None, number: str, page: int) -> tuple[eye.Height, ...]:
-    """The height a person gave, as a file holds it, for the list."""
-    if not said:
-        return ()
-    door = DoorSaid(**said["door"]) if said.get("door") else None
-    return seen_height(HeightSaid(**{**said, "rooms": tuple((tuple(at), n) for at, n in said["rooms"]), "door": door}), number, page)
+def as_said(r: held.Reading, storey: dict) -> held.Reading:
+    """The reading with what a person said of the floor at the second stop, as the file holds it by the key of each question."""
+    for q in (q for q in fq.QUESTIONS if q.into_reading and storey.get(f"{q.key}_said")):
+        r = q.into_reading(r, q.read(storey[f"{q.key}_said"]))
+    return r
 
 
 def _ref(x):

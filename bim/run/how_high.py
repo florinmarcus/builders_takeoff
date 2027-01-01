@@ -2,15 +2,14 @@
 What follows from it the list works out (`bim/joblist/height_said.py`)."""
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 
 from bim.bimmodel.room_rules import ROOM_H_M
-from bim.joblist import questions as qs
-from bim.joblist.answers import Answer, Work
-from bim.joblist.height_said import DoorSaid, HeightSaid
-from bim.run import gates, listing
-from bim.run.gates import Floor, Refused
+from bim.joblist.height_said import DoorSaid, HeightSaid, rooms_of, seen
+from bim.run import gates
+from bim.run.gates import Refused
+from bim.run.question import AtFloor, FloorQuestion
 
 ASK = (" How high is the ceiling on this floor, and do the inside walls stop at it? If some rooms are higher or lower, name them. "
        "If you do not know, say so.")
@@ -116,19 +115,20 @@ def _metres(n: object, at: str) -> float | None:
     return float(n)
 
 
-def on_the_walls(storeys: Sequence[listing.Storey], works: list[Work], answers: list[list[Answer]], given: dict[str, str],
-                 floors: Iterable[Floor]) -> list[Work]:
-    """The list with what was said of the inside walls as the answer to its own question, so that nobody is asked twice. It adds that to `answers` and
-    `given`. With no height given: the list as it is."""
-    word = {f.name: "yes" if f.height.stops else UNKNOWN for f in floors if f.height and f.height.is_of_a_ceiling and f.height.stops is not False}
-    said = {}
-    for w, mine in zip(works, answers, strict=True):
-        for q in (q for q in w.open if q.id in qs.SAME_FACT):
-            if on := {s.place: word[s.storey] for s in q.spots if s.storey in word}:
-                mine.append(Answer(q.id, on))
-                said |= on
-    given |= said
-    return listing.works(storeys, given) if said else works
+def _house(at: AtFloor) -> tuple[str, DoorSaid | None] | None:
+    """The first floor where the height was asked, and what was said there of the doors. None: this is the first."""
+    return next(((floor, said and said.door) for floor, asked_ in at.before if KEY in asked_ for said in (asked_[KEY],)), None)
 
 
-__all__ = ["ASK", "DOOR_H_M", "HOW", "asked", "on_the_walls", "taken", "typed", "with_doors", "words"]
+def _read(x: Mapping) -> HeightSaid:
+    """As `house.json` has it."""
+    return HeightSaid(**{**x, "rooms": tuple((tuple(at), n) for at, n in x["rooms"]), "door": DoorSaid(**x["door"]) if x.get("door") else None})
+
+
+KEY = "height"
+QUESTION = FloorQuestion(
+    KEY, ("height",), how=HOW, seen=lambda h, _: {"height": {"rooms": rooms_of(h)}}, asked=lambda seen_, at: asked(seen_, at.not_yours),
+    words=lambda question, at: words(question, _house(at)), taken=lambda got, question, at: with_doors(taken(got, at.floor, question), _house(at)),
+    typed=lambda got, said, _: typed(got, said), into_reading=lambda r, said: replace(r, seen=(*r.seen, *seen(said, r.sheet, r.page))), read=_read)
+
+__all__ = ["ASK", "DOOR_H_M", "HOW", "QUESTION", "UNKNOWN", "asked", "taken", "typed", "with_doors", "words"]
