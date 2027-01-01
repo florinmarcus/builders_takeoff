@@ -1,5 +1,5 @@
 """An opening between two jambs, whatever its door looks like (W1.328). Every case is a wall drawn here in metres; no firm's sheet.
-Design: architecture/design/bim-reader-job.md, "An opening between two jambs"."""
+Design: architecture/design/reader-doors.md, "An opening between two jambs"."""
 from __future__ import annotations
 
 import math

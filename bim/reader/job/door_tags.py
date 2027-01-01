@@ -1,5 +1,5 @@
 """Which tag is whose, and the size a door gets from it: a tag goes to a door only when that door is clearly the nearest, and every doubt is a question
-(design: architecture/design/bim-reader-job.md, "Inside doors").
+(design: architecture/design/reader-doors.md, "Inside doors").
 """
 from __future__ import annotations
 

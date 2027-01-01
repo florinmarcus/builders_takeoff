@@ -1,4 +1,4 @@
-"""Where a stair that starts on a floor ends on its plan: its outline up to its break line (W1.416; design: architecture/design/bim-reader-job.md, "Up to the break line"). A plan is
+"""Where a stair that starts on a floor ends on its plan: its outline up to its break line (W1.416; design: architecture/design/reader-rooms.md, "Up to the break line"). A plan is
 cut at a height: the steps below it are drawn solid, and past the break line they are dashed, dotted, or not drawn. Plain geometry in metres, y up, no AI."""
 from __future__ import annotations
 

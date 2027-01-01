@@ -1,5 +1,5 @@
 """The scale of one drawing on a sheet, proved on its own lines before it is used. Plain code, no AI.
-Design: architecture/design/bim-reader-job.md, "The scale of every drawing".
+Design: architecture/design/reader-scale.md, "The scale of every drawing".
 
 What is printed, and what the settings say, are voices. A strong witness (printed dimensions, a scale bar) picks among them or speaks against
 them; a weak one (door leaves, the size of a house) only rules out a scale that no person gave. A person's answer is used with what speaks

@@ -1,5 +1,5 @@
 """A traced wall that no straight line gives, measured on two arcs drawn round one centre, and given as short straight walls end to end.
-Plain geometry in paper mm, no drawing file and no AI (design: architecture/design/bim-reader-job.md, "Curved walls").
+Plain geometry in paper mm, no drawing file and no AI (design: architecture/design/reader-walls.md, "Curved walls").
 """
 from __future__ import annotations
 

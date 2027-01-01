@@ -1,4 +1,4 @@
-"""The level finders (design: architecture/design/bim-reader-job.md, "Level finders as built"). Red first.
+"""The level finders (design: architecture/design/reader-heights.md, "Level finders as built"). Red first.
 
 Mark A (marker `bim`): the public Duplex drawn as an elevation and a section in every marking style; every drawn level
 and vertical dimension found, none invented, every number exact. The rest run on hand-made sheets, no PDF.

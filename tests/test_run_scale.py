@@ -1,5 +1,5 @@
 """Gate 2 of the single run on a sheet that is a little off its printed scale: one question, one answer, and the floor is read (W1.480; design:
-architecture/design/bim-reader-job.md, "The scale of every drawing"). The sheets are drawn by code."""
+architecture/design/reader-scale.md, "The scale of every drawing"). The sheets are drawn by code."""
 from __future__ import annotations
 
 import json

@@ -1,5 +1,5 @@
 """How far a drawing reaches on its sheet: its walls, its dimensions, its title. Plain code, no AI.
-Design: architecture/design/bim-reader-job.md, "The drawing's own extent".
+Design: architecture/design/reader-walls.md, "The drawing's own extent".
 
 The page's ink, less the sheet's frame, falls into groups by the white space round them. How much white parts two drawings differs from sheet to
 sheet, so every width of gap is tried, and the box a person drew says which group is meant. The scale step alone looks at the answer.

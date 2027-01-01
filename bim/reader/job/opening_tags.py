@@ -1,5 +1,5 @@
 """The tags a plan prints, seen without a schedule, and which place each stands at. A printed word is part of one tag only; what does not fit is
-said, never dropped (design: architecture/design/bim-reader-job.md, "Windows and outside doors").
+said, never dropped (design: architecture/design/reader-windows.md, "Windows and outside doors").
 """
 from __future__ import annotations
 
