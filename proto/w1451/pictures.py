@@ -81,10 +81,13 @@ class Sheet:
         """Words on their place; or where others stand there, as near as they go, with a thin line to it."""
         wide, high = pymupdf.get_text_length(text, "hebo", size) + 8, size * 1.4
         ways = [(0.0, 0.0), *((r * math.cos(a * math.pi / 4), r * math.sin(a * math.pi / 4)) for r in range(30, 241, 30) for a in range(8))]
+        def on(q: pymupdf.Point) -> pymupdf.Point:                                                      # where `words` would put it: on the picture
+            r = self.on.rect
+            return pymupdf.Point(min(max(q.x, wide / 2 + 2), r.width - wide / 2 - 2), min(max(q.y, high / 2 + 2), r.height - high / 2 - 2))
         def box(q: pymupdf.Point) -> pymupdf.Rect:
             return pymupdf.Rect(q.x - wide / 2, q.y - high / 2, q.x + wide / 2, q.y + high / 2)
-        free = (p + w for w in ways if not any(box(p + w).intersects(r) for r in self.taken))
-        if (to := next(free, p)) != p:
+        free = (q for q in (on(p + w) for w in ways) if not any(box(q).intersects(r) for r in self.taken))
+        if (to := next(free, on(p))) != p:
             self.on.draw_line(p, to, color=colour, width=1.2)
         self.words(to, text, colour, size)
 

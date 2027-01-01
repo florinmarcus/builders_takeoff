@@ -19,8 +19,9 @@ IN_LINE_DEG = 2.0                         # and where it turns by more than this
 
 @dataclass(frozen=True)
 class Side:
-    """One straight run of outside walls. `place`: what an answer calls it, the same in every run of this reading. `middle`, `outer`: its part of the
-    floor's two lengths; `outer` is none on a floor whose outside walls stay open, and both are 0 where it is no part of the way round."""
+    """One straight run of outside walls. `place`: what an answer calls it, by all its walls as read, so that it is the same whether the outside walls
+    close or not. `middle`, `outer`: its part of the floor's two lengths; `outer` is none on a floor whose outside walls stay open, and both are 0 where
+    it is no part of the way round. `long`: the shorter of the two, as a part of the side can be no longer in either."""
     place: str
     at: Pt
     long: float
@@ -49,10 +50,11 @@ def sides_of(m: BimModel, st: str) -> tuple[Side, ...]:
 
 def _side(run: Sequence[Wall], parts: dict[str, tuple[float, float | None]], closed: bool) -> Side:
     a, b = max(((p, q) for w in run for x in run for p in (w.start, w.end) for q in (x.start, x.end)), key=lambda e: math.dist(*e))
-    at, long = g.midpoint(a, b), sum(w.length for w in run)
+    at, read = g.midpoint(a, b), sum(w.length for w in run)
     of = [parts.get(w.id, (0.0, 0.0)) for w in run]
-    outer = sum(y or 0.0 for _, y in of) if closed else None
-    return Side(f"{long:.2f} m at {at[0] + 0.0:.2f};{at[1] + 0.0:.2f}", at, long, tuple(w.id for w in run), sum(x for x, _ in of), outer)
+    middle, outer = sum(x for x, _ in of), sum(y or 0.0 for _, y in of) if closed else None
+    long = middle if outer is None else min(middle, outer)
+    return Side(f"{read:.2f} m at {at[0] + 0.0:.2f};{at[1] + 0.0:.2f}", at, long, tuple(w.id for w in run), middle, outer)
 
 
 def _runs(walls: Sequence[Wall]) -> list[list[Wall]]:
@@ -89,7 +91,10 @@ def parted(x: li.Line, m: BimModel, said: SharedSaid) -> list[li.Line]:
         take = mine if part is None else min(part, mine)
         metres += take
         walls += s.walls
-        words.append(f"side {number}, {take:.2f} m" + (" of it, as you gave it" if part is not None else ""))
+        gave = "" if part is None else " of it, as you gave it"
+        if part is not None and part > mine + JOIN_M:
+            gave = f" (you gave {part:.2f} m of it, and no more than {mine:.2f} m is in this length)"
+        words.append(f"side {number}, {take:.2f} m{gave}")
     told = "".join(f"; {y}" for y in lost)
     if not walls:
         return [replace(x, how=x.how + told)]

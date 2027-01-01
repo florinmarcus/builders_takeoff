@@ -19,7 +19,7 @@ from bim.run.listing import Storey
 from bim.run.run import Stop
 from tests import joblist_house as d
 from tests.test_outside_in_draft import short
-from tests.test_ring_questions import butted
+from tests.test_ring_questions import add, butted
 from tests.test_run_parts import Fake, F, G, tagged
 from tests.test_run_parts import Job as Base
 
@@ -110,6 +110,38 @@ def test_two_walls_that_go_on_from_one_another_are_one_side_and_a_change_of_thic
     assert side(split(d.ground(), 3.0), "S").middle == pytest.approx(8.3)
     thin = [s for s in sides_of(model(split(d.ground(), 3.0, 0.005)), G)]
     assert len(thin) == 4                                     # 5 mm is how it was drawn, and no other wall
+    m = model(split(d.ground(), 3.0, 0.1))
+    of = sides_of(m, G)
+    assert len(of) == 5 and sum(s.middle for s in of) == pytest.approx(qty.centre_line(m, G).number, abs=1e-6)
+    assert sum(s.outer for s in of) == pytest.approx(qty.outer_girth(m, G).number, abs=1e-6)
+
+
+def porch_in_line():
+    """The east wall runs on south of the house as a wall of an open porch, 2.0 m long and as thick: in one line with it, and none of the way round."""
+    a = butted()
+    for f in ("face_a", "face_b"):
+        a["walls"]["E"][f] = [[x, -d.T if y == 0.0 else y] for x, y in a["walls"]["E"][f]]
+        a["walls"]["S"][f] = [[min(x, d.IN_X), y] for x, y in a["walls"]["S"][f]]
+    return add(a, P1=(((5.8, -2.3), (5.8, -0.3)), ((6.0, -2.3), (6.0, -0.3))), P2=(((5.8, -2.5), (8.3, -2.5)), ((5.8, -2.3), (8.3, -2.3))),
+               P3=(((8.0, -2.3), (8.0, -0.3)), ((8.3, -2.3), (8.3, -0.3))))
+
+
+def test_a_side_is_as_long_as_what_of_it_is_in_the_lengths_though_another_wall_goes_on_in_its_line():
+    a = porch_in_line()
+    m, s = model(a), side(a, "E")
+    assert m.is_closed(G) and len(s.walls) == 2 and (round(s.long, 2), round(s.middle, 2), round(s.outer, 2)) == (6.3, 6.3, 6.6)
+    asked = {"sides": shared.seen(m, G)}
+    assert [x["long_m"] for x in asked["sides"] if x["place"] == s.place] == [6.3]
+    with pytest.raises(Refused, match="7 m is not a part of its 6.30 m"):
+        shared.taken({**AT, "shared": {s.place: 7}}, G, asked)
+
+
+def test_a_part_longer_than_the_side_is_now_is_cut_and_says_what_was_typed():
+    """Typed while the outside walls were open, say, and closed by a later answer."""
+    got = walls(drafted(porch_in_line(), said(porch_in_line(), ("E", 7.0))))
+    assert round(got[SHARED].line.quantity, 2) == 6.3 and round(got[SHARED_ROUND].line.quantity, 2) == 6.6
+    assert "you gave 7.00 m of it, and no more than 6.30 m is in this length" in got[SHARED].line.how
+    assert "no more than 6.60 m" in got[SHARED_ROUND].line.how and "as you gave it" not in got[SHARED].line.how
 
 
 def test_a_side_keeps_its_place_whether_the_ring_closes_or_not():
@@ -250,4 +282,15 @@ def test_two_short_sides_beside_each_other_have_labels_that_can_both_be_read(tmp
     s = pictures.Sheet(tmp_path / "x.pdf", 0, (0, 0, 200, 140))
     for n in range(4):
         s.beside(s.at(100 + n, 70), f"side {n}", pictures.BLUE)
+    assert not any(a.intersects(b) for k, a in enumerate(s.taken) for b in s.taken[k + 1:])
+
+
+def test_so_too_at_the_edge_of_the_picture(tmp_path):
+    pictures, pymupdf = (pytest.importorskip(x, reason="needs the PDF tools") for x in ("proto.w1451.pictures", "pymupdf"))
+    pdf = pymupdf.open()
+    pdf.new_page(width=600, height=400)
+    pdf.save(tmp_path / "x.pdf")
+    s = pictures.Sheet(tmp_path / "x.pdf", 0, (0, 0, 200, 140))
+    for n in range(6):
+        s.beside(s.at(0, 0), f"side {n}", pictures.BLUE)
     assert not any(a.intersects(b) for k, a in enumerate(s.taken) for b in s.taken[k + 1:])
