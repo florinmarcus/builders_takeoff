@@ -140,7 +140,8 @@ def columns(schedules: dict[str, list], new: Path, model: str, saved: bool, keep
     fresh, calls = [i for i in ids if i not in got], 0
     if fresh and not saved:
         listed = [f"- {i}: heading \"{found[ids[i]]['heading']}\"; the other headings: {'; '.join(x for x in found[ids[i]]['beside'] if x)}; some cells: {' | '.join(found[ids[i]]['cells'][:4])}" for i in fresh]
-        got |= ask(new, (PROMPTS / "door_columns.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "columns", lambda y: refused(y, fresh))["C"]
+        got |= ask(new, (PROMPTS / "door_columns.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "columns",
+                   lambda y: refused(y, fresh), "door_columns.v1.md")["C"]
         calls = 1 + (new / "columns_refused.json").exists()
     if why := refused({"C": got}, list(got)):
         raise SystemExit(f"the answer on the headings is refused: {why}")
@@ -225,7 +226,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             listed.append(f"- {i}: from {units(p, k)} to {units(q, k)}")
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures5", "plan", lines, places=spots)
         got = ask(new, (PROMPTS / "doors.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "words",
-                  lambda y: wrong({i: x["what"] for i, x in y.get("K", {}).items()}, fresh, WHAT))["K"]
+                  lambda y: wrong({i: x["what"] for i, x in y.get("K", {}).items()}, fresh, WHAT), "doors.v1.md")["K"]
         calls += (new / "words_refused.json").exists()
         (new / "words.json").write_text(json.dumps({"K": {**kept, **got}}, indent=1), encoding="utf-8")
     said = json.loads((new / "words.json").read_text(encoding="utf-8"))["K"]

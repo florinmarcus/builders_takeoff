@@ -6,20 +6,23 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
-import threading
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
+
+from ai.caller import Call, call
+from bim.reader.floor import asked
 
 PROMPTS = Path(__file__).parent / "prompts"          # a prompt changed is a new version, never an edit
 AI = "claude-opus-5-6"                               # the one version every step asks; another one is a commit of its own, and an evaluation (ADR 0225)
 EXACT = re.compile(r"claude-[a-z]+-\d[\d-]*")         # a full version; a family name alone gives whatever is newest that day
-TIME_S = 1700                                        # how long one call may take
-WRITES = threading.Lock()                            # two questions of one reading may end at once
 
 
 class NotRead(Exception):
     """The call gave no answer that is one JSON object."""
+
+
+class Busy(Exception):
+    """The AI was busy after the last wait too. No second try of a refused answer: none was given."""
 
 
 def exact(name: str) -> str:
@@ -30,24 +33,20 @@ def exact(name: str) -> str:
     return name
 
 
-def once(run: Path, prompt: str, model: str, name: str) -> dict:
-    """One call, for `ask` alone: any other caller would stop with a traceback where the answer cannot be read."""
-    cmd = ["claude", "-p", "--settings", '{"disableAllHooks": true}', "--setting-sources", "", "--tools", "Read",
-           "--no-session-persistence", "--model", model, "--output-format", "json", prompt]
+def once(run: Path, prompt: str, model: str, name: str, took: Callable[[Call], None] = lambda _: None) -> dict:
+    """One call, for `ask` alone: any other caller would stop with a traceback where the answer cannot be read.
+    `took`: told what the call was, whatever came of it."""
     saved, raw = run / f"{name}.json", run / f"{name}_raw.json"
     for old in (saved, raw):                                    # an answer of an earlier run never stands in for this one
         old.unlink(missing_ok=True)
-    try:
-        r = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=TIME_S, check=False, encoding="utf-8")
-    except subprocess.TimeoutExpired:
-        raw.write_text("", encoding="utf-8")
-        raise NotRead(f"the call failed: no answer in {TIME_S} seconds") from None
-    except OSError as x:
-        raw.write_text("", encoding="utf-8")
-        raise NotRead(f"the call failed: it did not start ({type(x).__name__})") from None
-    raw.write_text(r.stdout, encoding="utf-8")
-    text = said(r.stdout, r.returncode)
-    if (by := answered_by(r.stdout)) != [model]:
+    took(r := call(run, prompt, model))
+    raw.write_text(r.printed, encoding="utf-8")
+    if r.busy:
+        raise Busy(r.was_busy)
+    if r.fault:
+        raise NotRead(f"the call failed: {r.fault}")
+    text = said(r.printed, r.ended)
+    if (by := answered_by(r.printed)) != [model]:
         raise NotRead(f"answered by {' and '.join(by)}, and {model} was asked for" if by else
                       f"the answer does not say which version of the AI gave it, and {model} was asked for")
     got = one_object(text)
@@ -102,9 +101,9 @@ def lacks(*parts: str) -> Callable[[dict], str | None]:
     return lambda got: ", ".join(f"no {p!r}" for p in parts if p not in got) or None
 
 
-def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None]) -> dict:
+def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None], file: str) -> dict:
     """An answer that is refused, or cannot be read, is asked for once more, with why; a second fault stops the step. The first stays as NAME_refused.
-    The version that answered goes into the reading's `ai.json`; a reading begun by another one does not go on."""
+    `file`: the prompt's own, for the reading's record (`asked.py`); a reading begun by another version does not go on."""
     folder = _reading(run)
     if others := _begun_by(folder) - {model}:
         raise SystemExit(f"{name}: this reading was begun by {' and '.join(sorted(others))}, and {model} is asked for now: "
@@ -112,18 +111,21 @@ def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict],
     kept = {run / f"{name}{end}.json": run / f"{name}_refused{end}.json" for end in ("", "_raw")}
     for old in kept.values():
         old.unlink(missing_ok=True)
-    got, why = _tried(run, prompt, model, name, refused)
-    if why:
-        print(f"{name}: asked twice, the first answer is refused: {why}")
-        for now, old in kept.items():
-            if now.exists():
-                now.rename(old)
-        if got is None:                                         # nothing to keep but why; doors.py and openings.py count the calls by this file
-            (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1), encoding="utf-8")
-        got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused)
+    try:
+        got, why = _tried(run, prompt, model, name, refused, lambda: asked.put(folder, run / name, file, model, False))
         if why:
-            raise SystemExit(f"{name}: the answer is refused twice: {why}")
-    _record(folder, run / name, model, answered_by((run / f"{name}_raw.json").read_text(encoding="utf-8")))
+            print(f"{name}: asked twice, the first answer is refused: {why}")
+            for now, old in kept.items():
+                if now.exists():
+                    now.rename(old)
+            if got is None:                                     # nothing to keep but why; doors.py and openings.py count the calls by this file
+                (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1), encoding="utf-8")
+            got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused,
+                              lambda: asked.put(folder, run / name, file, model, True))
+    except Busy as x:                                           # no answer was refused: nothing is wrong but the hour
+        raise SystemExit(f"{name}: {x}") from None
+    if why:
+        raise SystemExit(f"{name}: the answer is refused twice: {why}")
     return got
 
 
@@ -134,32 +136,34 @@ def _reading(run: Path) -> Path:
 
 
 def _begun_by(folder: Path) -> set[str]:
-    """The version this reading asks, or, where it was begun before `ai.json` was written, those that gave its answers."""
-    if (at := folder / "ai.json").exists():
-        return {json.loads(at.read_text(encoding="utf-8"))["asked_for"]}
+    """The version this reading asks, or, where it was begun before there was a record, those that gave its answers."""
+    if its := asked.begun_by(folder):
+        return its
+    if (folder / asked.NAME).exists():                          # put, and never answered well: nothing stands on it
+        return set()
     raws = [p for p in folder.rglob("*_raw.json") if not p.name.endswith("_refused_raw.json") and p.with_name(p.name.replace("_raw.json", ".json")).exists()]
     return {v for p in raws for v in answered_by(p.read_text(encoding="utf-8"))}
 
 
-def _record(folder: Path, answer: Path, model: str, by: list[str]) -> None:
-    with WRITES:
-        at = folder / "ai.json"
-        got = json.loads(at.read_text(encoding="utf-8")) if at.exists() else {"asked_for": model, "answered_by": {}}
-        got["answered_by"][answer.resolve().relative_to(folder).as_posix()] = by[0]
-        (new := at.with_name("ai.new")).write_text(json.dumps(got, indent=1), encoding="utf-8")          # whole or not at all: a run may be stopped here
-        new.replace(at)
-
-
-def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None]) -> tuple[dict | None, str | None]:
-    """One call: the answer, where it could be read, and why it is refused."""
+def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None], put: Callable[[], str]) -> tuple[dict | None, str | None]:
+    """One question put and recorded: the answer, where it could be read, and why it is refused."""
+    told, calls, how = put(), [], asked.NOT_READ
     try:
-        got = once(run, prompt, model, name)
+        got, why = once(run, prompt, model, name, calls.append), None
+        try:
+            why = refused(got)
+        except (KeyError, TypeError, AttributeError, ValueError) as x:          # the check itself stumbles over it
+            why = f"not in the shape asked for ({type(x).__name__}: {x})"
+        how = asked.REFUSED if why else asked.GOOD
+        return got, why
     except NotRead as x:
         return None, str(x)
-    try:
-        return got, refused(got)
-    except (KeyError, TypeError, AttributeError, ValueError) as x:      # the check itself stumbles over it
-        return got, f"not in the shape asked for ({type(x).__name__}: {x})"
+    except Busy:
+        how = asked.BUSY
+        raise
+    finally:
+        for r in calls:                                         # none: stopped by hand while it ran
+            asked.came(_reading(run), told, how, answered_by(r.printed), r.seconds, r.waits)
 
 
 __all__ = ["AI", "PROMPTS", "NotRead", "answered_by", "ask", "exact", "lacks", "wrong"]

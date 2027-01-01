@@ -18,7 +18,7 @@ from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
-from bim.run import gates, how_many, listing, money, work
+from bim.run import gates, how_many, listing, money, work, worked
 from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
@@ -77,6 +77,7 @@ class Done:
 def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None = None) -> Stop | Done:
     """From where it stands to the next question, or to the draft. `no_answer`: what the job is, and gates 2 and 3, are not waited for, and the draft says so."""
     clock, status = Clock(home / "clock.json"), status or Status(home / STATUS)
+    clock.begin()
     status.tell(RUN, STARTED)
     try:
         _aside(home)
@@ -85,7 +86,7 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
         status.tell(RUN, FAILED, why=str(e) or type(e).__name__)
         raise
     finally:
-        clock.save()
+        clock.end()
     if isinstance(got, Stop):
         for folder in got.folders:
             floor = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")).get("floor", "")
@@ -140,7 +141,8 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     read_ = [x.floor for x in looked if x.storey.reading]
     notes = [*jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_)), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
-             *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
+             *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
+             *_took(steps, home, floors, clock)]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
 
 
@@ -199,6 +201,11 @@ class _Looked:
 
 def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "floor"
+
+
+def _took(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock) -> list[str]:
+    """The minutes and the calls of this draft, all its starts together."""
+    return worked.said(clock, home / "job" / steps.mark(), {f.name: sorted((home / "floors" / slug(f.name)).glob("*/")) for f in floors})
 
 
 def _at(home: Path, f: Floor, key: str) -> Path:

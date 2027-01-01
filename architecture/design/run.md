@@ -220,6 +220,19 @@ flowchart LR
 - A line that is no fact is one cut short when a run was stopped: a reader passes over it.
 - It names a job's floors and files, so it stays outside git with the rest.
 
+## Minutes and calls (W1.514)
+
+```mermaid
+flowchart LR
+    c[("clock.json: each start<br/>of the run, its begin<br/>and its end")] --> h["the house took<br/>52 minutes, waiting at<br/>the stops left out"]
+    l[("ai.jsonl of each<br/>reading")] --> f["the AI worked 47 minutes<br/>on this floor, and was<br/>asked 12 times"]
+    h & f --> s["the draft's<br/>first sheet"]
+```
+
+- **Two times, each with its name.** The AI's on a floor is the seconds of its calls, at every scale the floor was read at, without the waits for a busy AI. The house's is the time that passed from each start of the run to its stop, the waits in it. Floors are read side by side, so the two never add up.
+- **A person's minutes are never in either**: the stops fall between two starts. They stay in the clock, in lines of their own.
+- **Not kept is said, never a zero.** A start that was killed has a begin and no end: "at least". So a run or a floor begun before this was kept. Files: `bim/run/worked.py`, `clock.py`, [`asked.py`](model-calls.md#the-record).
+
 ## An answer
 
 One JSON file, `answer.json`, beside its question. The question says what it may hold. All have `shown` and `answered` (date, time and offset) and `pauses` (`[{"from", "to"}]`). An answer that cannot be used stops the run with the reason; a word it does not know, a name of a person among them, is refused.
@@ -326,7 +339,8 @@ flowchart LR
 | `bim/run/job.py` | what the job is: the facts, the kinds, the question in words, what the draft says of it |
 | `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
 | `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks, by [the one version of the AI](model-calls.md#one-version-w1481) that every step asks (`--model` takes a full version only) |
-| `bim/run/clock.py` | the minutes, by gate and floor |
+| `bim/run/clock.py` | a person's minutes, by gate and floor; and apart, each start of the run with its begin and end |
+| `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |

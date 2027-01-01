@@ -36,7 +36,7 @@ def look(new: Path, plan: Path, k: float, doors: dict[str, Drawn], model: str, s
         for i in fresh:
             _picture(plan, k, i, doors[i], new / "near" / f"{i}.png")
         got |= ask(new, (PROMPTS / "door_alone.v1.md").read_text(encoding="utf-8") + "\n".join(f"- {i}" for i in fresh), model, "near",
-                   lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, fresh, WORDS))["S"]
+                   lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, fresh, WORDS), "door_alone.v1.md")["S"]
         calls = 1 + (new / "near_refused.json").exists()
     if not saved and doors:
         (new / "near.json").write_text(json.dumps({"S": got}, indent=1), encoding="utf-8")

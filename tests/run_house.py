@@ -137,6 +137,11 @@ ids = re.findall(r"^- ([A-Z]+\\d+)", prompt, re.MULTILINE)
 texts = dict(re.findall(r'^- (T\\d+) "(.*?)" at', prompt, re.MULTILINE))
 with (here / "asked.jsonl").open("a") as f:
     f.write(json.dumps({{"floor": floor["storey"], "step": step}}) + "\\n")
+busy = here / f"busy {{step}}"                                  # how often it still says so
+if busy.exists() and int(busy.read_text()):
+    busy.write_text(str(int(busy.read_text()) - 1))
+    print(json.dumps({{"is_error": True, "result": "API Error: 529 overloaded"}}))
+    sys.exit(1)
 if step in said.get("fails", {{}}).get(floor["storey"], []):
     sys.exit("no answer")
 word = said["words"]
