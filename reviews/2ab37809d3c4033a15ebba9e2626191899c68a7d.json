@@ -1,0 +1,80 @@
+{
+  "tree": "2ab37809d3c4033a15ebba9e2626191899c68a7d",
+  "head": "1d212fa4b9caa2e62f0a13d14010b367df359e14",
+  "base": "529f98449082275f3f51fffa21060d41628a6452",
+  "branch": "claude/bim-w1.515",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T02:04:00Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.515.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "wrong number",
+      "problem": "The new replay rule limits the trigger to `bim/reader/job/`, `bim/reader/floor/`, `bim/bimmodel/`, `bim/joblist/` and `proto/w1232/`. Other code can also move rooms: `bim/reader/floor/find.py` imports `bim.reader.finders` and `bim.reader.habits`, and `proto/w1451/run.py` runs the replayed steps through `bim/run/`. So a PR that changes, say, a finder or habit so that a room shrinks reads as needing no replay, and the move merges unnamed. It also contradicts evals.md (Replay): \"It needs replaying: `bim/`, `proto/` that the run uses, prompts.\"",
+      "fix": "State the trigger as in evals.md: any code under `bim/`, and any `proto/` the run uses (including `bim/reader/finders/`, `habits/`, `core/`, tolerances, `bim/run/`, `proto/w1451/`), that can reach the list. Make evals.md and testing.md agree on prompts: a new prompt cannot be replayed and needs fresh readings."
+    },
+    {
+      "file": "architecture/design/testing.md",
+      "kind": "wrong number",
+      "problem": "The new merge rule stops only a move that was not meant. evals.md (Replay) and ADR 0228 point 5 also require a loss to be accepted by the product owner, by room, in writing, and never by the one who merges. Under the new text and diagram, a PR author can call a lost or shrunken room \"meant\" and merge with no such acceptance. The five steps are a separate measure and do not name that room.",
+      "fix": "Add to the bullets and the diagram: a move that is not better is a loss, and it merges only once the product owner has accepted it by room, in writing (link evals.md#replay)."
+    },
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "kind": "remark",
+      "problem": "Brief W1.515 covers the outside walls and doors in the replay tool and its section on the evals page. It does not ask for a new merge gate in testing.md or a new Guard line in the brief template for all later work.",
+      "fix": "Move the testing.md replay rule and the TEMPLATE.md Guard line to their own item and brief, or add them to W1.515's In scope on the manager's order."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/testing.md",
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "wrong number",
+          "problem": "The new replay rule limits the trigger to `bim/reader/job/`, `bim/reader/floor/`, `bim/bimmodel/`, `bim/joblist/` and `proto/w1232/`. Other code can also move rooms: `bim/reader/floor/find.py` imports `bim.reader.finders` and `bim.reader.habits`, and `proto/w1451/run.py` runs the replayed steps through `bim/run/`. So a PR that changes, say, a finder or habit so that a room shrinks reads as needing no replay, and the move merges unnamed. It also contradicts evals.md (Replay): \"It needs replaying: `bim/`, `proto/` that the run uses, prompts.\"",
+          "fix": "State the trigger as in evals.md: any code under `bim/`, and any `proto/` the run uses (including `bim/reader/finders/`, `habits/`, `core/`, tolerances, `bim/run/`, `proto/w1451/`), that can reach the list. Make evals.md and testing.md agree on prompts: a new prompt cannot be replayed and needs fresh readings."
+        },
+        {
+          "file": "architecture/design/testing.md",
+          "kind": "wrong number",
+          "problem": "The new merge rule stops only a move that was not meant. evals.md (Replay) and ADR 0228 point 5 also require a loss to be accepted by the product owner, by room, in writing, and never by the one who merges. Under the new text and diagram, a PR author can call a lost or shrunken room \"meant\" and merge with no such acceptance. The five steps are a separate measure and do not name that room.",
+          "fix": "Add to the bullets and the diagram: a move that is not better is a loss, and it merges only once the product owner has accepted it by room, in writing (link evals.md#replay)."
+        },
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "kind": "remark",
+          "problem": "Brief W1.515 covers the outside walls and doors in the replay tool and its section on the evals page. It does not ask for a new merge gate in testing.md or a new Guard line in the brief template for all later work.",
+          "fix": "Move the testing.md replay rule and the TEMPLATE.md Guard line to their own item and brief, or add them to W1.515's In scope on the manager's order."
+        }
+      ],
+      "seconds": 27.8,
+      "tokens": {
+        "input": 178611,
+        "output": 3962
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 27.8,
+  "tokens": {
+    "input": 178611,
+    "output": 3962
+  }
+}

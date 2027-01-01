@@ -53,6 +53,7 @@ Which method rules (NRM sections) does this step apply? Name them, or say why no
 Fixed before the work and pushed before the first run ([the eval standard](../../architecture/design/evals-standard.md)). Or one
 line: "No score can change, because ...".
 - **Who has the problem**: <n> jobs, <n> floors, and how they were counted.
+- **Guard**: can it move a room, a wall, a door or a doubt? Then [the replay](../../architecture/design/testing.md#the-replay) runs before the merge, and the PR says of each move whether it was meant.
 - **Eval**: <which steps, and with what command>.
 - **Decision rule**: <what result means keep, drop, or stop>.
 - **Marks**, as numbers (an amount: [net and gross](../../architecture/design/evals-standard.md#what-we-measure)): <what, how much, on which floors>.

@@ -412,7 +412,7 @@ def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_pa
     ids = [[s["finder_id"] for s in json.loads(next((tmp_path / "out" / "P-901").glob(f"{who} */run/floors/*/*/run/found.json")).read_text())["strips"]]
            for who in ("was", "new")]
     assert ids[1] == (ids[0][::-1] if other_numbers else ids[0]) != []                         # each version read the sheet by its own code
-    assert ended == 0 and "not comparable:" not in said and "Nothing moved." in said, said
+    assert ended == 0 and "not comparable:" not in said and "No room moved." in said, said
 
 
 def code(to: Path, *edits: tuple[str, str, str]) -> Path:
@@ -459,7 +459,8 @@ LAST = '        return json.loads((to / "list.json").read_text(encoding="utf-8")
 def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
     before = {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()}
     ended, said = run(saved, out, tmp_path, capsys)
-    assert ended == 0 and "Nothing moved." in said and "not comparable" not in said.lower().replace("not comparable |", "")
+    assert ended == 0 and "No room moved." in said and "not comparable" not in said.lower().replace("not comparable |", "")
+    assert "| outside walls | 1 | 0 | 0 |" in said and "| inside doors | 1 | 0 | 0 |" in said and "Of the outside walls and the doors nothing moved." in said
     assert {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()} == before              # the saved run is only read
 
 
@@ -493,10 +494,25 @@ def test_faults_in_the_list_are_caught_each_by_its_name(saved, out, tmp_path, ca
     assert "Zanzibar" not in said
 
 
+@pytest.mark.parametrize("fault, says", [
+    ('[x.update(quantity=x["quantity"] + 0.06) for x in got["lines"] if "round the outside" in x["item"]]', r"\| moved: round the outside 30\.40 to 30\.46 m \|"),
+    ('got["lines"] = [x for x in got["lines"] if "round the outside" not in x["item"]]', r"\| 29\.20 m, closed, 30\.40 m round \| 29\.20 m, open \| moved: open now \|"),
+    ('[x.update(quantity=x["quantity"] - 3.0) for x in got["lines"] if x["item"].startswith("Outside wall, length along")]', r"moved: held 29\.20 to 26\.20 m"),
+    ('got["lines"] = [x for x in got["lines"] if x["item"] != "Inside door"]', r"\| inside doors \| 1 \| 0 \| moved: 1 less \|"),
+    ('[x.update(item="Outer wall") for x in got["lines"] if x["item"].startswith("Outside wall")]', r"not comparable: a version holds outside walls, and its list has no line of a name we know")])
+def test_what_moves_round_the_house_or_among_its_doors_is_named_though_every_room_is_the_same(saved, out, tmp_path, capsys, fault, says):
+    plant = f"""        got = json.loads((to / "list.json").read_text())
+        {fault}
+        (to / "list.json").write_text(json.dumps(got))
+"""
+    ended, said = run(saved, out, tmp_path, capsys, (STEPS, LAST, plant + LAST))
+    assert ended == 1 and "No room moved." in said and re.search(says, said), said
+
+
 def test_spaces_numbered_the_other_way_round_are_the_same_rooms(saved, out, tmp_path, capsys):
     """The label "stair" was given to RG2. By its number alone it would now go to the other room."""
     ended, said = run(saved, out, tmp_path, capsys, (BUILD, "    regions = opened.regions\n", "    regions = opened.regions[::-1]\n"))
-    assert ended == 0 and "Nothing moved." in said, said
+    assert ended == 0 and "No room moved." in said, said
 
 
 def test_a_thing_the_ai_was_never_shown_makes_its_room_not_comparable_and_loses_none(saved, out, tmp_path, capsys):
@@ -516,7 +532,7 @@ def test_a_scale_that_code_can_no_longer_read_stops_the_floor_and_is_not_handed_
     """Nobody gave this floor a scale: the saved run read 1:50 off the sheet."""
     ended, said = run(saved, out, tmp_path, capsys, ("bim/reader/scale.py", "    labels = [at for t, at in words", "    return []\n    labels = [at for t, at in words"),
                       ("bim/reader/job/scale_check.py", "    if standard(s, SAME):\n", "    if False:\n"))
-    assert ended == 1 and "stops at the scale after" in said and said.count("moved: gone") == 2, said
+    assert ended == 1 and "stops at the scale after" in said and said.count("moved: gone") == 3, said
 
 
 def test_a_scale_that_a_person_gave_goes_with_the_floor(tmp_path):
@@ -637,7 +653,7 @@ def test_answers_given_to_other_code_prove_nothing(saved, out, tmp_path, capsys)
         f.write_text(json.dumps(got))
     ended = rp.main([f"P-901={other}", "--out", str(tmp_path / "o"), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT)])
     said = capsys.readouterr().out
-    assert ended == 1 and "the answers were not given to" in said and "Nothing moved" not in said and "No house was compared." in said
+    assert ended == 1 and "the answers were not given to" in said and "No room moved" not in said and "No house was compared." in said
 
 
 @pytest.mark.parametrize("broken", ["before", "after"])
@@ -654,7 +670,7 @@ def test_a_house_that_was_not_compared_shows_its_fault_and_none_of_its_rooms(bro
     assert [x for x in said if "P-901" in x] == ["| P-901 | the run itself broke off | | | | | | | |"]
     assert said[0].startswith("1 of 21 ") and sum("P-902" in x and "moved: gone" in x for x in said) == 1
     alone = rp.report(21, "t", rows[:1])
-    assert "No house was compared." in alone and "Nothing moved." not in alone
+    assert "No house was compared." in alone and "No room moved." not in alone
 
 
 def test_a_house_whose_every_floor_stops_is_not_counted_as_compared():
@@ -662,7 +678,7 @@ def test_a_house_whose_every_floor_stops_is_not_counted_as_compared():
     a, b = (rp.Replay("P-901", v, "", 1, {"g": rp.Floor(G, stop="the scale")}) for v in "ab")
     said = rp.report(21, "t", [("P-901", a, b, rp.compare("P-901", a, b))])
     assert said[0].startswith("0 of 21 ") and "| P-901 | stopped, no room compared | | | | | | | |" in said
-    assert "No house was compared." in said and "Nothing moved." not in said
+    assert "No house was compared." in said and "No room moved." not in said
     assert "- P-901, Ground floor: stops at the scale before" in said and "- P-901, Ground floor: stops at the scale after" in said
 
 
