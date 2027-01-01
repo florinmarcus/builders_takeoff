@@ -40,6 +40,7 @@ from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt, as_data
 from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.height_said import DoorSaid, HeightSaid
 from bim.joblist.height_said import seen as seen_height
+from bim.joblist.wall_types import TypesSaid
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
 
@@ -69,8 +70,14 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
         found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
         out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
-                                seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ()))))
+                                seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
+                                types=types_of(s.get("types_said"))))
     return out
+
+
+def types_of(said: dict | None) -> TypesSaid | None:
+    """The types a person gave the inside walls, as a file holds them."""
+    return TypesSaid(said["when"], tuple((name, made, tuple(walls)) for name, made, walls in said["types"])) if said else None
 
 
 def height_of(said: dict | None, number: str, page: int) -> tuple[eye.Height, ...]:

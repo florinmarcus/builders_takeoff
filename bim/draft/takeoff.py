@@ -82,7 +82,10 @@ class Group:
     @property
     def items(self) -> tuple[tuple[Place, tuple[DraftLine, ...]], ...]:
         """Its lines, item by item."""
-        return tuple((place_of(i), tuple(x for x in self.lines if x.line.item == i)) for i in dict.fromkeys(x.line.item for x in self.lines))
+        of: dict[tuple[str, str], list[DraftLine]] = {}
+        for x in self.lines:
+            of.setdefault((x.line.item, x.line.made), []).append(x)
+        return tuple((place_of(*k), tuple(its)) for k, its in of.items())
 
 
 @dataclass(frozen=True)
@@ -115,8 +118,10 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
         _check(x)
     order = list(ITEMS)
     kept = sorted((x for x in lines if not _nothing(x)), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
-    numbers = sorted({place_of(x.item).section for x in kept}, key=lambda n: (n is None, n))
-    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate((x for x in kept if place_of(x.item).section == n), 1)] for n in numbers}
+    by: dict[int | None, list[li.Line]] = {}
+    for x in kept:
+        by.setdefault(place_of(x.item, x.made).section, []).append(x)
+    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate(by[n], 1)] for n in sorted(by, key=lambda n: (n is None, n))}
     all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
     every = [d for d in all_ if not d.settled]
     missing = list(not_measured)
