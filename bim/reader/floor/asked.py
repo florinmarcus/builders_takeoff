@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 NAME, BEFORE = "ai.jsonl", "ai.json"      # BEFORE: what a reading begun up to W1.514 has in its place
+EARLIER = "asked before they were counted"
 GOOD, REFUSED, NOT_READ, BUSY = "good", "refused", "not read", "busy"
 WRITES = threading.Lock()                 # two questions of one reading may end at once
 
@@ -51,19 +52,27 @@ def taken(reading: Path, answer: Path) -> None:
 
 
 def _add(reading: Path, fact: Mapping[str, object]) -> None:
-    line = json.dumps({"time": datetime.now(UTC).isoformat(timespec="seconds")} | dict(fact))
-    with WRITES, (reading / NAME).open("a+b") as f:
+    line = json.dumps({"time": datetime.now(UTC).isoformat(timespec="seconds"), **fact})
+    with WRITES:
+        if not (reading / NAME).exists() and _uncounted(reading):
+            line = json.dumps({"state": EARLIER}) + "\n" + line
+        _append(reading / NAME, line)
+
+
+def _append(at: Path, line: str) -> None:
+    with at.open("a+b") as f:
         if f.tell() and (f.seek(-1, 2), f.read(1))[1] != b"\n":                  # a line cut short when a run was stopped: this one starts its own
             line = "\n" + line
         f.write(f"{line}\n".encode())
 
 
-def keep(passing: Path, reading: Path, name: str) -> None:
-    """The record of a folder that is about to go, added to another: each question under this name, put and answered as it was."""
-    if (at := passing / NAME).exists():
-        for line in at.read_text(encoding="utf-8").splitlines():
-            fact = json.loads(line)
-            _add(reading, {**fact, **({"question": f"{name}/{fact['question']}"} if "question" in fact else {})})
+def is_short(reading: Path) -> bool:
+    """Whether some of it was asked before questions were counted: answers are there, and no line of them."""
+    return _uncounted(reading) if not (at := reading / NAME).exists() else f'"{EARLIER}"' in at.read_text(encoding="utf-8")
+
+
+def _uncounted(reading: Path) -> bool:
+    return (reading / BEFORE).exists() or any(reading.rglob("*_raw.json"))
 
 
 def questions(reading: Path) -> list[dict]:
@@ -87,4 +96,4 @@ def begun_by(reading: Path) -> set[str]:
     return its
 
 
-__all__ = ["BEFORE", "BUSY", "GOOD", "NAME", "NOT_READ", "REFUSED", "begun_by", "came", "is_answered", "keep", "marked", "put", "questions", "taken"]
+__all__ = ["BEFORE", "BUSY", "GOOD", "NAME", "NOT_READ", "REFUSED", "begun_by", "came", "is_answered", "is_short", "marked", "put", "questions", "taken"]

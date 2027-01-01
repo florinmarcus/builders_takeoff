@@ -262,6 +262,18 @@ def test_an_answer_a_heading_does_not_bear_out_is_refused_and_twice_stops_the_st
     assert not (folder / "doors" / "doors.json").exists()
 
 
+def test_a_step_stopped_at_its_last_question_goes_on_without_asking_the_first_ones_again(tmp_path):
+    """W1.514: in the single run. The pictures of the doors looked at alone, left by the run before, are no part of the first question."""
+    headed(tmp_path)
+    (tmp_path / "run" / "steps.json").write_text("{}")
+    r, asked, folder = run(tmp_path, "doors", DOOR, {"raw": ["", 1]}, {"raw": ["", 1]})
+    assert r.returncode and len(asked) == 3
+    (folder / "doors" / "near").mkdir()
+    (folder / "doors" / "near" / "K1.png").write_bytes(b"dots")
+    r, asked, _ = run(tmp_path, "doors", LEAF)
+    assert r.returncode == 0 and len(asked) == 1 and "- C1: heading" in asked[0] and saved(folder, "doors/doors")["doors"]
+
+
 def test_a_step_run_again_leaves_no_refused_answer_of_the_run_before(tmp_path):
     _, name, right, [(wrong, _), *_] = CASES["gaps"]
     run(tmp_path, "gaps", wrong, right)

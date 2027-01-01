@@ -101,6 +101,16 @@ def test_a_reading_begun_by_one_version_does_not_go_on_by_another(tmp_path, monk
     assert a.AI in str(e.value) and len(left) == 1                               # nothing was asked
 
 
+def test_a_reading_of_before_keeps_its_version_when_the_first_question_since_came_to_nothing(tmp_path, monkeypatch):
+    answers(monkeypatch, OTHER, None, None)
+    a.ask(tmp_path, "p", OTHER, "trace", lambda _: None, "a.v1.md")
+    (tmp_path / asked.NAME).unlink()
+    with pytest.raises(SystemExit, match="refused twice"):
+        a.ask(tmp_path, "p", OTHER, "names", lambda _: None, "a.v1.md")
+    with pytest.raises(SystemExit, match="begun by claude-made-up"):
+        a.ask(tmp_path, "p", a.AI, "names", lambda _: None, "a.v1.md")
+
+
 def test_a_drawn_floor_has_its_record_and_another_version_stops_it_and_the_draft_says_why(tmp_path):
     pytest.importorskip("pymupdf")
     from bim.reader.floor import asked as record

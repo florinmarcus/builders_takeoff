@@ -211,6 +211,32 @@ def test_what_nobody_timed_is_said_and_is_no_zero(tmp_path):
                    "The house took at least 30 minutes, waiting at the stops left out. The AI was asked at least 2 times."]
 
 
+def test_a_reading_or_a_job_question_begun_before_this_was_kept_says_at_least(tmp_path):
+    for of in ("g", "job"):
+        (tmp_path / of).mkdir()
+        (tmp_path / of / "trace_raw.json").write_text("{}")
+    c, job, floors = clock(tmp_path, ("09:00", "09:40")), tmp_path / "job", {"Ground": [tmp_path / "g"]}
+    line(tmp_path / "f", 600)
+    assert worked.said(c, job, {"First": [tmp_path / "f"]})[-1].endswith("The AI was asked at least once.")
+    line(tmp_path / "g", 600)                                                    # it went on since: its line does not hide what was before
+    assert worked.said(c, tmp_path / "none", floors) == ["Ground: the AI worked at least 10 minutes on this floor, and was asked at least once.",
+                                                         "The house took 40 minutes, waiting at the stops left out. The AI was asked at least once."]
+
+
+def test_a_question_in_a_passing_folder_is_told_at_once_where_it_stays(tmp_path, monkeypatch):
+    """What the job is: a run that is killed while it waits leaves nothing of the passing folder."""
+    (tmp_path / "passing").mkdir()
+    (tmp_path / "job").mkdir()
+
+    def killed(*_, **__):
+        assert [x["question"] for x in asked.questions(tmp_path / "job")] == ["look_1/job"]
+        raise KeyboardInterrupt
+    monkeypatch.setattr(slots.subprocess, "run", killed)
+    with pytest.raises(KeyboardInterrupt):
+        a.ask(tmp_path / "passing", "p", a.AI, "job", lambda _: None, "a.v1.md", tmp_path / "job" / "look_1" / "job")
+    assert len(asked.questions(tmp_path / "job")) == 1 and not list((tmp_path / "passing").iterdir())
+
+
 def test_each_start_is_written_when_it_begins_and_a_run_begun_before_that_was_not_timed(tmp_path):
     c = Clock(tmp_path / "clock.json")
     c.begin()

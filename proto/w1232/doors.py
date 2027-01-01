@@ -24,7 +24,7 @@ sys.path[:0] = [str(HERE.parents[1])]
 from label import units
 
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
-from near_look import look
+from near_look import look, ready
 from schedules import NEVER, besides, by_hand, closed, door_files
 
 from bim.bimmodel import (
@@ -202,7 +202,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     beside = {i: sides(a, hosts[c.wall], c.middle) for i, c in places.items()}
     outside = [i for i, c in places.items() if a["walls"][c.wall]["external"] and None in beside[i]]      # nothing held on one side: not an inside door
     asked = [i for i in places if i not in outside]
-    new.mkdir(parents=True, exist_ok=True)
+    ready(new, saved)
 
     def down(p):
         return p[0] / k, -p[1] / k

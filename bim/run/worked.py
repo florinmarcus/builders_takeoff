@@ -12,17 +12,12 @@ from bim.run.clock import Clock
 def said(clock: Clock, job: Path, floors: Mapping[str, Sequence[Path]]) -> list[str]:
     """`job`: where the question of what the job is keeps its record; `floors`: for each floor the folders of its readings, one for each scale."""
     of = {name: [x for at in folders for x in asked.questions(at)] for name, folders in floors.items()}
-    untold = {name for name, folders in floors.items() if any(_before(at) for at in folders)}
+    untold = {name for name, folders in floors.items() if any(map(asked.is_short, folders))}
     out = [_floor(name, its, name in untold) for name, its in of.items() if its or name in untold]
     took, whole = clock.worked()
     calls = [x for its in (*of.values(), asked.questions(job)) for x in its]
     return [*out, f"The house took {_least(took is not None and not whole)}{_minutes(took)}, waiting at the stops left out. "
-            f"The AI was asked {_least(bool(untold))}{_times(len(calls))}."]
-
-
-def _before(reading: Path) -> bool:
-    """Whether some of it was asked before questions were counted: answers are there, and no record of them."""
-    return (reading / asked.BEFORE).exists() or not (reading / asked.NAME).exists() and any(reading.rglob("*_raw.json"))
+            f"The AI was asked {_least(bool(untold) or asked.is_short(job))}{_times(len(calls))}."]
 
 
 def _floor(name: str, its: Sequence[Mapping], untold: bool) -> str:

@@ -101,21 +101,23 @@ def lacks(*parts: str) -> Callable[[dict], str | None]:
     return lambda got: ", ".join(f"no {p!r}" for p in parts if p not in got) or None
 
 
-def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None], file: str) -> dict:
+def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None], file: str,
+        told: Path | None = None) -> dict:
     """An answer that is refused, or cannot be read, is asked for once more, with why; a second fault stops the step. The first stays as NAME_refused.
-    `file`: the prompt's own, for the reading's record (`asked.py`); a reading begun by another version does not go on."""
+    `file`: the prompt's own, for the reading's record (`asked.py`); a reading begun by another version does not go on.
+    `told`: of a question in a passing folder, the name it has in the record, which stands two folders up from it."""
     folder = _reading(run)
     if others := _begun_by(folder) - {model}:
         raise SystemExit(f"{name}: this reading was begun by {' and '.join(sorted(others))}, and {model} is asked for now: "
                          "one reading is never by two versions of the AI. Ask for the first one, or read the floor afresh")
-    mark = asked.marked(command(prompt, model), run)
+    mark, record, place = asked.marked(command(prompt, model), run), told.parents[1] if told else folder, told or run / name
     if (got := _from_before(folder, run / name, mark, refused)) is not None:
         return got
     kept = {run / f"{name}{end}.json": run / f"{name}_refused{end}.json" for end in ("", "_raw")}
     for old in kept.values():
         old.unlink(missing_ok=True)
     try:
-        got, why = _tried(run, prompt, model, name, refused, lambda: asked.put(folder, run / name, file, model, False, mark))
+        got, why = _tried(run, prompt, model, name, refused, record, lambda: asked.put(record, place, file, model, False, mark))
         if why:
             print(f"{name}: asked twice, the first answer is refused: {why}")
             for now, old in kept.items():
@@ -123,8 +125,8 @@ def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict],
                     now.rename(old)
             if got is None:                                     # nothing to keep but why; doors.py and openings.py count the calls by this file
                 (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1), encoding="utf-8")
-            got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused,
-                              lambda: asked.put(folder, run / name, file, model, True, mark))
+            got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused, record,
+                              lambda: asked.put(record, place, file, model, True, mark))
     except Busy as x:                                           # no answer was refused: nothing is wrong but the hour
         raise SystemExit(f"{name}: {x}") from None
     if why:
@@ -156,13 +158,12 @@ def _begun_by(folder: Path) -> set[str]:
     """The version this reading asks, or, where it was begun before there was a record, those that gave its answers."""
     if its := asked.begun_by(folder):
         return its
-    if (folder / asked.NAME).exists():                          # put, and never answered well: nothing stands on it
-        return set()
     raws = [p for p in folder.rglob("*_raw.json") if not p.name.endswith("_refused_raw.json") and p.with_name(p.name.replace("_raw.json", ".json")).exists()]
     return {v for p in raws for v in answered_by(p.read_text(encoding="utf-8"))}
 
 
-def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None], put: Callable[[], str]) -> tuple[dict | None, str | None]:
+def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None], record: Path,
+           put: Callable[[], str]) -> tuple[dict | None, str | None]:
     """One question put and recorded: the answer, where it could be read, and why it is refused."""
     told, calls, how = put(), [], asked.NOT_READ
     try:
@@ -180,7 +181,7 @@ def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dic
         raise
     finally:
         for r in calls:                                         # none: stopped by hand while it ran
-            asked.came(_reading(run), told, how, answered_by(r.printed), r.seconds, r.waits)
+            asked.came(record, told, how, answered_by(r.printed), r.seconds, r.waits)
 
 
 __all__ = ["AI", "PROMPTS", "NotRead", "answered_by", "ask", "exact", "lacks", "wrong"]
