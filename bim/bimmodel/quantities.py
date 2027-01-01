@@ -254,6 +254,9 @@ def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
         out.append(OuterWall(wid, (w.face_a, w.face_b)[side], length, height, area, off, left))
         gross.append((wid, area, why))
         net.append((wid, left, lack))
+    for wid in by[0].left_out if by else ():                  # a porch's, or round a pocket: held, and no part of the way round
+        for each in (gross, net):
+            each.append((wid, Value(None, Basis.MISSING), "an outside wall that is no part of the ring round the house"))
     sources = [s for i in dict.fromkeys(i for _, i in loop) for s in (walls[i].source, *(o.source for o in model.openings.values() if o.wall == i))]
     return OuterTotals(storey, tuple(out), outer_girth(model, storey), _cover(gross), _cover(net), _unique(sources))
 

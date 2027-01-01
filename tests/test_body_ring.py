@@ -186,6 +186,9 @@ def test_a_porch_is_held_outside_and_named():
     ring, _ = m.body_ring("00")
     assert outer(m) == pytest.approx(36, abs=0.003)
     assert [(round(b.area, 2), b.walls) for b in ring.beside] == [(5.2, ("W5", "W6", "W7"))] and ring.left_out == ("W5", "W6", "W7")
+    areas = qty.outer_wall_areas(m, "00")                     # the porch's own walls are in no area, and the totals say so
+    for total in (areas.gross, areas.net):
+        assert not total.is_whole and [x.id for x in total.left_out] == ["W5", "W6", "W7"] and total.total.number == pytest.approx(90, abs=0.01)
     (x, y), = [b.at for b in ring.beside]
     assert 3.2 < x < 5.8 and -2 < y < 0
 
