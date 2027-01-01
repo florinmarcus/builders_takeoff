@@ -109,10 +109,10 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
 | Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
-| Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
+| Inside walls, length ([what stands](bim-model-old-walls.md)) | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
-| Outside walls, length | along the middle of the closed ring; open: the walls added up, in doubt |
+| Outside walls, length ([what stands](bim-model-old-walls.md)) | along the middle of the closed ring; open: the walls added up, in doubt |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
 
 <a id="roof-space"></a>
