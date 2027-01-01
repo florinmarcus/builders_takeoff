@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from ai import slots
 from bim.reader.floor import ask as a
+from bim.reader.floor import asked
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = re.compile(r"[\"'](?:opus|sonnet|haiku|fable)[\"']")
@@ -31,7 +33,7 @@ def test_one_file_of_the_product_starts_the_ai_and_all_that_ask_through_it_ask_t
     `evals/two_runs.py` starts nothing: it reads in a kept run's record which version of the program answered."""
     code = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for of in ("ai", "bim", "evals", "proto", "takeoff", "tools") for p in (ROOT / of).rglob("*.py")}
     assert {p for p, s in code.items() if re.search(r"""["']claude(?:\.exe|\.cmd)?["']""", s)} == {
-        "bim/reader/floor/ask.py", "ai/llm.py", "evals/judge.py", "evals/run.py", "evals/keep.py", "evals/replay.py", "evals/two_runs.py", "tools/review.py", "proto/w1254/list_widths.py", "proto/w1294/match.py"}
+        "ai/caller.py", "ai/llm.py", "evals/judge.py", "evals/run.py", "evals/keep.py", "evals/replay.py", "evals/two_runs.py", "tools/review.py", "proto/w1254/list_widths.py", "proto/w1294/match.py"}
     ask = {p for p, s in code.items() if re.search(r"^from bim\.reader\.floor(?:\.ask)? import .*\bask\b", s, re.MULTILINE)}
     assert {"bim/run/ask_job.py", "proto/w1232/doors.py", "proto/w1332/heights.py"} <= ask
     assert {p for p in ask if not re.search(r"^from bim\.reader\.floor\.ask import .*\bAI\b", code[p], re.MULTILINE)} == {"proto/w1232/near_look.py"}          # part of doors.py, which hands it its own
@@ -52,7 +54,7 @@ def answers(monkeypatch, *versions):
     def run(cmd, **_):
         v = left.pop(0)
         return subprocess.CompletedProcess(cmd, 0, json.dumps({"result": '{"ok": 1}', **({"modelUsage": {x: {} for x in v.split("+")}} if v else {})}), "")
-    monkeypatch.setattr(a.subprocess, "run", run)
+    monkeypatch.setattr(slots.subprocess, "run", run)
     return left
 
 
@@ -60,58 +62,70 @@ def test_the_record_holds_the_version_asked_for_and_the_one_that_answered(tmp_pa
     answers(monkeypatch, a.AI, a.AI)
     (tmp_path / "steps.json").write_text("{}")
     (tmp_path / "run" / "again").mkdir(parents=True)
-    a.ask(tmp_path / "run", "p", a.AI, "trace", lambda _: None)
-    a.ask(tmp_path / "run" / "again", "p", a.AI, "look", lambda _: None)
-    assert json.loads((tmp_path / "ai.json").read_text()) == {"asked_for": a.AI, "answered_by": {"run/trace": a.AI, "run/again/look": a.AI}}
+    a.ask(tmp_path / "run", "p", a.AI, "trace", lambda _: None, "a.v1.md")
+    a.ask(tmp_path / "run" / "again", "p", a.AI, "look", lambda _: None, "a.v1.md")
+    got = asked.questions(tmp_path)
+    assert [(x["question"], x["prompt"], x["version"], x["answered_by"], x["how"], x["second"], x["waited"]) for x in got] == [
+        (q, "a.v1.md", a.AI, [a.AI], asked.GOOD, False, 0) for q in ("run/trace", "run/again/look")]
 
 
-def test_a_run_stopped_while_it_writes_the_record_leaves_the_old_one_whole(tmp_path, monkeypatch):
+def test_a_question_put_when_the_run_was_stopped_is_counted_and_its_line_cut_short_spoils_nothing(tmp_path, monkeypatch):
     answers(monkeypatch, a.AI, a.AI)
-    a.ask(tmp_path, "p", a.AI, "trace", lambda _: None)
-    was = (tmp_path / "ai.json").read_text()
-
-    def stopped(self, words, **_):
-        with self.open("w") as f:
-            f.write(words[:9])
-        raise KeyboardInterrupt
-    with monkeypatch.context() as m, pytest.raises(KeyboardInterrupt):
-        m.setattr(Path, "write_text", stopped)
-        a._record(tmp_path, tmp_path / "names", a.AI, [a.AI])
-    assert (tmp_path / "ai.json").read_text() == was
+    asked.put(tmp_path, tmp_path / "trace", "a.v1.md", a.AI, False)
+    with (tmp_path / asked.NAME).open("a") as f:
+        f.write('{"id": "cut sho')
+    a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md")
+    assert [x.get("how") for x in asked.questions(tmp_path)] == [None, asked.GOOD]
 
 
 @pytest.mark.parametrize(("by", "why"), [(OTHER, OTHER), (f"{a.AI}+{OTHER}", OTHER), (None, "does not say which version")])
 def test_an_answer_by_another_version_or_by_none_named_is_refused_and_nothing_is_recorded(tmp_path, monkeypatch, by, why):
     answers(monkeypatch, by, by)
     with pytest.raises(SystemExit) as e:
-        a.ask(tmp_path, "p", a.AI, "trace", lambda _: None)
-    assert why in str(e.value) and a.AI in str(e.value) and not (tmp_path / "ai.json").exists() and not (tmp_path / "trace.json").exists()
+        a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md")
+    assert why in str(e.value) and a.AI in str(e.value) and asked.begun_by(tmp_path) == set() and not (tmp_path / "trace.json").exists()
+    assert [(x["how"], x["second"]) for x in asked.questions(tmp_path)] == [(asked.NOT_READ, False), (asked.NOT_READ, True)]
     answers(monkeypatch, a.AI)                                                   # and it goes on once the right one answers
-    assert a.ask(tmp_path, "p", a.AI, "trace", lambda _: None) == {"ok": 1}
+    assert a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md") == {"ok": 1}
 
 
-@pytest.mark.parametrize("recorded", [True, False])
+@pytest.mark.parametrize("recorded", ["now", "up to W1.514", "never"])
 def test_a_reading_begun_by_one_version_does_not_go_on_by_another(tmp_path, monkeypatch, recorded):
     left = answers(monkeypatch, OTHER, a.AI)
-    a.ask(tmp_path, "p", OTHER, "trace", lambda _: None)
-    if not recorded:                                                             # a reading begun before there was a record: its raw answers say it
-        (tmp_path / "ai.json").unlink()
+    a.ask(tmp_path, "p", OTHER, "trace", lambda _: None, "a.v1.md")
+    if recorded != "now":                                                        # a reading begun before there was this record: the old one says it, or its raw answers
+        (tmp_path / asked.NAME).unlink()
+    if recorded == "up to W1.514":
+        (tmp_path / "trace_raw.json").unlink()
+        (tmp_path / asked.BEFORE).write_text(json.dumps({"asked_for": OTHER, "answered_by": {"trace": OTHER}}))
     with pytest.raises(SystemExit, match="begun by claude-made-up") as e:
-        a.ask(tmp_path, "p", a.AI, "names", lambda _: None)
+        a.ask(tmp_path, "p", a.AI, "names", lambda _: None, "a.v1.md")
     assert a.AI in str(e.value) and len(left) == 1                               # nothing was asked
+
+
+def test_a_reading_of_before_keeps_its_version_when_the_first_question_since_came_to_nothing(tmp_path, monkeypatch):
+    answers(monkeypatch, OTHER, None, None)
+    a.ask(tmp_path, "p", OTHER, "trace", lambda _: None, "a.v1.md")
+    (tmp_path / asked.NAME).unlink()
+    with pytest.raises(SystemExit, match="refused twice"):
+        a.ask(tmp_path, "p", OTHER, "names", lambda _: None, "a.v1.md")
+    with pytest.raises(SystemExit, match="begun by claude-made-up"):
+        a.ask(tmp_path, "p", a.AI, "names", lambda _: None, "a.v1.md")
 
 
 def test_a_drawn_floor_has_its_record_and_another_version_stops_it_and_the_draft_says_why(tmp_path):
     pytest.importorskip("pymupdf")
+    from bim.reader.floor import asked as record
     from tests.run_house import Job, asked
     (tmp_path / "a").mkdir()
     job = Job(tmp_path / "a")
     job.go()
     job.sheets()
     job.go()
-    record, = (json.loads(p.read_text()) for p in job.run.rglob("ai.json"))
-    assert record["asked_for"] == a.AI and set(record["answered_by"].values()) == {a.AI} and {"run/trace", "run/name_words", "run/doors/words"} <= set(record["answered_by"])
-    assert len(record["answered_by"]) == len(asked(job.ai))                       # every question that was asked
+    at, = (job.run / "floors").rglob(record.NAME)
+    got = record.questions(at.parent)
+    assert {x["version"] for x in got} == {a.AI} and {*map(tuple, (x["answered_by"] for x in got))} == {(a.AI,)}
+    assert {"run/trace", "run/name_words", "run/doors/words"} <= {x["question"] for x in got} and len(got) == len([x for x in asked(job.ai) if x[1] != "job"])
     (tmp_path / "b").mkdir()
     job = Job(tmp_path / "b")
     said = job.ai / "said.json"
@@ -133,7 +147,7 @@ def test_a_floor_half_read_before_there_was_a_record_goes_on_and_by_another_vers
     job.go()
     job.sheets()
     job.go()
-    for p in job.run.rglob("ai.json"):                        # as a run of yesterday left it
+    for p in job.run.rglob(asked.NAME):                       # as a run of yesterday left it
         p.unlink()
     said.write_text(json.dumps(was))
     calls = len(job.asked)
@@ -144,8 +158,8 @@ def test_a_floor_half_read_before_there_was_a_record_goes_on_and_by_another_vers
     job.go("--read-again", name)
     got = json.loads(log.read_text())
     assert got["failed"] == "" and got["done"][:len(done)] == done and len(got["done"]) > len(done)                  # nothing read is read again
-    record, = (json.loads(p.read_text()) for p in job.run.rglob("ai.json"))
-    assert record["asked_for"] == a.AI and "run/doors/words" in record["answered_by"]
+    at, = (job.run / "floors").rglob(asked.NAME)
+    assert [(x["question"], x["how"]) for x in asked.questions(at.parent)][0] == ("run/doors/words", asked.GOOD) and not list(job.run.rglob(asked.BEFORE))
 
 
 def test_what_the_job_is_answered_by_another_version_offers_nothing_and_says_why(tmp_path):

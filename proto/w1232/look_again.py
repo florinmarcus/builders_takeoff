@@ -137,7 +137,7 @@ def main(config: Path, run: Path, model: str) -> None:
         got = {"open": {}, "H": {}, "drop": [], "walls": [], "piers": [], "doubts": []}
         (new / "look.json").write_text(json.dumps(got), encoding="utf-8")
     else:
-        got = ask(new, prompt, model, "look", lambda y: checked(y, {p["id"] for p in places}, set(trace["H"]), {w["id"] for w in trace["walls"]}))
+        got = ask(new, prompt, model, "look", lambda y: checked(y, {p["id"] for p in places}, set(trace["H"]), {w["id"] for w in trace["walls"]}), PROMPT.name)
     (new / "trace.json").write_text(json.dumps(second(trace, got), indent=1), encoding="utf-8")
     said = [x["what"] for x in got["open"].values()]
     print(f"{len(places)} places open, {len(lost)} walls not held; answers { {w: said.count(w) for w in sorted(set(said))} }; "

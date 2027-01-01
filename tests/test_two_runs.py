@@ -398,7 +398,7 @@ def test_two_kept_replays_say_the_same_as_the_replay_that_plays_both(store, tmp_
     job.yes()
     assert keep.main(["run", str(job.home / "in"), str(job.run), "--house", "P-901", "--answered-by", "test", "--no-answer"]) == 0
     planted = tmp_path / "planted"
-    for part in ("bim", "proto", "takeoff"):
+    for part in ("ai", "bim", "proto", "takeoff"):
         shutil.copytree(keep.ROOT / part, planted / part, ignore=shutil.ignore_patterns("__pycache__"))
     plant(planted, [(LIST, "after", FAULT)])
     shutil.copy(keep.ROOT / ".gitignore", planted)             # as a checkout has it: what Python caches while it runs is no change of the code

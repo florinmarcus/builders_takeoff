@@ -1,0 +1,78 @@
+{
+  "tree": "1edea0cb24eeeb7029de773cc0fb677bf10956e1",
+  "head": "ce2ba8bac7bc1c7921e31b2e7583b175a5ed129c",
+  "base": "fc83b4a174ec3740d8e001b2767bdce8549accd4",
+  "branch": "claude/bim-w1.514",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:55:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.514.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The `run/` row says the copy holds every answer of the AI as it came (`*_raw.json`), byte for byte. This is false for the \"what is the job\" answers. `bim/run/ask_job.py` saves them as `<look>_raw.json` only after `bare()` has replaced every word that is not ours with its length. `evals/keep.py` also leaves out the passing `/run/job/` files. A reader would think the raw job answers, with words from the papers, are kept.",
+      "fix": "Add to the row: \"Of 'what is the job', the answers are kept with every word that is not ours taken out (`bare` in `bim/run/ask_job.py`), not as they came.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "bim/run/worked.py",
+        "tests/test_ai_caller.py",
+        "tests/test_replay.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.6,
+      "tokens": {
+        "input": 162827,
+        "output": 4161
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/data-map.md",
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The `run/` row says the copy holds every answer of the AI as it came (`*_raw.json`), byte for byte. This is false for the \"what is the job\" answers. `bim/run/ask_job.py` saves them as `<look>_raw.json` only after `bare()` has replaced every word that is not ours with its length. `evals/keep.py` also leaves out the passing `/run/job/` files. A reader would think the raw job answers, with words from the papers, are kept.",
+          "fix": "Add to the row: \"Of 'what is the job', the answers are kept with every word that is not ours taken out (`bare` in `bim/run/ask_job.py`), not as they came.\""
+        }
+      ],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 178036,
+        "output": 5389
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 72.4,
+  "tokens": {
+    "input": 340863,
+    "output": 9550
+  }
+}

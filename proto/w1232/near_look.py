@@ -17,6 +17,13 @@ SAME_M = 0.005                       # a door this near an earlier one, as wide,
 MM = 25.4 / 72
 
 
+def ready(new: Path, saved: bool) -> None:
+    """The folder of the step, without the pictures of its last question from a run before: the first ones do not see them, and are marked without (W1.514)."""
+    new.mkdir(parents=True, exist_ok=True)
+    if not saved:
+        shutil.rmtree(new / "near", ignore_errors=True)
+
+
 def look(new: Path, plan: Path, k: float, doors: dict[str, Drawn], model: str, saved: bool, keep: Path | None) -> tuple[dict[str, str], int]:
     """What the AI says of each, and the calls it took. `saved`: only what near.json has. `keep`: an earlier run, whose words stand for a door that has not moved."""
     got: dict[str, dict] = {}
@@ -36,7 +43,7 @@ def look(new: Path, plan: Path, k: float, doors: dict[str, Drawn], model: str, s
         for i in fresh:
             _picture(plan, k, i, doors[i], new / "near" / f"{i}.png")
         got |= ask(new, (PROMPTS / "door_alone.v1.md").read_text(encoding="utf-8") + "\n".join(f"- {i}" for i in fresh), model, "near",
-                   lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, fresh, WORDS))["S"]
+                   lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, fresh, WORDS), "door_alone.v1.md")["S"]
         calls = 1 + (new / "near_refused.json").exists()
     if not saved and doors:
         (new / "near.json").write_text(json.dumps({"S": got}, indent=1), encoding="utf-8")
