@@ -243,6 +243,13 @@ def test_a_wall_in_two_pieces_and_shared_in_the_middle_of_one_keeps_each_metre_o
     assert [(x.true, round(x.ours, 6), round(x.gross, 6)) for x in got.values()] == [(8, 8, 0), (4, 4, 0)]
 
 
+@pytest.mark.parametrize("at", [None, [20.5, 0.1]])
+def test_a_question_on_a_lost_wall_is_not_spent_on_a_leftover_of_rounding(at):
+    """T1 is held but for 0.04 mm at its end. T5, 2 m, is the wall that we lack."""
+    x = of_kind("outside", [wall("T1", 0, 0, 6.00004, 0, "outside"), wall("T5", 20, 0, 22, 0, "outside")], [side("W1", 0, 6)], lost_walls=[{"kind": "outside_wall_lost", "at": at}])
+    assert (round(x.missed, 3), round(x.warned, 3), round(x.silent, 3)) == (2, 2, 0)
+
+
 def test_the_same_metres_in_two_tables_are_told_beside_both():
     got = {k: of_kind(k, [O, N], [side("W1", 0, 10)]) for k in ("outside", "shared")}
     assert got["outside"].over_as == {"shared": 4.0} and got["outside"].missed_as == {} and got["shared"].missed_as == {"outside": 4.0}
