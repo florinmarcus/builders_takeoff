@@ -2,9 +2,8 @@
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page**. **What we measure, for any result: [net and gross](evals-standard.md#what-we-measure).** How a change is proved: [evals standard](evals-standard.md). Decisions: scores on the drawings-only golden set
 > ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md); a job with no firm quantities on our
-> calibrated take-off alone, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
-> ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
-> ([ADR 0083](../../decisions/0083-target-100-within-10.md)), the expected set
+> calibrated take-off alone, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), scores are net and gross alone
+> ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md); the bands and McNemar on this page are what older tools still print, and no verdict, P1461), the expected set
 > ([ADR 0085](../../decisions/0085-expected-set-in-our-terms.md)), the answer key with our lines and gaps
 > ([ADR 0105](../../decisions/0105-answer-key-holds-firm-and-our-lines.md),
 > [ADR 0106](../../decisions/0106-answer-key-is-opinionated-and-holds-expected-gaps.md)). Clean slate: [ADR 0095](../../decisions/0095-clean-slate-for-the-bim-model-route.md).
@@ -22,9 +21,9 @@ flowchart LR
     ours -.-> plain
     drawn --> judge["pair judge, count once<br/>evals.judge_flow"]
     exp --> plain["plain judge<br/>evals.expected_judge"]
-    judge & plain --> bands["bands: within 10 / 25 / 50%,<br/>>50%, unit mismatch, not found"]
+    judge & plain --> bands["older output, no score:<br/>bands within 10 / 25 / 50%"]
     bands --> ledger[("evals/scores.csv")]
-    bands --> cmp["before vs after<br/>evals.compare (McNemar)"]
+    bands --> cmp["older output, no verdict:<br/>evals.compare (McNemar)"]
     classDef todo stroke-dasharray: 5 5
     class ours,gaps todo
 ```
@@ -148,9 +147,9 @@ on a v4 key also scores our own lines measured from the drawings: every line wit
 only where 2+ independent methods agreed within 5%), and leaves out firm lines the key removed as not on the drawings (ADR 0105). The pair judge headline and the ledger
 are unchanged (P238 moves them later).
 
-- **Per firm line:** |ours / firm - 1| on the count-once group totals (`evals/count_once.py`, `evals/qty_groups.py`):
-  within 10%, within 25%, within 50% (cumulative), and the counts >50%, unit mismatch, not found. Always a band with
-  numbers ("within 25%: 29/46 = 63%"), never a word label. Money the same (`evals/money_right.py`).
+- **The score:** net and gross by house, and the silent part ([what we measure](evals-standard.md#what-we-measure)).
+- **What the older tools print per firm line, no score any more (P1461):** |ours / firm - 1| on the count-once group totals (`evals/count_once.py`, `evals/qty_groups.py`):
+  within 10%, within 25%, within 50% (cumulative), and the counts >50%, unit mismatch, not found. Money the same (`evals/money_right.py`).
 - **The pair judge** (`evals/judge_flow.py`, judge v3) gives the headline: plain code holds the order; the AI answers
   small questions (NRM code per firm line, `judge_nrm.py`; kind of line, `kinds.py`, ADR 0048; pairs by meaning,
   `judge.py`). It remembers its verdicts (ADR 0032) and votes 3 times per new line. The node judge
@@ -166,10 +165,9 @@ are unchanged (P238 moves them later).
 ## One change at a time (a rung)
 
 Change one thing, run the jobs twice, compare with `python -m evals.compare` (ADR 0033, 0036; from Florin's own
-terminal until P238, so a session's change waits there for its verdict): two drafts a side, a
-line covered only when both cover it, a job worse only beyond its own measured noise. Keep the change only if McNemar
-on the firm lines says better (pooled p < 0.05, no job significantly worse), or it fixes a named failure and harms
-nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case in the technical golden set first
+terminal until P238, so a session's change waits there for its verdict): two drafts a
+side. Keep the change only if [the gross of each job](evals-standard.md#better-or-worse) says better, or it fixes a named failure and harms
+nothing. The tool's McNemar is no verdict (P1461). Say "not yet better", not "dropped". Every bug a run finds gets a case in the technical golden set first
 ([tech golden](tech-golden.md), ADR 0066).
 
 This is for a draft take-off. A change to the drawing reader goes by the [evals standard](evals-standard.md), and is compared as below.
@@ -177,8 +175,7 @@ This is for a draft take-off. A change to the drawing reader goes by the [evals 
 <a id="reader-compare"></a>
 ## Comparing two versions of the drawing reader (W1.269, W1.273)
 
-Purpose: say whether a change to what the reader finds is better, worse, or not proven. It is step 4 of the
-[evals standard](evals-standard.md), which says when to run it. A Claude session can: it reads our reader's scores against our own
+Purpose: show which items a change to the reader wins and loses. Whether it is better is said by [the gross of each house](evals-standard.md#better-or-worse), not by this tool (ADR 0262). A Claude session can: it reads our reader's scores against our own
 counts, never a firm's lines. Why: [ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md), changed in part by [ADR 0120](../../decisions/0120-holes-closed-in-the-reader-comparison.md).
 
 ```mermaid
@@ -187,7 +184,7 @@ flowchart LR
     ad --> pr{"two real readings?<br/>paired by id: same items<br/>on both sides?"}
     pr -- no --> stop["stops, says why"]
     pr -- yes --> fl["printed first: floors here,<br/>floors missing<br/>evals/reader_floors.json"] --> st["b, c, McNemar p<br/>gain and margin: whole<br/>jobs, then floors<br/>evals/paired.py"]
-    st --> v{"a verdict for each piece<br/>evals/reader_compare.py"}
+    st --> v{"older verdict for each piece,<br/>not to be reported<br/>evals/reader_compare.py"}
     v --> w["worse"]
     v --> bt["better on known floors:<br/>helps us decide, not proof"]
     v --> n["not proven: the reason"]
@@ -234,7 +231,7 @@ Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but 
   sure in every reading before is sure in none after, or where fewer are sure in all. It counts by item, so as many newly sure do not hide it. Records that do not tell what is sure get no such line.
 - **By floor and by job, for information:** how many win more than they lose, and the sign test.
 
-**The verdict,** one for each piece, none for all together: rooms that gain would hide doors that lose.
+**The verdict that the tool prints is older output: do not report it, and keep or drop nothing by it** ([the rule now](evals-standard.md#better-or-worse), ADR 0262, P1461). It prints one for each piece, none for all together: rooms that gain would hide doors that lose.
 
 | Verdict | When |
 |---|---|
@@ -428,7 +425,7 @@ uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--o
 - **Small** is within 5% and under 1 m2: not warned of, and not called silent.
 - **A floor or a house we did not read is missed whole**; warned of only where the draft says that it was not measured.
 - **Ground that nobody measured** is in no sum. What we hold there is told beside.
-- **The verdict** is the table ["Is a change better?"](evals-standard.md#the-two-measures). Of two readings a side the mean counts, and the larger difference between two of one side is the noise.
+- **The verdict** is the table ["Is a change better?"](evals-standard.md#better-or-worse). Of two readings a side the mean counts, and the larger difference between two of one side is the noise.
 - **It stops** where the rows do not hold every m2 of both files once, where net is not ours less true, where warned, small and silent are not the gross, where the rooms of our list do not add up to its own total, and at a kind of question that `KINDS` does not have.
 - **Who runs it.** The scoring session: the measure stays shut to the builders. The tool opens the files it is given, and no storage. It prints house ids and m2, no name and no place.
 - **Not seen by it**: a question of the reading about a room's name alone counts as one about the room (kind `reader`), as `KINDS` does not tell them apart.
