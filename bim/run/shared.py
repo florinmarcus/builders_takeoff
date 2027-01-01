@@ -1,5 +1,5 @@
-"""The second stop asks which sides of a floor join a neighbour's house, and takes the answer (W1.531; design: architecture/design/run.md, "A wall shared
-with a neighbour"). What follows from it stands in `bim/joblist/sides.py`."""
+"""The second stop asks which sides of a floor join a neighbour's house, and takes the answer (W1.531; design:
+architecture/design/run-questions.md, "A wall shared with a neighbour"). What follows from it stands in `bim/joblist/sides.py`."""
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
