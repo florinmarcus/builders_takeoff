@@ -113,6 +113,11 @@ def test_a_floor_and_a_house_that_were_not_read_are_missed_whole():
         ng.score(measure(true("G1", 0, 0, 2, 2)), reading(ours("R1", 0, 0, 2, 2), floor="First floor"))
 
 
+def test_a_kind_of_space_nobody_knows_stops_it():
+    with pytest.raises(ng.Stopped, match="room"):
+        score([true("G1", 0, 0, 2, 2, "room")], [ours("R1", 0, 0, 2, 2)])
+
+
 def test_a_house_the_measure_does_not_have_or_a_floor_named_twice_stops_it():
     one, two = measure(true("G1", 0, 0, 2, 2)), reading(ours("R1", 0, 0, 2, 2))
     with pytest.raises(ng.Stopped, match="P-998"):
@@ -166,45 +171,50 @@ def test_fresh_readings_need_two_a_side_and_their_own_difference_is_the_noise():
 
 # ---- out of our own list ---------------------------------------------------------------------------------------------------------------------
 
-def listed(**more):
+def doubt(kind, *names, floor=F, at=None, m2=None, settled=False):
+    return {"kind": kind, "storey": floor, "names": list(names), "whole_storey": False, "at": at, "m2": m2, "settled": settled}
+
+
+def listed(*doubts):
     """What `list.json` holds of one floor: 4 x 3 m with a hole of 1 x 1 m, a garage listed apart, a stair not listed."""
     square = [[0.0, 0.0], [4.0, 0.0], [4.0, -3.0], [0.0, -3.0]]
     return {"lines": [
-        {"storey": F, "item": "Floor area", "what": "Hall", "quantity": 11.0, "elements": ["R1", "H1"], "questions": ["The stair may run on."], "asked": ["stair_beside", "finish"], "apart": False},
-        {"storey": F, "item": "Floor area", "what": "Garage", "quantity": 4.0, "elements": ["R2"], "questions": [], "asked": [], "apart": True},
-        {"storey": F, "item": "Floor area", "what": "All rooms listed", "quantity": 11.0, "elements": ["R1", "H1"], "questions": ["The stair may run on."], "asked": ["stair_beside"], "apart": False},
-        {"storey": F, "item": "Ceiling area", "what": "Hall", "quantity": 12.0, "elements": ["R1"], "questions": [], "asked": [], "apart": False}],
-        "rooms": {"R1": {"storey": F, "listed": True, "loops": [square]}, "R2": {"storey": F, "listed": True, "loops": [[[4.0, 0.0], [6.0, 0.0], [6.0, -2.0], [4.0, -2.0]]]},
-                  "R3": {"storey": F, "listed": False, "loops": [[[6.0, 0.0], [7.0, 0.0], [7.0, -2.0], [6.0, -2.0]]]}},
-        "holes": {"H1": {"storey": F, "outline": [[1.0, -1.0], [2.0, -1.0], [2.0, -2.0], [1.0, -2.0]]}},
-        "questions": [{"id": "stair_beside", "storeys": [F], "elements": ["R1"], "says": ["The stair may run on."]}, {"id": "finish", "storeys": [F], "elements": ["R1"], "says": ["Which finish?"]},
-                      {"id": "space", "storeys": [F], "elements": [], "says": ["About 5.0 m2 between these walls is in no room."]}], **more}
+        {"storey": F, "item": "Floor area", "what": "Hall", "quantity": 11.0, "elements": ["R1", "H1"], "apart": False},
+        {"storey": F, "item": "Floor area", "what": "Garage", "quantity": 4.0, "elements": ["R2"], "apart": True},
+        {"storey": F, "item": "Floor area", "what": "All rooms listed", "quantity": 11.0, "elements": ["R1", "H1"], "apart": False},
+        {"storey": F, "item": "Ceiling area", "what": "Hall", "quantity": 12.0, "elements": ["R1"], "apart": False}],
+        "rooms": {"R1": {"storey": F, "loops": [square]}, "R2": {"storey": F, "loops": [[[4.0, 0.0], [6.0, 0.0], [6.0, -2.0], [4.0, -2.0]]]},
+                  "R3": {"storey": F, "loops": [[[6.0, 0.0], [7.0, 0.0], [7.0, -2.0], [6.0, -2.0]]]}},
+        "holes": {"H1": {"storey": F, "outline": [[1.0, -1.0], [2.0, -1.0], [2.0, -2.0], [1.0, -2.0]]}}, "doubts": list(doubts)}
 
 
 def test_our_own_list_becomes_the_plain_file():
-    floor, = ng.plain(listed(), {F: 50}, {F: [{"at": [8.0, -1.0], "area": 5.0}]})
+    floor, = ng.plain(listed(doubt("stair_beside", "R1"), doubt("finish", "R1"), doubt("side", "R2"), doubt("space", at=[8.0, -1.0], m2=5.0)), {F: 50})
     line, = floor["lines"]
-    assert line == {"id": "R1", "m2": 11.0, "outline_mm": [[0, 0], [80, 0], [80, 60], [0, 60]], "holes_mm": [[[20, 20], [40, 20], [40, 40], [20, 40]]], "asks": ["stair_beside"]}
-    assert [x["id"] for x in floor["left_out"]] == ["R2", "R3"] and floor["points"] == [{"kind": "space", "at_mm": [160, 20]}] and "told" not in floor
+    assert line == {"id": "R1", "m2": 11.0, "outline_mm": [[0, 0], [80, 0], [80, 60], [0, 60]], "holes_mm": [[[20, 20], [40, 20], [40, 40], [20, 40]]], "asks": ["stair_beside", "finish"]}
+    assert [x["id"] for x in floor["left_out"]] == ["R2", "R3"] and floor["points"] == [{"kind": "space", "at_mm": [160, 20]}] and not floor["amounts"] and "told" not in floor
 
 
-def test_an_answered_question_is_open_no_more_and_one_on_another_room_names_this_one_not():
+def test_a_settled_question_is_none_and_each_floor_has_only_its_own():
+    up = "First floor"
+    got = listed(doubt("stair_beside", "R1", settled=True), doubt("space", at=[8.0, -1.0], settled=True), doubt("unfilled", m2=11.5, floor=up), doubt("room_lost", m2=3.2), doubt("room_lost"))
+    ground, first = ng.plain(got, {F: 50, up: 50})
+    assert ground["lines"][0]["asks"] == ground["points"] == [] and ground["amounts"] == [{"kind": "room_lost", "m2": 3.2}]
+    assert first["amounts"] == [{"kind": "unfilled", "m2": 11.5}]
+
+
+def test_a_list_made_before_its_questions_were_data_stops_it():
     got = listed()
-    got["lines"][0]["questions"] = []
-    assert ng.plain(got, {F: 50}, {})[0]["lines"][0]["asks"] == []
-    got = listed()
-    got["questions"][0]["elements"] = ["R2"]
-    assert ng.plain(got, {F: 50}, {})[0]["lines"][0]["asks"] == []
+    del got["doubts"]
+    with pytest.raises(ng.Stopped, match="play it again"):
+        ng.plain(got, {F: 50})
 
 
-def test_an_answer_to_a_question_on_what_is_missing_stops_it_as_the_list_does_not_say_whether_it_settled_it():
-    """Answered "outside the house", the space warns of nothing; answered "a room", it still does. Only the list's own code knows which."""
+def test_a_floor_of_the_list_with_no_scale_stops_it():
     got = listed()
-    got["questions"][2]["answers"] = [""]
-    assert ng.plain(got, {F: 50}, {})[0]["amounts"] == [{"kind": "space", "m2": 5.0}]
-    got["questions"][2]["answers"] = ["Outside the house"]
-    with pytest.raises(ng.Stopped, match="space"):
-        ng.plain(got, {F: 50}, {})
+    got["lines"].append({**got["lines"][0], "storey": "First floor"})
+    with pytest.raises(ng.Stopped, match="First floor"):
+        ng.plain(got, {F: 50})
 
 
 def test_the_names_it_looks_for_are_those_of_the_list():
@@ -217,11 +227,11 @@ def test_the_lines_must_add_up_to_the_lists_own_total():
     got = listed()
     got["lines"][2]["quantity"] = 15.0
     with pytest.raises(ng.Stopped, match="total"):
-        ng.plain(got, {F: 50}, {})
+        ng.plain(got, {F: 50})
 
 
 def test_a_floor_with_no_line_says_why_it_is_missed():
-    floor = ng.plain(listed(), {F: 50, "First floor": 50}, {}, told={"First floor": "step 05 rooms"})[1]
+    floor = ng.plain(listed(), {F: 50, "First floor": 50}, told={"First floor": "step 05 rooms"})[1]
     assert floor == {"floor": "First floor", "lines": [], "left_out": [], "points": [], "amounts": [], "told": "step 05 rooms"}
 
 
@@ -234,7 +244,7 @@ def test_a_list_that_the_product_wrote_becomes_the_plain_file_and_is_scored(tmp_
     house, setting, saved = drawn_house(tmp_path)
     house.main(Path(saved("house.json", setting)), tmp_path / "out")
     got = json.loads((tmp_path / "out" / "list.json").read_text())
-    floors = ng.plain(got, {F: 50, "First floor": 50}, {})
+    floors = ng.plain(got, {F: 50, "First floor": 50})
     size = {("R2", F): 5.0}
     rooms = {F: [], "First floor": []}
     for i, r in got["rooms"].items():

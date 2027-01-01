@@ -36,7 +36,7 @@ from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist import stairs
 from bim.joblist.compare import changed, only_second, pair_rooms
-from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt
+from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt, as_data
 from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.height_said import HeightSaid
 from bim.joblist.height_said import seen as seen_height
@@ -326,7 +326,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
         "doors": {i: {"storey": o.storey, "kind": o.kind, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()}
         | {i: {"storey": o.storey, "kind": "door", "mark": o.mark, "at": o.middle, "clear": False} for i, o in a.lone_doors.items()},
-        "missed_marks": fault}, indent=1), encoding="utf-8")
+        "doubts": as_data(both[0].doubts), "missed_marks": fault}, indent=1), encoding="utf-8")
     for x in changes:
         print("      changed by", x["by"], "|", x["storey"], "|", x["item"], "|", x["what"], "|", x["before"], "->", x["after"])
     print("missed:", fault or "none", "| questions to ask now:", len(now.open), "in", sum(len(q.spots) for q in now.open), "places")

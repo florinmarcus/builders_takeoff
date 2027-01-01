@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
@@ -92,6 +91,8 @@ def _shape(x: Mapping) -> list[list[Pt]]:
 def _floor(house: str, name: str, spaces: Sequence[Mapping], got: Mapping) -> Floor:
     out, rooms = Floor(house=house, name=name), {x["id"]: x for x in spaces if x["kind"] == "floor"}
     lines = {x["id"]: x for x in got.get("lines", ())}
+    if other := {x["kind"] for x in spaces} - {"floor", "no_floor", "not_measured"}:
+        raise Stopped(f"{house}, {name}: the measure has a space of the kind {sorted(other)[0]!r}, which is not known here")
     for what, of, n in (("measure", spaces, {x["id"] for x in spaces}), ("list", got.get("lines", ()), lines)):
         if len(n) < len(of):
             raise Stopped(f"{house}, {name}: an id stands twice in the {what}")
@@ -236,46 +237,36 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
 
 # ---- out of our own list -----------------------------------------------------------------------------------------------------------------------------
 
-MISSING = ("space", "unfilled", "room_lost")                  # the questions whose words give an amount that may be missing
-ABOUT = re.compile(r"[Aa]bout ([\d.]+) m2")
-GAP = re.compile(r"([\d.]+) m2 inside the outside walls, ([\d.]+) m2 held")
-AS_READ = re.compile(r"([\d.]+) m2 as read")
+def plain(got: Mapping, scales: Mapping[str, float], told: Mapping[str, str] | None = None) -> list[dict]:
+    """The floors of our file, out of `list.json`. `scales`: every floor of the house. `told`: why a floor was not measured, as the draft says it. The questions are
+    taken from the list's `doubts`, which are data (`doubts.as_data`): nothing is read out of words."""
+    if "doubts" not in got:
+        raise Stopped("the list was made before W1.551, and its questions are words: play it again")
+    if more := {x["storey"] for x in (*got["lines"], *got["rooms"].values())} - {*scales, "Whole house"}:
+        raise Stopped(f"no scale is given for {', '.join(sorted(more))}, which the list has")
+    return [_plain(got, st, scale, (told or {}).get(st, "")) for st, scale in scales.items()]
 
 
-def plain(got: Mapping, scales: Mapping[str, float], asked_at: Mapping[str, Sequence[Mapping]], told: Mapping[str, str] | None = None) -> list[dict]:
-    """The floors of our file, out of `list.json`. `scales`: every floor of the house. `asked_at`: by floor, `floor_check.asks` of its saved reading, as the list does not say
-    where a space in no room lies. `told`: why a floor was not measured, as the draft says it."""
-    return [_plain(got, st, scale, asked_at.get(st, ()), (told or {}).get(st, "")) for st, scale in scales.items()]
-
-
-def _plain(got: Mapping, st: str, scale: float, asked_at: Sequence[Mapping], told: str) -> dict:
+def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
     def mm(loop: Sequence[Sequence[float]]) -> list[list[float]]:
         return [[round(x * 1000 / scale, 3) + 0.0, round(-y * 1000 / scale, 3) + 0.0] for x, y in loop]
+    asked = [d for d in got["doubts"] if d["storey"] == st and not d["settled"]]
 
     def line(x: Mapping) -> dict:
         i, *cut = x["elements"]
         outline, *inner = got["rooms"][i]["loops"]
-        asks = [q["id"] for q in got["questions"] if q["id"] in x["asked"] and i in q["elements"] and set(q["says"]) & set(x["questions"])]
-        return {"id": i, "m2": x["quantity"], "outline_mm": mm(outline), "holes_mm": [mm(h) for h in (*inner, *(got["holes"][h]["outline"] for h in cut))], "asks": asks}
+        return {"id": i, "m2": x["quantity"], "outline_mm": mm(outline), "holes_mm": [mm(h) for h in (*inner, *(got["holes"][h]["outline"] for h in cut))],
+                "asks": list(dict.fromkeys(d["kind"] for d in asked if i in d["names"]))}
     lines = [x for x in got["lines"] if (x["storey"], x["item"]) == (st, FLOOR)]
     rooms, total = [x for x in lines if x["what"] != TOTAL and not x["apart"]], sum(x["quantity"] for x in lines if x["what"] == TOTAL)
     if lines and abs(sum(x["quantity"] for x in rooms) - total) > 0.005:
         raise Stopped(f"{st}: the rooms of our list do not add up to its own total")
-    if done := [q["id"] for q in got["questions"] if q["id"] in MISSING and st in q["storeys"] and any(q.get("answers", ()))]:
-        raise Stopped(f"{st}: a question of the kind {done[0]} is answered, and the list does not say whether that settled it. Make the list with no answers")
-    counted, points, amounts = {x["elements"][0] for x in rooms}, [], []
-    for kind, says in ((q["id"], s) for q in got["questions"] if st in q["storeys"] for s in q["says"]):
-        if kind == "space" and (size := ABOUT.search(says)):
-            at = [a["at"] for a in asked_at if a.get("at") and a.get("area") is not None and f"{a['area']:.1f}" == f"{float(size[1]):.1f}"]
-            points += [{"kind": kind, "at_mm": mm([p])[0]} for p in at]
-            amounts += [] if at else [{"kind": kind, "m2": float(size[1])}]
-        elif kind == "unfilled" and (gap := GAP.search(says)):
-            amounts.append({"kind": kind, "m2": max(float(gap[1]) - float(gap[2]), 0.0)})
-        elif kind == "room_lost" and (size := AS_READ.search(says)):
-            amounts.append({"kind": kind, "m2": float(size[1])})
-    left = [{"id": i, "outline_mm": mm(r["loops"][0])} for i, r in got["rooms"].items() if r["storey"] == st and i not in counted]
-    told = told or ("no room is held there" if any(q["id"] == "no_rooms" and st in q["storeys"] for q in got["questions"]) else "")
-    return {"floor": st, "lines": [line(x) for x in rooms], "left_out": left, "points": points, "amounts": amounts, **({"told": told} if told else {})}
+    counted, missing = {x["elements"][0] for x in rooms}, [d for d in asked if warns(d["kind"], True)]
+    told = told or ("no room is held there" if any(d["kind"] == "no_rooms" for d in asked) else "")
+    return {"floor": st, "lines": [line(x) for x in rooms],
+            "left_out": [{"id": i, "outline_mm": mm(r["loops"][0])} for i, r in got["rooms"].items() if r["storey"] == st and i not in counted],
+            "points": [{"kind": d["kind"], "at_mm": mm([d["at"]])[0]} for d in missing if d["at"]],
+            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], **({"told": told} if told else {})}
 
 
 # ---- what is printed ---------------------------------------------------------------------------------------------------------------------------------
