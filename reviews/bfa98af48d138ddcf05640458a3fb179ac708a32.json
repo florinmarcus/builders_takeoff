@@ -1,0 +1,57 @@
+{
+  "tree": "bfa98af48d138ddcf05640458a3fb179ac708a32",
+  "head": "4e69368c4521cbe19f199db13b98b9686ac27bcb",
+  "base": "31c9a696d46405862bd179e983e2d59bf948c882",
+  "branch": "claude/proto-w1.547",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T11:24:58Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/data/house-1.json",
+        "prototypes/bim-model-viewer/data/house-2.json",
+        "prototypes/bim-model-viewer/data/house-3.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.1,
+      "tokens": {
+        "input": 248572,
+        "output": 2528
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "prototypes/bim-model-viewer/data/plans.json",
+        "prototypes/bim-model-viewer/src/ui.js"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.1,
+      "tokens": {
+        "input": 118886,
+        "output": 994
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 30.3,
+  "tokens": {
+    "input": 367458,
+    "output": 3522
+  }
+}
