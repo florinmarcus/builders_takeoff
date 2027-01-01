@@ -1,0 +1,82 @@
+{
+  "tree": "3824b27b93e4b3635b94d455e7a6fa6ab84e75c9",
+  "head": "8de55dbb8a435272851272bc215b24bb22193eb6",
+  "base": "1cfdbedb0b39c87e14228b97129b8bf58233bb95",
+  "branch": "claude/w1.542-jobs-page",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:32:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "Several scores cannot be traced from the page. '189 of 221' on 14 known new houses does not say which 14 of the 21 that can be played. The 'Length round the house' row has no run, date or version. The room, outside-wall and old-wall rows link to no result; the brief says they come from tickets 463, 476, 482 and 372.",
+      "fix": "Name the 14 jobs. Give the length row its jobs, date and version. Link each row of both score tables to the ticket or result page it was taken from."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The page says it holds 'no quantity of a firm', and the brief's 'Done means' says the same. The outside-walls row gives '712 m', a total length over five first-firm jobs. AGENTS.md rule 1 allows eval quantities by F-0xx id, so the page contradicts its own statement.",
+      "fix": "Drop '712 m' and keep the percentages. Or change the Purpose line to say that eval numbers by job id are allowed, as AGENTS.md rule 1 does."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "'98% right on 712 m; the worst house 93.5%' does not say what 'right' means. It could be wall found by length, or length within some band of the truth. The page defines a measure only for rooms.",
+      "fix": "State the rule in the row, for example 'of the true metres, the share with a held wall within 0.3 m', or whichever rule the 1 Jan run used."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals.md",
+        "architecture/results/jobs.md",
+        "requirements/briefs/W1.542.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "Several scores cannot be traced from the page. '189 of 221' on 14 known new houses does not say which 14 of the 21 that can be played. The 'Length round the house' row has no run, date or version. The room, outside-wall and old-wall rows link to no result; the brief says they come from tickets 463, 476, 482 and 372.",
+          "fix": "Name the 14 jobs. Give the length row its jobs, date and version. Link each row of both score tables to the ticket or result page it was taken from."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The page says it holds 'no quantity of a firm', and the brief's 'Done means' says the same. The outside-walls row gives '712 m', a total length over five first-firm jobs. AGENTS.md rule 1 allows eval quantities by F-0xx id, so the page contradicts its own statement.",
+          "fix": "Drop '712 m' and keep the percentages. Or change the Purpose line to say that eval numbers by job id are allowed, as AGENTS.md rule 1 does."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "'98% right on 712 m; the worst house 93.5%' does not say what 'right' means. It could be wall found by length, or length within some band of the truth. The page defines a measure only for rooms.",
+          "fix": "State the rule in the row, for example 'of the true metres, the share with a held wall within 0.3 m', or whichever rule the 1 Jan run used."
+        }
+      ],
+      "seconds": 53.4,
+      "tokens": {
+        "input": 284093,
+        "output": 8074
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 53.4,
+  "tokens": {
+    "input": 284093,
+    "output": 8074
+  }
+}
