@@ -13,6 +13,7 @@ from bim.run.clock import TIMES
 
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
 YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
+FIRST = "the first reading"                # of a floor read twice: that one stands, with what was said of it
 PUT_RIGHT = "put right"
 NONE, ALL = "none", "all"                  # how much of a space that is not counted is floor; or a number of m2
 
@@ -41,6 +42,7 @@ class Floor:
     ceilings: Page | None = None
     schedules: tuple[Page, ...] = ()
     plans: tuple[Page, ...] = ()
+    again: bool = False                   # its second reading, which a person asked for after it was read whole
     said: tuple[FloorAnswer, ...] = ()    # gate 2, of its spaces that are not counted; no reading stands on it
 
     def at(self, scale: float, sure: bool, gate: int) -> Floor:
@@ -247,4 +249,4 @@ def _sure(x: Mapping, at: str) -> bool:
     return x.get("sure", False)
 
 
-__all__ = ["ALL", "ANSWER", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "what_job"]
+__all__ = ["ALL", "ANSWER", "FIRST", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "what_job"]

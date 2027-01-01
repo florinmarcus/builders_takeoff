@@ -179,6 +179,15 @@ def test_what_one_block_loses_is_told_though_the_other_still_has_it(tmp_path, st
     assert [(x.result, x.what) for x in got] == [("moved" if says else "same", says)]
 
 
+@pytest.mark.parametrize("state", ["read by eye", "said by the estimator", "question"])
+def test_a_total_that_says_no_more_how_it_is_known_has_moved(state):
+    """The size, the rooms and the causes of doubt are the same: only the draft looks surer."""
+    was, now = told(), told()
+    was["lines"][0]["status"], now["lines"][0]["status"] = state, "readings agree"
+    assert both(was, now)["doubts on totals"].what == f"Ceiling area: a doubt less: {state}"
+    assert both(now, now)["doubts on totals"].result == "same"
+
+
 def test_what_makes_a_floor_not_comparable_counts_here_and_no_room_is_named():
     x = both(told(), told(missing=["Floor: Zanzibar"]), "the AI was called")
     assert {y.result for y in x.values()} == {"not comparable"}

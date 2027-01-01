@@ -450,7 +450,6 @@ def run(saved, out, tmp_path, capsys, *plants):
     return ended, capsys.readouterr().out.split("**")[2]
 
 
-
 def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
     before = {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()}
     ended, said = run(saved, out, tmp_path, capsys)
