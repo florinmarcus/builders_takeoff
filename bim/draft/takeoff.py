@@ -105,6 +105,7 @@ class Draft:
     not_measured: tuple[Gap, ...]
     causes: tuple[Cause, ...]             # every open question once, the one with most hanging on it first
     replies: tuple[Reply, ...] = ()       # every answer once: first those only written down, whose lines stay in doubt
+    not_theirs: tuple[DraftLine, ...] = ()                    # of the rooms that are not their work: on a sheet of their own, in no number of the draft
 
     @property
     def lines(self) -> tuple[DraftLine, ...]:
@@ -138,6 +139,18 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
                  _replies([c for c in found.values() if c.answer], [d for d in all_ if d.settled and d.did], drawn))
 
 
+def not_theirs(lines: Sequence[li.Line]) -> tuple[DraftLine, ...]:
+    """The lines of what a person said is not their work (W1.543). Each says its doubts in few words and names no question, as none of them is asked."""
+    out, order = [], list(ITEMS)
+    for n, x in enumerate(sorted(lines, key=lambda x: order.index(x.item)), 1):
+        _check(x)
+        its = [d for d in (*moving(x), *naming(x)) if x.what != li.TOTAL or d in x.own]
+        how = ASKED_AS.sub(NOT_PUT, x.how)
+        words = (_sentence(together(dict.fromkeys(map(short, its)))),) if its else ()
+        out.append(DraftLine(f"R.{n}", x, _description(x).replace("of the storey", "of these rooms"), _sentence(how), words))
+    return tuple(out)
+
+
 def _replies(kept: Sequence[Cause], settled: Iterable[Doubt], lines: Sequence[tuple[str, li.Line]]) -> tuple[Reply, ...]:
     """Every answer: those only written down, by the number the lines name them by; then those that closed their question. The same answer to the same question is one."""
     out = [Reply(c.name, c.text, c.answer, c.did, c.storeys, tuple(dict.fromkeys((*c.refs, *c.named)))) for c in kept]
@@ -155,6 +168,7 @@ def _sentence(words: str) -> str:
 
 
 ASKED_AS = re.compile(r"\b([Qq])uestion (\d+)\b")
+NOT_PUT = "a question that is not asked here"
 
 
 def _by_name(words: str, asks: Mapping[int, str]) -> str:
@@ -232,7 +246,8 @@ def _description(x: li.Line) -> str:
         title = title.partition("less the ")[0] + less
     if x.what == li.TOTAL:
         less = f", without {' and '.join(x.without)}" if x.without else ""
-        return f"{title}: total of the {'whole house' if x.storey == li.HOUSE else 'storey'}{less}"
+        whole = "whole house" if x.storey == li.HOUSE else "storey"
+        return f"{title}: total of {'your part of ' if x.of_part else ''}the {'house' if x.of_part and x.storey == li.HOUSE else whole}{less}"
     return f"{title}{'' if x.what == 'all' else f': {x.what}'}{' (listed apart, in no total)' if x.apart else ''}"
 
 
@@ -253,4 +268,4 @@ def _money(x: NotMeasured) -> int:
     return MONEY.index(x.name) if x.name in MONEY else len(MONEY)
 
 
-__all__ = ["BY_EYE", "IN_DOUBT", "MONEY", "NO_DOUBT", "SAID", "WAITS", "Draft", "DraftLine", "Gap", "Group", "NoSource", "Reply", "draft", "runs"]
+__all__ = ["BY_EYE", "IN_DOUBT", "MONEY", "NO_DOUBT", "SAID", "WAITS", "Draft", "DraftLine", "Gap", "Group", "NoSource", "Reply", "draft", "not_theirs", "runs"]

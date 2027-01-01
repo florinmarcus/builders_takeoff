@@ -91,6 +91,7 @@ class Line:
     left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
     without: tuple[str, ...] = ()         # a house total: the floors that have nothing in it
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
+    of_part: bool = False                 # a total of their part of the job, as the rest is not their work (W1.543)
     made: str = ""                        # what its walls are made of, by the person who gave their type (W1.546)
 
     @property
@@ -275,13 +276,14 @@ def no_skirting(h: Held, room: str) -> ak.Ask | None:
     return min(out, key=lambda q: q.waits, default=None)
 
 
-def _of_list(h: Held, st: str) -> list[Room]:
-    return [r for r in h.model.rooms.values() if r.storey == st and is_listed(r) and scope.has_room(h, r.id)]
+def of_list(h: Held, st: str | None = None) -> list[Room]:
+    """The rooms that the list which is being made counts, of a storey or of all."""
+    return [r for r in h.model.rooms.values() if st in (None, r.storey) and is_listed(r) and scope.has_room(h, r.id)]
 
 
 def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
     m, out = h.model, {item: [] for item in ROOM}
-    for r in _of_list(h, st):
+    for r in of_list(h, st):
         aside = any(q.kind == ak.APART and q.choice == "apart" and r.id in h.asked[q.number][0] for q in h.asks)
         eyed = tuple(m.walls[i].source for i in _along(r) if m.walls[i].basis is Basis.BY_EYE)
         cut, over, told = qty.holes_in_floor(m, r.id), qty.holes_in_ceiling(m, r.id), r.ceiling_told

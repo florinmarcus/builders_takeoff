@@ -40,6 +40,8 @@ from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt, as_data
 from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.height_said import DoorSaid, HeightSaid
 from bim.joblist.height_said import seen as seen_height
+from bim.joblist import scope
+from bim.joblist.scope import PartSaid
 from bim.joblist.wall_types import TypesSaid
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
@@ -71,13 +73,18 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
         out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
                                 seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
-                                types=types_of(s.get("types_said"))))
+                                types=types_of(s.get("types_said")), part=part_of(s.get("part_said"))))
     return out
 
 
 def types_of(said: dict | None) -> TypesSaid | None:
     """The types a person gave the inside walls, as a file holds them."""
     return TypesSaid(said["when"], tuple((name, made, tuple(walls)) for name, made, walls in said["types"])) if said else None
+
+
+def part_of(said: dict | None) -> PartSaid | None:
+    """The rooms a person said are not their work, as a file holds them."""
+    return PartSaid(*(tuple(map(tuple, said[k])) for k in ("others", "theirs")), said["rest"]) if said else None
 
 
 def height_of(said: dict | None, number: str, page: int) -> tuple[eye.Height, ...]:
@@ -227,6 +234,15 @@ def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str 
     return " ".join([*out, *(f"Not in it: {x['what'].lower()}, {x['quantity']:.1f} {t['unit']}." for x in rooms if x["apart"])])
 
 
+def _of_the_rest(read: list[list[held.Reading]], asks: tuple[ak.Ask, ...], looked: tuple[an.Seen, ...], told: list[an.Answer]) -> list[li.Line]:
+    """The lines of the rooms that are not their work, with the same answers: none where all of it is theirs. Every check that each thing is counted once takes
+    them too (W1.543)."""
+    if not any(r.part and r.part.others for r in read[0]):
+        return []
+    said, m2 = ({p: x for a in told for p, x in of(a).items()} for of in (lambda a: a.spots, lambda a: a.m2))
+    return an.work([[scope.for_the_rest(r) for r in of] for of in read], asks, looked, said, m2).lines
+
+
 def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     """The list and its checks, saved; and the draft take-off made from it."""
     house = json.loads(path.read_text(encoding="utf-8"))
@@ -249,14 +265,13 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     first, steps = an.play(read, open_asks, looked, told)
     now = steps[-1].work if steps else first
     asks, both, (lines, rows, extra) = now.asks, now.both, (now.lines, now.rows, now.extra)
-    a = both[0].model
-    changes = []
+    a, changes, all_ = both[0].model, [], [*lines, *_of_the_rest(read, open_asks, looked, told)]         # `all_`: with what is not their work
     for name, was, after in (("read by eye from the other sheets", an.work(pair(house, False), open_asks, looked), first), ("your answers", first, now)):
         for x, y in changed(was.lines, after.lines, pair_rooms(was.both[0].model, after.both[0].model)) if was is not after else ():
             z = y or x
             changes.append({"by": name, "storey": z.storey, "item": z.item, "what": z.what, "before": said(x), "after": said(y), "number": None if not x or not y else [x.quantity, y.quantity]})
     storeys = [s["name"] for s in house["storeys"]]
-    missing = needs.not_measured(lines, storeys, looked=both[0].looked) + needs.left_out(both[0])
+    missing = needs.not_measured(all_, storeys, looked=both[0].looked) + needs.left_out(both[0])
     fault = []
 
     def check(name: str, ok: bool, said: str = "") -> None:
@@ -274,20 +289,20 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     check("what was read by eye names another sheet and is never clear", all("read by eye" in s.how for x in (*a.walls.values(), *a.rooms.values()) if getattr(x, "basis", None) is Basis.BY_EYE for s in [x.source])
           and not any(x.clear for x in lines if x.basis is Basis.BY_EYE))
     check("an answer is on its question in the BIM model", all(any(q.cause == x.text and q.answer == x.said for q in a.questions.values()) for x in asks if x.said), f"{sum(bool(x.said) for x in asks)} answered of {len(asks)}")
-    counted = Counter(e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) for e in x.elements)
+    counted = Counter(e for x in all_ if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) for e in x.elements)
     doors = {i for i, o in a.openings.items() if o.kind == "door"} | set(a.lone_doors)
     check("every door held is counted once", set(counted) == doors and set(counted.values()) <= {1}, f"{len(doors)} doors")
-    seen = Counter(e for x in lines if x.item == li.WINDOW for e in x.elements)
+    seen = Counter(e for x in all_ if x.item == li.WINDOW for e in x.elements)
     check("every window held is counted once", set(seen) == {i for i, o in a.openings.items() if o.kind == "window"} and set(seen.values()) <= {1}, f"{len(seen)} windows")
     marks = Counter(o.mark for o in (*(o for o in a.openings.values() if o.kind == "door"), *a.lone_doors.values()) if o.mark)
     check("no door tag twice", max(marks.values(), default=1) == 1, f"{sorted(marks)}")
-    roomed = {x.room for x in lines if x.item == li.FLOOR and x.room}
+    roomed = {x.room for x in all_ if x.item == li.FLOOR and x.room}
     asked = {e for d in both[0].doubts if d.kind in ("stair", "scrap", "all_hole") for e in d.about}
     check("every room held is a line or a question", set(a.rooms) == roomed | (asked & set(a.rooms)), f"{len(roomed)} lines, {len(asked & set(a.rooms))} asked only")
     taken = {i for x in looked for c in x.choices if now.said.get(x.place) == c.key for i in now.held(x.storey, c.less)}
-    walls = {e for x in lines if x.item in (li.INSIDE_WALL, li.OUTSIDE_WALL) for e in x.elements}
+    walls = {e for x in all_ if x.item in (li.INSIDE_WALL, li.OUTSIDE_WALL) for e in x.elements}
     check("every wall held is in a length", walls == set(a.walls) - taken, str(sorted(set(a.walls) - walls)))
-    check("each need is a line or not measured", all(any(x.item == n.met_by and x.storey == s for x in lines) or any(
+    check("each need is a line or not measured", all(any(x.item == n.met_by and x.storey == s for x in all_) or any(
         z.name == n.name and z.storey in (None, s) for z in missing) for n in needs.NEEDS for s in storeys), f"{len(needs.NEEDS)} needs, {len(missing)} not measured")
     for s in house["storeys"]:
         piers = json.loads(Path(s["readings"][0][0]).read_text(encoding="utf-8"))["piers"]
@@ -331,7 +346,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
                   "lines": [n for n, (y, z) in enumerate(zip(lines, waiting, strict=True), 1) if x.number in y.waits or x.number in z]} for x in asks],
         "changes": changes, "questions": causes, "steps": [_step(x) for x in steps], "stops": [_stop(x) for x in an.replay(first, steps)] if steps else [], "not_measured": [vars(x) for x in missing],
         "rooms": {i: {"storey": r.storey, "name": li.called(both[0], r), "loops": r.points, "listed": li.is_listed(r), "clear": i in roomed and next(
-            status(x) in ("readings agree", "said by the estimator") for x in lines if x.item == li.FLOOR and x.room == i), "eye": any(status(x) == "read by eye" for x in lines if x.item == li.FLOOR and x.room == i)} for i, r in a.rooms.items()},
+            status(x) in ("readings agree", "said by the estimator") for x in all_ if x.item == li.FLOOR and x.room == i), "eye": any(status(x) == "read by eye" for x in all_ if x.item == li.FLOOR and x.room == i)} for i, r in a.rooms.items()},
         "walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in a.walls.items()},
         "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
         "doors": {i: {"storey": o.storey, "kind": o.kind, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()}

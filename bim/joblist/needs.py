@@ -10,7 +10,7 @@ from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.joblist import floor_said as fs
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
-from bim.joblist.held import Held, is_listed
+from bim.joblist.held import Held
 
 
 @dataclass(frozen=True)
@@ -92,7 +92,7 @@ OURS |= {"walls_go_on": ("How high the inside walls go", SECTIONS)}
 def left_out(h: Held) -> list[NotMeasured]:
     """What is held and has no line, said by name: a space no line counts, a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, and the open ways."""
     m, gone, left = h.model, {}, nc.not_counted(h)
-    for r in (r for r in m.rooms.values() if is_listed(r)):
+    for r in li.of_list(h):
         for what, *said in (GONE[d.kind] for d in h.doubts if d.kind in GONE and r.id in d.about):
             gone[what, r.id] = said
         q = li.no_skirting(h, r.id)

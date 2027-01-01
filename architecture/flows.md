@@ -109,6 +109,7 @@ flowchart LR
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/run/` | `architecture/design/run.md` |
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
+| `bim/run/part.py` | `architecture/design/part-of-a-job.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |

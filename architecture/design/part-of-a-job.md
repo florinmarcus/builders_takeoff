@@ -1,6 +1,6 @@
 # Only a part of the job is theirs (W1.543)
 
-**What this page is for:** how a person says that only some floors or rooms are their work, and what the draft then holds. The dry lining firm often prices a part ([ADR 0260](../../decisions/0260-the-list-is-made-twice-for-a-part-of-a-job.md)). **Built: the list, made for either part. Designed: the questions, and the sheet.**
+**What this page is for:** how a person says that only some floors or rooms are their work, and what the draft then holds. The dry lining firm often prices a part ([ADR 0260](../../decisions/0260-the-list-is-made-twice-for-a-part-of-a-job.md)). Built, and run on drawn houses; on no real one yet.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the route](bim.md) → [the single run](run.md) → **this page**. Kinds of work are ruled out [at the first stop](run.md#what-each-gate-shows-and-takes) already.
 
@@ -17,7 +17,7 @@ flowchart TD
     m --> b["the same list,<br/>for the rest"] --> s["its sheet<br/>'Not your work'"]
 ```
 
-- **Asked once.** The second stop speaks of rooms only after a yes at the first, and then each room on the picture has its number, as "room 3". An answer names a room by its place.
+- **Asked once.** The second stop speaks of rooms only after a yes at the first, and then each room on the picture has its number, as "room 3", set beside what is printed there, so the room's own name stays in sight. An answer names a room by its place.
 - **The list is made twice** from one BIM model, by the same code, for their rooms and for the rest. Neither is found by taking one from the other, so that they add up to the whole proves both. A wall between a room of theirs and one that is not is in their part alone; the sheet of the rest says so, as another firm would miss it there. 
 - **No doubt is lost between the two.** Doubts are laid on the list of the whole. A line of a part takes those of the same line there, but for one that names things of that line and none of them in this part. A door or a window is looked up by what it is, as its line there may hold others. A total takes all that the whole's has of its own. Where a part has nothing on a floor, they go on the total of the house; with no such line either, the doubt is a question on the sheet "Questions" that stands on no line. **Known limit:** some lines have a doubt too many, as one that names nothing of its line stands on both lists, though it may be about a far room. Chosen so, as the other way a doubt could go missing in silence.
 
@@ -31,7 +31,28 @@ flowchart TD
 | the lengths of the outside walls | not parted: of the whole floor, and the line says so |
 
 - **No wall of the BIM model is cut**: only its metres are told in two.
-- **A floor that is not theirs** is not read and asks no AI. It is never called "not measured", and a total of the house says "of your part". The ceiling under it is in doubt, as [under any floor that was not read](run.md#where-the-pieces-do-not-fit-by-themselves).
+- **A floor that is not theirs** is not read and asks no AI. It is never called "not measured": the first sheet names it as not their work, its amounts not known. A total of the house then says "total of your part of the house", and so does a storey's where some of its rooms are not theirs. The ceiling under it is in doubt, as [under any floor that was not read](run.md#where-the-pieces-do-not-fit-by-themselves).
+
+- **Nobody said which rooms**, after "only a part": all of that floor is taken as theirs, and the first sheet says so.
+
+## The answer files
+
+| Stop | It may hold |
+|---|---|
+| 1 | `"only_a_part": true`; then `"not_my_floors": ["First floor"]`, names of its own `floors` |
+| 2, with "yes" | `"not_mine": "none"`, or the `place` of each room in the question's `rooms`: `["12.30 m2 at 2.50;3.00"]` |
+
+Refused in a plain sentence: floors with no `only_a_part`; a floor that is none of the answer's; every floor; a room by its number or name; rooms where nobody was asked. A refusal goes into the status file, so it never says a room's name.
+
+<a id="the-sheet"></a>
+
+## The sheet "Not your work"
+
+Only where a room is not theirs: the lines of the list for the rest, floor by floor with totals, each with its state and its doubts in few words, and no question's number. None of it is in the draft, and the third stop asks nothing that hangs on it alone.
+
+- **A doubt is a question of the draft** unless it stands on that sheet and on no line of theirs. One that stands on neither is still a question.
+- **What is not measured**: a kind of work that a floor has among the other rooms only is no gap of the draft. A floor where no room is theirs asks for nothing.
+- **The checks of each run** ([`house.py`](../../proto/w1272/house.py)) count every door, room and wall once over both lists together: a thing in neither, or in both, is told on the first sheet.
 
 ## Code map
 
@@ -40,7 +61,12 @@ flowchart TD
 | `bim/joblist/scope.py` | which elements of a floor are of the part, and how much of a wall; `PartSaid`, what a person said |
 | `bim/joblist/held.py` | `Reading.part` in; `Held.others` and `Held.rest` out: the rooms that are not theirs, by a place in each, so that a room found again is still known |
 | `bim/joblist/lines.py` | each line for the part that is asked for |
+| `bim/run/part.py` | what the two stops ask and take, and the words of the first sheet |
+| `bim/run/listing.py` | `rest`: the list of the rest; `draft`: both into one draft |
+| `bim/draft/takeoff.py`, `workbook.py` | `not_theirs`, and its sheet |
 
 ## Tests
+
+`tests/test_part_at_the_stops.py`: what the stops ask, take and refuse; a whole job's draft as it was; a floor that is not read, and its words; both sheets add up to the draft of the whole house; no doubt lost; two rooms of one name and one with none, each by itself; a floor where no room is theirs; the same on drawn PDFs with the real steps.
 
 `tests/test_part_of_job.py`, on drawn houses: how much of a wall is beside whom; the two lists add up to the whole, item by item, for six parts of one house and a random part of eight; each room in one list with the line it has in the whole; a wall between the two; a stretch beside no room; a door through two walls back to back; the outside walls; which list a doubt stands on, and that no doubt of 40 drawn houses is lost, nor one on a floor where nothing is theirs; with nothing said, every line as it was.

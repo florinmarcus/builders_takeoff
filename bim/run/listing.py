@@ -9,7 +9,7 @@ from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import doubts as db
-from bim.joblist import held, needs, sides
+from bim.joblist import held, needs, scope, sides
 from bim.joblist import lines as li
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
@@ -20,7 +20,7 @@ NO_FLOOR = "Everything on this floor"
 NO_STAIRS = "The stairs drawn on this floor"
 UNREAD = "the stairs could not be read, no stair is taken off this floor"
 SOME_STAYS = "some of this may be there already, and all of it is counted as new"
-STAIR_ABOVE = "The floor above the {0} is not measured, so nobody can say whether the stair or shaft drawn on the {0} also opens this ceiling."
+STAIR_ABOVE = "The floor above the {0} is {1}, so nobody can say whether the stair or shaft drawn on the {0} also opens this ceiling."
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,11 @@ class Storey:
     no_stairs: str = ""                   # read, but for its stairs: why
     note: str = ""                        # what every line of it says besides, as a scale a person gave
     shared: sides.SharedSaid | None = None                    # which of its sides join a neighbour's house, as a person said
+    is_theirs: bool = True                                    # no: a person said at the first stop that it is not their work, so it was not read
+
+    @property
+    def is_parted(self) -> bool:
+        return bool(self.reading and self.reading.part and self.reading.part.others)
 
 
 def blocks(storeys: Sequence[Storey]) -> list[list[Storey]]:
@@ -49,39 +54,78 @@ def works(storeys: Sequence[Storey], said: Mapping[str, str], m2: Mapping[str, a
     return [an.work([r := [s.reading for s in b], r], said=said, m2=m2) for b in blocks(storeys)]
 
 
+def rest(storeys: Sequence[Storey], answers: Sequence[Sequence[an.Answer]]) -> list[an.Work]:
+    """The same list with the same answers, for the rooms that are not their work. None where every room is theirs."""
+    if not any(s.is_parted for s in storeys):
+        return []
+    given = [a for of in answers for a in of]
+    said, m2 = ({p: x for a in given for p, x in of(a).items()} for of in (lambda a: a.spots, lambda a: a.m2))
+    return works([replace(s, reading=scope.for_the_rest(s.reading)) if s.reading else s for s in storeys], said, m2)
+
+
 def as_drawn(done: Sequence[an.Work], not_yours: Collection[str] = ()) -> list[str]:
     """Said once for the job, in place of a question at each (W1.532): how the widths of these doors are known."""
     n = sum(len(w.both[0].as_drawn) for w in done) if li.INSIDE_DOOR in work.kept(not_yours) else 0
     return [f"{n} inside door{'s' * (n > 1)}: no printed size was read, {'their widths are' if n > 1 else 'its width is'} as drawn."] if n else []
 
 
-def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collection[str] = (), all_new: bool = True) -> dr.Draft:
-    """The draft of what the run covers and is the person's work, and all that is not in it with the reason. `done`: `works` with every answer. `all_new`: false where a person said that the job is an extension, a refurbishment or a mix."""
-    items, out = work.kept(not_yours), [s for s in storeys if s.reading is None]
-    lines, doubts, left = [], [], []
+def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collection[str] = (), all_new: bool = True,
+          others: Sequence[an.Work] = ()) -> dr.Draft:
+    """The draft of what the run covers and is the person's work, and all that is not in it with the reason. `done`: `works` with every answer; `others`:
+    `rest`. `all_new`: false where a person said that the job is an extension, a refurbishment or a mix."""
+    items, out = work.kept(not_yours), [s for s in storeys if s.reading is None and s.is_theirs]
+    doubts = [d for w in done for d in w.both[0].doubts]
+    lines = _shared(_lines(storeys, done, items, all_new), storeys, done)                # last: both parts take every doubt and word of the whole
+    lines = _of_part(_without(lines, storeys, done), storeys)
+    apart = [x for x in _lines(storeys, others, items, all_new) if x.storey != li.HOUSE] if others else []
+    doubts = _asked(doubts, lines, apart)
+    names = [s.name for s in storeys if s.reading and not _none_theirs(s.name, done)]
+    missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out]
+    missing += [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in storeys if s.no_stairs]
+    missing += work.not_measured([*lines, *apart], names, [x for w in done for x in needs.left_out(w.both[0])], not_yours)
+    return replace(dr.draft(lines, missing, [d for d in doubts if work.bears(d, items)]), not_theirs=dr.not_theirs(apart))
+
+
+def _lines(storeys: Sequence[Storey], done: Sequence[an.Work], items: Collection[str], all_new: bool) -> list[li.Line]:
+    """The lines of these items, with what each says and doubts because of the floors round it."""
+    lines: list[li.Line] = []
     for b, w in zip(blocks(storeys), done, strict=True):
         above = storeys[i + 1] if (i := storeys.index(b[-1])) + 1 < len(storeys) else None
         mine = [x for x in w.lines if x.storey != li.HOUSE]
-        mine = _under_a_gap(w, b, mine) if above else mine
+        mine = _under_a_gap(w, b, mine, "not measured" if above.is_theirs else "not your work and was not read") if above else mine
         mine = _doors_left_in(_windows_left_in(w, mine))
         lines += _stair_somewhere(w, b[0], mine) if len(b) == 1 < len(storeys) else mine
-        doubts += w.both[0].doubts
-        left += needs.left_out(w.both[0])
-    names = [s.name for s in storeys if s.reading]
     notes = {s.name: s.note for s in storeys if s.note}
     lines = [_said(x, notes[x.storey]) if x.storey in notes and x.what != li.TOTAL else x for x in lines if x.item in items]
     own: dict[str, li.Line] = {}                              # the whole house's totals: what each part says of its own
     for x in (x for w in done for x in w.lines if x.storey == li.HOUSE and x.item in items):
         own[x.item] = replace(x, own=tuple(dict.fromkeys((*own[x.item].own, *x.own)))) if x.item in own else x
-    lines = li.with_totals([*lines, *own.values()], [s for w in done for s in not_counted(w.both[0])])
-    if unread := [s for s in storeys if s.no_stairs]:
-        lines = _stairs_unread(lines, {s.name for s in unread}, done)
-    if not all_new:
-        lines = _some_stays(lines, doubts)
-    lines = _shared(lines, storeys, done)                     # last: both parts take every doubt and word of the whole
-    lines = _without(lines, out, done)
-    missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out] + [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in unread] + work.not_measured(lines, names, left, not_yours)
-    return dr.draft(lines, missing, [d for d in doubts if work.bears(d, items)])
+    lines = li.with_totals([*lines, *own.values()], [s for w in done if not w.both[0].rest for s in not_counted(w.both[0])])
+    if unread := {s.name for s in storeys if s.no_stairs}:
+        lines = _stairs_unread(lines, unread, done)
+    return lines if all_new else _some_stays(lines, [d for w in done for d in w.both[0].doubts])
+
+
+def _asked(doubts: Sequence[db.Doubt], lines: Sequence[li.Line], apart: Sequence[li.Line]) -> list[db.Doubt]:
+    """The doubts that are questions of this draft: not one that stands on what is not their work alone, where its own sheet says it."""
+    def on(of: Sequence[li.Line]) -> set[db.Doubt]:
+        return {d for x in of for d in (*x.doubts, *x.own)}
+    gone = on(apart) - on(lines)
+    return [d for d in doubts if d.settled or d not in gone]
+
+
+def _none_theirs(st: str, done: Sequence[an.Work]) -> bool:
+    """Whether every room listed on a floor is not their work."""
+    of = [(w.both[0], i) for w in done for i, r in w.both[0].model.rooms.items() if r.storey == st and w.both[0].is_listed(i)]
+    return bool(of) and not any(scope.has_room(h, i) for h, i in of)
+
+
+def _of_part(lines: Sequence[li.Line], storeys: Sequence[Storey]) -> list[li.Line]:
+    """No total of a part passes for that of the whole house, or of the whole floor."""
+    parted = {s.name for s in storeys if s.is_parted}
+    if parted or not all(s.is_theirs for s in storeys):
+        parted.add(li.HOUSE)
+    return [replace(x, of_part=True) if x.what == li.TOTAL and x.storey in parted else x for x in lines]
 
 
 def _shared(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
@@ -90,21 +134,23 @@ def _shared(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.W
     return [y for x in lines for y in (sides.parted(x, of[x.storey], said[x.storey]) if x.item in li.PARTED and x.storey in said else [x])]
 
 
-def _without(lines: list[li.Line], out: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
+def _without(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
     """No total passes for the whole house's: each floor that is not in it is in its name, and why in its words (W1.537). One that was not measured, and one
     with no line of that item in the total, as its ceiling height is not known. A line listed apart is in no total."""
-    gone, held_ = tuple(s.name for s in out), [(st, w.both[0]) for w in done for st in w.both[0].model.storeys]
+    gone, apart = (tuple(s.name for s in storeys if s.reading is None and s.is_theirs == x) for x in (True, False))
+    held_ = [(st, w.both[0]) for w in done for st in w.both[0].model.storeys if not _none_theirs(st, done)]
     there = {(x.storey, x.item) for x in lines if x.room and not x.apart}
 
     def said(x: li.Line) -> li.Line:
         empty = {st: _why_none(h, st, x.item) for st, h in held_ if (st, x.item) not in there}
-        how = [x.how, *([f"without {' and '.join(gone)}, not measured"] if gone else []), *(f"the {st} is not in it: {why}" for st, why in empty.items())]
+        how = [x.how, *([f"without {' and '.join(gone)}, not measured"] if gone else []),
+               *(f"the {st} is not in it: it is not your work" for st in apart), *(f"the {st} is not in it: {why}" for st, why in empty.items())]
         return replace(x, how="; ".join(how), without=(*gone, *empty))
     return [said(x) if (x.storey, x.what) == (li.HOUSE, li.TOTAL) else x for x in lines]
 
 
 def _why_none(h: held.Held, st: str, item: str) -> str:
-    rooms = [r for r in h.model.rooms.values() if r.storey == st and h.is_listed(r.id)]
+    rooms = [r for r in h.model.rooms.values() if r.storey == st and h.is_listed(r.id) and scope.has_room(h, r.id)]
     if not rooms:
         return "no room is held there"
     if item != li.ROOM_WALLS:
@@ -169,8 +215,9 @@ def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt]) -> list[li.Lin
     return li.doubted(lines, lambda _: new)
 
 
-def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:
-    """The ceilings that hang on a floor nobody measured: those of the floor below it, and those the list opened as if there were no such floor."""
+def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line], why: str) -> list[li.Line]:
+    """The ceilings that hang on a floor nobody measured, and `why` not: those of the floor below it, and those the list opened as if there
+    were no such floor."""
     top, m = b[-1].name, w.both[0].model
     opened = {i for i, h in m.holes.items() if h.storey == top}
     named = {e for x in lines if x.item == li.CEILING and x.what != li.TOTAL for e in x.elements}
@@ -179,11 +226,11 @@ def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[
         if x.item != li.CEILING:
             return []
         if x.storey == top and x.what != li.TOTAL:
-            return [db.Doubt("open_above", top, db.text("open_above"), (x.room,), found="the floor above is not measured")]
+            return [db.Doubt("open_above", top, db.text("open_above"), (x.room,), found=f"the floor above is {why}")]
         here = {i for i in opened if m.holes[i].under and m.holes[i].under.storey == x.storey}
         on = here - named if x.what == li.TOTAL else here & set(x.elements)              # a ceiling that is all hole has no line: its storey's total says it
-        return [db.Doubt("reader", x.storey, STAIR_ABOVE.format(top), tuple(sorted(on)))] if on else []
+        return [db.Doubt("reader", x.storey, STAIR_ABOVE.format(top, why), tuple(sorted(on)))] if on else []
     return li.doubted(lines, found)
 
 
-__all__ = ["NO_FLOOR", "NO_STAIRS", "UNREAD", "Storey", "as_drawn", "blocks", "draft", "works"]
+__all__ = ["NO_FLOOR", "NO_STAIRS", "UNREAD", "Storey", "as_drawn", "blocks", "draft", "rest", "works"]

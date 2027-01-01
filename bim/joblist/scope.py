@@ -3,7 +3,7 @@ Reads the BIM model only."""
 from __future__ import annotations
 
 from collections.abc import Collection, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
@@ -13,7 +13,7 @@ from bim.bimmodel.elements import Pt
 from bim.joblist import places as pl
 
 if TYPE_CHECKING:
-    from bim.joblist.held import Held
+    from bim.joblist.held import Held, Reading
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
 WHOLE_FLOOR = "; of the whole floor, rooms that are not yours too"
@@ -27,6 +27,11 @@ class PartSaid:
     others: tuple[Pt, ...]
     theirs: tuple[Pt, ...]
     rest: bool = False
+
+
+def for_the_rest(r: Reading) -> Reading:
+    """The same reading, for the list of what is not theirs. Of a floor that is all theirs that list has nothing."""
+    return replace(r, part=replace(r.part or PartSaid((), ()), rest=True))
 
 
 def place(r: Room) -> Pt:
@@ -111,5 +116,5 @@ def has_opening(h: Held, o: Opening) -> bool:
     return not (h.others or h.rest) or has_rooms(h, pl.doorway(h.model, o))
 
 
-__all__ = ["NOT_HERE", "WHOLE_FLOOR", "PartSaid", "Stretch", "beside", "has_opening", "has_room", "has_rooms", "is_cut_from", "of_wall", "others",
-           "place"]
+__all__ = ["NOT_HERE", "WHOLE_FLOOR", "PartSaid", "Stretch", "beside", "for_the_rest", "has_opening", "has_room", "has_rooms", "is_cut_from", "of_wall",
+           "others", "place"]

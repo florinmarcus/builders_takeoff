@@ -12,6 +12,7 @@ from pathlib import Path
 
 from bim.joblist.floor_said import PLACE, FloorAnswer
 from bim.joblist.height_said import HeightSaid
+from bim.joblist.scope import PartSaid
 from bim.joblist.sides import SharedSaid
 from bim.joblist.wall_types import TypesSaid
 from bim.run.clock import TIMES
@@ -53,6 +54,7 @@ class Floor:
     height: HeightSaid | None = None      # gate 2: how high its ceiling is; no reading stands on it either
     shared: SharedSaid | None = None      # gate 2: which of its sides join a neighbour's house; nor on this
     types: TypesSaid | None = None        # gate 2: the types of its inside walls; nor on this
+    part: PartSaid | None = None          # gate 2: which of its rooms are not theirs; nor on this
 
     def at(self, scale: float, sure: bool, gate: int) -> Floor:
         return replace(self, scale=scale, sure=sure, scale_gate=gate)
@@ -133,7 +135,7 @@ def slug(name: str) -> str:
 
 def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple[tuple[Floor, ...], tuple[str, ...]]:
     """Gate 1: the floors, lowest first, and the kinds of work that are not the person's."""
-    _known(got, ("floors", "not_yours", "set_up", "by_type"), "the first stop")
+    _known(got, ("floors", "not_yours", "set_up", "by_type", "only_a_part", "not_my_floors"), "the first stop")
     _known(got.get("set_up") or {}, (), "the first stop, set_up")
     floors = tuple(_floor(x, pages) for x in _list(got.get("floors"), "the first stop, floors"))
     if not floors:
@@ -182,7 +184,7 @@ def look(got: Mapping, floor: str, says: Sequence[str], spaces: Sequence[Mapping
     at, word = f"the second stop, {floor}", got.get("says")
     if word not in says:
         raise Refused(f"{at}: says {word!r}; it is one of {', '.join(says)}")
-    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", "height", "shared", "types")}.get(word, ())), at)
+    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", "height", "shared", "types", "not_mine")}.get(word, ())), at)
     if word == SCALE:
         return Look(word, _scale(got.get("scale"), at), _sure(got, at))
     if word == YES and got.get("spaces"):
