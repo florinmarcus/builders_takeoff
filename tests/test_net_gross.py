@@ -62,6 +62,8 @@ CASES = {
     "8 m2 asked about on the wall between two missed rooms, 0.4 m from the one of 4 and 0.6 m from the one of 3: 4 there, and 3 of the 4 left over": (
         ([true("G1", 0, 0, 2, 2), true("G2", 3, 0, 1.5, 2)], [], {"points": [{"kind": "space", "at_mm": [48, 20], "m2": 8.0}]}), (0, 0, 7, -7, 7, 7, 0, 0)),
     "3 m2 asked about 0.4 m beside a missed room of 4": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [48, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 3, 0, 1)),
+    "3 m2 asked about inside a room that we hold, 0.3 m from a missed one of 4": (
+        ([true("G1", 0, 0, 2, 2), true("G2", 2.1, 0, 2, 2)], [ours("R1", 0, 0, 2, 2)], {"points": [{"kind": "space", "at_mm": [36, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
     "the same 0.6 m beside it": (([true("G1", 0, 0, 2, 2)], [], {"points": [{"kind": "space", "at_mm": [52, 20], "m2": 3.0}]}), (0, 0, 4, -4, 4, 0, 0, 4)),
     "a question with no amount and one of 4 m2, both in one missed room of 4, and another of 4 missed": (
         ([true("G1", 0, 0, 2, 2), true("G2", 3, 0, 2, 2)], [], {"points": [{"kind": "room_lost", "at_mm": [20, 20], "m2": None}, {"kind": "space", "at_mm": [20, 20], "m2": 4.0}]}),
@@ -239,7 +241,7 @@ def test_a_house_that_is_not_in_our_file_did_not_run():
     measured, mine = two_houses()
     del mine["houses"]["P-998"]
     got = "\n".join(ng.blind("Ours", ng.score(measured, mine)))
-    assert "1 of 3 floors, and 1 of 2 houses whole" in got and "P-998, floor 1: 20.0 m2; P-998, floor 2: 10.0 m2" in got and "| P-998 |" not in got
+    assert "1 of 3 floors, and 1 of 2 houses whole" in got and "P-998, floor 1: 20.0 m2, why: not written down; P-998, floor 2: 10.0 m2, why: not written down" in got and "| P-998 |" not in got
 
 
 def test_beside_an_older_version_a_floor_that_did_not_run_is_missed_still(tmp_path, capsys):
@@ -397,8 +399,8 @@ def test_a_question_that_only_two_readings_raise_is_in_the_list_as_data_too(tmp_
 
 # ---- the command -----------------------------------------------------------------------------------------------------------------------------
 
-def a_run(at, typed=(F, "First floor", "Second floor"), draft=True):
-    """The folder of a run over three floors, of which the second was not measured."""
+def a_run(at, typed=(F, "First floor", "Second floor"), draft=True, status=()):
+    """The folder of a run over three floors, of which the second was not measured. `status`: the facts of its status file: step, state, floor and why."""
     run = at / "run"
 
     def file(name, x):
@@ -410,10 +412,46 @@ def a_run(at, typed=(F, "First floor", "Second floor"), draft=True):
         file(f"list/{n}/house.json", {"storeys": [{"name": st, "scale": 50}]})
     if draft:
         file("draft/drawn draft take-off.xlsx", "")
+    if status:
+        (run / "status.jsonl").write_text("\n".join(json.dumps(dict(zip(("step", "state", "floor", "why"), x, strict=False))) for x in status) + '\n{"step": "ru')
     return run
 
 
-@pytest.mark.parametrize(("more", "why"), [({"draft": False}, "no draft"), ({"typed": (F, "First floor")}, "Second floor")])
+def told_blind(tmp_path, capsys, run):
+    """What is printed of that run alone, beside three floors of 4 m2."""
+    assert ng.main(["plain", str(tmp_path / "ours.json"), f"P-999={run}"]) == 0
+    (tmp_path / "m.json").write_text(json.dumps({"form": ng.TRUTH, "houses": {"P-999": {"floors": [
+        {"floor": n, "scale": 50, "spaces": [true("G1", 0, 0, 2, 2)]} for n in (F, "First floor", "Second floor")]}}}))
+    capsys.readouterr()
+    assert ng.main([str(tmp_path / "m.json"), "--new", str(tmp_path / "ours.json")]) == 0
+    return capsys.readouterr().out
+
+
+RUN = ("run", "started", "")
+
+
+@pytest.mark.parametrize(("status", "why"), [
+    ((RUN, ("reading", "failed", "First floor", "no scale was taken on First floor, beside Ground floor")), "no scale was taken on floor 2, beside floor 1"),
+    ((), "not written down"),
+    ((RUN, ("reading", "failed", "First floor", "the line was down"), RUN), "not written down"),                                     # of an earlier start
+    ((RUN, ("reading", "failed", "First floor", "the line was down"), ("reading", "failed", "First floor", "two outlines cross")), "two outlines cross"),
+    ((RUN, ("run", "failed", "", "other"), ("reading", "done", "First floor")), "not written down"),                                # there is a draft
+])
+def test_a_floor_that_did_not_run_says_why_in_the_words_of_the_runs_own_status_file(tmp_path, capsys, status, why):
+    """A line of it that was cut short is passed over, and no floor is named."""
+    got = told_blind(tmp_path, capsys, a_run(tmp_path, status=status))
+    assert f"Not: P-999, floor 2: 4.0 m2, why: {why}." in got and "First floor" not in got
+
+
+def test_a_house_whose_run_broke_off_did_not_run_and_says_why(tmp_path, capsys):
+    """It has no draft, and its list is not over: nothing of it counts. The draft warned of none of it, as there is none."""
+    got = told_blind(tmp_path, capsys, a_run(tmp_path, draft=False, status=(RUN, ("run", "failed", "", "the disk was full"))))
+    assert "0 of 3 floors, and 0 of 1 houses whole" in got and got.count("4.0 m2, why: the disk was full") == 3
+    assert ng.main([str(tmp_path / "m.json"), "--old", str(tmp_path / "ours.json"), "--new", str(tmp_path / "ours.json"), "--saved"]) == 0
+    assert "| all | 12.0 | 0.0 | -12.0 (-100%) | 12.0 (100%) | 0.0 | 0.0 | 12.0 | 0.0 | 0.0 | 0.0 | 12.0 (100%) |" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("more", "why"), [({"draft": False}, "no draft"), ({"draft": False, "status": (("run", "started", ""), ("run", "failed", "", "x"), ("run", "started", ""))}, "no draft"), ({"typed": (F, "First floor")}, "Second floor")])
 def test_a_run_that_is_not_over_or_has_a_list_of_a_floor_nobody_named_stops_it(tmp_path, more, why):
     """It waits at a stop, or broke off between its two lists: then no draft says of a floor that it was not measured."""
     with pytest.raises(SystemExit, match=why):
