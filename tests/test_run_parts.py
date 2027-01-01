@@ -13,8 +13,9 @@ import pytest
 from bim.joblist import answers, needs
 from bim.joblist import lines as li
 from bim.joblist import questions as qs
-from bim.joblist.doubts import KINDS, US
+from bim.joblist.doubts import KINDS, US, Doubt, told
 from bim.joblist import not_counted as nc
+from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.held import Reading, hold
 from bim.run import clock, gates, listing, money, work
 from bim.run.gates import Page, Refused
@@ -88,6 +89,7 @@ class Fake:
         to.write_bytes(b"picture")
 
     def check(self, floors, answers, to):
+        self.given = [*getattr(self, "given", ()), list(answers)]
         self.checked = [*getattr(self, "checked", ()), [f.name for f, *_ in floors]]
         to.mkdir(parents=True)
         return []
@@ -582,17 +584,74 @@ def test_a_line_measured_at_a_persons_scale_is_no_better_than_said_and_so_are_it
 
 
 @pytest.mark.parametrize("floors", [(G,), (G, F)])
-def test_stairs_that_were_not_read_put_the_floor_and_ceiling_totals_of_that_floor_in_doubt_and_change_no_number(floors):
+def test_stairs_that_were_not_read_put_every_floor_and_ceiling_of_that_floor_in_doubt_and_change_no_number(floors):
     of = [Storey(n, Reading(n, h.upper(), tagged(1 + 10 * k, 1.5), 50, "P")) for k, n in enumerate(floors)]
     unread = [*of[:-1], replace(of[-1], no_stairs="step 21 stairs: made up.", where="P-9")]
     was, now = (listing.draft(x, listing.works(x, {})) for x in (of, unread))
     assert [(x.line.storey, x.line.item, x.line.what, x.line.quantity) for x in was.lines] == [(x.line.storey, x.line.item, x.line.what, x.line.quantity) for x in now.lines]
-    new = [x.line for a, x in zip(was.lines, now.lines, strict=True) if a.line.own != x.line.own]
-    assert {(x.storey, x.item, x.what) for x in new} == {(floors[-1], i, li.TOTAL) for i in (li.FLOOR, li.CEILING)}
-    assert all("the stairs could not be read, no stair is taken off this floor" in x.how and not x.clear for x in new)
+    new = [x for x in now.lines if listing.UNREAD in x.line.how]
+    assert {(x.line.storey, x.line.item, x.line.what) for x in new} == {(floors[-1], i, what) for i in (li.FLOOR, li.CEILING) for what in ("Landing", "Bathroom", li.TOTAL)}
+    assert {x.state for x in new} == {"In doubt"} and all(x.line.how.count(listing.UNREAD) == 1 for x in new)
+    rooms = [x for x in was.lines if x.line.storey == floors[-1] and x.line.item == li.FLOOR and x.line.what != li.TOTAL]
+    assert "No doubt found" in {x.state for x in rooms}       # with the stairs read: today's silent line, on the floor that holds the stair
+    other = [(a, b) for a, b in zip(was.lines, now.lines, strict=True) if b not in new and b.line.storey != li.HOUSE]
+    assert other and all((a.state, a.line.how) == (b.state, b.line.how) for a, b in other)                    # no wall, no door, no skirting and no other floor
     assert [(x.storey, x.why, x.where) for x in now.not_measured if x.name == listing.NO_STAIRS] == [(floors[-1], "step 21 stairs: made up.", "P-9")]
     if len(floors) > 1:
         assert all(not x.line.clear for x in now.lines if x.line.storey == li.HOUSE and x.line.item in (li.FLOOR, li.CEILING))
+
+
+def unread(answers, said=None, floor_said=()):
+    """The states on the floor lines and the ceiling lines of a floor over another, its stairs not read, by room. And the draft."""
+    of = [Storey(G, Reading(G, h.ground(), tagged(1, 1.5), 50, "P-1")), Storey(F, Reading(F, answers, tagged(11, 1.5), 50, "P-2", floor_said=floor_said), no_stairs="made up")]
+    given = {s.place: said[q.id] for w in listing.works(of, {}) for q in w.questions if q.id in (said or {}) for s in q.spots if s.storey == F}
+    d = listing.draft(of, listing.works(of, given))
+    marked = {(x.line.item, x.line.what) for x in d.lines if x.line.storey == F and listing.UNREAD in x.line.how}
+    return marked, d
+
+
+def test_one_doubt_says_it_of_all_rooms_and_the_sheet_of_questions_says_it_once():
+    marked, d = unread(h.upper())
+    assert len(marked) == 6
+    of = {x for y in d.lines for x in (*y.line.doubts, *y.line.own) if x.found == listing.UNREAD}
+    assert len(of) == 1 and len([c for c in d.causes if "stairs could not be read" in c.text.lower()]) == 1
+
+
+def test_a_room_that_a_person_said_holds_no_stair_keeps_it():
+    """A little too careful, and never silent (P1352)."""
+    a = h.upper()
+    a["unsure_texts"].append({"text": "STAIR", "box": [*h.at(2.9, 2.1), *h.at(3.1, 1.9)]})
+    assert unread(a, {"stair_in": "none"})[0] == unread(a)[0] and len(unread(a)[0]) == 6
+
+
+def test_an_answer_that_is_not_used_any_more_takes_it_off_no_room():
+    of = [Storey(n, Reading(n, a, tagged(k, 1.5), 50, "P"), no_stairs=why) for n, a, k, why in ((G, h.ground(), 1, ""), (F, h.upper(), 11, "made up"))]
+    done = listing.works(of, {})
+    done[0].both[0].doubts.append(told(Doubt("no_effect", F, "Is it in one of the rooms?", of="no_stair"), "yes, one of them holds it", True, answers.NEEDLESS))
+    marked = {(x.line.item, x.line.what) for x in listing.draft(of, done).lines if x.line.storey == F and listing.UNREAD in x.line.how}
+    assert marked == {(i, what) for i in (li.FLOOR, li.CEILING) for what in ("Landing", "Bathroom", li.TOTAL)}
+
+
+def test_a_room_with_the_m2_of_its_stair_said_keeps_it_on_its_ceiling():
+    """The person spoke of the floor alone."""
+    a = h.upper()
+    a["unsure_texts"].append({"text": "STAIR", "box": [*h.at(2.9, 2.1), *h.at(3.1, 1.9)]})
+    of = [Storey(G, Reading(G, h.ground(), tagged(1, 1.5), 50, "P-1")), Storey(F, Reading(F, a, tagged(11, 1.5), 50, "P-2"), no_stairs="made up")]
+    place, = (s.place for w in listing.works(of, {}) for q in w.questions if q.id == "stair_in" for s in q.spots if s.storey == F)
+    lines = listing.draft(of, listing.works(of, {place: "some"}, {place: 4.2})).lines
+    says = {x.line.item: listing.UNREAD in x.line.how for x in lines if (x.line.storey, x.line.what) == (F, "Landing")}
+    assert (says[li.FLOOR], says[li.CEILING]) == (False, True)
+
+
+def test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it():
+    a = h.upper()
+    a["rooms"]["R1"] |= {"is": "stair", "names": ["Riser"], "ceiling": "none"}
+    low, high = Reading(G, h.ground(), tagged(1, 1.5), 50, "P-1"), Reading(F, a, tagged(11, 1.5), 50, "P-2")
+    space = nc.asked(hold([low, high]))[0]["space"]
+    for m2, has in ((None, False), (10.0, False)):
+        marked, d = unread(a, floor_said=(FloorAnswer(space, m2, True, "2026-03-02T09:02:00+00:00"),))
+        assert {x.line.item for x in d.lines if x.line.storey == F and x.line.what == "Riser"} >= {li.FLOOR, li.CEILING}              # its lines are there
+        assert {(i, "Riser") in marked for i in (li.FLOOR, li.CEILING)} == {has} and (li.FLOOR, "Bathroom") in marked
 
 
 def test_a_floor_that_cannot_be_read_and_one_left_out_are_in_the_draft_by_name(tmp_path):

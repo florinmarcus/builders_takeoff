@@ -25,7 +25,8 @@ WORKS = (
     Work("Inside walls", ("Inside walls, length", "Inside walls, area"), (li.INSIDE_WALL, *AREAS), ("Inside walls that wait",)),
     Work("Inside doors", ("Inside doors",), (li.INSIDE_DOOR,)),
     Work("Skirting", ("Skirting length",), (), ("Skirting: ", "Kitchen units along")),
-    Work("Outside walls", ("Outside walls, length", "Outside walls, length round the outside face", "Storey heights, and the area of the outside walls (brick, block, cladding)")),
+    Work("Outside walls", ("Outside walls, length", "Outside walls, length round the outside face", "Storey heights, and the area of the outside walls (brick, block, cladding)"),
+         (li.OUTSIDE_WALL, li.ROUND)),
     Work("Outside doors", ("Outside doors",), (), ("Outside doors and open ways",)),
     Work("Windows", ("Windows: count, size, sills, lintels",), (), ("Window sills",)),
     Work("Wall finishes", ("Walls of the rooms, area (plaster, tiling, paint)",)),
@@ -59,7 +60,7 @@ def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], left_out: Ite
         w = next(w for w in WORKS if n.name in w.needs)
         if w.name in not_yours:
             out.append(NotMeasured(n.name, None, RULED_OUT, "Nothing to do, unless the work changes."))
-        elif not w.items:
+        elif not w.items or not n.met_by:                     # a kind that is covered in part: this need of it is not
             out.append(NotMeasured(n.name, None, NOT_COVERED, n.where))
         elif storeys:
             out += needs.not_measured(lines, storeys, (n,))
