@@ -68,6 +68,12 @@ def test_what_cannot_be_is_refused_in_a_plain_sentence(bad, words):
         by_type.taken({**AT, "types": bad}, G, QUESTION)
 
 
+def test_types_that_nobody_asked_for_are_refused_and_not_dropped_without_a_word():
+    with pytest.raises(Refused, match='"by_type": true'):
+        by_type.taken({**AT, "types": {"S1": {"walls": [P]}}}, G, {})
+    assert by_type.taken(AT, G, {}) is None
+
+
 # ---- the whole run -------------------------------------------------------------------------------------------------------------------------------
 
 class Walls(Fake):

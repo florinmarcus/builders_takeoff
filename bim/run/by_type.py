@@ -50,9 +50,13 @@ def words(question: Mapping) -> str:
 
 def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
     """The types in an answer of the second stop. None: none was given. One that cannot be is refused, and nothing of the answer is kept."""
-    if (x := got.get("types")) is None or not question:
+    if (x := got.get("types")) is None:
         return None
-    at, runs = f"the second stop, {floor}, types", {w["place"]: w for w in question["inside_walls"]}
+    at = f"the second stop, {floor}, types"
+    if not question:
+        raise Refused(f"{at}: no type was asked for here. Inside walls are asked about where the first stop's answer has "
+                      '"by_type": true, and the floor has any')
+    runs = {w["place"]: w for w in question["inside_walls"]}
     when = gates.when(got, f"the second stop, {floor}", "with the types")
     if not isinstance(x, Mapping) or not x:
         raise Refused(f"{at}: {x!r} is no answer. It is each type by its name, with its walls")
