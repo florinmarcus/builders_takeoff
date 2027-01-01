@@ -25,16 +25,14 @@ from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist import old_walls
 from bim.joblist.answers import Answer
-from bim.joblist.height_said import rooms_of
 from bim.joblist.held import Held, Reading, hold
-from bim.joblist.wall_types import runs_of
 from bim.joblist.not_counted import Space, asked, marks, named, not_counted
 from bim.joblist.stairs import Seen
 from bim.reader.job.plan_lines import of_sheet
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run import ask_job, by_type, large_gap, old_plans
-from bim.run import shared as shared_sides
+from bim.run import floor_questions as fq
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
@@ -213,8 +211,7 @@ class Scripts:
             self._lay_old(f, at, got["scale"])
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
-            seen["height"] = {"rooms": rooms_of(held)}
-            seen["sides"], seen["inside_walls"] = shared_sides.seen(held.model, f.name), runs_of(held, f.name)
+            seen |= {k: v for q in fq.QUESTIONS for k, v in q.seen(held, f.name).items()}
             seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
             seen |= {"old_walls": said, "old_plan": self._old_key(f)} if (said := old_plans.asked(r.old)) else {}             # another box: another picture
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
@@ -307,7 +304,7 @@ class Scripts:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
         stairs = {} if json.loads((at / "steps.json").read_text(encoding="utf-8"))["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
         return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}),
-                **{k: asdict(x) for k, x in (("height_said", f.height), ("types_said", f.types)) if x},
+                **{f"{q.key}_said": asdict(x) for q in fq.QUESTIONS if q.into_reading and (x := f.told.get(q.key))},
                 **({"old_walls": str(old)} if (old := self._old(f, at)) else {}),
                 "sheet": f.number, "page": f.plan.page}
 
