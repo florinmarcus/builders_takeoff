@@ -1,0 +1,156 @@
+"""The table by house for lengths of inside walls (W1.551, step 2; design: architecture/design/evals.md, "Inside walls, metre by metre"). Every size is invented, in metres
+with y up, and each sum is worked out by hand beside it."""
+from __future__ import annotations
+
+import json
+import math
+
+import pytest
+
+from evals import net_gross as ng
+from evals import net_gross_walls as nw
+
+F = "Ground floor"
+
+
+def wall(i, x0, y0, x1, y1, kind="inside", *asks):
+    return {"id": i, "kind": kind, "line": [[x0, y0], [x1, y1]], **({"asks": list(asks)} if asks else {})}
+
+
+def measure(*walls, house="P-999", floor=F):
+    return {"form": nw.TRUTH, "houses": {house: {"floors": [{"floor": floor, "walls": list(walls)}]}}}
+
+
+def reading(*walls, house="P-999", floor=F, **more):
+    return {"form": ng.OURS, "houses": {house: {"floors": [{"floor": floor, "lines": [], "ran": True, "walls": [{"asks": [], **w} for w in walls], "lost_walls": [], **more}]}}}
+
+
+def score(true, ours, **more):
+    got, = nw.score(measure(*true), reading(*ours, **more))
+    return got
+
+
+def parts(x):
+    return tuple(round(v, 3) for v in (x.over, x.missed, x.net, x.gross, x.warned, x.silent))
+
+
+T = wall("T1", 0, 0, 6, 0)
+CASES = {
+    # what: (true, ours, more), (over, missed, net, gross, warned, silent)
+    "the same wall, held in two pieces": (([T], [wall("W1", 0, 0, 2.5, 0), wall("W2", 2.5, 0, 6, 0)], {}), (0, 0, 0, 0, 0, 0)),
+    "the same wall, drawn the other way round": (([T], [wall("W1", 6, 0, 0, 0)], {}), (0, 0, 0, 0, 0, 0)),
+    "2 m too short": (([T], [wall("W1", 0, 0, 4, 0)], {}), (0, 2, -2, 2, 0, 2)),
+    "1.5 m too long": (([T], [wall("W1", 0, 0, 7.5, 0)], {}), (1.5, 0, 1.5, 1.5, 0, 1.5)),
+    "one missed and one made up, 3 m each: net 0, gross 6": (([wall("T1", 0, 0, 3, 0)], [wall("W1", 0, 5, 3, 5)], {}), (3, 3, 0, 6, 0, 6)),
+    "moved 1 m along itself": (([T], [wall("W1", 1, 0, 7, 0)], {}), (1, 1, 0, 2, 0, 2)),
+    "300 mm off is held": (([T], [wall("W1", 0, 0.3, 6, 0.3)], {}), (0, 0, 0, 0, 0, 0)),
+    "310 mm off is not": (([T], [wall("W1", 0, 0.31, 6, 0.31)], {}), (6, 6, 0, 12, 0, 12)),
+    "turned 6 degrees is not held": (([wall("T1", 0, 0, 2, 0)], [wall("W1", 0, 0, 2 * math.cos(math.radians(6)), 2 * math.sin(math.radians(6)))], {}), (2, 2, 0, 4, 0, 4)),
+    "held twice: the further one is over": (([T], [wall("W1", 0, 0.05, 6, 0.05), wall("W2", 0, 0.2, 6, 0.2)], {}), (6, 0, 6, 6, 0, 6)),
+    "one of ours between two true walls takes the nearer": (([T, wall("T2", 0, 0.4, 6, 0.4)], [wall("W1", 0, 0.25, 6, 0.25, "inside")], {}), (0, 6, -6, 6, 0, 6)),
+    "a short end of 0.8 m counts, and is silent": (([T], [wall("W1", 0, 0, 5.2, 0)], {}), (0, 0.8, -0.8, 0.8, 0, 0.8)),
+    "an outside wall held as inside": (([wall("T1", 0, 0, 6, 0, "outside")], [wall("W1", 0, 0, 6, 0)], {}), (6, 0, 6, 6, 0, 6)),
+    "a question on the wall that is too long": (([T], [wall("W1", 0, 0, 7.5, 0, "inside", "not_new")], {}), (1.5, 0, 1.5, 1.5, 1.5, 0)),
+    "a question on its type or its height alone": (([T], [wall("W1", 0, 0, 7.5, 0, "inside", "type", "wall_head", "wall_two")], {}), (1.5, 0, 1.5, 1.5, 0, 1.5)),
+    "2 m missed at the end of a wall with a question: 0.5 m of it is warned of": (([T], [wall("W1", 0, 0, 4, 0, "inside", "open_end")], {}), (0, 2, -2, 2, 0.5, 1.5)),
+    "a wall read and not held, at its place": (
+        ([T, wall("T2", 0, 3, 2, 3)], [], {"lost_walls": [{"kind": "inside_wall_lost", "at": [3.0, 0.1]}]}), (0, 8, -8, 8, 6, 2)),
+    "one with no place warns of the shortest missed": (([T, wall("T2", 0, 3, 2, 3)], [], {"lost_walls": [{"kind": "inside_wall_lost", "at": None}]}), (0, 8, -8, 8, 2, 6)),
+    "two with no place warn of two": (
+        ([T, wall("T2", 0, 3, 2, 3)], [], {"lost_walls": [{"kind": "inside_wall_lost", "at": None}] * 2}), (0, 8, -8, 8, 8, 0)),
+    "one at a place where no wall is missed warns of nothing": (([T], [], {"lost_walls": [{"kind": "inside_wall_lost", "at": [3.0, 2.0]}]}), (0, 6, -6, 6, 0, 6)),
+    "a lost outside wall says nothing of an inside one": (([T], [], {"lost_walls": [{"kind": "outside_wall_lost", "at": None}]}), (0, 6, -6, 6, 0, 6)),
+    "a boxing is neither true nor too much": (([wall("B1", 0, 0, 2, 0, "boxing")], [wall("W1", 0, 0, 2, 0)], {}), (0, 0, 0, 0, 0, 0)),
+    "a true wall nearer by takes the metres before a boxing": (
+        ([T, wall("B1", 0, 0.2, 6, 0.2, "boxing")], [wall("W1", 0, 0.05, 6, 0.05)], {}), (0, 0, 0, 0, 0, 0)),
+    "a floor that did not run is missed, and told": (([T], [], {"ran": False, "told": "x"}), (0, 6, -6, 6, 6, 0)),
+}
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_each_drawn_case_gives_the_sum_by_hand(case):
+    (true, ours, more), want = CASES[case]
+    assert parts(score(true, ours, **more)) == want
+
+
+def test_a_wall_turned_four_degrees_is_held_while_it_is_near_and_the_sums_close():
+    """4 degrees over 6 m is 0.42 m off at its end, and 0.3 m at 4.29 m along: what lies beyond is missed, and over by as much and the little that a slant is longer."""
+    a = math.radians(4)
+    x = score([T], [wall("W1", 0, 0, 6 * math.cos(a), 6 * math.sin(a))])
+    near = 0.3 / math.tan(a)
+    assert x.missed == pytest.approx(6 - near, abs=1e-4) and x.over == pytest.approx(6 - near, abs=1e-4) and x.net == pytest.approx(0, abs=1e-9)
+
+
+def test_beside_the_table_stands_what_the_metres_do_not_say():
+    """Of W1, 6 m: 4 m hold T1 at 0.15 m off, with a question on it, and 2 m are over. T2, 3 m, is held as an outside wall. W3 is 0.1 m too long. B1 takes 2 m of ours."""
+    x = score([wall("T1", 0, 0, 4, 0), wall("T2", 0, 5, 3, 5), wall("T3", 0, 8, 2, 8), wall("B1", 0, 9, 2, 9, "either way")],
+              [wall("W1", 0, 0.15, 6, 0.15, "inside", "reader"), wall("W2", 0, 5, 3, 5, "outside"), wall("W3", 0, 8, 2.1, 8), wall("W4", 0, 9, 2, 9)])
+    got = {k: round(getattr(x, k), 3) for k in ("aside", "off_line", "as_other", "crumbs", "asked_though_right", "vague")}
+    assert got == {"aside": 2, "off_line": 4, "as_other": 3, "crumbs": 0.1, "asked_though_right": 4, "vague": 2}
+    assert [(a, b, round(m, 2)) for a, b, m in x.stretches] == [("missed", "T2", 3.0)]
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_on_any_floor_the_metres_close_and_a_floor_laid_on_itself_is_off_by_nothing(seed):
+    """Up to 12 true walls anywhere, most of ours near one, some made up. `score` itself stops where net, or warned and silent, do not close."""
+    import random
+    by = random.Random(seed)
+
+    def some(i):
+        x, y, turn, long = by.uniform(0, 10), by.uniform(0, 10), math.radians(by.choice([0, 90, by.uniform(0, 180)])), by.uniform(0.05, 8)
+        return wall(i, x, y, x + long * math.cos(turn), y + long * math.sin(turn), by.choice(["inside"] * 4 + ["outside", "boxing"]))
+    true = [some(f"T{n}") for n in range(by.randint(1, 12))]
+    near = [{"id": f"X{n}", "kind": "inside", "asks": by.choice([[], ["not_new"]]), "line": [[v + by.uniform(-0.2, 0.2) for v in p] for p in t["line"]]} for n, t in enumerate(true)]
+    x = score(true, [*near, *({**some(f"W{n}"), "kind": "inside"} for n in range(3))], lost_walls=[{"kind": "inside_wall_lost", "at": None}])
+    assert x.warned + x.silent == pytest.approx(x.gross, abs=1e-6) and min(x.over, x.missed, x.silent) >= 0 and x.as_other <= x.missed + 1e-6
+    itself = score(true, [t for t in true if t["kind"] == "inside"])
+    lying_over = itself.gross                                 # two true walls may lie over one another: then each holds itself still
+    assert lying_over == pytest.approx(0, abs=1e-6)
+
+
+def test_a_kind_nobody_knows_a_wall_with_no_length_and_one_id_twice_stop_the_count():
+    for true, ours in (([T], [wall("W1", 0, 0, 6, 0, "inside", "wobble")]), ([wall("T1", 0, 0, 6, 0, "fence")], []), ([wall("T1", 1, 1, 1, 1)], []), ([T, T], [])):
+        with pytest.raises(ng.Stopped):
+            score(true, ours)
+
+
+def test_a_file_of_ours_with_no_walls_in_it_stops_it():
+    mine = reading(wall("W1", 0, 0, 6, 0))
+    del mine["houses"]["P-999"]["floors"][0]["walls"]
+    with pytest.raises(ng.Stopped, match="make it again"):
+        nw.score(measure(T), mine)
+
+
+def test_a_floor_whose_walls_nobody_measured_has_no_score_and_is_named():
+    measured = measure(T)
+    measured["houses"]["P-999"]["floors"].append({"floor": "First floor", "walls": None})
+    mine = reading(wall("W1", 0, 0, 6, 0))
+    mine["houses"]["P-999"]["floors"].append({"floor": "First floor", "ran": True, "walls": [wall("W9", 0, 0, 9, 0) | {"asks": []}], "lost_walls": []})
+    got = nw.score(measured, mine)
+    assert len(got) == 1 and nw.not_measured(measured) == ["P-999, floor 2"]
+
+
+def test_our_own_list_gives_its_walls_with_the_questions_that_name_them():
+    from tests.test_net_gross import doubt, listed
+    got = listed(doubt("not_new", "W1"), doubt("size_walls", "R1"), doubt("inside_wall_lost", at=[1.0, -1.0]), doubt("inside_wall_lost", settled=True))
+    got["walls"] = {"W1": {"storey": F, "external": False, "start": [0, 0], "end": [0, -3.0]}, "W2": {"storey": F, "external": True, "start": [0, 0], "end": [4.0, 0]}}
+    got["lines"].append({"storey": F, "item": "Inside wall, length along the middle", "what": "60 to 120 mm thick", "quantity": 3.0, "elements": ["W1"], "apart": False})
+    floor, = ng.plain(got, {F: 50})
+    assert floor["walls"] == [{"id": "W1", "kind": "inside", "line": [[0, 0], [0, -3.0]], "asks": ["not_new"]}, {"id": "W2", "kind": "outside", "line": [[0, 0], [4.0, 0]], "asks": []}]
+    assert floor["lost_walls"] == [{"kind": "inside_wall_lost", "at": [1.0, -1.0]}]
+    got["lines"][-1]["quantity"] = 2.0
+    with pytest.raises(ng.Stopped, match="inside walls"):
+        ng.plain(got, {F: 50})
+
+
+def test_the_command_prints_a_blind_set_in_two_parts_and_two_versions_with_a_verdict(tmp_path, capsys):
+    def file(name, x):
+        (tmp_path / name).write_text(json.dumps(x))
+        return str(tmp_path / name)
+    m, new, old = file("m", measure(T)), file("n", reading(wall("W1", 0, 0, 4, 0))), file("o", reading(wall("W1", 0, 0, 3, 0)))
+    assert nw.main([m, "--new", new]) == 0
+    got = capsys.readouterr().out
+    assert "1 of 1 floors" in got and "| P-999 | 6.0 | 4.0 | -2.0 (-33%) | 2.0 (33%) |" in got and "missed T1, 2.0 m" in got
+    assert nw.main([m, "--old", old, "--new", new, "--saved"]) == 0
+    got = capsys.readouterr().out
+    assert "Verdict on the length of inside walls: not proven. One house only" in got
