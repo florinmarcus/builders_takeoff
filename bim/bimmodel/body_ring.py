@@ -52,6 +52,7 @@ class BodyRing:
     left_out: tuple[str, ...] = ()
     corners: tuple[str, ...] = ()
     runs_in: tuple[tuple[str, float], ...] = ()
+    inner: tuple[tuple[str, float], ...] = ()                 # of each outside wall of the ring, how much of its face shows inside the house
 
     @property
     def outer(self) -> float:
@@ -94,7 +95,7 @@ def body_ring(walls: Sequence[Wall], inside: Sequence[Wall]) -> BodyRing | str:
     within = sum(math.dist(e.start, e.end) for e in house.loops[0]) - 2 * sum(m for _, m in runs_in)
     edges = _plain(_owned(shut.ways[0], names))
     joins, corners = _joins(edges, {w.id: w for w in walls}), tuple(dict.fromkeys(x.id for x in stubs))
-    return BodyRing(tuple(edges), within, house.area, joins, shut.beside, shut.left_out, corners, runs_in)
+    return BodyRing(tuple(edges), within, house.area, joins, shut.beside, shut.left_out, corners, runs_in, _inner(shut, runs_in))
 
 
 def _house(now: list[Wall], stubs: Sequence[Wall]) -> _Shut | str:
@@ -144,6 +145,13 @@ def _runs_in(shut: _Shut) -> tuple[tuple[str, float], ...] | str:
                 return f"{w.id} stands in the house"
             out.append((w.id, in_house))
     return tuple(out)
+
+
+def _inner(shut: _Shut, runs_in: Sequence[tuple[str, float]]) -> tuple[tuple[str, float], ...]:
+    """What runs on into the house shows on two faces, and is none of it."""
+    far = dict(runs_in)
+    faces = [(w.id, sum(math.dist(e.start, e.end) for loop in shut.house.loops for e in loop if e.kind == "wall" and e.id == w.id)) for w in shut.walls]
+    return tuple((i, x - 2 * far.get(i, 0.0)) for i, x in faces)
 
 
 def _only_a_point(walls: Sequence[Wall], loops: Sequence[Sequence[Edge]]) -> str | None:

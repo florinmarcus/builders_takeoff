@@ -233,6 +233,24 @@ def _shown(edges, walls, asked: Value) -> list[tuple[str, Pt, Pt, float, list[Va
     return out
 
 
+def ring_parts(model: BimModel, storey: str) -> dict[str, tuple[float, float]]:
+    """Of each wall on the way round a closed storey: its own part of the length along the middle, and of the length round the outside. Of a ring by bodies
+    the ends that show are no wall's part: they belong to the side they stand on. An open storey raises KeyError."""
+    loop, by = model.loop(storey), model.body_ring(storey)
+    out: dict[str, tuple[float, float]] = {}
+    if by:
+        inner = dict(by[0].inner)
+        for i in dict.fromkeys(e.id for e in by[0].edges):
+            outer = sum(math.dist(e.start, e.end) for e in by[0].edges if (e.id, e.kind) == (i, "wall"))
+            out[i] = (outer + inner.get(i, 0.0)) / 2, outer
+        return out
+    long = [math.dist(c, loop[(n + 1) % len(loop)][0]) for n, (c, _) in enumerate(loop)]
+    for middle, (i, *_, outer, _) in zip(long, _mitred(loop, model.walls), strict=True):
+        was = out.get(i, (0.0, 0.0))
+        out[i] = was[0] + middle, was[1] + outer
+    return out
+
+
 def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
     """Each outside wall's outer face: length along the outside x foot to where the wall stops, less its openings. A top or a foot
     nobody read, and a gable, leave the wall out by name. An open storey raises KeyError."""
