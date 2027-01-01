@@ -1,0 +1,73 @@
+{
+  "tree": "d152f1f5751b842d0592fd1d9a1c0175ecb7dcc5",
+  "head": "aeca682d6a7ae7ba257a7e3969e83c05af5ecd2b",
+  "base": "e8cedb9a9a4bf8e3ec36cc5ed2115db0cb6cab60",
+  "branch": "claude/bim-w1.564",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:58:02Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.564.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/single_lines.py",
+      "kind": "remark",
+      "problem": "`why_open` gives every floor where `body_ring` returns a ring the reason \"an answer or an older rule left it open\". The product can also leave such a floor open when `close_storey(st, by_bodies=asked)` refuses the ring (bim/joblist/held.py:399-402, \"a ring, and no house: its area cannot be\"). The report then counts that floor under a cause that is not its own.",
+      "fix": "Word the fallback without naming a cause, for example \"they do make one: what left it open is not told by the walls\". Or also name the refused-area case, and update the expected string in tests/test_single_lines.py."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/single_lines.py",
+        "tests/test_single_lines.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/single_lines.py",
+          "kind": "remark",
+          "problem": "`why_open` gives every floor where `body_ring` returns a ring the reason \"an answer or an older rule left it open\". The product can also leave such a floor open when `close_storey(st, by_bodies=asked)` refuses the ring (bim/joblist/held.py:399-402, \"a ring, and no house: its area cannot be\"). The report then counts that floor under a cause that is not its own.",
+          "fix": "Word the fallback without naming a cause, for example \"they do make one: what left it open is not told by the walls\". Or also name the refused-area case, and update the expected string in tests/test_single_lines.py."
+        }
+      ],
+      "seconds": 33.7,
+      "tokens": {
+        "input": 278647,
+        "output": 4860
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.564.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.0,
+      "tokens": {
+        "input": 65631,
+        "output": 2748
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 52.7,
+  "tokens": {
+    "input": 344278,
+    "output": 7608
+  }
+}
