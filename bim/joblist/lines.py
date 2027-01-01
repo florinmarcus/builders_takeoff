@@ -91,6 +91,7 @@ class Line:
     left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
     without: tuple[str, ...] = ()         # a house total: the floors that have nothing in it
     doors: tuple[DoorIn, ...] = ()        # an area of walls: the doors and open ways in them, off it or still in it
+    of_part: bool = False                 # a total of their part of the job, as the rest is not their work (W1.543)
     of_it: ow.OfIt | None = None          # a length of walls: how much of it stands, is new, is not clear (`old_walls.on_lines`, once no length moves any more)
     made: str = ""                        # what its walls are made of, by the person who gave their type (W1.546)
 

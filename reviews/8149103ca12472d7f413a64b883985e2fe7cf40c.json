@@ -1,0 +1,99 @@
+{
+  "tree": "8149103ca12472d7f413a64b883985e2fe7cf40c",
+  "head": "1989f2428fd0088dd8e243a1f9313f6120ccb945",
+  "base": "1f8e73179d26e60f9beb6f9d3e9bb81cb72f959a",
+  "branch": "claude/bim-w1.543-a",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:25:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/listing.py",
+      "kind": "remark",
+      "problem": "`as_drawn` still counts the doors of the whole floor, and its note names no part. With Store and Garage left out, as in `test_the_doors_told_as_drawn_are_those_of_the_whole_floor`, the note would say \"2 inside doors: ... widths are as drawn\" beside a draft of their part that holds no inside door. The brief says a total of the whole is never shown beside the part without its name. No product path sets `Storey.part` yet.",
+      "fix": "In piece 2, before `part` can be set in a run, either count only the doors in the draft's lines, or add \"of the whole floor, rooms that are not yours too\" to the note, and update the test to match."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "Under 'The sheet \"Not your work\"' the page says the lines of the rest are listed \"floor by floor\". The code does not do that: `not_theirs` in `bim/draft/takeoff.py` sorts the lines by item across all floors, and `_apart` in `workbook.py` writes them in that order with no floor grouping.",
+      "fix": "Say \"the lines of the rest, by kind of work, each with its floor\". If floor-by-floor order is what is wanted, sort by storey first in `not_theirs` instead."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "bim/run/listing.py",
+        "tests/code_size.txt",
+        "tests/test_part_in_draft.py",
+        "tests/test_part_of_job.py",
+        "tests/test_run_height.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/listing.py",
+          "kind": "remark",
+          "problem": "`as_drawn` still counts the doors of the whole floor, and its note names no part. With Store and Garage left out, as in `test_the_doors_told_as_drawn_are_those_of_the_whole_floor`, the note would say \"2 inside doors: ... widths are as drawn\" beside a draft of their part that holds no inside door. The brief says a total of the whole is never shown beside the part without its name. No product path sets `Storey.part` yet.",
+          "fix": "In piece 2, before `part` can be set in a run, either count only the doors in the draft's lines, or add \"of the whole floor, rooms that are not yours too\" to the note, and update the test to match."
+        }
+      ],
+      "seconds": 108.7,
+      "tokens": {
+        "input": 354432,
+        "output": 14659
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0260-a-part-of-a-job-is-cut-from-the-finished-list.md",
+        "requirements/briefs/W1.543.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "Under 'The sheet \"Not your work\"' the page says the lines of the rest are listed \"floor by floor\". The code does not do that: `not_theirs` in `bim/draft/takeoff.py` sorts the lines by item across all floors, and `_apart` in `workbook.py` writes them in that order with no floor grouping.",
+          "fix": "Say \"the lines of the rest, by kind of work, each with its floor\". If floor-by-floor order is what is wanted, sort by storey first in `not_theirs` instead."
+        }
+      ],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 171517,
+        "output": 5662
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 147.5,
+  "tokens": {
+    "input": 525949,
+    "output": 20321
+  }
+}
