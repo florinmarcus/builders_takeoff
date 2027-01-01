@@ -136,6 +136,19 @@ def test_an_outside_wall_left_out_of_the_way_round_is_named_with_its_length():
     assert "outside walls of 0.90 m and 0.80 m" in spot.text and len(spot.at) == 4
 
 
+@pytest.mark.parametrize("said", [{}, {"ring_bodies": "yes"}, {"ring_bodies": "unknown"}])
+def test_the_length_line_itself_names_the_outside_walls_that_are_not_in_it_whatever_is_answered(said):
+    """After a yes the question is gone, and its words with it: a length would stand sure with a wall missing and no word of it."""
+    a = add(butted(), N1=(((0.8, 0), (0.8, 0.9)), ((0.9, 0), (0.9, 0.9))), N2=(((0, 0.8), (0.8, 0.8)), ((0, 0.9), (0.8, 0.9))))
+    a["rooms"] = {}
+    of = two(run(a, **said))
+    assert len(of) == 2 and all("not in it, as no part of the way round: outside walls of 0.90 m and 0.80 m" in x.how for x in of.values())
+    assert {x.basis for x in of.values()} == {Basis.SAID if said.get("ring_bodies") == "yes" else Basis.ASSUMED}
+    assert not any("not in it" in x.how for x in two(run(butted(), **said)).values())
+    porch_ = two(run(porch(1.8), ring_bodies="yes", beside="out"))               # so too of a porch, all of whose walls are left out
+    assert all("outside walls of 2.00 m, 2.20 m and 2.00 m" in x.how for x in porch_.values())
+
+
 def test_the_picture_rings_the_places_and_marks_only_the_walls_that_the_question_names():
     pictures = pytest.importorskip("proto.w1451.pictures", reason="needs the PDF tools")
     a = add(butted(), N1=(((0.8, 0), (0.8, 0.9)), ((0.9, 0), (0.9, 0.9))), N2=(((0, 0.8), (0.8, 0.8)), ((0, 0.9), (0.8, 0.9))))
