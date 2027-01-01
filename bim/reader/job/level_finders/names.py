@@ -1,5 +1,5 @@
 """A level printed as two texts on one line: its name above the line, a bare whole number under it (design:
-architecture/design/bim-reader-job.md, "Level finders as built"). Read by the level mark finder, and by the dimension
+architecture/design/reader-heights.md, "Level finders as built"). Read by the level mark finder, and by the dimension
 finder so the number is not taken for a height of the chain beside it."""
 from __future__ import annotations
 

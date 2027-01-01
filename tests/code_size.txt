@@ -1,5 +1,4 @@
 architecture/design/bim-model.md: 11500 words
-architecture/design/bim-reader-job.md: 45400 words
 architecture/design/bim-reader.md: 16100 words
 architecture/design/quantities.md: 10100 words
 bim/bimmodel/__init__.py: 2 wide lines

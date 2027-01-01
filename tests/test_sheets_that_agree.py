@@ -1,4 +1,4 @@
-"""Every way the sheets of a job can agree or not on one tag's size (W1.434; architecture/design/bim-reader-job.md, "Which sheets print the sizes").
+"""Every way the sheets of a job can agree or not on one tag's size (W1.434; architecture/design/reader-windows.md, "Which sheets print the sizes").
 Drawn tables, invented sizes."""
 from __future__ import annotations
 

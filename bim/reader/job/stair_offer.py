@@ -1,6 +1,6 @@
 """The opening a stair makes in the floor it reaches, offered to the BIM model (W1.326): only where it is a stair, its outline is sure, and a stair stands under it.
 Everything else is a question with its place. No reading calls it yet.
-Design: architecture/design/bim-reader-job.md, "Stairs and their openings"; the hole's own rules: bim-model-inside.md, "A hole in a floor".
+Design: architecture/design/reader-rooms.md, "Stairs and their openings"; the hole's own rules: bim-model-inside.md, "A hole in a floor".
 """
 from __future__ import annotations
 

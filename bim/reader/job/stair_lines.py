@@ -1,5 +1,5 @@
 """Where a stair may stand on a floor plan, and every line in and near it with an id, for the AI to name (W1.326). Plain geometry in metres, y up; no AI.
-Design: architecture/design/bim-reader-job.md, "Stairs and their openings". What the names are used for: `stair_labels.py`.
+Design: architecture/design/reader-rooms.md, "Stairs and their openings". What the names are used for: `stair_labels.py`.
 """
 from __future__ import annotations
 

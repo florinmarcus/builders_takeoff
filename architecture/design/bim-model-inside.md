@@ -170,7 +170,7 @@ flowchart TD
     p -- "no" --> no["not held: listed,<br/>'room found, not closed'"]
 ```
 
-- **Which line parts nothing** is [the reader's rule](bim-reader-job.md#open-lines) (W1.336, W1.349): one the AI calls open, over 2 m; and, whatever the AI calls it, one that stands on nothing beside a nameless space, with no area printed on either side.
+- **Which line parts nothing** is [the reader's rule](reader-rooms.md#open-lines) (W1.336, W1.349): one the AI calls open, over 2 m; and, whatever the AI calls it, one that stands on nothing beside a nameless space, with no area printed on either side.
 - **A gap is never closed silently.** Up to 10 mm is a join, as today. Anything wider is a G for the AI, an `assumed`
   edge with its question, or no outline.
 - **An assumed edge has no finish and no skirting.** Its length is listed, since a wall may stand there.
@@ -243,7 +243,7 @@ flowchart LR
   ceiling not said, taken as flat, and for a sloping or stepped one, by its area on plan and in doubt. Off those lines, and the list's total, the roof light does come.
 - **Where the ceiling slopes** the size on plan is less than the true one: held only as `assumed`, with a question. No pitch is guessed.
 - **Its whole size comes off here**, whatever it is; which small ones stay in is [the measuring standard's](measuring.md#holes). Count and size stay in the BIM model, also under 1 m2.
-- **Not in the IFC file yet**, as holes in a floor are not. **No reading offers one yet**: [roof lights](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed).
+- **Not in the IFC file yet**, as holes in a floor are not. **No reading offers one yet**: [roof lights](reader-windows.md#roof-lights-w1419-element-built-reader-designed).
 
 | Id | Rule | Tolerance | Must refuse |
 |---|---|---|---|
@@ -279,7 +279,7 @@ flowchart LR
 | `basis-unanswered` | said by the estimator, with a question that holds the answer | - | a number with no question |
 | `floor-said` | one a room; 0 or more; no more than the outline less what other rooms and holes cover; a ceiling only in a space with no floor | 0.005 m2 | a second one; more than fits; a ceiling said of a room that has its own |
 
-A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
+A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](reader-rooms.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
 <a id="the-type-a-person-gave"></a>
 ### The type a person gave (W1.546)

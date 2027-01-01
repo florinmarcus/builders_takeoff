@@ -1,5 +1,5 @@
 """Wall ends that stop a slit short of the wall they meet, run on to its face. Plain geometry in metres, no drawing and no AI:
-the AI only said, for the gap at that end, "already closed" (design: architecture/design/bim-reader-job.md, "Ends run on"), or "wall line
+the AI only said, for the gap at that end, "already closed" (design: architecture/design/reader-walls.md, "Ends run on"), or "wall line
 through an opening": then a stretch of its own spans the opening ("A wall runs on through its opening").
 """
 from __future__ import annotations
