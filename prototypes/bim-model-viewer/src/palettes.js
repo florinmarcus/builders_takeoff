@@ -1,7 +1,6 @@
-// Three palettes. Checked by sums for three kinds of colour blindness; red is kept for the gaps.
+// Two pastel palettes. Checked by sums for three kinds of colour blindness; red is kept for the gaps, so no room is pink.
 export const PALETTES = [
-  { name: 'Paintbox', back: '#cfeaf7', living: '#fc9531', sleeping: '#0089ff', wet: '#92fcfb', circ: '#f0e684', storage: '#beabfc', stairs: '#7a1fa8', out: '#15235e', in: '#847ab2', door: '#307d63', floors: ['#fc9531', '#0089ff', '#beabfc'], dark: false },
-  { name: 'Garden', back: '#dcefc4', living: '#96ea22', sleeping: '#6442e4', wet: '#37c5fc', circ: '#f9d9f5', storage: '#f4b695', stairs: '#321162', out: '#0b4f45', in: '#329d9d', door: '#e38700', floors: ['#96ea22', '#37c5fc', '#f4b695'], dark: false },
-  { name: 'Night', back: '#121c44', living: '#f0d43b', sleeping: '#2483ff', wet: '#70d3ad', circ: '#c3e2fe', storage: '#c2a0ff', stairs: '#721cc4', out: '#35297e', in: '#a080b5', door: '#277e66', floors: ['#f0d43b', '#2483ff', '#c2a0ff'], dark: true },
+  { name: 'Warm pastel', back: '#fbf2da', living: '#ffd665', kitchen: '#a6e2a4', sleeping: '#d3c0ff', wet: '#a3f3fb', circ: '#fff3c6', storage: '#c495f1', stairs: '#7f4aa3', out: '#6c3f1c', in: '#c8935a', door: '#2f7d74', floors: ['#ffd665', '#a6e2a4', '#d3c0ff'] },
+  { name: 'Cool pastel', back: '#e4f0fb', living: '#88e2aa', kitchen: '#f8e76f', sleeping: '#a8bdf7', wet: '#6fdde8', circ: '#ebe9fc', storage: '#c096f6', stairs: '#6a48b8', out: '#2b4a7d', in: '#6088b9', door: '#1f7a5c', floors: ['#88e2aa', '#a8bdf7', '#c096f6'] },
 ];
-export const KINDS = [['living', 'Living'], ['sleeping', 'Sleeping'], ['wet', 'Wet rooms'], ['circ', 'Halls'], ['storage', 'Storage']];
+export const KINDS = [['living', 'Living'], ['kitchen', 'Kitchen'], ['sleeping', 'Sleeping'], ['wet', 'Wet'], ['circ', 'Halls'], ['storage', 'Storage']];

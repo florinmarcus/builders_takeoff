@@ -27,7 +27,7 @@ made-up reading of them with five planted mistakes, in other places on each page
 readings differ from the drawings and from each other, and their totals follow the wrong reading. The pages do not flag them, as
 the real tool would not know either. Which five they are is not written here: the product owner has the list.
 
-**Page 3 is the one that goes on** (Florin, 1 Jan 2027); pages 1 and 2 stay as they were. It has three palettes to switch between
+**Page 3 is the one that goes on** (Florin, 1 Jan 2027); pages 1 and 2 stay as they were. It has two pastel palettes, one warm and one cool, to switch between
 (`src/palettes.js`), by kind of room. For the real tool the kind has to come from the room's name. The page that Florin tries has other planted mistakes than
 `data/house-3.json`: that reading stays out of git until the test is done, as the answers could be read here. To build with another
 house: `HOUSE=<folder with house.json and plans.json> ONLY=3 node build.mjs`.

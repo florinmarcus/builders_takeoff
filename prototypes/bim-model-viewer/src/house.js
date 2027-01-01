@@ -133,7 +133,7 @@ export class House {
       const col = on && l !== 'gap' && l !== 'foot' && !u.map ? (this.pal ? '#16191b' : COL.pick) : lit && !this.pal && ['out', 'in', 'door'].includes(l) ? '#5b82ea' : dim ? '#e9e9e6' : this.tone(u);
       m.material.color.set(col); const map = dim ? null : u.map || null; if (m.material.map !== map) { m.material.map = map; m.material.needsUpdate = true; }
       m.material.opacity = u.op * this.ours; m.material.depthWrite = m.material.opacity > .95;
-      if (u.line) { u.line.material.color.set(on && !this.pal ? COL.pick : '#20262a'); u.line.material.opacity = (on ? 1 : lit ? .9 : .5) * Math.max(.25, this.ours); }
+      if (u.line) { u.line.material.color.set(on && !this.pal ? COL.pick : '#20262a'); u.line.material.opacity = (on || (this.pal && !dim) ? 1 : lit ? .9 : .5) * Math.max(.25, this.ours); }
     }
     this.label(); this.draw();
   }
