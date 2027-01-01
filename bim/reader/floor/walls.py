@@ -228,7 +228,7 @@ def from_strips(b: FloorBuild, trace: dict, step: float | None) -> Strips:
     trial = deepcopy(b.model)
     how, pieces, alone, as_found = {}, [Strip(w.id, w.face_a, w.face_b, kept=True) for w in b.model.walls.values()], [], {}
     # W1.266: an outside wall drawn in layers, each found as a strip of its own, is one wall. As found: a layer is not cut by the layer beside it
-    layers = layered(*([Strip(s["id"], up_(b, one), up_(b, two)) for s, one, two, outside in strips if outside is side] for side in (True, False)))
+    layers = layered(*([Strip(s["id"], up_(b, one), up_(b, two)) for s, one, two, outside in strips if outside is side and not is_none((one, two))] for side in (True, False)))
     for s, one, two, outside in strips:
         as_found[s["id"]] = up_(b, one), up_(b, two)
         if not is_none((one, two)):

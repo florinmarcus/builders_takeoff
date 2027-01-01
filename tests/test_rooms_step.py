@@ -572,14 +572,15 @@ def test_a_round_piece_that_a_held_face_leaves_no_length_is_refused_and_the_floo
     assert rooms == {"Store": (3.1, "calculated"), "Bedroom": (16.5, "calculated")}
 
 
-@pytest.mark.parametrize("strip, says", [
-    (((2, 2), (2, 2)), "A wall face is shorter than 10 mm."),                                       # no length at all
-    (((2, 3.6), (4, 3.6)), "The wall's two faces cross."),                                          # along the side that its other face runs into
+@pytest.mark.parametrize("inside", [("H9",), ()])
+@pytest.mark.parametrize("faces, says", [
+    ((((2, 2.1), (4, 2.1)), ((2, 2), (2, 2))), "A wall face is shorter than 10 mm."),               # one face has no length, either of the two
+    ((((2, 2), (2, 2)), ((2, 2.1), (4, 2.1))), "A wall face is shorter than 10 mm."),
+    ((((2, 4.1), (4, 3.5)), ((2, 3.6), (4, 3.6))), "The wall's two faces cross."),                  # one face along the side that the other runs into
 ])
-def test_a_found_strip_that_cannot_be_cut_is_refused_in_words_and_the_room_is_read(tmp_path, strip, says):
-    """W1.553: face a of the second starts in the wall above and leaves it through its lower side; face b runs the same way as that side, and meets it nowhere."""
-    other = ((2, 2.1), (4, 2.1)) if strip[0] == strip[1] else ((2, 4.1), (4, 3.5))
-    got = read(tmp_path, SIDES | WHOLE | {"H9": (other, strip)}, inside=("H9",))
+def test_a_found_strip_that_cannot_be_cut_is_refused_in_words_and_the_room_is_read(tmp_path, faces, says, inside):
+    """W1.553: face a of the last starts in the wall above and leaves it through its lower side; face b runs the same way as that side, and meets it nowhere."""
+    got = read(tmp_path, SIDES | WHOLE | {"H9": faces}, inside=inside)
     assert [(x["id"], x["message"]) for x in got["not_held"]] == [("H9", says)]
     assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
 

@@ -1,5 +1,5 @@
 """Floors drawn at random: a room, and in and round it walls that lie beside, on and across each other, doubled, slanted or very short. Invented, the same
-for the same number. What stops a reading is counted (W1.553): `uv run --group bim python -m tests.random_floors FIRST COUNT`."""
+for the same number; from SWAPPED on, each wall's two faces change places. What stops a reading is counted (W1.553): `uv run --group bim python -m tests.random_floors FIRST COUNT`."""
 from __future__ import annotations
 
 import collections
@@ -19,6 +19,7 @@ from types import SimpleNamespace
 from tests import test_rooms_step as room
 
 KINDS = ("any", "short", "short", "beside", "beside", "doubled", "doubled", "slant", "slant_beside", "through")
+SWAPPED = 100_000
 LATE_S = 15                                                           # a floor is read in a fifth of a second
 
 
@@ -79,6 +80,8 @@ def floor(seed: int) -> dict:
             curves += arcs
             traces.append(trace)
     inside = [i for i in strips if i[0] == "X" and r.random() < 0.8]
+    if seed >= SWAPPED:
+        strips, traces = {i: w[::-1] if i[0] == "X" else w for i, w in strips.items()}, [w[::-1] for w in traces]
     return {"strips": strips, "traces": traces, "drawn": drawn, "curves": curves, "inside": inside, "words": [("Store", (4, 0.7))]}
 
 
