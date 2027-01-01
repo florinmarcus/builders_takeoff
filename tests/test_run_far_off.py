@@ -43,6 +43,25 @@ def test_the_other_floors_are_as_if_a_person_had_left_that_one_out_and_each_hous
     assert all(x[2].endswith("total of the whole house, without First floor") for x in now if x[0][0] == li.HOUSE)
 
 
+def test_a_door_height_typed_on_that_floor_is_still_the_houses(tmp_path):
+    """Asked on the ground floor alone: what was typed there is not lost with the floor."""
+    from tests.test_run_door_height import unread
+    tall = {"ceiling_m": 2.4, "walls_stop": "yes"}
+    j = Job(tmp_path, Rooms({G: (far(3000.0), d.doors()), F: (d.upper(), d.doors(unread(1, 1.0)))}))
+    got = j.height(Ground={**tall, "doors": {"m": 2.05, "of": "hole"}}, First=tall).end()
+    first = next(x for x in got.notes if x.startswith(f"{F} ("))
+    assert "taken as 2.050 m, as you gave it for the Ground floor" in first
+    assert any("1 at 2.050 m, as you gave it for the Ground floor" in x.how for x in got.draft.lines if x.line.item == li.ROOM_WALLS)
+
+
+@pytest.mark.parametrize("twice", [False, True])
+def test_it_is_offered_to_read_it_once_more_only_where_it_was_read_once(twice):
+    from bim.run.gates import Floor, Page
+    from bim.run.run import _once_more
+    said = _once_more(Floor(G, Page("a.pdf", 1), (0, 0, 1, 1), "P-1"), twice)
+    assert ("--read-again 'Ground floor'" in said) is not twice and ("It was read twice." in said) is twice
+
+
 def test_a_line_that_stays_near_the_plan_changes_nothing(tmp_path):
     """Of 200 m, its floor spans some 1,700 m2: measured as before."""
     got = drawn(tmp_path, far(200.0))

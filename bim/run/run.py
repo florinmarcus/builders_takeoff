@@ -289,7 +289,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
             return out("A person said at the second stop that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
         if a.says == gates.YES:
             if why := far_off.why_not(hold([steps.reading(f, at)]), f.name):
-                return out(f"{why}. {_once_more(f)}")
+                mine = _first_asked(f, high, house, height and height.door)          # a height of the doors typed here is the house's
+                return replace(out(f"{why}. {_once_more(f, twice)}"), doors=mine)
             by = f"scale 1:{f.scale:g} typed by you at {gates.STOP[f.scale_gate]}" if f.scale else ""
             short += " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
             f = replace(f, said=a.said, height=how_high.with_doors(height, house), shared=joins)
@@ -303,9 +304,9 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
                           f"Change one of the answers in {home / 'gate2'}")
 
 
-def _once_more(f: Floor) -> str:
+def _once_more(f: Floor, twice: bool) -> str:
     """The way on for a floor whose reading cannot be used."""
-    return "It was read twice." if f.again else f"It can be read once more: start the same run again with --read-again '{f.name}'."
+    return "It was read twice." if twice else f"It can be read once more: start the same run again with --read-again '{f.name}'."
 
 
 def _first_asked(f: Floor, high: Mapping, house: tuple[str, DoorSaid | None] | None, door: DoorSaid | None = None) -> tuple[str, DoorSaid | None] | None:
