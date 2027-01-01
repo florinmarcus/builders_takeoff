@@ -1,0 +1,60 @@
+{
+  "tree": "b63923814c19e58a2a2d821b6dc472c999647726",
+  "head": "a222310db142184b86f074bc58fe7d120e293f7c",
+  "base": "b0ac8441bec95494dc5a6f6acb565f254d1553dd",
+  "branch": "claude/evals-w1.551-g",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:57:43Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross_doors.py",
+        "evals/our_doors.py",
+        "tests/test_net_gross_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.1,
+      "tokens": {
+        "input": 320856,
+        "output": 4698
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.551.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.7,
+      "tokens": {
+        "input": 57240,
+        "output": 1757
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 48.8,
+  "tokens": {
+    "input": 378096,
+    "output": 6455
+  }
+}

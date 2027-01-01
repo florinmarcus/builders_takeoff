@@ -27,6 +27,7 @@ from pathlib import Path
 from time import sleep
 
 from evals import s3paths
+from evals.replay_parts import PLAY
 from evals.run import HOLDOUT
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,9 +43,11 @@ PASSING = "shown.txt"                     # only says where a picture of the pap
 CODE = ("ai", "bim", "proto", "takeoff")
 HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)(\d\d)?-([0-9a-f]{8})-([\w-]+)")
 # no run here opens one of these. This is the one list; architecture/design/evals.md shows it, and a test holds the two together. A blind test opens a
-# house by a commit that takes it off. Of P-016 and P-018 nobody knows what they are: shut until somebody does
+# house by a commit that takes it off. Of P-016 and P-018 nobody knows what they are: shut until somebody does. P-050 to P-069: a new set, shut until it
+# is shared out by lot
 SHUT = HOLDOUT | {"P-002", "P-004", "P-005", "P-006", "P-007", "P-008", "P-013", "P-016", "P-018", "P-027", "P-028", "P-029",
-                  "P-033", "P-035", "P-037", "P-041", "P-042", "P-043", "P-044", "P-045", "P-047", "P-048"}
+                  "P-033", "P-035", "P-037", "P-041", "P-042", "P-043", "P-044", "P-045", "P-047", "P-048",
+                  *(f"P-{n:03}" for n in range(50, 70))}
 REPLAY = ["-m", "evals.replay"]
 NOT_TOLD = "not told"
 QUESTIONS = "questions"
@@ -343,7 +346,7 @@ def pack(folder: Path, home: Path, ended: int | None, broken: bool) -> None:
     (folder / "run").mkdir(exist_ok=True)
     if "versions_of" in begun:
         roots, shut = {p.name: p for p in sorted(home.glob("*")) if p.is_dir()}, set()
-        state = "finished" if _whole(roots.values()) and not broken else "failed"
+        state = "finished" if _whole(roots.values()) and not broken and (ended or 0) >= 0 else "failed"         # below 0: it was killed, with an older play beside it, maybe
         its = {"versions": list(roots)}
         found = {f"{n}/{k}": p for n, r in roots.items() for k, p in _files(r).items()
                  if k in OF_REPLAY or k.startswith("in/") or k.startswith("run/") and k.split("/")[1] in PARTS}
@@ -509,12 +512,15 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
         of[h] = said.get(h) or (mine[-1] if mine else "")
         if not re.fullmatch(r"[\w-]+", of[h]):
             raise SystemExit(f"Stopped: which kept reading of {h} is played is not known. Add --of {h}=KEPT_FOLDER, as `python -m evals.keep list` names it.")
-        if (out / h).exists():
+        if (out / h).exists() and not (out / PLAY).exists():
             raise SystemExit(f"Stopped: a replay of {h} is there already under --out, and every run is kept. Give a new folder.")
+    asked = [*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more]
+    if (out / PLAY).exists() and subprocess.run([sys.executable, *asked, "--may-begin"], cwd=ROOT, check=False).returncode:          # one broken off goes on (W1.557)
+        raise SystemExit("Stopped: the replay does not go on in that folder, as it says above. Nothing was begun, and nothing kept.")
     with _code_of(a.new) as code:
         its = {"asked": [*more, "--new", a.new], "claude": "none: a stand-in gives the saved answers", "made_with": _made_with()}
         folders = {h: begin(at, h, f"replay-of-{of[h]}", code, {**its, "versions_of": of[h]}) for h in houses}
-        ended, broken = start([*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more], list(folders.values()))
+        ended, broken = start(asked, list(folders.values()))
         done = [_kept(f, a.out, lambda h=h, f=f: pack(f, out / h, ended, broken)) for h, f in folders.items()]          # every one is tried
     if not all(done):
         return NOT_KEPT

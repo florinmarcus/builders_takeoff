@@ -2,19 +2,15 @@
 neighbour"). The outline does not change: a length of the outside walls is told in two lines that add up to it."""
 from __future__ import annotations
 
-import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis, BimModel, Wall
-from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.elements import Pt
-from bim.bimmodel.rules import EPS, JOIN_M
+from bim.bimmodel.rules import JOIN_M
 from bim.joblist import lines as li
-
-SAME_THICK_M = 0.010                      # a side is cut where its thickness changes by more than this (a guess: rules-register.md)
-IN_LINE_DEG = 2.0                         # and where it turns by more than this (a guess too)
+from bim.joblist.runs import named, straight
 
 
 @dataclass(frozen=True)
@@ -44,33 +40,15 @@ def sides_of(m: BimModel, st: str) -> tuple[Side, ...]:
     closed = m.is_closed(st)
     parts = qty.ring_parts(m, st) if closed else {w.id: (w.length, None) for w in walls}
     order = {i: n for n, i in reversed(list(enumerate(i for _, i in m.loop(st))))} if closed else {}
-    out = [_side(run, parts, closed) for run in _runs(walls)]
+    out = [_side(run, parts, closed) for run in straight(walls)]
     return tuple(sorted(out, key=lambda s: (min(order.get(i, len(order)) for i in s.walls), s.place)))
 
 
 def _side(run: Sequence[Wall], parts: dict[str, tuple[float, float | None]], closed: bool) -> Side:
-    a, b = max(((p, q) for w in run for x in run for p in (w.start, w.end) for q in (x.start, x.end)), key=lambda e: math.dist(*e))
-    at, read = g.midpoint(a, b), sum(w.length for w in run)
     of = [parts.get(w.id, (0.0, 0.0)) for w in run]
     middle, outer = sum(x for x, _ in of), sum(y or 0.0 for _, y in of) if closed else None
     long = middle if outer is None else min(middle, outer)
-    return Side(f"{read:.2f} m at {at[0] + 0.0:.2f};{at[1] + 0.0:.2f}", at, long, tuple(w.id for w in run), middle, outer)
-
-
-def _runs(walls: Sequence[Wall]) -> list[list[Wall]]:
-    """Walls that go on from one another, in one line and as thick."""
-    out: list[list[Wall]] = []
-    for w in walls:
-        with_it = [run for run in out if any(_goes_on(w, x) for x in run)]
-        out = [run for run in out if run not in with_it] + [[w, *(x for run in with_it for x in run)]]
-    return out
-
-
-def _goes_on(a: Wall, b: Wall) -> bool:
-    d, e = (g.sub(w.end, w.start) for w in (a, b))
-    turn = math.degrees(math.asin(min(1.0, abs(g.cross(d, e)) / (math.hypot(*d) * math.hypot(*e)))))
-    return abs(a.thickness - b.thickness) <= SAME_THICK_M + EPS and turn <= IN_LINE_DEG and any(
-        math.dist(p, q) <= JOIN_M + EPS for p in (a.start, a.end) for q in (b.start, b.end))
+    return Side(*named(run), long, tuple(w.id for w in run), middle, outer)
 
 
 def parted(x: li.Line, m: BimModel, said: SharedSaid) -> list[li.Line]:

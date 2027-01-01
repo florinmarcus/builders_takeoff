@@ -1,4 +1,4 @@
-"""The table by house: how far our floor areas are off, net and gross, and how much of that the draft warned of (W1.551; design: architecture/design/evals.md,
+"""The table by house: how far our floor areas are off, net and gross, and how much of that the draft warned of (W1.551; design: architecture/design/evals-by-house.md,
 "The table by house"). It compares two plain files and measures nothing; the only part of the product it reads is the table of questions, `KINDS`.
 
     uv run python -m evals.net_gross plain OURS.json P-009=RUN [P-010=RUN ...]
@@ -11,27 +11,41 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import dataclass, field, fields
 from pathlib import Path
+
+from evals.our_doors import DOORS, doors_of
+from evals.our_walls import INSIDE_WALL, said_of, walls_of
 
 Pt = tuple[float, float]
 FLOOR = "Floor area"                      # as the list calls it (`bim/joblist/doubts.py`)
-TRUTH, OURS = "w1475-truth-1", "w1551-ours-2"
+TRUTH, OURS = "w1475-truth-1", "w1551-ours-3"
 TOUCHES, COVERS = 0.10, 0.50              # less of a space of ours on a room than this only touches it; a room covered by this much is in that space's row
 SMALL, SMALL_M2 = 0.05, 1.0               # a row off by no more than this share, and by less than this, is small: not silent, and not warned of
 STILL_M2 = 0.1                            # of saved answers, less than this on a house is no move
 EPS = 1e-6
+NEAR_M = 0.5                              # a question at a place no further than this from a missed room is about that room
 # Questions that would stand there even if our number were right (the architect, ticket 482): put on every job or floor, or about scope and taste. Every kind that
 # begins with "ask " is one too. `ring_bodies` is about the lengths outside; `no_stair` names no place
 SAYS_NOTHING = ("level", "status", "some_there", "finish", "type", "units", "ceiling", "wall_head", "ring_bodies", "no_stair")
 TOTAL = "All rooms listed"
+# Why a floor did not run, by how the run's own reason begins (`bim/run/run.py`). Never its words: they may hold the name of a file, and so of a client
+REASONS = {"Nobody knows its scale": "no scale was found, and nobody gave one", "Nobody answered": "nobody answered whether its scale and outline are right",
+           "A person left this floor out": "a person left it out", "A person said at the second stop that its outline is wrong": "a person said that its outline is wrong"}
+NOT_READ, BROKE_OFF = "it could not be read", "the run broke off"
 
 
 class Stopped(ValueError):
     """The sums do not close, or a file holds what this tool does not know. No table is better than a wrong one."""
+
+
+class NoScore(Stopped):
+    """One of our files is from before this was counted: then it has no score, and never a 0."""
 
 
 @dataclass
@@ -46,6 +60,7 @@ class Sums:
     vague: float = 0.0                    # of it, what rests on `reader` alone: a question of the reading that we have no kind for
     small: float = 0.0
     silent: float = 0.0
+    unknown: int = 0                      # floors whose list does not hold the amounts: what of their missed rooms was warned of is not known
     aside: float = 0.0                    # ours on ground that nobody measured: in no sum
     joined: int = 0                       # rows where true rooms are run together
     asked_though_right: int = 0           # rows that are right, or off by a little, with a question that warns
@@ -59,7 +74,12 @@ class Sums:
         return self.over + self.under + self.missed
 
     def __add__(self, x: Sums) -> Sums:
-        return Sums(*(getattr(self, f.name) + getattr(x, f.name) for f in fields(Sums)))
+        """The sums alone of two: never a house or a floor. Of walls they are more (`net_gross_walls.Metres`)."""
+        kind = self.sums()
+        return kind(**{f.name: getattr(self, f.name) + getattr(x, f.name) for f in fields(kind)})
+
+    def sums(self) -> type[Sums]:
+        return Sums
 
 
 @dataclass
@@ -68,18 +88,19 @@ class Floor(Sums):
     name: str = ""
     ran: bool = True                      # we gave a draft for it. One that was read badly has run
     number: int = 1                       # in its house, the lowest first: what is printed in place of its name
+    why: str = ""                         # it did not run: one of `REASONS`
 
 
 # ---- a question that warns ---------------------------------------------------------------------------------------------------------------------------
 
-def warns(kind: str, missing: bool) -> bool:
-    """Whether an open question of this kind is a warning about a floor area: of a room we hold, that it may be too large or too small; or, `missing`, that one is not
-    in it."""
+def warns(kind: str, missing: bool, item: str = FLOOR) -> bool:
+    """Whether an open question of this kind is a warning about an item of the list, such as a floor area: of a thing we hold, that it may be too large or too small; or,
+    `missing`, that one is not in it."""
     from bim.joblist.doubts import KINDS                      # our own table: the one thing of the product that this tool knows
     if kind not in KINDS:
         raise Stopped(f"{kind!r} is no kind of question that `KINDS` has: whether it warns is not known")
     k = KINDS[kind]
-    return FLOOR in (k.adds if missing else k.changes) and k.guess and kind not in SAYS_NOTHING and not kind.startswith("ask ")
+    return item in (k.adds if missing else k.changes) and k.guess and kind not in SAYS_NOTHING and not kind.startswith("ask ")
 
 
 # ---- one floor ---------------------------------------------------------------------------------------------------------------------------------------
@@ -109,7 +130,7 @@ def _floor(house: str, name: str, spaces: Sequence[Mapping], got: Mapping) -> Fl
         aside = _on_no_ground(mine[i], nobody, [*true.values()]) * x["m2"]
         m2[i], out.aside = x["m2"] - aside, out.aside + aside
     warned = {i: {k for k in x["asks"] if warns(k, False)} for i, x in lines.items()}
-    missed = []
+    missed, had = [], []
     for of_ours, of_true in _rows(mine, true):
         a, b = sum(m2[i] for i in of_ours), sum(rooms[i]["m2"] for i in of_true)
         out.true, out.ours, off = out.true + b, out.ours + a, abs(a - b)
@@ -117,13 +138,15 @@ def _floor(house: str, name: str, spaces: Sequence[Mapping], got: Mapping) -> Fl
             out.missed += b
             missed.append((b, true[of_true[0]]))
             continue
+        had += [true[i] for i in of_true]
         out.over, out.under, out.joined = out.over + max(a - b, 0.0), out.under + max(b - a, 0.0), out.joined + (len(of_true) > 1)
         small, told = off <= SMALL * b + EPS and off < SMALL_M2, set().union(*(warned[i] for i in of_ours))
         out.asked_though_right += small and bool(told)
         out.vague += off if told == {"reader"} else 0.0
         part = "warned" if told else "small" if small else "silent"
         setattr(out, part, getattr(out, part) + off)
-    told = _told(missed, got)
+    told = _told(missed, had, got)
+    out.unknown = int(bool(missed and got.get("no_amounts") and not got.get("told")))
     out.warned, out.silent = out.warned + told, out.silent + out.missed - told
     _closes(out, sum(x["m2"] for x in rooms.values()), sum(x["m2"] for x in lines.values()))
     return out
@@ -135,11 +158,6 @@ def _on_no_ground(shape: Sequence, nobody: Sequence, true: Sequence) -> float:
         return 0.0
     n = 1 + len(nobody)
     return _area([shape, *nobody, *true], lambda on: on[0] and any(on[1:n]) and not any(on[n:])) / _area([shape])
-
-
-def _is_in(p: Sequence[float], shape: Sequence) -> bool:
-    from bim.bimmodel import geometry
-    return geometry.point_in(tuple(p), shape)
 
 
 def _rows(mine: Mapping[str, Sequence], true: Mapping[str, Sequence]) -> Iterator[tuple[list[str], list[str]]]:
@@ -161,20 +179,44 @@ def _rows(mine: Mapping[str, Sequence], true: Mapping[str, Sequence]) -> Iterato
         yield tuple(sorted(i for side, i in row if side == which) for which in ("ours", "true"))
 
 
-def _told(missed: Sequence[tuple[float, Sequence]], got: Mapping) -> float:
-    """How much of the missed rooms the draft speaks of: all of the floor where it says that it was not measured; a room where it names a space as not counted there, or
-    asks about a place in it; and of the others as much as an amount it gives with no place. What is not filled on a floor (`unfilled`) holds the rooms that are lost
-    there too, so it is never added to them; a space that we hold and do not count is no part of it."""
-    places, amounts = [p for p in got.get("points", ()) if warns(p["kind"], True)], [x for x in got.get("amounts", ()) if warns(x["kind"], True)]
-    gap, lost = (sum(x["m2"] for x in amounts if (x["kind"] == "unfilled") == is_gap) for is_gap in (True, False))
+def _told(missed: Sequence[tuple[float, Sequence]], had: Sequence, got: Mapping) -> float:
+    """How much of the missed rooms the draft speaks of: all of the floor where it says that it was not measured; a room where it names a space as not counted there; of
+    each other room what is asked at its place; and what is asked there above the room itself may speak of the rest of the floor, as one open space may hold several
+    rooms. So may an amount with no place. `had`: the true rooms that are not missed. What is not filled on a floor (`unfilled`) holds all those too, so it is never added to them."""
     if got.get("told"):
         return sum(m2 for m2, _ in missed)
     named = [_shape(x) for x in got.get("left_out", ())]
     held = [any(_area([x, at]) >= COVERS * _area([at]) - EPS for x in named) for _, at in missed]
-    asked = [not h and any(_is_in(p["at_mm"], at) for p in places) for h, (_, at) in zip(held, missed, strict=True)]
-    by_name, by_place = (sum(m2 for on, (m2, _) in zip(of, missed, strict=True) if on) for of in (held, asked))
+    asked: dict[int, Counter] = defaultdict(Counter)          # by room: two spaces of ours are two pieces of floor, and two kinds of question may be about one.
+    # No space stands here twice: what the list copies onto several lines is of the kind `second`, and `warns` has that of no missed room
+    gap = loose = 0.0
+    for x in (x for x in (*got.get("points", ()), *got.get("amounts", ())) if warns(x["kind"], True)):
+        if x["kind"] == "unfilled":
+            gap += x["m2"] or 0.0
+        elif not x.get("at_mm"):
+            loose += x["m2"] or 0.0
+        elif (n := _room_at(x["at_mm"], [at for _, at in missed], had, NEAR_M * 1000 / got["scale"])) is not None and not held[n]:
+            if x.get("m2") is None:
+                asked[n]["no amount"] = missed[n][0]          # then it is about the whole room
+            else:
+                asked[n][x["kind"]] += x["m2"]
+    most = {n: max(of.values()) for n, of in asked.items()}
+    by_name, by_place = sum(m2 for on, (m2, _) in zip(held, missed, strict=True) if on), sum(min(x, missed[n][0]) for n, x in most.items())
+    above = sum(max(x - missed[n][0], 0.0) for n, x in most.items())
     left = sum(m2 for m2, _ in missed) - by_name - by_place
-    return by_name + by_place + min(max(lost, gap - by_place, 0.0), left)
+    return by_name + by_place + min(max(above + loose, gap - by_place, 0.0), left)
+
+
+def _room_at(p: Sequence[float], rooms: Sequence[Sequence], others: Sequence[Sequence], near: float) -> int | None:
+    """The room that a place lies in; or, where it is in none of the others too, the nearest that is no further off: the middle of an open space may fall on a wall
+    between two rooms."""
+    from bim.bimmodel import geometry
+    if inside := [n for n, x in enumerate(rooms) if geometry.point_in(tuple(p), x)]:
+        return inside[0]
+    if any(geometry.point_in(tuple(p), x) for x in others):
+        return None
+    off = {n: min(geometry.distance_to_segment(tuple(p), e) for loop in x for e in zip(loop, [*loop[1:], loop[0]], strict=True)) for n, x in enumerate(rooms)}
+    return min(off, key=off.__getitem__) if off and min(off.values()) <= near + EPS else None
 
 
 def _closes(x: Floor, true: float, ours: float) -> None:
@@ -186,7 +228,12 @@ def _closes(x: Floor, true: float, ours: float) -> None:
 
 def score(measure: Mapping, ours: Mapping) -> list[Floor]:
     """Each floor of the measure, beside what we have of it. One we do not have is missed whole."""
-    for x, form in ((measure, TRUTH), (ours, OURS)):
+    return floors(measure, ours, TRUTH, lambda house, f, got: _floor(house, f["floor"], f["spaces"], got))
+
+
+def floors(measure: Mapping, ours: Mapping, truth: str, one: Callable[[str, Mapping, Mapping], Floor | None]) -> list[Floor]:
+    """Each floor of the measure by `one`, which is given the floor as measured and as we have it; None where nobody measured what it counts."""
+    for x, form in ((measure, truth), (ours, OURS)):
         if x.get("form") != form or "houses" not in x:
             raise Stopped(f"a file is in the form {x.get('form')!r}, and {form!r} is read here")
         for house, h in x["houses"].items():
@@ -196,23 +243,24 @@ def score(measure: Mapping, ours: Mapping) -> list[Floor]:
         raise Stopped(f"the measure has no house {', '.join(sorted(more))}")
     out = []
     for house, h in measure["houses"].items():
-        mine = {f["floor"]: f for f in ours["houses"].get(house, {"floors": ()})["floors"]}
+        we = ours["houses"].get(house, {"floors": ()})
+        mine, why = {f["floor"]: f for f in we["floors"]}, we.get("why", {})
         if more := set(mine) - {f["floor"] for f in h["floors"]}:
             raise Stopped(f"{house}: the measure has no floor {', '.join(sorted(more))}")
         for n, f in enumerate(h["floors"], 1):
             got = mine.get(f["floor"], {"ran": False})
-            x = _floor(house, f["floor"], f["spaces"], got)
             if "ran" not in got:
                 raise Stopped(f"{house}, {f['floor']}: our file does not say whether the floor ran")
-            x.ran, x.number = got["ran"], n
-            out.append(x)
+            if x := one(house, f, got):
+                x.ran, x.number, x.why = got["ran"], n, why.get(f["floor"]) or why.get("", "")
+                out.append(x)
     return out
 
 
 def by_house(floors: Sequence[Floor]) -> dict[str, Sums]:
     out: dict[str, Sums] = {}
     for x in floors:
-        out[x.house] = out.get(x.house, Sums()) + x
+        out[x.house] = out.get(x.house, x.sums()()) + x
     return out
 
 
@@ -225,7 +273,7 @@ class Verdict:
     noise: dict[str, float] = field(default_factory=dict)
 
 
-def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]], saved: bool) -> Verdict:
+def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]], saved: bool, unit: str = "m2") -> Verdict:
     """By the table "Is a change better?" of architecture/design/evals-standard.md. A side is its readings, each by house; of two the mean counts, and the larger
     difference between two of one side is the noise."""
     if not saved and min(len(old), len(new)) < 2:
@@ -240,31 +288,33 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     every = {h: moved(h, "gross") for h in old[0]}
     noise = {h: n for h, (_, n) in every.items()}
     up, down = [h for h, (x, n) in every.items() if x > n + EPS], [h for h, (x, n) in every.items() if x < -n - EPS]
-    quiet = [h for h in old[0] if (x := moved(h, "silent"))[0] > x[1] + EPS]
+    dark = [h for h in old[0] if any(of(side, h, "unknown") != [0] * len(side) for side in (old, new))]
+    quiet = [h for h in old[0] if h not in dark and (x := moved(h, "silent"))[0] > x[1] + EPS]
     all_, still = moved(None, "gross")
-    named = "".join(f"; {h} got worse by {every[h][0]:.1f} m2" for h in up)
+    named = "".join(f"; {h} got worse by {every[h][0]:.1f} {unit}" for h in up) + (f"; the silent part of {', '.join(dark)} is not compared" if dark else "")
     if all_ > still + EPS or quiet:
         silent = f"the silent part went up on {', '.join(quiet)}" if quiet else ""
-        return Verdict("worse", "; ".join(x for x in (f"all together up by {all_:.1f} m2" if all_ > still + EPS else "", silent) if x) + named, noise)
-    if all_ < -still - EPS and len(down) >= 2 and not up:
-        return Verdict("better", f"all together down by {-all_:.1f} m2, on {len(down)} houses", noise)
-    why = "nothing moved" if not up and not down else "some houses down and others up" if up and down else "one house only" if len(down) == 1 else "all together it did not go down by more than the noise"
+        return Verdict("worse", "; ".join(x for x in (f"all together up by {all_:.1f} {unit}" if all_ > still + EPS else "", silent) if x) + named, noise)
+    if all_ < -still - EPS and len(down) >= 2 and not up and not dark:
+        return Verdict("better", f"all together down by {-all_:.1f} {unit}, on {len(down)} houses", noise)
+    why = "the gross went down" if dark and down and not up else "nothing moved" if not up and not down else "some houses down and others up" if up and down else "one house only" if len(down) == 1 else "all together it did not go down by more than the noise"
     return Verdict("not proven", why + named, noise)
 
 
 # ---- out of our own list -----------------------------------------------------------------------------------------------------------------------------
 
-def plain(got: Mapping, scales: Mapping[str, float], told: Mapping[str, str] | None = None) -> list[dict]:
-    """The floors of our file, out of `list.json`. `scales`: every floor of the house. `told`: why a floor was not measured, as the draft says it. The questions are
+def plain(got: Mapping, scales: Mapping[str, float], told: Mapping[str, str] | None = None, shared: Mapping[str, object] | None = None) -> list[dict]:
+    """The floors of our file, out of `list.json`. `scales`: every floor of the house. `told`: why a floor was not measured, as the draft says it. `shared`: of a
+    floor, which sides a person said are shared (`our_walls.said_of`). The questions are
     taken from the list's `doubts`, which are data (`doubts.as_data`): nothing is read out of words."""
     if "doubts" not in got:
         raise Stopped("the list was made before W1.551, and its questions are words: play it again")
     if more := {x["storey"] for x in (*got["lines"], *got["rooms"].values())} - {*scales, "Whole house"}:
         raise Stopped(f"no scale is given for {', '.join(sorted(more))}, which the list has")
-    return [_plain(got, st, scale, (told or {}).get(st, "")) for st, scale in scales.items()]
+    return [_plain(got, st, scale, (told or {}).get(st, ""), (shared or {}).get(st)) for st, scale in scales.items()]
 
 
-def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
+def _plain(got: Mapping, st: str, scale: float, told: str, shared: object) -> dict:
     def mm(loop: Sequence[Sequence[float]]) -> list[list[float]]:
         return [[round(x * 1000 / scale, 3) + 0.0, round(-y * 1000 / scale, 3) + 0.0] for x, y in loop]
     asked = [d for d in got["doubts"] if d["storey"] == st and not d["settled"]]
@@ -278,32 +328,62 @@ def _plain(got: Mapping, st: str, scale: float, told: str) -> dict:
     rooms, total = [x for x in lines if x["what"] != TOTAL and not x["apart"]], sum(x["quantity"] for x in lines if x["what"] == TOTAL)
     if lines and abs(sum(x["quantity"] for x in rooms) - total) > 0.005:
         raise Stopped(f"{st}: the rooms of our list do not add up to its own total")
+    walls = walls_of(got, st, asked, shared)
+    long = sum(x["quantity"] for x in got["lines"] if (x["storey"], x["item"]) == (st, INSIDE_WALL))
+    if abs(sum(math.dist(*w["line"]) for w in walls["walls"] if w["kind"] == "inside") - long) > 0.005:
+        raise Stopped(f"{st}: the inside walls of our list do not add up to its own lines")
+    try:
+        doors = doors_of(got, st, asked, [k for k in {d["kind"] for d in asked} if any(warns(k, True, item) for item in DOORS.values())])
+    except ValueError as e:
+        raise Stopped(e) from e
     counted, missing = {x["elements"][0] for x in rooms}, [d for d in asked if warns(d["kind"], True)]
     ran = not told
     told = told or ("no room is held there" if any(d["kind"] == "no_rooms" for d in asked) else "")
     return {"floor": st, "lines": [line(x) for x in rooms],
             "left_out": [{"id": i, "outline_mm": mm(r["loops"][0])} for i, r in got["rooms"].items() if r["storey"] == st and i not in counted],
-            "points": [{"kind": d["kind"], "at_mm": mm([d["at"]])[0]} for d in missing if d["at"]],
-            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], "ran": ran, **({"told": told} if told else {})}
+            "points": [{"kind": d["kind"], "at_mm": mm([d["at"]])[0], "m2": d["m2"]} for d in missing if d["at"]],
+            "amounts": [{"kind": d["kind"], "m2": d["m2"]} for d in missing if not d["at"] and d["m2"] is not None], **walls, **doors, "ran": ran,
+            "scale": scale, **({"told": told} if told else {}),
+            **({"no_amounts": True} if any(d["kind"] == "space" and d["m2"] is None for d in missing) else {})}
 
 
-def of_run(run: Path) -> list[dict]:
-    """The floors of a run that is done, as `proto/w1451/run.py` leaves it: those of its first stop, each out of the list that has it. One on no list was not measured, and
-    the draft names every such floor."""
+def _whys(run: Path) -> dict[str, str]:
+    """Why a floor was not read, and under "" that the run broke off, by the last facts of its status file (run.md, "The status file")."""
+    from bim.run.run import READING, RUN, STATUS
+    from bim.run.status import FAILED, STARTED
+    last: dict[tuple[str, str], Mapping] = {}
+    for line in (run / STATUS).read_text(encoding="utf-8").splitlines() if (run / STATUS).exists() else ():
+        try:
+            x = json.loads(line)
+        except ValueError:                                    # cut short when a run was stopped
+            continue
+        if (x["step"], x["state"]) == (RUN, STARTED):         # what an earlier start said counts no more
+            last = {}
+        last[x["step"], x["floor"]] = x
+    return {st: BROKE_OFF if step == RUN else next((r for of, r in REASONS.items() if x.get("why", "").startswith(of)), NOT_READ)
+            for (step, st), x in last.items() if step in (RUN, READING) and x["state"] == FAILED}
+
+
+def of_run(run: Path) -> dict:
+    """A house out of the folder of a run that is done, as `proto/w1451/run.py` leaves it: the floors of its first stop, each out of the list that has it. One on no list was
+    not measured, and the draft names every such floor. A run that broke off has no floor, and says why."""
+    why, draft = _whys(run), list((run / "draft").glob("*.xlsx"))                # the draft is written last
+    if "" in why and not draft:
+        return {"floors": [], "why": why}
     first = run / "gate1" / "answer.json"
     if not first.exists():
         raise Stopped("there is no run in a folder that was given: its first stop has no answer")
-    if not list((run / "draft").glob("*.xlsx")):              # written last; what is no list yet is not "not measured"
+    if not draft:                                             # what is no list yet is not "not measured"
         raise Stopped("a run that was given has no draft: it waits at a stop, or broke off")
-    made = {}
+    made, shared = {}, said_of(run)
     for at in sorted((run / "list").rglob("list.json")):      # more than one where a floor between two was not measured
         storeys = json.loads(at.with_name("house.json").read_text(encoding="utf-8"))["storeys"]
-        made |= {f["floor"]: f for f in plain(json.loads(at.read_text(encoding="utf-8")), {s["name"]: s["scale"] for s in storeys})}
-    none = {"lines": [], "left_out": [], "points": [], "amounts": [], "ran": False, "told": "the draft says that it was not measured"}
+        made |= {f["floor"]: f for f in plain(json.loads(at.read_text(encoding="utf-8")), {s["name"]: s["scale"] for s in storeys}, shared=shared)}
+    none = {"lines": [], "left_out": [], "points": [], "amounts": [], "walls": [], "lost_walls": [], "doors": [], "lost_doors": [], "ran": False, "told": "the draft says that it was not measured"}
     names = [f["name"].strip() for f in json.loads(first.read_text(encoding="utf-8"))["floors"]]            # the run strips them too
     if more := set(made) - set(names):
         raise Stopped(f"a list has the floor {sorted(more)[0]}, and the first stop does not")
-    return [made.get(n, {"floor": n, **none}) for n in names]
+    return {"floors": [made.get(n, {"floor": n, **none}) for n in names], "why": {st: x for st, x in why.items() if st}}
 
 
 def _write(to: Path, houses: Sequence[str]) -> int:
@@ -312,7 +392,7 @@ def _write(to: Path, houses: Sequence[str]) -> int:
         raise Stopped("a house has no id like P-009, or stands twice: an id is printed, so it is never a name")
     if any((p / ".git").exists() for p in to.resolve().parents):
         raise Stopped("our file must be outside every checkout: it will hold outlines of real drawings")
-    to.write_text(json.dumps({"form": OURS, "houses": {h: {"floors": of_run(Path(run))} for h, run in runs}}), encoding="utf-8")
+    to.write_text(json.dumps({"form": OURS, "houses": {h: of_run(Path(run)) for h, run in runs}}), encoding="utf-8")
     print(f"{len(runs)} houses written")
     return 0
 
@@ -320,27 +400,39 @@ def _write(to: Path, houses: Sequence[str]) -> int:
 # ---- what is printed ---------------------------------------------------------------------------------------------------------------------------------
 
 def _mean(side: Sequence[Mapping[str, Sums]]) -> dict[str, Sums]:
-    return {h: replace(Sums(), **{f.name: sum(getattr(r[h], f.name) for r in side) / len(side) for f in fields(Sums)}) for h in side[0]}
+    """The mean of the readings of one side. What is no number, as the stretches of walls named one by one, is the first reading's."""
+    def mean(h: str, name: str) -> object:
+        of = [getattr(r[h], name) for r in side]
+        if isinstance(of[0], Counter):
+            return Counter({k: m / len(of) for k, m in sum(of, Counter()).items()})
+        return of[0] if isinstance(of[0], list) else sum(of) / len(of)
+    return {h: x.sums()(**{f.name: mean(h, f.name) for f in fields(x.sums())}) for h, x in side[0].items()}
+
+
+def share(x: float, of: float, sign: str = "") -> str:
+    """An amount, and what part of the true one it is."""
+    return f"{x:{sign}.1f} ({f'{100 * x / of:{sign}.0f}%' if of else 'nothing true'})"
 
 
 def table(title: str, houses: Mapping[str, Sums]) -> list[str]:
-    def m2(x: float, of: float, sign: str = "") -> str:
-        return f"{x:{sign}.1f} ({f'{100 * x / of:{sign}.0f}%' if of else 'no true m2'})"
     out = [f"{title}: floor of rooms, m2", "| House | True | Ours | NET | GROSS | over | under | missed | warned of | of it by `reader` alone | small | SILENT |", "|" + "---|" * 12]
     for name, x in (*houses.items(), ("all", sum(houses.values(), Sums()))):
-        out.append(f"| {name} | {x.true:.1f} | {x.ours:.1f} | {m2(x.net, x.true, '+')} | {m2(x.gross, x.true)} | " + " | ".join(f"{v:.1f}" for v in (x.over, x.under, x.missed, x.warned, x.vague, x.small))
-                   + f" | {m2(x.silent, x.true)} |")
+        out.append(f"| {name} | {x.true:.1f} | {x.ours:.1f} | {share(x.net, x.true, '+')} | {share(x.gross, x.true)} | " + " | ".join(f"{v:.1f}" for v in (x.over, x.under, x.missed))
+                   + (f" | ? | ? | {x.small:.1f} | ? |" if x.unknown else f" | {x.warned:.1f} | {x.vague:.1f} | {x.small:.1f} | {share(x.silent, x.true)} |"))
     x = sum(houses.values(), Sums())
-    return [*out, f"Beside it: {x.joined:g} rows with true rooms run together; {x.asked_though_right:g} rows that are right or nearly so, and asked about; {x.aside:.1f} m2 of ours on ground nobody measured."]
+    return [*out, f"Beside it: {x.joined:g} rows with true rooms run together; {x.asked_though_right:g} rows that are right or nearly so, and asked about; {x.aside:.1f} m2 of ours on ground nobody measured.",
+            *([f"The silent part is not comparable: the list does not hold the amounts ({', '.join(h for h, x in houses.items() if x.unknown)})."] if x.unknown else [])]
 
 
-def blind(title: str, floors: Sequence[Floor]) -> list[str]:
+def blind(title: str, floors: Sequence[Floor], printed: Callable[[str, Mapping[str, Sums]], list[str]] = table, unit: str = "m2",
+          every: Sequence[Floor] | None = None, whose: str = "") -> list[str]:
     """Houses that the tool had never read, told as two things and never as one number (Florin, ticket 482): did it run, and how right is it where it ran."""
+    here, floors = [x for x in floors if x.ran], sorted(every, key=lambda x: (x.house, x.number)) if every else floors
     ran, houses = [x for x in floors if x.ran], dict.fromkeys(x.house for x in floors)
     whole = [h for h in houses if all(x.ran for x in floors if x.house == h)]
-    not_ = "; ".join(f"{x.house}, floor {x.number}: {x.true:.1f} m2" for x in floors if not x.ran)
-    return [f"1. Did it run? {len(ran)} of {len(floors)} floors, and {len(whole)} of {len(houses)} houses whole.{f' Not: {not_}. Why stands in the draft.' if not_ else ''}",
-            "2. How right is it where it ran?", *table(title, by_house(ran))]
+    not_ = "; ".join(f"{x.house}, floor {x.number}: {x.true:.1f} {unit}, why: {x.why or 'not written down'}" for x in floors if not x.ran)
+    return [f"1. Did it run? {len(ran)} of {len(floors)} floors{whose or f', and {len(whole)} of {len(houses)} houses whole'}.{f' Not: {not_}.' if not_ else ''}",
+            "2. How right is it where it ran?", *printed(title, by_house(here))]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -350,7 +442,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _write(Path(argv[1]), argv[2:])
         except Stopped as e:
             raise SystemExit(f"Stopped: {e}") from e
-    ap = argparse.ArgumentParser(description="Net and gross by house, and what of it the draft warned of.")
+    return compared(argv, score, table, "the floor of rooms", "m2")
+
+
+def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor]], printed: Callable[[str, Mapping[str, Sums]], list[str]], what: str, unit: str,
+             unmeasured: Callable[[Mapping], list[str]] = lambda _: [], unproved: str = "",
+             every: Callable[[Mapping, Mapping], list[Floor]] | None = None, whose: str = "") -> int:
+    """New files alone, each as a blind set; or old beside new, with the verdict. `count`: a measure and a file of ours to floors; `printed`: their table; `unmeasured`:
+    the floors with no such measure, which are named; `unproved`: why no verdict can be given at all; `every`: all the
+    floors, where `count` gives a part of them: whether a house ran is told of all; `whose`: which
+    floors those are, where some are not in it: then no house is called whole."""
+    ap = argparse.ArgumentParser(description=f"Net and gross of {what} by house, and what of it the draft warned of.")
     ap.add_argument("measure", type=Path)
     ap.add_argument("--new", type=Path, nargs="+", required=True)
     ap.add_argument("--old", type=Path, nargs="+", default=[])
@@ -358,18 +460,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     a = ap.parse_args(argv)
     measure = json.loads(a.measure.read_text(encoding="utf-8"))
     try:
-        floors = {p: score(measure, json.loads(p.read_text(encoding="utf-8"))) for p in (*a.old, *a.new)}
+        ours = {p: json.loads(p.read_text(encoding="utf-8")) for p in (*a.old, *a.new)}
+        floors = {p: count(measure, x) for p, x in ours.items()}
+    except NoScore as e:
+        print(f"No score of {what}: {e}.")
+        return 0
     except Stopped as e:
         raise SystemExit(f"Stopped: {e}") from e
+    none = unmeasured(measure)
+    if not any(floors.values()):                              # no floor at all: a row of 0.0 would read as right
+        if none:
+            print(f"No score of {what}: nobody measured it, {'; '.join(none)}.")
+        return 0
+    if none:
+        print(f"Not measured by us, so with no score: {'; '.join(none)}.\n")
     if not a.old:
         for n, p in enumerate(a.new, 1):
-            print("\n".join(blind(f"Ours, reading {n}" if len(a.new) > 1 else "Ours", floors[p])) + "\n")
+            print("\n".join(blind(f"Ours, reading {n}" if len(a.new) > 1 else "Ours", floors[p], printed, unit, every(measure, ours[p]) if every else None, whose)) + "\n")
         return 0
     old, new = ([by_house(floors[p]) for p in side] for side in (a.old, a.new))         # two versions: a floor that did not run is missed (ADR 0262)
     for title, side in (("Old", old), ("New", new)):
-        print("\n".join(table(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
-    got = verdict(old, new, a.saved)
-    print(f"Verdict on the floor of rooms: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
+        print("\n".join(printed(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
+    got = Verdict("not proven", unproved) if unproved else verdict(old, new, a.saved, unit)
+    print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     return 0
 
 

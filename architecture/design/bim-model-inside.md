@@ -206,7 +206,7 @@ flowchart LR
 
 - **`under`** says whose ceiling it opens, and `shift`: what to add to a place on the hole's plan to get the same place on that storey's plan, since each
   storey has its own origin. It has a basis of its own. Not known: none, and no ceiling changes.
-- **A space with no floor makes a hole itself** (W1.313): `held._open_spaces` offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where the
+- **A space with no floor makes a hole itself** (W1.313): `ask_open_spaces` (`bim/joblist/held/holes.py`) offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where the
   sheet itself says what it is: labelled a lift, a void or a stair, **and that word printed inside its outline**, as its name or as another text (`held.WORDS`). No limit on width or size.
   - **Why the word:** the label "void" means two things, open to below and a dead space between two walls. A strip behind a wall is no opening in the ceiling under it.
   - A stair counts on the top storey read only: one with a storey above may only go up. A shaft may start on its own floor.
@@ -281,6 +281,20 @@ flowchart LR
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](reader-rooms.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
+<a id="the-type-a-person-gave"></a>
+### The type a person gave (W1.546)
+
+```mermaid
+flowchart LR
+    a["a person: these walls of<br/>this floor are S1, framed"] -- "say_type" --> c{"type-said"}
+    c -- "fails" --> r["Refused"]
+    c -- "passes" --> h[("types_said, by wall")]
+```
+
+- **A record beside the wall**: its name as the person writes it, what it is made of ("framed", "brick or block", or not said), and that it is their answer. `Wall.type` stays what a drawing says. No wall, length, room or close changes.
+- **A name belongs to its floor.** One known refurbishment has one tag for two build-ups, each on its own floor. So nothing compares a name with another floor's.
+- `type-said` refuses: an outside wall; a second type of one wall; no name, or "not given", which the walls with none are called; another word for what it is made of; on one floor two names that differ in capitals or spaces alone, or one name made of two things. `bim/bimmodel/type_said.py`, `tests/test_type_said.py`.
+
 <a id="it-looks-out"></a>
 
 ### An inside wall that looks out (W1.511)
@@ -327,7 +341,7 @@ flowchart TD
 ```
 
 - **Who asks.** `BimModel.ring_by_bodies` says whether there is one, and changes nothing. The caller asks a question and gives its id to `close_storey(..., by_bodies=...)`. With none, the floor stays refused by `walls-close`; with an id that is no question, `basis-unanswered`. Where the bodies make none either, the refusal's hint says why. The list asks ([how](questions.md#outside-walls-that-only-touch)); the reading does not.
-- **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name; `runs_in`, each outside wall that runs on into the house past the ring, with how far; `inner`, the way round inside by wall, without those stretches ([for what stands](bim-model-old-walls.md)). `quantities.ring_parts` gives each wall's part of both lengths, for any closed floor; an end that shows is a part of the side whose line it goes on in, within 3 degrees (`by_side`), and a step is the part of the wall that makes it. `quantities` reads the lengths, `assumed`; the area of the outside walls names those left out, so it is "at least".
+- **What it says** (`BodyRing`): `outer`, along the outer faces and the ends that show; `middle`, half way between that and the way round inside; `joins`, each place where only the bodies join two walls; `beside`, `left_out` and `corners` by name; `runs_in`, each outside wall that runs on into the house past the ring, with how far; `inner`, the way round inside by wall, without those stretches ([for what stands](bim-model-old-walls.md)). `quantities.ring_parts` gives each wall's part of both lengths, for any closed floor; an end that shows is a part of the side whose line it goes on in, within 3 degrees (`by_side`), and a step is the part of the wall that makes it; `quantities.way_round` gives the same piece by piece, from and to, for [the score](evals-by-house.md#walls-metre-by-metre). `quantities` reads the lengths, `assumed`; the area of the outside walls names those left out, so it is "at least".
 - **`loop`** then has its corners on the outer faces, not on the middle lines. The floor check uses it to say what is inside.
 - **How exact.** Joins are closed with a 0.3 mm overlap, so a length may be a few millimetres long.
 - **Not told apart.** A false wall that stands in the ring's own line, or a bay left out, shuts as well as the true one. That is why the length is always asked about.

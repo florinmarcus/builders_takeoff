@@ -71,8 +71,8 @@ flowchart LR
 | locked holdout | F-003, F-006, F-010, B-001, B-003 | the whole take-off beside the firm's own, on jobs no rule was made on | anything, once it is looked at to mend something |
 | blind (W1.321: [38% against 68%](../results/blind-test.md); W1.475: [not decided](../results/blind-test-2.md)) | `P-0xx`, as they come. Spent, so known now: P-001 (the rehearsal), P-003, P-009 to P-012, P-014, P-015, P-017, P-019 to P-026. Next: P-027 to P-029, and the shut half of the new jobs below | whether the drawing reader is fitted to the jobs we know: rooms and floor areas | a whole take-off: there is no firm's take-off, and a planning drawing holds about a third of the detail of a building drawing |
 
-**Shut today:** F-003, F-006, F-010, B-001, B-003, P-002, P-004, P-005, P-006, P-007, P-008, P-013, P-016, P-018, P-027, P-028, P-029, P-033, P-035, P-037, P-041, P-042, P-043, P-044, P-045, P-047, P-048.
-The list is `SHUT` in `evals/keep.py`, which refuses to run one; a test holds this line and that list together. A blind test opens a house by a commit that takes it off both. Nothing is stored under P-016 and P-018 (looked up 1 Jan 2027); they stay on the list. How many jobs we have, by kind, and how right we are on each: [our jobs](../results/jobs.md).
+**Shut today:** F-003, F-006, F-010, B-001, B-003, P-002, P-004, P-005, P-006, P-007, P-008, P-013, P-016, P-018, P-027, P-028, P-029, P-033, P-035, P-037, P-041, P-042, P-043, P-044, P-045, P-047, P-048, P-050, P-051, P-052, P-053, P-054, P-055, P-056, P-057, P-058, P-059, P-060, P-061, P-062, P-063, P-064, P-065, P-066, P-067, P-068, P-069.
+The list is `SHUT` in `evals/keep.py`, which refuses to run one; a test holds this line and that list together. A blind test opens a house by a commit that takes it off both. Nothing is stored under P-016 and P-018 (looked up 1 Jan 2027); they stay on the list. P-050 to P-069 are a new set: all of it is shut until it is shared out by lot (W1.565), and some of its numbers may stay empty. How many jobs we have, by kind, and how right we are on each: [our jobs](../results/jobs.md).
 
 **New jobs** ([ADR 0231](../../decisions/0231-half-of-each-new-batch-is-shut.md)): of each new batch, half is for practice and half stays shut. The draw is by a fixed seed, by kind of job, and stands on its ticket
 before anybody opens a job. A shut one is used once, in a blind test; then it is known, and joins the regression.
@@ -348,6 +348,7 @@ It does not see an outside wall that moved and kept its length, nor a door's siz
 
 - **It needs replaying**: any code in `bim/`, in `ai/` or in the parts of `proto/` that the run uses, that can reach the list ([which check for which change](testing.md#the-replay)). Such changes merge one at a time. Nothing else waits. A new prompt, other pictures or another version of the AI cannot be replayed: they need fresh readings.
 - **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo, or any other checkout, is refused.
+- **A floor's old plan** ([W1.529](bim-model-old-walls.md#in-the-run-and-the-draft)) goes along with its box, as the other sheets do. A version from before it refuses an answer that names one: that house breaks off, and is told as not compared.
 - **What a person said at stop 2** is taken from the reading that was listed, never from another reading of that floor.
 - **It stops rather than miss a move**: where changes here are not committed, as a replay of `HEAD` would not see them; and where two floors' names give one folder.
 - **Nobody but the stand-in answers.** Before each replay it is asked who it is; where it is not found or cannot run, the tool stops. On Windows it stops at once. A house with rooms on a floor for which no call was written down is not compared.
@@ -357,9 +358,31 @@ It does not see an outside wall that moved and kept its length, nor a door's siz
 
 ```
 uv run python -m evals.replay P-014=RUN [P-0xx=RUN ...] --out FOLDER [--new HEAD] [--against origin/main] [--baseline dcd6f546] [--read-with COMMIT] [--at-once 2]
+uv run python -m evals.replay --parts FOLDER FOLDER               # the page of two machines' folders
 ```
 
-It ends with 0 only where every room, every length round the house and every count of doors is the same. Each run gets a new `--out`: where the house's folder is there already the tool stops and changes nothing, as every run is kept. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
+**Broken off, and shared by two machines** (W1.557, `evals/replay_parts.py`). A play of 24 houses takes hours, and a machine may be restarted.
+
+```mermaid
+flowchart LR
+    c["the same command<br/>again"] --> v{"the same versions,<br/>tool and library?"}
+    v -- "no" --> n["refused, nothing<br/>changed: a new --out"]
+    v -- "yes" --> h{"a play: whole, no fault,<br/>the same saved answers<br/>and first calls?"}
+    h -- "yes" --> t["taken up"]
+    h -- "no" --> b["put aside in `broken/`<br/>before anything is played;<br/>then played"]
+    t & b --> p["the page"]
+    m["--parts A B:<br/>two machines"] --> s{"the same versions, and<br/>every play whole, on the<br/>answers of its first?"}
+    s -- "yes" --> p
+    s -- "no" --> r["refused,<br/>in words"]
+```
+
+- **House by house**: all versions of one house, one after another; each play is put away as soon as it is done. It says how long the house took, and how many are done of how many.
+- **The mark** (`done.json` beside `rows.json`, written last): the version's commit, or a hash of the folder it was given as; the files of this tool, and of the geometry by which it finds an answer's place; Python, the PDF library and the three others that the code runs on; a hash of the saved run's answers, settings and sheets; the calls of the first play; and the hash of `rows.json` itself.
+- **A play that ended in a fault** is played again: the machine may have been the fault. It stands on the page of `--parts`, as on any page.
+- **`play.json`** in `--out` holds the versions. Any of the four versions at another commit, a changed tool or geometry, another Python or library: the folder is refused, and nothing is changed, as every run is kept. Give a new `--out`. Where only `main` or `HEAD` has moved since, give `--against` and `--new` the commits that `play.json` names, and it goes on. So is a second command while the first still plays (`playing`, a lock that goes with its process).
+- **Through `evals.keep replay`**, after a restart: first `python -m evals.keep again OUT`, which sends what was lost as failed, then the same command. It asks the replay first whether it may go on there (`--may-begin`).
+
+It ends with 0 only where every room, every length round the house and every count of doors is the same. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`, `evals/replay_parts.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_parts.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
 
 <a id="two-kept-runs"></a>
 ## Two kept runs on one page (W1.536)
@@ -378,6 +401,9 @@ flowchart LR
 ```
 
 - **The first line on a pair says which of the two it is**, and every warning with it: another version of Python or of the PDF library; code stood beside the commit or changed while it ran, or nobody says whether; it is not proved that both read the same page; the answers are told apart by the folders' names alone, or what the AI was never asked is not told, as in a replay kept by hand.
+- **Then a line for each floor** (W1.539): the m2 listed before and after, and the net change, so that a room that only went from one row to another does not look like a loss. Where some of its rooms cannot be compared, their part of the change stands beside it; where none can, no change is told.
+- **"Moved" is two things, and the page says which**: the room itself changed (its m2, outline, ceiling or name), or only a doubt on it did ("moved, a doubt alone"). The count of moved rooms is the replay's own.
+- **A doubt is said in the draft's words**, from the one table the draft has for it (`SHORT` in `bim/draft/causes.py`). What a case adds is left out ("..."), as it can come off a sheet. A kind that today's table does not know keeps its code word. The replay's own page keeps the code words.
 - **Our code is never blamed alone.** What a person said at a stop moves rooms too, and is not compared: two tries to compare it each missed a way in which two answers differ (the architect cut it, 1 Jan 2027).
 - **A floor left out whole** has its rooms counted as not comparable, on the page's first line too, and the command does not end with 0.
 - **Which goes beside which**, where two versions are named: first the runs that stand on the same reading, a replay by the one it names; where there is none, reading 1 beside reading 1, and 2 beside 2. Of several the latest. What is left out is named, and a pair can be named by hand.
@@ -389,7 +415,7 @@ flowchart LR
 | a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is, in two readings; with no hash, its file has another name, which is not printed, as it can hold an address; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
 | a room, the outside walls, the doors, the doubts | as in the [replay](#replay) |
 
-**The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. **A replay does not hold which drawing and page it was cut from**: where nothing of these proves it, its floor is compared, never refused for its page, and the first line says that it is not proved. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program at the start and the one that carried each answer ("not told" in an older run), Python, the PDF library and the prompts of both.
+**The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. **A replay does not hold which drawing and page it was cut from**: where nothing of these proves it, its floor is compared, never refused for its page, and the first line says that it is not proved. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program at the start and the one that carried each answer ("not told" in an older run), Python, the PDF library and the prompts of both. The AI's version of a run kept by hand is read from its answers. "Not told" means that the run did not write it down, and the page says that this is no doubt on the run itself.
 
 ```
 uv run python -m evals.two_runs OLD NEW [--house P-009 ...]          # two versions, each a commit
@@ -400,40 +426,7 @@ uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the p
 
 ## The table by house (W1.551)
 
-How far off we are, [net and gross](evals-standard.md#what-we-measure), and how much of it the draft warned of: for every house, by one tool. **Built: the floor of rooms, and the verdict.** Lengths of walls and the number of doors come next.
-
-```mermaid
-flowchart TD
-    m[("our own measure,<br/>a plain file")] --> r["rows, by place alone: ours<br/>beside the true rooms"]
-    l[("list.json")] --> p["plain(): our lines, their outlines,<br/>their open questions"] --> r
-    r --> s["over, under, missed<br/>= NET and GROSS"]
-    k["KINDS: what each<br/>question can move"] --> w
-    s --> w{"each m2 of the gross"}
-    w -- "a question is about<br/>that very room" --> a["warned of"]
-    w -- "within 5% and<br/>under 1 m2" --> b["small"]
-    w -- "else" --> c["SILENT"]
-    a & b & c --> h["the table by house"]
-    h -- "old beside new" --> v["better, worse,<br/>or not proven"]
-```
-
-```
-uv run python -m evals.net_gross plain OURS.json P-009=RUN [P-010=RUN ...]           # our file, out of runs that are done
-uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--old ...] [--saved]
-```
-
-- **A row.** A space of ours goes to the one true room it shares most area with, if at least a tenth of it lies there. A true room that one space of ours covers by half or more joins that space. What hangs together is one row, with one sum of ours and one true sum. So two rooms run together cost what their sum is off, and the table says beside it how many such rows there are.
-- **Which question warns** is read from `KINDS` in `bim/joblist/doubts.py`, by the architect's ruling on [#482](https://github.com/florinmarcus/builders_takeoff/issues/482): of a room we hold, one that can change a floor area and names that room; of a missed room, one that can add floor and points at it, or gives an amount, up to that amount; or a space that the draft names there as not counted. A question that would stand there even if we were right warns of nothing (`SAYS_NOTHING`). One such question on one line warns of its whole row.
-- **Small** is within 5% and under 1 m2: not warned of, and not called silent.
-- **One reading alone is told as a blind set is**, two things and never one number (Florin, [#482](https://github.com/florinmarcus/builders_takeoff/issues/482)): did it run, with each floor that did not, and its m2; and net and gross of the floors that ran. A floor that was read badly has run: its error stays in.
-- **Beside another version a floor or a house we did not read is missed whole**, else a change that makes hard floors stop would look better; warned of only where the draft says that it was not measured.
-- **Ground that nobody measured** is in no sum. What we hold there is told beside.
-- **The verdict** is the table ["Is a change better?"](evals-standard.md#better-or-worse). Of two readings a side the mean counts, and the larger difference between two of one side is the noise.
-- **It stops** where the rows do not hold every m2 of both files once, where net is not ours less true, where warned, small and silent are not the gross, where the rooms of our list do not add up to its own total, at a house or floor that the measure does not have or that stands twice, and at a kind of question or of space that it does not know.
-- **Out of our own list** (`plain`): `list.json` holds each question as data under `doubts`, written by `doubts.as_data`: its kind, floor, what it names, its place, how many m2 may be missing where that is known as it is made, and whether it is settled. Nothing is read out of words. A list made before W1.551 has no such key: the tool stops, and the house is played again. A floor of the first stop that is on no list was not measured, and the draft says so, so it counts as told. OURS.json holds outlines of real drawings: keep it outside every checkout. The [replay](#replay) does not see the key, so it is no move.
-- **Who runs it.** The scoring session: the measure stays shut to the builders. The tool opens the files it is given, and no storage. It prints house ids and m2, no name and no place.
-- **A vague warning.** A question of the reading that we have no kind for is `reader`, whatever it asks: one about a room's name alone counts as one about the room. It is kept as a warning, and a column says how many m2 rest on it alone (P1462).
-
-**Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
+Net and gross by house, and how much of it the draft warned of, for the floor of rooms, the lengths of walls and the number of doors: [a page of its own](evals-by-house.md).
 
 ## Old or new: a try (W1.521)
 
@@ -468,7 +461,7 @@ flowchart LR
 uv run --group bim python -m evals.old_new P-036=RUN ... --old OLD.json --out FOLDER
 ```
 
-It prints ids, floors by number, counts and metres. `rows.json` holds each piece with its place, for the scorer: outside every checkout. **Code:** `evals/old_new.py`. **Tests:** `tests/test_old_new.py`, pairs of plans drawn by code.
+It prints ids, floors by number, counts and metres. `rows.json` holds each piece with its place, for the scorer: outside every checkout. **Code:** `evals/old_new.py`; since W1.529 the rule itself is the product's, [`bim/reader/job/old_plan.py`](bim-model-old-walls.md). **Tests:** `tests/test_old_new.py`, pairs of plans drawn by code.
 
 <a id="how-far-we-trust-the-count"></a>
 ## How far we trust the count

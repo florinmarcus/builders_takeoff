@@ -27,6 +27,7 @@ WHO = {ESTIMATOR: "You", PLAN: "Anyone who looks at the plan", US: "Nobody: we d
 RULE = Border(bottom=Side(style="thin", color="D0D5DD"))
 COLUMNS = (("Ref", 8), ("Storey", 14), ("Description", 44), ("Quantity", 11), ("Unit", 6), ("How it was measured", 58), ("Sheet and page", 30), ("How far to trust it", 17), ("What is in doubt", 64))
 FIRST_WIDE = 120
+BY_OLD_PLAN = "By the old plan, laid over the new one by our code. Check it on the two plans"
 TOP = 5                                   # questions named on the first sheet
 TRUST = 8                                 # the column that takes the colour
 NOT_CHECKED = "NOBODY HAS CHECKED THESE NUMBERS. It is a draft for an estimator to check. No prices. Do not order or quote from it."
@@ -35,6 +36,8 @@ NOT_CHECKED = "NOBODY HAS CHECKED THESE NUMBERS. It is a draft for an estimator 
 QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16), ("Lines it can change", 11), ("Of them, with nothing else in doubt", 14), ("How much those lines hold", 20),
              ("Which lines", 42), ("Also named on, and changes no number there", 34))
 REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("What we did with it", 60), ("Storey", 16), ("Which lines", 42))
+NOT_YOURS = ("The rooms you said are not yours, as measured. None of this is in the draft take-off, and nothing in doubt here is asked about. "
+             "A wall between one of these rooms and a room of yours is in your part.")
 ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 
@@ -44,6 +47,8 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
     book = Workbook()
     _first(book.active, d, job, notes)
     _takeoff(book.create_sheet("Draft take-off"), d, job)
+    if d.not_theirs:
+        _apart(book.create_sheet("Not your work"), d.not_theirs)
     _table(book.create_sheet("Questions"), "Questions", HOW_MUCH, QUESTIONS, [_question(x) for x in d.causes])
     if d.replies:
         _table(book.create_sheet("Your answers"), "Your answers", ANSWERED, REPLIES, [(x.name, x.about, x.said, x.did, ", ".join(x.storeys), runs(x.refs) or "None") for x in d.replies])
@@ -51,6 +56,14 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
            (("Ref", 8), ("What", 58), ("Storey", 16), ("Why not", 64), ("Where to look", 60)), [(x.ref, x.name, x.storey or "Whole house", "\n".join((*([x.why] if x.why else []), *x.words)), x.where) for x in d.not_measured])
     book.save(path)
     return path
+
+
+def _apart(ws: Worksheet, lines: Sequence[DraftLine]) -> None:
+    """What a person said is not their work, as it was measured."""
+    _page(ws, "Not your work", NOT_YOURS, COLUMNS)
+    n = 4
+    for x in lines:
+        n = _line(ws, n, x)
 
 
 def _question(x: Cause) -> tuple[str | int, ...]:
@@ -153,6 +166,10 @@ def _line(ws: Worksheet, row: int, x: DraftLine) -> int:
         cell.fill, cell.font = TOTAL, Font(name=FONT, size=10, bold=cell.column < 6)
     ws.cell(row, 4).number_format = "0" if x.line.unit == "nr" else "0.00"
     ws.cell(row, TRUST).fill = PatternFill("solid", fgColor=STATE[x.state])
+    for what, number, sheet in x.of_it:                       # in no total, and with no ref: no question hangs on them
+        had, after = after, _row(ws, after, ("", "", f"of it, {what}", number, x.line.unit, BY_OLD_PLAN, sheet, "", ""), COLUMNS)
+        ws.cell(had, 3).alignment = Alignment(wrap_text=True, vertical="top", indent=2)
+        ws.cell(had, 4).number_format = "0.00"
     return after
 
 

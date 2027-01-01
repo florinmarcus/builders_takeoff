@@ -1,0 +1,20 @@
+{
+  "tree": "b209e58afd5e0e97b098b05409ce04ec3d20d369",
+  "head": "e3bdfa7d81dd16963149bbe523b5e35eeb6cda81",
+  "base": "3db37ce46e550a1ef620af8241ded8229a922e5f",
+  "branch": "claude/evals-w1.551-d",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:01:26Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}

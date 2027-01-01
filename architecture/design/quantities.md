@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    r["one reading of each storey<br/>+ a look at other sheets<br/>+ the estimator's answers"] --> h["held.py: one BIM model,<br/>through the validator"]
+    r["one reading of each storey<br/>+ a look at other sheets<br/>+ the estimator's answers"] --> h["held/: one BIM model,<br/>through the validator"]
     h -- "numbers" --> l["lines.py: one line a quantity"]
     nr["nrm.py: which holes stay in<br/>(NRM 2 3.2.1, 28)"] --> l
     h -- "all not sure, not held,<br/>or possibly there" --> d[("doubts.py: one table<br/>kind, about, what it can change")]
@@ -109,16 +109,16 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
 | Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](reader-doors.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
-| Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
+| Inside walls, length | along the middle, openings not taken off, by [type](bim-model-inside.md#the-type-a-person-gave) where given, and drawn thickness, cut at 60, 120, 200, 280 mm |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
-| Outside walls, length | along the middle of the closed ring; open: the walls added up, in doubt |
-| Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured; [a neighbour's part](run.md#a-wall-shared-with-a-neighbour-w1531) apart |
+| Outside walls, length ([what stands](bim-model-old-walls.md)) | along the middle of the closed ring; open: the walls added, in doubt |
+| Outside walls, round the outside | the ring moved out by half the thickness; no ring: not measured; [a neighbour's part](run.md#a-wall-shared-with-a-neighbour-w1531) apart |
 
 <a id="roof-space"></a>
 
 **Walls to the roof space** (W1.400, [ADR 0189](../../decisions/0189-a-floor-that-may-stand-in-the-roof-is-asked-about.md)). Under a sloping roof the rooms often stop at a wall with the roof space behind it. The reading calls it outside, and so do we: the BIM model has no other word yet.
-No sign on the wall itself parts it from a real outside wall that stands in from the one below, so the **floor** is asked about, once (`held._roof_behind`). No number moves. Which wall it is comes later (W1.408).
+No sign on the wall itself parts it from a real outside wall that stands in from the one below, so the **floor** is asked about, once (`held/outside.py`). No number moves. Which wall it is comes later (W1.408).
 
 ```mermaid
 flowchart LR
@@ -356,7 +356,7 @@ flowchart TD
     val -- "held" --> hole["a hole, ASSUMED;<br/>one question a group, with<br/>each area, every time"]
 ```
 
-- **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `held._stairs` offers the hole. `Reading.stairs` is None where the stairs step did not run: then nothing changes.
+- **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `hold_stairs` (`bim/joblist/held/holes.py`) offers the hole. `Reading.stairs` is None where the stairs step did not run: then nothing changes.
 - **Each floor by its own plan.** No other floor is looked at, and no place between floors is used. So it opens no ceiling below: that one keeps the question it had.
 - **A room under a stair keeps its floor** (Florin). Where the outline runs into a second room by over a tenth of the stair, or fills three quarters of a room, nothing comes off and it is asked.
 - **Where it starts,** only its drawn steps come off, to the break line; the floor past it, and in front of the first step, stays. The stairs step often measures the whole flight, past that line too. Over 0.15 of it past the line, the outline is cut there (W1.416, [how](reader-rooms.md#up-to-the-break-line), `stairs.where_it_starts`), before anything is asked of the rooms it lies over: a room or a cupboard past the line keeps its floor. Where the drawing does not tell the side, or shows no break line on the lowest floor read, it is a question and nothing comes off: never the whole flight.
@@ -442,7 +442,7 @@ flowchart TD
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind
-  looks of the [heights step](heights.md#5-handed-on) picked one printed number for that room. The height stands and the ceiling is held as flat, both assumed, with one question a room that says both signs (`held._drops`).
+  looks of the [heights step](heights.md#5-handed-on) picked one printed number for that room. The height stands and the ceiling is held as flat, both assumed, with one question a room that says both signs (`held/heights.py`).
   A sum, one look, or a height given only for the storey does not do this; a section that draws the slope, or a ceiling question written by hand for the job (`asks.py`), wins. A "no" to the question this rule asks says [that it slopes](questions.md#it-slopes). A bulkhead's own sides are not measured.
   A space found again [without a false wall](questions.md#a-wall-that-is-none) whose parts were all seen to slope goes so only where each has that one height; else the slope stands. Where one part is flat and the heights differ, the space has no height, and the ordinary question asks if it is flat.
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
@@ -507,21 +507,21 @@ Two cases have no door question that reaches this line, so they count as a diffe
 
 ## Not measured, NRM and the `takeoff/` file
 
-`needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0.
+`needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0. [A part of a job](part-of-a-job.md) is cut from the finished list.
 `nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted; inside walls with their openings 2.7.1; room walls 3.1.1, where NRM 1 leaves
 doors in, so the line says how much came off. `nrm.HOLES` is NRM 2's rule on [holes in floors and ceilings](measuring.md#holes). Less their openings has no NRM 1 code; its NRM 2 section is 14 or 20, by what the wall is made of. Nothing else has an NRM 1 code yet.
 The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They do not fit the [review file](review-file.md#does-the-draft-fit) (P320).
 
 ## Tests
 
-`tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_not_counted.py`: spaces left out. `tests/test_space_in_no_room.py`: a space in no room. `tests/test_seen_through.py`: [is it inside](#is-it-inside), each length by hand. `tests/test_joblist_walked_into.py`: [a room read as a stair or a void](#walked-into). `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_stairs.py`: a stair drawn in a room. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist.py`: numbers, answers, the command. `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist_*.py`: one for each part above, each sum by hand. `tests/test_space_in_no_room.py`; `tests/test_seen_through.py`: [is it inside](#is-it-inside), each length by hand.
 
 ## Code map
 
 | File | What |
 |---|---|
-| `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
+| `bim/joblist/held/` | readings to one BIM model: one thing a file, `storey.py` their order |
+| `bim/joblist/doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
 | `bim/joblist/not_counted.py` | [spaces left out](#spaces-left-out) |
 | `bim/bimmodel/seen_through.py` | [is it inside?](#is-it-inside) |
 | `bim/joblist/walked_into.py` | [a room read as a stair or a void](#walked-into) |
@@ -531,6 +531,6 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 | `bim/joblist/door_said.py` | [a door is there](questions.md#a-door-is-there) |
 | `bim/joblist/no_floor.py` | [no floor there: how many m2](questions.md#no-floor-there) |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
-| `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
+| `bim/joblist/questions.py`, `answers/`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |
-| `proto/w1294/match.py` | scratch: which calibrated line each line stands beside, asked of a fresh session and frozen before the two are compared (W1.294) |
+| `proto/w1294/match.py` | scratch: which calibrated line each line stands beside (W1.294) |

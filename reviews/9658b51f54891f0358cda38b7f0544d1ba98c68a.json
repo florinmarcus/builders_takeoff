@@ -1,0 +1,110 @@
+{
+  "tree": "9658b51f54891f0358cda38b7f0544d1ba98c68a",
+  "head": "377f0326b0a4361a18f25e43efd6b87b0409783e",
+  "base": "1cfdbedb0b39c87e14228b97129b8bf58233bb95",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T09:40:00Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/replay.py",
+      "kind": "crash",
+      "problem": "Input: a saved run where gate 1 named an old plan for a floor, and that floor's reading stopped (a step failed, or no scale was found). `job()` calls `put(\"old plan.pdf\")` whenever `f.get(\"old\")` is set. That file is written only by `_lay_old` in proto/w1451/steps.py, which runs after all reading steps succeed; a failed floor returns before it. Schedules and ceiling plans are cut before the steps run, so they are there. `put` then raises SystemExit (\"the saved run holds no old plan.pdf, and its reading used it\"), so the whole house cannot be replayed, although that reading never used the old plan.",
+      "fix": "Add `old` to the floor's answer only where `(at / \"old plan.pdf\").exists()`, or cut the old plan page before the reading steps run, as the schedules are. A floor that stopped after the AI was asked must not abort the replay. Add a test with a named old plan and a floor whose step failed."
+    },
+    {
+      "file": "architecture/design/bim-model-old-walls.md",
+      "kind": "remark",
+      "problem": "The second-stop text (bim/run/old_plans.py, asked) tells the person 'if it looks wrong, say so' about the wall colours. The answers offered there are only yes, another scale, outline wrong and leave it out, and none records that old or new is wrong. A person who sees wrong colours can only say yes, which keeps them, or pick an answer that drops or re-scales the floor. The design page does not say what to do.",
+      "fix": "In 'In the run and the draft', say what a session does when a person says the colours are wrong. For example, tell them no answer changes this yet and that the draft must be checked by hand. Reword the sentence in old_plans.asked to match."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_walls.py",
+        "bim/reader/job/old_plan.py",
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/listing.py",
+        "bim/run/old_plans.py",
+        "bim/run/run.py",
+        "evals/old_new.py",
+        "evals/replay.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_new.py",
+        "tests/test_old_plan.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/replay.py",
+          "kind": "crash",
+          "problem": "Input: a saved run where gate 1 named an old plan for a floor, and that floor's reading stopped (a step failed, or no scale was found). `job()` calls `put(\"old plan.pdf\")` whenever `f.get(\"old\")` is set. That file is written only by `_lay_old` in proto/w1451/steps.py, which runs after all reading steps succeed; a failed floor returns before it. Schedules and ceiling plans are cut before the steps run, so they are there. `put` then raises SystemExit (\"the saved run holds no old plan.pdf, and its reading used it\"), so the whole house cannot be replayed, although that reading never used the old plan.",
+          "fix": "Add `old` to the floor's answer only where `(at / \"old plan.pdf\").exists()`, or cut the old plan page before the reading steps run, as the schedules are. A floor that stopped after the AI was asked must not abort the replay. Add a test with a named old plan and a floor whose step failed."
+        }
+      ],
+      "seconds": 73.6,
+      "tokens": {
+        "input": 976418,
+        "output": 10043
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-old-walls.md",
+          "kind": "remark",
+          "problem": "The second-stop text (bim/run/old_plans.py, asked) tells the person 'if it looks wrong, say so' about the wall colours. The answers offered there are only yes, another scale, outline wrong and leave it out, and none records that old or new is wrong. A person who sees wrong colours can only say yes, which keeps them, or pick an answer that drops or re-scales the floor. The design page does not say what to do.",
+          "fix": "In 'In the run and the draft', say what a session does when a person says the colours are wrong. For example, tell them no answer changes this yet and that the draft must be checked by hand. Reword the sentence in old_plans.asked to match."
+        }
+      ],
+      "seconds": 57.9,
+      "tokens": {
+        "input": 361735,
+        "output": 7798
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 131.7,
+  "tokens": {
+    "input": 1338153,
+    "output": 17841
+  }
+}

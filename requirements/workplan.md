@@ -36,7 +36,7 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 | Finishes from rooms | - | - | - | - | - | - | - | - | - | - |
 
 <a id="next"></a>
-**No new or changed reading rule until the unseen houses are scored** (Florin, 1 Jan 2027; [ADR 0264](../decisions/0264-no-new-reading-rule-until-the-unseen-houses-are-scored.md)).
+**New reading rules come one at a time, picked by money from the table of misses, a count first** (Florin, 1 Jan 2027; [ADR 0266](../decisions/0266-the-pause-on-reading-rules-is-over.md), which ends ADR 0264).
 
 **What is open, and in which order: [the GitHub issues](https://github.com/florinmarcus/builders_takeoff/issues), and nowhere else; [how they work](epics.md)** (Florin, 30 Dec; [ADR 0216](../decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md)). What the person sees: [the user journey](user-journey.md).
 This page keeps the roadmap, the grid and the history. A row below that is still open is ordered and closed there (E8.4).

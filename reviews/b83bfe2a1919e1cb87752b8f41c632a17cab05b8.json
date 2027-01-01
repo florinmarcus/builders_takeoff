@@ -1,0 +1,88 @@
+{
+  "tree": "b83bfe2a1919e1cb87752b8f41c632a17cab05b8",
+  "head": "b6b11121546e14e4c151080f4a7907fbfb62e2f4",
+  "base": "e3bdfa7d81dd16963149bbe523b5e35eeb6cda81",
+  "branch": "claude/evals-w1.551-e",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:11:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`_told` passes only the missed rooms to `_room_at`. A question placed inside a true room that we do hold, but within 0.5 m of a missed one, is therefore credited to the missed room. Example: held G1 spans x 0 to 2 m, missed G2 starts at x 2.1 m, and an 8 m2 `space` question sits at x 1.8 m, inside G1. G2 is counted as warned of, and the excess can spill to other missed rooms, so SILENT comes out too low. The design (evals.md) allows the 0.5 m reach only where the place is in no room, and says a question placed elsewhere warns of nothing. The `_room_at` docstring gives a point on a wall as the reason for the reach.",
+      "fix": "Give `_told` the shapes of all the floor's true rooms. If a place lies inside a room that is not missed, credit no missed room with it. Use the 0.5 m nearest-room fallback only when the place is in no true room. Add a drawn case with a held room beside a missed one and the question inside the held room."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "In \"The table by house\", the point \"An older list\" does not say which list it means. It says such a list still gets net and gross, and no house is played again. A later point says a list made before W1.551 stops the tool and the house is played again. The code does both, for two different lists: `plain()` stops on a list with no `doubts` key, and marks `no_amounts` on a list that has the key but a `space` doubt with no m2. A reader would take these as a contradiction.",
+      "fix": "Start the point with: \"A list that has `doubts` but no m2 on a space in no room (made by W1.551 before the amounts were written) does not say ...\". Leave the \"A list made before W1.551\" sentence as it is."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "evals/net_gross.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`_told` passes only the missed rooms to `_room_at`. A question placed inside a true room that we do hold, but within 0.5 m of a missed one, is therefore credited to the missed room. Example: held G1 spans x 0 to 2 m, missed G2 starts at x 2.1 m, and an 8 m2 `space` question sits at x 1.8 m, inside G1. G2 is counted as warned of, and the excess can spill to other missed rooms, so SILENT comes out too low. The design (evals.md) allows the 0.5 m reach only where the place is in no room, and says a question placed elsewhere warns of nothing. The `_room_at` docstring gives a point on a wall as the reason for the reach.",
+          "fix": "Give `_told` the shapes of all the floor's true rooms. If a place lies inside a room that is not missed, credit no missed room with it. Use the 0.5 m nearest-room fallback only when the place is in no true room. Add a drawn case with a held room beside a missed one and the question inside the held room."
+        }
+      ],
+      "seconds": 76.3,
+      "tokens": {
+        "input": 1012583,
+        "output": 10202
+      },
+      "turns": 24
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "In \"The table by house\", the point \"An older list\" does not say which list it means. It says such a list still gets net and gross, and no house is played again. A later point says a list made before W1.551 stops the tool and the house is played again. The code does both, for two different lists: `plain()` stops on a list with no `doubts` key, and marks `no_amounts` on a list that has the key but a `space` doubt with no m2. A reader would take these as a contradiction.",
+          "fix": "Start the point with: \"A list that has `doubts` but no m2 on a space in no room (made by W1.551 before the amounts were written) does not say ...\". Leave the \"A list made before W1.551\" sentence as it is."
+        }
+      ],
+      "seconds": 33.0,
+      "tokens": {
+        "input": 172583,
+        "output": 4512
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 109.4,
+  "tokens": {
+    "input": 1185166,
+    "output": 14714
+  }
+}
