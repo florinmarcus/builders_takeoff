@@ -76,7 +76,7 @@ sys.exit("Stopped: a fault" if do == "fails" else 0)
 
 
 class Clock:
-    """Each look at it is half a minute later, so that a wait for the next minute ends."""
+    """It stands still but for the waits."""
 
     def __init__(self):
         self.now = datetime(2026, 5, 4, 10, 0, 5, tzinfo=UTC)
@@ -140,7 +140,7 @@ def test_a_run_to_its_draft_is_kept_whole_and_no_drawing_goes_along(desk):
     assert desk.go("--no-answer", "--model", "claude-x-1") == 0
     (at,) = desk.kept
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=keep.ROOT, capture_output=True, text=True, check=True).stdout.strip()
-    assert at.name == f"2026-05-04-1000-{commit[:8]}-reading-1" and at.parent.name == "P-901"
+    assert at.name == f"2026-05-04-100005-{commit[:8]}-reading-1" and at.parent.name == "P-901"
     assert json.loads((desk.run / "args.json").read_text()) == ["--no-answer", "--model", "claude-x-1"]
     mine = {p.relative_to(at / "run").as_posix(): p.read_bytes() for p in (at / "run").rglob("*") if p.is_file()}
     assert set(mine) == {"status.jsonl", "draft/draft take-off.xlsx", *(f"floors/ground-floor/abc/run/{x}.json" for x in ("trace_raw", "trace_refused_raw"))}
@@ -176,13 +176,35 @@ def test_one_that_waits_and_one_that_failed_are_kept_and_the_list_says_which(des
     capsys.readouterr()
     assert keep.main(["list"]) == 0
     said = [x for x in capsys.readouterr().out.splitlines() if "P-901" in x]
-    assert "waiting" in said[0] and "failed" in said[1] and all("reading-1" in x and one.name[16:24] in x for x in said)
+    assert "waiting" in said[0] and "failed" in said[1] and all("reading-1" in x and f"| {one.name.split('-')[4]} |" in x for x in said)
 
 
-def test_a_start_in_the_same_minute_waits_for_the_next_and_shares_no_folder(desk):
+def test_a_start_in_the_same_second_waits_for_the_next_and_shares_no_folder(desk):
     desk.go()
     desk.go()
-    assert [x.name[:15] for x in desk.kept] == ["2026-05-04-1000", "2026-05-04-1001"]
+    assert [x.name[:17] for x in desk.kept] == ["2026-05-04-100005", "2026-05-04-100006"]
+
+
+def test_a_folder_named_by_the_minute_is_read_as_ever_beside_a_new_one(desk, capsys):
+    """Those kept before the seconds stood in the name: in the storage, and beside RUN on the machine that made them."""
+    desk.does("waits")
+    desk.go()
+    (new,) = desk.kept
+    old = new.name.replace("-100005-", "-1000-")
+    beside = desk.home / "run kept" / "P-901"
+    for x in (desk.s3 / s3paths.PREFIXES["runs"] / "P-901", beside):
+        (x / new.name).rename(x / old)
+    (beside / f"{new.name}.sent").rename(beside / f"{old}.sent")
+    desk.does("draft")
+    assert desk.go() == 0 and record(desk.kept[-1])["goes_on_from"] == old
+    capsys.readouterr()
+    assert keep.main(["check", str(desk.run)]) == 0 and capsys.readouterr().out.count("all fetched back equal") == 2
+    assert keep.main(["again", str(desk.run)]) == 0 and "All 2 starts" in capsys.readouterr().out
+    keep.main(["list"])
+    said = capsys.readouterr().out
+    one, two = (x for x in said.splitlines() if "P-901" in x)
+    assert "| 2026-05-04 10:00 | P-901 |" in one and "| waiting |" in one and "| 2026-05-04 10:00:05 | P-901 |" in two and "| finished |" in two
+    assert "The start that holds a run whole, to its draft, is the last one \"finished\"" in said
 
 
 def test_who_answered_is_said_or_nothing_begins(desk):
@@ -273,6 +295,18 @@ def test_code_that_kept_words_of_the_papers_has_its_answers_on_the_job_left_out(
     files = json.loads((at / "files.json").read_text())
     assert files["job/abc/look.json"]["kept"] is False and not (at / "run" / "job").exists()
     assert record(at)["code"]["committed"] is True
+
+
+@pytest.mark.parametrize("held, says", [
+    ({"answers": [{"answered_by": ["claude-x-1"]}, {"answered_by": ["claude-x-1"]}]}, "claude-x-1"),          # refused once, and asked again
+    ({"answers": [{"answered_by": ["claude-x-1"]}, {"answered_by": ["claude-x-2"]}]}, "claude-x-1, claude-x-2"),
+    ({"answers": [{"answered_by": ["claude-x-1"]}, {"answered_by": []}]}, "claude-x-1, not told"),
+    ({"answers": [{"letters": 9, "answer": {}}]}, "not told"), ({"answers": []}, "not told"), ({"modelUsage": {"claude-x-1": {}}}, "claude-x-1"), ([], "not told")])
+def test_the_version_is_read_where_each_answer_says_it_and_never_guessed(desk, held, says):
+    (at := desk.run / "job" / "abc").mkdir(parents=True)
+    (at / "look_1_raw.json").write_text(json.dumps(held))
+    desk.go()
+    assert record(desk.kept[0])["ai"]["answers"]["job/abc/look_1_raw.json"] == says
 
 
 def test_what_stands_beside_the_commit_is_kept(desk, tmp_path):
