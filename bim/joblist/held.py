@@ -44,6 +44,7 @@ from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist import stairs as sr
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
+from bim.joblist.looks_out import named
 from bim.joblist.no_wall import without as without_walls
 from bim.joblist.walked_into import with_rooms
 from bim.reader.job.open_lines import along_walls
@@ -64,6 +65,7 @@ WHY = {                                   # why a room is not held, in plain wor
     "room-edge": "A side of it does not stand on the wall we hold there.", "room-closed": "The line round it is broken, or crosses itself.", "room-hides-wall": "A wall we hold stands inside it.",
     "rooms-overlap": "It lies over another room we hold."}
 MAY_BE_OUTSIDE = "One side of it is an outside wall that we could not hold, and no name is printed in it, so it may be outside the house."
+FACES_OUT = "a part of these walls may be outside wall: the question on the outside walls says where"
 NO_FLOOR = "A space with no floor stood beside this one, and with the wall between them out they are one. Is there floor and ceiling all over it?"
 NOT_SURE = "Our reading was not sure of the size of this room. Does it look right?"
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
@@ -341,8 +343,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     fs.hold(h, r)
     _printed(h, r, stacked, whole)
     if not m.close_storey(st).accepted:
-        h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
-        h.note(st, "unfilled", said=f"The floor check did not run on the {st}: its outside walls do not close. So nothing shows that its rooms and walls fill it, and a room may be missing.")
+        _open_ring(h, st)
     else:
         c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in a["piers"]])
         if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
@@ -350,6 +351,19 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r
+
+
+def _open_ring(h: Held, st: str) -> None:
+    """The outside walls do not close: one question, with each end that meets no other marked on the plan (W1.516), and the inside walls that look out of
+    the house named in it, whose lines are in doubt by it (W1.511); and no floor check."""
+    around, out = [w.id for w in h.model.walls.values() if w.storey == st and w.external], named(h.model, st)
+    said = text("no_ring") + out.words
+    for at in (*(p for p, _ in rules.loose_ends([h.model.walls[i] for i in around])), *out.at) or (None,):
+        h.note(st, "no_ring", about=around, at=at, said=said)
+    if out.walls:
+        h.doubts.append(Doubt("faces_out", st, said, out.walls, of="no_ring", found=FACES_OUT))
+    h.note(st, "unfilled", said=f"The floor check did not run on the {st}: its outside walls do not close. So nothing shows that its rooms and walls fill it, "
+                                "and a room may be missing.")
 
 
 def _roof_behind(h: Held, r: Reading, low: Reading) -> None:

@@ -791,8 +791,8 @@ building the BIM model again, and a floor level not read can never be filled in 
 
 ### Check 1, walls-close, step by step (level 3)
 
-This shows how `rules.walls_close` walks the wall ends: first each end must meet exactly one other end, then it
-follows the joins and counts loops.
+`rules.walls_close`: first each end must meet exactly one other end, then it
+follows the joins and counts loops. `rules.loose_ends` lists the ends that meet none.
 
 ```mermaid
 flowchart TD

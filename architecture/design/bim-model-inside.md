@@ -281,6 +281,26 @@ flowchart LR
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
+<a id="it-looks-out"></a>
+
+### An inside wall that looks out (W1.511)
+
+`seen_through.looks_out`, on the same look through a wall as [is it inside](quantities.md#is-it-inside). `bim/joblist/looks_out.py` puts them in words for [the question on an open ring](questions.md#walls-that-look-out). An outside wall that was taken for an inside wall has a room behind one side, and the open air before the other:
+
+```mermaid
+flowchart LR
+    w["an inside wall,<br/>stretch by stretch"] --> r{"a space held right<br/>behind one side?"}
+    r -- no --> n["says nothing"]
+    r -- yes --> o{"straight out from<br/>the other side?"}
+    o -- "nothing held to the edge of the plan,<br/>or the outer face of an outside wall" --> out["it looks out"]
+    o -- "anything else held" --> n
+```
+
+- **It gives the part, never the whole wall**: on 3 of the 4 known floors only 0.4 to 0.75 m of a wall of 2 to 4 m stands outside.
+- A room we refused does not trip it while its walls stand: the look meets them. With its outside wall missing too, a partition looks out.
+- **Known limits.** Two such walls that look at each other over a yard hide each other. A wall before a space held in no room, such as a garage, is named for nothing. Counted on the 36 known floors: 1 of the 4 with such a wall is named, and 2 others in vain.
+- A part under 0.05 m is none (`CRUMB_M`): two faces read a hair apart leave it.
+
 <a id="a-ring-by-bodies"></a>
 ### A ring by the walls' bodies (W1.505)
 

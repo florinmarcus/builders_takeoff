@@ -25,10 +25,12 @@ def test_no_step_holds_a_family_name_and_all_take_the_one_constant():
 
 
 def test_one_file_of_the_product_starts_the_ai_and_all_that_ask_through_it_ask_the_one_version():
-    """A new caller fails here until somebody says how it asks. The scorers, the review and two old prototypes start it by themselves, and are none of the product."""
+    """A new caller fails here until somebody says how it asks. The scorers, the review and two old prototypes start it by themselves, and are none of the product.
+    `evals/keep.py` asks nothing of its own: it writes each question of a run down and hands it over as it came, with the version that the run asks for.
+    `evals/replay.py` asks nobody: it puts a stand-in of that name in its place, which gives the saved answers."""
     code = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for of in ("ai", "bim", "evals", "proto", "takeoff", "tools") for p in (ROOT / of).rglob("*.py")}
     assert {p for p, s in code.items() if re.search(r"""["']claude(?:\.exe|\.cmd)?["']""", s)} == {
-        "bim/reader/floor/ask.py", "ai/llm.py", "evals/judge.py", "evals/run.py", "tools/review.py", "proto/w1254/list_widths.py", "proto/w1294/match.py"}
+        "bim/reader/floor/ask.py", "ai/llm.py", "evals/judge.py", "evals/run.py", "evals/keep.py", "evals/replay.py", "tools/review.py", "proto/w1254/list_widths.py", "proto/w1294/match.py"}
     ask = {p for p, s in code.items() if re.search(r"^from bim\.reader\.floor(?:\.ask)? import .*\bask\b", s, re.MULTILINE)}
     assert {"bim/run/ask_job.py", "proto/w1232/doors.py", "proto/w1332/heights.py"} <= ask
     assert {p for p in ask if not re.search(r"^from bim\.reader\.floor\.ask import .*\bAI\b", code[p], re.MULTILINE)} == {"proto/w1232/near_look.py"}          # part of doors.py, which hands it its own
