@@ -1,0 +1,142 @@
+{
+  "tree": "c64212914164a942e60371e3334a63e1ca8c8307",
+  "head": "4140ba12232cf67740cfed34fdf6b3a723a5995a",
+  "base": "061302a9eaedc2c9c5c02b8fa5ef1be11174705d",
+  "branch": "claude/bim-w1.514",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T05:10:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.514.md",
+    "requirements/briefs/W1.519.md",
+    "requirements/briefs/W1.521.md",
+    "requirements/briefs/W1.520.md",
+    "requirements/briefs/W1.504.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/old_new.py",
+      "kind": "remark",
+      "problem": "`report()` withholds the marks only when a floor named in this call was not tried. The brief sets the marks over 11 floors. A call with one house whose 3 floors are all tried still prints \"fits on 3 of 3 floors (mark: 9 of 11)\" and holds that subset's \"not clear\" share against the 25% mark.",
+      "fix": "Print the mark lines only when `len(tried)` is 11. Otherwise give the counts and say that no mark is worked out over fewer than the 11 floors. Add a test with all floors tried but fewer than 11."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/draft/causes.py",
+        "bim/joblist/not_counted.py",
+        "bim/reader/floor/wall_ends.py",
+        "bim/reader/floor/walls.py",
+        "bim/reader/job/boxed.py",
+        "bim/run/gates.py",
+        "bim/run/large_gap.py",
+        "bim/run/run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 79.4,
+      "tokens": {
+        "input": 705133,
+        "output": 10513
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/old_new.py",
+        "tests/code_size.txt",
+        "tests/test_bim_model.py",
+        "tests/test_boxed.py",
+        "tests/test_old_new.py",
+        "tests/test_replay.py",
+        "tests/test_rooms_step.py",
+        "tests/test_run.py",
+        "tests/test_run_large_gap.py",
+        "tests/test_run_parts.py",
+        "tests/test_text_encoding.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/old_new.py",
+          "kind": "remark",
+          "problem": "`report()` withholds the marks only when a floor named in this call was not tried. The brief sets the marks over 11 floors. A call with one house whose 3 floors are all tried still prints \"fits on 3 of 3 floors (mark: 9 of 11)\" and holds that subset's \"not clear\" share against the 25% mark.",
+          "fix": "Print the mark lines only when `len(tried)` is 11. Otherwise give the counts and say that no mark is worked out over fewer than the 11 floors. Add a test with all floors tried but fewer than 11."
+        }
+      ],
+      "seconds": 42.0,
+      "tokens": {
+        "input": 121493,
+        "output": 5555
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0248-a-floor-with-a-large-part-missing-may-be-read-again.md",
+        "decisions/0249-one-rule-for-a-wall-a-little-out-of-true.md",
+        "decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md",
+        "proto/w1232/build.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.519.md",
+        "requirements/briefs/W1.520.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 79.7,
+      "tokens": {
+        "input": 448146,
+        "output": 10921
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.521.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.2,
+      "tokens": {
+        "input": 129946,
+        "output": 2447
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 218.6,
+  "tokens": {
+    "input": 1404718,
+    "output": 29436
+  }
+}

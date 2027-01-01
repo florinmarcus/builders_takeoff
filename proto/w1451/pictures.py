@@ -77,6 +77,20 @@ class Sheet:
             free = (y for y in tops if not any(pymupdf.Rect(x, y, x + wide, y + high).intersects(r) for r in self.taken))
             self.words(pymupdf.Point(p.x, next(free, below) + 16 * 0.7), text, ORANGE, 16)
 
+    def beside(self, p: pymupdf.Point, text: str, colour: tuple, size: float = 16) -> None:
+        """Words on their place; or where others stand there, as near as they go, with a thin line to it."""
+        wide, high = pymupdf.get_text_length(text, "hebo", size) + 8, size * 1.4
+        ways = [(0.0, 0.0), *((r * math.cos(a * math.pi / 4), r * math.sin(a * math.pi / 4)) for r in range(30, 241, 30) for a in range(8))]
+        def on(q: pymupdf.Point) -> pymupdf.Point:                                                      # where `words` would put it: on the picture
+            r = self.on.rect
+            return pymupdf.Point(min(max(q.x, wide / 2 + 2), r.width - wide / 2 - 2), min(max(q.y, high / 2 + 2), r.height - high / 2 - 2))
+        def box(q: pymupdf.Point) -> pymupdf.Rect:
+            return pymupdf.Rect(q.x - wide / 2, q.y - high / 2, q.x + wide / 2, q.y + high / 2)
+        free = (q for q in (on(p + w) for w in ways) if not any(box(q).intersects(r) for r in self.taken))
+        if (to := next(free, on(p))) != p:
+            self.on.draw_line(p, to, color=colour, width=1.2)
+        self.words(to, text, colour, size)
+
     def letter(self, loops: Sequence[Sequence[pymupdf.Point]], text: str) -> None:
         """Large, where the space is widest, and seen through: it marks the whole space, and what is printed under it can still be read."""
         p, room = _widest(loops)
@@ -243,6 +257,8 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
             s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
         else:
             s.words(s.at(*f.box_mm[:2]), seen["scale_check"], RED)
+        for x in seen.get("sides", ()):                       # a side that may join a neighbour's house (W1.531)
+            s.beside(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), f"side {x['side']}", BLUE)
         # last: their words give way to those that stand there
         s.marks([(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), x["words"]) for x in seen.get("in_no_room", ())])
     s.save(to)
@@ -283,6 +299,16 @@ def doubt(folder: Path, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], t
     page.get_pixmap(alpha=False).save(to)
 
 
+def only_rings(question: str, model: BimModel, name: str, wall: str, rings: bool = True) -> bool:
+    """Whether the picture leaves a wall unmarked: where it is asked if the outside walls meet, only the rings show where, and beside them the walls that the
+    question names: an inside wall that looks out of the house, or an outside wall that is no part of the way round (W1.505). With no ring to draw, as where
+    the walls make two rings, every wall is marked."""
+    if not rings or question not in ("no_ring", "ring_bodies") or not model.walls[wall].external:
+        return False
+    ring = model.body_ring(name) if model.is_closed(name) else None
+    return not ring or wall not in ring[0].left_out
+
+
 def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> Sheet:
     s = Sheet(folder / f.plan.file, f.plan.page - 1, f.box_mm)
 
@@ -296,7 +322,7 @@ def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> S
             if r := model.rooms.get(i):
                 s.shape([[at(p) for p in loop] for loop in r.points], ORANGE, 3, 0.3)
                 middles.append(_middle(r, at))
-            elif w := model.walls.get(i):
+            elif (w := model.walls.get(i)) and not only_rings(x.question, model, name, i, any(y.at for y in spots)):
                 s.on.draw_line(at(w.start), at(w.end), color=ORANGE, width=7, stroke_opacity=0.7)
                 middles.append((at(w.start) + at(w.end)) / 2)
             elif h := model.holes.get(i):

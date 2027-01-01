@@ -1,0 +1,79 @@
+{
+  "tree": "f55e20cf80219861868df0f76d3c2d7b183f1243",
+  "head": "88230521484adc128de3079d0c1acbd8d22e58d7",
+  "base": "bca052b6fa6ff780893967b2dd87c409265b2a9a",
+  "branch": "claude/bim-w1.536",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:09:22Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.536.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "wrong number",
+      "problem": "The brief says that when the AI's answers have the same hash, the first line says 'what moved is our code's doing'. The hash (`answers_hash`, evals/replay.py:108) covers only `floors/**/*_raw.json`. Input: two kept runs with identical AI answers, but another answer at a stop, such as a scale at gate 1, or 'leave it out', 'outline wrong' or a space's floor share at gate 2. Rooms and m2 then move because of what was answered, and the page blames our code. The same happens with another pymupdf or mupdf version, which the run record keeps as `made_with`.",
+      "fix": "Allow the 'our code's doing' line only when the AI answer hash, the stop answers (`stops[].answer` in the record, and the scale given at gate 1) and `made_with` all match. Otherwise the first line names what else differs, or says it is not told. Add `made_with` and the stop answers to the facts shown before the rows, and add a drawn case with the same AI answers and another gate 2 answer."
+    },
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "'Hands them to `compare`, `beside` and `report` as they are' does not fit the brief's own 'not compared' rules. `compare` silently skips a floor that only one run has (evals/replay.py:376). `report` reads `new.floors[folder]` for every old floor (evals/replay.py:521), so it raises KeyError when today's run lacks one. `beside` puts an empty `Outside()` or `Told()` in place of a missing one, so doors or doubts an older run never wrote down show as new. `_whole` has no reason for another page or another scale.",
+      "fix": "Add a table row: a floor in one run only is listed as not compared, with its reason. State how `two_runs.py` takes out or marks the floors and parts that cannot be compared before it calls the replay functions, and prints their reasons itself. Otherwise name the change to evals/replay.py as in scope."
+    },
+    {
+      "file": "requirements/briefs/W1.536.md",
+      "kind": "remark",
+      "problem": "'124 of the 413 older runs are such' gives no source or way of counting, and no other design page in `architecture/` holds the figure. The architect is asked to decide question 3 on it.",
+      "fix": "Say where the count comes from (the ticket comment, or the command and date that produced it), or drop the figure."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.536.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "wrong number",
+          "problem": "The brief says that when the AI's answers have the same hash, the first line says 'what moved is our code's doing'. The hash (`answers_hash`, evals/replay.py:108) covers only `floors/**/*_raw.json`. Input: two kept runs with identical AI answers, but another answer at a stop, such as a scale at gate 1, or 'leave it out', 'outline wrong' or a space's floor share at gate 2. Rooms and m2 then move because of what was answered, and the page blames our code. The same happens with another pymupdf or mupdf version, which the run record keeps as `made_with`.",
+          "fix": "Allow the 'our code's doing' line only when the AI answer hash, the stop answers (`stops[].answer` in the record, and the scale given at gate 1) and `made_with` all match. Otherwise the first line names what else differs, or says it is not told. Add `made_with` and the stop answers to the facts shown before the rows, and add a drawn case with the same AI answers and another gate 2 answer."
+        },
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "'Hands them to `compare`, `beside` and `report` as they are' does not fit the brief's own 'not compared' rules. `compare` silently skips a floor that only one run has (evals/replay.py:376). `report` reads `new.floors[folder]` for every old floor (evals/replay.py:521), so it raises KeyError when today's run lacks one. `beside` puts an empty `Outside()` or `Told()` in place of a missing one, so doors or doubts an older run never wrote down show as new. `_whole` has no reason for another page or another scale.",
+          "fix": "Add a table row: a floor in one run only is listed as not compared, with its reason. State how `two_runs.py` takes out or marks the floors and parts that cannot be compared before it calls the replay functions, and prints their reasons itself. Otherwise name the change to evals/replay.py as in scope."
+        },
+        {
+          "file": "requirements/briefs/W1.536.md",
+          "kind": "remark",
+          "problem": "'124 of the 413 older runs are such' gives no source or way of counting, and no other design page in `architecture/` holds the figure. The architect is asked to decide question 3 on it.",
+          "fix": "Say where the count comes from (the ticket comment, or the command and date that produced it), or drop the figure."
+        }
+      ],
+      "seconds": 33.3,
+      "tokens": {
+        "input": 79278,
+        "output": 4511
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 33.3,
+  "tokens": {
+    "input": 79278,
+    "output": 4511
+  }
+}

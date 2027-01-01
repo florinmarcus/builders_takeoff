@@ -70,10 +70,10 @@ flowchart LR
 |---|---|---|---|
 | tuning (work) | F-002, F-005, F-007, F-008, F-009, F-011, F-012, F-013, B-002, B-004 | that a change works, and harms nothing | that it works on a new job: we built on these |
 | locked holdout | F-003, F-006, F-010, B-001, B-003 | the whole take-off beside the firm's own, on jobs no rule was made on | anything, once it is looked at to mend something |
-| blind (W1.321: [38% against 68%](../results/blind-test.md); W1.475: [not decided](../results/blind-test-2.md)) | `P-0xx`, as they come. Spent, so known now: P-001 (the rehearsal), P-003, P-009 to P-012, P-014, P-015, P-017, P-019 to P-026. Next: P-027 on; only three are left (P-027 to P-029), too few for a third test, which needs six | whether the drawing reader is fitted to the jobs we know: rooms and floor areas | a whole take-off: there is no firm's take-off, and a planning drawing holds about a third of the detail of a building drawing |
+| blind (W1.321: [38% against 68%](../results/blind-test.md); W1.475: [not decided](../results/blind-test-2.md)) | `P-0xx`, as they come. Spent, so known now: P-001 (the rehearsal), P-003, P-009 to P-012, P-014, P-015, P-017, P-019 to P-026. Next: P-027 to P-029, and the shut half of the new jobs below | whether the drawing reader is fitted to the jobs we know: rooms and floor areas | a whole take-off: there is no firm's take-off, and a planning drawing holds about a third of the detail of a building drawing |
 
 **Shut today:** F-003, F-006, F-010, B-001, B-003, P-002, P-004, P-005, P-006, P-007, P-008, P-013, P-016, P-018, P-027, P-028, P-029, P-033, P-035, P-037, P-041, P-042, P-043, P-044, P-045, P-047, P-048.
-The list is `SHUT` in `evals/keep.py`, which refuses to run one; a test holds this line and that list together. A blind test opens a house by a commit that takes it off both. Of P-016 and P-018 nobody knows what they are, so they are shut until somebody does.
+The list is `SHUT` in `evals/keep.py`, which refuses to run one; a test holds this line and that list together. A blind test opens a house by a commit that takes it off both. Nothing is stored under P-016 and P-018 (looked up 1 Jan 2027); they stay on the list. How many jobs we have, by kind, and how right we are on each: [our jobs](../results/jobs.md).
 
 **New jobs** ([ADR 0231](../../decisions/0231-half-of-each-new-batch-is-shut.md)): of each new batch, half is for practice and half stays shut. The draw is by a fixed seed, by kind of job, and stands on its ticket
 before anybody opens a job. A shut one is used once, in a blind test; then it is known, and joins the regression.
@@ -349,7 +349,7 @@ It does not see an outside wall that moved and kept its length, nor a door's siz
 
 **Who says yes.** A loss is accepted by the product owner, by room, in writing; never by the one who merges.
 
-- **It needs replaying**: any code in `bim/`, or in the parts of `proto/` that the run uses, that can reach the list ([which check for which change](testing.md#the-replay)). Such changes merge one at a time. Nothing else waits. A new prompt, other pictures or another version of the AI cannot be replayed: they need fresh readings.
+- **It needs replaying**: any code in `bim/`, in `ai/` or in the parts of `proto/` that the run uses, that can reach the list ([which check for which change](testing.md#the-replay)). Such changes merge one at a time. Nothing else waits. A new prompt, other pictures or another version of the AI cannot be replayed: they need fresh readings.
 - **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo, or any other checkout, is refused.
 - **What a person said at stop 2** is taken from the reading that was listed, never from another reading of that floor.
 - **It stops rather than miss a move**: where changes here are not committed, as a replay of `HEAD` would not see them; and where two floors' names give one folder.
@@ -364,13 +364,50 @@ uv run python -m evals.replay P-014=RUN [P-0xx=RUN ...] --out FOLDER [--new HEAD
 
 It ends with 0 only where every room, every length round the house and every count of doors is the same. Each run gets a new `--out`: where the house's folder is there already the tool stops and changes nothing, as every run is kept. A house that broke off or whose answers are not its own shows its fault and none of its rooms; one where every floor stops says so. Neither is counted as compared. **Code:** `evals/replay.py`, `evals/replay_ai.py`, `evals/replay_outside.py`. **Tests:** `tests/test_replay.py`, `tests/test_replay_outside.py`: the same code twice, and one planted fault for each kind of move.
 
+<a id="two-kept-runs"></a>
+## Two kept runs on one page (W1.536)
+
+Purpose: today's version beside any older one, house by house: which rooms were won, lost or moved ([#464](https://github.com/florinmarcus/builders_takeoff/issues/464)). The replay plays both versions anew; this takes two runs as they were [kept](data-map.md#every-run-keeps-itself-w1494) and plays nothing, so a run can be compared whatever its age, and a second reading too. It says what changed, never what is right.
+
+```mermaid
+flowchart LR
+    a[("an older<br/>kept run")] --> f{"can it be read, and<br/>compared fairly?"}
+    b[("today's<br/>kept run")] --> f
+    f -- "no" --> w["the house or the floor is<br/>not comparable, and why"]
+    f -- "yes" --> k{"the same answers<br/>of the AI, by hash?"}
+    k -- "no" --> r2["two readings:<br/>what moved may be<br/>the AI's luck"]
+    k -- "yes" --> r1["the same AI answers: what moved is<br/>our code's doing or another answer<br/>at a stop, which is not compared"]
+    r1 & r2 --> c["the replay's own comparison,<br/>room by room, by place"]
+```
+
+- **The first line on a pair says which of the two it is**, and every warning with it: another version of Python or of the PDF library; code stood beside the commit or changed while it ran, or nobody says whether; it is not proved that both read the same page; the answers are told apart by the folders' names alone, or what the AI was never asked is not told, as in a replay kept by hand.
+- **Our code is never blamed alone.** What a person said at a stop moves rooms too, and is not compared: two tries to compare it each missed a way in which two answers differ (the architect cut it, 1 Jan 2027).
+- **A floor left out whole** has its rooms counted as not comparable, on the page's first line too, and the command does not end with 0.
+- **Which goes beside which**, where two versions are named: first the runs that stand on the same reading, a replay by the one it names; where there is none, reading 1 beside reading 1, and 2 beside 2. Of several the latest. What is left out is named, and a pair can be named by hand.
+- **Nothing of today's version kept of a house**: the page says so, with the command that makes it.
+
+| Not compared | When |
+|---|---|
+| the house | a run has no list, or one in a form we do not know; a room has no outline; a file is not the one that was kept, by its hash; a replay broke off, or the answers were not given to the version they are said to be of |
+| a floor, and then what is said of the whole house | its drawing is another one by its hash, or the page number is, in two readings; with no hash, its file has another name, which is not printed, as it can hold an address; its scale is another one: both are told, as every room would else be lost and won; it is in one run alone |
+| a room, the outside walls, the doors, the doubts | as in the [replay](#replay) |
+
+**The same page** is proved by the mark of the reading, which is a hash of the drawing, the page, the box and a scale that a person gave; by the page's own file; by the drawing's hash and the page number; or by the reading that both stand on. **A replay does not hold which drawing and page it was cut from**: where nothing of these proves it, its floor is compared, never refused for its page, and the first line says that it is not proved. A picture that our code made never refuses a floor: another one is counted under the first line, with the AI's version, its effort, the `claude` program, Python, the PDF library and the prompts of both.
+
+```
+uv run python -m evals.two_runs OLD NEW [--house P-009 ...]          # two versions, each a commit
+uv run python -m evals.two_runs P-009=OLDER_FOLDER,NEWER_FOLDER ...   # or the pair itself
+```
+
+**Not here:** better or worse, which needs two readings a side and McNemar (#463); playing old code. It needs the storage's login and only reads; what it fetched is deleted at the end. The shut houses are refused. What is printed holds ids, floors, counts, m2, commits and dates. It ends with 0 where every pair was compared, with no floor left out. **Code:** `evals/two_runs.py`. **Tests:** `tests/test_two_runs.py`: one for each row above, and a drawn house whose two kept replays give the very rows that the replay prints of them.
+
 ## Old or new: a try (W1.521)
 
 Purpose: on an altered house, tell the walls that stand from the new ones before anything is built for it. A try, no product code: [#372](https://github.com/florinmarcus/builders_takeoff/issues/372), [ADR 0253](../../decisions/0253-old-walls-from-new-by-laying-the-old-plan-over-the-new.md).
 
 ```mermaid
 flowchart LR
-    n["the new plan, and<br/>the walls held on it"] --> f{"code looks for the one place<br/>where both faces of most walls<br/>lie on lines of the old plan"}
+    n["the new plan, and<br/>the walls held on it"] --> f{"code looks for the one place<br/>where both faces of a third of the<br/>walls or more lie on lines of the old plan"}
     o["the old plan of the floor,<br/>named by a person"] --> f
     f -- "none, or two alike,<br/>or over 50 mm off" --> q["does not fit:<br/>all its metres not clear"]
     f -- "one" --> j["each wall, every 0.1 m,<br/>by its two faces"]

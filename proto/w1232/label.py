@@ -85,7 +85,7 @@ def name_texts(cfg: dict, run: Path, model: str) -> None:
     styles = {s: f"S{i}" for i, s in enumerate(dict.fromkeys(t.style for _, t in texts), 1)}
     listed = "\n".join(f"- {i} {json.dumps(t.text, ensure_ascii=False)} at ({(t.box[0] + t.box[2]) * 5:.0f}, {(t.box[1] + t.box[3]) * 5:.0f}), {styles[t.style]}" for i, t in texts)
     got = ask(run, (PROMPTS / "room_text.v1.md").read_text(encoding="utf-8") + listed, model, "name_words",
-              lambda y: wrong(y.get("T", {}), (i for i, _ in texts), {ROOM, HOME, NONE, UNSURE}))["T"] if texts else {}
+              lambda y: wrong(y.get("T", {}), (i for i, _ in texts), {ROOM, HOME, NONE, UNSURE}), "room_text.v1.md")["T"] if texts else {}
     (run / "names.json").write_text(json.dumps([{"id": i, "text": t.text, "box": t.box, "said": got[i]} for i, t in texts], indent=1), encoding="utf-8")
     print(f"{len(texts)} texts asked about: { {w: list(got.values()).count(w) for w in (ROOM, HOME, NONE, UNSURE)} }")
 
@@ -109,7 +109,7 @@ def main() -> None:
         new = [x for x in left["gaps"] if x["id"] not in had]
         listed = "\n".join(f"- {x['id']}: from {units(x['start'], k)} to " + (
             units(x["end"], k) if x["end"] else "nothing ahead") for x in new)
-        got = ask(a.run, GAPS + "\n" + listed, a.model, "gap_words", lambda y: wrong(y.get("G", {}), (x["id"] for x in new)))["G"] if new else {}
+        got = ask(a.run, GAPS + "\n" + listed, a.model, "gap_words", lambda y: wrong(y.get("G", {}), (x["id"] for x in new)), "gaps.v2.md")["G"] if new else {}
         got |= had
         words["G"] = {x["id"]: {**got[x["id"]], "at": x["start"]} for x in left["gaps"]}
     else:
@@ -118,7 +118,8 @@ def main() -> None:
         listed = "Spaces: " + ", ".join(f"{x['id']} at {units(x['at'], k)}" for x in new) + \
             "\nHeights on ceilings.png (place in % of the sheet from its top left): " + ", ".join(
                 f"{v['id']} +{v['mm']} at {v['at_percent']}" for v in vs)
-        got = ask(a.run, ROOMS + listed, a.model, "room_words", lambda y: wrong(y.get("RG", {}), (x["id"] for x in new)))["RG"] if new else {}
+        got = ask(a.run, ROOMS + listed, a.model, "room_words",
+                  lambda y: wrong(y.get("RG", {}), (x["id"] for x in new)), Path(__file__).name)["RG"] if new else {}
         got |= had
         words["RG"] = {x["id"]: {**got[x["id"]], "at": x["at"]} for x in left["regions"]}
         words["heights_mm"] = {v["id"]: v["mm"] for v in vs}

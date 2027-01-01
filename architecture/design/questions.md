@@ -188,7 +188,7 @@ flowchart TD
 - **After a yes about a room** the question on the walls beside it leaves these lengths alone (`size_inside`), as they were in no doubt. "No, something is wrong" is a person's word on those walls, and stands on them.
 
 <a id="walls-that-look-out"></a>
-**Walls that look out, in the question on an open ring** (W1.511). Where the outside walls do not all meet, one of them may be held as an inside wall. So that question, `no_ring`, also names each part of 0.5 m or more of an inside wall that [looks out of the house](bim-model-inside.md#it-looks-out), by its length and the rooms beside it, marks its middle, and asks if it is outside wall.
+**Walls that look out, in the question on an open ring** (W1.511). Where the outside walls do not all meet, one of them may be held as an inside wall. So that question, `no_ring`, also names each part of 0.5 m or more of an inside wall that [looks out of the house](bim-model-inside.md#it-looks-out), by its length and the rooms beside it, and asks if it is outside wall.
 
 ```mermaid
 flowchart LR
@@ -201,6 +201,23 @@ flowchart LR
 - **No new question, no number moved, no wall turned.** Each answer is only written down; one of them is "yes, but you hold some of them as inside walls".
 - **Only the lines that hold a named wall** are in doubt: the length and the areas of its thickness on that storey.
 - The single run asks it once for the house, and says which walls of which floor. On the draft's sheet "Questions" floors with other words are rows of their own.
+
+<a id="outside-walls-that-only-touch"></a>
+**Outside walls that only touch** (W1.505, [ADR 0187](../../decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md)). Where the outside walls do not meet end to end, and [their bodies touch all the way round](bim-model-inside.md#a-ring-by-bodies), the floor is closed, its two outside lengths are assumed, and one question a floor (`ring_bodies`) marks each place where only the bodies meet.
+
+```mermaid
+flowchart LR
+    q["do they meet at the<br/>places marked?"] -- "yes" --> y["the lengths stand,<br/>on that word"]
+    q -- "don't know,<br/>or no answer" --> d["in doubt"]
+    q -- "no" --> n["held again, open: one length,<br/>added up, in doubt; nothing<br/>more is asked of it"]
+```
+
+- **A yes is for the places that were shown.** The question's place holds them, to 0.1 m: joined elsewhere by a later reading, it is asked again.
+- **It names every outside wall left out** of the way round, with its length: a dormer's piece, a wall round a pocket. The length lines themselves name them too, whatever is answered: after a yes the question is gone, and no length may stand sure with a wall missing and no word of it.
+- **One plain question, here and for an open ring**: "Do the walls meet where the rings are?" The picture has a ring at each such place, and marks no wall but those the question names (`pictures.only_rings`); with no place to ring, it marks the walls. Where an answer cannot settle the length, "Your answers" says why: it is only walls added up.
+- **An outside wall that runs on into the house**, as a spine wall read as outside: that stretch is an inside wall, and in no length. It is told (`runs_in`), never asked, and the inside walls' lengths and areas of that floor stay in doubt: no answer adds it.
+- **A second shut space beside the house**, such as a porch, is a question of its own (`beside`), and its walls are in no length. Where we hold it as a room, the question says that it is counted, and no answer takes it off yet: the floor stays in doubt.
+- **The floor check runs on such a floor**, and says so if the rooms do not fill it. If they do, the floor and ceiling totals still rest on this one question, until a yes (the architect): a room and its outside walls may both be unread, the walls that were read touch without them, and the rooms fill what is left.
 
 **An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
 added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and
@@ -303,6 +320,24 @@ flowchart TD
 - **A space that a person parted in two** takes no m2: its parts have one name, so no number could say which it is of (P1289).
 - **What a person is asked** names what is off already, else they give the whole stair and it comes off twice: "How many m2 have no floor beside the 2.70 m2 already taken off?" Of `all_hole`: "We took all 30.00 m2 of this floor off. How many m2 have no floor in truth?"
 - **For the stops**: `Choice.takes_m2`; at a place of one room `Spot.ask_m2`, its words, and `Spot.most_m2`, the most; at a place of several `Spot.rooms_m2`: each room's lasting name (`room`), what it is called, its most and its words. Neither: it takes no m2. `no_floor.refused` says in a plain sentence why an answer cannot be taken, before anything of it is kept. The answer is `4.2`, or `{"R1": 3.0, "R3": 1.2}` by those names. The third stop of the single run [asks for it](run.md#how-many-m2-have-no-floor-w1508).
+
+<a id="a-door-as-drawn"></a>
+### A door as drawn is no question (W1.532)
+
+```mermaid
+flowchart LR
+    d["an inside door"] --> w{"is 'no printed size read'<br/>all there is to say?"}
+    w -- "no" --> q["in doubt,<br/>and asked"]
+    w -- "yes" --> b{"its width scaled<br/>off the plan?"}
+    b -- "no" --> q
+    b -- "yes" --> c["no doubt, no question:<br/>the line says how the<br/>width is known"] --> f["once on the<br/>draft's first sheet:<br/>how many"]
+```
+
+- **Why**: a width scaled off the plan is known as well as the length of every wall, and no wall is in doubt because its length is not printed. So the floor in the doorway, the skirting and the walls beside it are in no doubt for it either.
+- **By the reason, never by the kind.** On 20 known houses 197 inside doors had this reason alone, and none was wrong, by eye. 30 had a further one ("no swing is drawn and no tag stands by it", "the drawing does not show clearly what stands here"), and two of those are not there: all 30 stay in doubt. For a new house, 0 of 197 means at most about 2 in 100.
+- **Words**: "width as drawn, no printed size read". Never that the sheet prints none: we may not have read it (W1.308).
+- **Two readings**: a door clear in one and in doubt in the other is one door, and its line is in doubt. They are paired by `Line.key`, where both words are one name.
+- A line that holds more such doors stays one line, in doubt while one of them has a further reason. Code: `_not_sure` and `_noted` in `bim/joblist/held.py`, `_doors` in `lines.py`, `as_drawn` in `bim/run/listing.py`.
 
 <a id="a-door-is-there"></a>
 

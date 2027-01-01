@@ -1,11 +1,12 @@
-"""The minutes a person spent, by gate and floor (design: architecture/design/run.md, rule 5). A time that is missing is "not timed", never a zero."""
+"""The minutes a person spent, by gate and floor (design: architecture/design/run.md, rule 5), and apart from them
+the minutes the run was at work, from start to stop. A time that is missing is "not timed", never a zero."""
 from __future__ import annotations
 
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 TIMES = ("shown", "answered", "pauses")
@@ -24,6 +25,10 @@ def minutes(t: Mapping) -> float | None:
         if y > x:
             off, last = off + (y - x).total_seconds(), y
     return ((b - a).total_seconds() - off) / 60
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _time(x: object) -> datetime | None:
@@ -49,7 +54,26 @@ class Clock:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self.entries: list[dict] = json.loads(path.read_text(encoding="utf-8"))["answers"] if path.exists() else []
+        had = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"answers": [], "starts": []}
+        self.entries: list[dict] = had["answers"]
+        self.starts: list[dict] = had.get("starts", [{"from": None, "to": None}])          # a run begun before its starts were kept: not timed
+
+    def begin(self) -> None:
+        """This start of the run, written at once: one that is killed leaves its beginning."""
+        self.starts.append({"from": _now(), "to": None})
+        self.save()
+
+    def end(self) -> None:
+        self.starts[-1]["to"] = _now()
+        self.save()
+
+    def worked(self) -> tuple[float | None, bool]:
+        """The minutes the run was at work, this start's up to now; and whether that is all: a start that was killed has no end.
+        The stops for a person fall between two starts."""
+        *before, last = self.starts
+        known = [minutes({"shown": x["from"], "answered": x["to"]}) for x in (*before, {**last, "to": last["to"] or _now()})]
+        timed = [x for x in known if x is not None]
+        return sum(timed) if timed else None, len(timed) == len(known)
 
     def add(self, gate: str, floor: str, at: str, answer: Mapping, times: Mapping | None = None) -> None:
         """`at`: where the answer stands; `times`: where its times do, if not in it. The last answer there read again counts once, and times put right in it take the
@@ -76,7 +100,8 @@ class Clock:
 
     def save(self) -> None:
         new = self.path.with_suffix(".new")                   # whole or not at all: a run stopped here loses no minutes
-        new.write_text(json.dumps({"answers": self.entries, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}, indent=1), encoding="utf-8")
+        its = {"answers": self.entries, "starts": self.starts, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}
+        new.write_text(json.dumps(its, indent=1), encoding="utf-8")
         new.replace(self.path)
 
 
@@ -88,7 +113,14 @@ def said(rows: Sequence[Row]) -> list[str]:
         timed = [r.minutes for r in of if r.minutes is not None]
         return ", and ".join(x for x in (f"{sum(timed):.1f} minutes" if timed else "", late) if x) or "nothing answered yet"
     gates, by_hand = [r for r in rows if r.gate != SET_UP], [r for r in rows if r.gate == SET_UP]
-    return [*(f"{r.gate}{f', {r.floor}' if r.floor else ''}: {much([r])}" for r in gates), f"All gates: {much(gates)}", *([f"Set-up by hand, apart from them: {much(by_hand)}"] if by_hand else [])]
+    return [*(f"{_told(r.gate)}{f', {r.floor}' if r.floor else ''}: {much([r])}" for r in gates), f"All stops: {much(gates)}", *([f"Set-up by hand, apart from them: {much(by_hand)}"] if by_hand else [])]
+
+
+def _told(gate: str) -> str:
+    """A gate as a person is told of it: the file keeps its own name, so that a run begun before goes on."""
+    for n, stop in (("1", "First"), ("2", "Second"), ("3", "Third")):
+        gate = gate.replace(f"gate {n}, ", f"{stop} stop, ")
+    return gate
 
 
 __all__ = ["SET_UP", "TIMES", "Clock", "Row", "minutes", "said"]

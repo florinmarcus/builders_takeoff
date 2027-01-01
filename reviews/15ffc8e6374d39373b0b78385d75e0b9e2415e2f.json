@@ -1,0 +1,80 @@
+{
+  "tree": "15ffc8e6374d39373b0b78385d75e0b9e2415e2f",
+  "head": "e67ce3beace18b47d3dcc96194fd3eb446e67e37",
+  "base": "f790d366db997af871ed379e363e325c99ca764a",
+  "branch": "claude/bim-w1.537",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T06:32:12Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.537.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/floor_said.py",
+        "bim/joblist/height_said.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/not_counted.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/how_high.py",
+        "bim/run/how_many.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/run/work.py",
+        "tests/code_size.txt",
+        "tests/test_answers_from_drawings.py",
+        "tests/test_joblist_floor_said.py",
+        "tests/test_run.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 58.6,
+      "tokens": {
+        "input": 382574,
+        "output": 7766
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "proto/w1451/run.py",
+        "requirements/briefs/W1.537.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.7,
+      "tokens": {
+        "input": 243970,
+        "output": 5919
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 101.9,
+  "tokens": {
+    "input": 626544,
+    "output": 13685
+  }
+}
