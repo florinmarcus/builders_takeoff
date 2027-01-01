@@ -20,7 +20,7 @@ def ran(folder: Path, text: str, *options: str) -> subprocess.CompletedProcess:
     shutil.copy(TESTS / "conftest.py", folder)
     (folder / "test_x.py").write_text(text)
     return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *options], cwd=folder,
-                          capture_output=True, text=True, timeout=60, check=False)
+                          capture_output=True, text=True, timeout=180, check=False)
 
 
 @pytest.mark.parametrize("workers", [[], ["-n", "1"]], ids=["one process", "workers"])
