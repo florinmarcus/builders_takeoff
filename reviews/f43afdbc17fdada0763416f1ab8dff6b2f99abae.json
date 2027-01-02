@@ -1,0 +1,102 @@
+{
+  "tree": "f43afdbc17fdada0763416f1ab8dff6b2f99abae",
+  "head": "76a469ba92f53e2c915eddd9fe4f025331d4940b",
+  "base": "269a9dcc9299f35debe177eaaf6fe477e48ca60b",
+  "branch": "claude/bim-w1.589",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T05:58:20Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.589.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/listing.py",
+      "kind": "wrong number",
+      "problem": "`_some_stays` now drops the doubt from every typed line on a floor where every inside wall has a type, a screen or 'stands'. Input: a job that is not all new, with an old plan showing some walls stand or are not clear, and an answer that gives every wall a type (S1) and says nothing of what stands. `x.typed and x.storey not in open_` returns [] before `x.of_it.doubt` is looked at. The S1 length and area lines, the ones that get priced, count standing or unclear walls as new and are no longer 'In doubt'. `new_by_you` is put on the totals only, which the draft says not to add to these lines, and it covers only `stands`, so 'not clear' metres carry no doubt anywhere. Naming a type is not saying that a wall is new, and unlike glass there is no record that the person answered 'which stand already'. The brief does not ask for this removal.",
+      "fix": "In `_some_stays`, keep the doubt on a typed line whose `x.of_it` has a doubt (standing or not clear by the old plan): apply the early return for typed lines only where `not x.of_it`, or keep the old `x.made == STANDS` rule until the person has explicitly said what stands. Add a test with every wall typed, no 'stands already', and an old plan with standing and not-clear stretches, asserting that the type lines stay 'In doubt'."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "The house total of new walls adds only the floors where a person spoke of types. `_of_total` takes every line of the item with made not in WORDS from all floors, so for a two-floor house with one floor unanswered, selecting T.1 also lights that floor's walls, which are not in the number.",
+      "fix": "For a house total of new walls, take only the lines of floors that are in it: leave out the storeys in `x.line.without`, or those with no typed inside-wall line. Add a two-floor viewer test."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held/state.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/new_walls.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/by_type.py",
+        "bim/run/listing.py",
+        "bim/viewer/scene.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_new_walls.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_parted_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/listing.py",
+          "kind": "wrong number",
+          "problem": "`_some_stays` now drops the doubt from every typed line on a floor where every inside wall has a type, a screen or 'stands'. Input: a job that is not all new, with an old plan showing some walls stand or are not clear, and an answer that gives every wall a type (S1) and says nothing of what stands. `x.typed and x.storey not in open_` returns [] before `x.of_it.doubt` is looked at. The S1 length and area lines, the ones that get priced, count standing or unclear walls as new and are no longer 'In doubt'. `new_by_you` is put on the totals only, which the draft says not to add to these lines, and it covers only `stands`, so 'not clear' metres carry no doubt anywhere. Naming a type is not saying that a wall is new, and unlike glass there is no record that the person answered 'which stand already'. The brief does not ask for this removal.",
+          "fix": "In `_some_stays`, keep the doubt on a typed line whose `x.of_it` has a doubt (standing or not clear by the old plan): apply the early return for typed lines only where `not x.of_it`, or keep the old `x.made == STANDS` rule until the person has explicitly said what stands. Add a test with every wall typed, no 'stands already', and an old plan with standing and not-clear stretches, asserting that the type lines stay 'In doubt'."
+        },
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "The house total of new walls adds only the floors where a person spoke of types. `_of_total` takes every line of the item with made not in WORDS from all floors, so for a two-floor house with one floor unanswered, selecting T.1 also lights that floor's walls, which are not in the number.",
+          "fix": "For a house total of new walls, take only the lines of floors that are in it: leave out the storeys in `x.line.without`, or those with no typed inside-wall line. Add a two-floor viewer test."
+        }
+      ],
+      "seconds": 65.4,
+      "tokens": {
+        "input": 279140,
+        "output": 9158
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.589.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.5,
+      "tokens": {
+        "input": 163897,
+        "output": 4755
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 97.0,
+  "tokens": {
+    "input": 443037,
+    "output": 13913
+  }
+}
