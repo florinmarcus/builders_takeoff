@@ -98,6 +98,63 @@ def test_file_row_doc_is_the_one_needed(repo, monkeypatch):
     assert len(probs) == 1 and "docs/special.md" in probs[0]
 
 
+def _joins(r, monkeypatch, own: dict, mains: dict):
+    """A branch that is pushed with a change of its own, then main moves on, then the branch joins it. What it had pushed before."""
+    sync_repo(r, monkeypatch)
+    branch = g(r, "rev-parse", "--abbrev-ref", "HEAD")
+    g(r, "branch", "-f", "main", "HEAD")
+    change(r, "own.txt", "own\n", "W1.5: own")
+    before = g(r, "rev-parse", "HEAD")
+    for name, text in own.items():
+        change(r, name, text, "W1.5: own code")
+    g(r, "checkout", "-q", "main")
+    for name, text in mains.items():
+        change(r, name, text, "W1.6: main's, with its reason\n\nDocs: no change, because of a local name")
+    g(r, "update-ref", "refs/remotes/origin/main", "HEAD")
+    g(r, "checkout", "-q", branch)
+    g(r, "merge", "-q", "--no-ff", "-m", "W1.5: main joined", "main")
+    return before
+
+
+def _drift(before):
+    commits = gates._git("rev-list", "--reverse", f"{before}..HEAD", *gates.not_on_main("claude/x")).split()
+    return gates.sync_problems(before, "HEAD", commits)
+
+
+def test_a_join_of_main_needs_no_page_for_what_main_changed(repo, monkeypatch):             # W1.590: it made a push run red
+    assert _drift(_joins(repo, monkeypatch, {}, {"lib/x.py": "x = 2\n"})) == []
+
+
+def test_what_the_branch_changed_still_needs_its_page_in_a_join(repo, monkeypatch):
+    (one,) = _drift(_joins(repo, monkeypatch, {"lib/y.py": "y = 2\n"}, {"lib/x.py": "x = 2\n"}))
+    assert one.startswith("lib/y.py changed")
+
+
+def test_a_file_that_both_changed_is_the_branchs_too(repo, monkeypatch):
+    before = _joins(repo, monkeypatch, {"lib/y.py": "y = 1\nz = 1\n"}, {"lib/x.py": "x = 2\n"})
+    (repo / "lib/x.py").write_text("x = 3\n")
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "--amend", "--no-edit")                       # changed inside the join
+    assert sorted(p.split()[0] for p in _drift(before)) == ["lib/x.py", "lib/y.py"]
+
+
+def test_a_pushed_change_that_is_taken_back_after_a_join_is_the_branchs(repo, monkeypatch):
+    _joins(repo, monkeypatch, {"lib/y.py": "y = 2\n"}, {"lib/x.py": "x = 2\n"})
+    pushed = g(repo, "rev-parse", "HEAD^1")                                 # with y changed, and main not joined yet
+    change(repo, "lib/y.py", "y = 1\n", "W1.5: y as it was")
+    (one,) = _drift(pushed)
+    assert one.startswith("lib/y.py changed")                               # main never touched it, though it is as main has it
+
+
+def test_on_main_itself_a_page_is_asked_for_as_ever(repo, monkeypatch):
+    sync_repo(repo, monkeypatch)
+    g(repo, "checkout", "-q", "-B", "main")
+    before = g(repo, "rev-parse", "HEAD")
+    change(repo, "lib/x.py", "x = 2\n", "W1.5: change x")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert len(gates.sync_problems(before, "HEAD", [g(repo, "rev-parse", "HEAD")])) == 1
+
+
 def test_waiver_passes_and_is_logged(repo, monkeypatch, capsys):
     sync_repo(repo, monkeypatch)
     change(repo, "lib/x.py", "x = 3\n", "W1.5: rename a local\n\nDocs: no change, because only a local name changed")

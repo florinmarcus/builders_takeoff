@@ -1,0 +1,73 @@
+{
+  "tree": "a5f0ba27f229ae230e433bee42168b187792de9d",
+  "head": "b43d1a11da708b141ab7a34e314ae12de863497e",
+  "base": "48fc199d9faaafe59c9d0a3ef6676ac5889cd486",
+  "branch": "claude/gates-w1.594",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:06:47Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.594.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": ".github/workflows/wiki.yml",
+      "kind": "lost data",
+      "problem": "The `concurrency: group: wiki` is set for the whole workflow, and GitHub keeps only one pending run per group. Every issue edit or label on any ticket, by anyone, starts a run that joins the group before the job's `if` is checked. Example: the owner edits wiki ticket A while a run is active, so A's run waits. Then a label is added to any other ticket, or wiki ticket B is edited. A's waiting run is cancelled, and A's new text never reaches its page until someone edits that ticket again.",
+      "fix": "Move `concurrency` under `jobs.page`, so that skipped runs do not join it. Make the group per ticket (`wiki-${{ github.event.issue.number }}`). Since different tickets can then push at the same time, retry a rejected push after `git pull --rebase`. Update the test to check where the group is set."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_wiki.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.2,
+      "tokens": {
+        "input": 45628,
+        "output": 1054
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/wiki.yml",
+        "requirements/briefs/W1.594.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": ".github/workflows/wiki.yml",
+          "kind": "lost data",
+          "problem": "The `concurrency: group: wiki` is set for the whole workflow, and GitHub keeps only one pending run per group. Every issue edit or label on any ticket, by anyone, starts a run that joins the group before the job's `if` is checked. Example: the owner edits wiki ticket A while a run is active, so A's run waits. Then a label is added to any other ticket, or wiki ticket B is edited. A's waiting run is cancelled, and A's new text never reaches its page until someone edits that ticket again.",
+          "fix": "Move `concurrency` under `jobs.page`, so that skipped runs do not join it. Make the group per ticket (`wiki-${{ github.event.issue.number }}`). Since different tickets can then push at the same time, retry a rejected push after `git pull --rebase`. Update the test to check where the group is set."
+        }
+      ],
+      "seconds": 13.6,
+      "tokens": {
+        "input": 29622,
+        "output": 1868
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 22.8,
+  "tokens": {
+    "input": 75250,
+    "output": 2922
+  }
+}

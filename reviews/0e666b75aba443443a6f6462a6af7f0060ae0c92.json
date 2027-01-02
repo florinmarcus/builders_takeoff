@@ -1,0 +1,102 @@
+{
+  "tree": "0e666b75aba443443a6f6462a6af7f0060ae0c92",
+  "head": "40c0d40162325ba43b702a284df340bdfb8987f9",
+  "base": "69a178b066eb939a58e61dc60d26e3724548c9f6",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T06:32:18Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+      "kind": "remark",
+      "problem": "Step 4 says only \"Florin has answered the architect's question\". The question offers a public job in B-001's place, so an answer that picks the public job also meets the step as written. Only the Status line says the answer must be for B-001.",
+      "fix": "Make step 4 read: \"Florin has answered the architect's question in favour of B-001, and this ADR's status is accepted. The product's terms stand in the upload log.\""
+    },
+    {
+      "file": "architecture/design/second-firm-split.md",
+      "kind": "remark",
+      "problem": "Lines 45-46 still say the split is \"never uploaded to a market product\". Line 77 says B-001 may go to one after the blind run, under an ADR that is still proposed. The page contradicts itself.",
+      "fix": "At lines 45-46, add: \"One proposed exception: B-001 after our blind run on it (ADR 0278, below).\""
+    },
+    {
+      "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+      "kind": "remark",
+      "problem": "The ADR calls itself an exception to ADR 0269 only. The rule that B-001 is never uploaded to a market product is point 4 of ADR 0101, which the ADR does not name.",
+      "fix": "In the Status line, say it is also an exception to ADR 0101 point 4, for B-001 alone."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "Line 149 says B-001's drawings are read by the sessions that measure, run and score them \"and by nobody else (ADR 0269)\". ADR 0278 would also send them to a market product, and the data map does not say so.",
+      "fix": "Add to line 149: \"If ADR 0278 is accepted, B-001's drawings, names and addresses taken off, also go to one market product for one run, after our blind run. B-003's never do.\""
+    },
+    {
+      "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+      "kind": "remark",
+      "problem": "The spending limit is \"the sum Florin named\", and the only figure is \"Ok, 75\", with no currency or unit. A session doing the run cannot tell when the money ends.",
+      "fix": "State the limit with its currency or unit in the Decision, as Florin meant it. Ask Florin if that is not known."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/second-firm-split.md",
+        "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+          "kind": "remark",
+          "problem": "Step 4 says only \"Florin has answered the architect's question\". The question offers a public job in B-001's place, so an answer that picks the public job also meets the step as written. Only the Status line says the answer must be for B-001.",
+          "fix": "Make step 4 read: \"Florin has answered the architect's question in favour of B-001, and this ADR's status is accepted. The product's terms stand in the upload log.\""
+        },
+        {
+          "file": "architecture/design/second-firm-split.md",
+          "kind": "remark",
+          "problem": "Lines 45-46 still say the split is \"never uploaded to a market product\". Line 77 says B-001 may go to one after the blind run, under an ADR that is still proposed. The page contradicts itself.",
+          "fix": "At lines 45-46, add: \"One proposed exception: B-001 after our blind run on it (ADR 0278, below).\""
+        },
+        {
+          "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+          "kind": "remark",
+          "problem": "The ADR calls itself an exception to ADR 0269 only. The rule that B-001 is never uploaded to a market product is point 4 of ADR 0101, which the ADR does not name.",
+          "fix": "In the Status line, say it is also an exception to ADR 0101 point 4, for B-001 alone."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "Line 149 says B-001's drawings are read by the sessions that measure, run and score them \"and by nobody else (ADR 0269)\". ADR 0278 would also send them to a market product, and the data map does not say so.",
+          "fix": "Add to line 149: \"If ADR 0278 is accepted, B-001's drawings, names and addresses taken off, also go to one market product for one run, after our blind run. B-003's never do.\""
+        },
+        {
+          "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+          "kind": "remark",
+          "problem": "The spending limit is \"the sum Florin named\", and the only figure is \"Ok, 75\", with no currency or unit. A session doing the run cannot tell when the money ends.",
+          "fix": "State the limit with its currency or unit in the Decision, as Florin meant it. Ask Florin if that is not known."
+        }
+      ],
+      "seconds": 24.3,
+      "tokens": {
+        "input": 93172,
+        "output": 3542
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 24.3,
+  "tokens": {
+    "input": 93172,
+    "output": 3542
+  }
+}

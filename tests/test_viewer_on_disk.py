@@ -39,7 +39,8 @@ def test_each_draft_has_a_file_of_its_own_and_both_say_the_same_edition(tmp_path
     again = job.go()
     assert again.view.name == f"house.{n + 1}.js" and drafted(tmp_path)[-1].startswith(f"Edition {n + 1}, ") and read(again.view)["edition"]["number"] == n + 1
     assert done.view.read_bytes() == was and (tmp_path / "viewer" / view.NOW).read_bytes() == again.view.read_bytes()
-    assert sorted(p.name for p in (tmp_path / "viewer").iterdir()) == [f"house.{n}.js", f"house.{n + 1}.js", "the-house.js"]
+    page = {p.name for p in view.PAGE.iterdir()}
+    assert {p.name for p in (tmp_path / "viewer").iterdir()} == {f"house.{n}.js", f"house.{n + 1}.js", "the-house.js", *page} and "index.html" in page
     assert {"step": view.STEP, "state": "done", "at": f"viewer/house.{n + 1}.js"}.items() <= facts(tmp_path)[-3].items()
 
 
