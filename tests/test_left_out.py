@@ -99,6 +99,14 @@ def test_the_thing_in_hand_is_tried_first(tmp_path, step):
     assert left_out.fact(run)["tries"] == 2                       # once more as it was, then without that one
 
 
+@pytest.mark.parametrize(("box", "outside"), [((1.0, 3.8, 1.5, 4.3), True), ((2.0, 1.0, 2.5, 1.4), False)], ids=["in the top wall", "in the room"])
+def test_a_boxed_piece_left_out_is_outside_where_it_stands_in_an_outside_wall(tmp_path, step, box, outside):
+    step.trips = {("M1",): ("found", ValueError("x"))}
+    got, _ = read(tmp_path, "a", room.SIDES | room.WHOLE, piers=[box])
+    told, = (x for x in got["not_held"] if x["rule"] == "left out")
+    assert (told["id"], told["external"]) == ("M1", outside)
+
+
 def test_a_second_build_leaves_the_same_out_and_looks_for_nothing(tmp_path, step):
     """The AI's words on gaps and spaces come between two builds, and stand on what the first one held."""
     step.trips = {("H9",): ("found", ValueError("x"))}

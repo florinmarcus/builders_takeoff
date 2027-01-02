@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from bim import faults
+from bim.bimmodel import geometry as g
 from bim.reader.floor.fewest import fewest
 from bim.reader.floor.lines import rough
 from bim.step import OF
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[3]
 RECORD = "left_out.json"                  # in the floor's run folder, and only where something is left out
 WORDS = ("Our code could not finish the walls here, so it is read without this one, {:.2f} m long as read. "
          "Left out may be a neighbour of the one at fault.")
+HALF_M = 0.3                              # half of the thickest new outside wall (`rules.THICK_M`)
 MOST = 12                                 # tries: then the floor is lost, as without any search (the architect)
 WALLS = {"outside wall": True, "inside wall": False}          # the AI's words for a strip that is one: is it outside?
 
@@ -129,10 +131,13 @@ def _pieces(run: Path) -> list[Piece]:
         return Piece(i, max(math.dist(*a), math.dist(*b)) * k, outside, line)
     out = [piece(s["id"], WALLS[word], s["face_a"], s["face_b"]) for s in found["strips"] if (word := trace["H"].get(s["id"])) in WALLS]
     out += [piece(t["id"], t.get("side") == "outside", *rough(t)) for t in trace["walls"]]
-    for p in trace["piers"]:                                  # along its longer side
+    ring = [x.line for x in out if x.outside]
+    for p in trace["piers"]:                                  # along its longer side; nobody says if it is outside: it is where it stands in such a wall
         x0, y0, x1, y1 = (v / 10 for v in p["box"])
         flat = abs(x1 - x0) >= abs(y1 - y0)
-        out.append(piece(p["id"], False, ((x0, y0), (x1, y0)) if flat else ((x0, y0), (x0, y1)), ((x0, y1), (x1, y1)) if flat else ((x1, y0), (x1, y1))))
+        middle, reach = ((x0 + x1) / 2 * k, -(y0 + y1) / 2 * k), min(abs(x1 - x0), abs(y1 - y0)) / 2 * k + HALF_M
+        out.append(piece(p["id"], any(g.distance_to_segment(middle, line) <= reach for line in ring),
+                         ((x0, y0), (x1, y0)) if flat else ((x0, y0), (x0, y1)), ((x0, y1), (x1, y1)) if flat else ((x1, y0), (x1, y1))))
     return sorted(out, key=lambda x: x.length)
 
 
