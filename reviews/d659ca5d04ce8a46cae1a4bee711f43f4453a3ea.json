@@ -1,0 +1,67 @@
+{
+  "tree": "d659ca5d04ce8a46cae1a4bee711f43f4453a3ea",
+  "head": "d621aca81c342baf2afb0f5c373905587a1a50a3",
+  "base": "d1e9fed5a1605101ac4d432cb2eddb8dea0ef450",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:08:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.598.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.598.md",
+      "kind": "remark",
+      "problem": "The new rule for a block with no labels contradicts the design page. `architecture/design/sheet-pointers.md` gives such a number only \"where the file's name and the sheet agree\" (line 39). Its \"Who does what\" table lets the AI give only kind and storey in the register (line 70). The brief lets the AI pick the number, title and revision, and keeps a number that nothing else bears out. It also lets another sheet's list bear a number out, and adds the word \"read, nothing beside it\". A developer is told to read that page first and would get two different rules.",
+      "fix": "Have the architect update the register table and \"Who does what\" in `sheet-pointers.md` to match the 2 January decision: the AI's two looks, the other sheet's list as a witness, and the words for each state. Land it before or with this brief, or have the brief say that it replaces those lines."
+    },
+    {
+      "file": "requirements/briefs/W1.598.md",
+      "kind": "remark",
+      "problem": "Item 2 can be read two ways. An AI-picked number with nothing beside it is \"known by the AI\". A code-read number with nothing beside it is not \"known\": it is \"read, nothing beside it\", and what is tied to it is in doubt. Yet the text says \"Code is held to the same\". A developer cannot tell whether an unconfirmed AI number is in doubt when a pointer is tied to it. Nor can they tell whether it counts in the STOPS mark \"wrong and called known\".",
+      "fix": "Give an unconfirmed AI number the same state as the code one, for example \"read by the AI, nothing beside it\", with ties to it in doubt. Keep \"known\" for a number borne out by the file's name or another sheet's list. If AI agreement alone is meant to count as known, say so, and say that it is inside the \"called known\" mark."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.598.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.598.md",
+          "kind": "remark",
+          "problem": "The new rule for a block with no labels contradicts the design page. `architecture/design/sheet-pointers.md` gives such a number only \"where the file's name and the sheet agree\" (line 39). Its \"Who does what\" table lets the AI give only kind and storey in the register (line 70). The brief lets the AI pick the number, title and revision, and keeps a number that nothing else bears out. It also lets another sheet's list bear a number out, and adds the word \"read, nothing beside it\". A developer is told to read that page first and would get two different rules.",
+          "fix": "Have the architect update the register table and \"Who does what\" in `sheet-pointers.md` to match the 2 January decision: the AI's two looks, the other sheet's list as a witness, and the words for each state. Land it before or with this brief, or have the brief say that it replaces those lines."
+        },
+        {
+          "file": "requirements/briefs/W1.598.md",
+          "kind": "remark",
+          "problem": "Item 2 can be read two ways. An AI-picked number with nothing beside it is \"known by the AI\". A code-read number with nothing beside it is not \"known\": it is \"read, nothing beside it\", and what is tied to it is in doubt. Yet the text says \"Code is held to the same\". A developer cannot tell whether an unconfirmed AI number is in doubt when a pointer is tied to it. Nor can they tell whether it counts in the STOPS mark \"wrong and called known\".",
+          "fix": "Give an unconfirmed AI number the same state as the code one, for example \"read by the AI, nothing beside it\", with ties to it in doubt. Keep \"known\" for a number borne out by the file's name or another sheet's list. If AI agreement alone is meant to count as known, say so, and say that it is inside the \"called known\" mark."
+        }
+      ],
+      "seconds": 21.1,
+      "tokens": {
+        "input": 73135,
+        "output": 2964
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 21.2,
+  "tokens": {
+    "input": 73135,
+    "output": 2964
+  }
+}
