@@ -21,7 +21,7 @@ A gate is our word, and that of the files. A person is told "the first stop", "t
 |---|---|---|---|
 | 1, first. [What the job is](#what-the-job-is-w1479) | the kind of job in a sentence, with the words of the papers, their file and page; which pages show the old house; what is not in the draft. The picture: those pages, a red box round the words alone, line by line | yes; or "put right", with the kind, and the old pages where they are wrong | the run waits; with `--no-answer` it goes on, and the draft's first sheet says "not confirmed" |
 | 1, then. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
-| 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
+| 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); ["nearly"](#nearly-right-w1593), with what is wrong; another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know"; to "some of it is stair", or open, or a hole, also [how many m2 have no floor](#how-many-m2-have-no-floor-w1508) | the run waits; with `--no-answer` it stays a mark on its line |
 
 A file name too long for its page at gate 1, on the picture of the job and on that of the sheets, loses first the words that all the files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
@@ -126,6 +126,22 @@ flowchart LR
 - **Not asked**: a scrap, and a room that the BIM model refused, as that one may lie over a room we hold.
 - What the lines and totals then say: [floor that a person gave](quantities.md#floor-that-a-person-gave).
 
+### Nearly right (W1.593)
+
+A floor with one wrong corner had two answers: "yes", and a wrong number went on with no mark; or "outline wrong", and the whole floor was lost.
+
+```mermaid
+flowchart LR
+    p["a person looks at<br/>the outline"] --> y["yes"] --> m["measured"]
+    p --> n["nearly, and what is wrong,<br/>in the person's words"] --> d["measured as it stands;<br/>one doubt on the floor"]
+    p --> w["outline wrong,<br/>or leave it out"] --> o["in no number"]
+```
+
+- **"Nearly" holds all that a "yes" may**, and `where`: what is wrong, and about how much if the person knows. Without it, it is refused.
+- **No number of ours is made from it.** One doubt (`nearly`, in `doubts.KINDS`) is held with the floor's others: its rooms, its walls, the floor in its doorways and every total they stand in are "In doubt". Doors and windows are counted each by itself, and are not. No stop asks it again.
+- **The first sheet** says it with the person's words, and so does "Questions".
+- **The question says what each answer does** (`run._answers`): for the floor left out, with the m2 of floor as read (`floor_m2`), so that nobody loses a floor by one word unawares. Of a floor that is [not supported](#not-supported) it says only that, as a "yes" measures nothing there.
+
 The estimator's check of the draft is not a gate of the run: the draft is the end of it, always a draft.
 
 ## The rules
@@ -155,7 +171,7 @@ flowchart TD
     q2 -- "no" --> stop
     q2 -- "another scale" --> f
     q2 -- "outline wrong, left out" --> out
-    q2 -- "yes" --> l["the list, with the<br/>answers so far"]
+    q2 -- "yes, or nearly" --> l["the list, with the<br/>answers so far"]
     l --> q3{"a big or medium doubt<br/>left, and fewer than<br/>ten asked?"}
     q3 -- "yes, no answer yet" --> stop
     q3 -- "answered" --> l
@@ -298,7 +314,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
 | 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`, and on an altered house [`old`](bim-model-old-walls.md#in-the-run-and-the-draft), its plan as it is now: `{"file", "page", "box_mm"}`, with its `scale` if another; `not_yours`: kinds of work; [`by_type`](wall-types.md): true where inside walls are priced by type; [`only_a_part`](part-of-a-job.md#the-questions-at-the-stops): true where not all of it is theirs, and then `not_my_floors`, by name; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
-| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](run-questions.md#how-high-the-ceiling-is-w1518) and [`shared`](run-questions.md#a-wall-shared-with-a-neighbour-w1531), which holds [what is not of this home](run-questions.md#what-is-not-of-this-home-w1571) too, and [`types`](wall-types.md) and [`not_mine`](part-of-a-job.md#the-questions-at-the-stops) and, where the job is not all new, [`old_work`](old-work.md#the-question); or "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](run-questions.md#how-high-the-ceiling-is-w1518) and [`shared`](run-questions.md#a-wall-shared-with-a-neighbour-w1531), which holds [what is not of this home](run-questions.md#what-is-not-of-this-home-w1571) too, and [`types`](wall-types.md) and [`not_mine`](part-of-a-job.md#the-questions-at-the-stops) and, where the job is not all new, [`old_work`](old-work.md#the-question); or "another scale" with `scale` (and `sure`, where the drawing speaks against it), "nearly" with `where` and all that a "yes" may hold, "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
 
 ### How high the ceiling is (W1.518)
