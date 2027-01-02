@@ -1,0 +1,110 @@
+{
+  "tree": "31b9667f39dd66c4638d67d3185cb8850a4ae8ff",
+  "head": "e207a64ab464da64a69124fa1db786d071a78850",
+  "base": "e5362d93f053a5d860a40b8ebf1e477306a55d1a",
+  "branch": "claude/bim-w1.592",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:15:53Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.592.md",
+      "kind": "remark",
+      "problem": "The brief's STOPS mark says \"Nothing said: every word as before\". With nothing said, bim/run/old_plans.py now prints \"No old plan was named for this floor.\" or \"for these floors.\" instead of \"No old plan was named.\", and the tests were edited to match.",
+      "fix": "Have the manager amend the mark in the brief to allow this wording, or restore the old sentence when nothing was said."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "The brief's scope is only the first sheet's words on old and new walls. The change also rewrites the \"how far tried\" line for extension, refurbishment and mix jobs (job.py), adds the \"stays as it is\" m2 note (theirs.py), changes the Finishes line (work.py), drops the house time line (worked.py) and changes what tools/same_runs.py accepts as the same.",
+      "fix": "Add these items to the \"In scope\" section of requirements/briefs/W1.592.md, or give them their own brief and item ID."
+    },
+    {
+      "file": "tools/same_runs.py",
+      "kind": "remark",
+      "problem": "The first sheet is now compared only as rows of non-empty cell looks. A value that moves to another column, changed column widths, merged cells or a hidden state on that sheet, and fill or a comment on an empty cell, all pass as \"0 moved\". The old code caught these, and the docstring still says each draft is compared cell by cell with its look.",
+      "fix": "Keep each cell's column in the first sheet's row tuples, and compare that sheet's widths, merged cells and state as the other sheets do. Add a test where a first-sheet value moves one column."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/job.py",
+        "bim/run/old_plans.py",
+        "bim/run/run.py",
+        "bim/run/theirs.py",
+        "bim/run/work.py",
+        "bim/run/worked.py",
+        "tests/code_size.txt",
+        "tests/test_ai_caller.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_words.py",
+        "tests/test_old_work.py",
+        "tests/test_on_picture.py",
+        "tests/test_run_job.py",
+        "tests/test_same_runs.py",
+        "tools/same_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.592.md",
+          "kind": "remark",
+          "problem": "The brief's STOPS mark says \"Nothing said: every word as before\". With nothing said, bim/run/old_plans.py now prints \"No old plan was named for this floor.\" or \"for these floors.\" instead of \"No old plan was named.\", and the tests were edited to match.",
+          "fix": "Have the manager amend the mark in the brief to allow this wording, or restore the old sentence when nothing was said."
+        },
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "The brief's scope is only the first sheet's words on old and new walls. The change also rewrites the \"how far tried\" line for extension, refurbishment and mix jobs (job.py), adds the \"stays as it is\" m2 note (theirs.py), changes the Finishes line (work.py), drops the house time line (worked.py) and changes what tools/same_runs.py accepts as the same.",
+          "fix": "Add these items to the \"In scope\" section of requirements/briefs/W1.592.md, or give them their own brief and item ID."
+        },
+        {
+          "file": "tools/same_runs.py",
+          "kind": "remark",
+          "problem": "The first sheet is now compared only as rows of non-empty cell looks. A value that moves to another column, changed column widths, merged cells or a hidden state on that sheet, and fill or a comment on an empty cell, all pass as \"0 moved\". The old code caught these, and the docstring still says each draft is compared cell by cell with its look.",
+          "fix": "Keep each cell's column in the first sheet's row tuples, and compare that sheet's widths, merged cells and state as the other sheets do. Add a test where a first-sheet value moves one column."
+        }
+      ],
+      "seconds": 43.4,
+      "tokens": {
+        "input": 274936,
+        "output": 6186
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.0,
+      "tokens": {
+        "input": 131541,
+        "output": 3456
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 67.5,
+  "tokens": {
+    "input": 406477,
+    "output": 9642
+  }
+}
