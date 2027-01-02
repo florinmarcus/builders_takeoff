@@ -44,6 +44,16 @@ One line a page of the folder, whatever it is. It is a record that the later ste
 | same sheet as | the same number and what is drawn: an older one, or a copy | - |
 | how each was known | code, the AI, or the person | - |
 
+**How a title block is read.** Code reads the one that has labels, where its shape is proved whole. **Any other it does not read by its shape**: a long title cut short, or the list on a cover sheet, looked right to every rule we tried. There code lists the texts of the page with their ids, and the AI says by id which is the number, the title and the revision, or "none", in two looks that do not see each other.
+
+| The two looks | And | Then |
+|---|---|---|
+| say the same | the number stands in the file's name too, or in another sheet's list | known |
+| say the same | nothing beside it | known by the AI, and it says so |
+| differ, or find none | | "not read" |
+
+**The AI looks only where it is needed**: a folder may have 2,000 pages. First at the pages that the run uses, many in one question. Then, where a pointer finds no sheet and some pages are still "not read", at those, **before anything is called missing**. A page that cannot be opened costs its own line, and never the register.
+
 **What it never does:** drop a page; pick one of two sheets with one number in silence; take a date for a revision; take a file's name alone for a number; guess a storey. An older sheet stays in it, with the one that took its place. A page with no words is in it as "not known". The same folder gives the same register, in any order of files.
 
 ## The forms a pointer takes
