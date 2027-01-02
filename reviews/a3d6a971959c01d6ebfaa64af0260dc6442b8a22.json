@@ -1,0 +1,90 @@
+{
+  "tree": "a3d6a971959c01d6ebfaa64af0260dc6442b8a22",
+  "head": "f18c2b4ed345fd2844238ab5d68766cb24c64947",
+  "base": "ecc92819e82ae611055e564435c66ce7e603f377",
+  "branch": "claude/docs-w1.600-scope-page",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:42:02Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md",
+      "kind": "leak",
+      "problem": "The B-004 row lets the runner, a session that runs and scores, open the firm's scope papers, filtered 'by file name first, and a paper with prices is skipped'. A priced schedule or quote with a neutral name such as 'scope of works' is only found to hold prices once opened, so the runner reads the firm's prices and lines. data-map.md also says the runner opens B-004 drawings only.",
+      "fix": "Have a separate session that builds, runs and scores nothing sort the B-004 papers, or have Florin name the price-free files. The runner opens only those named files, or only the checked scope page. Say where the papers sit and under which login, and update the drawings/<job>/ row in data-map.md to match."
+    },
+    {
+      "file": "decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md",
+      "kind": "leak",
+      "problem": "The limits 'no amounts, no prices' and the code check cover only the page. The session that reads the priced B-002 sheet may still put its lines, amounts, prices or wording into its report to the manager or product owner, its messages, commits or local files. Those reach sessions that build and score B-002.",
+      "fix": "Add to 'How': the session's only output is the page that passed the command. Its report says only done or refused. It quotes nothing from the sheet in messages, commits, PRs or files, and deletes its local copy before it is closed."
+    },
+    {
+      "file": "decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md",
+      "kind": "remark",
+      "problem": "The session gets the builder login, which opens every guarded folder, including the B-001 and B-003 take-offs. 'One file, lists no folder' is only an instruction. The hook in tools/gates.py also allows guarded paths only for the build commands, and the ADR does not say how the new command fits in.",
+      "fix": "In the command's brief, have the command take one fixed object key and be the only thing allowed past the hook for it, or have Florin fetch that one file so the session needs no builder login."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The new exception contradicts text left unchanged: AGENTS.md rule 5 ('only the answer-key build reads those'), the 'answer-key builder' row of this page's table, and the jobs/ and answer-key/ rows and Rules in data-map.md. A session given the B-002 job would find it forbidden there.",
+      "fix": "When the command is built, or in this change, add 'but for ADR 0283, B-002 only' to AGENTS.md rule 5 and to the data-map.md rule on the firm's own lines."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md",
+          "kind": "leak",
+          "problem": "The B-004 row lets the runner, a session that runs and scores, open the firm's scope papers, filtered 'by file name first, and a paper with prices is skipped'. A priced schedule or quote with a neutral name such as 'scope of works' is only found to hold prices once opened, so the runner reads the firm's prices and lines. data-map.md also says the runner opens B-004 drawings only.",
+          "fix": "Have a separate session that builds, runs and scores nothing sort the B-004 papers, or have Florin name the price-free files. The runner opens only those named files, or only the checked scope page. Say where the papers sit and under which login, and update the drawings/<job>/ row in data-map.md to match."
+        },
+        {
+          "file": "decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md",
+          "kind": "leak",
+          "problem": "The limits 'no amounts, no prices' and the code check cover only the page. The session that reads the priced B-002 sheet may still put its lines, amounts, prices or wording into its report to the manager or product owner, its messages, commits or local files. Those reach sessions that build and score B-002.",
+          "fix": "Add to 'How': the session's only output is the page that passed the command. Its report says only done or refused. It quotes nothing from the sheet in messages, commits, PRs or files, and deletes its local copy before it is closed."
+        },
+        {
+          "file": "decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md",
+          "kind": "remark",
+          "problem": "The session gets the builder login, which opens every guarded folder, including the B-001 and B-003 take-offs. 'One file, lists no folder' is only an instruction. The hook in tools/gates.py also allows guarded paths only for the build commands, and the ADR does not say how the new command fits in.",
+          "fix": "In the command's brief, have the command take one fixed object key and be the only thing allowed past the hook for it, or have Florin fetch that one file so the session needs no builder login."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The new exception contradicts text left unchanged: AGENTS.md rule 5 ('only the answer-key build reads those'), the 'answer-key builder' row of this page's table, and the jobs/ and answer-key/ rows and Rules in data-map.md. A session given the B-002 job would find it forbidden there.",
+          "fix": "When the command is built, or in this change, add 'but for ADR 0283, B-002 only' to AGENTS.md rule 5 and to the data-map.md rule on the firm's own lines."
+        }
+      ],
+      "seconds": 32.4,
+      "tokens": {
+        "input": 87174,
+        "output": 4517
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 32.4,
+  "tokens": {
+    "input": 87174,
+    "output": 4517
+  }
+}
