@@ -1,0 +1,101 @@
+{
+  "tree": "fe7b8d1aa9cf449f7f25d23023f25ef7f773a791",
+  "head": "dab43f1fe6bc4c488dd99b9e4abb81ec2c74c793",
+  "base": "94a38f26e650755b095de48217dac1486a4d98b6",
+  "branch": "claude/bim-w1.577",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:49:29Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`verdict` returns \"not proven: fresh answers need two readings a side\" before it looks at `stopped`. Input: one `--old` and one `--new` file without `--saved`, where a floor ran in old and has `ran: false` in new. The verdict is \"not proven\" instead of \"worse\", and the stopped floor is not named in it. ADR 0270 and the brief say a floor that stopped running makes it worse and is never passed over. The `unproved` path (doors by number) does say \"worse\" for the same input, so the two tables disagree.",
+      "fix": "In `verdict`, handle `stopped` before the two-readings check: if there are fewer than two fresh readings a side and `stopped` is not empty, return \"worse\" with the `NO_MORE` lines and the two-readings note. Add a test with `saved=False`, one reading a side and a stopped floor."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The verdict table omits a condition that the code applies. `verdict` in evals/net_gross.py gives \"better\" only if no house has an unknown silent part (`not dark`). Where one house has `unknown` floors and two or more houses gain overall, it prints \"not proven\", and the silent-part stop for all houses together is skipped. The table says \"better\" needs only no stop plus a gain on two houses or more, and gives only \"one house only, or nothing moved\" as reasons for \"not proven\".",
+      "fix": "Add to the table, and to the in-scope table of requirements/briefs/W1.577.md: where any house's silent part is not known, it is not compared, and the verdict cannot be \"better\". It is \"not proven\" unless another stop makes it \"worse\"."
+    },
+    {
+      "file": "requirements/briefs/W1.577.md",
+      "kind": "remark",
+      "problem": "The brief leaves out the template's \"Design first\" and \"Report\" headings. AGENTS.md says a brief answers every heading of the template.",
+      "fix": "Add \"## Design first\", naming architecture/design/evals-standard.md (\"Is a change better?\") and evals-by-house.md. Add \"## Report\", saying what goes to the manager."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`verdict` returns \"not proven: fresh answers need two readings a side\" before it looks at `stopped`. Input: one `--old` and one `--new` file without `--saved`, where a floor ran in old and has `ran: false` in new. The verdict is \"not proven\" instead of \"worse\", and the stopped floor is not named in it. ADR 0270 and the brief say a floor that stopped running makes it worse and is never passed over. The `unproved` path (doors by number) does say \"worse\" for the same input, so the two tables disagree.",
+          "fix": "In `verdict`, handle `stopped` before the two-readings check: if there are fewer than two fresh readings a side and `stopped` is not empty, return \"worse\" with the `NO_MORE` lines and the two-readings note. Add a test with `saved=False`, one reading a side and a stopped floor."
+        }
+      ],
+      "seconds": 31.0,
+      "tokens": {
+        "input": 128892,
+        "output": 4359
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-by-house.md",
+        "architecture/design/evals-standard.md",
+        "requirements/briefs/W1.577.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The verdict table omits a condition that the code applies. `verdict` in evals/net_gross.py gives \"better\" only if no house has an unknown silent part (`not dark`). Where one house has `unknown` floors and two or more houses gain overall, it prints \"not proven\", and the silent-part stop for all houses together is skipped. The table says \"better\" needs only no stop plus a gain on two houses or more, and gives only \"one house only, or nothing moved\" as reasons for \"not proven\".",
+          "fix": "Add to the table, and to the in-scope table of requirements/briefs/W1.577.md: where any house's silent part is not known, it is not compared, and the verdict cannot be \"better\". It is \"not proven\" unless another stop makes it \"worse\"."
+        },
+        {
+          "file": "requirements/briefs/W1.577.md",
+          "kind": "remark",
+          "problem": "The brief leaves out the template's \"Design first\" and \"Report\" headings. AGENTS.md says a brief answers every heading of the template.",
+          "fix": "Add \"## Design first\", naming architecture/design/evals-standard.md (\"Is a change better?\") and evals-by-house.md. Add \"## Report\", saying what goes to the manager."
+        }
+      ],
+      "seconds": 20.2,
+      "tokens": {
+        "input": 135023,
+        "output": 2894
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 51.3,
+  "tokens": {
+    "input": 263915,
+    "output": 7253
+  }
+}
