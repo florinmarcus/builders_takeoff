@@ -6,7 +6,7 @@ const PALETTES = [
   { name: 'Cool pastel', back: '#e4f0fb', living: '#88e2aa', kitchen: '#f8e76f', sleeping: '#a8bdf7', plain: '#cdd3d8', wet: '#6fdde8', hall: '#ebe9fc', storage: '#c096f6', stairs: '#6a48b8', out: '#2b4a7d', in: '#6088b9', door: '#1f7a5c', floors: ['#88e2aa', '#a8bdf7', '#c096f6'] },
 ];
 // of a wall: new, there already, and so on; the designer's, checked by sums against all the rest. The old plan that does not tell, and nobody who says it, look alike
-const WALLS = { new: '#ea8a18', 'stands already': '#34251a', screen: '#2982e9', 'not clear': '#929292', 'not known': '#929292' };
+const WALLS = { new: '#ea8a18', 'stands already': '#612c06', screen: '#2982e9', 'not clear': '#929292', 'not known': '#929292' };
 const KINDS = [['living', 'Living'], ['kitchen', 'Kitchen'], ['sleeping', 'Sleeping'], ['wet', 'Wet'], ['hall', 'Halls'], ['storage', 'Storage']];
 Object.assign(window.VIEWER ||= {}, { PALETTES, KINDS, WALLS });
 })();

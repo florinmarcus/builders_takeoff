@@ -26,7 +26,8 @@ function start(data) {
   const v = new House($('#v'), data, { palette: PALETTES[0], onPick(e, f) { last = e || f || null; v.pick(e ? e.id : null); open(e ? card(e) : f ? floorCard(f, v) : ''); } });
   v.setPad({ t: 60, b: (small.matches ? 110 : 66) + (data.gaps ? 36 : 0) });
   const open = (h, go) => { C.hidden = !h; C.innerHTML = h ? h + '<button class="x" aria-label="Close">×</button>' : ''; C.scrollTop = 0; if (h) { $('#pop').hidden = true; $('#more').setAttribute('aria-pressed', false); } if (!h || go || v.hitX > v.w - 330) v.setPad({ r: h && !small.matches ? 322 : 0 }); };
-  const sync = showBox($('#pop'), v, (d) => { if (d.f && v.mode === '3d') v.home(); fade(); });
+  const ticks = showBox($('#pop'), v, (d) => { keys(); if (d.f && v.mode === '3d') v.home(); fade(); });
+  const sync = () => { ticks(); keys(); };
   const ALL = { floor: true, room: true, out: true, in: true, door: true, stairs: true, hole: true, nc: true, no: true, other: true, ceil: false }, steep = new T.Vector3(-.18, 1, .5).normalize();
   const only = (i) => v.floors.map((f, k) => k === i), fade = () => $('#draw').setAttribute('aria-pressed', v.ours < .5);
   const show = (e) => (e.poly || e.pin);
@@ -91,10 +92,17 @@ $('#lines').onclick = (e) => {
 };
 $('#tab').onclick = (e) => { const b = e.target.dataset.b; if (b) tab(b); };
 function tab(b) { document.querySelectorAll('[data-b]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.b === b)); $('#tour').hidden = $('#nav').hidden = $('#track').hidden = b !== 'tour'; $('#nums').hidden = b !== 'nums'; if (b === 'tour') go(at); else { wipe(null); Object.assign(v.show, ALL); v.ours = 1; fade(); v.on.fill(true); v.pick(null); v.home(); sync(); } }
+function keys() { // only what is on the picture
+  const P = v.pal, one = (c, t) => `<span><span class="sw" style="background:${c}"></span>${t}</span>`, its = [];
+  if (v.show.room) its.push(...[...KINDS, ...(all.some((e) => e.kind === 'room' && !KINDS.some(([k]) => k === e.use)) ? [['plain', 'Kind not known']] : [])].map(([k, t]) => one(P[k], t)));
+  const grey = ['not clear', 'not known'].filter((s) => data.states.has(s)).join(' or '); // one look, one entry
+  if (data.tells && (v.show.in || v.show.out)) its.push(...['new', 'stands already', 'screen'].filter((s) => data.states.has(s)).map((s) => one(WALLS[s], `Wall: ${s}`)), ...(grey ? [one(WALLS['not known'], `Wall: ${grey}`)] : []));
+  $('#kinds').innerHTML = its.join(''); $('#kinds').hidden = !its.length;
+}
 const paints = (n) => {
   const P = PALETTES[n]; v.setPalette(P); document.body.style.setProperty('--door', P.door); sync();
   $('#pals').innerHTML = PALETTES.map((p, i) => `<button data-p="${i}" aria-pressed="${i === n}"><i>${['living', 'kitchen', 'sleeping', 'wet'].map((k) => `<b style="background:${p[k]}"></b>`).join('')}</i>${p.name}</button>`).join('');
-  $('#kinds').innerHTML = [...KINDS, ...(all.some((e) => e.kind === 'room' && !KINDS.some(([k]) => k === e.use)) ? [['plain', 'Kind not known']] : [])].map(([k, t]) => `<span><span class="sw" style="background:${P[k]}"></span>${t}</span>`).join('') + (data.tells ? Object.keys(WALLS).filter((s) => data.states.has(s)).map((s) => `<span><span class="sw" style="background:${WALLS[s]}"></span>Wall: ${s}</span>`).join('') : '');
+  keys();
 };
 $('#pals').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) paints(+b.dataset.p); };
 lines(); tab('tour'); paints(0);

@@ -309,21 +309,15 @@ def test_a_wall_in_doubt_by_how_its_line_was_measured_is_not_laid_on_the_floor()
         assert not x["floor_only"]
 
 
-def test_a_glass_screen_stands_where_the_rooms_beside_it_end_and_is_not_counted():
-    """A line across the garage: two rooms of it, and a screen between them. One beside no room that is held has no place, and says so."""
-    def side(p, q, of):
-        return {"from": list(p), "to": list(q), "kind": "other" if of == "S1" else "wall", "id": of, "face": None if of == "S1" else "b"}
+def test_a_glass_screen_stands_where_it_was_read_whole_and_is_not_counted():
+    """Whatever rooms are held beside it: a part of it, taken for the whole, would say a wrong length. One whose place was not kept says so."""
     a = d.ground()
-    garage = a["rooms"].pop("R3")
-    for n, (lo, hi) in enumerate(((0.0, 3.0), (3.0, 6.0))):
-        sides = [side((5.1, lo), (8.0, lo), "S1" if n else "S"), side((8.0, lo), (8.0, hi), "E"), side((8.0, hi), (5.1, hi), "N" if n else "S1"), side((5.1, hi), (5.1, lo), "P")]
-        a["rooms"][f"R3{n}"] = {**garage, "region": f"RG3{n}", "names": [f"Garage {n}"], "outline_m2": 8.7, "loops": [sides]}
-    a["glass"] = [{"id": i, "start": [0, 0], "end": [0, 0], "what": "glass screen", "space": "RG3"} for i in ("S1", "S2")]
+    a["glass"] = [{"id": "S1", "start": [5.1, 3.0], "end": [8.0, 3.0], "what": "glass screen", "space": "RG3"}, {"id": "S2", "what": "glass screen"}, {"id": "S3", "start": [1, 1], "end": [2, 1], "what": "not a screen"}]
     got, _, _ = made(read(a))
     one, other = sorted((x for x in got["things"] if x["kind"] == "glass screen"), key=lambda x: x["id"])
-    assert sorted(one["middle"]) == [[5.1, 3.0], [8.0, 3.0]] and one["at"] == [6.55, 3.0] and one["sizes"][0]["number"] == pytest.approx(2.9)
+    assert one["middle"] == [[5.1, 3.0], [8.0, 3.0]] and one["at"] == [6.55, 3.0] and one["sizes"][0]["number"] == pytest.approx(2.9)
     assert (one["held"], one["sure"]) == ("not counted", None) and one["questions"] and "it is in no length of walls" in one["why"]
-    assert "middle" not in other and other["no_place"] == "No room that we hold lies beside it."
+    assert "middle" not in other and other["no_place"] and other["sizes"] == []
 
 
 def with_every_kind(held):

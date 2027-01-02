@@ -77,7 +77,7 @@ function floorCard(f, v) {
 }
 // what to show: floors, ticks, what is not measured
 function showBox(el, v, after = () => {}) {
-  const sw = (c) => `<span class="sw${c === 'stripes' ? ' hz' : c === 'crosses' ? ' cr' : ''}" style="background-color:${c}"></span>`, tint = (c, k) => (v.data.tells && (k === 'out' || k === 'in') ? '#fff' : typeof c === 'string' ? c : c(v.pal)); // walls have the colours of the key then
+  const sw = (c) => c === null ? '<span class="sw" style="visibility:hidden"></span>' : `<span class="sw${c === 'stripes' ? ' hz' : c === 'crosses' ? ' cr' : ''}" style="background-color:${c}"></span>`, tint = (c, k) => (v.data.tells && (k === 'out' || k === 'in') ? null : typeof c === 'string' ? c : c(v.pal)); // walls have the colours of the key then
   const has = new Set(v.floors.flatMap((f) => f.els.map((e) => e.kind))), layers = LAYERS.filter(([k]) => (k !== 'other' && k !== 'hole') || has.has(k)), order = v.floors.map((f, i) => [f, i]).reverse();
   el.innerHTML = `<fieldset class="fls"><legend>Floors</legend>${order.map(([f, i]) => `<label><input type="checkbox" data-f="${i}"> ${f.name}${f.notMeasured ? '<em>not measured</em>' : f.beside ? '<em>beside</em>' : ''}</label>`).join('')}<label class="sl">Lift apart <input type="range" data-gap min="2.8" max="14" step=".1" aria-label="Lift the floors apart"></label></fieldset>
   <fieldset><legend>Show</legend>${v.data.gaps ? '<p class="nogap"><b>No red:</b> we have not worked out what is missing</p>' : `<p class="red">${sw('#e0122f')}Red: we have nothing here</p>`}${layers.map(([k, t]) => `<label><input type="checkbox" data-l="${k}"> ${sw('')}${t}</label>`).join('')}<p class="two"><button data-all>All</button><button data-none>None</button></p></fieldset>

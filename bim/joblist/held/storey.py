@@ -158,6 +158,8 @@ def tell_not_held(h: Held, r: Reading, lost: Iterable[tuple[str, str]]) -> None:
         h.lost(st, what, said)
     for x in (x for x in a.get("glass", ()) if x["what"] == "glass screen"):
         h.screens.add((st, x["id"]))
+        if x.get("start") and x.get("end"):
+            h.screen_at[st, x["id"]] = tuple(x["start"]), tuple(x["end"])
         h.lost(st, "screen")
 
 

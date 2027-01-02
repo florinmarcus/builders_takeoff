@@ -24,7 +24,7 @@ addEventListener('load', async () => {
       said.found = {}; for (const q of ["children's", ' KITCHEN & d', '38', '39']) { const f = $('#find'); f.value = q; f.dispatchEvent(new Event('input')); said.found[q] = [...document.querySelectorAll('#lines [data-e]')].map((r) => r.dataset.e); }
       $('#find').value = ''; $('#find').dispatchEvent(new Event('input'));
       $('[data-b=tour]').click();
-      said.tour = []; for (let i = 0; i < document.querySelectorAll('#track button').length; i++) { $(`[data-k="${i}"]`).click(); said.tour.push(flat($('#tour'))); }
+      said.tour = []; said.kindsAt = []; for (let i = 0; i < document.querySelectorAll('#track button').length; i++) { $(`[data-k="${i}"]`).click(); said.tour.push(flat($('#tour'))); said.kindsAt.push($('#kinds').hidden ? '' : flat($('#kinds'))); }
       said.drawn = []; $('[data-m=top]').click(); // from above, what colours the picture has, for each floor that has its walls-and-rooms stop
       const colours = () => { const c = $('#v canvas'), k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const x = k.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, k.width, k.height).data, n = {};
         for (let i = 0; i < d.length; i += 4) { const q = [0, 1, 2].map((j) => Math.round(d[i + j] / 8) * 8).join(); n[q] = (n[q] || 0) + 1; } return { colours: n, of: d.length / 4 }; };

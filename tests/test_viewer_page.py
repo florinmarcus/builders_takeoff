@@ -170,7 +170,7 @@ def test_a_room_in_doubt_with_no_question_to_tell_keeps_its_mark(tmp_path):
     assert any(room["name"] in t and t.endswith("?") for t in said["tags"])
 
 
-WALL_COLOURS = {"new": "#ea8a18", "stands already": "#34251a", "screen": "#2982e9", "not known": "#929292"}
+WALL_COLOURS = {"new": "#ea8a18", "stands already": "#612c06", "screen": "#2982e9", "not known": "#929292"}
 
 
 def coloured():
@@ -199,7 +199,8 @@ def test_a_wall_has_the_colour_of_what_is_said_of_it_part_by_part_and_its_card_s
     assert first["not known"] > 4 * ground["not known"] and first["new"] == 0 and first["screen"] == 0          # a line's soft edge is as grey
     assert "New, or there already 0.00 to 2.00 m: new by your answer 2.00 to 6.00 m: screen by your answer" in said["walls"][one["id"]]
     assert all("New, or there already" in x for x in said["walls"].values()) and sum("Not known" in x for x in said["walls"].values()) == 5
-    assert all(f"Wall: {s}" in said["kinds"] for s in WALL_COLOURS) and "not clear" not in said["kinds"]
+    ground, rooms = (next(k for t, k in zip(said["tour"], said["kindsAt"], strict=True) if f"Ground floor: {w}" in t) for w in ("walls and doors", "the rooms"))
+    assert ground == "Wall: new Wall: stands already Wall: screen Wall: not known" and "Wall" not in rooms and "Kitchen" in rooms
 
 
 def test_a_glass_screen_is_drawn_where_it_stands_in_the_screens_blue(tmp_path):

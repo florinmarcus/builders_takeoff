@@ -68,7 +68,7 @@ flowchart LR
 - Each part says who says so, as "by the old plan". Where the draft counts a wall as new and the old plan says that it stands, the part is new and says both.
 - So the new metres in colour are the draft's own total, floor by floor; the standing and the glazed ones are its lines of each.
 - Of an outside wall a person is not asked, so only the old plan or "all is new" tells. Most jobs have neither today.
-- **A glass screen that the AI found** is no wall and no thing of the BIM model. It stands in the file as not counted, along the outline of the rooms beside it, and is drawn thin in the screen's blue, 1 m high. One with no room held beside it has no place, and says so.
+- **A glass screen that the AI found** is no wall and no thing of the BIM model. It stands in the file as not counted, from end to end as it was read, and is drawn thin in the screen's blue, 1 m high.
 
 ## The page
 
@@ -81,7 +81,7 @@ flowchart LR
 ```
 
 - **A card is short** (W1.591): a thing's own doubts, one line each, six in sight, the rest behind "And 4 more", and 120 letters a line; then how many questions are about its whole floor. What a person said stands under "By your answer", what is open never does. A click on a line opens the question in full, with all that it is about and a way back; a click on the last one opens the floor's card, where the floor's questions stand once; they stand at the floor's first stop of the walk too. Only a thing with a doubt of its own has the "?"; a floor that is asked about has it on its own label. A thing that is in doubt with its whole floor says so, "In doubt only as its whole floor is", and never "No doubt found".
-- **A wall has the colour of its word, part by part**: new, stands already, screen, and one grey for not clear and not known, which its card tells apart. The key names those that the house has. A house that says nothing of new or old keeps the two browns.
+- **A wall has the colour of its word, part by part**: new, stands already, screen, and one grey for not clear and not known, which its card tells apart. The key names only what is on the picture: no kinds of room where the rooms are hidden, no walls where they are. A house that says nothing of new or old keeps the two browns.
 - **What is not counted is one stop a floor** (W1.591), which counts the things and shows each with its size and why. It was one stop a thing: 25 of 37 on the first real house.
 - **It works nothing out.** Each number is a line or a size of the file, with the two decimals that the draft's own cells show. Null reads "not known". The one thing that it counts is the rooms of a floor, as a person lays them beside the drawing.
 - **Nothing of a file runs.** A room's name comes off a drawing, so it may be anything. `read.js` turns every sign that means something to a browser into plain text, once, in names of fields too; a picture passes only as a PNG inside the file. And the page's own first line lets it run its own files alone and ask the network for nothing (a content policy: it holds from a folder too, tried in Chrome).
