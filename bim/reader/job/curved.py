@@ -12,7 +12,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
 from bim.bimmodel.rules import JOIN_M, THICK_INSIDE_M
 from bim.reader.job.faces import END_MM, FACE_MM, MOST
-from bim.reader.job.meets import ending, meeting
+from bim.reader.job.meets import ending, is_none, meeting
 from bim.reader.job.open_lines import DOORS_M
 
 ROUND_MM = 0.05               # every joint of an arc lies this close to one circle
@@ -62,10 +62,12 @@ def run_together(walls: Sequence[tuple[Line, Line]], straight: Mapping[str, tupl
                  ) -> tuple[list[tuple[Line, Line]], dict[str, tuple[Line, Line]]]:
     """A curved wall that goes on as a straight one: at each end of it, the straight wall's end nearest to it, where the two faces of the one
     meet those of the other with no corner moved further than `reach`. Both walls then stop there, at the same two corners: every face
-    stays on its own drawn line. Any unit, all alike. Gives the curved wall's pieces, and the straight walls that changed."""
+    stays on its own drawn line. One with no length meets nothing (W1.553).
+    Any unit, all alike. Gives the curved wall's pieces, and the straight walls that changed."""
     walls, moved = list(walls), {}
     for n, at in ((0, 0), (len(walls) - 1, 1)):
-        tried = [(*met, i, to) for i, faces in straight.items() for to in (0, 1) if (met := meeting([(walls[n], at), (moved.get(i, faces), to)], reach))]
+        ends = [(i, to, now) for i, faces in straight.items() if not is_none(now := moved.get(i, faces)) for to in (0, 1)]
+        tried = [(*met, i, to) for i, to, now in ends if not is_none(walls[n]) and (met := meeting([(walls[n], at), (now, to)], reach))]
         if tried:
             _, (mine, its), i, to = min(tried, key=lambda t: (t[0], t[2], t[3]))
             walls[n] = tuple(ending(f, at, p) for f, p in zip(walls[n], mine, strict=True))

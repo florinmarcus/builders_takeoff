@@ -83,7 +83,7 @@ flowchart LR
 | `ask.py` | `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](reader-walls.md#two-looks)); `wrong`, `lacks`: the common checks |
 | `asked.py` | [the record](#the-record) of the questions put, `ai.jsonl` |
 | `find.py` | the first step of the run ("01 find"): is the page supported, its scale, the long strips the finders found (H1 ...), its texts, the pictures; writes `found.json`. Run with `python -m bim.reader.floor.find` |
-| `lines.py` | one wall measured on the page's own drawn lines: `traced` a trace, `square_cut` a strip that runs into a wall, `boxed` a pier (W1.504; [the rules](bim-reader-job.md)) |
+| `lines.py` | one wall measured on the page's own drawn lines: `traced` a trace, `square_cut` a strip that runs into a wall, but not at a side it runs along; one that comes out over a km long on paper is told, not offered (W1.553), `boxed` a pier (W1.504; [the rules](bim-reader-job.md)) |
 | `gaps.py` | the gaps at the free ends of the walls held, and the AI's word for each |
 | `walls.py`, `wall_ends.py` | the walls of a floor (W1.504): `read_walls` is the list of its parts, in their order; `FloorBuild` is what all the steps of one floor's build share, and the one way to ask and to offer a wall. |
 | `names.py` | what the sheet prints (W1.533): `read` takes the names, the areas and the room list and asks what they leave open; `Names` is what they say of a space: `inside`, `rooms`, `printed` |
