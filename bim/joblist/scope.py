@@ -15,8 +15,8 @@ from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import spans as sp
 from bim.joblist.held import Held
-from bim.joblist.old_work import HOW, WorkSaid
 from bim.joblist.old_work import STAYS as AS_IT_IS
+from bim.joblist.old_work import WorkSaid
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
 WHOLE_FLOOR = "; of the whole floor, rooms that are not in this draft too"
@@ -207,7 +207,8 @@ def _worked(x: li.Line, of: Mapping[str, Held], floors: Mapping[str, Part], work
         return x
     if not (kind := work[x.storey].of(x.item, of[x.storey].model.rooms[x.room])):
         return x
-    return replace(x, work=kind, aside=STAYS * (kind == AS_IT_IS), how=f"{x.how}; {HOW[kind]}", known=x.known if x.known in li.WEAKEST else Basis.SAID)
+    how = f"{x.how}; {work[x.storey].words(x.item, kind)}"
+    return replace(x, work=kind, aside=STAYS * (kind == AS_IT_IS), how=how, known=x.known if x.known in li.WEAKEST else Basis.SAID)
 
 
 def _list(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> list[li.Line]:

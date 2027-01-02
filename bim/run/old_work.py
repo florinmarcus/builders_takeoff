@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 
 from bim.joblist import lines as li
-from bim.joblist.old_work import FINISH, KINDS, NEW, STAYS, WorkSaid
+from bim.joblist.old_work import KINDS, NEW, WHAT, WorkSaid
 from bim.run import gates, part
 from bim.run.gates import Refused
 from bim.run.question import AtFloor, FloorQuestion
@@ -15,13 +15,15 @@ OF = {"ceiling": "Ceilings", "floor": "Floors"}               # the kind of work
 ASK = " What is your work here, where the old house stands?"
 EACH = {"ceiling": " Of the ceiling: all new, hung or fixed under the old one; a new finish on what is there; it stays as it is; or it differs by room?",
         "floor": " Of the floor: all new; a new finish on what is there; it stays as it is; or it differs by room?"}
-ROOMS = " Where it differs, say which room is which, by the numbers on the picture. If you do not know, say so."
+ROOMS = (" One answer for all of it counts for every room on the picture, a new room too. So where any room is new, answer room by room, by the numbers on the "
+         "picture. If you do not know, say so.")
 # for the one who writes the answer file, never read out to a person
-HOW = ('With "yes" the answer may hold "old_work": {"ceiling": ..., "floor": ...}, each "new", "finish" (a new finish on what is there), "stays" or "unknown"; '
-       'or, where it differs by room, one of these for each room, by its "place" in the question\'s "rooms", not its number. A whole answer: {"says": "yes", '
-       '"old_work": {"ceiling": "finish", "floor": {"12.40 m2 at 3.10;2.05": "stays"}}, "shown": "...", "answered": "..."}.')
+HOW = ('With "yes" the answer may hold "old_work": {"ceiling": ..., "floor": ...}, each "new", "finish" (a new finish on what is there), "stays" or '
+       '"unknown", for every room, a new one too; or, where it differs by room or a room is new, one of these for each room, by its "place" in the '
+       'question\'s "rooms", not its number. A whole answer: {"says": "yes", "old_work": {"ceiling": "finish", "floor": {"12.40 m2 at 3.10;2.05": "stays"}}, '
+       '"shown": "...", "answered": "..."}.')
 UNKNOWN = "unknown"
-WORDS = {NEW: "all new", FINISH: "a new finish on what is there", STAYS: "it stays as it is"}
+WORDS = {**WHAT, NEW: "all new"}
 
 
 def asked(seen: Mapping, at: AtFloor) -> dict:
@@ -92,7 +94,7 @@ def typed(said: WorkSaid | None, question: Mapping) -> str:
 
 def _told(said: str | tuple, rooms: Collection[Mapping]) -> str:
     if isinstance(said, str):
-        return f": {WORDS[said]}"
+        return f": {WORDS[said]}{'' if said == NEW else ', every room of it, a new one too'}"
     called = {kind: [r["called"] for r, (_, x) in zip(rooms, said, strict=True) if x == kind] for kind in KINDS}
     return ", by room: " + "; ".join(f"{WORDS[kind]} in {', '.join(of)}" for kind, of in called.items() if of)
 
