@@ -293,3 +293,20 @@ def test_look_again_names_the_ids_it_refuses(change, why):
     code = "import json, sys; from look_again import checked; print(checked(json.loads(sys.argv[1]), {'A1'}, {'H1'}, {'T1'}))"
     r = subprocess.run([sys.executable, "-c", code, json.dumps(said)], cwd=STEPS, capture_output=True, text=True, check=True)
     assert r.stdout.strip() == why
+
+
+ODD = {                                                       # answers of another shape, over which the check of that step trips (W1.574): each is refused, and asked for once more
+    "trace": [{"H": ["H1"], **SAW}, {"H": {"H1": ["inside wall"]}, **SAW}, {"H": {"H1": {"is": "inside wall"}}, **SAW}],
+    "look": [{**LOOK, "walls": [{"id": "L1", "replaces": ["T1", "T2"]}]}, {**LOOK, "drop": [["T1"]]}, {**LOOK, "drop": None}, {**LOOK, "open": {"A1": "open by design"}}, {**LOOK, "walls": [{"side": "inside"}]},
+             {**LOOK, "piers": [{"id": 1}]}, {**LOOK, "H": None}, {**LOOK, "open": {"A1": {"what": ["no wall"]}}}],
+    "glass": [{"S": {"S1": "glass screen"}}, {"S": {"S1": {}}}, {"S": ["S1"]}, {"S": {"S1": {"what": ["glass screen"]}}}],
+    "doors": [{"K": {"K1": "single door"}}, {"K": {"K1": {}}}, {"K": None}, {"K": {"K1": {"what": {"is": "single door"}}}}],
+    "gaps": [{"G": 3}, {"G": None}],
+    "rooms": [{"RG": 3}, {"RG": None}],
+}
+
+
+@pytest.mark.parametrize(("step", "odd"), [(step, x) for step, of in ODD.items() for x in of])
+def test_an_answer_of_another_shape_is_the_ais_fault_and_never_ours(tmp_path, step, odd):
+    r, asked, _ = run(tmp_path, step, odd, CASES[step][2])
+    assert r.returncode == 0 and len(asked) == 2 and "the first answer is refused: " in r.stdout, r.stderr

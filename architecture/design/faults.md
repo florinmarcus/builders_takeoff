@@ -62,7 +62,7 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | `code`, `mb`, `seconds` | the commit, the most memory and the processor time so far |
 
 - **The thing in hand**: `with faults.at("wall", i):`, in loops over walls, rooms and doors, not in every function. An id of ours, never a word of a sheet. It catches nothing.
-- **What was recovered** has its entry too, with `recovered`: how the run went on. So far one: the papers that could not be read, as a person then says what the job is.
+- **What was recovered** has its entry too, with `recovered`: how the run went on. So far one: the papers that could not be read, as a person then says what the job is. Of that one the words are left out: they may quote a paper, and [no word of a paper stays in the run](run.md#what-the-job-is-w1479).
 - **A step that was killed cannot write.** What it had in hand stands in a small file that outlives it, and the one who started it logs that. Where a library broke it, Python's `faulthandler` has left the line.
 - **The log never breaks the run.** Where it cannot be written, the terminal has the fault, and the draft's first sheet says so.
 - **What may be copied out of a job**: `python -m bim.faults RUN/faults.jsonl` gives kind, type, code line and how often, and no word more.
@@ -91,7 +91,7 @@ flowchart LR
     s -- "yes" --> o["a fault of ours: it goes on up.<br/>The AI is not asked again"]
 ```
 
-Each question hands in its shape (`fits`): a few words of data beside the check. An answer that the check takes is never held against it, so nothing that was good before is refused now.
+Each question hands in its shape (`fits`): a few words of data beside the check, with everything that the check looks at. What is left out there turns a strange answer into a fault of ours. An answer that the check takes is never held against it, so nothing that was good before is refused now.
 
 ## For who starts a command by hand
 

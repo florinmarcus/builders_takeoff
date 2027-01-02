@@ -16,7 +16,7 @@ from bim import faults
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, lacks, wrong
 
 NOW = "v2"                                           # v1: W1.232 to W1.241; v2: W1.242
-SHAPE = {"H": {"*": str}, "walls": list, "piers": list, "doubts": list}              # of an answer, as `refused` counts on it
+SHAPE = {"H": {"*": str}, "walls": [dict], "piers": [dict], "doubts": list}              # of an answer, as `refused` counts on it
 LABELS = {"outside wall", "inside wall", "not a wall"}
 
 

@@ -23,7 +23,7 @@ from bim.reader.floor.lines import stem
 from bim.reader.floor.look_walls import LABELS
 from bim.reader.floor.pictures import around, tiles
 
-SHAPE = {"open": {"*": {"what": str}}, "H": {"*": str}, "drop": [str], "walls": [{"id": str}],
+SHAPE = {"open": {"*": {"what": str}}, "H": {"*": str}, "drop": [str], "walls": [{"id": str, "replaces?": (str, type(None))}],
          "piers": [{"id": str}]}                              # of an answer, as `checked` counts on it
 PROMPT = PROMPTS / "look_again.v1.md"
 SAYS = {"leak": "a name is printed here and its space runs out between the walls",

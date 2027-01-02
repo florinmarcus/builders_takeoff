@@ -30,7 +30,7 @@ LOOKS = ("look_1", "look_2")
 SCALE = re.compile(r"\b1\s?:\s?(?:5|10|20|25|50|75|100|125|200|250|500|1000|1250|2500)\b")
 PAPER_LETTERS = 1500                      # a guess: with this many letters a page that names a scale in passing is still a paper, if it holds little line work
 OURS = {"S", "D", "facts", "old", *FACTS, *OLD}          # all that an answer may hold, but for the ids
-SHAPE = {"S": dict, "D": {"*": {"facts": object, "old": object}}}          # of an answer, as `refused` counts on it
+SHAPE = {"S": {"*": [str]}, "D": {"*": {"facts": [str], "old": str}}}          # of an answer, as `refused` counts on it
 LINES = 300                               # a guess: drawn pieces on a page of a paper: a form's boxes, a letterhead; a plan has more
 
 
@@ -92,7 +92,8 @@ def what_job(folder: Path, pages: Sequence[Page], at: Path, through: Path, model
         with ThreadPoolExecutor(len(LOOKS)) as pool:
             looks = list(pool.map(lambda name: _look(at / f"{name}.json", offered, model or AI, through / name), LOOKS))
     except faults.Refused as e:                               # refused twice, or no answer: a person says it without us
-        faults.log(e, faults.RUN, recovered="a person says what the job is")
+        # its words may quote what the AI copied from a paper, and no word of a paper stays in the run: kind, type and line alone
+        faults.log_told(faults.Told(faults.REFUSED, type(e).__name__, line=faults.line(e)), faults.RUN, recovered="a person says what the job is")
         print(f"What the job is could not be read off the papers: {e}", flush=True)
         return no_answer(offered)
     return found(offered, looks)

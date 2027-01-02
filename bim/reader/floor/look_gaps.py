@@ -37,7 +37,7 @@ def main(run: Path, model: str, before: Path | None) -> None:
     had = words.kept(before, gaps, "gaps")
     new = [x for x in gaps if x["id"] not in had]
     question = PROMPT.read_text(encoding="utf-8") + "\n" + listed(new, k)
-    got = ask(run, question, model, "gap_words", lambda x: refused(x, new), PROMPT.name, shape={"G?": dict})["G"] if new else {}
+    got = ask(run, question, model, "gap_words", lambda x: refused(x, new), PROMPT.name, shape={"G?": {"*": dict}})["G"] if new else {}
     got |= had
     words.put(run, {"G": {x["id"]: {**got[x["id"]], "at": x["start"]} for x in gaps}})
     words.tell(had, new, got)

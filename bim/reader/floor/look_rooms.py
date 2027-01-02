@@ -58,7 +58,7 @@ def main(config: Path, run: Path, model: str, before: Path | None) -> None:
     new = [x for x in spaces if x["id"] not in had]
     vs = heights(json.loads(config.read_text(encoding="utf-8"))["ceilings"])
     question = PROMPT.read_text(encoding="utf-8") + listed(new, vs, k)
-    got = ask(run, question, model, "room_words", lambda x: refused(x, new), PROMPT.name, shape={"RG?": dict})["RG"] if new else {}
+    got = ask(run, question, model, "room_words", lambda x: refused(x, new), PROMPT.name, shape={"RG?": {"*": dict}})["RG"] if new else {}
     got |= had
     words.put(run, {"RG": {x["id"]: {**got[x["id"]], "at": x["at"]} for x in spaces}, "heights_mm": {v["id"]: v["mm"] for v in vs}})
     words.tell(had, new, got)

@@ -57,7 +57,7 @@ def main() -> None:
     measured = json.loads((a.run / "measured.json").read_text())
     chains = "\nPrinted height chains on sections.png (parts top down; place in % of the sheet from its top left):\n" + \
         "\n".join(f"- {v['id']}: {v['parts_mm_top_down']} at {v['at_percent_of_sheet']}" for v in measured["heights"])
-    got = ask(a.run, PROMPT + chains, a.model, "labels", lambda x: wrong(x["C"], (c["id"] for c in measured["candidates"])), Path(__file__).name, shape={"C": dict})
+    got = ask(a.run, PROMPT + chains, a.model, "labels", lambda x: wrong(x["C"], (c["id"] for c in measured["candidates"])), Path(__file__).name, shape={"C": {"*": dict}})
     print(f"{len(got['C'])} candidates, {len(got['G'])} gaps labelled; {len(got['missed'])} missed, "
           f"{len(got['beside'])} beside")
 

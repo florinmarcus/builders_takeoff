@@ -103,8 +103,8 @@ def lacks(*parts: str) -> Callable[[dict], str | None]:
 
 
 def fits(got: object, shape: object) -> bool:
-    """Whether an answer has the shape that its check counts on. `shape`: a type; a list of one shape, for each of its things; a dict of shapes by their
-    names, where "*" is every name and "K?" one that may not be there."""
+    """Whether an answer has the shape that its check counts on, all that it was asked for and the check looks at. `shape`: a type, or some of them;
+    a list of one shape, for each of its things; a dict of shapes by their names, where "*" is every name and "K?" one that may not be there."""
     if isinstance(shape, list):
         return isinstance(got, list) and all(fits(x, shape[0]) for x in got)
     if not isinstance(shape, dict):
