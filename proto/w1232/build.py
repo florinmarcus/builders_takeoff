@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "proto" / "w1228"), str(ROOT / "proto" / "w1232")]
+from bim import faults
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.regions import body_of
@@ -121,4 +122,5 @@ def plain(n) -> dict:
 
 
 if __name__ == "__main__":
-    left_out.build(main, Path(sys.argv[1]), Path(sys.argv[2]))
+    with faults.command():
+        left_out.build(main, Path(sys.argv[1]), Path(sys.argv[2]))

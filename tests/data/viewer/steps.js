@@ -6,6 +6,8 @@ addEventListener('error', (e) => said.errors.push(e.message)); addEventListener(
 addEventListener('securitypolicyviolation', (e) => said.stopped.push(e.blockedURI));
 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); // each picture that the page sets out to show
 Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { said.pictures.push(String(v)); src.set.call(this, v); } });
+// the browser runs by a clock of its own here, and under it no frame comes: a frame is a timer, so the picture is the same each time
+window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 1);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 addEventListener('load', async () => {
   await wait(50);
@@ -15,12 +17,22 @@ addEventListener('load', async () => {
       $('[data-b=nums]').click();
       said.rows = [...document.querySelectorAll('#lines .l')].map((r) => [r.dataset.e || '', flat(r)]);
       said.cards = {}; for (const r of document.querySelectorAll('#lines .l')) { r.click(); if (r.dataset.e) said.cards[r.dataset.e] = $('#card').hidden ? '' : flat($('#card')); }
+      said.wide = {}; said.asks = {}; said.rest = {}; for (const id of Object.keys(said.cards)) { // from a card on to its floor, and from there to each question
+        const back = () => [...document.querySelectorAll('#lines .l')].find((r) => r.dataset.e === id).click(); back(); const f = $('#card [data-floor]'), d = $('#card details'); if (d) { d.open = true; said.rest[id] = flat(d); } if (!f || said.wide[f.dataset.floor]) continue;
+        const k = f.dataset.floor; f.click(); said.wide[k] = flat($('#card'));
+        for (const q of [...document.querySelectorAll('#card [data-q]')].map((b) => b.dataset.q)) { back(); $('#card [data-floor]').click(); $(`#card [data-q="${q}"]`).click(); said.asks[q] = flat($('#card')); } }
       said.found = {}; for (const q of ["children's", ' KITCHEN & d', '38', '39']) { const f = $('#find'); f.value = q; f.dispatchEvent(new Event('input')); said.found[q] = [...document.querySelectorAll('#lines [data-e]')].map((r) => r.dataset.e); }
       $('#find').value = ''; $('#find').dispatchEvent(new Event('input'));
       $('[data-b=tour]').click();
       said.tour = []; for (let i = 0; i < document.querySelectorAll('#track button').length; i++) { $(`[data-k="${i}"]`).click(); said.tour.push(flat($('#tour'))); }
+      said.drawn = []; $('[data-m=top]').click(); // from above, what colours the picture has, for each floor that has its walls-and-rooms stop
+      const colours = () => { const c = $('#v canvas'), k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const x = k.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, k.width, k.height).data, n = {};
+        for (let i = 0; i < d.length; i += 4) { const q = [0, 1, 2].map((j) => Math.round(d[i + j] / 8) * 8).join(); n[q] = (n[q] || 0) + 1; } return { colours: n, of: d.length / 4 }; };
+      const settled = async () => { let was = ''; for (let n = 0; n < 60; n++) { await wait(60); const now = colours(), key = JSON.stringify(now.colours); if (key === was && n > 3) return now; was = key; } throw new Error('the picture does not come to rest'); };
+      for (let i = 0; i < said.tour.length; i++) if (/: the rooms/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); const all = await settled(); $('#draw').click(); said.drawn.push({ all, bare: await settled() }); $('#draw').click(); }
       said.tags = [...document.querySelectorAll('.tags>div')].map((d) => d.textContent);
     }
+    said.layers = [...document.querySelectorAll('[data-l]')].map((i) => flat(i.parentElement));
     said.asked = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => !/^(file|data):/.test(n)); said.before = said.stopped.length; said.shown = [...said.pictures];
     said.key = Object.keys(VIEWER.safe({ '<u>"': 1 }))[0];
     new Image().src = 'http://example.invalid/asked.png'; await wait(50);      // the page's own line must stop this one

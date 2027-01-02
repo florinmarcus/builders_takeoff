@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from bim import faults
 from bim.bimmodel import Basis, BimModel, Source, StoreyIn, Value, WallIn, rules
 from bim.bimmodel import geometry as g
 from bim.joblist import asks as ak
@@ -849,7 +850,7 @@ def test_the_houses_scale_must_be_the_one_the_reading_was_measured_at(tmp_path: 
     assert notes(50, "printed 1:50; paper size not checked: none printed") == [f"P-1, page 1 ({G}, {F}), scale printed 1:50; paper size not checked: none printed"]
     for how in ("printed 1:50; not checked by any dimension or scale bar", "printed 1:50, 1:50 by the scale bar; by the scale bar only: it stands away from the drawing"):
         assert notes(50, how) == [f"P-1, page 1 ({G}, {F}), scale {how}"]                                # W1.335: a scale nobody proved
-    with pytest.raises(SystemExit, match="1:50.*1:100"):
+    with pytest.raises(faults.Refused, match="1:50.*1:100"):
         notes(100, "printed 1:100")
 
 
@@ -860,7 +861,7 @@ def test_a_sketch_whose_scale_nobody_knows_gives_no_list(tmp_path: Path, where):
         saved("found.json", {"scale": None, "scale_how": "no scale printed"})
     else:
         setting["storeys"][1]["scale"] = None
-    with pytest.raises(SystemExit, match="no list made.*nobody knows the scale"):
+    with pytest.raises(faults.Refused, match="no list made.*nobody knows the scale"):
         house.main(Path(saved("house.json", setting)), tmp_path / "out")
     assert not (tmp_path / "out").exists()
 

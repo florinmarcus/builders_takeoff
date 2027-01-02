@@ -13,7 +13,7 @@ pytest.importorskip("openpyxl")
 from bim.joblist import old_walls as ow
 from bim.run import gates, old_plans
 from bim.run.gates import Page, Refused
-from tests.run_house import AT, HOLE, PT, D, Job, P, T
+from tests.run_house import AT, HOLE, PT, D, Job, P, T, rows_of
 
 G, F = "Ground floor", "First floor"
 OLD = {"file": "old.pdf", "page": 1, "box_mm": [20, 20, 300, 260]}
@@ -58,7 +58,7 @@ def sheet(job):
     """`lines`: every row of the draft's sheet, those under a line too, which have no ref and no storey."""
     import openpyxl
     path, = (job.run / "draft").glob("*.xlsx")
-    return {**job.draft(), "lines": [[c.value for c in x] for x in openpyxl.load_workbook(path)["Draft take-off"].iter_rows(min_row=4)]}
+    return {**job.draft(), "lines": rows_of(openpyxl.load_workbook(path)["Draft take-off"])}
 
 
 def doubted(row):
@@ -121,7 +121,7 @@ def test_where_all_of_a_length_is_clear_the_one_doubt_goes_and_from_no_other_lin
 def test_the_second_stop_says_what_the_colours_mean_and_asks_nothing_new(told):
     (job, asked, _), (_, plain, _) = told
     assert "brown stands already, orange is new, purple is not clear" in asked["text"] and "old.pdf, page 1" in asked["text"]
-    assert asked["says"] == plain["says"] and "old" not in plain["text"]
+    assert asked["says"] == plain["says"] and "old plan" not in plain["text"] and "old.pdf" not in plain["text"]
     import pymupdf
     brown, none = (pymupdf.Pixmap(str(next((x.run / "gate2").glob("*/picture.png")))) for x in (job, told[1][0]))
     assert dots(brown) > 1000 and dots(none) < 10
@@ -144,6 +144,8 @@ def test_one_stop_asks_the_types_and_shows_the_old_walls_and_the_line_has_both(t
     assert job.code == 0, job.said
     got, without = walls(sheet(job)), walls(told[0][2])
     (typed,) = (k for k in got if "S1" in k)
+    much, state, _ = got.pop("New inside walls, length: total of the storey")          # it stands by the old plan, and was typed: the total is in doubt (W1.589)
+    assert (much, state) == (6.0, "In doubt")
     assert got[typed][0] == 6.0 and dict(got[typed][2]) == {"stands already": 6.0}
     assert {k: v for k, v in got.items() if k != typed} == {k: v for k, v in without.items() if "nside" not in k}
 

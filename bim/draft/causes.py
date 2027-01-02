@@ -13,7 +13,7 @@ from bim.joblist.questions import ASKED
 SECOND = KINDS["second"].text.format("")  # what stands before the words of a doubt that only the second reading has
 LIKE = re.compile(r" \(Number (\d+) like this\.\)$")          # `held.Held.lost`: the same thing found again
 SHORT = {                                 # each kind in few words, as a line says it. {0}, {1}: what the case adds, see `EACH`
-    "level": "no storey height, so walls are missing", "status": "all new work or not", "some_there": "which part is there already", "finish": "which finishes", "type": "which wall type", "stair": "a space taken for a stair, a lift or a void is left out",
+    "level": "no storey height, so walls are missing", "status": "all new work or not", "some_there": "which part is there already", "new_by_you": "the old plan says that some of it stands", "finish": "which finishes", "type": "which wall type", "stair": "a space taken for a stair, a lift or a void is left out",
     "said_walls": "skirting and walls of a space whose floor a person gave are not measured", "said_ceiling": "nobody said whether a space whose floor a person gave has a ceiling",
     "said_part": "a part of the space above was given as floor, and all of it is off this ceiling", "said_open": "some of this space is open to the floor above, and nobody said whether the floor given lies there",
     "no_floor": "some of it has no floor, by your answer",
@@ -230,14 +230,16 @@ def _like(of: Sequence[Doubt], words: str) -> str:
 
 def _amounts(k: str, lines: Sequence[li.Line]) -> dict[str, tuple[str, float]]:
     """Of each item, its unit and how much of it the question can change. A total that has the question as its own stands for all its lines; any other total holds only what its lines say."""
-    out = {}
-    for item in dict.fromkeys(x.item for x in lines):
-        here = [x for x in lines if x.item == item]
-        whole = {x.storey: x for x in here if x.what == li.TOTAL and k in {key(d) for d in x.own if d.moves(item)}}
-        house = whole.get(li.HOUSE)
-        parts_ = [x for x in here if x.what != li.TOTAL and (x.apart or not (house or x.storey in whole))]
-        out[item] = here[0].unit, sum(x.quantity for x in (*([house] if house else whole.values()), *parts_))
-    return out
+    of = {item: [x for x in lines if x.item == item] for item in dict.fromkeys(x.item for x in lines)}
+    return {item: (here[0].unit, sum(_hangs(k, [x for x in here if x.is_finish is f]) for f in (False, True))) for item, here in of.items()}
+
+
+def _hangs(k: str, here: Sequence[li.Line]) -> float:
+    """How much of these lines of one item, which share their totals, the question can change."""
+    whole = {x.storey: x for x in here if x.what == li.TOTAL and k in {key(d) for d in x.own if d.moves(x.item)}}
+    house = whole.get(li.HOUSE)
+    parts_ = [x for x in here if x.what != li.TOTAL and (x.apart or not (house or x.storey in whole))]
+    return sum(x.quantity for x in (*([house] if house else whole.values()), *parts_))
 
 
 __all__ = ["EACH", "LISTED", "SHORT", "STILL_IN", "Cause", "asked_as", "causes", "key", "moving", "naming", "parts", "short", "together"]

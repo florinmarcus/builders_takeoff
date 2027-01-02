@@ -1,0 +1,78 @@
+{
+  "tree": "b0641bc9892148e9d9d382b156d6b13071a3f10c",
+  "head": "57661c2172bb8db223d4ddab84d677d065b47472",
+  "base": "21bfd6424e66a91d2e7e15f4dbd0eaebae4bbaa1",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T06:23:57Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/second-firm-split.md",
+      "kind": "remark",
+      "problem": "Lines 45-46 still say the fixed split is \"never uploaded to a market product\". The changed line 77 says B-001 goes to one market product after the blind run. The page contradicts itself.",
+      "fix": "At lines 45-46, add \"except B-001 after our blind run on it (ADR 0278, below)\"."
+    },
+    {
+      "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+      "kind": "remark",
+      "problem": "The ADR calls itself an exception to ADR 0269 only. The rule that B-001 is never uploaded to a market product is in ADR 0101 (point 4), which the ADR does not name. A reader of the two accepted ADRs cannot tell that 0278 overrides it.",
+      "fix": "In the Status line, say it is also an exception to ADR 0101 point 4 (the holdout is never uploaded to a market product), for B-001 alone."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "Line 149 says the drawings of B-001 and B-003 are read by the sessions that measure, run and score them, \"and by nobody else (ADR 0269)\". Under ADR 0278, B-001's drawings also go to a market product after our blind run, and the data map does not say so.",
+      "fix": "Add to that line: after our blind run, B-001's drawings also go to one market product, two runs (ADR 0278). B-003's never do."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/second-firm-split.md",
+        "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/second-firm-split.md",
+          "kind": "remark",
+          "problem": "Lines 45-46 still say the fixed split is \"never uploaded to a market product\". The changed line 77 says B-001 goes to one market product after the blind run. The page contradicts itself.",
+          "fix": "At lines 45-46, add \"except B-001 after our blind run on it (ADR 0278, below)\"."
+        },
+        {
+          "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+          "kind": "remark",
+          "problem": "The ADR calls itself an exception to ADR 0269 only. The rule that B-001 is never uploaded to a market product is in ADR 0101 (point 4), which the ADR does not name. A reader of the two accepted ADRs cannot tell that 0278 overrides it.",
+          "fix": "In the Status line, say it is also an exception to ADR 0101 point 4 (the holdout is never uploaded to a market product), for B-001 alone."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "Line 149 says the drawings of B-001 and B-003 are read by the sessions that measure, run and score them, \"and by nobody else (ADR 0269)\". Under ADR 0278, B-001's drawings also go to a market product after our blind run, and the data map does not say so.",
+          "fix": "Add to that line: after our blind run, B-001's drawings also go to one market product, two runs (ADR 0278). B-003's never do."
+        }
+      ],
+      "seconds": 18.4,
+      "tokens": {
+        "input": 73695,
+        "output": 2573
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 18.5,
+  "tokens": {
+    "input": 73695,
+    "output": 2573
+  }
+}

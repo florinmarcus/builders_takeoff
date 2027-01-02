@@ -1,7 +1,7 @@
 // The page: the tour, the numbers, the handle to drag. It waits for one call, house({...}), and nothing else brings a house in.
 (() => {
 'use strict';
-const T = window.THREE, { House, read, plain, $, card, floorCard, showBox, num, heights, noGaps, PALETTES, KINDS } = window.VIEWER;
+const T = window.THREE, { House, read, plain, $, card, floorCard, askCard, asked, about, btn, showBox, num, heights, noGaps, PALETTES, KINDS } = window.VIEWER;
 
 // The file calls this, and nothing else brings a house in: house({...})
 let here = false;
@@ -17,7 +17,7 @@ function nope(x) { // never a half house: the page says what is wrong, in plain 
 }
 
 function start(data) {
-  const C = $('#card'), small = matchMedia('(max-width:760px)'), all = Object.values(data.things), some = (f) => all.filter(f);
+  const list = (x) => x || [], C = $('#card'), small = matchMedia('(max-width:760px)'), all = Object.values(data.things), some = (f) => all.filter(f);
   document.body.classList.toggle('gapless', !!data.gaps);
   if (data.job) document.title = `${plain(data.job)}, BIM model viewer`;
   const when = data.edition && /^(\d+)-(\d+)-(\d+)T(\d+:\d+)/.exec(data.edition.at || ''), MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -26,21 +26,21 @@ function start(data) {
   v.setPad({ t: 60, b: (small.matches ? 110 : 66) + (data.gaps ? 36 : 0) });
   const open = (h, go) => { C.hidden = !h; C.innerHTML = h ? h + '<button class="x" aria-label="Close">×</button>' : ''; C.scrollTop = 0; if (h) { $('#pop').hidden = true; $('#more').setAttribute('aria-pressed', false); } if (!h || go || v.hitX > v.w - 330) v.setPad({ r: h && !small.matches ? 322 : 0 }); };
   const sync = showBox($('#pop'), v, (d) => { if (d.f && v.mode === '3d') v.home(); fade(); });
-  const ALL = { floor: true, room: true, out: true, in: true, door: true, stairs: true, nc: true, no: true, other: true, ceil: false }, steep = new T.Vector3(-.18, 1, .5).normalize();
+  const ALL = { floor: true, room: true, out: true, in: true, door: true, stairs: true, hole: true, nc: true, no: true, other: true, ceil: false }, steep = new T.Vector3(-.18, 1, .5).normalize();
   const only = (i) => v.floors.map((f, k) => k === i), fade = () => $('#draw').setAttribute('aria-pressed', v.ours < .5);
-  const show = (e) => (e.poly || e.pin), btn = (e, t) => `<button class="l" data-go="${e.id}"><span><b>${e.name}</b>${e.f ? `, ${e.f.name}` : ''}<small>${t}</small></span></button>`;
+  const show = (e) => (e.poly || e.pin);
   const no = some((e) => e.held === 'thrown out'), nc = some((e) => e.held === 'not counted' && e.kind !== 'stairs' && show(e)), lost = some((e) => !show(e)), homeless = [...data.floors.flatMap((f) => f.lines.map((l) => [l, f.name])), ...data.rest.map((l) => [l, 'All floors together'])].filter(([l]) => l.no_place);
   const RANK = ['Biggest doubt', 'Second biggest doubt', 'Third biggest doubt'];
   const stops = [
     { t: 'Is this the house?', go() { v.on.fill(true); }, h: `<p class="big">We found these floors on the drawings. Is one missing?</p><ul>${[...v.floors].reverse().map((f) => `<li><b>${f.name}</b><span>${f.notMeasured ? 'not measured' : f.beside ? 'measured, stands beside' : 'measured'}</span></li>`).join('')}</ul>${data.gaps ? noGaps(v) : ''}<p>The gap between the floors is only for looking. It is no height.</p>` },
     ...v.floors.flatMap((f, i) => { if (f.notMeasured) return []; const count = (k, one, many) => { const a = [...f.els, ...f.lost].filter((e) => e.known === k && e.held === 'counted').length, b = f.lost.filter((e) => e.known === k && e.held === 'counted').length; return `${a} ${a === 1 ? one : many}${b ? `, ${b} of them with no place to show` : ''}`; }; return [
-      { t: `${f.name}: the rooms`, floor: i, go() { v.on = only(i); }, show: { in: false, out: false, door: false, no: false }, h: `<p class="big">Is every room here, with the right name and about the right size?</p>${data.gaps ? noGaps(v) : ''}<ul>${data.gaps ? '' : '<li><b>Red</b><span>we have nothing there</span></li>'}<li><b>Black lines outside the colours</b><span>on the drawing, missed by us</span></li></ul><p>${count('room', 'room', 'rooms')}${f.main && f.main.n != null ? `; ${num(f.main)} of floor` : ''}.</p>` },
-      { t: `${f.name}: walls and doors`, floor: i, go() { v.on = only(i); }, show: { room: false, floor: false, nc: false, stairs: false, no: false }, h: `<p class="big">Can you walk into every room? Is there a wall between all of them? Does anything look odd?</p><p>You see it just as we read it. We tidied nothing.</p><p>The drawing lies under it. This colour is a door that we counted: <span class="sw" style="background:var(--door);vertical-align:-3px"></span></p>${f.doors.length ? `<ul>${f.doors.map((l) => `<li><b>${l.item}${l.text ? `, ${l.text}` : ''}</b><span>${num(l)}</span></li>`).join('')}</ul>` : '<p>No inside door is counted on this floor.</p>'}<p>${heights(f)}</p>` }]; }),
+      { t: `${f.name}: the rooms`, floor: i, go() { v.on = only(i); }, show: { in: false, out: false, door: false, no: false }, h: `<p class="big">Is every room here, with the right name and about the right size?</p>${data.gaps ? noGaps(v) : ''}<ul>${data.gaps ? '' : '<li><b>Red</b><span>we have nothing there</span></li>'}<li><b>Black lines outside the colours</b><span>on the drawing, missed by us</span></li></ul><p>${count('room', 'room', 'rooms')}${f.main && f.main.n != null ? `; ${num(f.main)} of floor` : ''}.</p>${asked(f)}` },
+      { t: `${f.name}: walls and doors`, floor: i, go() { v.on = only(i); }, show: { room: false, floor: false, nc: false, stairs: false, no: false }, h: `<p class="big">Can you walk into every room? Is there a wall between all of them? Does anything look odd?</p><p>You see it just as we read it. We tidied nothing.</p><p>The drawing lies under it.</p><p>${heights(f)}</p><p>Doors that we counted have this colour: <span class="sw" style="background:var(--door);vertical-align:-3px"></span></p>${f.doors.length ? `<ul>${f.doors.map((l) => `<li><b>${l.item}${l.text ? `, ${l.text}` : ''}</b><span>${num(l)}</span></li>`).join('')}</ul>` : '<p>No inside door is counted on this floor.</p>'}` }]; }),
     ...nc.map((e) => ({ t: `Not counted: ${e.name}`, e, h: `<p class="why">${e.why || 'No reason is given.'}</p><p class="big">It is in none of the numbers.</p>${e.sizes.filter((s) => s.n != null).map((s) => `<p>${s.what.charAt(0).toUpperCase() + s.what.slice(1)}: <b>${s.n.toFixed(2)} ${s.unit}</b></p>`).join('')}<p>${e.f ? e.f.name : ''}</p>` })),
     ...(no.length ? [{ t: 'Thrown out by our checks', go() { v.on.fill(true); }, lit: no.map((e) => e.id), h: `<p class="big">We read these on the drawings, then our own checks threw them out. Were we wrong?</p>${no.map((e) => btn(e, e.why || 'No reason is given.')).join('')}` }] : []),
     ...(lost.length || homeless.length ? [{ t: 'We can not show where', go() { v.on.fill(true); }, h: `<p class="big">These have no place in the house on this page. Please look for them on the drawings.</p>${lost.map((e) => btn(e, e.no_place || 'No reason is given.')).join('')}${homeless.length ? `<ul>${homeless.map(([l, f]) => `<li><span><b>${l.item}</b>${l.text ? `, ${l.text}` : ''}, ${f}<small>${l.no_place}</small></span><b>${num(l)}</b></li>`).join('')}</ul>` : ''}` }] : []),
-    ...data.open.slice(0, 3).map((q, i) => { const on = all.filter((e) => e.asks.includes(q)), e = on.length === 1 && show(on[0]) ? on[0] : null; return { t: `${RANK[i]}${on.length === 1 ? `: ${on[0].name}` : ''}`, e, go() { v.on.fill(true); }, lit: e ? null : on.filter(show).map((x) => x.id), h: `<p class="big">${q.text}</p>${e && e.main ? `<p>We counted <b>${num(e.main)}</b> of floor. ${e.f ? e.f.name : ''}.</p>` : on.length ? `<p>It is about ${on.length === 1 ? 'this' : `these ${on.length}`}:</p>${on.map((x) => btn(x, x.what)).join('')}` : '<p>It points to no one thing in the house.</p>'}` }; }),
-    ...(data.open.length > 3 ? [{ t: 'The other questions', go() { v.on.fill(true); }, h: `<p class="big">${data.open.length - 3} more, the dearest first.</p>${data.open.slice(3).map((q) => { const on = all.filter((e) => e.asks.includes(q)); return `<div class="ask"><p>${q.text}</p>${on.length ? on.map((x) => btn(x, x.what)).join('') : '<p class="made">It points to no one thing in the house.</p>'}</div>`; }).join('')}` }] : []),
+    ...data.open.slice(0, 3).map((q, i) => { const on = all.filter((e) => e.mine.some((a) => a.q === q)), wide = list(q.whole).length, e = on.length === 1 && !wide && show(on[0]) ? on[0] : null; return { t: `${RANK[i]}${on.length === 1 && !wide ? `: ${on[0].name}` : ''}`, e, go() { v.on.fill(true); }, lit: e ? null : all.filter((x) => x.asks.includes(q) && show(x)).map((x) => x.id), h: `<p class="big">${q.text}</p>${e && e.main ? `<p>We counted <b>${num(e.main)}</b> of floor. ${e.f ? e.f.name : ''}.</p>` : about(q, v)}` }; }),
+    ...(data.open.length > 3 ? [{ t: 'The other questions', go() { v.on.fill(true); }, h: `<p class="big">${data.open.length - 3} more, the dearest first.</p>${data.open.slice(3).map((q) => { return `<div class="ask"><p>${q.text}</p>${about(q, v)}</div>`; }).join('')}` }] : []),
     { t: 'What is not in here', go() { v.on.fill(true); }, h: `<p class="big">You still have to measure these yourself.</p><ul>${v.floors.filter((f) => f.notMeasured).map((f) => `<li><b>${f.name}</b><span>${f.notMeasured}</span></li>`).join('')}${data.notMeasured.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>` },
   ];
 let at = 0;
@@ -65,11 +65,11 @@ function go(i) {
   $('#back').disabled = !i; $('#next').textContent = i === stops.length - 1 ? 'Start again' : 'Next'; $('#track').innerHTML = stops.map((q, k) => `<button data-k="${k}" class="${k === i ? 'on' : ''}" title="${q.t}" aria-label="Stop ${k + 1}: ${q.t}"></button>`).join('');
 }
 const mode = () => document.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === v.mode));
-$('#next').onclick = () => go((at + 1) % stops.length); $('#back').onclick = () => go(at - 1); $('#tour').onclick = (e) => { if (e.target.id === 'lay') return lay(); const b = e.target.closest('[data-go]'); if (b) goto(b.dataset.go); }; $('#track').onclick = (e) => { if (e.target.dataset.k) go(+e.target.dataset.k); };
+$('#next').onclick = () => go((at + 1) % stops.length); $('#back').onclick = () => go(at - 1); $('#tour').onclick = (e) => { if (e.target.id === 'lay') return lay(); const b = e.target.closest('[data-go],[data-q]'); if (b) 'go' in b.dataset ? goto(b.dataset.go) : open(askCard(data.questions.find((q) => q.id === b.dataset.q), v), true); }; $('#track').onclick = (e) => { if (e.target.dataset.k) go(+e.target.dataset.k); };
 $('#mode').onclick = (e) => { const m = e.target.dataset.m; if (!m) return; const p = v.byId[v.picked]; let i = v.on.findIndex(Boolean); v.setMode(m, p ? p.f.i : Math.max(0, i), 0); mode(); };
 $('#draw').onclick = () => { v.ours = v.ours < .5 ? 1 : .18; fade(); v.paint(); sync(); };
 $('#more').onclick = () => { const p = $('#pop'); p.hidden = !p.hidden; $('#more').setAttribute('aria-pressed', !p.hidden); open2(p.hidden); }; const open2 = (h) => { if (!h) C.hidden = true; };
-C.onclick = (e) => { if (e.target.closest('.x')) { v.pick(null); open(''); } if ('see' in e.target.dataset) $('#draw').click(); };
+C.onclick = (e) => { const b = e.target.closest('[data-q],[data-go],[data-floor]'), to = b && b.dataset; if (to) return 'go' in to ? goto(to.go) : 'q' in to ? open(askCard(data.questions.find((q) => q.id === to.q), v), true) : open(floorCard(data.floors.find((f) => f.id === to.floor), v), true); if (e.target.closest('.x')) { v.pick(null); open(''); } if ('see' in e.target.dataset) $('#draw').click(); };
 const byLine = {};
 function lines(q = '') {
   q = q.trim().toLowerCase(); const hit = (...w) => !q || plain(w.join(' ')).toLowerCase().includes(q); let n = 0;

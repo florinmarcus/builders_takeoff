@@ -143,6 +143,11 @@ def test_a_floor_whose_stairs_step_failed_is_listed_in_doubt_till_the_command_it
     assert gone[2] == "First floor" and "step 21 stairs: " in gone[3] and "start the same run again with --read-again 'First floor'" in gone[3] and "P-102" in gone[4]
     assert "Its stairs could not be read" in got["first"] and "NOT MEASURED" not in got["first"]
     assert all(str(job.home) not in x for x in (str(got), (job.run / "status.jsonl").read_text()))           # a draft is passed on, and a path may hold a person's name
+    (saved,) = (job.run / "floors" / "first-floor").glob("*/steps.json")
+    now = json.loads(saved.read_text())
+    saved.write_text(json.dumps({k: v for k, v in now.items() if k not in ("told", "ours")}))                # as code before W1.567 saved it
+    job.doubts()
+    assert now["told"] in gone[3] and [r[3] for r in job.draft()["missing"] if r[1] == listing.NO_STAIRS] == [gone[3].replace(now["told"].rstrip("."), "step 21 stairs: the terminal says why")]
 
     said.write_text(was)
     n = len(job.asked)

@@ -309,6 +309,20 @@ def changed_files(staged_only: bool) -> list[tuple[str, str]]:
     return files
 
 
+def mains_own(f: str) -> bool:
+    """In a merge that is not committed yet: does it join origin/main, and is this file, staged and in the folder, byte for byte the one there
+    (W1.590)? What `main_merge` asks of the finished merge, at the push. Anything that git cannot say: no."""
+    mref = "refs/remotes/origin/main"
+    at = ROOT / _git("rev-parse", "--git-path", "MERGE_HEAD").strip()         # git itself would name only the first of several
+    heads = at.read_text(encoding="utf-8").split() if at.is_file() else []
+    if not heads or not all(is_ancestor(h, mref) for h in heads):
+        return False
+    there, staged = _git("ls-tree", mref, "--", f).split(), _git("ls-files", "--stage", "--", f).split()
+    if len(there) < 4 or len(staged) < 4 or (there[0], there[2], "0") != tuple(staged[:3]) or (ROOT / f).is_symlink():
+        return False
+    return _git("hash-object", "--", f).strip() == there[2]
+
+
 def files_check(staged_only: bool, branch: str | None = None) -> list[str]:
     problems = []
     branch = branch if branch is not None else current_branch()
@@ -317,7 +331,7 @@ def files_check(staged_only: bool, branch: str | None = None) -> list[str]:
         if f.startswith(RECORDS) and not (merging and status == "A"):
             problems.append(f"{f}: reviews/ is written only by the push gate")
             continue
-        if is_gate_path(f) and not is_gates_branch(branch):
+        if is_gate_path(f) and not is_gates_branch(branch) and not (merging and mains_own(f)):
             problems.append(f"{f}: gate files change only on a {GATES_BRANCH}* branch")
             continue
         if status == "D":
@@ -1284,6 +1298,20 @@ def picture_problems(head: str) -> list[str]:
     return probs
 
 
+def joined(base: str, head: str) -> set[str]:
+    """The files that a branch has by a join of main alone (W1.590): main changed them since `base`, and the branch has them as the main it
+    joined has them. Main's own pull request answered for them. On main itself, and where nothing was joined: none."""
+    mref = "refs/remotes/origin/main"
+    if base == EMPTY_TREE or _rc("rev-parse", "--verify", "-q", mref) or is_ancestor(head, mref):
+        return set()
+    main = _git("merge-base", head, mref).strip()
+    if not main or is_ancestor(main, base):
+        return set()
+    was = _git("merge-base", base, main).strip() or EMPTY_TREE                # what main had when the branch last held it
+    return (set(names("diff", "--name-only", "--no-renames", was, main, check=True))
+            - set(names("diff", "--name-only", "--no-renames", main, head, check=True)))
+
+
 def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str], list[str]]:
     """Path-scoped drift over base...head: a mapped code path changed with none of its flow docs changed blocks,
     unless a commit that changes the path says 'Docs: no change, because <reason>'. Returns (problems, waivers)."""
@@ -1293,7 +1321,7 @@ def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str],
     probs = [f"{FLOW_MAP}: {d} (row {p}) is not in the commit" for p, d in rows if _blob(head, d) is None]
     mb = base if base == EMPTY_TREE else (_git("merge-base", base, head).strip() or base)   # a PR base moves on
     changed = set(names("diff", "--name-only", "--no-renames", mb, head, check=True))
-    missing = {p: ds for p in sorted(changed) if (ds := docs_for(p, rows)) and not changed.intersection(ds)}
+    missing = {p: ds for p in sorted(changed - joined(mb, head)) if (ds := docs_for(p, rows)) and not changed.intersection(ds)}
     waivers = []
     for c in commits:
         m = WAIVER_RE.search(_git("log", "-1", "--format=%B", c, check=True))

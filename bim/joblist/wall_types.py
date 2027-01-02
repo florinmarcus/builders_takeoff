@@ -27,6 +27,7 @@ class TypesSaid:
     when: str
     types: tuple[tuple[str, str, tuple[str, ...]], ...]
     parts: tuple[tuple[str, tuple[tuple[float, float, str], ...]], ...] = ()
+    none_of: tuple[str, ...] = ()         # of WORDS: they said that no wall is one
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,8 @@ def hold(h: Held, r: Reading, inside: Sequence[str]) -> None:
     """Puts the types into the BIM model, once the walls of the floor are held; of a wall that is parted they stand beside it. A wall that an answer took out
     since has none. The question which type each wall is stays for those that nobody gave one, or not for all of it."""
     made_of = dict.fromkeys(WORDS, "")
+    if r.types:
+        h.spoken_of[r.storey] = {x for x in WORDS if x in r.types.none_of or any(name == x for _, its in r.types.parts for *_, name in its)}
     for name, made, walls in r.types.types if r.types else ():
         made_of[name] = made
         by = Source(r.sheet, r.page, f"typed by you at the second stop, {r.types.when}")

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from bim import faults
 from bim.bimmodel import Basis
@@ -17,7 +17,7 @@ from bim.draft.causes import (
     short,
     together,
 )
-from bim.draft.sections import ITEMS, NAMES, Place, place_of
+from bim.draft.sections import ITEMS, NAMES, TOGETHER, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
 from bim.joblist.needs import NotMeasured
@@ -88,6 +88,9 @@ class Gap(NotMeasured):
     words: tuple[str, ...] = ()           # as a line's
 
 
+REF = {None: "X", TOGETHER: "T"}          # how a ref begins where there is no section
+
+
 @dataclass(frozen=True)
 class Group:
     """The lines of one work section, or of the items with none settled."""
@@ -96,14 +99,16 @@ class Group:
 
     @property
     def title(self) -> str:
+        if self.section == TOGETHER:
+            return NAMES[TOGETHER]
         return "Section not settled" if self.section is None else f"NRM 2 section {self.section}: {NAMES[self.section]}"
 
     @property
     def items(self) -> tuple[tuple[Place, tuple[DraftLine, ...]], ...]:
         """Its lines, item by item."""
-        of: dict[tuple[str, str], list[DraftLine]] = {}
+        of: dict[tuple[str, str, bool], list[DraftLine]] = {}
         for x in self.lines:
-            of.setdefault((x.line.item, x.line.made), []).append(x)
+            of.setdefault((x.line.item, x.line.made, x.line.is_finish), []).append(x)
         return tuple((place_of(*k), tuple(its)) for k, its in of.items())
 
 
@@ -126,6 +131,7 @@ class Draft:
     causes: tuple[Cause, ...]             # every open question once, the one with most hanging on it first
     replies: tuple[Reply, ...] = ()       # every answer once: first those only written down, whose lines stay in doubt
     aside: tuple[DraftLine, ...] = ()                         # what a person said is not in it, each with its reason: on a sheet of its own
+    on_picture: Mapping[tuple[str, str], str] = field(default_factory=dict)          # by storey and room: its number on the picture (W1.587)
 
     @property
     def lines(self) -> tuple[DraftLine, ...]:
@@ -141,8 +147,8 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     kept = sorted((x for x in lines if not _nothing(x)), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
     by: dict[int | None, list[li.Line]] = {}
     for x in kept:
-        by.setdefault(place_of(x.item, x.made).section, []).append(x)
-    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate(by[n], 1)] for n in sorted(by, key=lambda n: (n is None, n))}
+        by.setdefault(place_of(x.item, x.made, x.is_finish).section, []).append(x)
+    of = {n: [DraftLine(f"{REF.get(n, n)}.{k}", x, _description(x)) for k, x in enumerate(by[n], 1)] for n in sorted(by, key=lambda n: (n is None, n))}
     all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
     every = [d for d in all_ if not d.settled]
     missing = list(not_measured)
@@ -260,8 +266,8 @@ def _how(x: li.Line, asks: Mapping[int, str]) -> str:
 
 def _description(x: li.Line) -> str:
     """What the line is called. Of walls it says how many of their doors are off: never "less its doors" where one is still in it (W1.518)."""
-    title = place_of(x.item).title
-    if x.item in (li.ROOM_WALLS, li.WALL_NET):
+    title = place_of(x.item, is_finish=x.is_finish).title
+    if x.item in (li.ROOM_WALLS, li.WALL_NET, li.NEW_NET):
         its, all_ = ("its", "doors") if x.item == li.ROOM_WALLS else ("their", "openings")
         of, off = sum(y.count for y in x.doors), sum(y.count for y in x.doors if y.is_off)
         doors = f"{of} {'opening' if any(y.is_way for y in x.doors) else 'door'}{'s' if of > 1 else ''}"

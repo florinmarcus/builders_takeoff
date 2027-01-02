@@ -62,9 +62,9 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | `code`, `mb`, `seconds` | the commit, the most memory and the processor time so far |
 
 - **The thing in hand**: `with faults.at("wall", i):`, in loops over walls, rooms and doors, not in every function. An id of ours, never a word of a sheet. It catches nothing.
-- **What was recovered** has its entry too, with `recovered`: how the run went on.
+- **What was recovered** has its entry too, with `recovered`: how the run went on. So far three: the viewer's file, as the draft stands without it; the second reading of a floor, as the first one stands; and the papers that could not be read, as a person then says what the job is. Of the papers the words are left out: they may quote a paper, and [no word of a paper stays in the run](run.md#what-the-job-is-w1479).
 - **A step that was killed cannot write.** What it had in hand stands in a small file that outlives it, and the one who started it logs that. Where a library broke it, Python's `faulthandler` has left the line.
-- **The log never breaks the run.** Where it cannot be written, the terminal has the fault, and the draft's first sheet says so.
+- **The log never breaks the run.** Where it cannot be written, also on a full disk, the terminal has the fault, and the draft's first sheet says so.
 - **What may be copied out of a job**: `python -m bim.faults RUN/faults.jsonl` gives kind, type, code line and how often, and no word more.
 - **The draft and the [status file](run.md#the-status-file)** are passed on, so of a fault of ours they say its type and the thing in hand, never its words. A reason of another kind that holds a path is left out too: a path may hold a person's name (`Told.shared`). The draft's first sheet has one line for all the floors that are lost.
 - **What can be promised**: any error that Python raises ends up in the log with its exact line. Not: power gone, or a full disk.
@@ -75,10 +75,26 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | What | Where |
 |---|---|
 | `faults.at` in the loops of the reader and the list | the next piece of W1.567 |
-| The nine places that catch wrongly (rules 2 to 5), and `SystemExit` below a command (rule 6), of the architect's audit on #594 | W1.574 |
 | A test that holds every `except` to a list with its reason, and one that plants an error in every layer | W1.575 |
 | A limit on memory and time, and where a step was when its time ran out | #577 |
-| A fault beside the numbers (a picture, a note) costs that alone | #585, step 3 |
+| A fault beside the numbers (a picture, a note) costs that alone. Built for the [pictures beside the workbook](draft.md#on-the-picture) (W1.587) | #585, step 3 |
+
+## Whose fault is it: the AI's answer, or our check
+
+Here types as wide as `KeyError` are caught round our own code (`ask.py: _why`, W1.574), against rule 3. Two others do so, each round one reading of data that may have any shape: the time in a person's answer (`when` in `bim/run/gates.py`), and a line of the log of questions that a stopped run cut short (`questions` in `bim/reader/floor/asked.py`). An answer of the AI may have any shape, and our check then trips over it. Our check may also have a bug.
+
+```mermaid
+flowchart LR
+    c["our check trips<br/>over an answer"] --> s{"has the answer the shape<br/>that the check counts on?"}
+    s -- "no" --> r["refused, in the same words as ever:<br/>the AI is asked once more"]
+    s -- "yes" --> o["a fault of ours: it goes on up.<br/>The AI is not asked again"]
+```
+
+Each question hands in its shape (`fits`): a few words of data beside the check, with everything that the check looks at. What is left out there turns a strange answer into a fault of ours. So `tests/test_shapes.py` finds each question in the code and gives its check thousands of odd answers of its shape: it may refuse them, and never trip. A new question without a shape is red. An answer that the check takes is never held against it, so nothing that was good before is refused now.
+
+## For who starts a command by hand
+
+Below a command a stop is raised by its kind. `with faults.command():` round its work ends it with the reason in a line.
 
 ## Tests
 

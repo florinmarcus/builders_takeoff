@@ -1,0 +1,148 @@
+{
+  "tree": "af927f7194fc84e67171dc5f21810bf525fb8041",
+  "head": "f77b1d8e35c2c6fe21952769e5d91ccaa688e75c",
+  "base": "adfcd5df989a8b260c5c9b24681d134669a11f54",
+  "branch": "claude/bim-w1.574",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:41:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.574.md",
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/ask_job.py",
+      "kind": "leak",
+      "problem": "A paper names a client, and in both tries the AI copies the name into \"facts\" or \"old\". `job.refused` quotes those values (`str(f)`, `str(x[\"old\"])`) in its reason, so `ask` raises `Refused` with the name in its text. The new `faults.log(e, faults.RUN, recovered=...)` writes that text, its chain and the traceback into `faults.jsonl` in the run's folder. This stores a personal name, although words of a paper are never to be saved in the run (`what_job` docstring; the saved answers go through `bare()` for this reason).",
+      "fix": "Do not log the exception's words for the job question. Write only a wordless record, for example `faults.log_told(faults.Told(faults.REFUSED, type(e).__name__, line=faults.line(e)), faults.RUN, recovered=\"a person says what the job is\")`. Add a test where both answers carry a made-up name in `facts` and assert that the name is in no file of the run folder."
+    },
+    {
+      "file": "proto/w1232/look_again.py",
+      "kind": "crash",
+      "problem": "`SHAPE` leaves out a wall's `replaces`, which `checked` uses as a dict key. Take an AI answer with `\"walls\": [{\"id\": \"L1\", \"replaces\": [\"T1\", \"T2\"]}]`. `dict.fromkeys` raises `TypeError` (unhashable list), yet `fits(got, SHAPE)` is still true. `_why` then re-raises it as a fault of ours: the AI is not asked again and the floor is not measured. W1.574 says an answer of another shape must still be refused and asked again.",
+      "fix": "Declare it in the shape: `\"walls\": [{\"id\": str, \"replaces?\": (str, type(None))}]`. Add a test where `replaces` is a list and expect a refusal and a second question."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/faults.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/find.py",
+        "bim/reader/floor/gaps.py",
+        "bim/reader/floor/look_gaps.py",
+        "bim/reader/floor/look_names.py",
+        "bim/reader/floor/look_rooms.py",
+        "bim/reader/floor/look_walls.py",
+        "bim/reader/floor/names.py",
+        "bim/reader/job/roof_sides.py",
+        "bim/reader/not_supported.py",
+        "bim/run/apart.py",
+        "bim/run/ask_job.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/step.py",
+        "tests/code_size.txt",
+        "tests/test_ai_caller.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_faults.py",
+        "tests/test_heights.py",
+        "tests/test_joblist.py",
+        "tests/test_not_supported.py",
+        "tests/test_run.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/ask_job.py",
+          "kind": "leak",
+          "problem": "A paper names a client, and in both tries the AI copies the name into \"facts\" or \"old\". `job.refused` quotes those values (`str(f)`, `str(x[\"old\"])`) in its reason, so `ask` raises `Refused` with the name in its text. The new `faults.log(e, faults.RUN, recovered=...)` writes that text, its chain and the traceback into `faults.jsonl` in the run's folder. This stores a personal name, although words of a paper are never to be saved in the run (`what_job` docstring; the saved answers go through `bare()` for this reason).",
+          "fix": "Do not log the exception's words for the job question. Write only a wordless record, for example `faults.log_told(faults.Told(faults.REFUSED, type(e).__name__, line=faults.line(e)), faults.RUN, recovered=\"a person says what the job is\")`. Add a test where both answers carry a made-up name in `facts` and assert that the name is in no file of the run folder."
+        }
+      ],
+      "seconds": 86.7,
+      "tokens": {
+        "input": 973987,
+        "output": 12210
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run_faults.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.8,
+      "tokens": {
+        "input": 89933,
+        "output": 1769
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/faults.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0267-what-stops-a-piece-of-work-is-told-by-its-type.md",
+        "proto/w1228/label.py",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/schedules.py",
+        "proto/w1232/stairs.py",
+        "proto/w1268/count.py",
+        "proto/w1272/house.py",
+        "proto/w1332/heights.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.567.md",
+        "requirements/briefs/W1.574.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/look_again.py",
+          "kind": "crash",
+          "problem": "`SHAPE` leaves out a wall's `replaces`, which `checked` uses as a dict key. Take an AI answer with `\"walls\": [{\"id\": \"L1\", \"replaces\": [\"T1\", \"T2\"]}]`. `dict.fromkeys` raises `TypeError` (unhashable list), yet `fits(got, SHAPE)` is still true. `_why` then re-raises it as a fault of ours: the AI is not asked again and the floor is not measured. W1.574 says an answer of another shape must still be refused and asked again.",
+          "fix": "Declare it in the shape: `\"walls\": [{\"id\": str, \"replaces?\": (str, type(None))}]`. Add a test where `replaces` is a list and expect a refusal and a second question."
+        }
+      ],
+      "seconds": 48.5,
+      "tokens": {
+        "input": 433346,
+        "output": 7415
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 149.4,
+  "tokens": {
+    "input": 1497266,
+    "output": 21394
+  }
+}

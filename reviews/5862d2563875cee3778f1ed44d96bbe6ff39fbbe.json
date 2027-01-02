@@ -1,0 +1,85 @@
+{
+  "tree": "5862d2563875cee3778f1ed44d96bbe6ff39fbbe",
+  "head": "a83c9ef8573633aab01ab2bd133ab27dfa86716a",
+  "base": "efe13ec4157fb235d414596df447e9ab71e01016",
+  "branch": "claude/bim-w1.589-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:33:59Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.589.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/by_type.py",
+      "kind": "remark",
+      "problem": "A wall answered as \"new\" is dropped in `_by_wall`, so its lines are not `typed`. Take a job that is not all new, with \"stands already\": \"all others\" and one wall under \"new\". `new_walls.settled` then finds the floor in both `left` and `some`, so it is not settled. The new-wall lines and the total keep the doubt that some of it may stand, and the total says \"if some of that stands already, say so at the second stop\", although the person said this wall is new. wall-types.md says the question is no longer asked once no metre is left without a word.",
+      "fix": "Either keep the ids and spans said to be \"new\" in `TypesSaid`, and have `settled` count those metres as spoken for, with no type; or say in wall-types.md that a wall under \"new\" keeps the doubt. Add a test with a `some_there` doubt for the chosen behaviour."
+    },
+    {
+      "file": "architecture/design/wall-types.md",
+      "kind": "remark",
+      "problem": "The first-sheet example cannot happen. It says 128 of 131 inside walls stand already, each one whole, and then that new wall is on 9 of the 131. In `by_type.typed` and `_new`, a wall counted as wholly standing has no new metres, so at most 3 walls could be new. A reader would misread what the two counts mean.",
+      "fix": "Use counts that fit together, for example \"New by that: 31.08 m, on 3 of its 131 inside walls, 4.13 m of it with no type given.\", or take all the figures from one real printed sheet."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/by_type.py",
+        "tests/test_parted_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/by_type.py",
+          "kind": "remark",
+          "problem": "A wall answered as \"new\" is dropped in `_by_wall`, so its lines are not `typed`. Take a job that is not all new, with \"stands already\": \"all others\" and one wall under \"new\". `new_walls.settled` then finds the floor in both `left` and `some`, so it is not settled. The new-wall lines and the total keep the doubt that some of it may stand, and the total says \"if some of that stands already, say so at the second stop\", although the person said this wall is new. wall-types.md says the question is no longer asked once no metre is left without a word.",
+          "fix": "Either keep the ids and spans said to be \"new\" in `TypesSaid`, and have `settled` count those metres as spoken for, with no type; or say in wall-types.md that a wall under \"new\" keeps the doubt. Add a test with a `some_there` doubt for the chosen behaviour."
+        }
+      ],
+      "seconds": 46.9,
+      "tokens": {
+        "input": 145952,
+        "output": 6282
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/wall-types.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/wall-types.md",
+          "kind": "remark",
+          "problem": "The first-sheet example cannot happen. It says 128 of 131 inside walls stand already, each one whole, and then that new wall is on 9 of the 131. In `by_type.typed` and `_new`, a wall counted as wholly standing has no new metres, so at most 3 walls could be new. A reader would misread what the two counts mean.",
+          "fix": "Use counts that fit together, for example \"New by that: 31.08 m, on 3 of its 131 inside walls, 4.13 m of it with no type given.\", or take all the figures from one real printed sheet."
+        }
+      ],
+      "seconds": 15.3,
+      "tokens": {
+        "input": 70130,
+        "output": 2009
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 62.2,
+  "tokens": {
+    "input": 216082,
+    "output": 8291
+  }
+}

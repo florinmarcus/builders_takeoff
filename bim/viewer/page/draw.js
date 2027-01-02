@@ -3,11 +3,11 @@
 'use strict';
 const T = window.THREE;
 
-const COL = { foot: '#c9cccb', gap: '#e0122f', pick: '#16191b', ceil: '#fff6d8', other: '#a9a9a4' };
+const COL = { foot: '#c9cccb', gap: '#e0122f', pick: '#16191b', ceil: '#fff6d8', other: '#a9a9a4', hole: '#7d8890' };
 // what can be shown: layer, words, and where its colour comes from
 const LAYERS = [
   ['floor', 'Floor areas', (p) => p.floors[0]], ['room', 'Rooms', (p) => p.living], ['out', 'Outside walls', (p) => p.out], ['in', 'Inside walls', (p) => p.in],
-  ['door', 'Inside doors', (p) => p.door], ['stairs', 'Stairs', (p) => p.stairs], ['nc', 'Not counted', 'stripes'], ['no', 'Thrown out by checks', 'crosses'], ['other', 'Other things', () => COL.other], ['ceil', 'Ceilings', () => COL.ceil],
+  ['door', 'Inside doors', (p) => p.door], ['stairs', 'Stairs', (p) => p.stairs], ['hole', 'Holes in floors and ceilings', () => COL.hole], ['nc', 'Not counted', 'stripes'], ['no', 'Thrown out by checks', 'crosses'], ['other', 'Other things', () => COL.other], ['ceil', 'Ceilings', () => COL.ceil],
 ];
 const LOW = 1, pale = (c) => '#' + new T.Color(c).lerp(new T.Color('#ffffff'), .1).getHexString(); // metres: how high a wall is drawn when its height is not known
 const CALM = ['no doubt found', 'by your answer', 'read by eye']; // any other state, one we do not know too, gets the "?"
@@ -60,7 +60,7 @@ const middle = (poly) => { // a spot well inside, for the label; the first ring 
 class House {
   constructor(box, data, { onPick = () => {}, onView = () => {}, palette } = {}) {
     this.pal = palette; Object.assign(this, { box, data, onPick, onView, mode: '3d', gap: 8, ours: 1, pad: { t: 64, b: 8, r: 0 }, wipe: null, picked: null, lit: null });
-    this.floors = data.floors; this.show = { floor: true, room: true, out: true, in: true, door: true, stairs: true, nc: true, no: true, other: true, ceil: false };
+    this.floors = data.floors; this.show = { floor: true, room: true, out: true, in: true, door: true, stairs: true, hole: true, nc: true, no: true, other: true, ceil: false };
     this.on = this.floors.map(() => true); this.top = 0;
     this.byId = {}; this.meshes = [];
     const r = this.r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -112,7 +112,7 @@ class House {
         else if (k === 'out' || k === 'in') { add(e, 'foot', solid(p, y, y + .05)); add(e, k, solid(p, y + .05, top)); }
         else if (k === 'door') add(e, 'door', solid(p, y + .04, top + .03), { front: true });
         else if (k === 'no') add(e, k, solid(p, y + .07, e.flat ? y + .16 : top + .02), { map, front: true });
-        else add(e, k, solid(p, y, e.flat ? y + .07 : top), { map }); // stairs, not counted, and a kind we do not know
+        else add(e, k, solid(p, y, e.flat ? y + .07 : top), { map }); // stairs, holes, not counted, and a kind we do not know
       }
     }
     f.tag = [x0 + .2, y1]; // where the floor's own name stands
@@ -147,14 +147,14 @@ class House {
   }
   label() {
     const L = []; const s = this.show;
-    this.floors.forEach((f) => { L.push({ f, p: f.tag, y: 0, cls: 'fl', html: `<b>${f.name}</b>${f.notMeasured ? ' not measured' : this.data.gaps ? `${f.beside ? ' stands beside' : ''}<br>gaps not worked out` : f.beside ? ' stands beside' : ''}`, rank: 0, floor: true }); });
+    this.floors.forEach((f) => { L.push({ f, p: f.tag, y: 0, cls: 'fl', html: `<b>${f.name}</b>${f.els.some((e) => e.alone) || f.wide.some((w) => w.q.answer == null) ? '<i>?</i>' : ''}${f.notMeasured ? ' not measured' : this.data.gaps ? `${f.beside ? ' stands beside' : ''}<br>gaps not worked out` : f.beside ? ' stands beside' : ''}`, rank: 0, floor: true }); });
     for (const e of Object.values(this.byId)) {
       const on = this.picked === e.id; let cls, html, rank;
-      if (e.kind === 'room' && (s.room || on)) { cls = e.rank ? 'rm big' : 'rm'; const n = e.main && e.main.n; html = `${e.name}<br><b>${n == null ? 'no number' : `${n.toFixed(2)} ${e.main.unit}`}</b>${CALM.includes(e.sure) ? '' : '<i>?</i>'}`; rank = 50 - (n || 0) / 10 - (e.rank ? 20 : 0); }
+      if (e.kind === 'room' && (s.room || on)) { cls = e.rank ? 'rm big' : 'rm'; const n = e.main && e.main.n; html = `${e.name}<br><b>${n == null ? 'no number' : `${n.toFixed(2)} ${e.main.unit}`}</b>${CALM.includes(e.sure) || e.alone ? '' : '<i>?</i>'}`; rank = 50 - (n || 0) / 10 - (e.rank ? 20 : 0); }
       else if (e.kind === 'nc' && (s.nc || on)) { cls = 'nc'; html = `${e.name}<br>not counted`; rank = 10; }
       else if (e.kind === 'no' && (s.no || on)) { cls = 'no'; html = `${e.name}<br>thrown out`; rank = 20; }
       else if (e.kind === 'gap' && (on || !e.thin)) { cls = 'gp'; html = 'Nothing here'; rank = 5; }
-      else if (e.kind === 'other' && (s.other || on)) { cls = 'rm'; html = e.name; rank = 15; }
+      else if ((e.kind === 'other' || e.kind === 'hole') && (s[e.kind] || on)) { cls = 'rm'; html = e.name; rank = 15; }
       else if (e.kind === 'stairs' && (s.stairs || on)) { cls = 'st'; html = e.name; rank = 60; }
       else if (on) { cls = 'rm'; html = e.name.replace(', ', '<br>'); rank = 1; } else continue;
       if (this.lit && !this.lit.has(e.id) && !on && e.kind !== 'gap') continue;

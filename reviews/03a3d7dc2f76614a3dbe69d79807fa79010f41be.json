@@ -1,0 +1,75 @@
+{
+  "tree": "03a3d7dc2f76614a3dbe69d79807fa79010f41be",
+  "head": "cb40a770755aa844ba8b94437ed1c010558019e7",
+  "base": "d2c01aa0554437f8b6e94880aa29dd3eb9d1b6cf",
+  "branch": "claude/gates-w1.582",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T02:19:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.582.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/review.py",
+      "kind": "remark",
+      "problem": "`file_diffs` replaces the whole diff of a listed file with the note, even when git reports it as a rename (`ch[f]` is [old, new]). Example: a branch renames a near-copy of the library, such as `bim/viewer/page/three.old.js`, to `bim/viewer/page/three.js` with exactly the listed bytes. The reviewer is then never told that the old path was removed, and no test covers this case.",
+      "fix": "When `len(ch[f]) == 2`, add a line naming the old path to the note, such as `[moved from <old>; the old path is gone]`. Add a test that renames a similar file onto the listed path and checks that the old path appears in the reviewer's diff."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_review_runner.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/review.py",
+          "kind": "remark",
+          "problem": "`file_diffs` replaces the whole diff of a listed file with the note, even when git reports it as a rename (`ch[f]` is [old, new]). Example: a branch renames a near-copy of the library, such as `bim/viewer/page/three.old.js`, to `bim/viewer/page/three.js` with exactly the listed bytes. The reviewer is then never told that the old path was removed, and no test covers this case.",
+          "fix": "When `len(ch[f]) == 2`, add a line naming the old path to the note, such as `[moved from <old>; the old path is gone]`. Add a test that renames a similar file onto the listed path and checks that the old path appears in the reviewer's diff."
+        }
+      ],
+      "seconds": 23.6,
+      "tokens": {
+        "input": 65612,
+        "output": 3144
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0271-a-made-file-is-known-by-its-hash.md",
+        "requirements/briefs/W1.582.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.9,
+      "tokens": {
+        "input": 111333,
+        "output": 3106
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 45.5,
+  "tokens": {
+    "input": 176945,
+    "output": 6250
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "tree": "6f7406332f859d677a3af4065ad0c8b2da8b8800",
+  "head": "3c812fc5a9ebe59d2a57c116d4b602b387f446ae",
+  "base": "b8bfd8888618b38bccb57af944683928d95f9ab3",
+  "branch": "claude/docs-w1.598",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:04:38Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "wrong number",
+      "problem": "Section 2 calls it a proof when the validator refuses one value and takes the other, and section 4 then settles it without asking. It does not require the facts behind the refusal to be sure. Input: the storey height is misread or assumed at 2.4 m, one sheet gives a wall 2.4 m and another 2.7 m. `wall-taller` refuses 2.7, so 2.4 is settled as proven. The wrong number is the storey height, and the wrong wall areas go into the draft with no question.",
+      "fix": "Count a refusal as a proof only when every other value the refusing check uses is sure (printed or said by a person, and not itself in doubt or in dispute). Otherwise ask, and show the value the refusal rests on. Add this as a drawn case."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "Section 2 says the validator refuses these \"as it does for every other thing\", and lists a ceiling above the floor over it, a wall thicker than the gap between two rooms, and a stair whose steps do not add up to the storey height. `bim/bimmodel` has no such checks, and no stair element. A door higher than its wall and a wall taller than its storey are checked.",
+      "fix": "Name only the checks that exist (`opening-in-height`, `wall-taller`). List the other three as checks still to be written."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "The witnesses are counted one voice a family, and the family decides between \"settled\" and \"asked\". The table gives no family for any witness. A builder has to guess for \"the note sends us there\", \"printed\", \"the neighbours\", \"for building\" and \"for this very thing\".",
+      "fix": "Add a Family column to the witness table, with one of the four families in each row."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "The table in section 4 has no row for two statements that differ, both fit, and no witness speaks. It also has no row for a proof for one value with witnesses for the other. \"The number it had\" is not defined for a value seen for the first time.",
+      "fix": "Add both rows, and say which value the draft holds, in doubt, when there was no earlier number."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "The marks under \"How it is proved\" give only the gross of the quantities, before and after. AGENTS.md says every amount is scored net and gross, with how much of the gross was silent.",
+      "fix": "Write: net and gross by house, and how much of the gross was silent, before and after."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "Two values agree when equal \"within what each can be exact\", so two printed heights 10 mm apart are a disagreement. The built rule in heights.md says two sheets disagree only over 25 mm, and reader-heights.md says 10 mm. The page does not say whether it replaces them.",
+      "fix": "State the tolerance per subject, or point to the 25 mm rule in heights.md, and say what happens to the \"sheets disagree\" question that exists now."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "\"Following\" (step 3) is built before \"Two sheets that disagree\" (step 5). This change removes the text on differing values and only points to two-sheets.md. No rule now says what the draft uses, or asks, in steps 3 and 4 when a followed sheet differs from what we had. The \"Who does what\" table also still says the person settles what two sheets say differently.",
+      "fix": "Add one line: until step 5, a differing value is asked and the draft keeps the earlier number, in doubt. Change the Follow row to say code settles what it can and the person settles the rest."
+    },
+    {
+      "file": "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md",
+      "kind": "remark",
+      "problem": "This rewrites decision 5 and adds rejected options inside an ADR already marked accepted. AGENTS.md says an accepted ADR is never edited.",
+      "fix": "If 0280 is already on main, restore it and record the new decision 5 in a new ADR that supersedes that point. If it has not been merged yet, no change is needed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/sheet-pointers.md",
+        "architecture/design/two-sheets.md",
+        "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "wrong number",
+          "problem": "Section 2 calls it a proof when the validator refuses one value and takes the other, and section 4 then settles it without asking. It does not require the facts behind the refusal to be sure. Input: the storey height is misread or assumed at 2.4 m, one sheet gives a wall 2.4 m and another 2.7 m. `wall-taller` refuses 2.7, so 2.4 is settled as proven. The wrong number is the storey height, and the wrong wall areas go into the draft with no question.",
+          "fix": "Count a refusal as a proof only when every other value the refusing check uses is sure (printed or said by a person, and not itself in doubt or in dispute). Otherwise ask, and show the value the refusal rests on. Add this as a drawn case."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "Section 2 says the validator refuses these \"as it does for every other thing\", and lists a ceiling above the floor over it, a wall thicker than the gap between two rooms, and a stair whose steps do not add up to the storey height. `bim/bimmodel` has no such checks, and no stair element. A door higher than its wall and a wall taller than its storey are checked.",
+          "fix": "Name only the checks that exist (`opening-in-height`, `wall-taller`). List the other three as checks still to be written."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "The witnesses are counted one voice a family, and the family decides between \"settled\" and \"asked\". The table gives no family for any witness. A builder has to guess for \"the note sends us there\", \"printed\", \"the neighbours\", \"for building\" and \"for this very thing\".",
+          "fix": "Add a Family column to the witness table, with one of the four families in each row."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "The table in section 4 has no row for two statements that differ, both fit, and no witness speaks. It also has no row for a proof for one value with witnesses for the other. \"The number it had\" is not defined for a value seen for the first time.",
+          "fix": "Add both rows, and say which value the draft holds, in doubt, when there was no earlier number."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "The marks under \"How it is proved\" give only the gross of the quantities, before and after. AGENTS.md says every amount is scored net and gross, with how much of the gross was silent.",
+          "fix": "Write: net and gross by house, and how much of the gross was silent, before and after."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "Two values agree when equal \"within what each can be exact\", so two printed heights 10 mm apart are a disagreement. The built rule in heights.md says two sheets disagree only over 25 mm, and reader-heights.md says 10 mm. The page does not say whether it replaces them.",
+          "fix": "State the tolerance per subject, or point to the 25 mm rule in heights.md, and say what happens to the \"sheets disagree\" question that exists now."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "\"Following\" (step 3) is built before \"Two sheets that disagree\" (step 5). This change removes the text on differing values and only points to two-sheets.md. No rule now says what the draft uses, or asks, in steps 3 and 4 when a followed sheet differs from what we had. The \"Who does what\" table also still says the person settles what two sheets say differently.",
+          "fix": "Add one line: until step 5, a differing value is asked and the draft keeps the earlier number, in doubt. Change the Follow row to say code settles what it can and the person settles the rest."
+        },
+        {
+          "file": "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md",
+          "kind": "remark",
+          "problem": "This rewrites decision 5 and adds rejected options inside an ADR already marked accepted. AGENTS.md says an accepted ADR is never edited.",
+          "fix": "If 0280 is already on main, restore it and record the new decision 5 in a new ADR that supersedes that point. If it has not been merged yet, no change is needed."
+        }
+      ],
+      "seconds": 64.0,
+      "tokens": {
+        "input": 224399,
+        "output": 9237
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 64.1,
+  "tokens": {
+    "input": 224399,
+    "output": 9237
+  }
+}

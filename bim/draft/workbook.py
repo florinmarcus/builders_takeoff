@@ -1,9 +1,11 @@
 """The draft take-off as one workbook a person opens (design: architecture/design/draft.md, "The workbook"). It works nothing out. No price anywhere."""
 from __future__ import annotations
 
+import re
 import textwrap
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 
@@ -13,10 +15,11 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
+from bim.draft.beside import NOTHING, Beside
 from bim.draft.causes import STILL_IN, Cause
 from bim.draft.takeoff import BY_EYE, IN_DOUBT, NO_DOUBT, SAID, WAITS, Draft, DraftLine, runs
 from bim.joblist.doubts import ESTIMATOR, PLAN, US
-from bim.joblist.scope import NOT_HOME, NOT_YOURS
+from bim.joblist.scope import NOT_HOME, NOT_YOURS, STAYS
 
 FONT, POINTS, MOST = "Arial", 13.5, 29      # the height of one line of text, and the most of them in a row: a workbook allows 409 points
 HEAD, SECTION, ITEM, TOTAL = (PatternFill("solid", fgColor=c) for c in ("1F3A5F", "C9D6E8", "F4F6F9", "E8ECF2"))
@@ -27,10 +30,11 @@ MEANS = {NO_DOUBT: "our code measured or counted it and nothing we read speaks a
 WHO = {ESTIMATOR: "You", PLAN: "Anyone who looks at the plan", US: "Nobody: we do not measure it yet"}
 RULE = Border(bottom=Side(style="thin", color="D0D5DD"))
 COLUMNS = (("Ref", 8), ("Storey", 14), ("Description", 44), ("Quantity", 11), ("Unit", 6), ("How it was measured", 58), ("Sheet and page", 30), ("How far to trust it", 17), ("What is in doubt", 64))
+ON_PICTURE, ROOMS = "On the picture", "Rooms on the picture"                       # there only where the rooms have numbers (W1.587)
 FIRST_WIDE = 120
 BY_OLD_PLAN = "By the old plan, laid over the new one by our code. Check it on the two plans"
+AFTER = 2                                 # the columns before the one with the numbers
 TOP = 5                                   # questions named on the first sheet
-TRUST = 8                                 # the column that takes the colour
 NOT_CHECKED = "NOBODY HAS CHECKED THESE NUMBERS. It is a draft for an estimator to check. No prices. Do not order or quote from it."
 
 
@@ -39,37 +43,88 @@ QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16
 REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("What we did with it", 60), ("Storey", 16), ("Which lines", 42))
 ASIDE = "What you said is not in this draft, as measured, by your reason. Nothing in doubt here is asked about."
 WHY = {NOT_HOME: ("Not of this home", "As a porch, a terrace or a garden wall. A wall between it and a room of the home is in the draft."),
-       NOT_YOURS: ("Not your work", "A wall between one of these rooms and a room of yours is in your part.")}
+       NOT_YOURS: ("Not your work", "A wall between one of these rooms and a room of yours is in your part."),
+       STAYS: ("It stays as it is", "Floors and ceilings of the old house, by your answer. The m2 are as measured, and are no work.")}
+UNUSED = "No floor of this draft was read with these pages. Those with a title of a plan, a section or an elevation stand first."
 ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 
 
-def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
+Columns = Sequence[tuple[str, int]]
+
+
+@dataclass(frozen=True)
+class Rooms:
+    """Where each room is: `numbers`, by storey and room, what stands in it on the picture of its floor; `pictures`, by floor. With no number every sheet is
+    as it was before."""
+    numbers: Mapping[tuple[str, str], str]
+    pictures: Mapping[str, Sequence[str]]
+
+    @property
+    def columns(self) -> Columns:
+        return (*COLUMNS[:AFTER], (ON_PICTURE, 13), *COLUMNS[AFTER:]) if self.numbers else COLUMNS
+
+    @property
+    def of_questions(self) -> Columns:
+        return (*QUESTIONS, (ROOMS, 42)) if self.numbers else QUESTIONS
+
+    @property
+    def said(self) -> list[str]:
+        """For the first sheet."""
+        where = "; ".join(f"{floor}: {', '.join(names)}" for floor, names in self.pictures.items())
+        told = (f"Where each room is: its number stands in the column '{ON_PICTURE}', and on the picture of its floor, as you saw it at the second stop. "
+                f"Keep the folder of the pictures beside this workbook, also when you send it on. {where}.")
+        return [told] if self.numbers and where else []
+
+    def beside(self, x: DraftLine | None, row: Sequence[object]) -> Sequence[object]:
+        """A row with the number of its room, which a line of no room has not."""
+        said = self.numbers.get((x.line.storey, x.line.room), "") if x and x.line.room else ""
+        return (*row[:AFTER], said, *row[AFTER:]) if self.numbers else row
+
+    def named(self, x: Cause, row: Sequence[object]) -> Sequence[object]:
+        """A question with the rooms it is about, floor by floor."""
+        on = {(d.storey, i) for d in x.doubts for i in d.about}
+        by: dict[str, list[str]] = {}
+        for (storey, _), said in sorted(((k, v) for k, v in self.numbers.items() if k in on), key=lambda y: [int(n) for n in re.findall(r"\d+", y[1])]):
+            by.setdefault(storey, []).append(said)
+        told = "\n".join(f"{storey}: {', '.join(by[storey])}" for storey in dict.fromkeys((*x.storeys, *by)) if storey in by)
+        return (*row, told) if self.numbers else row
+
+    def link(self, cell: Cell, storey: str) -> None:
+        if cell.value and storey in self.pictures:
+            cell.hyperlink = self.pictures[storey][0]
+            cell.font = Font(name=FONT, size=10, color="0563C1", underline="single")
+
+
+def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), beside: Beside = NOTHING) -> Path:
     """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet."""
     book = Workbook()
-    _first(book.active, d, job, notes)
-    _takeoff(book.create_sheet("Draft take-off"), d, job)
+    rooms = Rooms(d.on_picture, beside.pictures)
+    _first(book.active, d, job, [*notes, *rooms.said])
+    _takeoff(book.create_sheet("Draft take-off"), d, job, rooms)
     if d.aside:
-        _aside(book.create_sheet("Not in this draft"), d.aside)
-    _table(book.create_sheet("Questions"), "Questions", HOW_MUCH, QUESTIONS, [_question(x) for x in d.causes])
+        _aside(book.create_sheet("Not in this draft"), d.aside, rooms)
+    _table(book.create_sheet("Questions"), "Questions", HOW_MUCH, rooms.of_questions, [rooms.named(x, _question(x)) for x in d.causes])
     if d.replies:
         _table(book.create_sheet("Your answers"), "Your answers", ANSWERED, REPLIES, [(x.name, x.about, x.said, x.did, ", ".join(x.storeys), runs(x.refs) or "None") for x in d.replies])
     _table(book.create_sheet("Not measured"), "Not measured", "What a house needs and this draft does not hold, the kinds of work that cost most first. Nothing here is a zero: it is not known.",
            (("Ref", 8), ("What", 58), ("Storey", 16), ("Why not", 64), ("Where to look", 60)), [(x.ref, x.name, x.storey or "Whole house", "\n".join((*([x.why] if x.why else []), *x.words)), x.where) for x in d.not_measured])
+    if beside.unused:
+        _table(book.create_sheet("Pages not used"), "Pages not used", UNUSED, (("File", 70), ("Page", 8), ("By its title", 40)), beside.unused)
     book.save(path)
     return path
 
 
-def _aside(ws: Worksheet, lines: Sequence[DraftLine]) -> None:
+def _aside(ws: Worksheet, lines: Sequence[DraftLine], rooms: Rooms) -> None:
     """What a person said is not in the draft, as it was measured: a heading for each reason."""
-    _page(ws, "Not in this draft", ASIDE, COLUMNS)
+    _page(ws, "Not in this draft", ASIDE, rooms.columns)
     n = 4
     for reason in dict.fromkeys(x.reason for x in lines):
         for text, bold in zip(WHY[reason], (True, False), strict=True):
             _put(ws, n, 1, text, bold=bold, size=12 if bold else 10).alignment = Alignment(wrap_text=False)
             n += 1
         for x in (x for x in lines if x.reason == reason):
-            n = _line(ws, n, x)
+            n = _line(ws, n, x, rooms)
         n += 1
 
 
@@ -144,39 +199,44 @@ def _row(ws: Worksheet, n: int, values: Sequence[object], columns: Sequence[tupl
     return n
 
 
-def _takeoff(ws: Worksheet, d: Draft, job: str) -> None:
-    _page(ws, f"{job}: draft take-off", NOT_CHECKED, COLUMNS)
+def _takeoff(ws: Worksheet, d: Draft, job: str, rooms: Rooms) -> None:
+    _page(ws, f"{job}: draft take-off", NOT_CHECKED, rooms.columns)
     ws["A2"].font = Font(name=FONT, size=11, bold=True, color="B00020")
     n = 4
     for group in d.groups:
-        _band(ws, n, group.title, SECTION, 12)
+        _band(ws, n, group.title, SECTION, 12, rooms.columns)
         n += 1
         for place, lines in group.items:
-            _band(ws, n, f"{place.title}. {place.note}".strip(), ITEM, 10)
+            _band(ws, n, f"{place.title}. {place.note}".strip(), ITEM, 10, rooms.columns)
             n += 1
             for x in lines:
-                n = _line(ws, n, x)
+                n = _line(ws, n, x, rooms)
 
 
-def _band(ws: Worksheet, row: int, text: str, fill: PatternFill, size: int) -> None:
+def _band(ws: Worksheet, row: int, text: str, fill: PatternFill, size: int, columns: Columns) -> None:
     """A heading across all columns."""
     _put(ws, row, 1, text, bold=True, size=size)
-    for c in range(1, len(COLUMNS) + 1):
+    for c in range(1, len(columns) + 1):
         ws.cell(row, c).fill = fill
-    ws.merge_cells(start_row=row, end_row=row, start_column=1, end_column=len(COLUMNS))
-    ws.row_dimensions[row].height = _high([(text, sum(w for _, w in COLUMNS))]) + size - 8
+    ws.merge_cells(start_row=row, end_row=row, start_column=1, end_column=len(columns))
+    ws.row_dimensions[row].height = _high([(text, sum(w for _, w in columns))]) + size - 8
 
 
-def _line(ws: Worksheet, row: int, x: DraftLine) -> int:
-    after = _row(ws, row, (x.ref, x.storey, x.description, x.line.quantity, x.line.unit, x.how, "\n".join(x.sheets), x.state, "\n".join(x.words)), COLUMNS)
-    for cell in (ws.cell(n, c) for n in range(row, after) for c in range(1, len(COLUMNS) + 1) if x.is_total):
-        cell.fill, cell.font = TOTAL, Font(name=FONT, size=10, bold=cell.column < 6)
-    ws.cell(row, 4).number_format = "0" if x.line.unit == "nr" else "0.00"
-    ws.cell(row, TRUST).fill = PatternFill("solid", fgColor=STATE[x.state])
+def _line(ws: Worksheet, row: int, x: DraftLine, rooms: Rooms) -> int:
+    at = {name: c for c, (name, _) in enumerate(rooms.columns, 1)}
+    words, trust = at["Description"], at["How far to trust it"]
+    its = (x.ref, x.storey, x.description, x.line.quantity, x.line.unit, x.how, "\n".join(x.sheets), x.state, "\n".join(x.words))
+    after = _row(ws, row, rooms.beside(x, its), rooms.columns)
+    for cell in (ws.cell(n, c) for n in range(row, after) for c in range(1, len(rooms.columns) + 1) if x.is_total):
+        cell.fill, cell.font = TOTAL, Font(name=FONT, size=10, bold=cell.column <= at["Unit"])
+    ws.cell(row, at["Quantity"]).number_format = "0" if x.line.unit == "nr" else "0.00"
+    ws.cell(row, trust).fill = PatternFill("solid", fgColor=STATE[x.state])
+    if ON_PICTURE in at:
+        rooms.link(ws.cell(row, at[ON_PICTURE]), x.line.storey)
     for what, number, sheet in x.of_it:                       # in no total, and with no ref: no question hangs on them
-        had, after = after, _row(ws, after, ("", "", f"of it, {what}", number, x.line.unit, BY_OLD_PLAN, sheet, "", ""), COLUMNS)
-        ws.cell(had, 3).alignment = Alignment(wrap_text=True, vertical="top", indent=2)
-        ws.cell(had, 4).number_format = "0.00"
+        had, after = after, _row(ws, after, rooms.beside(None, ("", "", f"of it, {what}", number, x.line.unit, BY_OLD_PLAN, sheet, "", "")), rooms.columns)
+        ws.cell(had, words).alignment = Alignment(wrap_text=True, vertical="top", indent=2)
+        ws.cell(had, at["Quantity"]).number_format = "0.00"
     return after
 
 

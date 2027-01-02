@@ -303,3 +303,17 @@ def test_the_measure_of_another_tool_is_refused_in_a_sentence():
     for tool, measured in ((nw, doors), (nd, {"form": nw.TRUTH, "houses": {"P-999": {"floors": [{"floor": F, "walls": []}]}}})):
         with pytest.raises(ng.Stopped, match="a file is in the form"):
             tool.score(measured, mine)
+
+
+def test_what_is_refused_is_named_and_not_judged_where_we_have_numbers_alone(tmp_path, capsys):
+    """One floor by number, which ran and is refused now: one missed and one made up cancel there, so no gross of it is told."""
+    def put(name, **more):
+        measured, mine = files({"inside": 2, "outside": 0}, [door("D1", 0)] if not more else [], **more)
+        mine["houses"]["P-999"]["why"] = {F: ng.REASONS["Not supported"]} if more else {}
+        (tmp_path / "m").write_text(json.dumps(measured))
+        (tmp_path / name).write_text(json.dumps(mine))
+    put("o")
+    put("n", ran=False, told="x")
+    assert nd.main([str(tmp_path / "m"), "--old", str(tmp_path / "o"), "--new", str(tmp_path / "n"), "--saved"]) == 0
+    got = capsys.readouterr().out
+    assert "Refused as not supported, of the floors that ran: P-999 floor 1. Nobody knows their gross" in got and "gross or more" not in got and "What still runs" not in got

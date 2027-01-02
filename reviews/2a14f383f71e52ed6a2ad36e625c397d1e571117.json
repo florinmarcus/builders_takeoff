@@ -1,0 +1,79 @@
+{
+  "tree": "2a14f383f71e52ed6a2ad36e625c397d1e571117",
+  "head": "0dd109a622c08f5366972ba8866ee3dc3a209760",
+  "base": "1a8642d992aab200f852f558f33a75717946e453",
+  "branch": "claude/bim-w1.589",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T05:06:00Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.589.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.589.md",
+      "kind": "wrong number",
+      "problem": "In scope 2 asks for a total \"by floor and for the house\", but point 5 says a floor where types were asked and nothing was said has no total. The brief never says what the house total does then, or when a floor was not asked about types. Take a two-floor house with types answered on the ground floor only: a developer can sum only the answered floor and print it as the house's \"New inside walls, all types\". That is too low, and nothing says a floor is missing. The marks do not test this case.",
+      "fix": "State the rule in point 5. Either there is no house total unless every floor has one, or the house total says on its line which floors are not in it and why. Add a two-floor case with one unanswered floor to the marks, as STOPS."
+    },
+    {
+      "file": "requirements/briefs/W1.589.md",
+      "kind": "remark",
+      "problem": "When the glass question is not answered, only \"each line of new walls\" gets the \"glass may be in it\" words. The total is a separate item (point 1), and point 6 carries over doubts only. The headline total can therefore be read as free of glass when nobody said so.",
+      "fix": "Say in scope 1 or point 6 that the floor totals and the house total carry the same glass words whenever any line they add up carries them."
+    },
+    {
+      "file": "requirements/briefs/W1.589.md",
+      "kind": "remark",
+      "problem": "The brief does not answer every heading of TEMPLATE.md, which AGENTS.md requires before code. \"Design first\" is missing. Under Marks, \"What it is worth\", \"Guard\", \"A quantity that is new\" (the total is a new quantity), \"Eval\", \"Decision rule\" and \"Compared on\" are missing. Inputs also does not say where the runner's saved B-002 answers are, so a fresh developer cannot check the 37.86 m mark.",
+      "fix": "Add the \"Design first\" section (wall-types.md and draft.md before code) and the missing Marks bullets, or say why each does not apply. Under Inputs, say that the manager's first message gives the location of the saved answers, or that the runner plays that mark."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.589.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.589.md",
+          "kind": "wrong number",
+          "problem": "In scope 2 asks for a total \"by floor and for the house\", but point 5 says a floor where types were asked and nothing was said has no total. The brief never says what the house total does then, or when a floor was not asked about types. Take a two-floor house with types answered on the ground floor only: a developer can sum only the answered floor and print it as the house's \"New inside walls, all types\". That is too low, and nothing says a floor is missing. The marks do not test this case.",
+          "fix": "State the rule in point 5. Either there is no house total unless every floor has one, or the house total says on its line which floors are not in it and why. Add a two-floor case with one unanswered floor to the marks, as STOPS."
+        },
+        {
+          "file": "requirements/briefs/W1.589.md",
+          "kind": "remark",
+          "problem": "When the glass question is not answered, only \"each line of new walls\" gets the \"glass may be in it\" words. The total is a separate item (point 1), and point 6 carries over doubts only. The headline total can therefore be read as free of glass when nobody said so.",
+          "fix": "Say in scope 1 or point 6 that the floor totals and the house total carry the same glass words whenever any line they add up carries them."
+        },
+        {
+          "file": "requirements/briefs/W1.589.md",
+          "kind": "remark",
+          "problem": "The brief does not answer every heading of TEMPLATE.md, which AGENTS.md requires before code. \"Design first\" is missing. Under Marks, \"What it is worth\", \"Guard\", \"A quantity that is new\" (the total is a new quantity), \"Eval\", \"Decision rule\" and \"Compared on\" are missing. Inputs also does not say where the runner's saved B-002 answers are, so a fresh developer cannot check the 37.86 m mark.",
+          "fix": "Add the \"Design first\" section (wall-types.md and draft.md before code) and the missing Marks bullets, or say why each does not apply. Under Inputs, say that the manager's first message gives the location of the saved answers, or that the runner plays that mark."
+        }
+      ],
+      "seconds": 26.1,
+      "tokens": {
+        "input": 52902,
+        "output": 3661
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 26.1,
+  "tokens": {
+    "input": 52902,
+    "output": 3661
+  }
+}

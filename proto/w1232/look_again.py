@@ -17,12 +17,15 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
+from bim import faults
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.left_out import RULE
 from bim.reader.floor.lines import stem
 from bim.reader.floor.look_walls import LABELS
 from bim.reader.floor.pictures import around, tiles
 
+SHAPE = {"open": {"*": {"what": str}}, "H": {"*": str}, "drop": [str], "walls": [{"id": str, "replaces?": (str, type(None))}],
+         "piers": [{"id": str}]}                              # of an answer, as `checked` counts on it
 PROMPT = PROMPTS / "look_again.v1.md"
 SAYS = {"leak": "a name is printed here and its space runs out between the walls",
         "open space": "a space held as no room: a side of it is open",
@@ -152,7 +155,8 @@ def main(config: Path, run: Path, model: str) -> None:
         got = {"open": {}, "H": {}, "drop": [], "walls": [], "piers": [], "doubts": []}
         (new / "look.json").write_text(json.dumps(got), encoding="utf-8")
     else:
-        got = ask(new, prompt, model, "look", lambda y: checked(y, {p["id"] for p in places}, set(trace["H"]), {w["id"] for w in trace["walls"]}), PROMPT.name)
+        got = ask(new, prompt, model, "look", lambda y: checked(y, {p["id"] for p in places}, set(trace["H"]), {w["id"] for w in trace["walls"]}),
+                  PROMPT.name, shape=SHAPE)
     (new / "trace.json").write_text(json.dumps(second(trace, got), indent=1), encoding="utf-8")
     said = [x["what"] for x in got["open"].values()]
     print(f"{len(places)} places open, {len(lost)} walls not held; answers { {w: said.count(w) for w in sorted(set(said))} }; "
@@ -165,4 +169,5 @@ if __name__ == "__main__":
     ap.add_argument("run", type=Path)
     ap.add_argument("--model", type=exact, default=AI)
     a = ap.parse_args()
-    main(a.config, a.run, a.model)
+    with faults.command():
+        main(a.config, a.run, a.model)

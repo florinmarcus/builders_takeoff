@@ -1,8 +1,8 @@
 """The BIM model viewer's page in a real browser, with nobody's help (W1.573; design: architecture/design/viewer.md, "The page"). Python starts the browser itself, opens the
-page from a folder as a person would, and holds what stands on it against the file. Where there is no browser this is red, never skipped.
-three.js is not in yet: a stand-in takes its place, so the drawing itself is not tested here."""
+page from a folder as a person would, and holds what stands on it, and what is drawn, against the file. Where there is no browser this is red, never skipped."""
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from bim.bimmodel.geometry import shoelace_area
 from bim.run.view import as_script
 from tests import joblist_house as d
 from tests.test_viewer_scene import F, fits, made, read
@@ -53,16 +54,20 @@ def a_run():
     return made(read(d.ground(), doors=d.doors(d.door(1, "P", (5.05, 3.0)))), read(d.upper(), F))[0]
 
 
-def opened(tmp_path, file):
+def read_file(path):
+    text = path.read_text(encoding="utf-8")
+    return json.loads(text[len("house("):-len(");\n")])
+
+
+def opened(tmp_path, file, folder=PAGE):
     """The page with this file in its folder, walked through by `steps.js`: what was read on it. `file` None: no house came with it."""
     at = tmp_path / "page"
-    shutil.copytree(PAGE, at)
+    shutil.copytree(folder, at)
     shutil.copy(DATA / "steps.js", at)
-    shutil.copy(DATA / "no_three.js", at / "three.js")
     (at / "the-house.js").write_text("" if file is None else as_script(file), encoding="utf-8")
     page = (at / "index.html").read_text(encoding="utf-8")
     (at / "index.html").write_text(page.replace('<script src="three.js">', '<script src="steps.js"></script>\n<script src="three.js">'), encoding="utf-8")
-    got = subprocess.run([browser(), "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp_path / 'profile'}", "--window-size=1366,768", "--virtual-time-budget=20000",
+    got = subprocess.run([browser(), "--headless=new", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--force-prefers-reduced-motion", "--no-first-run", f"--user-data-dir={tmp_path / 'profile'}", "--window-size=1366,768", "--virtual-time-budget=20000",
                           "--dump-dom", (at / "index.html").as_uri()], capture_output=True, encoding="utf-8", timeout=120, check=False)
     said = re.search(r'<pre id="said">(.*?)</pre>', got.stdout, re.DOTALL)
     assert said, f"the page did not come to its end: {got.stdout[-300:]} {got.stderr[-600:]}"
@@ -117,6 +122,74 @@ def test_a_small_number_is_no_nought_and_a_room_is_found_by_what_a_person_types(
     assert {k: v for k, v in said["found"].items()} == {"children's": [rooms[0]["id"]], " KITCHEN & d": [rooms[1]["id"]], "38": [], "39": []}
 
 
+LONG = "A question with very many words, which names one place after the other of every floor. " * 45
+
+
+def asked_much():
+    """A house with thirty long questions: on each room of the ground floor ten of its own, and twenty on all its rooms."""
+    file = a_run()
+    rooms = [t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0"]
+    file["questions"] = [{"id": f"Q{n}", "text": f"Number {n}. {LONG}", "answer": None, "whole": [] if n <= 10 else [{"floor": "f0", "kind": "room", "text": "the same of each"}]} for n in range(1, 31)]
+    for t in file["things"]:
+        t["questions"], t["doubts"], t["floor_only"] = [], [], False
+    file["questions"].append({"id": "A1", "text": "An answered one.", "answer": "Yes, flat", "whole": []})
+    for t in rooms:
+        t["sure"], t["questions"] = "in doubt", [q["id"] for q in file["questions"]]
+        t["doubts"] = [{"question": f"Q{n}", "text": f"case {n} of this room alone"} for n in range(1, 11)] + [{"question": "A1", "text": "your answer on this room"}]
+    rooms[0]["doubts"], rooms[0]["questions"] = [], rooms[0]["questions"][10:-1]
+    rooms[0]["floor_only"] = True
+    fits(file)
+    return file, rooms
+
+
+def test_a_card_is_short_and_what_is_asked_of_the_whole_floor_is_told_once_there(tmp_path):
+    """On the first real house a card had some 3,900 letters, and every thing was in doubt."""
+    file, (calm, room, *_) = asked_much()
+    said = opened(tmp_path, file)
+    assert len(said["cards"][room["id"]]) < 900 and all(LONG[:60] not in x for x in said["cards"].values())
+    assert "case 1 of this room alone" in said["cards"][room["id"]] and "And 5 more" in said["cards"][room["id"]] and "20 questions are about the whole floor" in said["cards"][room["id"]]
+    assert "In doubt only as its whole floor is." in said["cards"][calm["id"]] and "20 questions are about the whole floor" in said["cards"][calm["id"]] and "No doubt found" not in said["cards"][calm["id"]]
+    assert "your answer on this room You said: Yes, flat" in said["rest"][room["id"]] and all(f"case {n} of this room alone" in said["rest"][room["id"]] for n in (7, 10))
+    stop, = (t for t in said["tour"] if "Ground floor: the rooms" in t)
+    assert "Asked about the whole floor:" in stop and stop.count("The rooms (the same of each): Number ") == 20 and len(stop) < 5000
+    assert not any("Asked about the whole floor:" in t for t in said["tour"] if "First floor: " in t)
+    floor = said["wide"]["f0"]
+    assert [floor.count(f"The rooms (the same of each): Number {n}.") for n in (10, 11, 30)] == [0, 1, 1] and len(floor) < 5000
+    assert set(said["asks"]) == {f"Q{n}" for n in range(11, 31)} and all(flat(LONG) in x and "Ground floor, the rooms (the same of each)" in x for x in said["asks"].values())
+    assert "Ground floor?" in " ".join(said["tags"]) and "First floor?" not in " ".join(said["tags"])
+    marked = {t for t in said["tags"] if t.endswith("?")}
+    assert any(room["name"].split(" + ")[0] in t for t in marked) and not any(calm["name"].split(" + ")[0] in t for t in marked)
+
+
+def test_a_room_in_doubt_with_no_question_to_tell_keeps_its_mark(tmp_path):
+    """On a floor that is asked about too: what the floor is asked is not why."""
+    file, (room, *_) = asked_much()
+    room["floor_only"] = False
+    said = opened(tmp_path, file)
+    assert "In doubt." in said["cards"][room["id"]] and "only as its whole floor" not in said["cards"][room["id"]]
+    assert any(room["name"] in t and t.endswith("?") for t in said["tags"])
+
+
+def test_every_question_stands_in_full_in_the_tour_with_all_that_it_is_about(tmp_path):
+    file, (calm, *others) = asked_much()
+    tour = " ".join(opened(tmp_path, file)["tour"])
+    assert tour.count(flat(LONG)) == 30
+    of, = (x for x in re.split(r"(?=Number \d+\. )", tour) if x.startswith("Number 5. "))
+    assert all(f"{x['name']}, Ground floor" in of for x in others) and "case 5 of this room alone" in of and f"{calm['name']}, Ground floor" not in of
+
+
+def test_a_file_of_the_first_contract_still_opens_with_its_questions_on_the_cards(tmp_path):
+    file = a_run()
+    for x in (*file["things"], *file["questions"]):
+        x.pop("doubts", None), x.pop("whole", None)
+    file["contract"] = "1.0"
+    fits(file)
+    said = opened(tmp_path, file)
+    room = next(t for t in file["things"] if t["kind"] == "room")
+    first = next(q["text"] for q in file["questions"] if q["id"] == room["questions"][0])
+    assert flat(first)[:60] in said["cards"][room["id"]] and "whole floor" not in said["cards"][room["id"]]
+
+
 def test_the_doors_of_a_floor_are_the_drafts_own_lines_also_one_with_no_wall(tmp_path):
     """One door in a wall, and one that stands with no wall held, two leaves side by side: the draft's lines say 1 and 2, and the page adds up nothing."""
     file = a_run()
@@ -129,6 +202,20 @@ def test_the_doors_of_a_floor_are_the_drafts_own_lines_also_one_with_no_wall(tmp
     assert flat(f"{line['item']}, {line['text']} 1 nr") in ground and flat(f"{line['item']}, single leaf, no wall held 2 nr") in ground
     first, = (t for t in said["tour"] if "First floor: walls and doors" in t)
     assert "No inside door is counted on this floor." in first
+
+
+def test_a_hole_is_called_a_hole_and_no_other_thing(tmp_path):
+    """Counted, as it comes off a floor or a ceiling, and so it has its own tick and its own label; with no hole in the house there is no such tick."""
+    file = a_run()
+    assert not any("Holes" in x or "Other" in x for x in opened(tmp_path, file)["layers"])
+    shutil.rmtree(tmp_path / "page")
+    room = next(t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0")
+    for i, kind, name, y in (("f0-H1", "hole in a floor", None, 1.5), ("f0-H2", "hole in a ceiling", "rooflight", 3.0)):
+        file["things"].append({**room, "id": i, "kind": kind, "name": name, "use": None, "outline": [[[1.0, y], [2.0, y], [2.0, y + 1], [1.0, y + 1]]], "sizes": [], "main_line": None, "top": None, "questions": []})
+    fits(file)
+    said = opened(tmp_path, file)
+    assert any(x.endswith("Holes in floors and ceilings") for x in said["layers"]) and not any("Other" in x for x in said["layers"])
+    assert {"Hole in a floor", "Hole in a ceiling rooflight"} <= set(said["tags"])
 
 
 def test_a_total_that_lacks_a_floor_is_shown_with_its_own_words_and_never_as_the_whole_house(tmp_path):
@@ -156,6 +243,51 @@ def test_a_wall_whose_foot_is_not_known_has_no_height(tmp_path):
     said = opened(tmp_path, file)
     tour = " ".join(said["tour"])
     assert "Inside walls: some heights are known, some not." in tour and "2.40 m high" not in tour
+
+
+def test_a_run_leaves_the_page_beside_its_house_and_it_opens(tmp_path):
+    """What a person gets: the folder `viewer/` of the run, and `index.html` in it."""
+    from tests.test_run_parts import Fake, G, Job, house
+    job = Job(tmp_path, Fake({G: house()[G]}))
+    job.look()
+    _, done = job.doubts()
+    assert {p.name for p in PAGE.iterdir()} <= {p.name for p in done.view.parent.iterdir()}
+    said = opened(tmp_path / "again", read_file(done.view), done.view.parent)
+    assert said["rows"] and "A made-up house" in said["title"]
+
+
+THREE = "8d4def2c659f7678b0ba2f706e30d13061fb43db8dd4abe7018ea38f17d83e0e"
+
+
+def test_three_js_is_the_very_file_that_its_recipe_makes_and_has_its_licence():
+    """`tools/three/`: version 0.188.0 from the npm registry. Another hash: made anew, and this line with it, or changed by hand, which nobody may."""
+    text = (PAGE / "three.js").read_bytes()
+    assert hashlib.sha256(text).hexdigest() == THREE and b"three.js 0.188.0" in text[:60] and b"The MIT License" in text[:120]
+    names = text.decode("utf-8")[:6000]                       # the file begins with the names it gives on
+    used = {n for f in ("draw.js", "page.js") for n in re.findall(r"\bT\.([A-Z]\w+)", (PAGE / f).read_text(encoding="utf-8"))}
+    assert not {n for n in used if f"{n}:()=>" not in names}, "the page uses a part of three.js that the file does not hold: make it anew, by tools/three/"
+
+
+def near(seen, colour):
+    """How much of the picture has about this colour, as a share."""
+    want = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+    return sum(n for c, n in seen["colours"].items() if all(abs(int(v) - w) <= 12 for v, w in zip(c.split(","), want, strict=True))) / seen["of"]
+
+
+def test_the_house_is_drawn_floor_by_floor_in_its_colours_and_the_drawing_under_it(tmp_path):
+    """From above, one floor at a time: each colour has its share of the picture, by the outlines of its rooms. Fade our colours, and the sheet is under them."""
+    file = example("whole")
+    said, colours = opened(tmp_path, file), {"living": "#ffd665", "kitchen": "#a6e2a4", "sleeping": "#d3c0ff", "wet": "#a3f3fb", "hall": "#fff3c6", "storage": "#c495f1"}
+    floors = [f for f in file["floors"] if f["measured"]]
+    assert len(said["drawn"]) == len(floors) == 3
+    for f, seen in zip(floors, said["drawn"], strict=True):
+        rooms = [t for t in file["things"] if t["floor"] == f["id"] and t["kind"] == "room" and t["held"] == "counted"]
+        m2 = {use: sum(abs(shoelace_area(ring)) for t in rooms if t["use"] == use for ring in t["outline"]) for use in colours}
+        drawn = {use: near(seen["all"], colour) for use, colour in colours.items()}
+        scale = sum(m2.values()) / sum(drawn.values())                                         # how large a picture's pixel is, the page's own matter
+        off = {use: (round(m2[use], 1), round(drawn[use] * scale, 1)) for use in colours if abs(drawn[use] * scale - m2[use]) > max(1.5, 0.2 * m2[use])}                # a dark edge runs round each room
+        assert not off, (f["name"], off)
+        assert near(seen["bare"], "#ffffff") > 1.5 * near(seen["all"], "#ffffff")              # our colours faded: the white sheet under them
 
 
 def test_the_examples_fit_the_contract_and_the_hard_one_fails_where_it_should():

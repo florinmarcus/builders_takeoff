@@ -1,0 +1,118 @@
+{
+  "tree": "369ad6f376a01918bb8aab0c88e48c3f99255479",
+  "head": "fa57ee3a28a89864e5e7cdc3a29121c1d2120ebc",
+  "base": "d2b659144369d5533b24672d03f8c048eb1436ca",
+  "branch": "claude/bim-w1.591",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:20:20Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "lost data",
+      "problem": "`_told_once` compares only question ids. When every counted thing of a kind on a floor (3 or more) has the same question, it removes that doubt from each one, even when each has its own case text. Example: three inside doors with 'a door to check: {0}' and different reasons, or three rooms with different 'drop' or 'stair_off' numbers. Those cases then appear nowhere on the page: not on the card, not in `about()` (it lists only things that still have the doubt), and not on the floor card. The question itself says 'Each line says its own case.'",
+      "fix": "Take a question off the single things only when it carries no case of their own, for example when every counted thing's `text` for it is identical and is not a per-case (`EACH`) kind. Otherwise keep each thing's line, or put each thing with its case under the floor-wide question. Add a test with three things that share one question and have different case texts."
+    },
+    {
+      "file": "bim/viewer/page/read.js",
+      "kind": "wrong number",
+      "problem": "A room can be 'in doubt' only because of a doubt that names it and that all rooms of its floor share. `_told_once` removes that doubt, so `e.alone` becomes true. The card then drops 'In doubt', is styled `sure ok`, says 'No doubt about this one alone.', and the room's area tag loses its '?' (draw.js). The draft's line for that same number is in doubt, and the brief's STOPS mark says no such thing may read as sure.",
+      "fix": "Have the writer tell apart a doubt that names the thing from one that only stands on the floor, and keep the former as the thing's own. At the least, a thing whose `sure` is 'in doubt' keeps that word, the `q` style and the '?', with the floor button saying why. Extend the page test to require this."
+    },
+    {
+      "file": "bim/viewer/page/ui.js",
+      "kind": "lost data",
+      "problem": "`sure()` shows only the first 6 of `e.mine` and says 'And N more, in the tour.'. The tour lists only open questions (`data.open`), and answered ones (A ids) sort after the open ones. So a thing with more than 6 doubts, some of them answered, loses those answers and their 'You said' from the card, and the tour does not have them either.",
+      "fix": "Put the rest behind a `<details>` on the card, with the same `row1` buttons, as `about()` already does for long lists. Alternatively, cap only the open questions and always show the answered ones. Add a test with more than 6 doubts that include an answered one."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "The new \"A card is short\" bullet says only a thing with a doubt of its own has the \"?\". viewer-look.md likewise says the small \"?\" means \"in doubt by a question of its own\". The code does not do that. `draw.js` shows \"?\" for any state outside `CALM` unless `e.alone`, and `read.js` sets `alone` only when `sure` is 'in doubt' and there is a floor-wide question. So a thing whose state is 'waits for an answer', with its question moved to the floor by `_told_once`, still gets \"?\". So does a thing that is 'in doubt' on an assumed basis with no question at all.",
+      "fix": "In both docs, say when the \"?\" really shows: a state of 'in doubt' or 'waits for an answer', except a thing that is 'in doubt' only through its floor's questions. Or, if the stated rule is the intended one, change `alone` in `read.js` to match it and add a test."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/scene.py",
+        "tests/data/viewer/steps.js",
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "lost data",
+          "problem": "`_told_once` compares only question ids. When every counted thing of a kind on a floor (3 or more) has the same question, it removes that doubt from each one, even when each has its own case text. Example: three inside doors with 'a door to check: {0}' and different reasons, or three rooms with different 'drop' or 'stair_off' numbers. Those cases then appear nowhere on the page: not on the card, not in `about()` (it lists only things that still have the doubt), and not on the floor card. The question itself says 'Each line says its own case.'",
+          "fix": "Take a question off the single things only when it carries no case of their own, for example when every counted thing's `text` for it is identical and is not a per-case (`EACH`) kind. Otherwise keep each thing's line, or put each thing with its case under the floor-wide question. Add a test with three things that share one question and have different case texts."
+        },
+        {
+          "file": "bim/viewer/page/read.js",
+          "kind": "wrong number",
+          "problem": "A room can be 'in doubt' only because of a doubt that names it and that all rooms of its floor share. `_told_once` removes that doubt, so `e.alone` becomes true. The card then drops 'In doubt', is styled `sure ok`, says 'No doubt about this one alone.', and the room's area tag loses its '?' (draw.js). The draft's line for that same number is in doubt, and the brief's STOPS mark says no such thing may read as sure.",
+          "fix": "Have the writer tell apart a doubt that names the thing from one that only stands on the floor, and keep the former as the thing's own. At the least, a thing whose `sure` is 'in doubt' keeps that word, the `q` style and the '?', with the floor button saying why. Extend the page test to require this."
+        },
+        {
+          "file": "bim/viewer/page/ui.js",
+          "kind": "lost data",
+          "problem": "`sure()` shows only the first 6 of `e.mine` and says 'And N more, in the tour.'. The tour lists only open questions (`data.open`), and answered ones (A ids) sort after the open ones. So a thing with more than 6 doubts, some of them answered, loses those answers and their 'You said' from the card, and the tour does not have them either.",
+          "fix": "Put the rest behind a `<details>` on the card, with the same `row1` buttons, as `about()` already does for long lists. Alternatively, cap only the open questions and always show the answered ones. Add a test with more than 6 doubts that include an answered one."
+        }
+      ],
+      "seconds": 55.7,
+      "tokens": {
+        "input": 175797,
+        "output": 7826
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "requirements/briefs/W1.591.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "The new \"A card is short\" bullet says only a thing with a doubt of its own has the \"?\". viewer-look.md likewise says the small \"?\" means \"in doubt by a question of its own\". The code does not do that. `draw.js` shows \"?\" for any state outside `CALM` unless `e.alone`, and `read.js` sets `alone` only when `sure` is 'in doubt' and there is a floor-wide question. So a thing whose state is 'waits for an answer', with its question moved to the floor by `_told_once`, still gets \"?\". So does a thing that is 'in doubt' on an assumed basis with no question at all.",
+          "fix": "In both docs, say when the \"?\" really shows: a state of 'in doubt' or 'waits for an answer', except a thing that is 'in doubt' only through its floor's questions. Or, if the stated rule is the intended one, change `alone` in `read.js` to match it and add a test."
+        }
+      ],
+      "seconds": 34.6,
+      "tokens": {
+        "input": 263154,
+        "output": 5013
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 90.4,
+  "tokens": {
+    "input": 438951,
+    "output": 12839
+  }
+}

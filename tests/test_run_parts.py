@@ -95,7 +95,8 @@ class Fake:
         to.mkdir(parents=True)
         return []
 
-    def write(self, d, notes, to):
+    def write(self, d, notes, to, beside):
+        self.pictures, self.unused = beside.stops, list(beside.unused)
         to.mkdir(parents=True)
         (to / "draft.txt").write_text("\n".join(notes))
         return to / "draft.txt"
@@ -566,7 +567,7 @@ def test_an_answer_for_all_floors_stands_on_the_others_when_one_is_read_again(tm
     (ceiling,) = [q for q in asked if q["question"] == "ceiling"]
     assert list(ceiling["stands_on"]) == [G] and {s for q in asked for s in q["stands_on"]} == {G}
     assert all(get(got.draft, st, li.CEILING) == was[st] for st in (F, S)) and get(got.draft, G, li.CEILING) != was[G]
-    notes = [x for x in got.notes if "was not used" in x]
+    notes = [x for x in got.notes if x.startswith("An answer at the third stop was not used")]
     assert len(notes) == 3 and all("its floor was read again" in x and f"{G}. Where" in x and F not in x and S not in x for x in notes), notes
 
 
@@ -595,7 +596,8 @@ def test_no_word_and_no_colour_of_the_draft_says_that_two_readings_agree(tmp_pat
     said = [str(t) for c in cells for t in (c.value, c.comment and c.comment.text) if t]
     assert [t for t in said if re.search(r"agree|two readings|second reading|both readings|read twice", t, re.IGNORECASE)] == [ONCE]
     assert {x.state for x in done.draft.lines} <= set(workbook.STATE)
-    assert {(c.value, c.fill.fgColor.rgb[-6:]) for c in cells if c.value in workbook.STATE and c.column == workbook.TRUST and c.parent.title == "Draft take-off"} == {(x.state, workbook.STATE[x.state]) for x in done.draft.lines}
+    trust = next(c.column for c in book["Draft take-off"][3] if c.value == "How far to trust it")
+    assert {(c.value, c.fill.fgColor.rgb[-6:]) for c in cells if c.value in workbook.STATE and c.column == trust and c.parent.title == "Draft take-off"} == {(x.state, workbook.STATE[x.state]) for x in done.draft.lines}
 
 
 # ---- floors that are not measured ------------------------------------------------------------------------------------------------------------
@@ -665,8 +667,11 @@ def test_stairs_that_were_not_read_put_every_floor_and_ceiling_of_that_floor_in_
     assert {x.state for x in new} == {"In doubt"} and all(x.line.how.count(listing.UNREAD) == 1 for x in new)
     rooms = [x for x in was.lines if x.line.storey == floors[-1] and x.line.item == li.FLOOR and x.line.what != li.TOTAL]
     assert "No doubt found" in {x.state for x in rooms}       # with the stairs read: today's silent line, on the floor that holds the stair
-    other = [(a, b) for a, b in zip(was.lines, now.lines, strict=True) if b not in new and b.line.storey != li.HOUSE]
-    assert other and all((a.state, a.line.how) == (b.state, b.line.how) for a, b in other)                    # no wall, no door, no skirting and no other floor
+    under = [x for x in now.lines if x.line.what != li.TOTAL and any(d.kind == "open_above" for d in x.line.doubts)]                       # W1.574: a stair nobody read may open their ceiling
+    assert len(under) > len([x for x in was.lines if x.line.what != li.TOTAL and any(d.kind == "open_above" for d in x.line.doubts)]) or len(floors) == 1
+    assert {(x.line.storey, x.line.what) for x in under} == ({(G, "Landing"), (G, "Bathroom")} if len(floors) > 1 else set()) and all(x.line.item == li.CEILING and x.state == "In doubt" for x in under)
+    other = [(a, b) for a, b in zip(was.lines, now.lines, strict=True) if b not in new and b.line.storey != li.HOUSE and not (under and (b.line.storey, b.line.item) == (G, li.CEILING))]
+    assert other and all((a.state, a.line.how) == (b.state, b.line.how) for a, b in other)                    # no wall, no door, no skirting, and of another floor the ceilings below alone
     assert [(x.storey, x.why, x.where) for x in now.not_measured if x.name == listing.NO_STAIRS] == [(floors[-1], "step 21 stairs: made up.", "P-9")]
     if len(floors) > 1:
         assert all(not x.line.clear for x in now.lines if x.line.storey == li.HOUSE and x.line.item in (li.FLOOR, li.CEILING))
@@ -826,7 +831,7 @@ def test_no_kind_of_work_is_missing_with_no_reason(tmp_path, not_yours):
     assert {x.line.item for x in d.lines} <= {i for w in work.WORKS if w.name not in not_yours for i in w.items}
     assert ("ceiling" in [q["question"] for q in asked]) == ("Ceilings" not in not_yours)
     assert not not_yours or any(f"Ruled out at the first stop, as not your work: {', '.join(not_yours)}." == x for x in done.notes)
-    assert "Pages of the folder that were not used: Site.pdf page 1." in done.notes
+    assert "1 page of the folder was not used: see the sheet 'Pages not used'." in done.notes and job.steps.unused == [("Site.pdf", 1, "")]
 
 
 # ---- going on, and a changed answer ----------------------------------------------------------------------------------------------------------

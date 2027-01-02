@@ -1,0 +1,80 @@
+{
+  "tree": "87f551a474b3266e6c9e831f3cce111a4c19a7a5",
+  "head": "0ed2f3e34ef416466e23e318c9c61f83337f57fb",
+  "base": "c5778914bc8961d486006f0d5169e00e0eebb887",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:28:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.597.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.597.md",
+      "kind": "remark",
+      "problem": "The brief contradicts its own rule and the new TEMPLATE line. Both say an answer that says more never gives less than \"I don't know\" (P1481). The answers table then says \"no, it slopes\" removes that room's walls, while no answer to the drop question keeps them in doubt. The P1481 parking row names the remedy as the number staying, in doubt. A developer cannot tell whether this row is intended or a fault to fix.",
+      "fix": "Say in the brief that the \"no, it slopes\" row is a known exception to P1481 that stays open under that parking item, and why no area can be stated there. Or change the row so the walls stay, in doubt, and the line says what the answer changes."
+    },
+    {
+      "file": "requirements/briefs/W1.597.md",
+      "kind": "remark",
+      "problem": "\"Principles that apply\" gives principle 4 as \"a number that we are less sure of is in doubt and asked; it is not taken away\". Principle 4 in ARCHITECTURE.md says \"Every number has a basis. A missing one is a question, never a guess\". It says nothing about not taking a number away.",
+      "fix": "Quote principle 4 as written. Then say separately that keeping the number in doubt is this brief's rule, taken from the P1481 parking item."
+    },
+    {
+      "file": "requirements/briefs/W1.597.md",
+      "kind": "remark",
+      "problem": "The marks section leaves out template items the developer needs: the eval steps and command, whether the replay runs (this change moves wall areas and doubts), and what is compared (jobs, and readings a side). A fresh session would have to guess how to run the marks.",
+      "fix": "Add the eval command or steps, state that the replay runs before the merge and that the PR says of each move whether it was meant, and name the jobs and readings compared before and after."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.597.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.597.md",
+          "kind": "remark",
+          "problem": "The brief contradicts its own rule and the new TEMPLATE line. Both say an answer that says more never gives less than \"I don't know\" (P1481). The answers table then says \"no, it slopes\" removes that room's walls, while no answer to the drop question keeps them in doubt. The P1481 parking row names the remedy as the number staying, in doubt. A developer cannot tell whether this row is intended or a fault to fix.",
+          "fix": "Say in the brief that the \"no, it slopes\" row is a known exception to P1481 that stays open under that parking item, and why no area can be stated there. Or change the row so the walls stay, in doubt, and the line says what the answer changes."
+        },
+        {
+          "file": "requirements/briefs/W1.597.md",
+          "kind": "remark",
+          "problem": "\"Principles that apply\" gives principle 4 as \"a number that we are less sure of is in doubt and asked; it is not taken away\". Principle 4 in ARCHITECTURE.md says \"Every number has a basis. A missing one is a question, never a guess\". It says nothing about not taking a number away.",
+          "fix": "Quote principle 4 as written. Then say separately that keeping the number in doubt is this brief's rule, taken from the P1481 parking item."
+        },
+        {
+          "file": "requirements/briefs/W1.597.md",
+          "kind": "remark",
+          "problem": "The marks section leaves out template items the developer needs: the eval steps and command, whether the replay runs (this change moves wall areas and doubts), and what is compared (jobs, and readings a side). A fresh session would have to guess how to run the marks.",
+          "fix": "Add the eval command or steps, state that the replay runs before the merge and that the PR says of each move whether it was meant, and name the jobs and readings compared before and after."
+        }
+      ],
+      "seconds": 36.7,
+      "tokens": {
+        "input": 182249,
+        "output": 5384
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 36.8,
+  "tokens": {
+    "input": 182249,
+    "output": 5384
+  }
+}

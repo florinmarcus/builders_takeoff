@@ -29,6 +29,7 @@ LOG, NAME = "BT_FAULTS", "faults.jsonl"   # where the log of this run is, for ev
 STEP, FLOOR, RUN = "step", "floor", "run"                     # the three tops: what each catches, it logs first
 MOST = 4000                               # letters of one error's words that are kept
 PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
+missed: list[str] = []                   # the errors that this process could not write into the log: a full disk, or a folder in its place
 HAND = 512                                # bytes: the last things in hand, where whoever started this process can read them
 
 
@@ -69,6 +70,17 @@ class at:  # noqa: N801  read as a word: `with at("wall", "T12"):`
         if _shown is not None:
             _now.pop()
             _show()
+
+
+class command:  # noqa: N801  read as a word: `with command():`
+    """Round a command's own work, for who starts it by hand: a stop by plan ends it with its reason in a line, and no list of lines of code."""
+
+    def __enter__(self) -> None:
+        pass
+
+    def __exit__(self, _: object, e: BaseException | None, __: object) -> None:
+        if isinstance(e, Stopped):
+            raise SystemExit(str(e)) from e
 
 
 _shown: mmap.mmap | None = None           # a small file held in memory: what is in it stays, however this process ends
@@ -184,6 +196,7 @@ def log_told(got: Told, top: str, floor: str = "", step: str = "", **more: objec
         put({"time": datetime.now(UTC).isoformat(timespec="seconds"), "top": top, "floor": floor, "step": step, **asdict(got), **more,
              "code": _version(), "mb": _most_mb(), "seconds": round(time.process_time(), 2)})
     except Exception as no:  # noqa: BLE001  the log is the last place: nothing is above it that could tell
+        missed.append(type(no).__name__)
         print(f"The log of faults could not be written ({type(no).__name__}: {no}). What it would have said: {got.whole()}, {got.line}",
               file=sys.stderr, flush=True)
 
@@ -219,7 +232,7 @@ def short(log_: Path) -> Counter[tuple[str, str, str]]:
 
 
 __all__ = ["FAULT", "FLOOR", "HEAVY", "LOG", "NAME", "OURS", "REFUSED", "RUN", "STEP", "TOO_MUCH", "UNREADABLE", "BadAnswer", "Refused", "Stopped",
-           "Told", "TooHeavy", "Unreadable", "at", "last_in", "line", "log", "log_told", "short", "show_in", "things", "told"]
+           "Told", "TooHeavy", "Unreadable", "at", "command", "last_in", "line", "log", "log_told", "missed", "short", "show_in", "things", "told"]
 
 
 if __name__ == "__main__":

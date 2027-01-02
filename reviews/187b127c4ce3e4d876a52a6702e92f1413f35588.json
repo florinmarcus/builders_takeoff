@@ -1,0 +1,103 @@
+{
+  "tree": "187b127c4ce3e4d876a52a6702e92f1413f35588",
+  "head": "d378b1570c4eed05e5d7c9f60b906203cc97f1cd",
+  "base": "48fc199d9faaafe59c9d0a3ef6676ac5889cd486",
+  "branch": "claude/evals-w1.576-open",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:55:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.576.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/second-firm-split.md",
+      "kind": "remark",
+      "problem": "Lines 45-46 still say the fixed split is never tuned on and never uploaded to a market product. The new line 77 says B-001 and B-003 become open jobs after their one score, and B-001 goes to a market product. ADR 0101 point 4 says the same as lines 45-46, and neither ADR 0278 nor ADR 0279 names it as overridden.",
+      "fix": "At lines 45-46, add: \"But see below: B-001 and B-003 open after their one blind score (ADR 0279), and B-001 goes to one market product once (ADR 0278).\" Name ADR 0101 point 4 as superseded for these two jobs in the Status line of ADR 0279, or of 0278 for the upload, while they are still new in this change."
+    },
+    {
+      "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+      "kind": "remark",
+      "problem": "Step 5 says B-001's drawings are uploaded \"on the product owner's word\". ADR 0279 says what stands of ADR 0278 includes \"Florin's go\". A session cannot tell whether Florin's recorded yes is enough or whether Florin must say go again before firm drawings leave.",
+      "fix": "Make both say the same thing. For example, step 5: \"The upload, on the product owner's word; Florin's go is the one quoted in the Status line.\" If a fresh go is needed, write \"after Florin's go in the chat\" instead."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The holdout line says the drawings of B-001 and B-003 are read by the sessions that measure, run and score them until the score is told. ADR 0278 also needs sessions to strip names from B-001's sheets, check them and upload them to a market product, possibly before that score is told. The line names neither those sessions nor the upload.",
+      "fix": "Add to the line: \"B-001's drawings, names and addresses taken off, are also read by the sessions that strip, check and upload them, and go to one market product for one run, after our measure and run are sealed (ADR 0278). B-003's never do.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "tests/test_keep.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.9,
+      "tokens": {
+        "input": 86065,
+        "output": 2156
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/second-firm-split.md",
+        "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+        "decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md",
+        "requirements/briefs/W1.576.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/second-firm-split.md",
+          "kind": "remark",
+          "problem": "Lines 45-46 still say the fixed split is never tuned on and never uploaded to a market product. The new line 77 says B-001 and B-003 become open jobs after their one score, and B-001 goes to a market product. ADR 0101 point 4 says the same as lines 45-46, and neither ADR 0278 nor ADR 0279 names it as overridden.",
+          "fix": "At lines 45-46, add: \"But see below: B-001 and B-003 open after their one blind score (ADR 0279), and B-001 goes to one market product once (ADR 0278).\" Name ADR 0101 point 4 as superseded for these two jobs in the Status line of ADR 0279, or of 0278 for the upload, while they are still new in this change."
+        },
+        {
+          "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+          "kind": "remark",
+          "problem": "Step 5 says B-001's drawings are uploaded \"on the product owner's word\". ADR 0279 says what stands of ADR 0278 includes \"Florin's go\". A session cannot tell whether Florin's recorded yes is enough or whether Florin must say go again before firm drawings leave.",
+          "fix": "Make both say the same thing. For example, step 5: \"The upload, on the product owner's word; Florin's go is the one quoted in the Status line.\" If a fresh go is needed, write \"after Florin's go in the chat\" instead."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The holdout line says the drawings of B-001 and B-003 are read by the sessions that measure, run and score them until the score is told. ADR 0278 also needs sessions to strip names from B-001's sheets, check them and upload them to a market product, possibly before that score is told. The line names neither those sessions nor the upload.",
+          "fix": "Add to the line: \"B-001's drawings, names and addresses taken off, are also read by the sessions that strip, check and upload them, and go to one market product for one run, after our measure and run are sealed (ADR 0278). B-003's never do.\""
+        }
+      ],
+      "seconds": 35.3,
+      "tokens": {
+        "input": 185276,
+        "output": 5324
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 51.3,
+  "tokens": {
+    "input": 271341,
+    "output": 7480
+  }
+}

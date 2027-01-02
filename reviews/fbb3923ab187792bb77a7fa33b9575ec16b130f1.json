@@ -1,0 +1,170 @@
+{
+  "tree": "fbb3923ab187792bb77a7fa33b9575ec16b130f1",
+  "head": "1b7468c27b0d8bf29eae8e60b2991b420d23997d",
+  "base": "47f4a3e9459350b16702b093856b91578b91103d",
+  "branch": "claude/bim-w1.589-joined",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:09:30Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.574.md",
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/look_gaps.py",
+      "kind": "crash",
+      "problem": "An answer of the wrong shape with the right ids is not refused, for gaps here and for rooms in look_rooms.py. Examples: {\"G\": {\"<id>\": \"door\", ...}}, or {\"G\": [\"<id>\", ...]}. `refused` calls `wrong` with no word set, so it compares only the keys and never trips, and the declared shape {\"*\": dict} is never consulted. `{**got[x[\"id\"]], ...}` (or `got[x[\"id\"]]` on a list) then raises TypeError after `ask` has returned. The AI is not asked again, the floor is lost, and the fault is logged as ours. The crash predates this change, but W1.574 says an answer of another shape is the AI's fault, and the ODD test tries only {\"G\": 3} and {\"G\": null}.",
+      "fix": "In `refused` of look_gaps.py and look_rooms.py, also refuse when the answer does not fit the shape, for example: if not fits(got, {\"G\": {\"*\": dict}}) return \"not in the shape asked for\" (RG for rooms). Keep the existing words for missing or unknown ids. Add both inputs above to ODD in tests/test_ask_once_more.py."
+    },
+    {
+      "file": "bim/viewer/page/ui.js",
+      "kind": "remark",
+      "problem": "Brief W1.591 (principle 4) says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". `sure(e)` still prints \"No doubt found.\" above \"N questions are about the whole floor, and so about this too\" when e.sure is 'no doubt found' and e.wide is not empty. That happens because the questions from `_of_the_floor` make a thing no less sure.",
+      "fix": "In `sure(e)`, when e.wide.length > 0 and e.mine is empty, replace \"No doubt found.\" with words such as \"No doubt of its own; the floor's questions bear on it.\" Add a page test for a thing like this."
+    },
+    {
+      "file": "tests/test_viewer_scene.py",
+      "kind": "remark",
+      "problem": "test_a_wall_in_doubt_by_how_its_line_was_measured_is_not_laid_on_the_floor only asserts inside a loop over inside walls that are in doubt. If the drawn house gives no such wall, the test passes with nothing checked, and a wall wrongly marked floor_only, or the assumed line no longer putting walls in doubt, would not be caught by it.",
+      "fix": "Collect the walls first (walls = [x for x in got[\"things\"] if x[\"kind\"] == \"inside wall\" and x[\"sure\"] == \"in doubt\"]), assert that the two walls on the assumed line are among them, then assert not any(x[\"floor_only\"] for x in walls)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/faults.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/find.py",
+        "bim/reader/floor/gaps.py",
+        "bim/reader/floor/look_gaps.py",
+        "bim/reader/floor/look_names.py",
+        "bim/reader/floor/look_rooms.py",
+        "bim/reader/floor/look_walls.py",
+        "bim/reader/floor/names.py",
+        "bim/run/ask_job.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/scene.py",
+        "tests/code_size.txt",
+        "tests/data/viewer/steps.js",
+        "tests/test_ai_caller.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_by_type.py",
+        "tests/test_heights.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/floor/look_gaps.py",
+          "kind": "crash",
+          "problem": "An answer of the wrong shape with the right ids is not refused, for gaps here and for rooms in look_rooms.py. Examples: {\"G\": {\"<id>\": \"door\", ...}}, or {\"G\": [\"<id>\", ...]}. `refused` calls `wrong` with no word set, so it compares only the keys and never trips, and the declared shape {\"*\": dict} is never consulted. `{**got[x[\"id\"]], ...}` (or `got[x[\"id\"]]` on a list) then raises TypeError after `ask` has returned. The AI is not asked again, the floor is lost, and the fault is logged as ours. The crash predates this change, but W1.574 says an answer of another shape is the AI's fault, and the ODD test tries only {\"G\": 3} and {\"G\": null}.",
+          "fix": "In `refused` of look_gaps.py and look_rooms.py, also refuse when the answer does not fit the shape, for example: if not fits(got, {\"G\": {\"*\": dict}}) return \"not in the shape asked for\" (RG for rooms). Keep the existing words for missing or unknown ids. Add both inputs above to ODD in tests/test_ask_once_more.py."
+        },
+        {
+          "file": "bim/viewer/page/ui.js",
+          "kind": "remark",
+          "problem": "Brief W1.591 (principle 4) says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". `sure(e)` still prints \"No doubt found.\" above \"N questions are about the whole floor, and so about this too\" when e.sure is 'no doubt found' and e.wide is not empty. That happens because the questions from `_of_the_floor` make a thing no less sure.",
+          "fix": "In `sure(e)`, when e.wide.length > 0 and e.mine is empty, replace \"No doubt found.\" with words such as \"No doubt of its own; the floor's questions bear on it.\" Add a page test for a thing like this."
+        }
+      ],
+      "seconds": 81.9,
+      "tokens": {
+        "input": 488332,
+        "output": 11339
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist.py",
+        "tests/test_not_supported.py",
+        "tests/test_run.py",
+        "tests/test_run_faults.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py",
+        "tests/test_shapes.py",
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py",
+        "tools/same_looks.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_viewer_scene.py",
+          "kind": "remark",
+          "problem": "test_a_wall_in_doubt_by_how_its_line_was_measured_is_not_laid_on_the_floor only asserts inside a loop over inside walls that are in doubt. If the drawn house gives no such wall, the test passes with nothing checked, and a wall wrongly marked floor_only, or the assumed line no longer putting walls in doubt, would not be caught by it.",
+          "fix": "Collect the walls first (walls = [x for x in got[\"things\"] if x[\"kind\"] == \"inside wall\" and x[\"sure\"] == \"in doubt\"]), assert that the two walls on the assumed line are among them, then assert not any(x[\"floor_only\"] for x in walls)."
+        }
+      ],
+      "seconds": 14.7,
+      "tokens": {
+        "input": 134849,
+        "output": 1929
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/faults.md",
+        "architecture/design/heights.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-doors.md",
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "architecture/design/reader-windows.md",
+        "architecture/design/run.md",
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "proto/w1228/label.py",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/schedules.py",
+        "proto/w1232/stairs.py",
+        "proto/w1268/count.py",
+        "proto/w1272/house.py",
+        "proto/w1332/heights.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.574.md",
+        "requirements/briefs/W1.591.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 56.5,
+      "tokens": {
+        "input": 490201,
+        "output": 8128
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 153.3,
+  "tokens": {
+    "input": 1113382,
+    "output": 21396
+  }
+}
