@@ -13,6 +13,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import rules
 from bim.bimmodel.elements import Line, Pt
 from bim.bimmodel.rules import BESIDE_DEG, JOIN_M
+from bim.reader.job.meets import is_none
 from bim.reader.job.settle import Strip
 
 CORNER_DEG = 30.0             # two middle lines nearer than this in direction are no corner: where they cross is not known well
@@ -179,7 +180,8 @@ def _body(w: Strip) -> list[Pt]:
 
 
 def _thick(w: Strip) -> float:
-    return g.distance_to_line(g.midpoint(*w.face_b), w.face_a)
+    """From face a to the middle of face b; one left with no length is a point (W1.553), and the BIM model refuses the wall."""
+    return math.dist(g.midpoint(*w.face_b), w.face_a[0]) if is_none((w.face_a, w.face_a)) else g.distance_to_line(g.midpoint(*w.face_b), w.face_a)
 
 
 def _side(p: Pt, w: Strip) -> float:

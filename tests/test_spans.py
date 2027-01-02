@@ -105,6 +105,12 @@ def test_the_wall_of_the_review_makes_up_its_net():
     assert not rest.doors and "less 0.09 m2 for its share of the openings in this wall" in rest.less
 
 
+def test_a_wall_held_whole_is_whole_whatever_its_last_decimal(m):
+    w = next(w for w in m.walls.values() if not w.external)
+    almost = ((0.0, w.length - 4e-16),)
+    assert sp.parts(m, {w.id: almost}) == () and sp.is_whole(w, almost) and not sp.is_whole(w, ((0.0, w.length - 0.001),))
+
+
 def test_an_opening_in_the_middle_of_a_cut_stands_in_one_part(m):
     o = next(iter(m.openings.values()))
     w, t = m.walls[o.wall], o.offset.number + o.width.number / 2

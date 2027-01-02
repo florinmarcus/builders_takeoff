@@ -1,0 +1,189 @@
+{
+  "tree": "8ef65721d5ca16de07bab1e0ee4d4409d23dc6cb",
+  "head": "bef5f92866410533b7dad754f9ecff6d6d0ed902",
+  "base": "f28eb1eb4223dc24f0bfb9b8d84d9e0b2fc3646d",
+  "branch": "claude/bim-w1.573",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:14:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.573.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/page/read.js",
+      "kind": "remark",
+      "problem": "The brief's Principle 2 line says the page works nothing out and each number is a line or a size of the file, and read.js's own comment says \"no sum, no size\". The diff does not bear this out. read.js computes a height as `top.m - foot.m`, which the card and heights() show as a height. The rooms stop in page.js also counts rooms and shows that count.",
+      "fix": "Either have the writer put the height and the per-floor room count in the file and show those, or state these two derivations as exceptions in viewer.md and in the read.js comment."
+    },
+    {
+      "file": "bim/viewer/page/page.js",
+      "kind": "remark",
+      "problem": "The \"Not counted\" tour stop uses `e.sizes.filter((s) => s.n != null)`, so a size the file holds as null (for example a space whose area is not known) is left out without a word. The brief's Principle 4 says what is null is said as not known.",
+      "fix": "Show every size on that stop, with \"not known\" where `s.n` is null, as card() does. Add a case to the page test with a not-counted thing that has a null size."
+    },
+    {
+      "file": "tests/test_viewer_page.py",
+      "kind": "remark",
+      "problem": "The number checks match substrings with no left boundary. `number(x) in said[\"cards\"][x[\"of\"]]` passes when the page shows \"11.00 m\u00b2\" for a file line of 1.00 m\u00b2, and `r.endswith(number(x))` passes when a row shows \"12 nr\" for 2 nr. A page that adds a leading digit would not be caught, although the brief's mark is that every line stands with the file's own number.",
+      "fix": "Match each number with a boundary before it, for example `re.search(r'(?<![\\d.,])' + re.escape(number(x)), card)`, and for rows the same pattern anchored with `$`."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "\"It works nothing out. Each number is a line or a size of the file\" is not true of the page. `read.js` computes a thing's height as `top.m - foot.m`, and the card shows it as Height or Ceiling height when there is no height size. `page.js` also counts the rooms and doors on a floor for the tour text.",
+      "fix": "State the two exceptions in that bullet: a height is the file's top minus its foot, and the tour counts the things it lists. Or take both from the file and keep the sentence."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "\"The page\" section says a person opens `index.html` and it loads `the-house.js` from its own folder. The run writes `the-house.js` to `viewer/` in the run's folder, and nothing copies the page there yet; the brief puts that copy out of scope. A reader would expect the page to open a real run's house today. The ARCHITECTURE row does not say it either.",
+      "fix": "Add to \"Not tested yet\" and to the ARCHITECTURE row: the run does not yet copy the page beside its file; that comes with the three.js PR."
+    },
+    {
+      "file": "architecture/design/viewer-look.md",
+      "kind": "remark",
+      "problem": "The tour diagram does not match `page.js`. It leaves out the stops \"We can not show where\" (after \"Thrown out by our checks\") and \"The other questions\" (after the three biggest doubts).",
+      "fix": "Add both stops to the flowchart, marked as shown only when there is something to list."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/index.html",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/palettes.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/page/viewer.css"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/page/read.js",
+          "kind": "remark",
+          "problem": "The brief's Principle 2 line says the page works nothing out and each number is a line or a size of the file, and read.js's own comment says \"no sum, no size\". The diff does not bear this out. read.js computes a height as `top.m - foot.m`, which the card and heights() show as a height. The rooms stop in page.js also counts rooms and shows that count.",
+          "fix": "Either have the writer put the height and the per-floor room count in the file and show those, or state these two derivations as exceptions in viewer.md and in the read.js comment."
+        },
+        {
+          "file": "bim/viewer/page/page.js",
+          "kind": "remark",
+          "problem": "The \"Not counted\" tour stop uses `e.sizes.filter((s) => s.n != null)`, so a size the file holds as null (for example a space whose area is not known) is left out without a word. The brief's Principle 4 says what is null is said as not known.",
+          "fix": "Show every size on that stop, with \"not known\" where `s.n` is null, as card() does. Add a case to the page test with a not-counted thing that has a null size."
+        }
+      ],
+      "seconds": 73.3,
+      "tokens": {
+        "input": 188073,
+        "output": 9747
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/data/viewer/hard.json",
+        "tests/data/viewer/no_three.js",
+        "tests/data/viewer/steps.js"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.3,
+      "tokens": {
+        "input": 60695,
+        "output": 1264
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/data/viewer/whole.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.1,
+      "tokens": {
+        "input": 181161,
+        "output": 865
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_viewer_page.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_viewer_page.py",
+          "kind": "remark",
+          "problem": "The number checks match substrings with no left boundary. `number(x) in said[\"cards\"][x[\"of\"]]` passes when the page shows \"11.00 m\u00b2\" for a file line of 1.00 m\u00b2, and `r.endswith(number(x))` passes when a row shows \"12 nr\" for 2 nr. A page that adds a leading digit would not be caught, although the brief's mark is that every line stands with the file's own number.",
+          "fix": "Match each number with a boundary before it, for example `re.search(r'(?<![\\d.,])' + re.escape(number(x)), card)`, and for rows the same pattern anchored with `$`."
+        }
+      ],
+      "seconds": 20.3,
+      "tokens": {
+        "input": 88696,
+        "output": 2849
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "requirements/briefs/W1.573.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "\"It works nothing out. Each number is a line or a size of the file\" is not true of the page. `read.js` computes a thing's height as `top.m - foot.m`, and the card shows it as Height or Ceiling height when there is no height size. `page.js` also counts the rooms and doors on a floor for the tour text.",
+          "fix": "State the two exceptions in that bullet: a height is the file's top minus its foot, and the tour counts the things it lists. Or take both from the file and keep the sentence."
+        },
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "\"The page\" section says a person opens `index.html` and it loads `the-house.js` from its own folder. The run writes `the-house.js` to `viewer/` in the run's folder, and nothing copies the page there yet; the brief puts that copy out of scope. A reader would expect the page to open a real run's house today. The ARCHITECTURE row does not say it either.",
+          "fix": "Add to \"Not tested yet\" and to the ARCHITECTURE row: the run does not yet copy the page beside its file; that comes with the three.js PR."
+        },
+        {
+          "file": "architecture/design/viewer-look.md",
+          "kind": "remark",
+          "problem": "The tour diagram does not match `page.js`. It leaves out the stops \"We can not show where\" (after \"Thrown out by our checks\") and \"The other questions\" (after the three biggest doubts).",
+          "fix": "Add both stops to the flowchart, marked as shown only when there is something to list."
+        }
+      ],
+      "seconds": 25.1,
+      "tokens": {
+        "input": 128244,
+        "output": 3780
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 137.2,
+  "tokens": {
+    "input": 646869,
+    "output": 18505
+  }
+}

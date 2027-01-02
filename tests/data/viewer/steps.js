@@ -1,0 +1,31 @@
+// What the test does on the page, as a person would: every row of the numbers, every stop of the tour. What it read stands in #said, for the test to hold against the file.
+(() => {
+'use strict';
+const said = { errors: [], stopped: [], pictures: [] }, $ = (s) => document.querySelector(s), flat = (x) => x.innerText.replace(/\s+/g, ' ').trim();
+addEventListener('error', (e) => said.errors.push(e.message)); addEventListener('unhandledrejection', (e) => said.errors.push(String(e.reason)));
+addEventListener('securitypolicyviolation', (e) => said.stopped.push(e.blockedURI));
+const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); // each picture that the page sets out to show
+Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { said.pictures.push(String(v)); src.set.call(this, v); } });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+addEventListener('load', async () => {
+  await wait(50);
+  try {
+    said.title = document.title; said.body = flat(document.body);
+    if ($('#lines')) {
+      $('[data-b=nums]').click();
+      said.rows = [...document.querySelectorAll('#lines .l')].map((r) => [r.dataset.e || '', flat(r)]);
+      said.cards = {}; for (const r of document.querySelectorAll('#lines .l')) { r.click(); if (r.dataset.e) said.cards[r.dataset.e] = $('#card').hidden ? '' : flat($('#card')); }
+      said.found = {}; for (const q of ["children's", ' KITCHEN & d', '38', '39']) { const f = $('#find'); f.value = q; f.dispatchEvent(new Event('input')); said.found[q] = [...document.querySelectorAll('#lines [data-e]')].map((r) => r.dataset.e); }
+      $('#find').value = ''; $('#find').dispatchEvent(new Event('input'));
+      $('[data-b=tour]').click();
+      said.tour = []; for (let i = 0; i < document.querySelectorAll('#track button').length; i++) { $(`[data-k="${i}"]`).click(); said.tour.push(flat($('#tour'))); }
+      said.tags = [...document.querySelectorAll('.tags>div')].map((d) => d.textContent);
+    }
+    said.asked = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => !/^(file|data):/.test(n)); said.before = said.stopped.length; said.shown = [...said.pictures];
+    said.key = Object.keys(VIEWER.safe({ '<u>"': 1 }))[0];
+    new Image().src = 'http://example.invalid/asked.png'; await wait(50);      // the page's own line must stop this one
+    said.ran = !!window.ran; said.tagsMade = ['img', 'iframe', 'object', 'u'].filter((t) => document.querySelector(t)); said.scripts = [...document.scripts].map((s) => s.getAttribute('src'));
+  } catch (x) { said.errors.push(String(x.stack)); }
+  const p = document.createElement('pre'); p.id = 'said'; p.textContent = JSON.stringify(said); document.body.append(p);
+});
+})();
