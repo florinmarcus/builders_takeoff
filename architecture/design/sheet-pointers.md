@@ -44,6 +44,20 @@ One line a page of the folder, whatever it is. It is a record that the later ste
 | same sheet as | the same number and what is drawn: an older one, or a copy | - |
 | how each was known | code, the AI, or the person | - |
 
+**How a title block is read.** Code reads the one that has labels, where its shape is proved whole. **Any other it does not read by its shape**: a long title cut short, or the list on a cover sheet, looked right to every rule we tried. There code lists the texts of the page with their ids, and the AI says by id which is the number, the title and the revision, or "none", in two looks that do not see each other.
+
+**Three words, the same for code and for the AI.** Reading it well is not enough: a small table of another drawing on the page reads as well as the page's own.
+
+| The number, or the revision | Word |
+|---|---|
+| read, and the file's name or another sheet bears it out | "known" |
+| read, by code from a labelled block or by two looks that agree, and nothing beside it | "read, nothing beside it" |
+| not found, or the two looks differ | "not read" |
+
+A title is never more than "read".
+
+**The AI looks only where it is needed**: a folder may have 2,000 pages. First at the pages that the run uses, many in one question. Then, where a pointer finds no sheet and some pages are still "not read", at those, **before anything is called missing**. A page that cannot be opened costs its own line, and never the register.
+
 **What it never does:** drop a page; pick one of two sheets with one number in silence; take a date for a revision; take a file's name alone for a number; guess a storey. An older sheet stays in it, with the one that took its place. A page with no words is in it as "not known". The same folder gives the same register, in any order of files.
 
 ## The forms a pointer takes
@@ -94,6 +108,8 @@ The number on the note and the one in the title block are seldom written alike. 
 | the note names C, the folder has only B | B is used, in doubt: an older one than the note asks for |
 
 A file's name is a witness beside the title block, and never stands alone against it.
+
+**What bears out a number that was only read**: the file's name; a list of drawings on another sheet that gives this number with this title; or a mark that prints the title of the drawing it points to, and that title stands on the target. **A drawing with the same mark alone does not**: nearly every sheet of details has a 5, so "5 over 301" would fit a sheet misread as 301. Without one of the three the tie is made, keeps the words "read, nothing beside it", and every line that stands on it says so, in doubt.
 
 ## Reach: which pointers matter
 

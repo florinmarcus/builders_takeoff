@@ -1,0 +1,89 @@
+{
+  "tree": "08f2137247a28756955a7cba3c6801a0a5bcf109",
+  "head": "cfcb2e5c450880544a49d2b9c4c7331611a4b0ce",
+  "base": "0c28a95b6902d5e95e0237a683e038d9f4bce1ba",
+  "branch": "claude/docs-w1.598-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:08:30Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "wrong number",
+      "problem": "\"The target bears out its own number\" lets a drawing named 5 on the sheet prove that the sheet is 301. Names such as 5 recur on many detail sheets. Input: sheet 302 is misread as 301 (from a small table of another drawing, the risk this page names), it has its own drawing 5, and the real 301 is not in the folder. The mark \"5 / 301\" then ties to 302 as good and the number counts as borne out. Facts come from the wrong sheet with no doubt, and 301 is never called missing.",
+      "fix": "Say that a drawing of the same name alone does not bear out a sheet number. Require something that names the sheet itself (the file's name, or a drawing list) or a title in the mark that matches the target drawing. Otherwise keep the word \"read, nothing beside it\" and show that on the tie and on every line that stands on it."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The register table says a number with no label is taken \"only where the file's name and the sheet agree\". The new three-word table accepts a number that two AI looks agree on with \"nothing beside it\". A builder cannot tell which rule holds for a sheet with no label.",
+      "fix": "Rewrite the \"number\" row of the register table to match the three words: with no label, the AI's two looks may give \"read, nothing beside it\", and only a file's name or another sheet makes it \"known\"."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The three-word table covers the revision and gives \"not found\" the word \"not read\". The register table says \"none printed\" and \"not read\" are never the same word. A sheet with no revision, where the AI answers \"none\", falls under both rules.",
+      "fix": "Add \"none printed\" for the revision to the table, and keep \"not read\" for a revision that could not be read or where the two looks differ."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The three words have no case for a number that was read while the file's name gives a different number. \"Bears it out\" does not apply, and \"nothing beside it\" is false.",
+      "fix": "State the word and the outcome for a file's name that disagrees with the title block, for example \"read\", in doubt, with both numbers shown."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/sheet-pointers.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "wrong number",
+          "problem": "\"The target bears out its own number\" lets a drawing named 5 on the sheet prove that the sheet is 301. Names such as 5 recur on many detail sheets. Input: sheet 302 is misread as 301 (from a small table of another drawing, the risk this page names), it has its own drawing 5, and the real 301 is not in the folder. The mark \"5 / 301\" then ties to 302 as good and the number counts as borne out. Facts come from the wrong sheet with no doubt, and 301 is never called missing.",
+          "fix": "Say that a drawing of the same name alone does not bear out a sheet number. Require something that names the sheet itself (the file's name, or a drawing list) or a title in the mark that matches the target drawing. Otherwise keep the word \"read, nothing beside it\" and show that on the tie and on every line that stands on it."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The register table says a number with no label is taken \"only where the file's name and the sheet agree\". The new three-word table accepts a number that two AI looks agree on with \"nothing beside it\". A builder cannot tell which rule holds for a sheet with no label.",
+          "fix": "Rewrite the \"number\" row of the register table to match the three words: with no label, the AI's two looks may give \"read, nothing beside it\", and only a file's name or another sheet makes it \"known\"."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The three-word table covers the revision and gives \"not found\" the word \"not read\". The register table says \"none printed\" and \"not read\" are never the same word. A sheet with no revision, where the AI answers \"none\", falls under both rules.",
+          "fix": "Add \"none printed\" for the revision to the table, and keep \"not read\" for a revision that could not be read or where the two looks differ."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The three words have no case for a number that was read while the file's name gives a different number. \"Bears it out\" does not apply, and \"nothing beside it\" is false.",
+          "fix": "State the word and the outcome for a file's name that disagrees with the title block, for example \"read\", in doubt, with both numbers shown."
+        }
+      ],
+      "seconds": 22.1,
+      "tokens": {
+        "input": 68285,
+        "output": 3010
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 22.2,
+  "tokens": {
+    "input": 68285,
+    "output": 3010
+  }
+}

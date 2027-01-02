@@ -1,0 +1,89 @@
+{
+  "tree": "ac8e96d66fa31780d6187567e4c1346167032560",
+  "head": "73e4d1e013753f610c10954db7a28a131a9fbe2f",
+  "base": "7e8e3630a666b18b854d2d84777f2e9411865b5f",
+  "branch": "claude/docs-w1.598-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:52:40Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The new title-block rule contradicts the register table above it. The number row says that with no label it is known only where the file's name and the sheet agree. The title row lets code tell the title from one line. The new text says code reads no unlabelled block by its shape, and the AI picks number, title and revision, which can end as 'known by the AI' with no file-name agreement. A builder cannot tell which rule holds.",
+      "fix": "Rewrite the number, title and revision rows to match the new rule: a labelled, proved block is read by code; otherwise two AI looks by id, with the states 'known', 'known by the AI' and 'not read'."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The outcome table sends 'differ, or find none' to 'not read'. The register table says 'none printed' and 'not read' are never the same word for a revision. Two looks that both answer 'none' for the revision would be stored as 'not read'. The table also does not say whether one outcome covers number, title and revision together or each field on its own, or what 'known' means for a title or revision.",
+      "fix": "State the outcome for each field. For the revision, two looks that both say 'none' give 'none printed', and looks that differ give 'not read'. Say that the file-name or other-sheet-list witness applies to the number."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "'Who does what' was not updated. Its Register row gives the AI only kind and storey for a sheet code cannot name, not the number, title and revision by id that the new text gives it.",
+      "fix": "Add to the AI cell of the Register row: 'for a title block without proved labels, says by id which text is the number, title and revision, or none, in two looks'."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The new text has the AI read 'not read' pages before anything is called missing, but not what happens if some stay 'not read' or cannot be opened. The tying table still calls the pointer 'missing' when the folder has a numbered set, although the target may be one of those unread pages.",
+      "fix": "Say what the end is when no sheet fits and unread or unopenable pages remain, for example 'not told', or 'missing' that names the count of pages not read. Add that case to the tying table."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/sheet-pointers.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The new title-block rule contradicts the register table above it. The number row says that with no label it is known only where the file's name and the sheet agree. The title row lets code tell the title from one line. The new text says code reads no unlabelled block by its shape, and the AI picks number, title and revision, which can end as 'known by the AI' with no file-name agreement. A builder cannot tell which rule holds.",
+          "fix": "Rewrite the number, title and revision rows to match the new rule: a labelled, proved block is read by code; otherwise two AI looks by id, with the states 'known', 'known by the AI' and 'not read'."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The outcome table sends 'differ, or find none' to 'not read'. The register table says 'none printed' and 'not read' are never the same word for a revision. Two looks that both answer 'none' for the revision would be stored as 'not read'. The table also does not say whether one outcome covers number, title and revision together or each field on its own, or what 'known' means for a title or revision.",
+          "fix": "State the outcome for each field. For the revision, two looks that both say 'none' give 'none printed', and looks that differ give 'not read'. Say that the file-name or other-sheet-list witness applies to the number."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "'Who does what' was not updated. Its Register row gives the AI only kind and storey for a sheet code cannot name, not the number, title and revision by id that the new text gives it.",
+          "fix": "Add to the AI cell of the Register row: 'for a title block without proved labels, says by id which text is the number, title and revision, or none, in two looks'."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The new text has the AI read 'not read' pages before anything is called missing, but not what happens if some stay 'not read' or cannot be opened. The tying table still calls the pointer 'missing' when the folder has a numbered set, although the target may be one of those unread pages.",
+          "fix": "Say what the end is when no sheet fits and unread or unopenable pages remain, for example 'not told', or 'missing' that names the count of pages not read. Add that case to the tying table."
+        }
+      ],
+      "seconds": 17.2,
+      "tokens": {
+        "input": 51830,
+        "output": 2276
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 17.3,
+  "tokens": {
+    "input": 51830,
+    "output": 2276
+  }
+}
