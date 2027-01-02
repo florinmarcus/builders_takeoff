@@ -12,11 +12,14 @@ Plans send the reader to other sheets for wall types, heights, sizes and details
 2. It stands on a register of the folder: one record of the sheets for every step.
 3. Pointers are followed from the plans that are measured, outward, each once.
 4. What is found there is read by the same reader that a named sheet has, and carries the way it came.
-5. Where the two sheets disagree, the one that the note points to holds until the person answers, in doubt. It never changes a length measured off a plan. **Proposed: how we measure is Florin's word.**
+5. Where two sheets disagree, the tool works out which is right from what is on them, says why, and asks only what it cannot settle: [two sheets that disagree](../architecture/design/two-sheets.md). Florin, 2 Jan 2027, in the product owner's chat, on a fixed rule that we had proposed: "Why do we not try to find a solution? [...] Why we can't try to solve it properly?"
 6. A missing sheet is one question for all of them, and a line that waits for one says so.
 
 ## Rejected
 
+- **The sheet that the note points to always holds**, or the newer one, or the one at the larger scale. Each is right often and wrong in silence the rest of the time.
+- **Points for each sign, and the higher sum wins.** Nobody could say where the points come from, nor check them.
+- **The AI says which one is right.** It would sound sure, and give no reason that code can check.
 - **The AI reads the whole set and answers.** It would give numbers and sheets that nobody can check, and differ from one run to the next.
 - **Only a list of the notes, and the person looks.** It tells, and takes nothing off the person's hands. It is what the second step gives on the way, not the end.
 - **Reading every sheet with every reader.** Slow on a large set, and a size found with no pointer to it has no wall to belong to.

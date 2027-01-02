@@ -159,9 +159,7 @@ Each has the same shape: given the target's box, the tag and the scale, it retur
 
 **What a fact carries.** The way it came: "wall type 3, by the key on 210, as the note on 101 says". `Source` in the BIM model gets a field for the sheets on the way. The validator refuses a fact whose way names a sheet that is not in the register.
 
-**Where two sheets disagree.** Both values are kept with their sheets, and it is asked. A length that we measured off the plan is never changed by it.
-
-> **Proposed, waits for Florin** ([ADR 0280](../../decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md), 5): until it is answered the sheet that the note points to holds, in doubt, as the note says that the answer stands there. Not to be built before Florin's word: till then the number stays as it is today, in doubt, and the line tells the other one.
+**Where two sheets disagree**, no fixed rule picks one: the tool works out which is right, and why, and asks what the drawings cannot tell: [two sheets that disagree](two-sheets.md).
 
 ## What the person sees
 
@@ -219,7 +217,8 @@ Each step is whole by itself and stays; none is a stand-in for a later one.
 2. **Pointers found, tied, reached and told** (#642).
 3. **Following, with the readers that are there**: doors, windows, heights.
 4. **Anchors**, so that a fact goes to its wall and not to its floor.
-5. **New readers**: wall types and wall heights (#635), ceiling codes (#587).
+5. **[Two sheets that disagree](two-sheets.md)**: needs the anchors, as only what is said of one thing can disagree.
+6. **New readers**: wall types and wall heights (#635), ceiling codes (#587).
 
 ## Limits we know
 
