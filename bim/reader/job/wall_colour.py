@@ -18,7 +18,8 @@ ACROSS = 24                               # pixels from face to face: how fine w
 CLIP = 2000                               # slices drawn at a time: a long thin wall that leans would be one huge picture
 EDGE = 1                                  # pixels: a face is known to one of them
 WHITE, NO_FILL, NOT_CLEAR = 0xFFFFFF, "no fill", "not clear"
-INK, MIXED, OPEN = -1, -2, -3             # of a slice: white with something drawn in it; no colour on more than half of it; a door or a window stands there
+INK, MIXED, OPEN, OFF = -1, -2, -3, -4  # of a slice: white with something drawn in it; no colour on more than half of it; a door or a window
+                                          # stands there; and off the sheet, where nothing is seen
 
 Pt = tuple[float, float]
 Part = tuple[float, float, str]           # from where to where along the wall, metres from its start; its colour as #rrggbb, or NO_FILL or NOT_CLEAR
@@ -26,7 +27,8 @@ Part = tuple[float, float, str]           # from where to where along the wall, 
 
 @dataclass(frozen=True)
 class Strip:
-    """A wall as it is held, in metres of the reading, y up; `open`: where its doors, windows and screens stand, metres from its start."""
+    """A wall as it is held, in metres of the reading, y up, on the sheet as it is shown: the floor's reading turns all that it finds on a turned page into
+    that frame first (`bim/reader/floor/texts.py: displayed`). `open`: where its doors, windows and screens stand, metres from its start."""
     start: Pt
     end: Pt
     thick: float
@@ -79,12 +81,14 @@ def _clip(seen: pymupdf.DisplayList, sheet: pymupdf.Rect, z: float, a: np.ndarra
     """The colours at `t` along and `s` across from the point `a`, in points of the page. `u`: which way the wall runs; `z`: pixels in a point."""
     at = a[:, None, None] + u[:, None, None] * t + np.array([-u[1], u[0]])[:, None, None] * s[:, None]
     box = pymupdf.Rect(at[0].min() - 1, at[1].min() - 1, at[0].max() + 1, at[1].max() + 1) & sheet
+    if box.is_empty:
+        return np.full(at.shape[1:], OFF)
     pix = seen.get_pixmap(matrix=pymupdf.Matrix(z, z), colorspace=pymupdf.csRGB, alpha=0, clip=box)
     rgb = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.stride)[:, :pix.width * 3].reshape(pix.height, pix.width, 3).astype(int)
     col, row = (np.floor(at[k] * z).astype(int) - o for k, o in ((0, pix.x), (1, pix.y)))
-    on = (col >= 0) & (col < pix.width) & (row >= 0) & (row < pix.height)                    # beyond the edge of the sheet there is nothing: white
+    on = (col >= 0) & (col < pix.width) & (row >= 0) & (row < pix.height)
     colours = (rgb[..., 0] << 16) + (rgb[..., 1] << 8) + rgb[..., 2]
-    return np.where(on, colours[row.clip(0, pix.height - 1), col.clip(0, pix.width - 1)], WHITE)
+    return np.where(on, colours[row.clip(0, pix.height - 1), col.clip(0, pix.width - 1)], OFF)
 
 
 def _of_slice(col: np.ndarray) -> int:

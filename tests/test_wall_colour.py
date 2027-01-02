@@ -277,6 +277,34 @@ def test_a_sheet_that_is_turned(tmp_path, rotate):
     near(p.read(level(1, 4, y=-2))[0], [(0, 2, name(GREY)), (2, 3, name(RED))])
 
 
+@pytest.mark.parametrize("turned", [0, 90, 180, 270])
+def test_a_turned_sheet_by_the_readers_own_way_from_its_lines(tmp_path, turned):
+    """Drawn in the page's own frame, then the page is turned. The reader finds the lines there and turns them into the sheet as it is shown
+    (`displayed`); the walls held stand in that frame, and so does the picture that is looked at."""
+    from bim.reader.floor.texts import displayed
+    from bim.reader.sheet_vectors import read_vectors
+    page = (doc := pymupdf.open()).new_page(width=420 * PT, height=297 * PT)
+    page.draw_rect(pymupdf.Rect(320 * PT, 20 * PT, 380 * PT, 24 * PT), color=None, fill=GREY)
+    page.draw_rect(pymupdf.Rect(380 * PT, 20 * PT, 400 * PT, 24 * PT), color=None, fill=RED)
+    for y in (20, 24):
+        page.draw_line((320 * PT, y * PT), (400 * PT, y * PT), width=0.25 * PT)
+    page.set_rotation(turned)
+    doc.save(at := tmp_path / "plan.pdf")
+    with pymupdf.open(at) as pdf:
+        show = displayed(pdf[0])
+    one, other = ((show(x.a), show(x.b)) for x in read_vectors(at).segments)
+    start, end = (((a[0] + b[0]) / 2 * SCALE / 1000, -(a[1] + b[1]) / 2 * SCALE / 1000) for a, b in zip(one, other, strict=True))
+    near(parts(at, 0, SCALE, {"W": Strip(start, end, 0.2)})["W"], [(0, 3, name(GREY)), (3, 4, name(RED))])
+
+
+def test_a_wall_off_the_sheet_is_not_clear_and_never_no_fill(tmp_path):
+    p = Plan(tmp_path)
+    p.wall(2, 7)
+    off, half = p.read(level(2, 7, y=3), Strip((-3, -5), (2, -5), 0.1))
+    near(off, [(0, 5, NOT_CLEAR)])
+    assert half[0][2] == NOT_CLEAR and half[0][1] >= 3 - 0.01
+
+
 @pytest.mark.parametrize("seed", range(40))
 def test_random_walls_at_any_angle_make_up_each_wall(tmp_path, seed):
     """Random pieces of four fills, each longer than the wall is thick; doors anywhere. The parts are the drawn ones, and make the wall to the last digit."""

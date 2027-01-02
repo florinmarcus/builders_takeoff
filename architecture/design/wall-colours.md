@@ -20,7 +20,7 @@ flowchart LR
 
 ## The colour of a wall
 
-The page is drawn round each wall with no blending of colours, `ACROSS` pixels from face to face whatever the scale, and looked at in slices across the wall. What is seen counts: a fill under a white shape is not there.
+The page is drawn round each wall with no blending of colours, `ACROSS` pixels from face to face whatever the scale, and looked at in slices across the wall. What is seen counts: a fill under a white shape is not there. The walls are held on the sheet as it is shown, also where its page is turned (`displayed`, before a strip is kept), and so is the picture. Off the sheet nothing is seen: not clear.
 
 ```mermaid
 flowchart TD
