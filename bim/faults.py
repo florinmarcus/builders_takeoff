@@ -203,6 +203,7 @@ def put(entry: dict) -> None:
     """One line, added whole and at once, by whichever process of the run."""
     if not (to := os.environ.get(LOG)):                       # a step that is run by hand: the terminal has it all
         return
+    Path(to).parent.mkdir(parents=True, exist_ok=True)        # what trips first may trip before the run has its folder
     with Path(to).open("ab", buffering=0) as f:
         f.write((json.dumps(entry) + "\n").encode("utf-8"))
         os.fsync(f.fileno())

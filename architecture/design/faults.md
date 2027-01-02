@@ -75,7 +75,6 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | What | Where |
 |---|---|
 | `faults.at` in the loops of the reader and the list | the next piece of W1.567 |
-| A test that holds every `except` to a list with its reason, and one that plants an error in every layer | W1.575 |
 | A limit on memory and time, and where a step was when its time ran out | #577 |
 | A fault beside the numbers (a picture, a note) costs that alone | #585, step 3 |
 | A fault at one wall costs that wall alone | #570 |
@@ -96,6 +95,17 @@ Each question hands in its shape (`fits`): a few words of data beside the check,
 ## For who starts a command by hand
 
 Below a command a stop is raised by its kind. `with faults.command():` round its work ends it with the reason in a line.
+
+## How it stays true
+
+Two tests (W1.575).
+
+- **A list of every place that catches**, `tests/caught.txt`: the file, the function, what it catches, and why: it goes on another way, it adds what it knows, it is a top, it ends a command, or no run comes through it. `tests/test_caught.py` reads the code of the run
+  and is red at a place that is not on the list, at a bare `except` and at `from None`. What catches everything must be a top. What catches types as wide as `ValueError` must say round what: data from outside, never our own code. A command's own exit (rule 6) is on the same list.
+- **An error planted in any function**, `tests/test_broken.py`: it breaks as the function begins, and the log must have its very line. A lot picks the functions, some of each folder, and its number is printed: `BT_LOT=NUMBER` gives the same ones again, `BT_LOT=all` takes every one.
+  In CI a whole run with made-up steps: the list, the draft, the BIM model, the run. With `-m bim` the reader too, on two drawn floors.
+
+One function has no top: `go` itself, before its first line. There the terminal has the error.
 
 ## Tests
 
