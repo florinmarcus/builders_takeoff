@@ -383,12 +383,12 @@ Three copies may differ, and each runs **as it lies in its folder, committed or 
 flowchart LR
     c["a commit or a push<br/>by a session"] --> f["Claude's hook: gates.py of the folder<br/>the session was started in"]
     c --> w["git's own commit hooks: gates.py of<br/>the checkout that is committed"]
-    p["the same push<br/>on GitHub"] --> g["gates.py of the<br/>pushed commit"]
+    p["the same push<br/>on GitHub"] --> g["gates.py of the pushed commit;<br/>for a pull request, of it<br/>joined with main"]
 ```
 
 - A session started in the main checkout, and its helpers in worktrees, are judged by the main checkout's copy: of whatever branch is checked out there, with changes that nobody has
   committed. So **a mend of a gate holds for a session only once that folder has it**, and a half-made change there judges every push of that session.
-- A gate file can be changed in a folder only on a `claude/gates-*` branch.
+- A session's own change to a gate file is let through only on a `claude/gates-*` branch. Another branch checked out, or a join of `main`, changes the file in the folder too.
 - Not mended (W1.590): to run the copy on `origin/main` in its place is more than a few lines, as a gates branch must be able to try its own.
 
 ## When a gate is broken
