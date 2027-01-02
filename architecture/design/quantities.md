@@ -113,7 +113,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length ([what stands](bim-model-old-walls.md)) | along the middle of the closed ring; open: the walls added, in doubt |
-| Outside walls, round the outside | the ring moved out by half the thickness; no ring: not measured; [a neighbour's part](run.md#a-wall-shared-with-a-neighbour-w1531) apart |
+| Outside walls, round the outside | the ring moved out by half the thickness; no ring: not measured; [a neighbour's part](run-questions.md#a-wall-shared-with-a-neighbour-w1531) apart |
 
 <a id="roof-space"></a>
 
@@ -356,7 +356,7 @@ flowchart TD
     val -- "held" --> hole["a hole, ASSUMED;<br/>one question a group, with<br/>each area, every time"]
 ```
 
-- **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `held._stairs` offers the hole. `Reading.stairs` is None where the stairs step did not run: then nothing changes.
+- **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `hold_stairs` (`bim/joblist/held/holes.py`) offers the hole. `Reading.stairs` is None where the stairs step did not run: then nothing changes.
 - **Each floor by its own plan.** No other floor is looked at, and no place between floors is used. So it opens no ceiling below: that one keeps the question it had.
 - **A room under a stair keeps its floor** (Florin). Where the outline runs into a second room by over a tenth of the stair, or fills three quarters of a room, nothing comes off and it is asked.
 - **Where it starts,** only its drawn steps come off, to the break line; the floor past it, and in front of the first step, stays. The stairs step often measures the whole flight, past that line too. Over 0.15 of it past the line, the outline is cut there (W1.416, [how](reader-rooms.md#up-to-the-break-line), `stairs.where_it_starts`), before anything is asked of the rooms it lies over: a room or a cupboard past the line keeps its floor. Where the drawing does not tell the side, or shows no break line on the lowest floor read, it is a question and nothing comes off: never the whole flight.
@@ -395,7 +395,7 @@ Small holes stay in by [the standard](measuring.md#holes), as any other: the lin
 
 ## Wall areas (W1.293, W1.295, W1.364, W1.380, W1.399)
 
-A wall has an area only where someone read a height on a sheet, or [a person gave it](run.md#how-high-the-ceiling-is-w1518) (`height_said.py`, W1.518). None given: no area, and one question a storey.
+A wall has an area only where someone read a height on a sheet, or [a person gave it](run-questions.md#how-high-the-ceiling-is-w1518) (`height_said.py`, W1.518). None given: no area, and one question a storey.
 A height read by eye has its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check that yet. A step of the reader now writes them in this shape, off the numbers the sheets print: [heights.md](heights.md) (W1.332).
 
 ```mermaid
@@ -438,7 +438,7 @@ flowchart TD
   prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
-- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run.md#how-high-the-ceiling-is-w1518). A person [may give one](run.md#how-high-the-doors-are-w1534). One read taller than its wall, where that does not go up to it, is counted, asked about, and
+- **Known size**: width and height both read. The rest is left in, and the line [says how many, and why](run-questions.md#how-high-the-ceiling-is-w1518). A person [may give one](run.md#how-high-the-doors-are-w1534). One read taller than its wall, where that does not go up to it, is counted, asked about, and
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind

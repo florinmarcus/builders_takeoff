@@ -531,7 +531,7 @@ flowchart TD
 <a id="two-looks"></a>
 ### The AI is asked for whole walls, then looks again once (W1.242)
 
-Rough, in the rooms prototype (`proto/w1232/`), not in the drawing reader. This shows the two questions and what code does between them.
+Rough, in the rough rooms reading, not in the drawing reader proper. The first look and the looks at the gaps and the spaces are in `bim/reader/floor/` (W1.561); the second look is still in `proto/w1232/look_again.py`. This shows the two questions and what code does between them.
 
 ```mermaid
 flowchart TD
@@ -567,7 +567,7 @@ flowchart LR
   **Of two objects code never takes one**: the AI may have corrected itself, and code cannot say which it means. Words with no brace round one object are let be. What came stays as `NAME_refused_raw.json`, and
   `NAME_refused.json` says why (`not_read`). `once` is for `ask` alone.
 
-- **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
+- **Gaps and spaces that did not move keep their word** when `look_gaps.py` and `look_rooms.py` are given `--before` (`words.py: kept`, in `bim/reader/floor/`); only the others are asked about again.
 - **The prompts** are files with a version: `bim/reader/floor/prompts/`. The first look is v2 (v1: up to W1.241). All ask [one version of the AI](model-calls.md#one-version-w1481).
 
 Result on nine floors, three of them jobs never run before: [rooms](../results/inside.md#result-of-two-looks).

@@ -1,5 +1,5 @@
 """What each answer changed, and the job as if we had stopped asking sooner
-(design: architecture/design/questions.md). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/questions.md)."""
 from __future__ import annotations
 
 import math

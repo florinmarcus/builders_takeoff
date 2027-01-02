@@ -6,16 +6,13 @@ import datetime as dt
 import json
 import re
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 
 from bim import faults
 from bim.joblist.floor_said import PLACE, FloorAnswer
-from bim.joblist.height_said import HeightSaid
-from bim.joblist.sides import SharedSaid
-from bim.joblist.wall_types import TypesSaid
-from bim.run.clock import TIMES
+from bim.run.clock import TIMES, whole
 
 STOP = {1: "the first stop", 2: "the second stop", 3: "the third stop"}                  # as a person is told of a gate
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
@@ -61,9 +58,7 @@ class Floor:
     old: OldPlan | None = None            # no reading stands on it
     again: bool = False                   # its second reading, which a person asked for after it was read whole
     said: tuple[FloorAnswer, ...] = ()    # gate 2, of its spaces that are not counted; no reading stands on it
-    height: HeightSaid | None = None      # gate 2: how high its ceiling is; no reading stands on it either
-    shared: SharedSaid | None = None      # gate 2: which of its sides join a neighbour's house; nor on this
-    types: TypesSaid | None = None        # gate 2: the types of its inside walls; nor on this
+    told: Mapping[str, object] = field(default_factory=dict)             # gate 2, by the key of each question of `floor_questions`; nor on this
 
     def at(self, scale: float, sure: bool, gate: int) -> Floor:
         return replace(self, scale=scale, sure=sure, scale_gate=gate)
@@ -79,12 +74,10 @@ def ask(folder: Path, question: Mapping, picture: Callable[[Path], None] | None)
     words, path, png = json.dumps({**question, **({"picture": PICTURE} if picture else {})}, indent=1), folder / QUESTION, folder / PICTURE
     if path.exists() and path.read_text(encoding="utf-8") == words and (png.exists() or not picture):
         return
-    if not picture:
-        path.write_text(words, encoding="utf-8")
-        return
-    path.unlink(missing_ok=True)                              # last, so that a question on file always has its own picture
-    picture(png)
-    path.write_text(words, encoding="utf-8")
+    if picture:
+        path.unlink(missing_ok=True)                          # last, so that a question on file always has its own picture
+        picture(png)
+    whole(path, words)
 
 
 def _once(path: Path, pairs: list[tuple[str, object]]) -> dict:
@@ -219,12 +212,13 @@ class Look:
     lost: tuple[str, ...] = ()            # the spaces it speaks of that are not asked about, or not any more
 
 
-def look(got: Mapping, floor: str, says: Sequence[str], spaces: Sequence[Mapping] = ()) -> Look:
-    """Gate 2. `says`: what it could be answered with; where no scale is known, there is no outline to be right or wrong. `spaces`: those not counted, as the question has them."""
+def look(got: Mapping, floor: str, says: Sequence[str], spaces: Sequence[Mapping] = (), keys: Collection[str] = ()) -> Look:
+    """Gate 2. `says`: what it could be answered with; where no scale is known, there is no outline to be right or wrong. `spaces`: those not counted, as the question has them.
+    `keys`: what else a yes may hold, a word for each of `floor_questions`."""
     at, word = f"the second stop, {floor}", got.get("says")
     if word not in says:
         raise Refused(f"{at}: says {word!r}; it is one of {', '.join(says)}")
-    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", "height", "shared", "types")}.get(word, ())), at)
+    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", *keys)}.get(word, ())), at)
     if word == SCALE:
         return Look(word, _scale(got.get("scale"), at), _sure(got, at))
     if word == YES and got.get("spaces"):
