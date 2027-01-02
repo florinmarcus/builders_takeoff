@@ -186,7 +186,7 @@ class BimModel(RoofAdds, FloorSaidAdds, WallPartAdds, TypeSaidAdds):
         given_t = _number(w.thickness)
         limits = rules.thickness_range(w, questions)
         type_t = _number(self._wall_types[w.type].thickness) if w.type is not None else None
-        noise = rules.in_noise(t, limits, w.grid_step)
+        noise = any(rules.in_noise(t, x, w.grid_step) for x in (limits, rules.sure_range(w, questions)))
         refused = (rules.faces_parallel(face_a, face_b, near) or (not noise and rules.thickness(t, limits, axis, near))
                    or (given_t is not None and rules.thickness(given_t, limits, axis, near))
                    or rules.type_thickness(t, type_t, axis, near) or rules.type_thickness(given_t, type_t, axis, near)

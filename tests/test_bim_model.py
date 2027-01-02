@@ -390,6 +390,18 @@ def test_check2_a_wall_inside_its_range_is_as_sure_as_before_whatever_the_grid(t
     assert m.walls["W1"].basis is Basis.SCALED and not m.questions
 
 
+@pytest.mark.parametrize(("t", "step", "assumed"), [(0.097, 0.005, True), (0.0995, 0.0005, True), (0.097, None, False), (0.094, 0.005, False), (0.100, 0.005, False),
+                                                    (1.0003, 0.0005, True), (1.0003, None, False), (1.006, 0.005, False)])
+def test_check2_a_wall_at_the_limit_by_its_grid_stays_assumed_where_the_wider_range_would_take_it(t, step, assumed):
+    """W1.578: an outside wall whose status is asked about. Until then it was held so, and only what was refused is new."""
+    m = BimModel()
+    m.add_storey(StoreyIn("00", *[Value(None, Basis.MISSING, m.ask("no level", "00", ("00",)).id)] * 2, SRC))
+    q, high = m.ask("is all of this new work?", "00", ("00",)).id, Value(None, Basis.MISSING, m.ask("no height", "00", ("00",)).id)
+    assert isinstance(m.add_wall(WallIn(**{**wall((0, 0), (10, 0), t=t, height=high).__dict__, "status": None, "status_question": q, "grid_step": step})), Accepted)
+    w = m.walls["W1"]
+    assert (w.basis is Basis.ASSUMED) is assumed is (UNEVEN in (m.questions[w.question].cause if w.question else ""))
+
+
 def test_check2_a_printed_thickness_is_not_measured_so_the_grid_helps_it_not():
     refuse(new(), add(thin(0.050, 0.004, thickness=Value(0.048, Basis.DIMENSIONED))), "thickness")
 

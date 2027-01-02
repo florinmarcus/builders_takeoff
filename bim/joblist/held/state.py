@@ -111,8 +111,9 @@ class Held:
 
 
 def is_thin(w: Wall) -> bool:
-    """An outside wall thinner than a new one can be: a door's threshold or a roof's edge may be held so too (W1.578)."""
-    return w.external and w.thickness < rules.new_range(True)[0] - rules.EPS
+    """An outside wall thinner than a new one can be, and by more than its sheet's grid: a door's threshold or a roof's edge may be held so too (W1.578)."""
+    new = rules.new_range(True)
+    return w.external and w.thickness < new[0] - rules.EPS and not rules.in_noise(w.thickness, new, w.grid_step)
 
 
 def is_listed(r: Room) -> bool:

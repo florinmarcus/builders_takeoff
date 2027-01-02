@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from bim.bimmodel import Basis
 from bim.joblist import answers as an
 from bim.joblist import held as h
 from bim.joblist import lines as li
@@ -74,6 +75,19 @@ def test_an_outside_strip_too_thin_to_be_new_closes_no_space_without_a_name():
     one, = lost(held)
     assert "a space with no name read, 17.40 m2 as read." in one.text and "may be outside the house" in one.text and one.at
     assert named(held) == ["Not counted: a space with no name read, 17.40 m2 as read"]
+
+
+def test_a_wall_at_the_limit_by_its_sheets_grid_is_no_thin_one_and_the_space_beside_it_stays():
+    """W1.578: 97 mm on a grid of 5 mm was held before, assumed, with the nameless space beside it. With no grid measured it was refused, and is thin now."""
+    def given(step):
+        a = numbered(d.thick_east(0.097))
+        a["rooms"]["R3"]["names"] = []
+        a["walls"]["W2"]["grid_step_m"] = step
+        return h.hold(readings(ground=a))
+    at, thin = given(0.005), given(None)
+    assert 17.4 in floors(at).values() and not lost(at) and not [x for x in at.doubts if x.kind == "not_new"]
+    assert at.model.walls[at.ids[G, "W2"]].basis is Basis.ASSUMED
+    assert 17.4 not in floors(thin).values() and len(lost(thin)) == 1 and [x.kind for x in thin.doubts].count("not_new") == 1
 
 
 def numbers(work):

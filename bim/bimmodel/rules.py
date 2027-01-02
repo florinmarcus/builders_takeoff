@@ -402,6 +402,13 @@ def thickness_range(w: WallIn, questions: Collection[str]) -> tuple[float, float
     return new_range(w.external)
 
 
+def sure_range(w: WallIn, questions: Collection[str]) -> tuple[float, float]:
+    """(2) Within it a wall is as sure as it was measured. One beyond an end of it by no more than its sheet's grid is at that limit: held, and assumed
+    (`in_noise`), also where the wider range of a wall that is asked about would take it as it is (W1.578)."""
+    lo, hi = thickness_range(w, questions)
+    return (lo if w.status == "existing" else new_range(w.external)[0]), min(hi, THICK_EXISTING_M[1])
+
+
 def in_noise(t: float, limits: tuple[float, float], step: float | None) -> bool:
     """(2) A measured thickness outside its range, but by no more than one step of its own sheet's grid: the drawing cannot say on
     which side of the limit it lies. No step measured: never. The limits do not move, and the cap is not the caller's (W1.354)."""
