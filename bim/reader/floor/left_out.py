@@ -121,11 +121,11 @@ def _tell(run: Path, told: dict) -> None:
 
 
 def _words(run: Path) -> None:
-    """The AI's words as they stand on this build's gaps and spaces, for the steps that read them by their ids."""
+    """The AI's words as they stand on this build's gaps and spaces, for the steps that read them by their ids; none is lost."""
     if (at := run / "words.json").exists():
         had, now = (json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("words", "gaps"))
-        places = {"G": [(x["id"], x["start"]) for x in now["gaps"]], "RG": [(x["id"], x["at"]) for x in now["regions"]]}
-        at.write_text(json.dumps({**had, **{of: by_place(had[of], x) for of, x in places.items()}}, indent=1), encoding="utf-8")
+        new = {of: by_place(had, of, now[x]) for of, x in (("G", "gaps"), ("RG", "regions"))}
+        at.write_text(json.dumps({**had, **{of: x for of, (x, _) in new.items()}, "apart": {of: x for of, (_, x) in new.items()}}, indent=1), encoding="utf-8")
 
 
 def _pieces(run: Path) -> list[Piece]:

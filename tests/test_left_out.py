@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import math
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,7 +13,7 @@ pytest.importorskip("pymupdf")
 
 from bim import faults
 from bim.reader.floor import left_out
-from bim.reader.floor.words import by_place
+from bim.reader.floor.words import by_place, place_of
 from proto.w1232 import glass
 from tests import test_rooms_step as room
 
@@ -171,8 +172,8 @@ MORE = {"H5": room.level(1, 1.1, 0, 2), "H7": room.level(3.2, 3.3, 0, 5), "H8": 
 def worded(run):
     """The AI's words, each gap and each space its own, on what the last build held: by place, so that a test can tell whose each is."""
     now = json.loads((run / "gaps.json").read_text())
-    said = {"G": {x["id"]: {"what": "open between rooms", "why": f"gap {n}", "at": x["start"]} for n, x in enumerate(now["gaps"])},
-            "RG": {x["id"]: {"is": ("room", "stair", "void")[n], "at": x["at"]} for n, x in enumerate(now["regions"])}}
+    said = {"G": {x["id"]: {"what": "open between rooms", "why": f"gap {n}", **place_of(x)} for n, x in enumerate(now["gaps"])},
+            "RG": {x["id"]: {"is": ("room", "stair", "void")[n], **place_of(x)} for n, x in enumerate(now["regions"])}}
     (run / "words.json").write_text(json.dumps(said))
     return now, said
 
@@ -246,6 +247,49 @@ def test_where_the_fault_is_mended_the_words_go_back_to_the_places_they_were_giv
     assert {words["G"][gaps[p]]["why"] for p in places(was["gaps"], "start")} == {x["why"] for x in said["G"].values()}
 
 
-def test_two_different_words_at_one_place_give_none():
-    a, b = {"what": "door", "at": [1, 1]}, {"what": "window", "at": [1, 1.01]}
-    assert by_place({"G1": a, "G2": b}, [("G7", (1, 1))]) == {} and by_place({"G1": a, "G2": {**a, "at": [1, 1.01]}}, [("G7", (1, 1))]) == {"G7": a}
+def test_two_different_words_at_one_place_give_none_and_are_kept():
+    a, b = {"what": "door", "at": [1, 1], "end": None}, {"what": "window", "at": [1, 1.01], "end": None}
+    now = [{"id": "G7", "start": [1, 1], "end": None}]
+    assert by_place({"G": {"G1": a, "G2": b}}, "G", now) == ({}, [a, b])
+    assert by_place({"G": {"G1": a}, "apart": {"G": [{**a, "at": [1, 1.01]}]}}, "G", now) == ({"G7": a}, [])
+
+
+def test_a_word_goes_to_no_other_gap_or_space_that_starts_or_lies_where_its_own_did():
+    gap, space = {"what": "door", "at": [1, 1], "end": [2, 1]}, {"is": "room", "at": [3, 3], "area_m2": 10.0}
+    words = {"G": {"G1": gap}, "RG": {"RG1": space}}
+    for end in ([5, 1], None):                                # the wall at its far side is gone: it runs on
+        assert by_place(words, "G", [{"id": "G1", "start": [1, 1], "end": end}]) == ({}, [gap])
+    assert by_place(words, "G", [{"id": "G4", "start": [2, 1], "end": [1, 1]}])[0]["G4"]["what"] == "door"            # the same, from its other end
+    assert by_place(words, "RG", [{"id": "RG1", "at": [3, 3], "area_m2": 12.0}]) == ({}, [space])
+
+
+@pytest.mark.parametrize("wall", ["H5", "H8"])
+def test_words_given_with_every_wall_in_are_all_back_once_the_fault_is_mended(tmp_path, step, wall):
+    _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | MORE)
+    _, said = worded(run)
+    config, trace = run.parent / "config.json", run / "trace.json"
+    step.trips = {(wall,): ("found", ValueError("x"))}
+    left_out.build(step.build.main, config, run)
+    words = json.loads((run / "words.json").read_text())
+    assert {of: words[of] for of in said} != said
+    step.trips = {}
+    trace.write_text(json.dumps({**json.loads(trace.read_text()), "doubts": ["another reading"]}))
+    left_out.build(step.build.main, config, run)
+    words = json.loads((run / "words.json").read_text())
+    assert {of: words[of] for of in said} == said and words["apart"] == {"G": [], "RG": []}
+
+
+FACING = {"H8": room.level(2, 2.1, 0, 2), "H9": room.level(2, 2.1, 3, 3.5)}        # two in one line, a gap of a metre between them
+
+
+def test_a_gap_that_runs_on_past_the_wall_left_out_has_no_word(tmp_path, step):
+    """Its closing line would part the room where nobody was asked."""
+    _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | FACING)
+    now, said = worded(run)
+    between, = (x for x in now["gaps"] if x["end"] and x["length_m"] == pytest.approx(1.0, abs=0.01))
+    step.trips = {("H9",): ("found", ValueError("x"))}
+    left_out.build(step.build.main, run.parent / "config.json", run)
+    after, words = (json.loads((run / f"{n}.json").read_text()) for n in ("gaps", "words"))
+    on, = after["gaps"]
+    assert left_out.fact(run)["left_out"] == ["H9"] and min(math.dist(on["start"], between[k]) for k in ("start", "end")) < 0.05
+    assert words["G"] == {} and len(words["apart"]["G"]) == len(said["G"])

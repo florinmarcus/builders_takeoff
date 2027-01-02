@@ -59,7 +59,7 @@ def main(config: Path, run: Path, model: str, before: Path | None) -> None:
     question = PROMPT.read_text(encoding="utf-8") + listed(new, vs, k)
     got = ask(run, question, model, "room_words", lambda x: refused(x, new), PROMPT.name)["RG"] if new else {}
     got |= had
-    words.put(run, {"RG": {x["id"]: {**got[x["id"]], "at": x["at"]} for x in spaces}, "heights_mm": {v["id"]: v["mm"] for v in vs}})
+    words.put(run, {"RG": {x["id"]: {**got[x["id"]], **words.place_of(x)} for x in spaces}, "heights_mm": {v["id"]: v["mm"] for v in vs}})
     words.tell(had, new, got)
 
 

@@ -69,10 +69,10 @@ class FloorBuild:
         b.model.add_storey(StoreyIn(b.st, Value(None, Basis.MISSING, q), Value(None, Basis.MISSING, q), Source(b.src, 1, "the plan's title")))
         return b
 
-    def place_words(self, of: str, places) -> None:
+    def place_words(self, of: str, now) -> None:
         """Each word of the AI to the id that stands at its place now, where ids may have moved."""
         if self.moved:
-            self.words[of] = by_place(self.words[of], places)
+            self.words[of], _ = by_place(self.words, of, now)
 
     def ask(self, cause, *ids):
         return self.model.ask(cause, self.st, ids).id
@@ -349,7 +349,7 @@ def ends_and_gaps(b: FloorBuild, settled: list, how: dict[str, How], step: float
         if (r := tried(b, first, s, how[stem(s.id)].outside, step)).accepted:
             own[r.id] = s.id
     gaps, gap_of = gaps_of(first.walls)
-    b.place_words("G", ((x["id"], x["start"]) for x in gaps))
+    b.place_words("G", gaps)
     said_of, leads = {}, {}
     for (w, at), i in gap_of.items():
         gap = gaps[int(i[1:]) - 1]

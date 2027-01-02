@@ -83,7 +83,7 @@ def found(b: FloorBuild, w: WallsRead, closed: Closing, read: NamesRead) -> Spac
     was_seen = seen_and_not_held(b, w)
     unheld = not_held(was_seen, walls)
     opened = open_lines(walls, closed.lines, w.piers, as_printed.printed, closed.screens, Seen(unheld, leaves, END_MM * b.k))
-    b.place_words("RG", ((f"RG{i}", g.area_where([r.points], all)[1]) for i, r in enumerate(opened.regions, 1)))
+    b.place_words("RG", ({"id": f"RG{i}", "at": g.area_where([r.points], all)[1], "area_m2": r.area} for i, r in enumerate(opened.regions, 1)))
     outlines = [along_walls(r.loops, walls) for r in opened.regions]
     doubtful = in_doubt(opened.regions, as_printed, read.sheet.maybe)
     with_doubtful = as_printed.but([*as_printed.all, *doubtful.values()])

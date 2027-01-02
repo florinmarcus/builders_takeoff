@@ -28,15 +28,30 @@ def kept(run: Path | None, now: Sequence[dict], what: str) -> dict:
     return {x["id"]: said[y["id"]] for x in now for y in old[what] if same(x, y) and y["id"] in said}
 
 
-def by_place(said: dict, now: Iterable[tuple[str, Sequence[float]]]) -> dict:
-    """The words under the ids that stand at their places now (W1.558). `now`: each id and where it is. What nobody was asked about has no word, and
-    neither has a place where two different words were given."""
-    out = {}
-    for i, at in now:
-        here = [w for w in said.values() if math.dist(w["at"], at) <= SAME_M]
-        if here and all({**w, "at": 0} == {**here[0], "at": 0} for w in here):
-            out[i] = here[0]
-    return out
+def place_of(x: dict) -> dict:
+    """Where a gap or a space of `gaps.json` is, as its word keeps it: a gap by both its ends, a space by its middle and its area."""
+    return {"at": x["start"], "end": x["end"]} if "start" in x else {"at": x["at"], "area_m2": x["area_m2"]}
+
+
+def _stands(w: dict, at: dict) -> bool:
+    """Whether a word was given for this place: a gap either way round."""
+    def near(p, q):
+        return p == q if p is None or q is None else math.dist(p, q) <= SAME_M
+    if "end" in at:
+        return "end" in w and any(near(w["at"], a) and near(w["end"], b) for a, b in ((at["at"], at["end"]), (at["end"], at["at"])))
+    return "area_m2" in w and near(w["at"], at["at"]) and abs(w["area_m2"] - at["area_m2"]) <= 0.01 * at["area_m2"]
+
+
+def by_place(words: dict, of: str, now: Iterable[dict]) -> tuple[dict, list[dict]]:
+    """The words of "G" or "RG" under the ids that stand at their places now (W1.558), and the others, which wait under "apart" for their place to
+    come back. No word: what nobody was asked about, and a place where two different words were given."""
+    said, got = [*words[of].values(), *words.get("apart", {}).get(of, ())], {}
+    for x in now:
+        at = place_of(x)
+        here = [{**w, **at} for w in said if _stands(w, at)]
+        if here and all(w == here[0] for w in here):
+            got[x["id"]] = here[0]
+    return got, [w for w in said if not any(_stands(w, x) for x in got.values())]
 
 
 def put(run: Path, new: dict) -> None:
@@ -51,4 +66,4 @@ def tell(had: dict, asked: Sequence[dict], got: dict) -> None:
     print(json.dumps(got, indent=0))
 
 
-__all__ = ["SAME_M", "by_place", "kept", "put", "tell"]
+__all__ = ["SAME_M", "by_place", "kept", "place_of", "put", "tell"]
