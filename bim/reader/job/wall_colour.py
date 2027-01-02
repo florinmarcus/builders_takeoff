@@ -56,11 +56,13 @@ def parts(pdf: Path, page: int, scale: float, walls: Mapping[str, Strip]) -> dic
     fine = pymupdf.TOOLS.show_aa_level()
     with pymupdf.open(pdf) as doc:
         pymupdf.TOOLS.set_aa_level(0)     # no blend of two colours along an edge: each pixel is a colour that is there
+        pymupdf.TOOLS.set_graphics_min_line_width(1)          # and no thin stroke of a hatch is lost between two pixels
         try:
             seen = doc[page].get_displaylist()
             return {i: _parts(_slices(seen, doc[page].rect, scale, w), w) for i, w in walls.items()}
         finally:
             pymupdf.TOOLS.set_aa_level(fine["graphics"])
+            pymupdf.TOOLS.set_graphics_min_line_width(fine["graphics_min_line_width"])
 
 
 def _slices(seen: pymupdf.DisplayList, sheet: pymupdf.Rect, scale: float, w: Strip) -> np.ndarray:
@@ -97,12 +99,13 @@ def _of_slice(col: np.ndarray) -> int:
 
 
 def _line(out: np.ndarray, inner: np.ndarray) -> int:
-    """How many pixels within a face its line takes: it stands on the face, so as far inside as outside. What goes further in is a fill. `out`: the colours
+    """How many pixels within a face its line takes: it stands on the face, so as far inside as outside. What goes further in is a
+    fill; and what goes half the way or more, as a stroke that leans a little, is no line of a face. `out`: the colours
     from the face outwards; `inner`: from it inwards."""
     def run(of: np.ndarray) -> int:
         return int((of != inner[0]).argmax()) if (of != inner[0]).any() else len(of)
     long = run(inner)
-    return long if inner[0] != WHITE and long <= run(out) + 2 * EDGE and long < len(inner) else 0
+    return long if inner[0] != WHITE and long <= run(out) + 2 * EDGE and 2 * long < len(inner) else 0
 
 
 def _parts(seen: np.ndarray, w: Strip) -> tuple[Part, ...]:
@@ -142,17 +145,52 @@ def _white_with_ink(seen: np.ndarray, g: list[_Piece], its: Sequence[_Piece]) ->
             g.pop(at)
     of = _joined([_Piece(x.a, x.b, int(x.of == WHITE)) for x in g])
     if any(x.of for x in of):                                 # with no white in it, it is no white with ink
+        now = WHITE if _only_cross(seen, [x for x in of if not x.of]) else INK
         for x in g:
-            x.of = WHITE if _only_cross(seen, [x for x in of if not x.of]) else INK
+            x.of = now
 
 
 def _only_cross(seen: np.ndarray, drawn: Sequence[_Piece]) -> bool:
     """Whether all that is drawn in some white are lines of sizes or of the grid: each goes on past both faces by the wall's own thickness, and stands
     further than that from the next. The strokes of a hatch stop at the faces or run over a little; those that run far stand close together."""
-    def goes_on(x: _Piece) -> bool:
-        near = ACROSS + x.long                                # so far to each side a line that leans by 45 degrees has gone by then
-        return bool((seen[:, max(x.a - near, 0):x.b + near] != WHITE).any(axis=1).all())
-    return all(map(goes_on, drawn)) and all(y.a - x.b >= ACROSS for x, y in pairwise(drawn))
+    return all(y.a - x.b >= ACROSS for x, y in pairwise(drawn)) and all(_goes_on(seen, x) for x in drawn)
+
+
+def _goes_on(seen: np.ndarray, x: _Piece) -> bool:
+    """Whether one straight line is all that is drawn there, and is followed by its own colour past both faces. It leans by 45 degrees at most."""
+    near, far = ACROSS + ACROSS // 4, 2 * ACROSS - ACROSS // 4                     # two rows well inside the wall: where it stands there says how it runs
+    runs = [_ink(seen[row], x) for row in (near, far)]
+    if None in runs:
+        return False
+    (a, b), (c, d) = runs
+    lean = (c + d - a - b) / 2 / (far - near)
+    rows = np.arange(len(seen))
+    at = np.rint((a + b - 1) / 2 + lean * (rows - near)).astype(int)
+    off = max(b - a, d - c) + 1                               # so far beside it there is no more of it
+    if abs(lean) > 1 or at.min() < off or at.max() >= seen.shape[1] - off:
+        return False
+    its = seen[near, a]
+    on = np.stack([seen[rows, at + k] for k in (-1, 0, 1)])
+    beside = np.stack([seen[rows, at - off], seen[rows, at + off]]) == its
+    return all((on[:, side] != WHITE).any(axis=0).all() and _most((on[:, side] == its).any(axis=0)) and not any(map(_most, beside[:, side]))
+               for side in (rows < ACROSS, rows >= 2 * ACROSS))
+
+
+def _ink(row: np.ndarray, x: _Piece) -> tuple[int, int] | None:
+    """From where to where a row has ink at this piece, if it is one thing, and there is any."""
+    on = np.flatnonzero(row[x.a:x.b] != WHITE) + x.a
+    if not len(on) or on[-1] - on[0] >= len(on):
+        return None
+    a, b = int(on[0]), int(on[-1]) + 1
+    while a and row[a - 1] != WHITE:
+        a -= 1
+    while b < len(row) and row[b] != WHITE:
+        b += 1
+    return a, b
+
+
+def _most(of: np.ndarray) -> bool:
+    return 2 * int(of.sum()) > len(of)
 
 
 def _short(its: list[_Piece]) -> list[_Piece]:

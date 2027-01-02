@@ -135,6 +135,27 @@ def test_a_hatch_whose_strokes_run_past_the_faces_is_not_clear(tmp_path, apart, 
     near(p.read(level(2, 7))[0], [(0, 5, NOT_CLEAR)])
 
 
+@pytest.mark.parametrize("scale", [50, 100])
+def test_a_hatch_of_the_thinnest_strokes_is_seen(tmp_path, scale):
+    """Strokes of 0.01 mm: thinner than a pixel, and a person sees them."""
+    p = Plan(tmp_path, scale=scale)
+    p.wall(2, 12, thick=0.3)
+    for k in range(10):
+        p.line((2.37 + k * 0.97, -5.15), (2.39 + k * 0.97, -4.85), wide=0.01)
+    near(p.read(level(2, 12, thick=0.3))[0], [(0, 10, NOT_CLEAR)])
+
+
+@pytest.mark.parametrize("lean", [0.003, 0.006, 0.012])
+def test_a_stroke_that_leans_by_a_pixel_between_two_black_walls_is_still_ink(tmp_path, lean):
+    """Each of its slices is black from a face to half the way, as the line of a face would be."""
+    p = Plan(tmp_path, scale=100)
+    p.shape((1, -5.1), (8, -5.1), (8, -6), (1, -6), fill=BLACK)
+    p.shape((1, -4.9), (8, -4.9), (8, -4), (1, -4), fill=BLACK)
+    for k in range(4):
+        p.line((2.5 + k * 1.1, -5.1), (2.5 + k * 1.1 + lean, -4.9), wide=0.05)
+    near(p.read(level(2, 7, thick=0.2))[0], [(0, 5, NOT_CLEAR)])
+
+
 def test_a_line_of_sizes_does_not_clear_a_hatch_beside_it(tmp_path):
     p = Plan(tmp_path)
     p.wall(2, 7)
@@ -142,6 +163,42 @@ def test_a_line_of_sizes_does_not_clear_a_hatch_beside_it(tmp_path):
     for k in range(4):
         p.line((4 + k * 0.5, -5.05), (4.1 + k * 0.5, -4.95), wide=0.13)
     near(p.read(level(2, 7))[0], [(0, 5, NOT_CLEAR)])
+
+
+@pytest.mark.parametrize("ends", [False, True])
+def test_a_dense_hatch_beside_white_with_a_line_of_sizes_is_never_no_fill(tmp_path, ends):
+    """White from 2 to 3, a close leaning hatch from there to 7, and a line of sizes in the white; or walls across its ends."""
+    p = Plan(tmp_path)
+    p.wall(2, 7)
+    for k in range(130):
+        p.line((3 + k * 0.03, -5.05), (3.1 + k * 0.03, -4.95), wide=0.13)
+    p.line((2.5, -6), (2.5, -4))
+    for x in (2, 7) if ends else ():
+        p.shape((x - 0.05, -8), (x + 0.05, -8), (x + 0.05, -2), (x - 0.05, -2), fill=BLACK)
+    near(p.read(level(2, 7))[0], [(0, 5, NOT_CLEAR)])
+
+
+@pytest.mark.parametrize("beside", [(0.9, 0.95, 1.0), BLACK])
+@pytest.mark.parametrize("over", [0.0, 0.05])
+def test_a_sparse_hatch_between_two_rooms_with_a_colour_is_never_no_fill(tmp_path, beside, over):
+    """The tint of a floor, or a black wall, on both sides of it fills the rows outside the faces: that is no line that goes on."""
+    p = Plan(tmp_path)
+    for a, b in ((-5.05, -6), (-4.95, -4)):
+        p.shape((1, a), (8, a), (8, b), (1, b), fill=beside)
+    p.wall(2, 7)
+    for k in range(4):
+        p.line((2.5 + k, -5.05 - over), (2.55 + k, -4.95 + over), wide=0.13)
+    near(p.read(level(2, 7))[0], [(0, 5, NOT_CLEAR)])
+
+
+def test_a_line_of_sizes_over_two_rooms_with_a_tint_is_still_not_the_walls(tmp_path):
+    p = Plan(tmp_path)
+    for a, b in ((-5.05, -6), (-4.95, -4)):
+        p.shape((1, a), (8, a), (8, b), (1, b), fill=(0.9, 0.95, 1.0))
+    p.wall(2, 7)
+    p.line((3, -6), (3, -4))
+    p.line((5, -6), (5.5, -4))
+    near(p.read(level(2, 7))[0], [(0, 5, NO_FILL)])
 
 
 @pytest.mark.parametrize("line", [BLACK, None])

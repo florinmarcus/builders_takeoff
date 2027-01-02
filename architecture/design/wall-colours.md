@@ -24,7 +24,7 @@ The page is drawn round each wall with no blending of colours, `ACROSS` pixels f
 
 ```mermaid
 flowchart TD
-    s["a slice, from<br/>face to face"] --> e["leave out the line of each face:<br/>it stands as far inside as outside;<br/>what goes further in is a fill"]
+    s["a slice, from<br/>face to face"] --> e["leave out the line of each face:<br/>it stands as far inside as outside,<br/>and goes less than half the way"]
     e --> m{"one colour on more<br/>than half of it?"}
     m -- "a colour" --> c["that colour"]
     m -- no --> n["not clear"]
@@ -38,7 +38,7 @@ flowchart TD
 - **A group is one exact colour.** Two near greys are two groups, and the person may give both the same word. Nothing is joined by nearness. The word beside a colour, as "dark grey", is for reading alone.
 - **A piece shorter than the wall is thick** between two of one colour takes it, the shortest first; at an end, its neighbour's: a word, a line, another wall's corner. Between two colours it goes half to each. Short pieces in a row that are longer together have no colour: not clear.
 - **Where a door or a window is held** the wall is drawn open. Its metres take the colour on both sides, or at the wall's end the one beside. Two colours: not clear.
-- **A hatch is never "no fill".** White has strokes in it, and white between them, so all of it is not clear. Its strokes stop at the faces or run over a little; where they have no clip they stand close together. So lines of sizes and of the grid are told from it, however many cross the wall. The price: a word printed over a white wall costs that stretch.
+- **A hatch is never "no fill".** White has strokes in it, and white between them, so all of it is not clear. Its strokes stop at the faces or run over a little; where they have no clip they stand close together. So lines of sizes and of the grid are told from it, however many cross the wall: each is one straight line, followed by its own colour past both faces; the tint of a room, or another wall beside it, is none. The price: a word printed over a white wall costs that stretch.
 - The parts make up each wall.
 
 ## Not built
