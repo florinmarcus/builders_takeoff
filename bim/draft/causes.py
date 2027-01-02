@@ -71,6 +71,7 @@ class Cause:
     cases: Mapping[Doubt, int]            # `LISTED`, with more than one: the number of each doubt's case at the question
     answer: str = ""                      # what a person said, where we only wrote it down: no question any more, and what it can change stays in doubt
     did: str = ""                         # and what we did with it
+    doubts: tuple[Doubt, ...] = ()        # all that it asks about, for whoever shows where (`bim/viewer/`); no word of the workbook is made from them
 
     @property
     def name(self) -> str:
@@ -177,7 +178,7 @@ def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Se
         cases = _cases(of[k]) if first.asks in LISTED else {}
         out[k] = Cause(n, _words(name, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(tuple(of[k])),
                        tuple(dict.fromkeys(KINDS[d.asks].who for d in of[k])), tuple(dict.fromkeys(d.storey for d in of[k])), tuple(ref for ref, *_ in on.get(k, ())),
-                       sum(only for *_, only in on.get(k, ())), amount, tuple(named.get(k, ())), cases, first.answer if first.is_kept else "", first.did if first.is_kept else "")
+                       sum(only for *_, only in on.get(k, ())), amount, tuple(named.get(k, ())), cases, first.answer if first.is_kept else "", first.did if first.is_kept else "", tuple(of[k]))
     return out
 
 

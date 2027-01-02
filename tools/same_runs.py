@@ -4,7 +4,8 @@
 
 Ends with 0 only where every file is in both and the same, and there is a draft. A run that stopped before its draft is named. A reading's mark is a hash of its
 PDF, which a house drawn anew has anew: it is read over where the other side has it not, each where the run's own folders have it. So is how long the run was
-at work, in the one line of the draft that says it, as no run takes as long as another. Nothing else is."""
+at work, in the one line of the draft that says it, as no run takes as long as another. And the one line of the first sheet that says which making of the draft it is, and
+when, is left out (W1.570). Nothing else is."""
 from __future__ import annotations
 
 import re
@@ -17,15 +18,17 @@ KINDS = ("list.json", "house.json", "question.json", "*.xlsx")
 STOPS = ("gate1", "gate2", "list", "draft")          # a folder that holds one of them is a run
 
 TOOK = re.compile(r"(?<=^The house took )[^,]+(?=, )")          # `bim/run/worked.py`
+EDITION = re.compile(r"Edition \d+, \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d\.")           # `bim/run/view.py`: a row by itself
 
 
 def cells(path: Path) -> dict:
     """Every cell of a workbook: its value, its format, its fill, its font, its comment and its link; and each sheet's merged cells and widths."""
     out = {}
-    for s in openpyxl.load_workbook(path).worksheets:
-        out[s.title, "sheet"] = (s.dimensions, sorted(map(str, s.merged_cells.ranges)), {k: v.width for k, v in s.column_dimensions.items()}, s.sheet_state)
-        out |= {(s.title, c.coordinate): (TOOK.sub("(time)", c.value) if isinstance(c.value, str) else c.value, c.number_format, c.fill.fgColor.rgb, c.font.b, c.comment and c.comment.text, c.hyperlink and c.hyperlink.target)
-                for row in s.iter_rows() for c in row}
+    for k, s in enumerate(openpyxl.load_workbook(path).worksheets):
+        rows = [row for row in s.iter_rows() if k or not (isinstance(row[0].value, str) and EDITION.fullmatch(row[0].value) and all(c.value is None for c in row[1:]))]
+        out[s.title, "sheet"] = (len(rows), s.max_column, sorted(map(str, s.merged_cells.ranges)), {k: v.width for k, v in s.column_dimensions.items()}, s.sheet_state)
+        out |= {(s.title, n, c.column): (TOOK.sub("(time)", c.value) if isinstance(c.value, str) else c.value, c.number_format, c.fill.fgColor.rgb, c.font.b, c.comment and c.comment.text, c.hyperlink and c.hyperlink.target)
+                for n, row in enumerate(rows, 1) for c in row}
     return out
 
 

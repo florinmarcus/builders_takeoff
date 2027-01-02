@@ -31,8 +31,12 @@ flowchart LR
 - **A line that is cut keeps the words of how the whole was measured**, then says what is here: "of your part: 4.00 m of these 13.00 m of wall, less 1.89 m2 for 1 opening(s)".
 - **A wall between a room of theirs and one that is not** is in their part alone. The sheet of the rest says so, as another firm would miss it there. Counted on 22 floors of 10 known houses: the metres beside other rooms only are 9 to 45% of such walls for one room, 4 to 32% for two side by side. So they are not counted whole.
 - **A stretch with no room held on either side** is theirs, and the line says how many metres. Spaces on no floor line, as a stair, are nobody's rooms here. A wall that stands among other rooms alone goes with them whole.
-- **How much of a length stands already** ([by the old plan](bim-model-old-walls.md)) is told after the cut, on each list, as no length may move behind it. Where a line holds a wall that is parted between the two lists, nobody knows which of its metres stand: it says "not told apart by the old plan".
+- **How much of a length stands already** ([by the old plan](bim-model-old-walls.md)) is told after the cut, on each list, as no length may move behind it. Of a wall that is parted between the two lists each has the word on its own metres.
 - **No wall of the BIM model is cut**: only its metres are told in two.
+
+### A part of a wall
+
+A line of inside walls may hold only some metres of a wall. Then it says which, from where to where along it (`Line.spans`); with none, its walls are whole. Who cuts a line sets them, and who comes after reads them, never the whole wall: the cut of a part, the old plan, an answer that takes a wall out. All sums over them stand in one place, `bim/joblist/spans.py`: how long, which opening stands in them (by its middle), and where they lie on the plan (W1.572).
 
 ## The doubts
 
@@ -70,6 +74,7 @@ flowchart TD
 | File | What |
 |---|---|
 | `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, whose a room, a door or a stretch of wall is |
+| `bim/joblist/spans.py` | [which metres of a wall a line holds](#a-part-of-a-wall), and their sums |
 | `bim/run/listing.py` | `Storey.part`; `_cut` in `draft`, and what follows it |
 | `bim/draft/takeoff.py`, `workbook.py` | `not_theirs`, and its sheet |
 

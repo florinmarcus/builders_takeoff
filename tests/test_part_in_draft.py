@@ -174,7 +174,7 @@ def test_the_doors_told_as_drawn_are_those_of_the_whole_floor():
     assert listing.as_drawn(listing.works([storey(three_on_the_right(), doors, ("Store", "Garage"))], {}))[0].startswith("2 inside doors: ")
 
 
-def test_what_stands_by_the_old_plan_makes_up_each_length_of_either_list_or_is_not_told():
+def test_what_stands_by_the_old_plan_makes_up_each_length_of_either_list():
     """An altered floor, and the store alone is theirs. P, of a type of its own, is parted: 2.0 m of its 6.0. Q, between the store and the garage, is theirs whole;
     U and V are of the rest whole. Of every wall the first 0.5 m stand, the next 0.5 m are not clear, and the rest is new."""
     of = storey(three_on_the_right(), None, ("Kitchen", "Utility", "Garage"), types=TypesSaid("2027-01-01T09:00:00+00:00", (("S1", "framed", ("P",)),)))
@@ -185,10 +185,8 @@ def test_what_stands_by_the_old_plan_makes_up_each_length_of_either_list_or_is_n
     got = listing.draft([of], listing.works([of], {}), all_new=False)
     mine, rest = ({x.line.what.partition(",")[0]: x.line for x in lines if x.line.item == li.INSIDE_WALL} for lines in (got.lines, got.not_theirs))
     for x in (*mine.values(), *rest.values()):
-        if x.of_it:
-            assert x.of_it.stands + x.of_it.new + x.of_it.unclear == pytest.approx(x.quantity, abs=0.001)
-        else:
-            assert "not told apart by the old plan" in x.how
-    assert [(round(x["type S1"].quantity, 1), x["type S1"].of_it) for x in (mine, rest)] == [(2.0, None), (4.0, None)]
+        assert x.of_it.stands + x.of_it.new + x.of_it.unclear == pytest.approx(x.quantity, abs=0.001)
+    told = [x["type S1"].of_it for x in (mine, rest)]         # P is parted at 2.0 m, and each list has the old plan's word on its own metres
+    assert [(round(x.stands, 2), round(x.unclear, 2), round(x.new, 2)) for x in told] == [(0.5, 0.5, 1.0), (0.0, 0.0, 4.0)]
     assert mine["type not given"].of_it.stands == pytest.approx(0.5) and rest["type not given"].of_it.stands == pytest.approx(1.0)
     assert all("counted as new" in x.how for x in (mine["type not given"], rest["type not given"]))
