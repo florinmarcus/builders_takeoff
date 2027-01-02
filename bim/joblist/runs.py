@@ -37,4 +37,19 @@ def named(run: Sequence[Wall]) -> tuple[str, Pt]:
     return f"{sum(w.length for w in run):.2f} m at {at[0] + 0.0:.2f};{at[1] + 0.0:.2f}", at
 
 
-__all__ = ["named", "straight"]
+def from_end(run: Sequence[Wall]) -> tuple[Pt, list[tuple[Wall, float, float, bool]]]:
+    """The end that the metres of a run count from, the left one, or the upper one of a run that stands more than it lies; and each wall in order from
+    there: from how many metres to how many, and whether it is drawn the other way."""
+    a, b = max(((p, q) for w in run for x in run for p in (w.start, w.end) for q in (x.start, x.end)), key=lambda e: math.dist(*e))
+    lies = abs(a[0] - b[0]) >= abs(a[1] - b[1])
+    a, b = sorted((a, b), key=lambda p: p[0] if lies else -p[1])
+
+    def far(p: Pt) -> float:
+        return g.dot(g.sub(p, a), g.sub(b, a))
+    out, at = [], 0.0
+    for w in sorted(run, key=lambda w: far(g.midpoint(w.start, w.end))):
+        out.append((w, at, at := at + w.length, far(w.end) < far(w.start)))
+    return a, out
+
+
+__all__ = ["from_end", "named", "straight"]

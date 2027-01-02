@@ -174,13 +174,13 @@ flowchart TD
 - **A gap is never closed silently.** Up to 10 mm is a join, as today. Anything wider is a G for the AI, an `assumed`
   edge with its question, or no outline.
 - **An assumed edge has no finish and no skirting.** Its length is listed, since a wall may stand there.
-- **Rooms do not wait for `close_storey`.** On real plans many
-  storeys do not close (the finders' last run: 0 of 5 jobs; the prototype: 3 of 5), and
-  a fit-out may show only part of a floor. A room needs only the walls round it.
+- **Rooms do not wait for `close_storey`.** On real plans many storeys do not close,
+  and a fit-out may show only part of a floor. A room needs only the walls round it.
 - **What a region is.** Code lays every wall body on a 0.1 mm grid, cuts all their sides where they meet, and walks
   round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. A piece
   shorter than one step of that grid, as where two walls' corners meet a hair apart, is no edge, and its neighbours meet, while over three pieces are left (W1.417). Each edge
-  names the wall and the face, or the end, it lies on.
+  names the wall and the face, or the end, it lies on. No body may have a corner turned inwards, or wrong spaces come out (W1.563): a short face that leans is laid
+  level with the long one, for the body alone; a corner the grid turns inwards is set back; a pier with no thickness takes no space; one that crosses itself is refused (`NoBody`).
 - **A pier or a thin glazed screen is not a wall held.** A screen under 50 mm thick would be refused as a wall, so it is
   a line of kind `other`, with its id, and so is a pier's side. An `other`, `open` or `assumed` edge that runs along a face or an end of a wall held is
   refused (`room-edge`).
@@ -587,9 +587,9 @@ that stops short of a window deducts nothing for it; one wall with no height lea
 two linings in an inside and an outside corner; a nib; a room across two parts; a low lining under a high ceiling; a
 blocked doorway under a lining.
 `tests/test_room_names.py` draws each text layout and the texts that must not be taken (W1.240).
-Existing tests that add an inside wall with no height or status gain both (done, W1.228). Built: the tests of step 1's
+Built: the tests of step 1's
 checks and of `partitions_by_type`; in `tests/test_bim_rooms.py`, the room checks, the regions, floor and ceiling areas and the
-floor check (W1.232, W1.233, W1.235). Each room check, and each that runs again at the close, was switched off once, and a test then failed.
+floor check (W1.232, W1.233, W1.235). Each room check was switched off once, and a test then failed.
 
 ## Code map
 

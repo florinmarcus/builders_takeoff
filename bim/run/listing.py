@@ -14,6 +14,7 @@ from bim.joblist import lines as li
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
 from bim.joblist.not_counted import not_counted
+from bim.joblist.wall_types import STANDS
 from bim.run import floor_questions as fq
 from bim.run import work
 
@@ -221,6 +222,8 @@ def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt]) -> list[li.Lin
     this one doubt does not reach it (W1.529)."""
     new = [replace(d, kind="some_there", of=d.asks, found=SOME_STAYS) for d in doubts if d.asks == "status"][:1]
     def found(x: li.Line) -> list[db.Doubt]:
+        if x.made == STANDS:                                  # a person said so of this very wall (W1.572)
+            return []
         return new if not x.of_it else [replace(d, found=x.of_it.doubt) for d in new if x.of_it.doubt]
     return li.doubted(lines, found)
 

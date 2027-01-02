@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from bim.bimmodel import Basis, Value
-from bim.bimmodel.regions import Pier, body_of
+from bim.bimmodel.regions import FLAT, Pier, body_of, no_body
 from bim.reader.floor.lines import boxed, stem
 
 if TYPE_CHECKING:
@@ -49,8 +49,14 @@ def over_openings(b: FloorBuild, ends: Ends, how: dict[str, How], step: float | 
 def piers_and_ends(b: FloorBuild, trace: dict, ends: Ends, cut: Ring) -> list[Pier]:
     """The piers traced, each on the drawn lines round it, and those the ring was cut to; then the ends that are not run on, each asked."""
     bodies, gap_at = [list(map(b.down, body_of(w))) for w in b.model.walls.values()], ends.gap_at
-    piers = [Pier(p["id"], tuple(map(b.up, boxed([v / 10 for v in p["box"]], b.lines, bodies)))) for p in trace["piers"]] + [
-        Pier(f"{p.wall}/more{n}", p.corners) for n, p in enumerate(cut.piers, 1)]
+    boxes = [Pier(p["id"], tuple(map(b.up, boxed([v / 10 for v in p["box"]], b.lines, bodies)))) for p in trace["piers"]]
+    piers = []
+    for p in (*boxes, *(Pier(f"{p.wall}/more{n}", p.corners) for n, p in enumerate(cut.piers, 1))):
+        if not (why := no_body(p.corners)):
+            piers.append(p)
+        elif p in boxes or why != FLAT:                       # W1.563: both sides of a box on one drawn line, say. A wall that had nothing more is none
+            where = {x["id"]: x.get("where", "") for x in trace["piers"]}
+            b.not_measured(p.id, f"boxed as a solid piece: {why} on the lines drawn there", where.get(p.id, ""))
     for i, x in {gap_at[x.wall, x.end]: x for x in ends.run.left if x.through}.items():
         b.ask(f"{i}, a wall line through an opening, {x.gap:.2f} m: the wall is not run on there ({x.why}). What stands there?", i)
     for x in (x for x in ends.run.left if not x.through):

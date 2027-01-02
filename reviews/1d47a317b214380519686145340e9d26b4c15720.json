@@ -1,0 +1,83 @@
+{
+  "tree": "1d47a317b214380519686145340e9d26b4c15720",
+  "head": "b74dd73212e12caf10f4701496c8a100f7f486d4",
+  "base": "2fe9227841bb49c6b9ec19deac8a71846dc6a6bb",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:17:01Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "Step 3 of the five steps still says to stop on \"a loss ... in both readings\" on any of the three floors. ADR 0270 and the new verdict table say a house that got worse does not stop a change that gains overall. A developer could drop such a change at step 3, before the overall gain is measured.",
+      "fix": "In the step 3 \"Stop when\" cell, say how ADR 0270 applies to a change meant to move numbers, naming which loss still stops at this step. If step 3 is meant to stay strict, say so in the \"By the overall gain\" paragraph."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The diagram still shows all 5 locked holdout jobs as \"never opened while building\", used only for a take-off score against the firm's own. The changed table below says B-001 and B-003 may also be run and scored against our own measure by sessions apart (ADR 0269).",
+      "fix": "Add to the holdout node or its edge that B-001 and B-003 are also run and scored against our own measure at milestones, by sessions apart, and never built towards."
+    },
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "The handover, which the manager reads first, still says F-003, F-006, F-010, B-001 and B-003 are \"never tuned on or read\". ADR 0269 and data-map.md now let the sessions that measure, run and score read the drawings of B-001 and B-003.",
+      "fix": "Change the line to: never tuned on; F-003, F-006 and F-010 never read; B-001 and B-003 read only by the sessions that measure, run and score them (ADR 0269)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/second-firm-split.md",
+        "decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md",
+        "decisions/0270-a-change-is-taken-by-its-overall-gain.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "Step 3 of the five steps still says to stop on \"a loss ... in both readings\" on any of the three floors. ADR 0270 and the new verdict table say a house that got worse does not stop a change that gains overall. A developer could drop such a change at step 3, before the overall gain is measured.",
+          "fix": "In the step 3 \"Stop when\" cell, say how ADR 0270 applies to a change meant to move numbers, naming which loss still stops at this step. If step 3 is meant to stay strict, say so in the \"By the overall gain\" paragraph."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The diagram still shows all 5 locked holdout jobs as \"never opened while building\", used only for a take-off score against the firm's own. The changed table below says B-001 and B-003 may also be run and scored against our own measure by sessions apart (ADR 0269).",
+          "fix": "Add to the holdout node or its edge that B-001 and B-003 are also run and scored against our own measure at milestones, by sessions apart, and never built towards."
+        },
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "The handover, which the manager reads first, still says F-003, F-006, F-010, B-001 and B-003 are \"never tuned on or read\". ADR 0269 and data-map.md now let the sessions that measure, run and score read the drawings of B-001 and B-003.",
+          "fix": "Change the line to: never tuned on; F-003, F-006 and F-010 never read; B-001 and B-003 read only by the sessions that measure, run and score them (ADR 0269)."
+        }
+      ],
+      "seconds": 32.5,
+      "tokens": {
+        "input": 103581,
+        "output": 4793
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 32.5,
+  "tokens": {
+    "input": 103581,
+    "output": 4793
+  }
+}

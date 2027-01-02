@@ -27,6 +27,7 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import (
     ClosingLine,
+    NoBody,
     Pier,
     body_of,
     empty_regions,
@@ -540,6 +541,28 @@ def test_regions_two_corners_a_hair_apart_leave_no_edge_without_a_length(off):
     assert m.rooms["R1"].outline_area == pytest.approx(24.0 + 300 * off, abs=0.001)
 
 
+@pytest.mark.parametrize(("x0", "t0", "x1", "t1"), [(2.0, 0.1, 2.05, 0.105), (2.0, 0.105, 2.05, 0.1), (0.0, 0.105, 0.05, 0.1), (3.5, 0.3, 3.55, 0.305)])
+@pytest.mark.parametrize("turned", [False, True])
+def test_regions_a_short_face_that_leans_gives_the_right_space_and_the_wall_stays(x0, t0, x1, t1, turned):
+    """W1.563: 5 cm long and 5 mm out of true, beside 4 m: check 6 takes it. Run on, it crosses the long face, and the tracing of spaces stopped, or laid one over a wall."""
+    long_, short = ((1, 2), (5, 2)), ((1 + x0, 2 + t0), (1 + x1, 2 + t1))
+    a, b = (long_[::-1], short[::-1]) if turned else (long_, short)
+    m = new(*shell(), WallIn(storey="00", face_a=a, face_b=b, external=False, source=SRC, basis=Basis.SCALED, height=M24, status="existing"))
+    [one] = empty_regions(m.walls.values())
+    assert one.area == pytest.approx(24.0 - (4 + 0.05) / 2 * (t0 + t1) / 2, abs=0.001) and len(one.loops) == 2
+    held(m, as_room(one))
+
+
+def test_regions_a_corner_that_the_grid_turns_inwards_by_a_hair_stops_nothing():
+    """W1.563: face b, 9 cm long beside 2 m, leans as much as check 6 lets it. Its end runs on into the wall below, its corners go on the 0.1 mm grid, and the body has a corner
+    turned inwards."""
+    a, b = ((2.97142246, 1.98984906), (2.97142246, 0.0)), ((2.92141813, 0.08972807), (2.91894486, -0.005))
+    m = new(*shell(), WallIn(storey="00", face_a=a, face_b=b, external=False, source=SRC, basis=Basis.SCALED, height=M24, status="existing"))
+    [one] = empty_regions(m.walls.values())
+    assert one.area == pytest.approx(24.0 - g.shoelace_area([*a, *b[::-1]]), abs=0.001)
+    held(m, as_room(one))
+
+
 @pytest.mark.parametrize("gap,rooms", [(0.0, 2), (0.009, 2), (0.012, 1)])
 def test_regions_a_gap_over_10_mm_is_never_closed(gap, rooms):
     m = new(*shell(), body(3.0, 0.0, 3.1, 4.0 - gap))
@@ -584,6 +607,20 @@ def test_regions_a_pier_against_a_wall_and_a_column_are_other_edges():
     assert west.area == pytest.approx(12.0 - 0.2 - 0.25)
     assert [sum(e.id == i for loop in west.loops for e in loop) for i in ("C7", "C8")] == [3, 4]
     held(m, as_room(west))
+
+
+@pytest.mark.parametrize("flat", [((1, 0), (2, 0), (2, 0), (1, 0)), ((1, 2), (2, 2), (2, 2.00004), (1, 2.00004)), ((-0.1, 2), (6.1, 2), (6.1, 2), (-0.1, 2)), ((1, 2),) * 4])
+def test_regions_a_pier_with_no_thickness_takes_no_space(flat):
+    """W1.563: on a wall, free in the room, right across it, and one point."""
+    [one] = empty_regions(new(*shell()).walls.values(), piers=[Pier("M1", flat)])
+    assert one.area == pytest.approx(24.0) and len(one.loops[0]) == 4
+
+
+@pytest.mark.parametrize("crossed", [((1, 1), (2, 2), (2, 1), (1, 2)), ((1, 1), (3, 2), (3, 1), (1, 1.5)), ((1, 1), (3, 1), (1.5, 1.5), (1, 3))])
+def test_regions_a_pier_that_crosses_itself_or_has_a_corner_inwards_is_refused_in_words(crossed):
+    with pytest.raises(NoBody, match="M1 is no body beside which a space can be told: its sides cross") as e:
+        empty_regions(new(*shell()).walls.values(), piers=[Pier("M1", crossed)])
+    assert e.value.id == "M1"
 
 
 def test_regions_a_screen_drawn_across_a_gap_is_an_other_edge():

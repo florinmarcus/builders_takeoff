@@ -31,10 +31,12 @@ from bim.reader.job.ends import Ends as Run
 from bim.reader.job.ends import run_on, strips_of
 from bim.reader.job.faces import moved_out
 from bim.reader.job.layers import Layered, join, layered
-from bim.reader.job.meets import slanted
+from bim.reader.job.meets import is_none, slanted
 from bim.reader.job.ring import Ring
 from bim.reader.job.ring import shut as shut_ring
 from bim.reader.job.settle import Settled, Strip, settle
+
+FAR_MM = 1_000_000              # a km of paper: a cut that leaves a strip longer has gone off along another's side, and a floor with it never ends (W1.553)
 
 
 @dataclass(frozen=True)
@@ -123,6 +125,7 @@ class Round:
     arcs: list
     pieces: list
     traces: list
+    alone: list                                               # those left with no length, which the BIM model refuses (W1.553)
     how: dict[str, How]
 
 
@@ -184,7 +187,7 @@ def read_walls(b: FloorBuild, trace: dict, step: float | None) -> WallsRead:
     arcs = round_ones(b, drawn.bent, strips.pieces, drawn.traces)
     bow = bowed(b, drawn.bent, arcs)
     how, judged = strips.how | drawn.how | arcs.how | bow.how, drawn.judged | bow.judged
-    whole = joined(b, strips.layers, arcs.pieces, bow.traces, [*strips.alone, *drawn.alone], how, step)
+    whole = joined(b, strips.layers, arcs.pieces, bow.traces, [*strips.alone, *drawn.alone, *arcs.alone], how, step)
     how |= whole.how
     ends = ends_and_gaps(b, whole.settled, how, step)
     cut = ring(ends, how)
@@ -218,21 +221,28 @@ def from_strips(b: FloorBuild, trace: dict, step: float | None) -> Strips:
     for s in b.found["strips"]:
         if trace["H"].get(s["id"]) in ("outside wall", "inside wall"):
             one, two = [tuple(map(tuple, s[f])) for f in ("face_a", "face_b")]
-            one, two = moved_out(one, two, lines, scale), moved_out(two, one, lines, scale)
+            if not is_none((one, two)):                       # W1.553: one of no length is offered as it is, and refused
+                one, two = moved_out(one, two, lines, scale), moved_out(two, one, lines, scale)
             strips.append((s, one, two, trace["H"][s["id"]] == "outside wall"))
     strips.sort(key=lambda s: -math.dist(*s[1]))
     trial = deepcopy(b.model)
     how, pieces, alone, as_found = {}, [Strip(w.id, w.face_a, w.face_b, kept=True) for w in b.model.walls.values()], [], {}
     # W1.266: an outside wall drawn in layers, each found as a strip of its own, is one wall. As found: a layer is not cut by the layer beside it
-    layers = layered(*([Strip(s["id"], up_(b, one), up_(b, two)) for s, one, two, outside in strips if outside is side] for side in (True, False)))
+    layers = layered(*([Strip(s["id"], up_(b, one), up_(b, two)) for s, one, two, outside in strips if outside is side and not is_none((one, two))]
+                       for side in (True, False)))
     for s, one, two, outside in strips:
         as_found[s["id"]] = up_(b, one), up_(b, two)
-        one, two = square_cut(one, two, [body_mm(b, w) for w in trial.walls.values()])
+        if not is_none((one, two)):
+            one, two = square_cut(one, two, [body_mm(b, w) for w in trial.walls.values()])
         strip = Strip(s["id"], up_(b, one), up_(b, two))
         how[strip.id] = How("found", (f"strip found by the drawing reader's {s['finder']} finder ({s['finder_id']}), its faces on "
                             f"the plaster lines; scaled at 1:{scale}"), outside)
+        stands = can_stand(b, strip, outside, step)
+        if stands and max(map(g.length, (one, two))) > FAR_MM:
+            b.not_measured(strip.id, "it runs along a wall already held, and cut there it came out over a km long on the sheet", "")
+            continue
         tried(b, trial, strip, outside, step)
-        (pieces if can_stand(b, strip, outside, step) else alone).append(strip)
+        (pieces if stands else alone).append(strip)
     return Strips(pieces, alone, layers, as_found, how)
 
 
@@ -240,6 +250,9 @@ def from_traces(b: FloorBuild, trace: dict, pieces: list, step: float | None) ->
     """The walls the AI traced, each measured on the drawn lines beside the walls before it."""
     how, traces, alone, bent, judged, by_hatch, scale = {}, [], [], [], {}, {}, b.found["scale"]
     for t in trace["walls"]:
+        if is_none(rough(t)):
+            b.not_measured(t["id"], "traced with a face of no length", t["where"])
+            continue
         now = settle(pieces, traces)
         measured, note, edge = traced(t, b.lines, [body_mm(b, w) for w in (*now.pieces, *now.traces)], scale)
         if measured is None:
@@ -280,7 +293,9 @@ def round_ones(b: FloorBuild, bent: list, pieces: list, traces: list) -> Round:
         pieces, traces = ([with_faces(s, moved) for s in x] for x in (pieces, traces))
         had = sum(s.id.startswith(f"{c.traces[0]}.") for s in traces)   # W1.452: one trace over a way through is a wall on each side of it
         traces += [Strip(f"{c.traces[0]}.{n}", *wall) for n, wall in enumerate(walls, had + 1)]
-    return Round(arcs, pieces, traces, how)
+    alone = [s for s in (*pieces, *traces) if is_none((s.face_a, s.face_b))]
+    pieces, traces = ([s for s in x if s not in alone] for x in (pieces, traces))
+    return Round(arcs, pieces, traces, alone, how)
 
 
 def bowed(b: FloorBuild, bent: list, before: Round) -> Bowed:
