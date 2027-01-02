@@ -1,0 +1,99 @@
+{
+  "tree": "9bb83548a82a5da30583d45e0be9175ed325a11e",
+  "head": "f407704206bfa37a2576847a3d5e77fd838ddc17",
+  "base": "0a02418e888ad4edcea1b1fdb039156312918dee",
+  "branch": "claude/bim-w1.592",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:28:11Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "wrong number",
+      "problem": "Input: a job confirmed as `new` (a new house on a clear plot). While `CLEAR_PLOTS` is (None, None), which the code marks as \"not counted yet\", the first sheet says \"we have run this on a number of real jobs\". I found no record in the repo that any real job was ever run as a clear plot. Until this change the same kind had `is_tried=False` and the draft said \"tried on drawn papers only: please check\". The draft now tells a builder of real-job experience that has no source, and drops the warning.",
+      "fix": "Fill `CLEAR_PLOTS` from the scorer's record, counting only jobs the run itself calls `new`, and cite that record. Until it is counted, or if the count is 0, keep \"This kind of job was tried on drawn papers only: please check.\" for `new`. Add a test for the (None, None) and zero-count cases, and update run.md, \"What the job is\", to match."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "Brief W1.592 covers the first sheet's words on old and new walls: which were told apart, and by whom. This change to the clear-plot \"how far it was tried\" sentence (`CLEAR_PLOTS`, `_tried`) is not in that brief.",
+      "fix": "Move it to its own item with a brief that says where the clear-plot claim comes from, or add it to the scope of the W1.592 brief."
+    },
+    {
+      "file": "requirements/briefs/W1.592.md",
+      "kind": "remark",
+      "problem": "The brief limits W1.592 to the first sheet's words on old and new walls. The docs also record two other changes under W1.592: the dry lining extras on the \"not measured\" list (quantities.md, and draft.md), and the first sheet's words on how many real jobs each kind was run on (run.md, `OLD_BUILDINGS` and `CLEAR_PLOTS`). Neither is in the brief, so a reader cannot check them against marks or a done rule.",
+      "fix": "Have the manager add both items to the \"In scope\" section of the W1.592 brief, with their marks, or move them to their own item ID and brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/job.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "wrong number",
+          "problem": "Input: a job confirmed as `new` (a new house on a clear plot). While `CLEAR_PLOTS` is (None, None), which the code marks as \"not counted yet\", the first sheet says \"we have run this on a number of real jobs\". I found no record in the repo that any real job was ever run as a clear plot. Until this change the same kind had `is_tried=False` and the draft said \"tried on drawn papers only: please check\". The draft now tells a builder of real-job experience that has no source, and drops the warning.",
+          "fix": "Fill `CLEAR_PLOTS` from the scorer's record, counting only jobs the run itself calls `new`, and cite that record. Until it is counted, or if the count is 0, keep \"This kind of job was tried on drawn papers only: please check.\" for `new`. Add a test for the (None, None) and zero-count cases, and update run.md, \"What the job is\", to match."
+        },
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "Brief W1.592 covers the first sheet's words on old and new walls: which were told apart, and by whom. This change to the clear-plot \"how far it was tried\" sentence (`CLEAR_PLOTS`, `_tried`) is not in that brief.",
+          "fix": "Move it to its own item with a brief that says where the clear-plot claim comes from, or add it to the scope of the W1.592 brief."
+        }
+      ],
+      "seconds": 24.6,
+      "tokens": {
+        "input": 199863,
+        "output": 3416
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.592.md",
+          "kind": "remark",
+          "problem": "The brief limits W1.592 to the first sheet's words on old and new walls. The docs also record two other changes under W1.592: the dry lining extras on the \"not measured\" list (quantities.md, and draft.md), and the first sheet's words on how many real jobs each kind was run on (run.md, `OLD_BUILDINGS` and `CLEAR_PLOTS`). Neither is in the brief, so a reader cannot check them against marks or a done rule.",
+          "fix": "Have the manager add both items to the \"In scope\" section of the W1.592 brief, with their marks, or move them to their own item ID and brief."
+        }
+      ],
+      "seconds": 19.7,
+      "tokens": {
+        "input": 105639,
+        "output": 2955
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 44.4,
+  "tokens": {
+    "input": 305502,
+    "output": 6371
+  }
+}

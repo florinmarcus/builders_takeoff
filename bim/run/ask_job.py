@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pymupdf
 
+from bim import faults
 from bim.reader.floor.ask import AI, NotRead, answered_by, ask, one_object, said
 from bim.reader.job import schedule_sheets as sheets
 from bim.run import whole
@@ -29,6 +30,7 @@ LOOKS = ("look_1", "look_2")
 SCALE = re.compile(r"\b1\s?:\s?(?:5|10|20|25|50|75|100|125|200|250|500|1000|1250|2500)\b")
 PAPER_LETTERS = 1500                      # a guess: with this many letters a page that names a scale in passing is still a paper, if it holds little line work
 OURS = {"S", "D", "facts", "old", *FACTS, *OLD}          # all that an answer may hold, but for the ids
+SHAPE = {"S": {"*": [str]}, "D": {"*": {"facts": [str], "old": str}}}          # of an answer, as `refused` counts on it
 LINES = 300                               # a guess: drawn pieces on a page of a paper: a form's boxes, a letterhead; a plan has more
 
 
@@ -89,7 +91,9 @@ def what_job(folder: Path, pages: Sequence[Page], at: Path, through: Path, model
     try:
         with ThreadPoolExecutor(len(LOOKS)) as pool:
             looks = list(pool.map(lambda name: _look(at / f"{name}.json", offered, model or AI, through / name), LOOKS))
-    except SystemExit as e:                                   # refused twice, or no answer: a person says it without us
+    except faults.Refused as e:                               # refused twice, or no answer: a person says it without us
+        # its words may quote what the AI copied from a paper, and no word of a paper stays in the run: kind, type and line alone
+        faults.log_told(faults.Told(faults.REFUSED, type(e).__name__, line=faults.line(e)), faults.RUN, recovered="a person says what the job is")
         print(f"What the job is could not be read off the papers: {e}", flush=True)
         return no_answer(offered)
     return found(offered, looks)
@@ -105,7 +109,7 @@ def _look(done: Path, offered: Offer, model: str, at: Path) -> dict:
     try:
         (at / "lines.txt").write_text(lines, encoding="utf-8")                  # what a PDF prints may hold any letter, and Windows would write its own code page
         got = ask(at, PROMPT.read_text(encoding="utf-8"), model, "job", lambda x: refused(x, offered.lines), PROMPT.name,
-                  done.with_suffix("") / "job")
+                  done.with_suffix("") / "job", shape=SHAPE)
     finally:
         if raw := [bare(p.read_text(encoding="utf-8")) for p in (at / "job_refused_raw.json", at / "job_raw.json") if p.exists()]:
             _save(done.with_name(f"{done.stem}_raw.json"), {"by": by, "answers": raw})

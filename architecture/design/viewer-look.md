@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-    w["whole house"] --> f["each floor:<br/>rooms, then walls and doors"] --> n["each space<br/>not counted"] --> t["thrown out<br/>by our checks"] --> d["the three<br/>biggest doubts"] --> e["what is not<br/>in here"]
+    w["whole house"] --> f["each floor:<br/>rooms, then walls and doors"] --> n["floor by floor,<br/>what is not counted"] --> t["thrown out<br/>by our checks"] --> d["the three<br/>biggest doubts"] --> e["what is not<br/>in here"]
     f -. "one button" .-> o["the drawing laid over,<br/>with a handle to drag"]
 ```
 
@@ -21,6 +21,8 @@ flowchart LR
 | Wet | `#a3f3fb` | bath, shower, utility |
 | Halls | `#fff3c6` | hall, landing, porch, boot room |
 | Storage | `#c495f1` | cupboard, pantry, dressing room |
+| A wall that is new; stands already; a screen | `#ea8a18`; `#612c06`; `#2982e9` | where the house says so of any wall: then these take the place of the two browns below |
+| A wall not clear by the old plan, or of which nobody said it | `#929292` | its card says which of the two |
 | Outside walls | `#6c3f1c` | a tenth lighter when the height is not known |
 | Inside walls | `#c8935a` | the same |
 | Doors | `#2f7d74` | an inside door |
@@ -32,7 +34,7 @@ flowchart LR
 | **Red** `#e0122f` | a gap: we have nothing there. **Used for nothing else.** So no room is pink, peach or salmon |
 | **Yellow and black stripes** `#ffd21f` `#1b1b1b` | we saw it, and did not count it; the reason is on its card |
 | **Small crosses on white**, dashed label | we read it, and our own checks threw it out; the reason is on its card |
-| **Small "?"** | in doubt by a question of its own; one about the whole floor stands on the floor's label, and is told on its card. A black "?" is one of the biggest doubts |
+| **Small "?"** | in doubt by a question of its own; one about the whole floor stands on the floor's label, and is told on its card. One sign for all; where labels lie close, a room with one of the five biggest doubts keeps its own |
 | **Dashed box: "We have not worked out what is missing"** | the gaps were not worked out, so no red does not mean that all is there |
 | **Low wall, 1 m** | its height is not known |
 | **Pale house, a few things in colour** | the things that one number is made of |

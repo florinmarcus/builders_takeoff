@@ -3,10 +3,12 @@ no file, no drawing, no clock. It works out no quantity and changes nothing: eac
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis, LoneDoor, Opening, Room, Wall
+from bim.bimmodel import geometry as g
 from bim.draft import takeoff as dr
 from bim.draft.causes import key, short, together
 from bim.joblist import doubts as db
@@ -16,9 +18,10 @@ from bim.joblist.answers import Work
 from bim.joblist.held import SCRAP_M2, Held
 from bim.joblist.not_counted import not_counted
 from bim.joblist.scope import NOT_HOME, NOT_YOURS, STAYS
-from bim.viewer import words
+from bim.joblist.wall_types import WORDS
+from bim.viewer import states, words
 
-CONTRACT = "1.1"
+CONTRACT = "1.2"
 COUNTED, NOT_COUNTED, THROWN_OUT = "counted", "not counted", "thrown out"
 WORST = (dr.IN_DOUBT, dr.WAITS, dr.BY_EYE, dr.SAID, dr.NO_DOUBT)  # the draft's own five words, the one to look at first
 OF_WALLS = (*db.ANY_WALL, *li.PARTED.values())
@@ -31,9 +34,9 @@ NOT_THERE = (
         "What our checks threw out, but for rooms",
         "We keep only a sentence on each yet, and not where it stood. So what you see is not all that was read.",
     ),
-    ("Glass screens", "They are no thing of the BIM model yet."),
 )
 NO_LINE = "No line of the draft counts it."
+SCREEN = "It is glass and no wall for us: it is in no length of walls, and the skirting beside it leaves it out."
 NO_OUTLINE = "Its name was read, and no line round it, so it has no area."
 ASIDE = {NOT_YOURS: "You said that it is not your work.", NOT_HOME: "You said that it is not of this home.", STAYS: "You said that it stays as it is."}
 
@@ -145,6 +148,7 @@ class _House:
     def __init__(self, held: Mapping[str, Held], floors: Mapping[str, str], d: dr.Draft) -> None:
         self.held, self.floors, self.d = held, floors, d
         self.own = [x for x in d.lines if not x.is_total]
+        self.states = states.States(held, d)
         self.asked = {key(y): c.name for c in d.causes for y in c.doubts}
         self.told = {y: r.name for r in d.replies for y in r.doubts}
         self.state: dict[str, Callable[[Collection[str]], str | None]] = {}          # by its name in the file: how sure a thing is without some questions
@@ -190,9 +194,11 @@ class _House:
         return list(dict.fromkeys(i for e in x.line.elements if (i := self._id(x.line.storey, e))))
 
     def _of_total(self, x: dr.DraftLine) -> list[str]:
-        """Those of the lines it adds up."""
-        mine = x.line.item, x.line.is_finish
-        parts = [y for y in self.own if (y.line.item, y.line.is_finish) == mine and not y.line.apart and x.line.storey in (y.line.storey, li.HOUSE)]
+        """Those of the lines it adds up. One of new walls has no wall that a person said is none of them, and none of a floor that it lacks."""
+        item = db.PART_OF.get(x.line.item, x.line.item)
+        less = () if item == x.line.item else WORDS
+        here = [y for y in self.own if x.line.storey in (y.line.storey, li.HOUSE) and y.line.storey not in x.line.without]
+        parts = [y for y in here if (y.line.item, y.line.is_finish) == (item, x.line.is_finish) and not y.line.apart and y.line.made not in less]
         return list(dict.fromkeys(i for y in parts for i in self._things_of(y)))
 
     def _id(self, storey: str, i: str) -> str | None:
@@ -264,6 +270,7 @@ class _House:
             *(self._lone(x) for x in m.lone_doors.values() if x.storey == st),
             *self._holes(h, st),
             *self._not_held(h, st),
+            *self._screens(h, st),
         ]
 
     def _thing(self, st: str, i: str, kind: str, *parts: Mapping[str, object]) -> dict:
@@ -327,6 +334,10 @@ class _House:
             _place([_ring([*w.face_a, *reversed(w.face_b)])]),
             {
                 "middle": [_mm(w.start), _mm(w.end)],
+                "parts": [
+                    {"from": round(a, 3), "to": round(b, 3), "state": state, "by": by or None, "outline": [_ring(states.cut(w, a, b))]}
+                    for (a, b), state, by in self.states.of(w)
+                ],
                 "foot": words.level(0, "the floor") if foot is None else words.level(-foot.number, words.FROM[foot.basis]) if words.is_known(foot) else None,
                 "top": words.level(high.number, whence) if words.is_known(high) else None,
                 "sizes": [words.size("length along the middle", w.length, "m", words.FROM[w.basis]), words.size_of("thickness", w.thickness_value)],
@@ -393,6 +404,17 @@ class _House:
                     {"name": name, **self._said(st, x.id, [], x.basis), **self._held(self._is_used(st, x.id)), **_place([_ring(x.outline)]), "foot": foot},
                 )
             )
+        return out
+
+    def _screens(self, h: Held, st: str) -> list[dict]:
+        """Each glass screen that the AI found, which is no thing of the BIM model: where it was read, from end to end."""
+        out = []
+        for i in sorted(i for s, i in h.screens if s == st):
+            ends = h.screen_at.get((st, i))
+            place = {"middle": [_mm(p) for p in ends], **_place([], g.midpoint(*ends))} if ends else _place([])
+            size = [words.size("length, not in the draft", math.dist(*ends), "m", "scaled off the drawing")] if ends else []
+            about = self._about(d for d in h.doubts if d.kind == "screen" and d.storey == st)
+            out.append(self._thing(st, f"glass{i}", "glass screen", {"held": NOT_COUNTED, "why": SCREEN, "sizes": size, **place, **about}))
         return out
 
     def _not_held(self, h: Held, st: str) -> list[dict]:

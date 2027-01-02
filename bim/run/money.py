@@ -133,8 +133,18 @@ def to_confirm(works: Sequence[Work], items: Collection[str]) -> list[str]:
     out = {}
     for w in works:
         for q in (q for q in w.open if q.id != ALWAYS and SIZE[q.id] != SMALL and not any(s.moves for s in q.spots) and work.bears(Doubt(q.id, "", ""), items)):
-            out[q.id] = f"To confirm: {TAKEN[q.id]}." if q.id in TAKEN else f"Not asked, as it moves no number here: {q.text}"
-    return [out[k] for k in sorted(out, key=RANK.__getitem__)]
+            out[q.id] = _of_types(works) if q.id == "type" else \
+                f"To confirm: {TAKEN[q.id]}." if q.id in TAKEN else f"Not asked, as it moves no number here: {q.text}"
+    return [out[k] for k in sorted(out, key=RANK.__getitem__) if out[k]]
+
+
+def _of_types(works: Sequence[Work]) -> str:
+    """By thickness alone go the walls that nobody gave a type. Where somebody gave some, these are named by floor; empty: there is none (W1.592)."""
+    walls = [x for w in works for x in w.lines if x.item == li.INSIDE_WALL]
+    if not any(x.typed for x in walls):
+        return f"To confirm: {TAKEN['type']}."
+    of = ", ".join(dict.fromkeys(x.storey for x in walls if not x.typed))
+    return f"To confirm, of the inside walls that you gave no type ({of}): {TAKEN['type']}." if of else ""
 
 
 def not_all_new(works: Sequence[Work], said: Mapping[str, str]) -> list[str]:

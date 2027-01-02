@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from bim.faults import Refused
 from bim.bimmodel import Basis
 from bim.joblist import by_eye as eye
 from bim.reader.job.heights.hand_on import hand_on
@@ -605,7 +606,7 @@ def test_the_run_settles_no_answer_that_was_refused(tmp_path):
     for n in (1, 2):
         (tmp_path / f"ground_look{n}").mkdir()
         (tmp_path / f"ground_look{n}" / "heights.json").write_text(json.dumps(bad))
-    with pytest.raises(SystemExit, match="about right"):
+    with pytest.raises(Refused, match="about right"):
         run.settle_all({"storeys": [{"name": "Ground", "scale": 50}]}, tmp_path)
     assert not (tmp_path / "heights.json").exists()
 

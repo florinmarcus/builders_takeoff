@@ -1,0 +1,68 @@
+{
+  "tree": "87282c5395657327ad0f35ba97630f31324076c0",
+  "head": "3ebe8f6349b2601d494bb09a731cf7781bf007e5",
+  "base": "af30c6c6f4481581d397cd0702de22b528e9ab27",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:09:36Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The new section does not meet the template this same change adds. It has no page of one real house before and after in words; \"Before\" and \"After\" only describe how the answer is typed. The reader of B-002's draft is not asked to say which sentence is not true there. A developer has to ask before coding.",
+      "fix": "Add the B-002 first-sheet or question wording before and after, in words, from the manager or the runner (or say it is sent in a message). Change the last sentence to: \"The second runner reads B-002's draft whole before the merge and says which sentence is not true there.\""
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The one-colour case has no rows for its answers, \"all of them stand\" and \"all are new\". The template asks for each answer that can be given. No letter is asked in this case, and the only answer form defined is `colours` by letter, so a developer has to guess how the person gives the answer and what it does to the lines.",
+      "fix": "Add a table row each for \"all stand\" and \"all are new\". Give the exact answer form, what happens to the metres, and what it means for walls named by number and for \"no fill\" or \"not clear\" stretches."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The new section does not meet the template this same change adds. It has no page of one real house before and after in words; \"Before\" and \"After\" only describe how the answer is typed. The reader of B-002's draft is not asked to say which sentence is not true there. A developer has to ask before coding.",
+          "fix": "Add the B-002 first-sheet or question wording before and after, in words, from the manager or the runner (or say it is sent in a message). Change the last sentence to: \"The second runner reads B-002's draft whole before the merge and says which sentence is not true there.\""
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The one-colour case has no rows for its answers, \"all of them stand\" and \"all are new\". The template asks for each answer that can be given. No letter is asked in this case, and the only answer form defined is `colours` by letter, so a developer has to guess how the person gives the answer and what it does to the lines.",
+          "fix": "Add a table row each for \"all stand\" and \"all are new\". Give the exact answer form, what happens to the metres, and what it means for walls named by number and for \"no fill\" or \"not clear\" stretches."
+        }
+      ],
+      "seconds": 27.0,
+      "tokens": {
+        "input": 109011,
+        "output": 3632
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 27.1,
+  "tokens": {
+    "input": 109011,
+    "output": 3632
+  }
+}

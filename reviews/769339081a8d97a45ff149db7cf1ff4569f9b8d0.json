@@ -1,0 +1,118 @@
+{
+  "tree": "769339081a8d97a45ff149db7cf1ff4569f9b8d0",
+  "head": "ed2f0e7db5b5992e7201d5510d720a3e01f16af6",
+  "base": "269a9dcc9299f35debe177eaaf6fe477e48ca60b",
+  "branch": "claude/bim-w1.589",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T06:20:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.589.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "Out of scope: the new `is_known` path of `refused` (a door count by number names refused floors without judging them), with its test in tests/test_net_gross_doors.py, is mixed into W1.589. The brief covers only the new-walls total and the glass flag, and says no score can change.",
+      "fix": "Move the change to its own item and brief, or add it to the W1.589 brief with the manager's order for it."
+    },
+    {
+      "file": "architecture/design/wall-types.md",
+      "kind": "remark",
+      "problem": "The rule for when the doubt \"some of this may be there already\" is lifted does not match `new_walls.settled`. The code, and `tests/test_new_walls.py`, lift it on `\"stands already\": \"none\"` even when metres have no type given. The 'Once a person said what stands' bullet can be read as requiring 'no metre without a word' in that case too. The bullet under 'The new walls together' leaves out the 'none' route altogether. The code also keeps the doubt where the old plan says that some stands, not only where it is not clear.",
+      "fix": "In both bullets write: the doubt goes when a person said that none stands (types or not), or said what stands and left no metre without a word. It stays where the old plan says that some of it stands, or is not clear."
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The change to the 'Old beside new' paragraph on refused floors and doors concerns the scorer. Brief W1.589 does not ask for it; that brief says no score can change.",
+      "fix": "Move this paragraph, with its scorer and test change, to a commit under its own item ID and brief, or add it to the scope of brief W1.589."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held/state.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/new_walls.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/by_type.py",
+        "bim/run/listing.py",
+        "bim/viewer/scene.py",
+        "evals/net_gross.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_new_walls.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_parted_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "Out of scope: the new `is_known` path of `refused` (a door count by number names refused floors without judging them), with its test in tests/test_net_gross_doors.py, is mixed into W1.589. The brief covers only the new-walls total and the glass flag, and says no score can change.",
+          "fix": "Move the change to its own item and brief, or add it to the W1.589 brief with the manager's order for it."
+        }
+      ],
+      "seconds": 112.3,
+      "tokens": {
+        "input": 467223,
+        "output": 15877
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/measurements.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.589.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/wall-types.md",
+          "kind": "remark",
+          "problem": "The rule for when the doubt \"some of this may be there already\" is lifted does not match `new_walls.settled`. The code, and `tests/test_new_walls.py`, lift it on `\"stands already\": \"none\"` even when metres have no type given. The 'Once a person said what stands' bullet can be read as requiring 'no metre without a word' in that case too. The bullet under 'The new walls together' leaves out the 'none' route altogether. The code also keeps the doubt where the old plan says that some stands, not only where it is not clear.",
+          "fix": "In both bullets write: the doubt goes when a person said that none stands (types or not), or said what stands and left no metre without a word. It stays where the old plan says that some of it stands, or is not clear."
+        },
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The change to the 'Old beside new' paragraph on refused floors and doors concerns the scorer. Brief W1.589 does not ask for it; that brief says no score can change.",
+          "fix": "Move this paragraph, with its scorer and test change, to a commit under its own item ID and brief, or add it to the scope of brief W1.589."
+        }
+      ],
+      "seconds": 44.3,
+      "tokens": {
+        "input": 255021,
+        "output": 6480
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 156.7,
+  "tokens": {
+    "input": 722244,
+    "output": 22357
+  }
+}

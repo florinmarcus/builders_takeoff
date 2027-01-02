@@ -1,0 +1,104 @@
+{
+  "tree": "50b713d58ea5903a6a6e99e9377f5c8bd863cc1a",
+  "head": "5a6f6572518c6702456d983ff48622ef7acb9f4b",
+  "base": "d53d00344eb4afbfb21f2651165b69c4f5f1a4dc",
+  "branch": "claude/bim-w1.574",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T05:11:48Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.574.md",
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "The note about a lost log comes from `faults.missed` (this process only) and from trying to open the file. A step that raises logs in its own child process (`bim/step.py`). With a full disk the file opens but the child's write fails, so only the child's `missed` is set. If the parent writes no entry of its own, the draft's first sheet does not say the log is incomplete, although faults.md and W1.574 say it does. The new test covers only an in-process fault.",
+      "fix": "Have the child report the failed write back to the parent (for example a field in the step's fault file that the parent appends to `faults.missed`). Add a test with a step process whose log write fails."
+    },
+    {
+      "file": "architecture/design/faults.md",
+      "kind": "remark",
+      "problem": "\"The log never breaks the run\" says that where the log cannot be written, the terminal has the fault and the draft's first sheet says so. This does not hold for every process. `faults.missed` is a list inside one process, and `_log_closed` reads only the run's own. If a step's process (`bim/step.py`) cannot write the log but does write its stop file, nothing reaches the first sheet. The warning then goes to the captured stderr in the step's `log NN.txt`, not to the terminal. `view.write` also logs after the first sheet's notes have been written.",
+      "fix": "Narrow the sentence to faults logged by the run's own process before the draft is written. Alternatively, have the step pass its missed write back with the stop data, so the parent adds it to `faults.missed`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/faults.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/run.py",
+        "bim/run/view.py",
+        "tests/code_size.txt",
+        "tests/test_by_type.py",
+        "tests/test_faults.py",
+        "tests/test_run_faults.py",
+        "tests/test_viewer_on_disk.py",
+        "tools/same_looks.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "The note about a lost log comes from `faults.missed` (this process only) and from trying to open the file. A step that raises logs in its own child process (`bim/step.py`). With a full disk the file opens but the child's write fails, so only the child's `missed` is set. If the parent writes no entry of its own, the draft's first sheet does not say the log is incomplete, although faults.md and W1.574 say it does. The new test covers only an in-process fault.",
+          "fix": "Have the child report the failed write back to the parent (for example a field in the step's fault file that the parent appends to `faults.missed`). Add a test with a step process whose log write fails."
+        }
+      ],
+      "seconds": 74.5,
+      "tokens": {
+        "input": 392591,
+        "output": 10505
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim.md",
+        "architecture/design/faults.md",
+        "architecture/design/heights.md",
+        "architecture/design/questions.md",
+        "architecture/design/reader-doors.md",
+        "architecture/design/reader-heights.md",
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-windows.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.567.md",
+        "requirements/briefs/W1.574.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/faults.md",
+          "kind": "remark",
+          "problem": "\"The log never breaks the run\" says that where the log cannot be written, the terminal has the fault and the draft's first sheet says so. This does not hold for every process. `faults.missed` is a list inside one process, and `_log_closed` reads only the run's own. If a step's process (`bim/step.py`) cannot write the log but does write its stop file, nothing reaches the first sheet. The warning then goes to the captured stderr in the step's `log NN.txt`, not to the terminal. `view.write` also logs after the first sheet's notes have been written.",
+          "fix": "Narrow the sentence to faults logged by the run's own process before the draft is written. Alternatively, have the step pass its missed write back with the stop data, so the parent adds it to `faults.missed`."
+        }
+      ],
+      "seconds": 62.0,
+      "tokens": {
+        "input": 737122,
+        "output": 9116
+      },
+      "turns": 31
+    }
+  ],
+  "seconds": 136.8,
+  "tokens": {
+    "input": 1129713,
+    "output": 19621
+  }
+}

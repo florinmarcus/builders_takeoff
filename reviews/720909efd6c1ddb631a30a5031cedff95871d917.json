@@ -1,0 +1,91 @@
+{
+  "tree": "720909efd6c1ddb631a30a5031cedff95871d917",
+  "head": "27a9f86dfc4cf7cb667e78b519edb6f7417d6244",
+  "base": "e12bdaace9cbe128cadb377fa860fa97aca4d861",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:44:01Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "wrong number",
+      "problem": "The door rule says the metres where a held door, window or screen stands \"take the word of the wall on both sides\". It gives no word when the two sides differ, or when the opening is at an end of the wall. Take an inside wall whose fill changes from standing to new at a doorway. The developer has to guess, and guessing \"stands already\" takes new metres out of the areas without a word.",
+      "fix": "Add to the rule: where the two sides differ, those metres are \"not clear\" (never standing). At an end of the wall they take the word of the one neighbouring piece, or are \"not clear\" if that is what you want. Add a drawn test of a door between two fills and one of a door at a wall's end."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "In scope point 3 and principle 4 say a colour group with no answer is \"not clear\", on the lines and the first sheet. The first STOPS mark says that with no colour answered every list, draft and number is the same as before. On a sheet with two fills and an answer without \"colours\", both cannot hold.",
+      "fix": "Say which applies. For example: an answer with no \"colours\" key changes nothing, and \"not clear\" applies only to groups left out of a \"colours\" object that is given. Or say that the new \"not clear\" words are the one allowed difference."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "Principle 8 says a picture page \"is asked as today\", but In scope point 4 removes the long colour text in `HOW` (`bim/run/by_type.py`). That text is how a picture page's colours are asked today, so the brief can be read two ways.",
+      "fix": "Say whether the old `HOW` colour text stays for picture pages and for floors where our code finds no groups, or goes for all. If it goes for all, say what the session is told to do on a picture page."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The B-001 mark cites ADR 0279 for opening B-001 after its blind score is told. `decisions/` has no ADR 0279 at this commit, so the developer cannot check the condition that guards a holdout job.",
+      "fix": "Cite ADR 0269 and ADR 0278, which set the blind run and say when scores are heard. If 0279 is still on another branch, merge it before this brief or with it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "wrong number",
+          "problem": "The door rule says the metres where a held door, window or screen stands \"take the word of the wall on both sides\". It gives no word when the two sides differ, or when the opening is at an end of the wall. Take an inside wall whose fill changes from standing to new at a doorway. The developer has to guess, and guessing \"stands already\" takes new metres out of the areas without a word.",
+          "fix": "Add to the rule: where the two sides differ, those metres are \"not clear\" (never standing). At an end of the wall they take the word of the one neighbouring piece, or are \"not clear\" if that is what you want. Add a drawn test of a door between two fills and one of a door at a wall's end."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "In scope point 3 and principle 4 say a colour group with no answer is \"not clear\", on the lines and the first sheet. The first STOPS mark says that with no colour answered every list, draft and number is the same as before. On a sheet with two fills and an answer without \"colours\", both cannot hold.",
+          "fix": "Say which applies. For example: an answer with no \"colours\" key changes nothing, and \"not clear\" applies only to groups left out of a \"colours\" object that is given. Or say that the new \"not clear\" words are the one allowed difference."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "Principle 8 says a picture page \"is asked as today\", but In scope point 4 removes the long colour text in `HOW` (`bim/run/by_type.py`). That text is how a picture page's colours are asked today, so the brief can be read two ways.",
+          "fix": "Say whether the old `HOW` colour text stays for picture pages and for floors where our code finds no groups, or goes for all. If it goes for all, say what the session is told to do on a picture page."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The B-001 mark cites ADR 0279 for opening B-001 after its blind score is told. `decisions/` has no ADR 0279 at this commit, so the developer cannot check the condition that guards a holdout job.",
+          "fix": "Cite ADR 0269 and ADR 0278, which set the blind run and say when scores are heard. If 0279 is still on another branch, merge it before this brief or with it."
+        }
+      ],
+      "seconds": 38.2,
+      "tokens": {
+        "input": 94302,
+        "output": 5491
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 38.2,
+  "tokens": {
+    "input": 94302,
+    "output": 5491
+  }
+}

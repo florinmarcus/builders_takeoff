@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import pytest
 
+from bim.faults import BadAnswer
 from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.joblist.wall_types import TypesSaid, runs_of
@@ -184,6 +185,11 @@ def test_the_question_which_type_a_wall_is_stays_for_those_with_none():
         back = {now: i for (_, i), now in h.ids.items()}
         return sorted(back[i] for x in h.doubts if x.kind == "type" for i in x.about)
     assert about() == ["P", "U", "V"] and about(("S1", "", ("P",))) == ["U", "V"] and about(("S1", "", ("P", "U", "V"))) == []
+
+
+def test_a_type_that_the_bim_model_refuses_is_a_persons_to_mend_and_no_fault_of_ours():
+    with pytest.raises(BadAnswer, match="refused by the rule type-said"):
+        hh.hold([hh.Reading(G, d.ground(), d.doors(), 50, "P-1", types=TypesSaid(WHEN, (("S1", "", ("P",)), ("s1", "", ("U",)))))])
 
 
 def test_the_second_picture_marks_each_inside_wall_and_many_are_drawn_twice_as_large(tmp_path):

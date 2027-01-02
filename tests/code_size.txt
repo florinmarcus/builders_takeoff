@@ -17,7 +17,7 @@ bim/bimmodel/room_rules.py: room_closed 26 branches
 bim/bimmodel/seen_through.py: 3 wide lines
 bim/draft/causes.py: 30 wide lines, causes 31 branches
 bim/draft/sections.py: 2 wide lines
-bim/draft/takeoff.py: 12 wide lines, draft 34 branches
+bim/draft/takeoff.py: 12 wide lines, draft 33 branches
 bim/draft/workbook.py: 14 wide lines
 bim/joblist/answers/names.py: 1 wide lines
 bim/joblist/answers/places.py: 1 wide lines
@@ -114,7 +114,7 @@ proto/w1232/openings.py: 14 wide lines, main 103 branches, main 137 lines
 proto/w1232/schedules.py: 9 wide lines
 proto/w1232/sheet.py: 1 wide lines, main 30 branches, main 81 lines
 proto/w1232/stairs.py: 4 wide lines
-proto/w1272/house.py: 33 wide lines, main 134 branches, main 118 lines
+proto/w1272/house.py: 32 wide lines, main 134 branches, main 118 lines
 proto/w1272/marked.py: 2 wide lines, main 46 branches, main 79 lines
 proto/w1272/page.py: 7 wide lines, shapes 31 branches
 proto/w1272/workbook.py: 20 wide lines, main 67 branches, main 86 lines

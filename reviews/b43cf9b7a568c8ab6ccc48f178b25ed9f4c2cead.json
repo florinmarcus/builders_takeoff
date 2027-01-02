@@ -1,0 +1,140 @@
+{
+  "tree": "b43cf9b7a568c8ab6ccc48f178b25ed9f4c2cead",
+  "head": "5f9cad1cb1a62d5f1731dc4db954c957c261c6fd",
+  "base": "b8bfd8888618b38bccb57af944683928d95f9ab3",
+  "branch": "claude/docs-w1.598",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:12:51Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "The witnesses count one voice a family, and the number of families decides between \"settled\" and \"asked\". The witness table gives no family for any witness. A builder has to guess for \"the note sends us there\", \"printed\", \"the neighbours\", \"for building\" and \"for this very thing\". For example, \"made for it\" and \"the note sends us there\" could be counted as one voice or as two.",
+      "fix": "Add a Family column to the witness table, with one of the four families in each row."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "The table in section 4 has no row for two values that differ, both fit, and no witness speaks. It has none for a proof for one value with witnesses for the other. \"The number it had\" is not defined when there was no earlier number.",
+      "fix": "Add both rows. Say which value the draft holds, in doubt, or that it holds none, when there was no earlier number."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "Section 2 says the validator refuses these things \"as it does for every other thing\", and lists a ceiling above the floor over it, a wall thicker than the gap between two rooms, and stair steps that do not add up to the storey height. The checks listed in bim-model.md cover openings and walls against their storey, but these three, and any stair check, were not found there or in the earlier review of this page.",
+      "fix": "Name only the checks that exist, such as `opening-in-height` and `wall-taller`. List the others as checks still to be written."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "Values agree when equal \"within what each can be exact\", so two printed heights 10 mm apart could be a disagreement. The built rule in heights.md says two sheets disagree only over 25 mm. The page does not say whether it replaces that rule or the \"sheets disagree\" question.",
+      "fix": "State the tolerance per subject, or point to the 25 mm rule in heights.md, and say what happens to the existing question."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "The marks under \"How it is proved\" give only the gross of the quantities, before and after. AGENTS.md says every amount is scored net and gross, with how much of the gross was silent.",
+      "fix": "Write: net and gross by house, and how much of the gross was silent, before and after."
+    },
+    {
+      "file": "architecture/design/two-sheets.md",
+      "kind": "remark",
+      "problem": "The answer \"this sheet is out of date\" removes every value of that sheet. sheet-pointers.md says \"An answer never takes a number away that 'I do not know' would have kept\". The two pages contradict each other.",
+      "fix": "In sheet-pointers.md, name this answer as the exception, and say that what falls away is told."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "Following (step 3) is built before two sheets that disagree (step 5), and no rule says what the draft uses or asks in steps 3 and 4 when a followed sheet differs from what we had. The \"Who does what\" table also still says the person settles what two sheets say differently, while two-sheets.md has code settle it where it can.",
+      "fix": "Add: until step 5, a differing value is asked and the draft keeps the earlier number, in doubt. Change the Follow row to say code settles what it can and the person settles the rest."
+    },
+    {
+      "file": "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md",
+      "kind": "remark",
+      "problem": "This rewrites decision 5 and adds rejected options inside an ADR already marked accepted. AGENTS.md says an accepted ADR is never edited.",
+      "fix": "If 0280 is already on main, restore it and record the new decision 5 in a new ADR that supersedes that point. If it is not merged yet, no change is needed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/sheet-pointers.md",
+        "architecture/design/two-sheets.md",
+        "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "The witnesses count one voice a family, and the number of families decides between \"settled\" and \"asked\". The witness table gives no family for any witness. A builder has to guess for \"the note sends us there\", \"printed\", \"the neighbours\", \"for building\" and \"for this very thing\". For example, \"made for it\" and \"the note sends us there\" could be counted as one voice or as two.",
+          "fix": "Add a Family column to the witness table, with one of the four families in each row."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "The table in section 4 has no row for two values that differ, both fit, and no witness speaks. It has none for a proof for one value with witnesses for the other. \"The number it had\" is not defined when there was no earlier number.",
+          "fix": "Add both rows. Say which value the draft holds, in doubt, or that it holds none, when there was no earlier number."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "Section 2 says the validator refuses these things \"as it does for every other thing\", and lists a ceiling above the floor over it, a wall thicker than the gap between two rooms, and stair steps that do not add up to the storey height. The checks listed in bim-model.md cover openings and walls against their storey, but these three, and any stair check, were not found there or in the earlier review of this page.",
+          "fix": "Name only the checks that exist, such as `opening-in-height` and `wall-taller`. List the others as checks still to be written."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "Values agree when equal \"within what each can be exact\", so two printed heights 10 mm apart could be a disagreement. The built rule in heights.md says two sheets disagree only over 25 mm. The page does not say whether it replaces that rule or the \"sheets disagree\" question.",
+          "fix": "State the tolerance per subject, or point to the 25 mm rule in heights.md, and say what happens to the existing question."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "The marks under \"How it is proved\" give only the gross of the quantities, before and after. AGENTS.md says every amount is scored net and gross, with how much of the gross was silent.",
+          "fix": "Write: net and gross by house, and how much of the gross was silent, before and after."
+        },
+        {
+          "file": "architecture/design/two-sheets.md",
+          "kind": "remark",
+          "problem": "The answer \"this sheet is out of date\" removes every value of that sheet. sheet-pointers.md says \"An answer never takes a number away that 'I do not know' would have kept\". The two pages contradict each other.",
+          "fix": "In sheet-pointers.md, name this answer as the exception, and say that what falls away is told."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "Following (step 3) is built before two sheets that disagree (step 5), and no rule says what the draft uses or asks in steps 3 and 4 when a followed sheet differs from what we had. The \"Who does what\" table also still says the person settles what two sheets say differently, while two-sheets.md has code settle it where it can.",
+          "fix": "Add: until step 5, a differing value is asked and the draft keeps the earlier number, in doubt. Change the Follow row to say code settles what it can and the person settles the rest."
+        },
+        {
+          "file": "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md",
+          "kind": "remark",
+          "problem": "This rewrites decision 5 and adds rejected options inside an ADR already marked accepted. AGENTS.md says an accepted ADR is never edited.",
+          "fix": "If 0280 is already on main, restore it and record the new decision 5 in a new ADR that supersedes that point. If it is not merged yet, no change is needed."
+        }
+      ],
+      "seconds": 37.5,
+      "tokens": {
+        "input": 104103,
+        "output": 5601
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 37.6,
+  "tokens": {
+    "input": 104103,
+    "output": 5601
+  }
+}

@@ -26,7 +26,7 @@ Principles 1, 2, 4 and 7. `lines.py` reads only a `BimModel` and its doubts; the
 
 ## Doors with no wall
 
-A door [held by itself](bim-model.md#a-door-by-itself) (W1.377) counts with the inside doors, on a line of its own that says "no wall held", assumed, with its question. It takes nothing off a wall, a skirting or a room's walls, and is not in the floor in the doorways: we know no wall's thickness there.
+A door [held by itself](bim-model.md#a-door-by-itself) (W1.377) counts with the inside doors, on a line of its own that says "no wall held", assumed, with its question. It takes nothing off a wall, a skirting or a room's walls, and is not in the floor in doorways: we know no wall's thickness there.
 "No door there" takes it out. One drawn in front of an opening we hold is in no count: a question stands on that opening (`door_in_front`, or `door_before_way` where we hold it with no door). A person who says that it is a door of its own [adds it](questions.md#a-door-is-there) (W1.507). A screen's or a shower's door is on the "not measured" page by name. A place that may be an outside door, or that the AI cannot tell, is asked about unless a lost door is asked about within 0.75 m already.
 Between the two readings, a door one has in a wall and the other by itself, within 0.3 m, is the same door.
 
@@ -73,7 +73,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | sizes the door schedule itself leaves in doubt, for one cause on two doors of a storey or more (W1.316) | "TBC" printed beside each size | the count of each of those doors; skirting on both sides. One question about them all |
 | a door or swing found, not held; a swing the AI says is no door in the wall code gave it, with no place standing where else it may shut (once, where no lost door or loose tag is asked about within 0.75 m); a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
 | the floor check fails, or cannot run | rooms and walls over 2% off the space inside the outside walls; outside walls that do not close | floor and ceiling totals. Never asked: on the first sheet |
-| a floor [nearly right](run.md#nearly-right-w1593) | a person's words | its areas and lengths |
+| a floor [nearly right](run.md#nearly-right-w1593) | | its amounts |
 | the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
@@ -112,6 +112,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
 | Inside walls, length | along the middle, openings not taken off, by [type](bim-model-inside.md#the-type-a-person-gave) where given, and drawn thickness, cut at 60, 120, 200, 280 mm. A [parted wall](wall-types.md#a-wall-that-changes-kind-on-its-way) is on a line for each part; glazed screen and what stands already have no area |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
+| New inside walls, where a person gave types | [one total](wall-types.md#the-new-walls-together) of the lines above, with a doubt of its own |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length ([what stands](bim-model-old-walls.md)) | along the middle of the closed ring; open: the walls added, in doubt |
 | Outside walls, round the outside | the ring moved out by half the thickness; no ring: not measured; [a neighbour's part](run-questions.md#a-wall-shared-with-a-neighbour-w1531) apart, and [what is not of this home](run-questions.md#what-is-not-of-this-home-w1571) off it |
@@ -508,14 +509,14 @@ Two cases have no door question that reaches this line, so they count as a diffe
 
 ## Not measured, NRM and the `takeoff/` file
 
-`needs.py` lists what a house needs, [the extras of dry lining](draft.md) among them (W1.592). Each is met by a line, or stands on the "not measured" page. Never a 0. [A part of a job](part-of-a-job.md) is cut from the finished list.
+`needs.py` lists what a house needs, also [the extras of dry lining](draft.md). Each has a line, or is under "not measured". Never a 0. [A part of a job](part-of-a-job.md) is cut from the finished list.
 `nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted; inside walls with their openings 2.7.1; room walls 3.1.1, where NRM 1 leaves
-doors in, so the line says how much came off. `nrm.HOLES` is NRM 2's rule on [holes in floors and ceilings](measuring.md#holes). Less their openings has no NRM 1 code; its NRM 2 section is 14 or 20, by what the wall is made of. Nothing else has an NRM 1 code yet.
+doors in, so the line says how much came off. `nrm.HOLES` is NRM 2's rule on [holes in floors and ceilings](measuring.md#holes). Less their openings has no NRM 1 code; its NRM 2 section is 14 or 20, by what the wall is made of. Nothing else has an NRM 1 code.
 The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They do not fit the [review file](review-file.md#does-the-draft-fit) (P320).
 
 ## Tests
 
-`tests/test_joblist.py`: numbers, answers, the command. `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist_*.py`: one for each part above, each sum by hand. `tests/test_space_in_no_room.py`; `tests/test_seen_through.py`: [is it inside](#is-it-inside), each length by hand.
+`tests/test_joblist.py`: numbers, answers, the command. `tests/test_joblist_doubts.py`: each doubt; 40 houses drawn at random. `tests/test_joblist_*.py`: one for each part above. `tests/test_space_in_no_room.py`; `tests/test_seen_through.py`: [is it inside](#is-it-inside).
 
 ## Code map
 

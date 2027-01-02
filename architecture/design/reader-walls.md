@@ -537,7 +537,7 @@ flowchart TD
 <a id="two-looks"></a>
 ### The AI is asked for whole walls, then looks again once (W1.242)
 
-Rough: the looks are in `bim/reader/floor/` (W1.561), the second still in `proto/w1232/look_again.py`. The two questions, and what code does between them.
+Rough: the looks are in `bim/reader/floor/` (W1.561), the second still in `proto/w1232/look_again.py` (an answer's `SHAPE` there). The two questions, and what code does between them.
 
 ```mermaid
 flowchart TD

@@ -1,0 +1,99 @@
+{
+  "tree": "6d928875bc7868729059aca72ddf44077b668793",
+  "head": "1958ec1c6f1693725432bc832d2941d442180870",
+  "base": "153b24e665b354881b178363bddc3e0b2a3ad370",
+  "branch": "claude/bim-w1.592",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:08:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "Out of scope. Brief W1.592 covers the first sheet's words on old and new walls. This change also alters the sentence on how far the kind of job was tried: a confirmed \"a new house\" job now says \"tried on drawn papers only\" and no longer gives the real-job count.",
+      "fix": "Add this sentence to the brief's \"In scope\" with the manager's instruction, or move the change to its own item and commit."
+    },
+    {
+      "file": "bim/run/old_plans.py",
+      "kind": "remark",
+      "problem": "The brief's stopping mark is \"Nothing said: every word as before\". With nothing said and two or more floors, the sheet now says \"All their walls are counted as new work.\" instead of \"All its walls ...\", and the old assertion in tests/test_old_words.py was changed to match.",
+      "fix": "Have the manager record this wording correction in the brief as an exception to the mark."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The \"Is all of this new work?\" bullet under \"Which doubts\" still says the first sheet reports old and new as not told apart, or with an old plan for which lengths, and that every number still counts all as new. `of_job` and `notes` in `bim/run/old_plans.py` now say otherwise when a person said which inside walls stand, or named floor or ceiling work: \"Old and new are told apart only where you said so: ...\", or \"..., but for the inside walls that you said stand already ...\".",
+      "fix": "Change that sentence to add the third case. Where a person said which inside walls stand or what the work on a floor or ceiling is, the first sheet names those as told apart by their answer, and says that every other number counts as new. Link to bim-model-old-walls.md, \"In the run and the draft\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/job.py",
+        "bim/run/old_plans.py",
+        "tests/test_old_words.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "Out of scope. Brief W1.592 covers the first sheet's words on old and new walls. This change also alters the sentence on how far the kind of job was tried: a confirmed \"a new house\" job now says \"tried on drawn papers only\" and no longer gives the real-job count.",
+          "fix": "Add this sentence to the brief's \"In scope\" with the manager's instruction, or move the change to its own item and commit."
+        },
+        {
+          "file": "bim/run/old_plans.py",
+          "kind": "remark",
+          "problem": "The brief's stopping mark is \"Nothing said: every word as before\". With nothing said and two or more floors, the sheet now says \"All their walls are counted as new work.\" instead of \"All its walls ...\", and the old assertion in tests/test_old_words.py was changed to match.",
+          "fix": "Have the manager record this wording correction in the brief as an exception to the mark."
+        }
+      ],
+      "seconds": 24.6,
+      "tokens": {
+        "input": 148034,
+        "output": 3539
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The \"Is all of this new work?\" bullet under \"Which doubts\" still says the first sheet reports old and new as not told apart, or with an old plan for which lengths, and that every number still counts all as new. `of_job` and `notes` in `bim/run/old_plans.py` now say otherwise when a person said which inside walls stand, or named floor or ceiling work: \"Old and new are told apart only where you said so: ...\", or \"..., but for the inside walls that you said stand already ...\".",
+          "fix": "Change that sentence to add the third case. Where a person said which inside walls stand or what the work on a floor or ceiling is, the first sheet names those as told apart by their answer, and says that every other number counts as new. Link to bim-model-old-walls.md, \"In the run and the draft\"."
+        }
+      ],
+      "seconds": 20.6,
+      "tokens": {
+        "input": 150511,
+        "output": 2968
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 45.3,
+  "tokens": {
+    "input": 298545,
+    "output": 6507
+  }
+}

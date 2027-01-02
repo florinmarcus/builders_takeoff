@@ -64,7 +64,7 @@ def opened(tmp_path, file, folder=PAGE):
     at = tmp_path / "page"
     shutil.copytree(folder, at)
     shutil.copy(DATA / "steps.js", at)
-    (at / "the-house.js").write_text("" if file is None else as_script(file), encoding="utf-8")
+    (at / "the-house.js").write_text("" if file is None else as_script(file) + as_script(file).replace("house(", "window.FILE = (", 1), encoding="utf-8")
     page = (at / "index.html").read_text(encoding="utf-8")
     (at / "index.html").write_text(page.replace('<script src="three.js">', '<script src="steps.js"></script>\n<script src="three.js">'), encoding="utf-8")
     got = subprocess.run([browser(), "--headless=new", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--force-prefers-reduced-motion", "--no-first-run", f"--user-data-dir={tmp_path / 'profile'}", "--window-size=1366,768", "--virtual-time-budget=20000",
@@ -129,7 +129,7 @@ def asked_much():
     """A house with thirty long questions: on each room of the ground floor ten of its own, and twenty on all its rooms."""
     file = a_run()
     rooms = [t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0"]
-    file["questions"] = [{"id": f"Q{n}", "text": f"Number {n}. {LONG}", "answer": None, "whole": [] if n <= 10 else [{"floor": "f0", "kind": "room", "text": "the same of each"}]} for n in range(1, 31)]
+    file["questions"] = [{"id": f"Q{n}", "text": f"Number {n}, asked in one line that is a good deal longer than a hundred and twenty letters, so that it would once have been cut off before its end?\n{LONG}", "answer": None, "whole": [] if n <= 10 else [{"floor": "f0", "kind": "room", "text": "the same of each"}]} for n in range(1, 31)]
     for t in file["things"]:
         t["questions"], t["doubts"], t["floor_only"] = [], [], False
     file["questions"].append({"id": "A1", "text": "An answered one.", "answer": "Yes, flat", "whole": []})
@@ -147,15 +147,15 @@ def test_a_card_is_short_and_what_is_asked_of_the_whole_floor_is_told_once_there
     file, (calm, room, *_) = asked_much()
     said = opened(tmp_path, file)
     assert len(said["cards"][room["id"]]) < 900 and all(LONG[:60] not in x for x in said["cards"].values())
-    assert "case 1 of this room alone" in said["cards"][room["id"]] and "And 5 more" in said["cards"][room["id"]] and "20 questions are about the whole floor" in said["cards"][room["id"]]
+    assert "In doubt. Case 1 of this room alone" in said["cards"][room["id"]] and "And 4 more" in said["cards"][room["id"]] and "20 questions are about the whole floor" in said["cards"][room["id"]]
     assert "In doubt only as its whole floor is." in said["cards"][calm["id"]] and "20 questions are about the whole floor" in said["cards"][calm["id"]] and "No doubt found" not in said["cards"][calm["id"]]
-    assert "your answer on this room You said: Yes, flat" in said["rest"][room["id"]] and all(f"case {n} of this room alone" in said["rest"][room["id"]] for n in (7, 10))
+    assert "By your answer: Your answer on this room You said: Yes, flat" in said["cards"][room["id"]] and all(f"Case {n} of this room alone" in said["rest"][room["id"]] for n in (7, 10))
     stop, = (t for t in said["tour"] if "Ground floor: the rooms" in t)
-    assert "Asked about the whole floor:" in stop and stop.count("The rooms (the same of each): Number ") == 20 and len(stop) < 5000
+    assert "Asked about the whole floor:" in stop and stop.count("before its end? About the rooms") == 20
     assert not any("Asked about the whole floor:" in t for t in said["tour"] if "First floor: " in t)
     floor = said["wide"]["f0"]
-    assert [floor.count(f"The rooms (the same of each): Number {n}.") for n in (10, 11, 30)] == [0, 1, 1] and len(floor) < 5000
-    assert set(said["asks"]) == {f"Q{n}" for n in range(11, 31)} and all(flat(LONG) in x and "Ground floor, the rooms (the same of each)" in x for x in said["asks"].values())
+    assert [floor.count(f"Number {n}, asked") for n in (10, 11, 30)] == [0, 1, 1] and floor.count("before its end? About the rooms") == 20 and LONG[:60] not in floor
+    assert set(said["asks"]) == {f"Q{n}" for n in range(11, 31)} and all(x.startswith(f"Back to {calm['name']} Question") or x.startswith("Back to Ground floor Question") for x in said["asks"].values()) and all(flat(LONG) in x and "Ground floor, the rooms (the same of each)" in x for x in said["asks"].values())
     assert "Ground floor?" in " ".join(said["tags"]) and "First floor?" not in " ".join(said["tags"])
     marked = {t for t in said["tags"] if t.endswith("?")}
     assert any(room["name"].split(" + ")[0] in t for t in marked) and not any(calm["name"].split(" + ")[0] in t for t in marked)
@@ -170,11 +170,104 @@ def test_a_room_in_doubt_with_no_question_to_tell_keeps_its_mark(tmp_path):
     assert any(room["name"] in t and t.endswith("?") for t in said["tags"])
 
 
+WALL_COLOURS = {"new": "#ea8a18", "stands already": "#612c06", "screen": "#2982e9", "not known": "#929292"}
+
+
+def coloured():
+    """On the ground floor one wall is new for its first two metres, then a screen; the others of the floor stand. Of the first floor nobody said a word."""
+    file = a_run()
+    walls = [t for t in file["things"] if "parts" in t and t["floor"] == "f0"]
+    for t in walls:
+        t["parts"][0] |= {"state": "stands already", "by": "by your answer"}
+    one = next(t for t in walls if t["kind"] == "inside wall" and t["parts"][0]["to"] == 6.0)
+    (x0, y0), (x1, _) = one["middle"][0], one["middle"][1]
+    assert x0 == x1
+    half = one["sizes"][1]["number"] / 2
+
+    def part(a, b, state):
+        return {"from": a, "to": b, "state": state, "by": "by your answer", "outline": [[[x0 - half, y0 + a], [x0 + half, y0 + a], [x0 + half, y0 + b], [x0 - half, y0 + b]]]}
+    one["parts"] = [part(0, 2.0, "new"), part(2.0, 6.0, "screen")]
+    fits(file)
+    return file, one
+
+
+def test_a_wall_has_the_colour_of_what_is_said_of_it_part_by_part_and_its_card_says_it_in_words(tmp_path):
+    file, one = coloured()
+    said = opened(tmp_path, file)
+    ground, first = ({s: near(seen, c) for s, c in WALL_COLOURS.items()} for seen in said["walled"])
+    assert ground["new"] > 0 and ground["screen"] > 1.1 * ground["new"] and ground["stands already"] > ground["screen"]
+    assert first["not known"] > 4 * ground["not known"] and first["new"] == 0 and first["screen"] == 0          # a line's soft edge is as grey
+    assert "New, or there already 0.00 to 2.00 m: new by your answer 2.00 to 6.00 m: screen by your answer" in said["walls"][one["id"]]
+    assert all("New, or there already" in x for x in said["walls"].values()) and sum("Not known" in x for x in said["walls"].values()) == 5
+    ground, rooms = (next(k for t, k in zip(said["tour"], said["kindsAt"], strict=True) if f"Ground floor: {w}" in t) for w in ("walls and doors", "the rooms"))
+    assert ground == "Wall: new Wall: stands already Wall: screen Wall: not known" and "Wall" not in rooms and "Kitchen" in rooms
+
+
+def test_a_glass_screen_is_drawn_where_it_stands_in_the_screens_blue(tmp_path):
+    file = a_run()
+    base = {k: None for k in file["things"][0]} | {"floor": "f0", "kind": "glass screen", "held": "not counted", "why": "It is glass.", "sizes": [], "questions": [], "doubts": [], "floor_only": False}
+    for k in ("main_line", "parts", "in_wall", "along"):
+        base.pop(k, None)
+    file["things"].append({**base, "id": "f0-glassS1", "middle": [[5.1, 3.0], [8.0, 3.0]], "at": [6.55, 3.0]})
+    fits(file)
+    said = opened(tmp_path, file)
+    stop = next(n for n, t in enumerate(said["tour"]) if "Ground floor: not counted" in t)
+    assert "Glass screen, Ground floor" in said["tour"][stop] and "Glass screen not counted" in " ".join(said["tags"]).replace("Glass screennot", "Glass screen not")
+    assert said["blue"] > 20 * opened(tmp_path / "without", a_run())["blue"] + 0.00005
+
+
+def test_a_house_that_says_nothing_of_new_or_old_keeps_its_two_browns(tmp_path):
+    """A whole house in grey would look broken; the card says it all the same."""
+    said = opened(tmp_path, a_run())
+    assert "Wall:" not in said["kinds"] and all("New, or there already Not known" in x for x in said["walls"].values())
+    for seen in said["walled"]:                               # as the browns look from above, in the page's light
+        assert near(seen, "#886f5f") > 0.01 and not any(near(seen, WALL_COLOURS[s]) for s in ("new", "screen")) and near(seen, WALL_COLOURS["not known"]) < 0.005
+
+
+def test_what_is_not_counted_is_one_stop_a_floor_which_counts_it_and_shows_each(tmp_path):
+    """On the first real house 25 of the 37 stops were one space each."""
+    file = a_run()
+    room = next(t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0")
+    for n in range(5):
+        file["things"].append({**room, "id": f"f{n // 4}-space{n}", "floor": f"f{n // 4}", "kind": "space", "name": None, "use": None, "main_line": None, "held": "not counted", "sure": None, "outline": None, "at": [1.0 + n, 1.0],
+                               "questions": [], "doubts": [], "floor_only": False, "why": f"Reason {n}.", "sizes": [{"what": "area", "number": 2.5 + n, "unit": "m2", "from": "scaled off the drawing"}]})
+    fits(file)
+    said = opened(tmp_path, file)
+    ground, first = (t for t in said["tour"] if ": not counted" in t)
+    assert "Ground floor: not counted" in ground and "We saw 4 things here and did not count them." in ground and "First floor: not counted" in first and "We saw one thing here" in first
+    assert all(f"area: {2.5 + n:.2f} m². Reason {n}." in (ground if n < 4 else first) for n in range(5))
+    assert len(said["tour"]) == len(opened(tmp_path / "without", a_run())["tour"]) + 2
+
+
+def test_on_a_card_what_a_person_said_and_what_is_still_open_are_told_apart(tmp_path):
+    file = a_run()
+    room = next(t for t in file["things"] if t["kind"] == "room")
+    file["questions"].append({"id": "A1", "text": "Is the ceiling flat?", "answer": "Yes, flat", "whole": []})
+    room["sure"], room["floor_only"], room["questions"] = "by your answer", False, [*room["questions"], "A1"]
+    room["doubts"] = [room["doubts"][0], {"question": "A1", "text": "the ceiling is taken as flat"}]
+    fits(file)
+    card = opened(tmp_path, file)["cards"][room["id"]]
+    assert "By your answer. The ceiling is taken as flat You said: Yes, flat Still asked: " in card and card.index("Still asked:") < card.lower().index(room["doubts"][0]["text"])
+
+
+def test_a_question_that_makes_a_room_no_less_sure_is_a_remark_and_no_doubt(tmp_path):
+    """"In doubt only as its whole floor is", and under it "a room with no name read", read as a contradiction."""
+    file = a_run()
+    ground = [t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0"]
+    garage = next(t for t in ground if t["floor_only"])
+    garage["questions"] = [*garage["questions"], ground[0]["doubts"][0]["question"]]
+    garage["doubts"] = [{"question": ground[0]["doubts"][0]["question"], "text": "a room with no name read"}]
+    fits(file)
+    said = opened(tmp_path, file)
+    assert "In doubt only as its whole floor is. 3 questions are about the whole floor, and so about this too To note: A room with no name read" in said["cards"][garage["id"]]
+    assert said["kindsAt"][1].endswith("? In doubt")           # one sign, and the key says what it is
+
+
 def test_every_question_stands_in_full_in_the_tour_with_all_that_it_is_about(tmp_path):
     file, (calm, *others) = asked_much()
     tour = " ".join(opened(tmp_path, file)["tour"])
     assert tour.count(flat(LONG)) == 30
-    of, = (x for x in re.split(r"(?=Number \d+\. )", tour) if x.startswith("Number 5. "))
+    of, = (x for x in re.split(r"(?=Number \d+, )", tour) if x.startswith("Number 5, "))
     assert all(f"{x['name']}, Ground floor" in of for x in others) and "case 5 of this room alone" in of and f"{calm['name']}, Ground floor" not in of
 
 

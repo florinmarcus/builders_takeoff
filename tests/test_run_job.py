@@ -190,11 +190,22 @@ def test_each_kind_says_the_right_thing_of_the_old_house_of_the_site_and_of_what
 def test_the_draft_says_how_far_its_kind_of_job_was_tried(kind, monkeypatch):
     def top():
         return jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
-    old = not jb.KINDS[kind].is_all_new
-    assert ("tried on drawn papers only: please check" in top()) is (kind in ("new", "new house")) and "by the papers, confirmed" in top()
-    assert ("Work on an old building: we have run this on a few real jobs. No estimator has checked one yet. Look at it with more care." in top()) is old
-    monkeypatch.setattr(jb, "OLD_BUILDINGS", (9, 4))          # one line of the code, filled from the scorer's record
-    assert ("we have run this on 9 real jobs and measured 4 of them ourselves. No estimator" in top()) is old
+    care = "No estimator has checked one yet. Look at it with more care."
+    of = None if kind == "new house" else "New houses" if jb.KINDS[kind].is_all_new else "Work on an old building"
+    papers = "tried on drawn papers only: please check"
+    assert (papers in top()) is (kind == "new house")         # no real run was ever called that
+    names = {"New houses": "NEW_HOUSES", "Work on an old building": "OLD_BUILDINGS"}
+    assert "by the papers, confirmed" in top() and ("No estimator" in top()) is bool(of)
+    for name in names.values():
+        monkeypatch.setattr(jb, name, (7, 3))                 # one line of the code each, filled from the scorer's record
+    assert (f"{of}: we have run this on 7 real jobs. On 3 of them, at least some amounts were checked against our own measure. {care}" in top()) is bool(of)
+    for name in names.values():
+        monkeypatch.setattr(jb, name, (7, 7))
+    assert ("real jobs. On each, at least some amounts" in top()) is bool(of)
+    for none in ((None, None), (0, 0), (5, 0)):               # no count behind it: no claim of real jobs
+        for name in names.values():
+            monkeypatch.setattr(jb, name, none)
+        assert "real jobs" not in top() and "No estimator" not in top() and (papers in top()) is (bool(of) or kind == "new house")
 
 
 def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():
@@ -364,7 +375,8 @@ def test_a_yes_stands_first_on_the_first_sheet_with_its_source_and_the_papers_ar
     n, job.steps.seems = job.steps.looked, Found("extension")
     got = job.end()
     assert isinstance(got, Done) and job.steps.looked == n                      # what was shown is what was answered
-    assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: letter.pdf, page 1.",
+    assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: letter.pdf, page 1."
+                             f"{jb._tried(jb.KINDS['in place of old'])}",
                              "Not in the draft: demolition. The site is taken as cleared.", "Pages that by their titles show the old house, only to compare, not measured: Site.pdf, page 1.")
     rows = json.loads((tmp_path / "clock.json").read_text())["answers"]
     assert [x["gate"] for x in rows if x["at"] == "job/all"] == ["gate 1, sheets and scope"]
@@ -729,6 +741,20 @@ def test_the_ais_raw_answers_are_kept_without_a_word_that_is_not_ours(tmp_path):
     assert b"Quillfeather" not in everything(job.run) and b"she lives" not in everything(job.run)
 
 
+@pytest.mark.parametrize("facts", [["Mrs Quillfeather"], [["Mrs Quillfeather"]], "Mrs Quillfeather"])
+def test_a_name_that_the_ai_copies_twice_into_its_answer_is_in_no_file_of_the_run_and_a_person_says_what_the_job_is(tmp_path, facts):
+    """W1.574: why it was refused quotes the answer, so the run's log has the kind and the line alone."""
+    job = drawn(tmp_path, SAYS["new"])
+    fake, both = job.ai / "claude", 'print(json.dumps({"result": json.dumps(got), "modelUsage": {said.get("version") or sys.argv[sys.argv.index("--model") + 1]: {}}}))\n    sys.exit()'
+    text = fake.read_text()
+    assert text.count(both) == 1
+    fake.write_text(text.replace(both, f"got = {{**got, 'S': {{i: {facts!r} for i in got['S']}}}}\n    " + both))
+    assert first(job)["found"]["kind"] is None
+    (one,) = [json.loads(x) for x in (job.run / "faults.jsonl").read_text().splitlines()]
+    assert (one["kind"], one["recovered"]) == ("refused", "a person says what the job is") and one["line"].startswith("bim/reader/floor/ask.py:")
+    assert b"Quillfeather" not in everything(job.run)
+
+
 def test_a_hard_space_inside_a_printed_word_stops_nothing():
     pymupdf = pytest.importorskip("pymupdf")
     from bim.run import ask_job
@@ -742,7 +768,7 @@ def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path
     from bim.run import ask_job
     real, how = Path.write_text, {}
     monkeypatch.setattr(Path, "write_text", lambda self, words, encoding=None, **k: (how.update({self.name: encoding}), real(self, words, encoding=encoding, **k))[1])
-    monkeypatch.setattr(ask_job, "ask", lambda at, *a: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
+    monkeypatch.setattr(ask_job, "ask", lambda at, *a, **k: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
     ask_job._look(tmp_path / "look_1.json", Offer((Line("S1", "The old młyn gives way to a new house.", ((LETTER, ()),)),)), "any", tmp_path / "passing")
     assert how["lines.txt"] == "utf-8"
 

@@ -10,6 +10,7 @@ import pytest
 pymupdf = pytest.importorskip("pymupdf")
 pytest.importorskip("numpy")
 
+from bim import faults
 from bim.reader.not_supported import NOT_SUPPORTED, NotSupported, check
 from proto.w1272 import house
 
@@ -187,6 +188,6 @@ def test_one_storey_not_supported_means_no_list_and_the_same_words(tmp_path):
     (tmp_path / "house.json").write_text(json.dumps({"job": "drawn", "sheet": "P-1", "page": 1, "storeys": storeys}))
     with pytest.raises(NotSupported) as e:
         check(bad, 0, BOX)
-    with pytest.raises(SystemExit) as told:
+    with pytest.raises(faults.Unreadable) as told:
         house.main(tmp_path / "house.json", tmp_path / "list")
-    assert told.value.code == f"Stopped, no list made. {e.value}" and not (tmp_path / "list").exists()
+    assert str(told.value) == f"Stopped, no list made. {e.value}" and not (tmp_path / "list").exists()

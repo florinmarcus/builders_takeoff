@@ -1,7 +1,7 @@
 // The page: the tour, the numbers, the handle to drag. It waits for one call, house({...}), and nothing else brings a house in.
 (() => {
 'use strict';
-const T = window.THREE, { House, read, plain, $, card, floorCard, askCard, asked, about, btn, showBox, num, heights, noGaps, PALETTES, KINDS } = window.VIEWER;
+const T = window.THREE, { House, read, plain, $, card, floorCard, askCard, asked, about, btn, showBox, num, heights, noGaps, PALETTES, KINDS, WALLS } = window.VIEWER;
 
 // The file calls this, and nothing else brings a house in: house({...})
 let here = false;
@@ -22,10 +22,12 @@ function start(data) {
   if (data.job) document.title = `${plain(data.job)}, BIM model viewer`;
   const when = data.edition && /^(\d+)-(\d+)-(\d+)T(\d+:\d+)/.exec(data.edition.at || ''), MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
   $('#made').textContent = ['BIM model viewer', plain(data.job), data.edition && `Edition ${data.edition.number}${when ? `, ${+when[3]} ${MON[when[2] - 1]}, ${when[4]}` : ''}`].filter(Boolean).join('. ') + '.';
-  const v = new House($('#v'), data, { palette: PALETTES[0], onPick(e, f) { v.pick(e ? e.id : null); open(e ? card(e) : f ? floorCard(f, v) : ''); } });
+  let last = null; // the card that a question is opened from: a thing, or a floor
+  const v = new House($('#v'), data, { palette: PALETTES[0], onPick(e, f) { last = e || f || null; v.pick(e ? e.id : null); open(e ? card(e) : f ? floorCard(f, v) : ''); } });
   v.setPad({ t: 60, b: (small.matches ? 110 : 66) + (data.gaps ? 36 : 0) });
   const open = (h, go) => { C.hidden = !h; C.innerHTML = h ? h + '<button class="x" aria-label="Close">×</button>' : ''; C.scrollTop = 0; if (h) { $('#pop').hidden = true; $('#more').setAttribute('aria-pressed', false); } if (!h || go || v.hitX > v.w - 330) v.setPad({ r: h && !small.matches ? 322 : 0 }); };
-  const sync = showBox($('#pop'), v, (d) => { if (d.f && v.mode === '3d') v.home(); fade(); });
+  const ticks = showBox($('#pop'), v, (d) => { keys(); if (d.f && v.mode === '3d') v.home(); fade(); });
+  const sync = () => { ticks(); keys(); };
   const ALL = { floor: true, room: true, out: true, in: true, door: true, stairs: true, hole: true, nc: true, no: true, other: true, ceil: false }, steep = new T.Vector3(-.18, 1, .5).normalize();
   const only = (i) => v.floors.map((f, k) => k === i), fade = () => $('#draw').setAttribute('aria-pressed', v.ours < .5);
   const show = (e) => (e.poly || e.pin);
@@ -36,7 +38,8 @@ function start(data) {
     ...v.floors.flatMap((f, i) => { if (f.notMeasured) return []; const count = (k, one, many) => { const a = [...f.els, ...f.lost].filter((e) => e.known === k && e.held === 'counted').length, b = f.lost.filter((e) => e.known === k && e.held === 'counted').length; return `${a} ${a === 1 ? one : many}${b ? `, ${b} of them with no place to show` : ''}`; }; return [
       { t: `${f.name}: the rooms`, floor: i, go() { v.on = only(i); }, show: { in: false, out: false, door: false, no: false }, h: `<p class="big">Is every room here, with the right name and about the right size?</p>${data.gaps ? noGaps(v) : ''}<ul>${data.gaps ? '' : '<li><b>Red</b><span>we have nothing there</span></li>'}<li><b>Black lines outside the colours</b><span>on the drawing, missed by us</span></li></ul><p>${count('room', 'room', 'rooms')}${f.main && f.main.n != null ? `; ${num(f.main)} of floor` : ''}.</p>${asked(f)}` },
       { t: `${f.name}: walls and doors`, floor: i, go() { v.on = only(i); }, show: { room: false, floor: false, nc: false, stairs: false, no: false }, h: `<p class="big">Can you walk into every room? Is there a wall between all of them? Does anything look odd?</p><p>You see it just as we read it. We tidied nothing.</p><p>The drawing lies under it.</p><p>${heights(f)}</p><p>Doors that we counted have this colour: <span class="sw" style="background:var(--door);vertical-align:-3px"></span></p>${f.doors.length ? `<ul>${f.doors.map((l) => `<li><b>${l.item}${l.text ? `, ${l.text}` : ''}</b><span>${num(l)}</span></li>`).join('')}</ul>` : '<p>No inside door is counted on this floor.</p>'}` }]; }),
-    ...nc.map((e) => ({ t: `Not counted: ${e.name}`, e, h: `<p class="why">${e.why || 'No reason is given.'}</p><p class="big">It is in none of the numbers.</p>${e.sizes.filter((s) => s.n != null).map((s) => `<p>${s.what.charAt(0).toUpperCase() + s.what.slice(1)}: <b>${s.n.toFixed(2)} ${s.unit}</b></p>`).join('')}<p>${e.f ? e.f.name : ''}</p>` })),
+    ...v.floors.flatMap((f, i) => { const its = nc.filter((e) => e.f === f); return its.length ? [{ t: `${f.name}: not counted`, floor: i, go() { v.on = only(i); }, lit: its.map((e) => e.id), // one stop a floor, each of them in it
+      h: `<p class="big">We saw ${its.length === 1 ? 'one thing' : `${its.length} things`} here and did not count ${its.length === 1 ? 'it' : 'them'}. ${its.length === 1 ? 'It is' : 'They are'} in none of the numbers. Is that right?</p>${its.map((e) => btn(e, `${e.sizes.filter((s) => s.n != null).map((s) => `${s.what}: ${s.n.toFixed(2)} ${s.unit}. `).join('')}${e.why || 'No reason is given.'}`)).join('')}` }] : []; }),
     ...(no.length ? [{ t: 'Thrown out by our checks', go() { v.on.fill(true); }, lit: no.map((e) => e.id), h: `<p class="big">We read these on the drawings, then our own checks threw them out. Were we wrong?</p>${no.map((e) => btn(e, e.why || 'No reason is given.')).join('')}` }] : []),
     ...(lost.length || homeless.length ? [{ t: 'We can not show where', go() { v.on.fill(true); }, h: `<p class="big">These have no place in the house on this page. Please look for them on the drawings.</p>${lost.map((e) => btn(e, e.no_place || 'No reason is given.')).join('')}${homeless.length ? `<ul>${homeless.map(([l, f]) => `<li><span><b>${l.item}</b>${l.text ? `, ${l.text}` : ''}, ${f}<small>${l.no_place}</small></span><b>${num(l)}</b></li>`).join('')}</ul>` : ''}` }] : []),
     ...data.open.slice(0, 3).map((q, i) => { const on = all.filter((e) => e.mine.some((a) => a.q === q)), wide = list(q.whole).length, e = on.length === 1 && !wide && show(on[0]) ? on[0] : null; return { t: `${RANK[i]}${on.length === 1 && !wide ? `: ${on[0].name}` : ''}`, e, go() { v.on.fill(true); }, lit: e ? null : all.filter((x) => x.asks.includes(q) && show(x)).map((x) => x.id), h: `<p class="big">${q.text}</p>${e && e.main ? `<p>We counted <b>${num(e.main)}</b> of floor. ${e.f ? e.f.name : ''}.</p>` : about(q, v)}` }; }),
@@ -53,7 +56,7 @@ function wipe(x) { // the drawing on the left of the handle, what we read on the
 g.onpointerdown = (e) => g.setPointerCapture(e.pointerId); g.onpointermove = (e) => { if (g.hasPointerCapture(e.pointerId)) wipe((e.clientX - $('#v').getBoundingClientRect().left) / v.w); };
 g.onkeydown = (e) => { const d = { ArrowLeft: -.04, ArrowRight: .04 }[e.key]; if (d) wipe(v.wipe + d); };
 new ResizeObserver(() => { if (v.wipe != null) wipe(v.wipe); }).observe($('#v'));
-const goto = (id) => { const e = data.things[id]; v.light(null); open(card(e), true); if (show(e)) { v.on.fill(true); v.pick(id, true); } else v.pick(null); sync(); };
+const goto = (id) => { const e = last = data.things[id]; v.light(null); open(card(e), true); if (show(e)) { v.on.fill(true); v.pick(id, true); } else v.pick(null); sync(); };
 function lay() { // from above, as a drawing is read; away again: back to the view of the stop
   const on = v.wipe == null; if (!on) return go(at);
   v.ours = 1; fade(); v.pick(null); open(''); v.setMode('top', stops[at].floor, 0); mode(); sync(); wipe(.5); $('#lay').textContent = LAY[1]; $('#lay').setAttribute('aria-pressed', true);
@@ -69,7 +72,7 @@ $('#next').onclick = () => go((at + 1) % stops.length); $('#back').onclick = () 
 $('#mode').onclick = (e) => { const m = e.target.dataset.m; if (!m) return; const p = v.byId[v.picked]; let i = v.on.findIndex(Boolean); v.setMode(m, p ? p.f.i : Math.max(0, i), 0); mode(); };
 $('#draw').onclick = () => { v.ours = v.ours < .5 ? 1 : .18; fade(); v.paint(); sync(); };
 $('#more').onclick = () => { const p = $('#pop'); p.hidden = !p.hidden; $('#more').setAttribute('aria-pressed', !p.hidden); open2(p.hidden); }; const open2 = (h) => { if (!h) C.hidden = true; };
-C.onclick = (e) => { const b = e.target.closest('[data-q],[data-go],[data-floor]'), to = b && b.dataset; if (to) return 'go' in to ? goto(to.go) : 'q' in to ? open(askCard(data.questions.find((q) => q.id === to.q), v), true) : open(floorCard(data.floors.find((f) => f.id === to.floor), v), true); if (e.target.closest('.x')) { v.pick(null); open(''); } if ('see' in e.target.dataset) $('#draw').click(); };
+C.onclick = (e) => { const b = e.target.closest('[data-q],[data-go],[data-floor]'), to = b && b.dataset; if (to) return 'go' in to ? goto(to.go) : 'q' in to ? open(askCard(data.questions.find((q) => q.id === to.q), v, last), true) : open(floorCard(last = data.floors.find((f) => f.id === to.floor), v), true); if (e.target.closest('.x')) { v.pick(null); open(''); } if ('see' in e.target.dataset) $('#draw').click(); };
 const byLine = {};
 function lines(q = '') {
   q = q.trim().toLowerCase(); const hit = (...w) => !q || plain(w.join(' ')).toLowerCase().includes(q); let n = 0;
@@ -89,10 +92,18 @@ $('#lines').onclick = (e) => {
 };
 $('#tab').onclick = (e) => { const b = e.target.dataset.b; if (b) tab(b); };
 function tab(b) { document.querySelectorAll('[data-b]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.b === b)); $('#tour').hidden = $('#nav').hidden = $('#track').hidden = b !== 'tour'; $('#nums').hidden = b !== 'nums'; if (b === 'tour') go(at); else { wipe(null); Object.assign(v.show, ALL); v.ours = 1; fade(); v.on.fill(true); v.pick(null); v.home(); sync(); } }
+function keys() { // only what is on the picture
+  const P = v.pal, one = (c, t) => `<span><span class="sw" style="background:${c}"></span>${t}</span>`, its = [];
+  if (v.show.room) its.push(...[...KINDS, ...(all.some((e) => e.kind === 'room' && !KINDS.some(([k]) => k === e.use)) ? [['plain', 'Kind not known']] : [])].map(([k, t]) => one(P[k], t)));
+  const grey = ['not clear', 'not known'].filter((s) => data.states.has(s)).join(' or '); // one look, one entry
+  if (data.tells && (v.show.in || v.show.out)) its.push(...['new', 'stands already', 'screen'].filter((s) => data.states.has(s)).map((s) => one(WALLS[s], `Wall: ${s}`)), ...(grey ? [one(WALLS['not known'], `Wall: ${grey}`)] : []));
+  if (v.show.room && v.floors.some((f, i) => v.on[i] && (f.marked || f.els.some((e) => e.kind === 'room' && v.marked(e))))) its.push('<span><i>?</i>In doubt</span>');
+  $('#kinds').innerHTML = its.join(''); $('#kinds').hidden = !its.length;
+}
 const paints = (n) => {
   const P = PALETTES[n]; v.setPalette(P); document.body.style.setProperty('--door', P.door); sync();
   $('#pals').innerHTML = PALETTES.map((p, i) => `<button data-p="${i}" aria-pressed="${i === n}"><i>${['living', 'kitchen', 'sleeping', 'wet'].map((k) => `<b style="background:${p[k]}"></b>`).join('')}</i>${p.name}</button>`).join('');
-  $('#kinds').innerHTML = [...KINDS, ...(all.some((e) => e.kind === 'room' && !KINDS.some(([k]) => k === e.use)) ? [['plain', 'Kind not known']] : [])].map(([k, t]) => `<span><span class="sw" style="background:${P[k]}"></span>${t}</span>`).join('');
+  keys();
 };
 $('#pals').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) paints(+b.dataset.p); };
 lines(); tab('tour'); paints(0);

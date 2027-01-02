@@ -31,8 +31,10 @@ class Held:
     ids: dict[tuple[str, str], str] = field(default_factory=dict)                    # (storey, the reading's id): the id held
     asked: dict[int, tuple[set[str], set[str]]] = field(default_factory=dict)        # a question's number: its rooms held, and those with units
     screens: set[tuple[str, str]] = field(default_factory=set)                       # (storey, id) of each glass screen read
+    screen_at: dict[tuple[str, str], tuple[tuple[float, float], tuple[float, float]]] = field(default_factory=dict)            # from where to where, as read
     high: dict[str, tuple[Source, ...]] = field(default_factory=dict)                # a room or an inside wall held: the sheets its height was read on
     typed: dict[str, tuple[tuple[float, float, str, str], ...]] = field(default_factory=dict)  # a wall that a person parted: from, to, type, make
+    spoken_of: dict[str, set[str]] = field(default_factory=dict)                     # a storey whose inside walls a person spoke of: of which of `WORDS` too
     given: set[Source] = field(default_factory=set)           # of those, the ones a person gave
     door_by: dict[str, str] = field(default_factory=dict)     # an inside door held with a height that a person gave: how a line says it
     names: dict[str, str] = field(default_factory=dict)       # a room held: the name an answer gave it

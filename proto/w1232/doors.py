@@ -24,6 +24,7 @@ sys.path[:0] = [str(HERE.parents[1])]
 from near_look import look, ready
 from schedules import NEVER, besides, by_hand, closed, door_files
 
+from bim import faults
 from bim.bimmodel import (
     Basis,
     BimModel,
@@ -37,6 +38,7 @@ from bim.bimmodel import (
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.rules import UNEVEN
+from bim.faults import Refused
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.pictures import around, tiles, units
 from bim.reader.job.door_offer import (
@@ -60,7 +62,14 @@ from bim.reader.job.door_tags import (
     rooms_agree,
     tags_on,
 )
-from bim.reader.job.doors import Candidate, Host, candidates, elsewhere, point_on, swings
+from bim.reader.job.doors import (
+    Candidate,
+    Host,
+    candidates,
+    elsewhere,
+    point_on,
+    swings,
+)
 from bim.reader.job.lone_doors import COUNTED, in_front, lone
 from bim.reader.job.lone_doors import inside as on_plan
 from bim.reader.job.scale_check import drawing_scale
@@ -88,7 +97,7 @@ def held_again(a: dict, st: str) -> tuple[BimModel, dict[str, str]]:
                               basis=Basis.ASSUMED if taken else Basis.SCALED, question=m.ask(taken, st, (i,)).id if taken else None, status=w["status"] or "existing", height=Value(None, Basis.MISSING, ask_["wall"]), own_wall=True,
                               type_question=ask_["wall"], grid_step=w.get("grid_step_m")))
         if not r.accepted or r.id != i:
-            raise SystemExit(f"wall {i} is not held as it was: {r}")
+            raise RuntimeError(f"wall {i} is not held as it was: {r}")
     return m, ask_
 
 
@@ -138,10 +147,10 @@ def columns(schedules: dict[str, list], new: Path, model: str, saved: bool, keep
     if fresh and not saved:
         listed = [f"- {i}: heading \"{found[ids[i]]['heading']}\"; the other headings: {'; '.join(x for x in found[ids[i]]['beside'] if x)}; some cells: {' | '.join(found[ids[i]]['cells'][:4])}" for i in fresh]
         got |= ask(new, (PROMPTS / "door_columns.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "columns",
-                   lambda y: refused(y, fresh), "door_columns.v1.md")["C"]
+                   lambda y: refused(y, fresh), "door_columns.v1.md", shape={"C?": {"*": {"what?": str}}})["C"]
         calls = 1 + (new / "columns_refused.json").exists()
     if why := refused({"C": got}, list(got)):
-        raise SystemExit(f"the answer on the headings is refused: {why}")
+        raise Refused(f"the answer on the headings is refused: {why}")
     if ids and not saved:
         (new / "columns.json").write_text(json.dumps({"C": {i: {**x, "schedule": ids[i][0], "heading": ids[i][1]} for i, x in got.items()}}, indent=1), encoding="utf-8")
     return {name: {h: COLUMNS[got[i]["what"]] for i, (n, h) in ids.items() if n == name and i in got} for name in schedules}, calls
@@ -223,12 +232,12 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             listed.append(f"- {i}: from {units(p, k)} to {units(q, k)}")
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures5", "plan", lines, places=spots)
         got = ask(new, (PROMPTS / "doors.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "words",
-                  lambda y: wrong({i: x["what"] for i, x in y.get("K", {}).items()}, fresh, WHAT), "doors.v1.md")["K"]
+                  lambda y: wrong({i: x["what"] for i, x in y.get("K", {}).items()}, fresh, WHAT), "doors.v1.md", shape={"K?": {"*": {"what": str}}})["K"]
         calls += (new / "words_refused.json").exists()
         (new / "words.json").write_text(json.dumps({"K": {**kept, **got}}, indent=1), encoding="utf-8")
     said = json.loads((new / "words.json").read_text(encoding="utf-8"))["K"]
     if why := wrong({i: x["what"] for i, x in said.items()}, asked, WHAT):        # saved, or kept from an earlier run
-        raise SystemExit(f"the answer is refused: {why}")
+        raise Refused(f"the answer is refused: {why}")
 
     # the tags: on this sheet first, then on the others that line up with it
     listed = by_hand(more)                                   # none: the finder's list is given, and its rules hold
@@ -359,4 +368,5 @@ if __name__ == "__main__":
     ap.add_argument("--saved", action="store_true")
     ap.add_argument("--keep", type=Path)
     z = ap.parse_args()
-    main(z.config, z.run, z.sheets, z.out, z.model, z.saved, z.keep)
+    with faults.command():
+        main(z.config, z.run, z.sheets, z.out, z.model, z.saved, z.keep)

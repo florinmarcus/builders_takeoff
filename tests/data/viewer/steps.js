@@ -24,14 +24,19 @@ addEventListener('load', async () => {
       said.found = {}; for (const q of ["children's", ' KITCHEN & d', '38', '39']) { const f = $('#find'); f.value = q; f.dispatchEvent(new Event('input')); said.found[q] = [...document.querySelectorAll('#lines [data-e]')].map((r) => r.dataset.e); }
       $('#find').value = ''; $('#find').dispatchEvent(new Event('input'));
       $('[data-b=tour]').click();
-      said.tour = []; for (let i = 0; i < document.querySelectorAll('#track button').length; i++) { $(`[data-k="${i}"]`).click(); said.tour.push(flat($('#tour'))); }
+      said.tour = []; said.kindsAt = []; for (let i = 0; i < document.querySelectorAll('#track button').length; i++) { $(`[data-k="${i}"]`).click(); said.tour.push(flat($('#tour'))); said.kindsAt.push($('#kinds').hidden ? '' : flat($('#kinds'))); }
       said.drawn = []; $('[data-m=top]').click(); // from above, what colours the picture has, for each floor that has its walls-and-rooms stop
       const colours = () => { const c = $('#v canvas'), k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const x = k.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, k.width, k.height).data, n = {};
         for (let i = 0; i < d.length; i += 4) { const q = [0, 1, 2].map((j) => Math.round(d[i + j] / 8) * 8).join(); n[q] = (n[q] || 0) + 1; } return { colours: n, of: d.length / 4 }; };
       const settled = async () => { let was = ''; for (let n = 0; n < 60; n++) { await wait(60); const now = colours(), key = JSON.stringify(now.colours); if (key === was && n > 3) return now; was = key; } throw new Error('the picture does not come to rest'); };
       for (let i = 0; i < said.tour.length; i++) if (/: the rooms/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); const all = await settled(); $('#draw').click(); said.drawn.push({ all, bare: await settled() }); $('#draw').click(); }
       said.tags = [...document.querySelectorAll('.tags>div')].map((d) => d.textContent);
+      { $('[data-m=top]').click(); $('[data-k="1"]').click(); const c = await settled(); said.blue = Object.entries(c.colours).filter(([q]) => { const [r, g, b] = q.split(',').map(Number); return b > 180 && r < 90 && g < 170; }).reduce((n, [, k]) => n + k, 0) / c.of; }
+      said.walled = []; for (let i = 0; i < said.tour.length; i++) if (/: walls and doors/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); said.walled.push(await settled()); }
     }
+    if (window.FILE && $('#lines')) { const d = VIEWER.read(window.FILE), box = document.createElement('div'); document.body.append(box); said.walls = {}; // the card of each wall, which no list leads to
+      for (const e of Object.values(d.things)) if (e.parts.length) { box.innerHTML = VIEWER.card(e); said.walls[e.id] = flat(box); } box.remove(); }
+    said.kinds = $('#kinds') ? flat($('#kinds')) : '';
     said.layers = [...document.querySelectorAll('[data-l]')].map((i) => flat(i.parentElement));
     said.asked = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => !/^(file|data):/.test(n)); said.before = said.stopped.length; said.shown = [...said.pictures];
     said.key = Object.keys(VIEWER.safe({ '<u>"': 1 }))[0];

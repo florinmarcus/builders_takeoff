@@ -61,7 +61,7 @@ flowchart TD
 
 A part or an outbuilding that is pulled down changes no kind, but it speaks against a clear plot. What the papers say is pulled down, the old house or a part, stands on the draft's first sheet as not in it, whatever kind a person chose.
 
-All that is said or done differently for a kind is one row of one table (`KINDS` in `bim/run/job.py`): its words, whether all of it is new work, whether the site is taken as cleared, what the old house is called, and whether a real house has had that kind. None has been on a clear plot, or a new house of a kind not known: tried on drawn papers only, and the draft's first sheet says so. Of an old building that is altered it says on how many real jobs this was run, how many of them we measured ourselves, and that no estimator has checked one yet (`OLD_BUILDINGS`, one line, filled from the scorer's record; till then "a few real jobs"; W1.592). Another kind is another row.
+All that is said or done differently for a kind is one row of one table (`KINDS` in `bim/run/job.py`): its words, whether all of it is new work, whether the site is taken as cleared, what the old house is called, and whether a real house has had that kind. Of an old building that is altered, and of a new house, the draft's first sheet says on how many real jobs this was run, that amounts on them were checked against our own measure alone, and that no estimator has checked one yet (`OLD_BUILDINGS` and `NEW_HOUSES`, a line each, from the scorer's record of the day named there; W1.592). It says "new houses", never "on a clear plot", as that is what was counted. With no count, or 0, and of a new house of a kind not known, which no real run was called, it says "tried on drawn papers only". Another kind is another row.
 
 - **The AI gives no word of its own**: it points at ids. Code copies the sentence, its file and its page ([principle 3](../ARCHITECTURE.md#principles)), and the table above gives the kind.
 - **The three kinds of new house give the same numbers**, so a doubt among them is no question (W1.503). "A new house" is offered, a person says yes, and the draft's first sheet says that nobody knows whether an old house stands there, and whether it goes or stays; or, where the papers say that the old one is pulled down, what else we read that does not go with that. Whether it is a new house at all, or one that stays, is still asked.
@@ -128,7 +128,7 @@ flowchart LR
 
 ### Nearly right (W1.593)
 
-A floor with one wrong corner had two answers: "yes", and a wrong number went on with no mark; or "outline wrong", and the whole floor was lost.
+A floor with one wrong corner was measured with no mark, or lost whole.
 
 ```mermaid
 flowchart LR
@@ -138,7 +138,7 @@ flowchart LR
 ```
 
 - **"Nearly" holds all that a "yes" may**, and `where`: what is wrong, and about how much if the person knows. Without it, it is refused.
-- **No number of ours is made from it.** One doubt (`nearly`, in `doubts.KINDS`) is held with the floor's others: its rooms, its walls, the floor in its doorways and every total they stand in are "In doubt". Doors and windows are counted each by itself, and are not. No stop asks it again.
+- **No number of ours is made from it.** One doubt (`nearly`, in `doubts.KINDS`) is held with the floor's others: its rooms, its walls, the floor in its doorways and every total they stand in are "In doubt". Doors and windows are not. No stop asks it again.
 - **The first sheet** says it with the person's words, and so does "Questions".
 - **The question says what each answer does** (`run._answers`): for the floor left out, with the m2 of floor as read (`floor_m2`), so that nobody loses a floor by one word unawares. The first sheet has them too, beside "NOT MEASURED". Of a floor that is [not supported](#not-supported) it says only that, as a "yes" measures nothing there.
 
@@ -260,7 +260,7 @@ flowchart LR
     s -- "done" --> ok["the list with its stairs,<br/>the doubt gone"]
 ```
 
-- The floor and the ceiling of each room there and those two totals say "the stairs could not be read, no stair is taken off this floor"; the house's totals say that the floor's total "is a question of its own" (W1.512): any of the rooms may hold the stair and be too big. It is one doubt, a mark: gate 3 does not ask it. Not on a space given as floor at gate 2, nor on the floor of a room where a person said how many m2 are stair; the m2 of a lift, a void or another hole say nothing of a stair, so there it stays (W1.511). A room answered "no stair here" keeps it (P1352). Walls, doors and skirting do not get it.
+- The floor and the ceiling of each room there and those two totals say "the stairs could not be read, no stair is taken off this floor"; the house's totals say that the floor's total "is a question of its own" (W1.512): any of the rooms may hold the stair and be too big. It is one doubt, a mark: gate 3 does not ask it. Not on a space given as floor at gate 2, nor on the floor of a room where a person said how many m2 are stair; the m2 of a lift, a void or another hole say nothing of a stair, so there it stays (W1.511). A room answered "no stair here" keeps it (P1352). Walls, doors and skirting do not get it. The ceilings of the floor below say that the floor above may be open, as a stair that nobody read may come up through it (W1.574).
 - `--read-again` does the stairs alone. Gate 2 is not asked again, and an answer of gate 3 counts where its question is still asked in the same words.
 
 ## The status file

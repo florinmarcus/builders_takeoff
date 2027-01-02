@@ -24,14 +24,14 @@ class Kind:
     old: str                              # what the drawings of the old house show
     more: str = ""                        # a second sentence, in the question
     not_measured: str = ""                # what else is not in the draft
-    is_tried: bool = True                 # on a real house; else the draft asks to check it
+    is_tried: bool = True                 # whether a real run was ever called so
     measured: str = "We measure the plans of the new work. We do not measure a plan of the house as it stands today."
     not_known: str = ""                   # said with the kind, in the question and in the draft
 
 
 OURS = "We measure the new house. We do not measure "
 KINDS = {
-    NEW: Kind("a new house on a clear plot", True, True, "an old house", is_tried=False, measured=f"{OURS}an old one."),
+    NEW: Kind("a new house on a clear plot", True, True, "an old house", measured=f"{OURS}an old one."),
     IN_PLACE: Kind("a new house in place of an old one", True, True, "the old house", " The old house on the plot is pulled down first.",
                    measured=f"{OURS}the old one."),
     BESIDE: Kind("a new house beside one that stays", True, False, "the house that stays", "", " The house that stays is not measured.",
@@ -51,8 +51,10 @@ OF_NEW = {BUILT, CLEAR, DOWN, PART, STAYS}          # with BUILT among them and 
 AGAINST = {frozenset(x) for x in ((CLEAR, DOWN), (CLEAR, PART), (CLEAR, STAYS), (CLEAR, LARGER), (CLEAR, ALTERED), (DOWN, STAYS), (DOWN, LARGER), (DOWN, ALTERED), (BUILT, LARGER), (BUILT, ALTERED))}
 HOUSE, OUTLINE, NO, UNSURE = OLD = ("the old house", "its outline", "no", "cannot tell")
 STATUS = "status"                         # the list's question "Is all of this new work?"
-# work on old buildings: on how many real jobs it was run, and how many of them we measured ourselves, by the scorer's record. None: not counted yet
-OLD_BUILDINGS: tuple[int | None, int | None] = (None, None)
+# on how many real jobs this was run to a draft, and how many of them were scored, for some amounts at least, against our own measure: the scorer's record of
+# 2 January 2027, 09:30 UTC; of new houses only those whose papers were checked. None, or 0: no claim is made, and the draft says "tried on drawn papers only"
+OLD_BUILDINGS: tuple[int | None, int | None] = (9, 9)
+NEW_HOUSES: tuple[int | None, int | None] = (16, 16)
 NOT_APART = "Old and new are not told apart: every number counts all of it as new work."
 BY_PAPERS, BY_PERSON = "the papers, confirmed", "a person"
 MOST_SHOWN = 6                            # sentences in one question
@@ -341,12 +343,13 @@ def _not_read(x: Found) -> list[str]:
 
 
 def _tried(x: Kind) -> str:
-    """How far this kind of job was tried. The last sentence but one goes once an estimator has checked a draft of an old building."""
-    if x.is_all_new:
-        return "" if x.is_tried else " This kind of job was tried on drawn papers only: please check."
-    run, measured = OLD_BUILDINGS
-    how = "we have run this on a few real jobs" if None in OLD_BUILDINGS else f"we have run this on {run} real jobs and measured {measured} of them ourselves"
-    return f" Work on an old building: {how}. No estimator has checked one yet. Look at it with more care."
+    """How far this kind of job was tried. The last sentence but one goes once an estimator has checked a draft of that kind."""
+    what, (run, scored) = ("New houses", NEW_HOUSES) if x.is_all_new else ("Work on an old building", OLD_BUILDINGS)
+    if not run or not scored or not x.is_tried:
+        return " This kind of job was tried on drawn papers only: please check."
+    of = "each" if scored == run else f"{scored} of them"
+    return (f" {what}: we have run this on {run} real jobs. On {of}, at least some amounts were checked against our own measure. "
+            "No estimator has checked one yet. Look at it with more care.")
 
 
 def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = (), not_apart: str = NOT_APART) -> list[str]:

@@ -1,0 +1,117 @@
+{
+  "tree": "9a70a57b4460e0b99f82042fbb7388b4cbf7da82",
+  "head": "e433801552af080bea52a404a24400d8c6def190",
+  "base": "8093d6f64c4a98c27b2b009a79f74b852d683f39",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:58:44Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.599.md",
+    "requirements/briefs/W1.598.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.598.md",
+      "kind": "remark",
+      "problem": "In scope 2 now has the AI pick the number, title and revision of an unlabelled block by text id. The unchanged line under 'Principles that apply' still says the AI may only name a page's kind or storey. A developer cannot satisfy both.",
+      "fix": "Reword the Principle 3 line: the AI may name kind or storey by page id, and may pick the number, title and revision of an unlabelled block by text id. It never writes the value itself."
+    },
+    {
+      "file": "requirements/briefs/W1.598.md",
+      "kind": "remark",
+      "problem": "The new unlabelled-block rule contradicts the design page architecture/design/sheet-pointers.md. There, a number with no label is taken only where the file's name and the sheet agree, and the AI does only kind and storey for the register. The brief allows 'known by the AI' with nothing beside it, and covers title and revision too.",
+      "fix": "Change the register's number, title and revision rows and the 'Who does what' Register row in sheet-pointers.md to match the two-looks rule, including the 'known by the AI' state."
+    },
+    {
+      "file": "requirements/briefs/W1.598.md",
+      "kind": "remark",
+      "problem": "The AI may answer 'none' for the number or revision, but the rule only says that matching answers are 'known' and anything else is 'not read'. It does not say whether two 'none' answers mean 'none printed' or 'not read', which item 3 keeps apart.",
+      "fix": "State it in item 2, for example: both looks say 'none' means 'none printed, by the AI'; one 'none' and one id means 'not read'."
+    },
+    {
+      "file": "requirements/briefs/W1.599.md",
+      "kind": "remark",
+      "problem": "W1.599 may start after W1.598's first PR, where every unlabelled block is 'not read'. 'Before anything is called missing, the pages that the register has as \"not read\" are looked at' does not say who looks, how, or what end a pointer gets while such pages stay unread. A developer has to guess between 'missing' and 'not told'.",
+      "fix": "Say whether this needs W1.598's second PR (the AI's two looks). Also say which end a pointer gets if a 'not read' page could still be its target, for example 'not told', never 'missing'."
+    },
+    {
+      "file": "requirements/briefs/W1.599.md",
+      "kind": "remark",
+      "problem": "The design's step 2 is 'found, tied, reached and told', and 'Each pointer has an end, by the page's list' includes 'not reached'. Reach is in neither 'In scope' nor 'Out of scope'. The forms continuation, note number, paper, note with a title (other than schedules) and 'general' are not placed either.",
+      "fix": "List reach and each remaining form under 'In scope' or 'Out of scope', and name the ends this piece can give."
+    },
+    {
+      "file": "requirements/briefs/W1.599.md",
+      "kind": "remark",
+      "problem": "The Principle 3 line says the AI says by id whether text is a pointer, but no item under 'In scope' builds that question and neither PR is said to hold it. A developer cannot tell whether this piece calls the AI.",
+      "fix": "Add the AI question to 'In scope' with its PR, or say under 'Out of scope' that this piece is code alone."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.598.md",
+        "requirements/briefs/W1.599.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.598.md",
+          "kind": "remark",
+          "problem": "In scope 2 now has the AI pick the number, title and revision of an unlabelled block by text id. The unchanged line under 'Principles that apply' still says the AI may only name a page's kind or storey. A developer cannot satisfy both.",
+          "fix": "Reword the Principle 3 line: the AI may name kind or storey by page id, and may pick the number, title and revision of an unlabelled block by text id. It never writes the value itself."
+        },
+        {
+          "file": "requirements/briefs/W1.598.md",
+          "kind": "remark",
+          "problem": "The new unlabelled-block rule contradicts the design page architecture/design/sheet-pointers.md. There, a number with no label is taken only where the file's name and the sheet agree, and the AI does only kind and storey for the register. The brief allows 'known by the AI' with nothing beside it, and covers title and revision too.",
+          "fix": "Change the register's number, title and revision rows and the 'Who does what' Register row in sheet-pointers.md to match the two-looks rule, including the 'known by the AI' state."
+        },
+        {
+          "file": "requirements/briefs/W1.598.md",
+          "kind": "remark",
+          "problem": "The AI may answer 'none' for the number or revision, but the rule only says that matching answers are 'known' and anything else is 'not read'. It does not say whether two 'none' answers mean 'none printed' or 'not read', which item 3 keeps apart.",
+          "fix": "State it in item 2, for example: both looks say 'none' means 'none printed, by the AI'; one 'none' and one id means 'not read'."
+        },
+        {
+          "file": "requirements/briefs/W1.599.md",
+          "kind": "remark",
+          "problem": "W1.599 may start after W1.598's first PR, where every unlabelled block is 'not read'. 'Before anything is called missing, the pages that the register has as \"not read\" are looked at' does not say who looks, how, or what end a pointer gets while such pages stay unread. A developer has to guess between 'missing' and 'not told'.",
+          "fix": "Say whether this needs W1.598's second PR (the AI's two looks). Also say which end a pointer gets if a 'not read' page could still be its target, for example 'not told', never 'missing'."
+        },
+        {
+          "file": "requirements/briefs/W1.599.md",
+          "kind": "remark",
+          "problem": "The design's step 2 is 'found, tied, reached and told', and 'Each pointer has an end, by the page's list' includes 'not reached'. Reach is in neither 'In scope' nor 'Out of scope'. The forms continuation, note number, paper, note with a title (other than schedules) and 'general' are not placed either.",
+          "fix": "List reach and each remaining form under 'In scope' or 'Out of scope', and name the ends this piece can give."
+        },
+        {
+          "file": "requirements/briefs/W1.599.md",
+          "kind": "remark",
+          "problem": "The Principle 3 line says the AI says by id whether text is a pointer, but no item under 'In scope' builds that question and neither PR is said to hold it. A developer cannot tell whether this piece calls the AI.",
+          "fix": "Add the AI question to 'In scope' with its PR, or say under 'Out of scope' that this piece is code alone."
+        }
+      ],
+      "seconds": 25.6,
+      "tokens": {
+        "input": 70556,
+        "output": 3736
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 25.7,
+  "tokens": {
+    "input": 70556,
+    "output": 3736
+  }
+}
