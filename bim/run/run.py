@@ -29,6 +29,7 @@ from bim.run import (
     listing,
     money,
     old_plans,
+    on_picture,
     part,
     view,
     work,
@@ -76,7 +77,7 @@ class Steps(Protocol):
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None: ...
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
-    def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
+    def write(self, d: dr.Draft, notes: Sequence[str], to: Path, pictures: Mapping[str, Path]) -> Path: ...               # by floor, the folder of its picture
     def names(self) -> Mapping[str, str]: ...                 # for the viewer: `made_by`, the version of the tool; `job`, its name; `run`, its id
     def drawing(self, f: Floor, at: Path) -> Mapping | None: ...                # a plan as it is drawn: its `picture` and `box`; None: no scale
 
@@ -156,7 +157,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     if isinstance(done, Stop):
         return done
     works, answers, notes = done
-    d = listing.draft(storeys, works, not_yours, job is None or job.is_all_new)
+    d = replace(listing.draft(storeys, works, not_yours, job is None or job.is_all_new), on_picture=on_picture.rooms(storeys, works))
     faults = []
     for n, b in enumerate(blocks := listing.blocks(storeys), 1):
         names = {s.name for s in b}
@@ -170,7 +171,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
              *_took(home, floors, clock)]
     e = view.edition(home)
-    path = steps.write(d, [*notes, e.words], home / "draft")
+    path = steps.write(d, [*notes, e.words], home / "draft", _stops(looked))
     return Done(path, d, tuple(notes), view.write(home, e, lambda: _shown(steps, storeys, looked), works, d, status))
 
 
@@ -178,6 +179,11 @@ def _shown(steps: Steps, storeys: Sequence[Storey], looked: Sequence[_Looked]) -
     """What the viewer's file says of the run, and its floors with their drawings. One that is not their work has its place among them, and no drawing."""
     drawn = {x.storey.name: x for x in looked}
     return steps.names(), [view.Floor(s.name, s.why, steps.drawing(x.floor, x.at) if (x := drawn.get(s.name)) else None) for s in storeys]
+
+
+def _stops(looked: Sequence[_Looked]) -> dict[str, Path]:
+    """By floor, where the picture lies that a person said yes to."""
+    return {x.storey.name: x.stop for x in looked if x.stop}
 
 
 def _old(looked: Sequence[_Looked]) -> dict[str, OldWalls | None]:
@@ -250,6 +256,7 @@ class _Looked:
     at: Path
     note: str = ""
     waits: Path | None = None
+    stop: Path | None = None              # of one that is measured: the folder of the question it was answered on
     asked: Mapping[str, object] = field(default_factory=dict)            # what was said there, by the key of each question that was asked, or None
 
 
@@ -347,8 +354,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
             short += _besides(got, a)
             f = replace(f, said=a.said, told=told)
             note = f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at the second stop that its scale and its outline are right.{large_gap.which(f, twice)}{fq.typed(said_, told, asked)}{short}"
-            floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told)
-            return _Looked(f, floor, key, at, note, asked={k: told[k] for k in asked})
+            floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told, marked=on_picture.marked(asked, got.seen))
+            return _Looked(f, floor, key, at, note, stop=folder, asked={k: told[k] for k in asked})
         tried.add((f.scale, f.sure))
         f, short, back = f.at(a.scale, a.sure, 2), "", False                  # what came of a second reading is of that scale alone
         if (f.scale, f.sure) in tried:

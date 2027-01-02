@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from bim.bimmodel import Basis
 from bim.draft.causes import (
@@ -117,6 +117,7 @@ class Draft:
     causes: tuple[Cause, ...]             # every open question once, the one with most hanging on it first
     replies: tuple[Reply, ...] = ()       # every answer once: first those only written down, whose lines stay in doubt
     aside: tuple[DraftLine, ...] = ()                         # what a person said is not in it, each with its reason: on a sheet of its own
+    on_picture: Mapping[tuple[str, str], str] = field(default_factory=dict)          # by storey and room: its number on the picture (W1.587)
 
     @property
     def lines(self) -> tuple[DraftLine, ...]:

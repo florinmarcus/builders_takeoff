@@ -95,7 +95,8 @@ class Fake:
         to.mkdir(parents=True)
         return []
 
-    def write(self, d, notes, to):
+    def write(self, d, notes, to, pictures):
+        self.pictures = pictures
         to.mkdir(parents=True)
         (to / "draft.txt").write_text("\n".join(notes))
         return to / "draft.txt"
@@ -595,7 +596,8 @@ def test_no_word_and_no_colour_of_the_draft_says_that_two_readings_agree(tmp_pat
     said = [str(t) for c in cells for t in (c.value, c.comment and c.comment.text) if t]
     assert [t for t in said if re.search(r"agree|two readings|second reading|both readings|read twice", t, re.IGNORECASE)] == [ONCE]
     assert {x.state for x in done.draft.lines} <= set(workbook.STATE)
-    assert {(c.value, c.fill.fgColor.rgb[-6:]) for c in cells if c.value in workbook.STATE and c.column == workbook.TRUST and c.parent.title == "Draft take-off"} == {(x.state, workbook.STATE[x.state]) for x in done.draft.lines}
+    trust = next(c.column for c in book["Draft take-off"][3] if c.value == "How far to trust it")
+    assert {(c.value, c.fill.fgColor.rgb[-6:]) for c in cells if c.value in workbook.STATE and c.column == trust and c.parent.title == "Draft take-off"} == {(x.state, workbook.STATE[x.state]) for x in done.draft.lines}
 
 
 # ---- floors that are not measured ------------------------------------------------------------------------------------------------------------

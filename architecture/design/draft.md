@@ -158,6 +158,25 @@ Four sheets: read me first; the draft take-off; questions; not measured; where a
 
 **The scale, where a sheet is a little off** (W1.502, [the rule](reader-scale.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
 
+<a id="on-the-picture"></a>
+
+**Where a room is** (W1.587). Ten floors may all say "Room with no name read", so each line of a room has the number it has on [the second stop's picture](run.md#what-the-picture-of-gate-2-may-claim), and the picture lies beside the workbook.
+
+```mermaid
+flowchart LR
+    s["the second stop:<br/>a number for each room,<br/>a letter for a space"] -- "by its place" --> r{"which room of the<br/>draft holds it?"}
+    r -- "one" --> a["'room 3'"]
+    r -- "a room that two<br/>became" --> b["'rooms 3 and 4'"]
+    r -- "none" --> c["the cell is empty"]
+    s -- "copied as it was seen" --> p["pictures/ground-floor.png"]
+    a & b -. "a link" .-> p
+```
+
+- **One place gives the numbers**, `part.numbered`; here they are only looked up (`bim/run/on_picture.py`), never counted again. A space that a person gave as floor has its letter: "space A".
+- **The column "On the picture"** stands beside the storey, on "Draft take-off" and "Not in this draft"; the last column of "Questions" has the rooms that a question is about. With no numbers there is no such column, and the workbook is as it was.
+- **The pictures** are those a person saw and answered on, the one of the wall numbers too; of a floor that was read or answered again, those of the reading the draft stands on. A later answer may have changed an outline; the place of the number stays. The link is relative, so the two may be moved together; the first sheet names each file and says to keep the folder beside the workbook. A floor with no picture has no link.
+- **Not built**: a number for a wall or a door; the rooms of "Not measured".
+
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 
 ## Not built
