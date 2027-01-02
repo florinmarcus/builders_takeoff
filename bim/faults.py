@@ -44,6 +44,10 @@ class Refused(Stopped):
     """The model, an answer or a check said no."""
 
 
+class BadAnswer(Refused, ValueError):
+    """An answer of a person that cannot be used: theirs to mend, so it stops the run and never costs a floor."""
+
+
 class TooHeavy(Exception):
     """A piece of work that wants more memory or time than we give it: a fault of ours, with words of its own."""
 
@@ -225,8 +229,8 @@ def short(log_: Path) -> Counter[tuple[str, str, str]]:
     return Counter((x["kind"], x["error"], x["line"]) for x in map(json.loads, log_.read_text(encoding="utf-8").splitlines()))
 
 
-__all__ = ["FAULT", "FLOOR", "HEAVY", "LOG", "NAME", "OURS", "REFUSED", "RUN", "STEP", "TOO_MUCH", "UNREADABLE",
-           "Refused", "Stopped", "Told", "TooHeavy", "Unreadable", "at", "command", "last_in", "line", "log", "log_told", "short", "show_in", "things", "told"]
+__all__ = ["FAULT", "FLOOR", "HEAVY", "LOG", "NAME", "OURS", "REFUSED", "RUN", "STEP", "TOO_MUCH", "UNREADABLE", "BadAnswer", "Refused", "Stopped",
+           "Told", "TooHeavy", "Unreadable", "at", "command", "last_in", "line", "log", "log_told", "short", "show_in", "things", "told"]
 
 
 if __name__ == "__main__":

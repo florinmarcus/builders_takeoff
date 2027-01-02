@@ -38,13 +38,13 @@ Told apart **by type, never by words** (`bim/faults.py`, which imports nothing o
 | Kind | It means | What is of it | A person hears |
 |---|---|---|---|
 | `Unreadable` | the drawing is not one we can read | `NotSupported` | the reason, in its own words |
-| `Refused` | the model, an answer or a check said no | a gate's `Refused`, `NoSource`, `NotRead`, `Busy`, `roof_sides.Bad`; a step that ends with a reason in a line | the reason, in its own words |
+| `Refused` | the model, an answer or a check said no | `BadAnswer`: an answer of a person that cannot be used, at a gate or in the list; `NoSource`, `NotRead`, `Busy`, `roof_sides.Bad`; a step that ends with a reason in a line | the reason, in its own words |
 | ours | every other exception: nobody raises it, it is what is left | | "a fault in the program, ... doing it again will not mend it", its type and the thing in hand |
 | `TooHeavy` | ours too, with words of its own; so is a `MemoryError` | a floor that asks for more than the machine has | "this floor is more than our tool can work with, so it was not read" |
 
 The first two stop by plan. A floor too heavy for us is no bad drawing, so it counts among our faults.
 
-**What it costs.** A fault of ours costs the floor it is at. An answer of a person that cannot be used stops the run, as they can mend it. A fault in the sums of the house stops it too: never half a total. So that one floor's fault
+**What it costs.** A fault of ours costs the floor it is at. An answer of a person that cannot be used (`BadAnswer`) stops the run, as they can mend it. A fault in the sums of the house stops it too: never half a total. So that one floor's fault
 does not turn up there, each floor is laid down alone first, in its own top.
 
 ## The log

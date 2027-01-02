@@ -42,6 +42,8 @@ from bim.reader.job.level_sheet import LevelSheet, page_texts, read_level_sheet
 from bim.reader.job.room_names import room_names
 
 ASKED = Path(__file__).parent / "prompts" / "heights.v3.md"
+SHAPE = {"heights": {"*": {"id?": str, "is?": str, "less?": [str]}}, "rooms": {"*": {"ceiling?": str, "height?": str, "against?": [str]}},
+         "storey": {"floor?": str, "floor_to_floor?": (dict, str)}, "rest_of_storey": str}              # of an answer, as `labels.fault` counts on it
 PROMPT = ASKED.read_text()
 MM = 25.4 / 72
 SMALL_MM = 290                                        # the short side of an A3 sheet: anything less is a report's page
@@ -183,7 +185,7 @@ def ask_all(cfg: dict, run: Path, model: str) -> None:
         for f in (*(run / "pictures" / key(storey)).glob("*.png"), *(p for s in for_storey(listed, storey) for p in (run / "pictures").glob(f"{s['id']}_*.png"))):
             if not (pics / f.name).exists():
                 (pics / f.name).write_bytes(f.read_bytes())
-        ask(here, prompt, model, "heights", refused, ASKED.name)
+        ask(here, prompt, model, "heights", refused, ASKED.name, shape=SHAPE)
         return f"{storey}, look {n}: done"
     with ThreadPoolExecutor(4) as pool:
         for said in pool.map(one, [(s["name"], n) for s in cfg["storeys"] for n in (1, 2)]):
