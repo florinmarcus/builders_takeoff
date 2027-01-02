@@ -162,6 +162,7 @@ flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
     bim --> onerun["design/run.md<br/>the single run and its<br/>human gates"]
     onerun --> part["design/part-of-a-job.md<br/>only some floors or rooms<br/>are theirs"]
+    onerun --> oldw["design/old-work.md<br/>new work, a new finish,<br/>or it stays"]
     bim --> disc["design/discovery.md<br/>what is in this job (designed)"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
@@ -205,6 +206,7 @@ flowchart TD
 | [design/run-questions.md](design/run-questions.md) | the single run, gate 2: what a person is asked of each floor beside its scale and outline: how high the ceiling is, and which sides join a neighbour |
 | [design/run-door-height.md](design/run-door-height.md) | the single run, gate 2: one height for the inside doors, given by a person; which doors take it, and what the line says |
 | [design/part-of-a-job.md](design/part-of-a-job.md) | only some floors or rooms are their work: the one cut of the finished list, the sheet of the rest, and the questions at the stops (W1.543) |
+| [design/old-work.md](design/old-work.md) | on an altered house a person says of each floor and ceiling whether it is new work, a new finish, or stays as it is (W1.569) |
 | [design/wall-types.md](design/wall-types.md) | a person gives the type of each inside wall at the stops, and the draft lists them by it, floor by floor (W1.546) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |

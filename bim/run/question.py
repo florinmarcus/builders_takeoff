@@ -16,11 +16,13 @@ Said = Any                                # what a person said, as the question'
 @dataclass(frozen=True)
 class AtFloor:
     """What a question may ask about beside the floor itself. `first`: the answer of the first stop; `before`: each floor looked at before this one, with what
-    was said there by the key of each question that was asked; None: nobody has said anything of it."""
+    was said there by the key of each question that was asked; None: nobody has said anything of it. `all_new`: no old house is altered here, or nobody
+    said what the job is."""
     floor: str
     not_yours: Collection[str] = ()
     first: Mapping = field(default_factory=dict)
     before: Sequence[tuple[str, Mapping[str, Said | None]]] = ()
+    all_new: bool = True
 
 
 @dataclass(frozen=True)

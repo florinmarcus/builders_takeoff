@@ -19,7 +19,7 @@ from bim.draft.beside import NOTHING, Beside
 from bim.draft.causes import STILL_IN, Cause
 from bim.draft.takeoff import BY_EYE, IN_DOUBT, NO_DOUBT, SAID, WAITS, Draft, DraftLine, runs
 from bim.joblist.doubts import ESTIMATOR, PLAN, US
-from bim.joblist.scope import NOT_HOME, NOT_YOURS
+from bim.joblist.scope import NOT_HOME, NOT_YOURS, STAYS
 
 FONT, POINTS, MOST = "Arial", 13.5, 29      # the height of one line of text, and the most of them in a row: a workbook allows 409 points
 HEAD, SECTION, ITEM, TOTAL = (PatternFill("solid", fgColor=c) for c in ("1F3A5F", "C9D6E8", "F4F6F9", "E8ECF2"))
@@ -43,7 +43,8 @@ QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16
 REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("What we did with it", 60), ("Storey", 16), ("Which lines", 42))
 ASIDE = "What you said is not in this draft, as measured, by your reason. Nothing in doubt here is asked about."
 WHY = {NOT_HOME: ("Not of this home", "As a porch, a terrace or a garden wall. A wall between it and a room of the home is in the draft."),
-       NOT_YOURS: ("Not your work", "A wall between one of these rooms and a room of yours is in your part.")}
+       NOT_YOURS: ("Not your work", "A wall between one of these rooms and a room of yours is in your part."),
+       STAYS: ("It stays as it is", "Floors and ceilings of the old house, by your answer. The m2 are as measured, and are no work.")}
 UNUSED = "No floor of this draft was read with these pages. Those with a title of a plan, a section or an elevation stand first."
 ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")

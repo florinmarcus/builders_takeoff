@@ -121,7 +121,7 @@ def test_where_all_of_a_length_is_clear_the_one_doubt_goes_and_from_no_other_lin
 def test_the_second_stop_says_what_the_colours_mean_and_asks_nothing_new(told):
     (job, asked, _), (_, plain, _) = told
     assert "brown stands already, orange is new, purple is not clear" in asked["text"] and "old.pdf, page 1" in asked["text"]
-    assert asked["says"] == plain["says"] and "old" not in plain["text"]
+    assert asked["says"] == plain["says"] and "old plan" not in plain["text"] and "old.pdf" not in plain["text"]
     import pymupdf
     brown, none = (pymupdf.Pixmap(str(next((x.run / "gate2").glob("*/picture.png")))) for x in (job, told[1][0]))
     assert dots(brown) > 1000 and dots(none) < 10

@@ -46,19 +46,38 @@ def totals(cut: scope.Cut, left_out: Sequence[str] = ()) -> list[li.Line]:
     part |= {li.HOUSE} if part or left_out else set()
     less |= {li.HOUSE} if less else set()
     gone = [*((st, True) for st in left_out), *((st, scope.NOT_YOURS in p.goes) for st, p in cut.floors.items() if p.is_none)]
+    worked = cut.aside.get(scope.STAYS, ()), [x for x in cut.theirs if x.is_finish]
+    stays, finish = ({(st, x.item) for x in of for st in (x.storey, li.HOUSE)} for of in worked)
     told = "".join(f"; the {st} is not in it: it is not {'your work' if is_work else 'of this home'}" for st, is_work in gone)
 
     def said(x: li.Line) -> li.Line:
         how = x.how + "; what is not of this home is not in it" * (x.storey in less) + told * (x.storey == li.HOUSE)
+        how += "; what stays as it is, as you said, is not in it" * ((x.storey, x.item) in stays)
+        how += "; a new finish on what is there is not in it: that has a total of its own" * ((x.storey, x.item) in finish and not x.is_finish)
         return replace(x, of_part=x.storey in part, how=how)
-    return [said(x) if x.what == li.TOTAL and x.storey in part | less else x for x in cut.theirs]
+    return [said(x) if x.what == li.TOTAL and (x.storey in part | less or (x.storey, x.item) in stays | finish) else x for x in cut.theirs]
+
+
+def elsewhere(cut: scope.Cut) -> dict[tuple[str, str], str]:
+    """By storey and item: why a total of the house has nothing of it, where a person said that all of it stays as it is or is a new finish (W1.569)."""
+    def of(lines: Iterable[li.Line]) -> set[tuple[str, str]]:
+        return {(x.storey, x.item) for x in lines if x.room}
+    stays, finish = of(cut.aside.get(scope.STAYS, ())), of(x for x in cut.theirs if x.is_finish)
+    more = of(x for x in cut.theirs if x.apart) | of(x for why, its in cut.aside.items() if why != scope.STAYS for x in its)
+    words = {True: "what you said of it stays as it is", False: "all of it stays as it is, as you said"}
+    a_finish = {True: "what you said of it is a new finish, in a total of its own", False: "all of it is a new finish, in a total of its own"}
+    return {**{k: a_finish[k in more] for k in finish}, **{k: words[k in more] for k in stays},
+            **dict.fromkeys(finish & stays, "what stays as it is is not in it, and what is a new finish has a total of its own")}
 
 
 def asked(doubts: Sequence[db.Doubt], lines: Sequence[li.Line], cut: scope.Cut) -> list[db.Doubt]:
     """The doubts that are questions of this draft: not one that names nothing but what is not their work, where the sheet of that says it. One that may be
-    about their part stays a question, though no line of theirs has it."""
+    about their part stays a question, though no line of theirs has it. So for what names nothing but rooms whose floor or ceiling stays (W1.569)."""
+    stays = {(x.storey, x.room) for x in cut.aside.get(scope.STAYS, ()) if x.room}
     gone, mine = ({d for x in of for d in (*x.doubts, *x.own)} for of in (cut.rest, lines))
-    return [d for d in doubts if d.settled or d in mine or d not in gone or d.storey not in cut.floors or not scope.is_the_rests(cut.floors[d.storey], d.about)]
+    def is_the_rests(d: db.Doubt) -> bool:
+        return d.storey in cut.floors and scope.is_the_rests(cut.floors[d.storey], d.about) or bool(d.about) and all((d.storey, i) in stays for i in d.about)
+    return [d for d in doubts if d.settled or d in mine or d not in gone or not is_the_rests(d)]
 
 
 def there_too(missing: Sequence[NotMeasured], rest: Sequence[li.Line], storeys: Collection[str]) -> list[NotMeasured]:

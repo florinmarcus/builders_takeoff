@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from bim.run import by_type, how_high, part, refusals, shared
+from bim.run import by_type, how_high, old_work, part, refusals, shared
 from bim.run.question import AtFloor, FloorQuestion, Said
 
 QUESTIONS: tuple[FloorQuestion, ...] = (
@@ -13,6 +13,7 @@ QUESTIONS: tuple[FloorQuestion, ...] = (
     shared.QUESTION,
     by_type.QUESTION,
     part.QUESTION,
+    old_work.QUESTION,
 )
 
 

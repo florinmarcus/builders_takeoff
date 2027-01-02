@@ -39,7 +39,7 @@ Each field and its meaning: `bim/viewer/house.schema.json`. What the page cannot
 - **A question about a whole floor**, as "no stair was found on this storey", is named by each thing of that floor that it may be about, and makes none of them less sure. A question about the whole job is named by none.
 - **A door has two sizes**, that of the hole and that of the leaf, each by its name. Its line goes by the leaf.
 - **Counted** means that a line of the draft has it. An open way and a hole have no line of their own: they are counted where they come off one.
-- **Not counted**, with the reason: a stair or a void, a scrap, a space in no room, a room that is not their work, and every kind that the draft does not cover, such as windows and outside doors today.
+- **Not counted**, with the reason: a stair or a void, a scrap, a space in no room, a room that is not their work, one whose lines all stay as they are ([old work](old-work.md)), and every kind that the draft does not cover, such as windows and outside doors today.
 - **Thrown out**: a room the BIM model refused, and what a person said is not there. Other refusals leave only a sentence, so the file says that they are missing ([#546](https://github.com/florinmarcus/builders_takeoff/issues/546)).
 - **A height that nobody read is null**, and so is that of a sloping ceiling. A floor's height stands on an outside wall with none of its own.
 - **How a floor lies over the one below**: by the corners of their outside walls, as the code that opens a ceiling under a stair does it (`bim/joblist/places.py`).

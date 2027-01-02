@@ -101,9 +101,9 @@ class Group:
     @property
     def items(self) -> tuple[tuple[Place, tuple[DraftLine, ...]], ...]:
         """Its lines, item by item."""
-        of: dict[tuple[str, str], list[DraftLine]] = {}
+        of: dict[tuple[str, str, bool], list[DraftLine]] = {}
         for x in self.lines:
-            of.setdefault((x.line.item, x.line.made), []).append(x)
+            of.setdefault((x.line.item, x.line.made, x.line.is_finish), []).append(x)
         return tuple((place_of(*k), tuple(its)) for k, its in of.items())
 
 
@@ -142,7 +142,7 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     kept = sorted((x for x in lines if not _nothing(x)), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
     by: dict[int | None, list[li.Line]] = {}
     for x in kept:
-        by.setdefault(place_of(x.item, x.made).section, []).append(x)
+        by.setdefault(place_of(x.item, x.made, x.is_finish).section, []).append(x)
     of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate(by[n], 1)] for n in sorted(by, key=lambda n: (n is None, n))}
     all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
     every = [d for d in all_ if not d.settled]
@@ -261,7 +261,7 @@ def _how(x: li.Line, asks: Mapping[int, str]) -> str:
 
 def _description(x: li.Line) -> str:
     """What the line is called. Of walls it says how many of their doors are off: never "less its doors" where one is still in it (W1.518)."""
-    title = place_of(x.item).title
+    title = place_of(x.item, is_finish=x.is_finish).title
     if x.item in (li.ROOM_WALLS, li.WALL_NET):
         its, all_ = ("its", "doors") if x.item == li.ROOM_WALLS else ("their", "openings")
         of, off = sum(y.count for y in x.doors), sum(y.count for y in x.doors if y.is_off)

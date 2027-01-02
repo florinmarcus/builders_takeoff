@@ -103,6 +103,7 @@ One name per thing. New and changed code uses the name in the last column.
 | line | one take-off row: words, unit, quantity, source | Take-off | `line` |
 | review file | the take-off file, one version per round | Take-off | `review.vN.json` ([review file](review-file.md)) |
 | question | what is missing: a scale, a dimension, a type; never a guess | all | `question` |
+| new work, a new finish, stays as it is | on an altered house, what a person says their work is on a floor or a ceiling: all new; a finish on what is there; none ([old work](old-work.md)) | Take-off | `NEW`, `FINISH`, `STAYS` (`bim/joblist/old_work.py`) |
 | assumption | a value taken without a printed figure, flagged on its line (rule 4) | Quantities, Take-off | `assumption` |
 | firm line | one line of the firm's own take-off | Evaluation | `firm_line` |
 | calibrated take-off | our approved reference for one work job, what we score against: the firm's drawn and implied lines rewritten in our terms, plus our own lines, each with its source. Retired names for it: answer key, static answer key, expected set, our full take-off, ruler. Where a page, a file or a login still says one of them, read this | Evaluation | `evals/expected_set.py`, `evals/answer_key.py`; S3 `calibrated/` ([data map](data-map.md)) |
