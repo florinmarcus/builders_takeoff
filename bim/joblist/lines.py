@@ -37,6 +37,9 @@ from bim.joblist.doubts import (
     DOORS,
     DOORWAY,
     KINDS,
+    NEW_GROSS,
+    NEW_LENGTH,
+    NEW_NET,
     ROOM,
     SHARED_ROUND,
     SHARED_WALL,
@@ -47,6 +50,7 @@ from bim.joblist.doubts import (
 )
 from bim.joblist.held import FLAT, IN_PART, SCRAP_M2, SLOPES, Held, is_listed
 from bim.joblist.not_counted import Space, added_up, not_counted
+from bim.joblist.old_work import FINISH
 from bim.joblist.stairs import DRAWN
 from bim.joblist.wall_types import SCREEN, STANDS, WORDS, Group, by_type
 
@@ -97,8 +101,14 @@ class Line:
     of_it: ow.OfIt | None = None          # a length of walls: how much of it stands, is new, is not clear (`old_walls.on_lines`, once no length moves any more)
     made: str = ""                        # what its walls are made of, by the person who gave their type (W1.546)
     aside: str = ""                       # why it does not go into the draft, where a person said so of this very line (`scope.ORDER`, W1.571)
+    work: str = ""                        # a floor or a ceiling of an altered house: what a person said the work is (`old_work.KINDS`, W1.569)
     typed: bool = False                   # inside walls: a person said which type they are, or that they are none (W1.572)
     spans: tuple[tuple[str, tuple[sp.Span, ...]], ...] = ()          # of an inside wall that it does not hold whole: from where to where
+
+    @property
+    def is_finish(self) -> bool:
+        """A new finish on what is there: in a total of its own."""
+        return self.work == FINISH
 
     @property
     def is_least(self) -> bool:
@@ -220,7 +230,7 @@ def doubted(lines: Sequence[Line], found: Callable[[Line], Iterable[Doubt]]) -> 
 def with_totals(lines: Sequence[Line], left: Iterable[Space] | None = None) -> list[Line]:
     """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end. `left`: the spaces no line counts; None: as the totals had them."""
     left = _once(s for x in lines for s in x.left) if left is None else tuple(left)
-    own, had = [x for x in lines if x.what != TOTAL], {(x.storey, x.item): x.own for x in lines if x.what == TOTAL}
+    own, had = [x for x in lines if x.what != TOTAL], {(x.storey, x.item, x.is_finish): x.own for x in lines if x.what == TOTAL}
     out, storeys = [], list(dict.fromkeys(x.storey for x in own))
     for st in storeys:
         here = [x for x in own if x.storey == st]
@@ -229,10 +239,21 @@ def with_totals(lines: Sequence[Line], left: Iterable[Space] | None = None) -> l
 
 
 def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line], left: Sequence[Space]) -> list[Line]:
+    """The totals of a storey or of the house. A new finish has its own (W1.569), and at first the doubts that the one total had: nobody knows of which
+    they are."""
+    out = []
+    for is_finish in (False, True):
+        own = {item: had.get((st, item, is_finish), had.get((st, item, False), ())) for item in ROOM}
+        rooms_, storeys_ = ([x for x in of if x.is_finish is is_finish] for of in (rooms, storeys))
+        out += [replace(x, work=FINISH * is_finish) for x in _added(st, rooms_, own, storeys_, left)]
+    return out
+
+
+def _added(st: str, rooms: Sequence[Line], had: dict[str, tuple[Doubt, ...]], storeys: Sequence[Line], left: Sequence[Space]) -> list[Line]:
     """The rooms added up, and how much of it was read by eye, is a question, or waits for an answer. A house takes its `storeys`' own doubts too."""
     out = []
     for item in ROOM:
-        all_, own, of = [x for x in rooms if x.item == item], had.get((st, item), ()), [x for x in storeys if x.item == item and x.own]
+        all_, own, of = [x for x in rooms if x.item == item], had[item], [x for x in storeys if x.item == item and x.own]
         parts = [x for x in all_ if not x.apart]
         if not parts:
             continue
@@ -603,6 +624,7 @@ def _length(st: str, item: str, what: str, of: Sequence[Wall], number: float, ho
 
 
 MAY_CHANGE = "; a wall may change kind on its way: part it by metres"
+MAY_BE_GLASS = "; glass may be in it: nobody said whether one of these walls is a glazed screen"
 NO_AREA = {SCREEN: "; a glazed screen, by your answer: no area, as nobody gave its height, and the walls of the rooms beside it still hold it",
            STANDS: "; it stands already, by your answer: no work of yours, so it is in no area"}
 
@@ -615,12 +637,13 @@ def _aside(groups: Sequence[Group]) -> str:
 
 
 def _by_word(h: Held, x: Group) -> str:
-    """What a person said of these walls."""
+    """What a person said of these walls, and that nobody spoke of glass in those that are new."""
+    glass = MAY_BE_GLASS * (x.name not in WORDS and any(SCREEN not in h.spoken_of.get(h.model.walls[i].storey, {SCREEN}) for i in x.of))
     much = f"; {sum(sp.long(s) for _, s in parts):.2f} m of it is " if (parts := sp.parts(h.model, x.of)) else ""
     if not x.name:
-        return much and f"{much}what you left of walls that you parted"
+        return (much and f"{much}what you left of walls that you parted") + glass
     whole = any(i in h.model.types_said for i in x.of)
-    return NO_AREA.get(x.name, "; its type by your answer") + (much and f"{much}a part of a wall, as you gave it") + MAY_CHANGE * whole
+    return NO_AREA.get(x.name, "; its type by your answer") + (much and f"{much}a part of a wall, as you gave it") + MAY_CHANGE * whole + glass
 
 
 def _inside(h: Held, st: str, x: Group, aside: str) -> list[Line]:
@@ -682,5 +705,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "DoorIn", "HoleRule", "Line", "Walls", "ALL_MORE", "AT_LEAST", "PART_MORE", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "NEW_GROSS", "NEW_LENGTH", "NEW_NET", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "DoorIn", "HoleRule", "Line", "Walls", "ALL_MORE", "AT_LEAST", "PART_MORE", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]

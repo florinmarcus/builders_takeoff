@@ -90,7 +90,7 @@ assumed for two reasons, of which only one can change the floor, shows that one 
 | a question of the reading about a space held as a stair | that space has no line. **A known gap** (P359): the words are seen by nobody |
 
 **A total is never better than its worst line.** `with_totals` works each out from its lines; a doubt of its own stays on it, and the house
-takes its storeys' too. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so.
+takes its storeys' too. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so. [A new finish on an old floor or ceiling](old-work.md) has a total of its own.
 
 ## By place
 

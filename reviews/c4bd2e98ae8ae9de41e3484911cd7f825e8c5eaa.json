@@ -1,0 +1,164 @@
+{
+  "tree": "c4bd2e98ae8ae9de41e3484911cd7f825e8c5eaa",
+  "head": "27c2e033d588920bd6475c04a242ba1c249add4b",
+  "base": "01c0897de97d8b48a654aa23b64e557d100fe6dc",
+  "branch": "claude/bim-w1.587",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T06:33:11Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.587.md",
+    "requirements/briefs/W1.567.md",
+    "requirements/briefs/W1.581.md",
+    "requirements/briefs/W1.579.md",
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/faults.py",
+        "bim/joblist/answers/steps.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/held/heights.py",
+        "bim/joblist/held/rooms.py",
+        "bim/joblist/no_floor.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/wall_types.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/lines.py",
+        "bim/reader/floor/walls.py",
+        "bim/reader/job/roof_sides.py",
+        "bim/reader/not_supported.py",
+        "bim/run/apart.py",
+        "bim/run/floor_questions.py",
+        "bim/run/gates.py",
+        "bim/run/large_gap.py",
+        "bim/run/on_picture.py",
+        "bim/run/question.py",
+        "bim/run/refusals.py",
+        "bim/run/run.py",
+        "bim/run/view.py",
+        "bim/step.py",
+        "bim/viewer/page/page.js"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 91.1,
+      "tokens": {
+        "input": 744692,
+        "output": 12712
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/net_gross_walls.py",
+        "evals/refused.py",
+        "tests/code_size.txt",
+        "tests/random_floors.py",
+        "tests/test_ai_caller.py",
+        "tests/test_draft.py",
+        "tests/test_faults.py",
+        "tests/test_floor_questions.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_on_picture.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_random_floors.py",
+        "tests/test_refusals.py",
+        "tests/test_refused.py",
+        "tests/test_rooms_step.py",
+        "tests/test_run.py",
+        "tests/test_run_far_off.py",
+        "tests/test_run_faults.py",
+        "tests/test_run_height.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.8,
+      "tokens": {
+        "input": 128611,
+        "output": 3635
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run_large_gap.py",
+        "tests/test_run_parts.py",
+        "tests/test_viewer_on_disk.py",
+        "tests/test_viewer_page.py",
+        "tools/same_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.1,
+      "tokens": {
+        "input": 51676,
+        "output": 1534
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/faults.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/questions.md",
+        "architecture/design/reader-heights.md",
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "decisions/0267-what-stops-a-piece-of-work-is-told-by-its-type.md",
+        "decisions/0274-a-floor-we-do-not-support-is-in-no-number.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.567.md",
+        "requirements/briefs/W1.577.md",
+        "requirements/briefs/W1.579.md",
+        "requirements/briefs/W1.581.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.7,
+      "tokens": {
+        "input": 248273,
+        "output": 4992
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 167.3,
+  "tokens": {
+    "input": 1173252,
+    "output": 22873
+  }
+}

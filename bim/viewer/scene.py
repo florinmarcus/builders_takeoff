@@ -15,7 +15,8 @@ from bim.joblist import places as pl
 from bim.joblist.answers import Work
 from bim.joblist.held import SCRAP_M2, Held
 from bim.joblist.not_counted import not_counted
-from bim.joblist.scope import NOT_HOME, NOT_YOURS
+from bim.joblist.scope import NOT_HOME, NOT_YOURS, STAYS
+from bim.joblist.wall_types import WORDS
 from bim.viewer import words
 
 CONTRACT = "1.0"
@@ -34,7 +35,7 @@ NOT_THERE = (
 )
 NO_LINE = "No line of the draft counts it."
 NO_OUTLINE = "Its name was read, and no line round it, so it has no area."
-ASIDE = {NOT_YOURS: "You said that it is not your work.", NOT_HOME: "You said that it is not of this home."}
+ASIDE = {NOT_YOURS: "You said that it is not your work.", NOT_HOME: "You said that it is not of this home.", STAYS: "You said that it stays as it is."}
 
 
 @dataclass(frozen=True)
@@ -65,7 +66,8 @@ def scene(about: About, floors: Sequence[Floor], works: Sequence[Work], d: dr.Dr
     house = _House(held, ids, d)
     things = [x for st in ids if st in held for x in house.things(st)]
     lines = house.lines()
-    totals = {x.line.storey: x.ref for x in d.lines if x.is_total and x.line.item == li.FLOOR}
+    of = sorted((x for x in d.lines if x.is_total and x.line.item == li.FLOOR), key=lambda x: not x.line.is_finish)
+    totals = {x.line.storey: x.ref for x in of}               # that of a new finish only where the floor has no other
     return {
         "contract": CONTRACT,
         "made_by": about.made_by,
@@ -166,8 +168,11 @@ class _House:
         return list(dict.fromkeys(i for e in x.line.elements if (i := self._id(x.line.storey, e))))
 
     def _of_total(self, x: dr.DraftLine) -> list[str]:
-        """Those of the lines it adds up."""
-        parts = [y for y in self.own if y.line.item == x.line.item and not y.line.apart and x.line.storey in (y.line.storey, li.HOUSE)]
+        """Those of the lines it adds up. One of new walls has no wall that a person said is none of them, and none of a floor that it lacks."""
+        item = db.PART_OF.get(x.line.item, x.line.item)
+        less = () if item == x.line.item else WORDS
+        here = [y for y in self.own if x.line.storey in (y.line.storey, li.HOUSE) and y.line.storey not in x.line.without]
+        parts = [y for y in here if (y.line.item, y.line.is_finish) == (item, x.line.is_finish) and not y.line.apart and y.line.made not in less]
         return list(dict.fromkeys(i for y in parts for i in self._things_of(y)))
 
     def _id(self, storey: str, i: str) -> str | None:
@@ -284,7 +289,7 @@ class _House:
             w.id,
             "outside wall" if w.external else "inside wall",
             self._said(w.storey, w.id, its, items=(li.OUTSIDE_WALL, li.ROUND) if w.external else (li.INSIDE_WALL, *db.AREAS)),
-            self._held(its),
+            self._held(its, self._aside(w.storey, w.id)),
             _place([_ring([*w.face_a, *reversed(w.face_b)])]),
             {
                 "middle": [_mm(w.start), _mm(w.end)],
@@ -294,8 +299,12 @@ class _House:
             },
         )
 
-    def _held(self, its: Sequence) -> dict:
-        return {"held": COUNTED} if its else {"held": NOT_COUNTED, "sure": None, "why": NO_LINE}
+    def _held(self, its: Sequence, why: str = "") -> dict:
+        return {"held": COUNTED} if its else {"held": NOT_COUNTED, "sure": None, "why": why or NO_LINE}
+
+    def _aside(self, st: str, i: str) -> str:
+        """Why a thing is on the sheet "Not in this draft"; empty: it is not."""
+        return next((ASIDE[x.reason] for x in self.d.aside if x.line.storey == st and i in x.line.elements), "")
 
     def _opening(self, h: Held, o: Opening) -> dict:
         w, way = h.model.walls[o.wall], o.kind == "opening"

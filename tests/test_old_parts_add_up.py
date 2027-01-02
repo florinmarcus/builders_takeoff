@@ -80,6 +80,14 @@ def test_with_a_part_of_a_side_shared_neither_line_is_told_apart_and_both_say_wh
     assert whole(got[li.INSIDE_WALL]) == pytest.approx(got[li.INSIDE_WALL].quantity)
 
 
+def test_with_a_part_of_a_side_not_of_this_home_the_line_says_that_and_not_shared():
+    a = d.ground()
+    its = said(a, ("E", 4.0))
+    got = draft(a, replace(its, sides=None, not_home=its.sides))
+    for i in (OUT, ROUND):
+        assert "not told apart by the old plan, as only a part of side 1 is not of this home" in got[i].how and "is shared" not in got[i].how
+
+
 def test_a_wall_that_an_answer_took_off_a_line_takes_its_parts_along_and_another_number_has_none():
     """As `answers._looked` takes walls off, and `compare` puts in the second reading's number."""
     h = hh.hold([read(d.ground())])

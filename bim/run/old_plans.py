@@ -32,9 +32,10 @@ def told(floors: Mapping[str, OldWalls | None]) -> list[str]:
     return [name for name, x in floors.items() if x and not x.why_not]
 
 
-def of_job(floors: Mapping[str, OldWalls | None]) -> str:
-    """What the first sheet says of a job that is not all new, first of all."""
-    return WALLS_APART if told(floors) else NOT_APART
+def of_job(floors: Mapping[str, OldWalls | None], some_said: bool = False) -> str:
+    """What the first sheet says of a job that is not all new, first of all. `some_said`: a person said what the work is on some floors or ceilings (W1.569)."""
+    words = WALLS_APART if told(floors) else NOT_APART
+    return f"{words[:-1]}, but for the floors and ceilings whose work you named, as said below by floor." if some_said else words
 
 
 def notes(job: Job | None, floors: Mapping[str, OldWalls | None]) -> list[str]:
