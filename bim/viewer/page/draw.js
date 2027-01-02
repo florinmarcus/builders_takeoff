@@ -1,7 +1,7 @@
 // The house on the screen. It only draws what the data says, and works nothing out.
 (() => {
 'use strict';
-const T = window.THREE;
+const T = window.THREE, { WALLS } = window.VIEWER;
 
 const COL = { foot: '#c9cccb', gap: '#e0122f', pick: '#16191b', ceil: '#fff6d8', other: '#a9a9a4', hole: '#7d8890' };
 // what can be shown: layer, words, and where its colour comes from
@@ -18,7 +18,7 @@ function solid(poly, y0, y1) {
   const rings = poly;
   const sh = new T.Shape(rings[0].map((p) => new T.Vector2(...p)));
   rings.slice(1).forEach((h) => sh.holes.push(new T.Path(h.map((p) => new T.Vector2(...p)))));
-  const g = new T.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }).toNonIndexed();
+  const made = new T.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }), g = made.index ? made.toNonIndexed() : made;
   const p = g.attributes.position, uv = g.attributes.uv, a = p.array, u = uv.array;
   for (let i = 0; i < p.count; i++) { const y = a[i * 3 + 1]; a[i * 3 + 1] = y0 + a[i * 3 + 2]; a[i * 3 + 2] = y; }
   for (let i = 0; i < p.count; i += 3) {
@@ -96,25 +96,31 @@ class House {
     }
     const add = (e, layer, geo, o = {}) => {
       const m = new T.Mesh(geo, new T.MeshLambertMaterial({ map: o.map || null, transparent: true, polygonOffset: !!o.front, polygonOffsetFactor: o.front ? -2 : 0, polygonOffsetUnits: o.front ? -2 : 0 }));
-      m.userData = { e, layer, op: o.op ?? 1, map: o.map }; m.layers.set(1);
+      m.userData = { e, layer, op: o.op ?? 1, map: o.map, state: o.state }; m.layers.set(1);
       const l = new T.LineSegments(new T.EdgesGeometry(geo, 30), new T.LineBasicMaterial({ transparent: true })); l.layers.set(1); m.add(l); m.userData.line = l;
       g.add(m); this.meshes.push(m);
     };
     for (const e of f.els) {
       this.byId[e.id] = e; const k = e.kind, map = k === 'nc' ? this.hatch : k === 'no' ? this.cross : null, y = e.y0, top = e.h ?? y + LOW;
       if (!e.poly) { // a place alone: a pin
-        e.at = e.pin; const s = new T.CylinderGeometry(.16, .16, .9, 20).toNonIndexed(); s.translate(e.pin[0], y + .5, e.pin[1]); add(e, k, s, { map: k === 'no' ? map : null }); continue;
+        e.at = e.pin;
+        if (k === 'nc' && e.line && e.line.length > 1) { // a glass screen: a line with no thickness, drawn thin and low, as no height of it is read
+          const [a, b] = e.line, n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / n * .03, z = (b[0] - a[0]) / n * .03;
+          add(e, k, solid([[[a[0] - x, a[1] + z], [b[0] - x, b[1] + z], [b[0] + x, b[1] - z], [a[0] + x, a[1] - z]]], y, y + LOW), { state: 'screen', front: true }); continue;
+        }
+        const s = new T.CylinderGeometry(.16, .16, .9, 20).toNonIndexed(); s.translate(e.pin[0], y + .5, e.pin[1]); add(e, k, s, { map: k === 'no' ? map : null }); continue;
       }
       e.at = middle(e.poly[0]); { const q = e.poly[0][0], w = (k) => Math.max(...q.map((p) => p[k])) - Math.min(...q.map((p) => p[k])); e.thin = Math.min(w(0), w(1)) < .5; } // too thin for a label
       for (const p of e.poly) {
         if (k === 'room') { add(e, 'room', solid(p, y, y + .06)); add(e, 'floor', solid(p, y, y + .06)); if (e.h != null) add(e, 'ceil', solid(p, e.h, e.h + .03), { op: .5 }); }
         else if (k === 'gap') add(e, 'gap', solid(p, 0, .09));
-        else if (k === 'out' || k === 'in') { add(e, 'foot', solid(p, y, y + .05)); add(e, k, solid(p, y + .05, top)); }
+        else if (k === 'out' || k === 'in') { add(e, 'foot', solid(p, y, y + .05)); if (!this.data.tells || !e.parts.length) add(e, k, solid(p, y + .05, top)); }
         else if (k === 'door') add(e, 'door', solid(p, y + .04, top + .03), { front: true });
         else if (k === 'no') add(e, k, solid(p, y + .07, e.flat ? y + .16 : top + .02), { map, front: true });
         else add(e, k, solid(p, y, e.flat ? y + .07 : top), { map }); // stairs, holes, not counted, and a kind we do not know
       }
     }
+    if (this.data.tells) for (const e of f.els) if (e.kind === 'out' || e.kind === 'in') for (const s of e.parts) for (const p of s.poly) add(e, e.kind, solid(p, e.y0 + .05, e.h ?? e.y0 + LOW), { state: s.state });
     f.tag = [x0 + .2, y1]; // where the floor's own name stands
   }
   place() { // the house, and beside it what could not be laid over it; on a tall screen, in front
@@ -142,15 +148,16 @@ class House {
   }
   setPalette(p) { this.pal = p; this.r.setClearColor(p.back); this.paint(); }
   tone(u) { // the colour of a thing, by the palette
-    const p = this.pal, e = u.e, l = u.layer; if (u.map) return '#ffffff';
+    const p = this.pal, e = u.e, l = u.layer; if (u.map) return '#ffffff'; if (u.state) return WALLS[u.state] || COL.other;
     return l === 'nc' ? '#ffd21f' : l === 'room' ? p[e.type] || p.plain : l === 'floor' ? p.floors[e.f.i % p.floors.length] : l === 'out' || l === 'in' ? (e.h != null ? p[l] : pale(p[l])) : l === 'door' || l === 'stairs' ? p[l] : COL[l] || COL.other;
   }
+  marked(e) { return !CALM.includes(e.sure) && !e.alone; } // whether a room has the "?"
   label() {
     const L = []; const s = this.show;
-    this.floors.forEach((f) => { L.push({ f, p: f.tag, y: 0, cls: 'fl', html: `<b>${f.name}</b>${f.els.some((e) => e.alone) || f.wide.some((w) => w.q.answer == null) ? '<i>?</i>' : ''}${f.notMeasured ? ' not measured' : this.data.gaps ? `${f.beside ? ' stands beside' : ''}<br>gaps not worked out` : f.beside ? ' stands beside' : ''}`, rank: 0, floor: true }); });
+    this.floors.forEach((f) => { L.push({ f, p: f.tag, y: 0, cls: 'fl', html: `<b>${f.name}</b>${f.marked ? '<i>?</i>' : ''}${f.notMeasured ? ' not measured' : this.data.gaps ? `${f.beside ? ' stands beside' : ''}<br>gaps not worked out` : f.beside ? ' stands beside' : ''}`, rank: 0, floor: true }); });
     for (const e of Object.values(this.byId)) {
       const on = this.picked === e.id; let cls, html, rank;
-      if (e.kind === 'room' && (s.room || on)) { cls = e.rank ? 'rm big' : 'rm'; const n = e.main && e.main.n; html = `${e.name}<br><b>${n == null ? 'no number' : `${n.toFixed(2)} ${e.main.unit}`}</b>${CALM.includes(e.sure) || e.alone ? '' : '<i>?</i>'}`; rank = 50 - (n || 0) / 10 - (e.rank ? 20 : 0); }
+      if (e.kind === 'room' && (s.room || on)) { cls = e.rank ? 'rm big' : 'rm'; const n = e.main && e.main.n; html = `${e.name}<br><b>${n == null ? 'no number' : `${n.toFixed(2)} ${e.main.unit}`}</b>${this.marked(e) ? '<i>?</i>' : ''}`; rank = 50 - (n || 0) / 10 - (e.rank ? 20 : 0); }
       else if (e.kind === 'nc' && (s.nc || on)) { cls = 'nc'; html = `${e.name}<br>not counted`; rank = 10; }
       else if (e.kind === 'no' && (s.no || on)) { cls = 'no'; html = `${e.name}<br>thrown out`; rank = 20; }
       else if (e.kind === 'gap' && (on || !e.thin)) { cls = 'gp'; html = 'Nothing here'; rank = 5; }

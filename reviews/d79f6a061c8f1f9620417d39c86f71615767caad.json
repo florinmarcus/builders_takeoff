@@ -1,0 +1,137 @@
+{
+  "tree": "d79f6a061c8f1f9620417d39c86f71615767caad",
+  "head": "80d314e3d5b2098e810f244717f6f8ba9fce20a1",
+  "base": "55127726dba08960263e1f38540704e79037c62a",
+  "branch": "claude/bim-w1.591-colours",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:50:02Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.591.md",
+    "requirements/briefs/W1.594.md",
+    "requirements/briefs/W1.590.md",
+    "requirements/briefs/W1.576.md",
+    "requirements/briefs/W1.573.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/states.py",
+      "kind": "remark",
+      "problem": "viewer.md says that where the draft counts a wall as new and the old plan says it stands, the part is new and says both. The `all_new` branch of `States.of` does not do this. Take a floor with no new-wall total, a settled \"all is new\" answer and an old plan that marks part of a wall as standing. The part shows only \"by your answer that all is new\", and the old plan's disagreement is not shown. `_other` is applied only to the spans that come from the draft's lines.",
+      "fix": "In the `all_new` branch, build each part as `(s, NEW, ALL_NEW + self._other(s, old))`. Add a case in tests/test_viewer_states.py with an old-plan \"stands\" part under an \"all is new\" answer."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/view.py",
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/palettes.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/three.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/page/viewer.css",
+        "bim/viewer/scene.py",
+        "bim/viewer/states.py",
+        "evals/keep.py",
+        "tests/data/viewer/no_three.js",
+        "tests/data/viewer/steps.js",
+        "tests/test_gates.py",
+        "tests/test_keep.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/states.py",
+          "kind": "remark",
+          "problem": "viewer.md says that where the draft counts a wall as new and the old plan says it stands, the part is new and says both. The `all_new` branch of `States.of` does not do this. Take a floor with no new-wall total, a settled \"all is new\" answer and an old plan that marks part of a wall as standing. The part shows only \"by your answer that all is new\", and the old plan's disagreement is not shown. `_other` is applied only to the spans that come from the draft's lines.",
+          "fix": "In the `all_new` branch, build each part as `(s, NEW, ALL_NEW + self._other(s, old))`. Add a case in tests/test_viewer_states.py with an old-plan \"stands\" part under an \"all is new\" answer."
+        }
+      ],
+      "seconds": 88.2,
+      "tokens": {
+        "input": 557702,
+        "output": 12179
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_sync.py",
+        "tests/test_viewer_on_disk.py",
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py",
+        "tests/test_viewer_states.py",
+        "tests/test_wiki.py",
+        "tools/gates.py",
+        "tools/three/.gitignore",
+        "tools/three/make.mjs",
+        "tools/three/package-lock.json",
+        "tools/three/package.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.4,
+      "tokens": {
+        "input": 220175,
+        "output": 4614
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/wiki.yml",
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/design/second-firm-split.md",
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+        "decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md",
+        "proto/w1451/run.py",
+        "requirements/briefs/W1.576.md",
+        "requirements/briefs/W1.590.md",
+        "requirements/briefs/W1.591.md",
+        "requirements/briefs/W1.594.md",
+        "requirements/epics.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.7,
+      "tokens": {
+        "input": 88666,
+        "output": 4102
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 151.6,
+  "tokens": {
+    "input": 866543,
+    "output": 20895
+  },
+  "not_read": [
+    "bim/viewer/page/three.js: 609263 bytes, sha256 8d4def2c659f7678b0ba2f706e30d13061fb43db8dd4abe7018ea38f17d83e0e. Somebody else's file, made by a recipe: three.js, only what the viewer uses, version 0.188.0, MIT, from https://registry.npmjs.org/three/-/three-0.188.0.tgz, by tools/three/make.mjs. Its bytes are those of the list on main. Its text was NOT read."
+  ]
+}
