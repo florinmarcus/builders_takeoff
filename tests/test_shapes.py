@@ -44,7 +44,9 @@ def questions():
     """Each call of `ask` in the code: its file, its name and the call."""
     for p in sorted(p for of in ("bim", "proto") for p in (ROOT / of).rglob("*.py")):
         tree = ast.parse(p.read_text(encoding="utf-8"))
-        if any(isinstance(n, ast.ImportFrom) and n.module == "bim.reader.floor.ask" and any(a.name == "ask" for a in n.names) for n in ast.walk(tree)):
+        came = [(n.module, a) for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names if a.name == "ask"]
+        assert not [a for of, a in came if of == "bim.reader.floor" or of == "bim.reader.floor.ask" and a.asname], f"{p}: take `ask` in by its own name, so that it is found here"
+        if any(of == "bim.reader.floor.ask" for of, _ in came):
             for n in ast.walk(tree):
                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "ask":
                     yield p.relative_to(ROOT).as_posix(), ast.literal_eval(n.args[3]), n, tree
@@ -83,7 +85,7 @@ def made(r, shape, words, of=""):
         return out
     if shape is str:
         return r.choice(words[of]) if words else r.choice(r.choice((IDS, ODD)))
-    return {dict: lambda: {r.choice([*ODD, "what", "is", "id"]): r.choice(JUNK) for _ in range(r.randrange(3))}, list: lambda: r.sample(JUNK, r.randrange(3)),
+    return {dict: lambda: {r.choice([*ODD, "what", "is", "id", "outlines", "inside"]): r.choice(JUNK) for _ in range(r.randrange(3))}, list: lambda: r.sample(JUNK, r.randrange(3)),
             type(None): lambda: None}[shape]()
 
 
