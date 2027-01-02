@@ -1,0 +1,109 @@
+{
+  "tree": "468b38869b00f3481c36cc3283411a7c3e14e1dc",
+  "head": "6069c18a980fd40d26c38e26cb2759ad12ecbc2b",
+  "base": "55127726dba08960263e1f38540704e79037c62a",
+  "branch": "claude/bim-w1.558-joined",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:18:21Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/left_out.py",
+      "kind": "remark",
+      "problem": "A passing fault of ours can cost a wall that did nothing wrong. Take an OSError on a locked or unwritable output file that is still there for the first run and the `as_was` retry, then clears. `fewest` leaves out all pieces and gets to the end. It then narrows down to one piece without ever trying with nothing left out again, so that wall is dropped and recorded as one our code cannot finish. The wall is told as not held and the rooms are in doubt, so it is not silent. `test_a_fault_that_does_not_come_back_costs_no_wall` covers only a fault that fails once.",
+      "fix": "In `_search`, after `fewest` returns a set, run `ends(as_was)` once more. If it now ends, return `as_was`. Add a planted test where the fault fails exactly twice."
+    },
+    {
+      "file": "architecture/design/faults.md",
+      "kind": "remark",
+      "problem": "\"What it costs\" says a fault of ours at one wall in step 04 costs that wall alone, where the floor can do without it. The code (`left_out.build`, `if worded ...: raise`) and reader-left-out.md say otherwise once the AI has given its words on gaps and spaces: a fault that first comes then costs the whole floor.",
+      "fix": "Add the limit to the sentence: \"... that wall alone, where the floor can do without it and the AI has not yet labelled its gaps and spaces.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held/state.py",
+        "bim/joblist/held/storey.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/places.py",
+        "bim/reader/floor/fewest.py",
+        "bim/reader/floor/left_out.py",
+        "tests/test_faults.py",
+        "tests/test_fewest.py",
+        "tests/test_joblist_lost_rooms.py",
+        "tests/test_left_out.py",
+        "tests/test_left_out_run.py",
+        "tests/test_marks_in_no_room.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/floor/left_out.py",
+          "kind": "remark",
+          "problem": "A passing fault of ours can cost a wall that did nothing wrong. Take an OSError on a locked or unwritable output file that is still there for the first run and the `as_was` retry, then clears. `fewest` leaves out all pieces and gets to the end. It then narrows down to one piece without ever trying with nothing left out again, so that wall is dropped and recorded as one our code cannot finish. The wall is told as not held and the rooms are in doubt, so it is not silent. `test_a_fault_that_does_not_come_back_costs_no_wall` covers only a fault that fails once.",
+          "fix": "In `_search`, after `fewest` returns a set, run `ends(as_was)` once more. If it now ends, return `as_was`. Add a planted test where the fault fails exactly twice."
+        }
+      ],
+      "seconds": 104.5,
+      "tokens": {
+        "input": 477834,
+        "output": 14182
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/faults.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/quantities.md",
+        "architecture/design/reader-left-out.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0276-a-wall-our-code-cannot-finish-costs-that-wall.md",
+        "proto/w1232/build.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/look_again.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.558.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/faults.md",
+          "kind": "remark",
+          "problem": "\"What it costs\" says a fault of ours at one wall in step 04 costs that wall alone, where the floor can do without it. The code (`left_out.build`, `if worded ...: raise`) and reader-left-out.md say otherwise once the AI has given its words on gaps and spaces: a fault that first comes then costs the whole floor.",
+          "fix": "Add the limit to the sentence: \"... that wall alone, where the floor can do without it and the AI has not yet labelled its gaps and spaces.\""
+        }
+      ],
+      "seconds": 69.2,
+      "tokens": {
+        "input": 507952,
+        "output": 9965
+      },
+      "turns": 23
+    }
+  ],
+  "seconds": 174.0,
+  "tokens": {
+    "input": 985786,
+    "output": 24147
+  }
+}
