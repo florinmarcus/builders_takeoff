@@ -187,9 +187,14 @@ def test_each_kind_says_the_right_thing_of_the_old_house_of_the_site_and_of_what
 
 
 @pytest.mark.parametrize("kind", jb.KINDS)
-def test_the_draft_says_of_a_kind_no_real_house_had_that_it_was_tried_on_drawn_papers_only(kind):
-    top = jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
-    assert ("tried on drawn papers only: please check" in top) is (kind not in ("in place of old", "beside one that stays")) and "by the papers, confirmed" in top
+def test_the_draft_says_how_far_its_kind_of_job_was_tried(kind, monkeypatch):
+    def top():
+        return jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
+    old = not jb.KINDS[kind].is_all_new
+    assert ("tried on drawn papers only: please check" in top()) is (kind in ("new", "new house")) and "by the papers, confirmed" in top()
+    assert ("Work on an old building: we have run this on a few real jobs. No estimator has checked one yet. Look at it with more care." in top()) is old
+    monkeypatch.setattr(jb, "OLD_BUILDINGS", (9, 4))          # one line of the code, filled from the scorer's record
+    assert ("we have run this on 9 real jobs and measured 4 of them ourselves. No estimator" in top()) is old
 
 
 def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():

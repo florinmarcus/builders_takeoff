@@ -157,7 +157,7 @@ def dots(pix):
 def test_the_first_sheet_names_the_floors_told_apart_and_those_that_are_not(told):
     (_, _, now), (_, _, was) = told
     assert "Old and new walls are told apart by the old plan on Ground floor" in now["first"] and "NOT TOLD APART: Ground" not in now["first"]
-    assert "OLD AND NEW WALLS WERE NOT TOLD APART: Ground floor. No old plan was named." in was["first"]
+    assert "OLD AND NEW WALLS WERE NOT TOLD APART: Ground floor. No old plan was named for this floor." in was["first"]
     assert "every number counts all of it as new work" in was["first"] and "every number still counts all of it as new work" in now["first"]
 
 

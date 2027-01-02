@@ -22,6 +22,14 @@ def sheet(cut: scope.Cut) -> tuple[dr.DraftLine, ...]:
     return dr.aside({why: [x for x in of if x.storey != li.HOUSE] for why, of in cut.aside.items()})
 
 
+def stays(aside: Iterable[dr.DraftLine]) -> list[str]:
+    """For the first sheet: how much of the floors and ceilings stays as it is, and where that stands."""
+    of = [x.line for x in aside if x.reason == scope.STAYS and not x.is_total]
+    each = [(word, sum(x.quantity for x in of if x.item == item)) for item, word in ((li.CEILING, "ceiling"), (li.FLOOR, "floor"))]
+    much = [f"{m2:.2f} m2 of {word}" for word, m2 in each if m2]
+    return [f"On the sheet 'Not in this draft', and in no number here, as you said that it stays as it is: {' and '.join(much)}."] if much else []
+
+
 def floors(storeys: Sequence[str], cut: scope.Cut) -> list[str]:
     """Not a floor where no room is their work: that is no gap of their draft."""
     return [st for st in storeys if st not in cut.floors or not cut.floors[st].is_none]
@@ -95,4 +103,4 @@ def behind(lines: Iterable[li.Line]) -> list[NotMeasured]:
             for x in lines if x.aside == scope.NOT_HOME and x.item == li.OUTSIDE_WALL]
 
 
-__all__ = ["BEHIND", "SOME_THERE", "WHOLE", "asked", "behind", "floors", "not_read", "sheet", "there_too", "totals"]
+__all__ = ["BEHIND", "SOME_THERE", "WHOLE", "asked", "behind", "floors", "not_read", "sheet", "stays", "there_too", "totals"]

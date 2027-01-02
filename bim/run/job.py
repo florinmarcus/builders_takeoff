@@ -38,9 +38,9 @@ KINDS = {
                  measured=f"{OURS}the one that stays."),
     SOME_NEW: Kind("a new house", True, False, "an old house", "", " A house that stands there now is not measured.", False, f"{OURS}an old one.",
                    " Not known: whether an old house stands on the plot and, if so, whether it goes or stays. No number here changes with it."),
-    EXTENSION: Kind("an extension to a house that stays", False, False, "the house as it stands today", is_tried=False),
-    REFURBISHMENT: Kind("a refurbishment of a house that stays", False, False, "the house as it stands today", is_tried=False),
-    MIX: Kind("a mix: a house that stays is made larger, and altered inside", False, False, "the house as it stands today", is_tried=False),
+    EXTENSION: Kind("an extension to a house that stays", False, False, "the house as it stands today"),
+    REFURBISHMENT: Kind("a refurbishment of a house that stays", False, False, "the house as it stands today"),
+    MIX: Kind("a mix: a house that stays is made larger, and altered inside", False, False, "the house as it stands today"),
 }
 NOT_SAID = Kind("", False, False, "the old house", "", " For a new house in place of an old one, or on a clear plot, the site is taken as cleared.",
                 measured="We measure the plans of the new work. We do not measure a plan of the old house.")            # while nobody has confirmed a kind
@@ -51,6 +51,8 @@ OF_NEW = {BUILT, CLEAR, DOWN, PART, STAYS}          # with BUILT among them and 
 AGAINST = {frozenset(x) for x in ((CLEAR, DOWN), (CLEAR, PART), (CLEAR, STAYS), (CLEAR, LARGER), (CLEAR, ALTERED), (DOWN, STAYS), (DOWN, LARGER), (DOWN, ALTERED), (BUILT, LARGER), (BUILT, ALTERED))}
 HOUSE, OUTLINE, NO, UNSURE = OLD = ("the old house", "its outline", "no", "cannot tell")
 STATUS = "status"                         # the list's question "Is all of this new work?"
+# work on old buildings: on how many real jobs it was run, and how many of them we measured ourselves, by the scorer's record. None: not counted yet
+OLD_BUILDINGS: tuple[int | None, int | None] = (None, None)
 NOT_APART = "Old and new are not told apart: every number counts all of it as new work."
 BY_PAPERS, BY_PERSON = "the papers, confirmed", "a person"
 MOST_SHOWN = 6                            # sentences in one question
@@ -338,6 +340,15 @@ def _not_read(x: Found) -> list[str]:
             *([f"We left out {x.priced} page{'s' if x.priced > 1 else ''}, as a price is printed there."] if x.priced else [])]
 
 
+def _tried(x: Kind) -> str:
+    """How far this kind of job was tried. The last sentence but one goes once an estimator has checked a draft of an old building."""
+    if x.is_all_new:
+        return "" if x.is_tried else " This kind of job was tried on drawn papers only: please check."
+    run, measured = OLD_BUILDINGS
+    how = "we have run this on a few real jobs" if None in OLD_BUILDINGS else f"we have run this on {run} real jobs and measured {measured} of them ourselves"
+    return f" Work on an old building: {how}. No estimator has checked one yet. Look at it with more care."
+
+
 def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = (), not_apart: str = NOT_APART) -> list[str]:
     """What the draft's first sheet says of it, first of all: the papers by file and page, never their words. `job` None: nobody confirmed it. `floors`: the page each was read off; `beside`: the other
     pages it was read with, each by what it was given as. A page that was used is told as used, once, with all it was used for, and is in no list of pages not measured."""
@@ -348,7 +359,7 @@ def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iter
     else:
         row = KINDS[job.kind]
         out = [(f"The job: {row.words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered})."
-                f"{f' The papers: {because}.' if because else ''}{'' if row.is_tried else ' This kind of job was tried on drawn papers only: please check.'}{_not_known(job.kind, found_)}")]
+                f"{f' The papers: {because}.' if because else ''}{_tried(row)}{_not_known(job.kind, found_)}")]
     kind, old, maybe, both_, outline = (job.kind, job.old, job.maybe_old, job.both, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.both, found_.outline)
     out += [left_out(kind, found_.down), *([not_apart] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
     used: dict[Page, dict[str, list[str]]] = {}

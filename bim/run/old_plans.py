@@ -78,10 +78,13 @@ def told(floors: Mapping[str, OldWalls | None]) -> list[str]:
 def of_job(floors: Mapping[str, OldWalls | None], some_said: bool = False, walls: Mapping[str, Walls] | None = None) -> str:
     """What the first sheet says of a job that is not all new, first of all. `some_said`: a person said what the work is on some floors or ceilings (W1.569).
     `walls`: as `of_walls` has them."""
-    words = WALLS_APART if told(floors) else NOT_APART
     but = ["the inside walls that you said stand already"] if any(w.stands for w in (walls or {}).values()) else []
     but += ["the floors and ceilings whose work you named"] if some_said else []
-    return f"{words[:-1]}, but for {_and(but)}, as said below by floor." if but else words
+    if not but:
+        return WALLS_APART if told(floors) else NOT_APART
+    if told(floors):
+        return f"{WALLS_APART[:-1]}, but for {_and(but)}, as said below by floor."
+    return f"Old and new are told apart only where you said so: {_and(but)}, as said below by floor. Every other number counts all of it as new work."
 
 
 def notes(job: Job | None, floors: Mapping[str, OldWalls | None], walls: Mapping[str, Walls] | None = None, some_said: bool = False) -> list[str]:
@@ -94,9 +97,9 @@ def notes(job: Job | None, floors: Mapping[str, OldWalls | None], walls: Mapping
     none = [name for name, x in floors.items() if x is None]
     if none and (len(none) < len(floors) or job and not job.is_all_new):
         silent = [name for name in none if _counted(of[name]) == ALL_NEW]
-        out += [f"OLD AND NEW WALLS WERE NOT TOLD APART: {_and(silent)}. No old plan was named. {ALL_NEW}"] if silent else []
+        out += [f"OLD AND NEW WALLS WERE NOT TOLD APART: {_and(silent)}. {_no_plan(silent)} {ALL_NEW}"] if silent else []
         out += [f"{'OLD AND NEW INSIDE WALLS ARE TOLD APART BY YOUR ANSWER ALONE' if of[name].stands else 'OLD AND NEW WALLS WERE NOT TOLD APART'}: {name}. "
-                f"No old plan was named. {_counted(of[name])}" for name in none if name not in silent]
+                f"{_no_plan([name])} {_counted(of[name])}" for name in none if name not in silent]
     out += [f"CHECK the old plan of {name}, {_sheet(x)}: {SAME}." for name, x in floors.items() if x and x.is_same]
     if apart := told(floors):
         by_it = some_said or any(w.stands for w in of.values())
@@ -106,6 +109,11 @@ def notes(job: Job | None, floors: Mapping[str, OldWalls | None], walls: Mapping
         out += [f"On {name} you said besides that {of[name].stands:.2f} m of its inside walls stand already: your word holds."
                 for name in apart if of[name].stands]
     return out
+
+
+def _no_plan(names: Sequence[str]) -> str:
+    """Of these floors: pages of the old house may well be named for the job, only to compare."""
+    return f"No old plan was named for {'this floor' if len(names) == 1 else 'these floors'}."
 
 
 def _and(names: Sequence[str]) -> str:

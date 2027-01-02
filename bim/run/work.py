@@ -53,6 +53,15 @@ def kept(not_yours: Collection[str]) -> tuple[str, ...]:
     return tuple(i for w in WORKS if w.name not in not_yours for i in w.items)
 
 
+IN_PART = " (but for the m2 of the new finish that you named on a floor or a ceiling, which are in it)"
+
+
+def not_covered(not_yours: Collection[str], lines: Iterable[li.Line]) -> list[str]:
+    """The kinds of work that the run does not cover, for the first sheet. Of finishes the draft may have some, by a person's word (W1.569)."""
+    some = any(x.is_finish for x in lines)
+    return [w.name + IN_PART * (some and w.name == "Finishes") for w in WORKS if not w.items and w.name not in not_yours]
+
+
 def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], left_out: Iterable[NotMeasured], not_yours: Collection[str]) -> list[NotMeasured]:
     """Every kind of work the draft does not hold, with the reason: ruled out, not covered, or looked for and not found. `left_out`: the parts of a kind that are covered in part."""
     out, live = [], [w for w in WORKS if w.items and w.name not in not_yours]
@@ -75,4 +84,4 @@ def bears(d: Doubt, items: Collection[str]) -> bool:
     return not on or bool(on & set(items))
 
 
-__all__ = ["NAMES", "NOT_COVERED", "RULED_OUT", "WORKS", "Work", "bears", "kept", "not_measured"]
+__all__ = ["NAMES", "NOT_COVERED", "RULED_OUT", "WORKS", "Work", "bears", "kept", "not_covered", "not_measured"]

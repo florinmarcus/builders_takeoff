@@ -61,7 +61,7 @@ flowchart TD
 
 A part or an outbuilding that is pulled down changes no kind, but it speaks against a clear plot. What the papers say is pulled down, the old house or a part, stands on the draft's first sheet as not in it, whatever kind a person chose.
 
-All that is said or done differently for a kind is one row of one table (`KINDS` in `bim/run/job.py`): its words, whether all of it is new work, whether the site is taken as cleared, what the old house is called, and whether a real house has had that kind. None has been on a clear plot, a new house of a kind not known, an extension, a refurbishment or a mix: tried on drawn papers only, and the draft's first sheet says so. Another kind is another row.
+All that is said or done differently for a kind is one row of one table (`KINDS` in `bim/run/job.py`): its words, whether all of it is new work, whether the site is taken as cleared, what the old house is called, and whether a real house has had that kind. None has been on a clear plot, or a new house of a kind not known: tried on drawn papers only, and the draft's first sheet says so. Of an old building that is altered it says on how many real jobs this was run, how many of them we measured ourselves, and that no estimator has checked one yet (`OLD_BUILDINGS`, one line, filled from the scorer's record; till then "a few real jobs"; W1.592). Another kind is another row.
 
 - **The AI gives no word of its own**: it points at ids. Code copies the sentence, its file and its page ([principle 3](../ARCHITECTURE.md#principles)), and the table above gives the kind.
 - **The three kinds of new house give the same numbers**, so a doubt among them is no question (W1.503). "A new house" is offered, a person says yes, and the draft's first sheet says that nobody knows whether an old house stands there, and whether it goes or stays; or, where the papers say that the old one is pulled down, what else we read that does not go with that. Whether it is a new house at all, or one that stays, is still asked.
@@ -288,7 +288,7 @@ flowchart LR
 - **A person's minutes are never in either**: the stops fall between two starts. They stay in the clock, in lines of their own.
 - **The house counts every question put**, also on a floor that had another name then or is left out now, and on earlier papers. Such a floor has no line of its own.
 - **One line more** where the house's answers came through two or more versions of the `claude` program, which names them ([the record](model-calls.md#the-record)). An answer whose version is not told gives no line.
-- **Not kept is said, never a zero.** A start that was killed has a begin and no end: "at least". So a run or a floor begun before this was kept. Files: `bim/run/worked.py`, `clock.py`, [`asked.py`](model-calls.md#the-record).
+- **Not kept is said, never a zero.** A start that was killed has a begin and no end: "at least". Where not one question was kept there is no line on the house, as the minutes of a later start would pass for all of it (W1.592). So a run or a floor begun before this was kept. Files: `bim/run/worked.py`, `clock.py`, [`asked.py`](model-calls.md#the-record).
 
 ## An answer
 

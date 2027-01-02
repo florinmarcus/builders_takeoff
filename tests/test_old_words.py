@@ -30,8 +30,8 @@ def notes(types=None, floors=None, **more):
 
 
 def test_nothing_said_has_the_words_of_before():
-    assert notes() == [f"OLD AND NEW WALLS WERE NOT TOLD APART: {G}. No old plan was named. {ALL}"]
-    assert notes(floors={G: None, F: None}) == [f"OLD AND NEW WALLS WERE NOT TOLD APART: {G} and {F}. No old plan was named. {ALL}"]
+    assert notes() == [f"OLD AND NEW WALLS WERE NOT TOLD APART: {G}. No old plan was named for this floor. {ALL}"]
+    assert notes(floors={G: None, F: None}) == [f"OLD AND NEW WALLS WERE NOT TOLD APART: {G} and {F}. No old plan was named for these floors. {ALL}"]
     only_types = notes({"S1": {"walls": [P]}})                # a type says nothing of what stands
     assert only_types == notes()
     assert old_plans.of_job({G: None}, False, old_plans.of_walls(lines())) == NOT_APART
@@ -39,7 +39,7 @@ def test_nothing_said_has_the_words_of_before():
 
 def test_all_inside_walls_of_a_floor_typed_and_some_of_them_stand():
     got, = notes({"S1": {"walls": [P]}, STANDS: {"walls": OTHERS}})
-    assert got == (f"OLD AND NEW INSIDE WALLS ARE TOLD APART BY YOUR ANSWER ALONE: {G}. No old plan was named. By your answer 4.10 m of its inside walls stand "
+    assert got == (f"OLD AND NEW INSIDE WALLS ARE TOLD APART BY YOUR ANSWER ALONE: {G}. No old plan was named for this floor. By your answer 4.10 m of its inside walls stand "
                    "already: that is no new work. Counted as new work: 6.00 m of inside walls that you gave a type and its outside walls, 29.20 m.")
 
 
@@ -52,7 +52,7 @@ def test_some_typed_names_the_metres_that_nobody_spoke_of():
 
 def test_a_screen_is_new_work_and_only_has_no_area():
     got, = notes({SCREEN: {"walls": [P]}})
-    assert got == f"OLD AND NEW WALLS WERE NOT TOLD APART: {G}. No old plan was named. {ALL} 6.00 m of them is glazed screen, which has no area."
+    assert got == f"OLD AND NEW WALLS WERE NOT TOLD APART: {G}. No old plan was named for this floor. {ALL} 6.00 m of them is glazed screen, which has no area."
 
 
 def test_an_old_plan_on_one_floor_and_types_on_the_other():
@@ -61,7 +61,7 @@ def test_an_old_plan_on_one_floor_and_types_on_the_other():
     assert got[0].startswith(f"OLD AND NEW INSIDE WALLS ARE TOLD APART BY YOUR ANSWER ALONE: {G}.") and any(x.startswith(f"Old and new walls are told apart by the old plan on {F}") for x in got)
     assert any("By it floors, ceilings, doors and areas are not told apart." in x for x in got)
     both = notes(types, {G: TOLD, F: None})
-    assert any(f"On {G} you said besides that 6.00 m of its inside walls stand already: your word holds." in x for x in both) and f"NOT TOLD APART: {F}. No old plan was named. {ALL}" in both[0]
+    assert any(f"On {G} you said besides that 6.00 m of its inside walls stand already: your word holds." in x for x in both) and f"NOT TOLD APART: {F}. No old plan was named for this floor. {ALL}" in both[0]
     off, = notes(types, {G: ow.OldWalls(TOLD.source, "it lies 80 mm off")})
     assert off.startswith(f"OLD AND NEW WALLS COULD NOT BE TOLD APART BY THE OLD PLAN: {G}. It lies 80 mm off, by the old plan old.pdf, page 1. By your answer 6.00 m")
 
@@ -90,8 +90,10 @@ def test_what_is_not_their_work_is_not_spoken_of():
 def test_the_first_sentence_on_the_job_knows_it_too():
     walls = old_plans.of_walls(lines({STANDS: {"walls": [P]}}))
     assert old_plans.of_job({G: None}, False, walls) == (
-        "Old and new are not told apart: every number counts all of it as new work, but for the inside walls that you said stand already, as said below by floor.")
-    assert "but for the inside walls that you said stand already and the floors and ceilings whose work you named, as said below" in old_plans.of_job({G: None}, True, walls)
+        "Old and new are told apart only where you said so: the inside walls that you said stand already, as said below by floor. Every other number counts all of it "
+        "as new work.")
+    assert "the inside walls that you said stand already and the floors and ceilings whose work you named, as said below" in old_plans.of_job({G: None}, True, walls)
+    assert "every number still counts all of it as new work, but for the inside walls that you said" in old_plans.of_job({G: TOLD}, False, walls)
 
 
 def test_the_second_stop_does_not_promise_it_for_good():

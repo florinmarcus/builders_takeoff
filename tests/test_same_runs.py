@@ -37,7 +37,7 @@ def test_a_run_that_stopped_at_a_stop_is_compared_too_and_named(same, tmp_path, 
     run(b, house="P-902", draft=False)
     assert same.main(a, b) == 0 and "stopped before its draft, in both: P-902" in capsys.readouterr().out
     run(b, house="P-902", draft=False, said="2.5 m")
-    assert same.main(a, b) == 1 and f"not the same: P-902/gate2/{G}-0123456789/question.json" in capsys.readouterr().out
+    assert same.main(a, b) == 1 and f"moved: P-902/gate2/{G}-0123456789/question.json" in capsys.readouterr().out
 
 
 def test_a_number_that_looks_like_a_mark_is_none(same, tmp_path):
@@ -63,7 +63,7 @@ def test_how_long_the_run_was_at_work_is_read_over_and_no_other_number_of_that_l
     assert same.main(a, b) == 0 and same.main(a, c) == 1
 
 
-def test_the_line_of_the_edition_is_left_out_and_no_other_note(same, tmp_path):
+def test_the_line_of_the_edition_is_left_out_and_no_other_note(same, tmp_path, capsys):
     """A draft made before there was such a line has one row less, and the rows below stand one higher: that is no difference. Any other note is one."""
     from openpyxl import load_workbook
 
@@ -77,9 +77,16 @@ def test_the_line_of_the_edition_is_left_out_and_no_other_note(same, tmp_path):
         return at
     old, new, later = notes("a", "One note.", "Its end."), notes("b", "One note.", "Edition 3, 1 Jan 2027, 14:05.", "Its end."), notes("c", "One note.", "Edition 12, 28 Feb 2027, 09:31.", "Its end.")
     assert same.main(old, new) == same.main(new, later) == 0
-    for x, *lines in (("d", "Another note.", "Edition 3, 1 Jan 2027, 14:05.", "Its end."), ("e", "One note.", "Edition 3, 1 Jan 2027, 14:05. Its end."), ("f", "One note.", "Edition 3.", "Its end.")):
+    for x, *lines in (("d", "Another note.", "Edition 3, 1 Jan 2027, 14:05.", "Its end."), ("e", "One note.", "Edition 3, 1 Jan 2027, 14:05. Its end."), ("i", "Its end.", "One note.")):
         assert same.main(new, notes(x, *lines)) == 1
     assert same.main(notes("g", "Edition 3, 1 Jan 2027, 14:05.", sheet="Questions"), notes("h", "Edition 4, 1 Jan 2027, 14:05.", sheet="Questions")) == 1
+    capsys.readouterr()                                       # what only the later one has did not move, and is named; the other way round it is gone
+    more = notes("f", "One note.", "Edition 3.", "Its end.")
+    assert same.main(new, more) == 0 and "only new: P-901/draft/x.xlsx: on the first sheet: Edition 3." in (said := capsys.readouterr().out) and "0 moved, 1 only new" in said
+    assert same.main(more, new) == 1 and "moved: P-901/draft/x.xlsx: a line of the first sheet is gone, or other: Edition 3." in capsys.readouterr().out
+    sheet = notes("j", "Site.pdf", sheet="Pages not used")
+    assert same.main(run(tmp_path / "k"), sheet) == 0 and "only new: P-901/draft/x.xlsx: the sheet 'Pages not used'" in capsys.readouterr().out
+    assert same.main(sheet, tmp_path / "k") == 1 and "the sheet is gone: Pages not used" in capsys.readouterr().out
 
 
 def test_a_file_or_a_run_in_one_alone_and_no_draft_at_all_are_told(same, tmp_path):
