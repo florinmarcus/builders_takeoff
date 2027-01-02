@@ -46,7 +46,7 @@ def test_yes_alone_leaves_it_out_of_every_number_and_says_why_and_what_may_be_do
     why, = {x.why for x in done.draft.not_measured if x.storey == G and x.why.startswith("Not supported")}
     assert why == (f"Not supported: {WHY}. It can be read once more: start the same run again with --read-again '{G}'. "
                    'Or say at the second stop "outside the house" or "count the rest", and it is counted.')
-    assert any(x.startswith(f"NOT MEASURED: {G}.") for x in done.notes) and not any("is in no room" in x for x in done.notes)
+    assert f"NOT MEASURED: {G}. Why: the sheet 'Not measured'." in done.notes and not any("is in no room" in x for x in done.notes)       # one floor left: no total of a house is made
     fact = next(x for x in reversed(facts(tmp_path)) if (x["step"], x["floor"]) == ("reading", G))
     assert fact["state"] == "failed" and fact["why"] == why
     assert fact[KEY] == {"name": "too much in no room", "found_m2": 29.59, "in_no_room_m2": [17.4]}
@@ -88,6 +88,14 @@ def test_brought_back_it_has_every_line_as_before_and_the_first_sheet_says_who_d
     assert done.notes[0] == before.notes[0] and "is in no room" in done.notes[0]                            # with the notice that it had
     note, = (x for x in done.notes if "not supported" in x)
     assert f"This floor is not supported: {WHY}. {refusals.WAYS[word][1]}." in note and "You said" in note
+
+
+def test_where_no_floor_is_left_the_first_sheet_says_so_and_the_way_back(tmp_path):
+    run = Job(tmp_path, Seen({G: (missing(), d.doors())}))
+    run.look()
+    done = run.doubts()[1]
+    way = 'To have those of a floor that is not supported, say "count the rest" at the second stop, or "outside the house" if that is so.'
+    assert not done.draft.lines and f"No floor is measured: this draft has no quantities. {way}" in done.notes and f"NOT MEASURED: {G}. Why: the sheet 'Not measured'." in done.notes
 
 
 @pytest.mark.parametrize("wrong", ["yes", [REST], {REST: True}])
@@ -135,3 +143,9 @@ def test_a_new_line_of_the_list_is_refused_with_no_change_of_the_run(tmp_path, m
     done = run.doubts()[1]
     assert G in {x.line.storey for x in done.draft.lines} and F not in {x.line.storey for x in done.draft.lines}
     assert any(x.why.startswith("Not supported: it has ") for x in done.draft.not_measured if x.storey == F)
+
+
+def test_no_way_back_is_told_where_no_floor_was_refused(tmp_path):
+    run = Job(tmp_path, Seen({G: (d.ground(), d.doors())}))
+    run.look(Ground={"says": "leave it out"})
+    assert "No floor is measured: this draft has no quantities." in run.doubts()[1].notes

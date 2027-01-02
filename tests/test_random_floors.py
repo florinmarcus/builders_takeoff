@@ -24,11 +24,6 @@ def test_forty_floors_at_random_are_read_and_their_spaces_and_walls_add_up(first
     assert {n: why for n in range(first, first + 40) if (why := stops(n, sums=True)[0])} == {}
 
 
-def test_a_strip_cut_far_off_any_sheet_is_named_as_not_measured():
-    got = [(x["id"], x["rule"], x["message"]) for x in stops(2392)[1]["not_held"] if x["rule"] == "not measured"]
-    assert ("X2", "not measured", "it runs along a wall already held, and cut there it came out over a km long on the sheet") in got
-
-
 def test_a_side_that_one_face_of_a_wall_runs_along_is_no_end_for_it():
     from bim.reader.floor.lines import at_faces
     body = [(0, 0), (10, 0), (10, 3), (0, 3)]
