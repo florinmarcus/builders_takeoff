@@ -13,6 +13,7 @@ pytest.importorskip("pymupdf")
 from bim import faults
 from bim.reader.floor import left_out
 from bim.reader.floor.words import by_place
+from proto.w1232 import glass
 from tests import test_rooms_step as room
 
 INNER = {"H8": room.level(2, 2.1, 0, 5), "H9": room.level(3, 3.1, 0, 2)}          # one that parts the room, and one that ends free in it
@@ -199,6 +200,21 @@ def test_a_fault_after_the_ai_gave_its_words_costs_only_its_wall_and_each_word_k
     step.tries.clear()
     left_out.build(step.build.main, run.parent / "config.json", run)           # and the next build reads them as they stand
     assert step.tries == [frozenset({wall})] and json.loads((run / "words.json").read_text()) == words
+
+
+@pytest.mark.parametrize("at", ["closing", "found", "read_rooms"])
+def test_the_glass_step_hands_on_what_was_left_out(tmp_path, step, at):
+    """It copies the floor's files for a build of their own: with the words of a floor that did without a wall."""
+    step.trips = {("H5",): (at, ZeroDivisionError("x"))}
+    _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | MORE)
+    now, _ = worded(run)
+    (run / "pictures").mkdir(exist_ok=True)
+    config = run.parent / "config.json"
+    glass.main(config, run, "none")
+    step.tries.clear()
+    left_out.build(step.build.main, config, run / "glass")
+    assert step.tries == [frozenset({"H5"})] and left_out.fact(run / "glass") == left_out.fact(run)
+    assert json.loads((run / "glass" / "gaps.json").read_text())["gaps"] == now["gaps"]
 
 
 def test_where_the_fault_is_mended_the_words_go_back_to_the_places_they_were_given_for(tmp_path, step):
