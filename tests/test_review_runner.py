@@ -1,5 +1,7 @@
 """Headless review runner (W1.8): the diff is data, checked verdicts, caps, skips, model by task, fail closed."""
+import hashlib
 import json
+import re
 import subprocess
 import sys
 import time
@@ -192,6 +194,69 @@ def test_too_big(repo, monkeypatch):
     monkeypatch.setattr(review, "HARD_BYTES", 500)
     commit(repo, "tools/calc.py", "x = 1\n" * 200)
     assert review.run(repo, "claude/x", base="HEAD~1", runner=FakeRunner())["verdict"] == "too big"
+
+
+LIBRARY = "// somebody else's code\n" + "a=1;" * 5000
+ENTRY = {"what": "a library", "version": "1.2.3", "licence": "MIT", "from": "https://registry.example/a-1.2.3.tgz", "recipe": "tools/a/make.mjs"}
+
+
+def main_with(repo, entry):
+    """`origin/main` as it stands, its list with this entry for lib/a.js; None: it has no list at all."""
+    commit(repo, "tools/review.py", "x = 1\n" if entry is None else f"MADE = {{\n    'lib/a.js': {entry!r},\n}}\n")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+
+def test_a_file_made_by_a_recipe_is_told_by_its_hash_and_its_text_is_not_read(repo, monkeypatch):
+    """W1.582. 20 KB under a cap of 3: it goes through, and the reviewer and the record both say that nobody read it. What stands beside it is reviewed as ever."""
+    monkeypatch.setattr(review, "HARD_BYTES", 3000)
+    sha = hashlib.sha256(LIBRARY.encode()).hexdigest()
+    main_with(repo, {**ENTRY, "sha256": sha})
+    commit(repo, "lib/a.js", LIBRARY)
+    commit(repo, "lib/b.js", "use(a)\n")
+    run = FakeRunner(answer(), answer())
+    rec = review.run(repo, "claude/x", base="HEAD~2", runner=run)
+    seen = "".join(c["diff_text"] for c in run.calls)
+    assert rec["verdict"] == "ship" and "use(a)" in seen and "a=1;" not in seen
+    for words in (seen, rec["not_read"][0]):
+        assert all(x in words for x in ("lib/a.js", str(len(LIBRARY)), sha, "a library", "1.2.3", "MIT", "https://registry.example/a-1.2.3.tgz", "tools/a/make.mjs", "Its text was NOT read"))
+    assert "against the list on main, and their text is not in the diff and is not to be read: lib/a.js." in run.calls[0]["prompt"]
+
+
+@pytest.mark.parametrize("case", ["one byte more", "one byte less", "another hash", "another path", "the list is the branch's own", "no list on main", "no main"])
+def test_any_other_byte_and_any_list_but_mains_counts_the_file_in_full(repo, monkeypatch, case):
+    monkeypatch.setattr(review, "HARD_BYTES", 3000)
+    good = {**ENTRY, "sha256": hashlib.sha256(LIBRARY.encode()).hexdigest()}
+    if case != "no main":
+        main_with(repo, None if case in ("the list is the branch's own", "no list on main") else {**good, "sha256": "0" * 64} if case == "another hash" else good)
+    n = 1
+    if case == "the list is the branch's own":
+        commit(repo, "tools/review.py", f"MADE = {{'lib/a.js': {good!r}}}\n")
+        n = 2
+    commit(repo, "lib/c.js" if case == "another path" else "lib/a.js", {"one byte more": LIBRARY + " ", "one byte less": LIBRARY[:-1]}.get(case, LIBRARY))
+    rec = review.run(repo, "claude/x", base=f"HEAD~{n}", runner=FakeRunner())
+    assert rec["verdict"] == "too big" and "not_read" not in rec
+
+
+def test_a_made_file_lets_nothing_beside_it_over_the_cap(repo, monkeypatch):
+    monkeypatch.setattr(review, "HARD_BYTES", 3000)
+    main_with(repo, {**ENTRY, "sha256": hashlib.sha256(LIBRARY.encode()).hexdigest()})
+    commit(repo, "lib/a.js", LIBRARY)
+    commit(repo, "lib/b.js", "b = 2;\n" * 1000)
+    assert review.run(repo, "claude/x", base="HEAD~2", runner=FakeRunner())["verdict"] == "too big"
+
+
+def test_our_own_list_is_data_says_all_that_is_asked_and_holds_the_files_that_are_there(repo):
+    """Each entry by its path, version, where from, licence, recipe and hash; and a file that is in has the very bytes of it."""
+    text = (review.ROOT / "tools" / "review.py").read_text(encoding="utf-8")
+    commit(repo, "tools/review.py", text)
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert review.made_on_main(repo) == review.MADE
+    for path, x in review.MADE.items():
+        assert set(x) == {"what", "version", "licence", "from", "recipe", "sha256"} and all(isinstance(v, str) and v for v in x.values())
+        assert re.fullmatch(r"[0-9a-f]{64}", x["sha256"]) and x["from"].startswith("https://") and not path.endswith(".py")
+        if (there := review.ROOT / path).exists():
+            assert hashlib.sha256(there.read_bytes()).hexdigest() == x["sha256"], f"{path} is not the file that the list names"
+            assert (review.ROOT / x["recipe"]).exists(), f"{path} is in, and its recipe {x['recipe']} is not"
 
 
 def test_cap_still_refuses_code_deletions_but_not_doc_deletions(repo, monkeypatch):

@@ -88,6 +88,21 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   reviews used 3 to 10; the old 6 failed 7 of 20; the prompt names the cap, each record part logs its turns,
   [rules register](rules-register.md)); no cost cap (ADR 0035). This is the only Claude review: no GitHub review (ADR 0072). Work plan
   or parking lot only: skipped.
+- **A file that somebody else wrote** (W1.582, [ADR 0271](../../decisions/0271-a-made-file-is-known-by-its-hash.md); `MADE`, `made_on_main`, `not_read` in `tools/review.py`): a library that ships with us is too big for the cap and nobody reads it usefully. One short
+  list says path, what, version, licence, where from, recipe and sha256. Where the file's bytes give that hash, the reviewer gets those words in place of its text, and the record keeps them (`not_read`).
+
+```mermaid
+flowchart LR
+    f["a changed file"] --> l{"on the list,<br/>as main has it?"}
+    l -- no --> full["read, and counted<br/>in full: 400 KB"]
+    l -- yes --> h{"its bytes give<br/>the list's hash?"}
+    h -- "no: one byte is enough" --> full
+    h -- yes --> n["told by name, size, hash,<br/>source and recipe:<br/>its text is NOT read"]
+```
+
+  **What the gate no longer sees**: the text of a listed file. Nobody reads it at the push: what is in it rests on whoever put the hash on the list. The checks for firm files, keys and passwords still read it.
+  Only main's list counts, never the branch's own, and the list is in a gate file: so a file goes on it in a PR that Florin merges, and comes in with a later one. A test holds the list to the files that are in
+  (`test_our_own_list_is_data_says_all_that_is_asked_and_holds_the_files_that_are_there`); that the recipe gives these bytes is run by hand, as it needs the network.
 - **Briefs**: the reviewer gets every brief named by the item IDs of the commits in the push (newest first;
   review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch
   name is the fallback. A shared brief counts (`W1.13-W1.12.md`). A big diff is split by file; every part
