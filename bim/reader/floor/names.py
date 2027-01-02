@@ -70,12 +70,12 @@ def inside(box, plan) -> bool:
 
 
 def ai_said(run: Path, now) -> dict[Text, str] | None:
-    """What the AI calls each text (label.py names), by its id and place; None where it was not asked."""
+    """What the AI calls each text (`look_names.py`), by its id and place; None where it was not asked."""
     if not (run / "names.json").exists():
         return None
     had = {x["id"]: x for x in json.loads((run / "names.json").read_text(encoding="utf-8"))}
     if [(i, t.text, list(t.box)) for i, t in now] != [(i, x["text"], x["box"]) for i, x in had.items()]:
-        raise SystemExit("names.json is of other texts than the plan's: run label.py names again")
+        raise SystemExit("names.json is of other texts than the plan's: run look_names again")
     return {t: had[i]["said"] for i, t in now}
 
 

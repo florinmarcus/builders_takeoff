@@ -1,0 +1,100 @@
+{
+  "tree": "3d739af4a0dc7413249375b724bbaa3da0c8670e",
+  "head": "407b478975354f4c36a45354168221e6299bd80f",
+  "base": "0ddb3e1e12f8980b09a673f8d5795fedafebd871",
+  "branch": "claude/bim-w1.577",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T03:27:33Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "wrong number",
+      "problem": "`main` calls `compared` with no `every` and no `whose`, so the \"Did it run?\" line of a blind set counts only the floors that `score` returns. This change drops more floors from `score`: those with `not_measured`, and those of a house where no floor has the kind. Input: a house where floor 1 says `\"not_measured\": [\"inside\"]` and did not run in our file, and floor 2 is measured and ran. The inside table then prints \"1 of 1 floors, and 1 of 1 houses whole\", but one floor never ran. The doors command already guards its wording with `whose`.",
+      "fix": "In `main`, pass an `every` that gives all floors of the measure (`lambda m, o: everywhere(m, o)`), so a floor with no score still counts as run or not run. A floor with no measured m should then be shown without an amount, not as 0.0 m. Or pass a `whose` such as \" whose walls of this kind were measured\", so that no house is called whole. Add a case with a stopped floor that is not measured."
+    },
+    {
+      "file": "evals/net_gross_walls.py",
+      "kind": "remark",
+      "problem": "Out of scope for brief W1.577. The brief is about the verdict line only, and says that nothing that measures is touched and that the tables stay as they are. This change alters which floors enter the wall and door tables (`nobody_looked`, `not_measured`, `looked_for`), so net and gross can change for the same measure and run.",
+      "fix": "Give this scoring change its own brief and item ID, with its marks and an ADR for the rule that a kind found on no floor of a house was measured by nobody. Or widen W1.577's brief to cover it."
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The \"Not measured is no 0\" point now gives W1.577 a new scoring rule: a kind of wall or door that nobody measured has no score, set by `not_measured` and `looked_for`. Brief W1.577 asks only for the verdict by overall gain. It also says \"No score can change\" and \"the tables stay as they are\", which no longer holds for measure files where a house has no wall or door of some kind.",
+      "fix": "Add the per-kind not-measured rule to requirements/briefs/W1.577.md: its scope row, a mark with a case, and which tables or scores change. Or give the rule its own item ID and brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/net_gross_walls.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "wrong number",
+          "problem": "`main` calls `compared` with no `every` and no `whose`, so the \"Did it run?\" line of a blind set counts only the floors that `score` returns. This change drops more floors from `score`: those with `not_measured`, and those of a house where no floor has the kind. Input: a house where floor 1 says `\"not_measured\": [\"inside\"]` and did not run in our file, and floor 2 is measured and ran. The inside table then prints \"1 of 1 floors, and 1 of 1 houses whole\", but one floor never ran. The doors command already guards its wording with `whose`.",
+          "fix": "In `main`, pass an `every` that gives all floors of the measure (`lambda m, o: everywhere(m, o)`), so a floor with no score still counts as run or not run. A floor with no measured m should then be shown without an amount, not as 0.0 m. Or pass a `whose` such as \" whose walls of this kind were measured\", so that no house is called whole. Add a case with a stopped floor that is not measured."
+        },
+        {
+          "file": "evals/net_gross_walls.py",
+          "kind": "remark",
+          "problem": "Out of scope for brief W1.577. The brief is about the verdict line only, and says that nothing that measures is touched and that the tables stay as they are. This change alters which floors enter the wall and door tables (`nobody_looked`, `not_measured`, `looked_for`), so net and gross can change for the same measure and run.",
+          "fix": "Give this scoring change its own brief and item ID, with its marks and an ADR for the rule that a kind found on no floor of a house was measured by nobody. Or widen W1.577's brief to cover it."
+        }
+      ],
+      "seconds": 49.2,
+      "tokens": {
+        "input": 147177,
+        "output": 6890
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-by-house.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The \"Not measured is no 0\" point now gives W1.577 a new scoring rule: a kind of wall or door that nobody measured has no score, set by `not_measured` and `looked_for`. Brief W1.577 asks only for the verdict by overall gain. It also says \"No score can change\" and \"the tables stay as they are\", which no longer holds for measure files where a house has no wall or door of some kind.",
+          "fix": "Add the per-kind not-measured rule to requirements/briefs/W1.577.md: its scope row, a mark with a case, and which tables or scores change. Or give the rule its own item ID and brief."
+        }
+      ],
+      "seconds": 28.4,
+      "tokens": {
+        "input": 160360,
+        "output": 3917
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 77.7,
+  "tokens": {
+    "input": 307537,
+    "output": 10807
+  }
+}

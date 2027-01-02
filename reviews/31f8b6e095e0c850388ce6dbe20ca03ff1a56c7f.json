@@ -1,0 +1,100 @@
+{
+  "tree": "31f8b6e095e0c850388ce6dbe20ca03ff1a56c7f",
+  "head": "99a03de909136ceb224617b261f01d15f4509d44",
+  "base": "94a38f26e650755b095de48217dac1486a4d98b6",
+  "branch": "claude/bim-w1.577",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:42:30Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`compared` works out `stopped = no_longer(...)` from `floors`, which is only what `count` returns: the floors with a measure of this quantity. A floor that stopped running but has no such measure is left out. For inside doors with places, `score(m, o, 'inside')` drops every floor whose doors were counted by numbers alone. So if such a floor runs in old and not in new, and two other houses gain, the door verdict prints `better`, though a floor that ran does not run (ADR 0270 says that makes it worse). The same happens with walls on a floor with no wall measure, or with no shared marking.",
+      "fix": "Take `stopped` from all floors of the measure, whatever was measured on them. For example, build `ran` from the measure and each file of ours without the `count` filter (`floors(measure, x, TRUTH, lambda house, f, got: Floor(house=house, name=f['floor']))`) and pass that to `no_longer`. Add a doors case where a numbers-only floor stops and the verdict on doors with places is `worse`."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`share` returns 0.0 for a house whose true amount is 0, so that house always reads as under 10% gross and is never in `spoilt`. Take shared walls on a detached house: true 0 m, old gross 0, new gross 12 m of made-up shared wall. If two other houses gain more than 12 m between them, and the warned part keeps silent over all from rising, the verdict is `better`, although a house went from right to wholly wrong.",
+      "fix": "Where the true amount is at most EPS, give a share of 0.0 only if the gross is also at most EPS, and `math.inf` otherwise. Add a case with a house of true 0 whose gross goes from 0 to above the noise, expected `worse`."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "With fresh answers and fewer than two readings a side, `verdict` returns `fresh answers need two readings a side` before it looks at `stopped`. A floor that ran and does not run is then not named at all, against principle 4 in the brief ('a floor that stopped [is] said, never passed over').",
+      "fix": "In that early return, add `*map(NO_MORE.format, stopped)` to the reason, and add a test with one fresh reading a side and a stopped floor."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`compared` works out `stopped = no_longer(...)` from `floors`, which is only what `count` returns: the floors with a measure of this quantity. A floor that stopped running but has no such measure is left out. For inside doors with places, `score(m, o, 'inside')` drops every floor whose doors were counted by numbers alone. So if such a floor runs in old and not in new, and two other houses gain, the door verdict prints `better`, though a floor that ran does not run (ADR 0270 says that makes it worse). The same happens with walls on a floor with no wall measure, or with no shared marking.",
+          "fix": "Take `stopped` from all floors of the measure, whatever was measured on them. For example, build `ran` from the measure and each file of ours without the `count` filter (`floors(measure, x, TRUTH, lambda house, f, got: Floor(house=house, name=f['floor']))`) and pass that to `no_longer`. Add a doors case where a numbers-only floor stops and the verdict on doors with places is `worse`."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`share` returns 0.0 for a house whose true amount is 0, so that house always reads as under 10% gross and is never in `spoilt`. Take shared walls on a detached house: true 0 m, old gross 0, new gross 12 m of made-up shared wall. If two other houses gain more than 12 m between them, and the warned part keeps silent over all from rising, the verdict is `better`, although a house went from right to wholly wrong.",
+          "fix": "Where the true amount is at most EPS, give a share of 0.0 only if the gross is also at most EPS, and `math.inf` otherwise. Add a case with a house of true 0 whose gross goes from 0 to above the noise, expected `worse`."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "With fresh answers and fewer than two readings a side, `verdict` returns `fresh answers need two readings a side` before it looks at `stopped`. A floor that ran and does not run is then not named at all, against principle 4 in the brief ('a floor that stopped [is] said, never passed over').",
+          "fix": "In that early return, add `*map(NO_MORE.format, stopped)` to the reason, and add a test with one fresh reading a side and a stopped floor."
+        }
+      ],
+      "seconds": 38.0,
+      "tokens": {
+        "input": 176606,
+        "output": 5260
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-by-house.md",
+        "architecture/design/evals-standard.md",
+        "requirements/briefs/W1.577.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.9,
+      "tokens": {
+        "input": 156084,
+        "output": 2154
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 54.0,
+  "tokens": {
+    "input": 332690,
+    "output": 7414
+  }
+}
