@@ -119,6 +119,8 @@ flowchart LR
 | `bim/run/how_high.py` | `architecture/design/run-questions.md` |
 | `bim/run/shared.py` | `architecture/design/run-questions.md` |
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
+| `bim/run/part.py` | `architecture/design/part-of-a-job.md` |
+| `bim/run/theirs.py` | `architecture/design/part-of-a-job.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |

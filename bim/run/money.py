@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from bim.joblist import lines as li
 from bim.joblist import questions as qs
+from bim.joblist import scope
 from bim.joblist.answers import Spot, Work
 from bim.joblist.doubts import KINDS, Doubt, sizes
 from bim.joblist.looks_out import OPENS
@@ -78,15 +79,17 @@ class Asked:
         return self.question != ALWAYS, (BIG, MEDIUM, SMALL).index(self.size), not self.is_used, -round(self.weight, 6), RANK[self.question], self.places
 
 
-def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
-    """The open doubts that make a number of these items a guess, the biggest money first; the small ones too, last. One that moves none is `to_confirm`; one that asks a fact another asks: `follow`. `works`: the list, in one part or more."""
+def doubts(works: Sequence[Work], items: Collection[str], floors: Mapping[str, scope.Part] | None = None) -> list[Asked]:
+    """The open doubts that make a number of these items a guess, the biggest money first; the small ones too, last. One that moves none is `to_confirm`;
+    one that asks a fact another asks: `follow`. `works`: the list, in one part or more. `floors`: those with rooms that are not their work: a place that bears
+    on lines of those rooms alone is not put to a person (W1.543)."""
     whole, count = {}, {}
     for x in (x for w in works for x in w.lines if x.what != li.TOTAL):
         whole[x.item], count[x.item] = whole.get(x.item, 0.0) + x.quantity, count.get(x.item, 0) + 1
 
     def much(w: Work, s: Spot) -> float:
         """A total stands for what may be missing from it: as much as a line of it, on the average."""
-        of = [w.lines[n - 1] for n in s.moves if w.lines[n - 1].item in items]
+        of = _moved(w, s, items)
         of = [x for x in of if x.item != li.DOORWAY] or of
         return sum(1 / count[x.item] if x.what == li.TOTAL else x.quantity / whole[x.item] if whole[x.item] else 0.0 for x in of)
     found: dict[tuple, list[tuple[Work, Spot]]] = {}
@@ -95,7 +98,7 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
         led = {s.place for s, _ in _followers(w)}
         for q in w.open:
             for s in q.spots:
-                if s.place in led or not (q.id == ALWAYS or any(w.lines[n - 1].item in items for n in s.moves)):
+                if s.place in led or not (q.id == ALWAYS or scope.are_in_theirs(_moved(w, s, items), floors or {})):
                     continue
                 floor = "" if KINDS[q.id].one_fact or q.id == ALWAYS else s.storey
                 key = (q.id, s.storey, s.place) if qs.touches(q.id) else (q.id, floor, s.text.partition(OPENS)[0], s.choices)
@@ -111,6 +114,11 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
         words = texts[key] + (EACH_FLOOR if key[0] != ALWAYS and len(floors_) > 1 else EACH_PLACE if len(places) > 1 and any(c.does in (qs.ONE_SPACE, *qs.SLOPING) for c in of[0][1].choices) else "")
         out.append(Asked(key[0], words, tuple(dict.fromkeys(_plain(s.text) for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
     return sorted(out, key=lambda x: x.order)
+
+
+def _moved(w: Work, s: Spot, items: Collection[str]) -> list[li.Line]:
+    """The lines of these items that an answer there can change."""
+    return [x for n in s.moves if (x := w.lines[n - 1]).item in items]
 
 
 def _plain(text: str) -> str:

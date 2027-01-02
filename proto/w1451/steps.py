@@ -304,6 +304,7 @@ class Scripts:
         pictures.floor(at / "plan.pdf", f, self.reading(f, at) if got.scale else None, got.seen, to)
         if walls := got.seen.get("inside_walls"):
             pictures.walls(at / "plan.pdf", f, self.reading(f, at), walls, to.with_name(by_type.PICTURE))
+            pictures.walls_as_drawn(at / "plan.pdf", f, self.reading(f, at), walls, to.with_name(by_type.AS_DRAWN))
 
     def show_doubt(self, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
         pictures.doubt(self.folder, x, floors, to)

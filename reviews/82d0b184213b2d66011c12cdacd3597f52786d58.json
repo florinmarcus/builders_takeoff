@@ -1,0 +1,85 @@
+{
+  "tree": "82d0b184213b2d66011c12cdacd3597f52786d58",
+  "head": "a146226c530d0ab035e6efb8f382384c48b0b01f",
+  "base": "766b6fab10d6daa394a7a3d89dcdcd530127536d",
+  "branch": "claude/bim-w1.543-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:20:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "`_shown` now passes a floor that is not theirs to the viewer with no drawing. `bim/viewer/scene.py:_over` then writes `why_beside` as \"The First is not measured.\" for that floor (input: first stop with `not_my_floors: [\"First\"]`), or for the floor above it. The brief says such a floor is never called \"not measured\". `test_a_floor_that_is_not_theirs_is_not_read_and_never_called_not_measured` checks `why_not`, not `why_beside`.",
+      "fix": "Pass to `view.Floor` that the floor is not their work, and have `_over` say \"The First is not your work.\" in that case. Assert on `why_beside` in that test."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "Two neighbouring bullets contradict each other. The first says a floor that is not theirs is never called \"not measured\", and the brief says the same. The new bullet says the viewer has it \"among the floors, not measured\". The viewer file does set `measured: false` for that floor, so a fresh session cannot tell whether this is an allowed exception or a fault.",
+      "fix": "State the exception in one place, for example: \"It is never called 'not measured' in the draft or the status file. The viewer's file marks it `measured: false`, and its reason says it is not your work, with no drawing.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/test_part_at_the_stops.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "`_shown` now passes a floor that is not theirs to the viewer with no drawing. `bim/viewer/scene.py:_over` then writes `why_beside` as \"The First is not measured.\" for that floor (input: first stop with `not_my_floors: [\"First\"]`), or for the floor above it. The brief says such a floor is never called \"not measured\". `test_a_floor_that_is_not_theirs_is_not_read_and_never_called_not_measured` checks `why_not`, not `why_beside`.",
+          "fix": "Pass to `view.Floor` that the floor is not their work, and have `_over` say \"The First is not your work.\" in that case. Assert on `why_beside` in that test."
+        }
+      ],
+      "seconds": 38.5,
+      "tokens": {
+        "input": 429768,
+        "output": 5342
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "Two neighbouring bullets contradict each other. The first says a floor that is not theirs is never called \"not measured\", and the brief says the same. The new bullet says the viewer has it \"among the floors, not measured\". The viewer file does set `measured: false` for that floor, so a fresh session cannot tell whether this is an allowed exception or a fault.",
+          "fix": "State the exception in one place, for example: \"It is never called 'not measured' in the draft or the status file. The viewer's file marks it `measured: false`, and its reason says it is not your work, with no drawing.\""
+        }
+      ],
+      "seconds": 12.0,
+      "tokens": {
+        "input": 130195,
+        "output": 1698
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 50.6,
+  "tokens": {
+    "input": 559963,
+    "output": 7040
+  }
+}

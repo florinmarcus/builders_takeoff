@@ -13,6 +13,7 @@ import pytest
 from bim.bimmodel import Basis, WallPart
 from bim.joblist import held as hh
 from bim.joblist import lines as li
+from bim.joblist import needs
 from bim.joblist import old_walls as ow
 from bim.joblist.scope import PartSaid, place
 from bim.joblist.wall_types import SCREEN, STANDS, runs_of
@@ -22,6 +23,8 @@ from tests import joblist_house as d
 from tests.test_by_type import job, questions
 from tests.test_draft import HIGH
 from tests.test_joblist_answers import random_house
+from tests.test_joblist_heights import high
+from tests.test_part_of_job import three_on_the_right
 from tests.test_run_parts import G
 from tests.test_shared_sides import AT
 
@@ -64,6 +67,33 @@ def test_metres_count_from_the_marked_end_and_the_door_comes_off_the_part_it_sta
     assert off == pytest.approx({"type S1": 0.0, "type not given": 0.9 * 2.1}) and got[li.WALL_GROSS, "type S1"].quantity == pytest.approx(2.0 * 2.4)
     ((_, ((a, b),)),) = got[li.INSIDE_WALL, "type S1"].spans
     assert b - a == pytest.approx(2.0)
+
+
+def test_a_part_shorter_than_the_door_in_it_loses_its_own_piece_and_is_never_below_zero():
+    """The door is 0.9 m wide, its middle 4.5 m from the marked end: it stands from 4.05 to 4.95. S1 is 0.4 m of that, all door; S2 begins in the door."""
+    parts = {"S1": {"parts": {P: [[4.3, 4.7]]}}, "S2": {"parts": {P: [[4.7, "end"]]}}}
+    got = inside(li.lines(hh.hold([reading(types=said(parts))])))
+    gross, net = ({w: got[i, w].quantity for w in ("type S1", "type S2", "type not given")} for i in INSIDE[1:])
+    off = {w: gross[w] - net[w] for w in gross}
+    assert off == pytest.approx({"type S1": 0.4 * 2.1, "type S2": 0.25 * 2.1, "type not given": 0.25 * 2.1}) and min(net.values()) > 0
+    lines = [got[li.WALL_NET, w] for w in gross]              # each names the door that it loses a piece of, with its sheet
+    assert all("for 1 opening(s)" in x.how and len(x.doors) == 1 and x.doors[0].id in x.elements for x in lines)
+    assert all("1 opening stands across the end of a part: each part loses its own piece of it" in got[li.WALL_NET, w].how for w in gross)
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_no_area_is_below_zero_wherever_a_wall_is_cut_and_the_parts_add_up(seed):
+    """Also a door as high as its wall, and one as wide as it: what is left of a part that is all door is nothing, never less."""
+    by = random.Random(seed)
+    doors = [d.door(1, "P", (d.P + 0.05, by.uniform(1.0, 2.4)), hole_w=[by.choice([0.9, 1.6]), "schedule"], hole_h=[by.choice([2.1, 2.4]), "schedule"]),
+             d.door(2, "P", (d.P + 0.05, by.uniform(4.0, 5.0)), hole_w=[0.9, "schedule"], hole_h=[2.1, "schedule"])]
+    r = hh.Reading(G, d.ground(), d.doors(*doors), 50, "P-1", seen=(HIGH,))
+    whole_, cuts = inside(li.lines(hh.hold([r]))), [0, *sorted(by.uniform(0.01, 5.98) for _ in range(by.randint(1, 8))), "end"]
+    types = {f"S{n}": {"parts": {P: [[a, b]]}} for n, (a, b) in enumerate(pairwise(cuts)) if b == "end" or b > a}
+    got = inside(li.lines(hh.hold([replace(r, types=said(types))])))
+    for item in INSIDE:
+        assert sum(x.quantity for (i, _), x in got.items() if i == item) == pytest.approx(sum(x.quantity for (i, _), x in whole_.items() if i == item), abs=1e-6)
+    assert all(x.quantity >= 0 for x in got.values())
 
 
 def test_each_line_says_what_it_is_and_what_is_in_no_area():
@@ -158,7 +188,7 @@ def test_the_parts_make_up_every_run_with_a_part_of_the_job_and_an_old_plan_at_o
         gone = {x.id for x in rooms if by.random() < 0.4}
         part = PartSaid(tuple(place(x) for x in rooms if x.id in gone), tuple(place(x) for x in rooms if x.id not in gone))
         types = some_types(by, asked_of(r))
-        of.append((listing.Storey(r.storey, r), listing.Storey(r.storey, replace(r, types=by_type.taken({**AT, "types": types}, r.storey, asked_of(r)) if types else None), part=part)))
+        of.append((listing.Storey(r.storey, r), listing.Storey(r.storey, replace(r, types=by_type.taken({**AT, "types": types}, r.storey, asked_of(r)) if types else None), told={"not_mine": part})))
 
     def sums(storeys):
         got = listing.draft(storeys, listing.works(storeys, {}), all_new=False)
@@ -173,8 +203,7 @@ def test_the_parts_make_up_every_run_with_a_part_of_the_job_and_an_old_plan_at_o
     for x in after:
         if x.item == li.INSIDE_WALL and not x.what.startswith(STANDS):
             assert x.of_it.stands + x.of_it.new + x.of_it.unclear == pytest.approx(x.quantity, abs=0.001)
-    doors = Counter(i for x in after if x.item == li.WALL_NET for i in x.elements if i in {y.id for z in before for y in z.doors})
-    assert set(doors.values()) <= {1}
+    assert not any("for 0 opening(s)" in x.how and "less 0.00 m2" not in x.how for x in after)
     # the areas: with nothing given to a word, both lists hold all of them
     words = any(x.what.startswith((SCREEN, STANDS)) for x in after)
     for item in INSIDE[1:]:
@@ -197,6 +226,34 @@ def test_where_no_partition_is_left_the_draft_gives_that_as_the_reason_and_no_mi
     of = [listing.Storey(G, reading(types=said({word: {"walls": [x["place"] for x in QUESTION["inside_walls"]]}})))]
     why, = (x.why for x in listing.draft(of, listing.works(of, {})).not_measured if x.name == "Inside walls, area")
     assert "By your answer all of it is glazed screen, or stands already" in why and "height" not in why
+
+
+def test_only_what_is_a_partition_waits_for_a_height():
+    """A height is read for the store alone, so the walls beside other rooms wait, those of the utility among them. Of one of these 0.5 m are a screen and 0.55 m stand already."""
+    r = hh.Reading(G, three_on_the_right(), d.doors(), 50, "P-1", seen=(high(2.4, "Store"),))
+    q = asked_of(r)
+    u, v = (next(x for x in q["inside_walls"] if x["walls"] == [i]) for i in ("U", "V"))
+
+    def waits(types):
+        of = [listing.Storey(G, replace(r, types=said(types, q) if types else None))]
+        got = [x.why for x in listing.draft(of, listing.works(of, {})).not_measured if x.name.startswith("Inside walls that wait")]
+        return sum(float(x.rsplit(", ", 1)[1].removesuffix(" m")) for why in got for x in why.partition(":")[0].split("; "))
+    all_, both = waits({}), u["long_m"] + v["long_m"]
+    assert all_ >= both > 4
+    assert waits({SCREEN: {"parts": {u["place"]: [[0, 0.5]]}}, STANDS: {"parts": {u["place"]: [[1.5, "end"]]}}}) == pytest.approx(all_ - 0.5 - (u["long_m"] - 1.5), abs=0.01)
+    assert waits({STANDS: {"walls": [u["place"], v["place"]]}}) == pytest.approx(all_ - both, abs=0.01)
+
+
+@pytest.mark.parametrize("name", [SCREEN, STANDS])
+def test_the_last_decimal_of_a_run_waits_for_no_height(name):
+    """A wall in a run is given by two sums, so its part can end a hair before the wall does, or after it."""
+    h = hh.hold([hh.Reading(G, three_on_the_right(), d.doors(), 50, "P-1", seen=(high(2.4, "Store"),))])
+    wait = [i for x in h.doubts if x.kind == "wall_wait" for i in x.about if h.model.walls[i].height.number is None]
+    assert wait and needs._waiting(h)
+    for hair in (1e-12, -1e-12):
+        long = {i: h.model.walls[i].length for i in wait}
+        assert all(x - hair != x for x in long.values())
+        assert needs._waiting(replace(h, typed={i: ((0.0, x - hair, name, ""),) for i, x in long.items()})) == {}
 
 
 def test_from_the_stop_to_the_draft(tmp_path):
