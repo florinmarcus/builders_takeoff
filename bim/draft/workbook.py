@@ -16,6 +16,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from bim.draft.causes import STILL_IN, Cause
 from bim.draft.takeoff import BY_EYE, IN_DOUBT, NO_DOUBT, SAID, WAITS, Draft, DraftLine, runs
 from bim.joblist.doubts import ESTIMATOR, PLAN, US
+from bim.joblist.scope import NOT_HOME, NOT_YOURS
 
 FONT, POINTS, MOST = "Arial", 13.5, 29      # the height of one line of text, and the most of them in a row: a workbook allows 409 points
 HEAD, SECTION, ITEM, TOTAL = (PatternFill("solid", fgColor=c) for c in ("1F3A5F", "C9D6E8", "F4F6F9", "E8ECF2"))
@@ -36,8 +37,9 @@ NOT_CHECKED = "NOBODY HAS CHECKED THESE NUMBERS. It is a draft for an estimator 
 QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16), ("Lines it can change", 11), ("Of them, with nothing else in doubt", 14), ("How much those lines hold", 20),
              ("Which lines", 42), ("Also named on, and changes no number there", 34))
 REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("What we did with it", 60), ("Storey", 16), ("Which lines", 42))
-NOT_YOURS = ("The rooms you said are not yours, as measured. None of this is in the draft take-off, and nothing in doubt here is asked about. "
-             "A wall between one of these rooms and a room of yours is in your part.")
+ASIDE = "What you said is not in this draft, as measured, by your reason. Nothing in doubt here is asked about."
+WHY = {NOT_HOME: ("Not of this home", "As a porch, a terrace or a garden wall. A wall between it and a room of the home is in the draft."),
+       NOT_YOURS: ("Not your work", "A wall between one of these rooms and a room of yours is in your part.")}
 UNUSED = "No floor of this draft was read with these pages. Those with a title of a plan, a section or an elevation stand first."
 ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
@@ -49,8 +51,8 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), unused: Seq
     book = Workbook()
     _first(book.active, d, job, notes)
     _takeoff(book.create_sheet("Draft take-off"), d, job)
-    if d.not_theirs:
-        _apart(book.create_sheet("Not your work"), d.not_theirs)
+    if d.aside:
+        _aside(book.create_sheet("Not in this draft"), d.aside)
     _table(book.create_sheet("Questions"), "Questions", HOW_MUCH, QUESTIONS, [_question(x) for x in d.causes])
     if d.replies:
         _table(book.create_sheet("Your answers"), "Your answers", ANSWERED, REPLIES, [(x.name, x.about, x.said, x.did, ", ".join(x.storeys), runs(x.refs) or "None") for x in d.replies])
@@ -62,12 +64,17 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), unused: Seq
     return path
 
 
-def _apart(ws: Worksheet, lines: Sequence[DraftLine]) -> None:
-    """What a person said is not their work, as it was measured."""
-    _page(ws, "Not your work", NOT_YOURS, COLUMNS)
+def _aside(ws: Worksheet, lines: Sequence[DraftLine]) -> None:
+    """What a person said is not in the draft, as it was measured: a heading for each reason."""
+    _page(ws, "Not in this draft", ASIDE, COLUMNS)
     n = 4
-    for x in lines:
-        n = _line(ws, n, x)
+    for reason in dict.fromkeys(x.reason for x in lines):
+        for text, bold in zip(WHY[reason], (True, False), strict=True):
+            _put(ws, n, 1, text, bold=bold, size=12 if bold else 10).alignment = Alignment(wrap_text=False)
+            n += 1
+        for x in (x for x in lines if x.reason == reason):
+            n = _line(ws, n, x)
+        n += 1
 
 
 def _question(x: Cause) -> tuple[str | int, ...]:

@@ -206,7 +206,7 @@ def test_a_height_nobody_read_is_null_and_so_is_that_of_a_ceiling_that_slopes():
 def test_a_room_that_is_not_their_work_and_a_stair_say_why_and_keep_their_m2():
     got, draft, _ = made(storey(d.ground(), out=("Garage",)))
     garage = called(got, "Garage")
-    assert (garage["held"], garage["why"], garage["sizes"][0]["number"], garage["main_line"]) == ("not counted", "You said that it is not your work.", 17.4, None) and draft.not_theirs
+    assert (garage["held"], garage["why"], garage["sizes"][0]["number"], garage["main_line"]) == ("not counted", "You said that it is not your work.", 17.4, None) and draft.aside
     a = d.ground()
     a["rooms"]["R2"] |= {"is": "stair", "ceiling": "none", "names": []}
     a["names_read"] = [x for x in a["names_read"] if x["name"] != "Utility"]
