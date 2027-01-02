@@ -55,7 +55,7 @@ class Rooms:
     """Where each room is: `numbers`, by storey and room, what stands in it on the picture of its floor; `pictures`, by floor. With no number every sheet is
     as it was before."""
     numbers: Mapping[tuple[str, str], str]
-    pictures: Mapping[str, str]
+    pictures: Mapping[str, Sequence[str]]
 
     @property
     def columns(self) -> Columns:
@@ -68,7 +68,7 @@ class Rooms:
     @property
     def said(self) -> list[str]:
         """For the first sheet."""
-        where = "; ".join(f"{floor}: {name}" for floor, name in self.pictures.items())
+        where = "; ".join(f"{floor}: {', '.join(names)}" for floor, names in self.pictures.items())
         told = (f"Where each room is: its number stands in the column '{ON_PICTURE}', and on the picture of its floor, as you saw it at the second stop. "
                 f"Keep the folder of the pictures beside this workbook, also when you send it on. {where}.")
         return [told] if self.numbers and where else []
@@ -89,13 +89,13 @@ class Rooms:
 
     def link(self, cell: Cell, storey: str) -> None:
         if cell.value and storey in self.pictures:
-            cell.hyperlink = self.pictures[storey]
+            cell.hyperlink = self.pictures[storey][0]
             cell.font = Font(name=FONT, size=10, color="0563C1", underline="single")
 
 
-def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), pictures: Mapping[str, str] | None = None) -> Path:
-    """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet. `pictures`: of each floor the
-    picture with its rooms' numbers, as a name from the folder of the workbook."""
+def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), pictures: Mapping[str, Sequence[str]] | None = None) -> Path:
+    """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet. `pictures`: of each floor those
+    of the second stop, that with its rooms' numbers first, as names from the folder of the workbook."""
     book = Workbook()
     rooms = Rooms(d.on_picture, pictures or {})
     _first(book.active, d, job, [*notes, *rooms.said])

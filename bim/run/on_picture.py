@@ -41,17 +41,18 @@ def _said(r: Room, of: Mapping[str, Sequence[Mapping]]) -> str:
     return f"rooms {', '.join(more)} and {last}" if more else f"room {last}"
 
 
-def copied(seen: Mapping[str, Path], to: Path) -> dict[str, str]:
-    """The pictures of the second stop, copied beside the workbook as a person saw them: of each floor the name of its first one, from the workbook's folder.
-    `seen`: by floor, the folder of its question."""
-    out = {}
+def copied(seen: Mapping[str, Path], to: Path) -> dict[str, tuple[str, ...]]:
+    """The pictures of the second stop, copied beside the workbook as a person saw them: of each floor their names from the workbook's folder, that of its
+    rooms first. `seen`: by floor, the folder of its question. A floor with no picture of its rooms has none."""
+    out: dict[str, tuple[str, ...]] = {}
     for floor, folder in seen.items():
-        for p in sorted(folder.glob("*.png")):
-            (to / FOLDER).mkdir(exist_ok=True)
-            name = f"{slug(floor)}{'' if p.name == PICTURE else f' {p.stem}'}.png"
+        if not (first := folder / PICTURE).exists():
+            continue
+        (to / FOLDER).mkdir(exist_ok=True)
+        for p in (first, *sorted(x for x in folder.glob("*.png") if x != first)):
+            name = f"{slug(floor)}{'' if p == first else f' {p.stem}'}.png"
             shutil.copyfile(p, to / FOLDER / name)
-            if p.name == PICTURE:
-                out[floor] = f"{FOLDER}/{name}"
+            out[floor] = (*out.get(floor, ()), f"{FOLDER}/{name}")
     return out
 
 

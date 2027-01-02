@@ -74,7 +74,7 @@ def rows(book, name):
 def test_the_workbook_has_the_number_beside_the_storey_with_a_link_and_names_each_picture(tmp_path):
     r = read(three_on_the_right())
     got, _ = drafted(r)
-    book = openpyxl.load_workbook(workbook.write(got, "a job", tmp_path / "a.xlsx", pictures={G: "pictures/ground-floor.png"}))
+    book = openpyxl.load_workbook(workbook.write(got, "a job", tmp_path / "a.xlsx", pictures={G: ("pictures/ground-floor.png", "pictures/ground-floor walls.png")}))
     heads, lines = rows(book, "Draft take-off")
     assert heads[:4] == ["Ref", "Storey", COLUMN, "Description"] and heads[4:6] == ["Quantity", "Unit"]
     store = next(x for x in lines if x[3].value == "Floor, area to finish: Store")
@@ -83,7 +83,7 @@ def test_the_workbook_has_the_number_beside_the_storey_with_a_link_and_names_eac
     total = next(x for x in lines if x[3].value and "total of the storey" in x[3].value)
     assert not total[2].value and total[2].hyperlink is None
     first = " ".join(str(x[0].value) for x in book["Read me first"].iter_rows())
-    assert "Ground floor: pictures/ground-floor.png" in first
+    assert "Ground floor: pictures/ground-floor.png, pictures/ground-floor walls.png." in first
     heads, asked = rows(book, "Questions")
     assert heads[-1] == workbook.ROOMS and heads[:-1] == [name for name, _ in workbook.QUESTIONS]
     flat = next(x for x in asked if "ceiling flat" in str(x[1].value))
@@ -124,7 +124,7 @@ def test_what_lays_two_runs_side_by_side_sees_every_cell_but_the_new_column(tmp_
     line = got.groups[0].lines[0]
     moved = replace(line, line=replace(line.line, quantity=line.line.quantity + 1))
     other = replace(got, groups=(replace(got.groups[0], lines=(moved, *got.groups[0].lines[1:])), *got.groups[1:]))
-    for name, x, pictures in (("old", replace(got, on_picture={}), {}), ("new", got, {G: "pictures/ground-floor.png"}), ("moved", other, {G: "pictures/ground-floor.png"})):
+    for name, x, pictures in (("old", replace(got, on_picture={}), {}), ("new", got, {G: ("pictures/ground-floor.png",)}), ("moved", other, {G: ("pictures/ground-floor.png",)})):
         (at := tmp_path / name / "P-901" / "draft").mkdir(parents=True)
         workbook.write(x, "a job", at / "x.xlsx", ["One note."], pictures)
     assert same_runs.main(tmp_path / "old", tmp_path / "new") == 0 and "read over, as one draft alone has it: the column 'On the picture'" in capsys.readouterr().out
@@ -140,7 +140,7 @@ def test_the_pictures_are_copied_by_names_that_hold_no_words_of_the_sheet(tmp_pa
             (folder / n).write_bytes(n.encode())
     to = tmp_path / "draft"
     to.mkdir()
-    assert on_picture.copied({G: a, F: b}, to) == {G: "pictures/ground-floor.png"}
+    assert on_picture.copied({G: a, F: b}, to) == {G: ("pictures/ground-floor.png", "pictures/ground-floor walls.png")}
     assert {p.name: p.read_bytes() for p in (to / "pictures").iterdir()} == {"ground-floor.png": b"picture.png", "ground-floor walls.png": b"walls.png"}
     assert on_picture.copied({}, tmp_path) == {} and not (tmp_path / "pictures").exists()
 
