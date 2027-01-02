@@ -80,6 +80,25 @@ def second(trace: dict, got: dict) -> dict:
             "piers": trace["piers"] + got["piers"], "doubts": trace.get("doubts", []) + got.get("doubts", [])}
 
 
+def pieces(x: dict, answers: dict, trace: dict, found: dict) -> dict[str, tuple]:
+    """What the AI can answer about of something not held, each by its two faces on paper: the strip or the trace, or the strips of a wall made of
+    layers. Of a solid piece it boxed there is none: no answer here is about one (W1.584)."""
+    drawn = {s["id"]: (s["face_a"], s["face_b"]) for s in found["strips"]} | {
+        t["id"]: tuple([(f[0] / 10, f[1] / 10), (f[2] / 10, f[3] / 10)] for f in (t["face_a"], t["face_b"])) for t in trace["walls"]}
+    i = stem(x["id"])
+    return {n: drawn[n] for n in answers["layers"]["walls"].get(i, [i]) if n in drawn} if x["what"] == "wall" else {}
+
+
+def not_held(answers: dict, trace: dict, found: dict) -> list[str]:
+    """Each wall not held that the AI can answer about, and why, a line each."""
+    out = []
+    for x in answers["not_held"]:
+        if of := list(pieces(x, answers, trace, found)):
+            i, both = stem(x["id"]), " and ".join(of)
+            out.append(f"- {i if of == [i] else f'{i} ({both} side by side)'}: {x['rule']}: {x['message']}")
+    return out
+
+
 def pictures(cfg: dict, run: Path, dest: Path, places: list[dict], answers: dict, trace: dict, found: dict) -> None:
     k = found["scale"] / 1000
 
@@ -95,16 +114,11 @@ def pictures(cfg: dict, run: Path, dest: Path, places: list[dict], answers: dict
         tags.append((middle(a, b), stem(w["id"])))
         shown.add(stem(w["id"]))
     for x in answers["not_held"]:
-        i = stem(x["id"])
-        if x["what"] != "wall" or i in shown:
-            continue
-        t = next((t for t in trace["walls"] if t["id"] == i), None)
-        s = next((s for s in found["strips"] if s["id"] == i), None)
-        a, b = [[(f[0] / 10, f[1] / 10), (f[2] / 10, f[3] / 10)] for f in (t["face_a"], t["face_b"])] if t else (
-            s["face_a"], s["face_b"])
-        drawings.append(([*around(a, b), a[0]], (0.9, 0, 0)))
-        tags.append((middle(a, b), i))
-        shown.add(i)
+        for i, (a, b) in pieces(x, answers, trace, found).items():
+            if i not in shown:
+                drawings.append(([*around(a, b), a[0]], (0.9, 0, 0)))
+                tags.append((middle(a, b), i))
+                shown.add(i)
     drawings += [([*(down(p) for p in (*x["corners"], x["corners"][0]))], (0, 0.5, 0.9)) for x in answers["piers"]]
     shades = [([down(e["from"]) for e in r["loops"][0]], (0.3, 0.8, 0.4)) for r in answers["rooms"].values() if r["loops"]]
     dest.mkdir(parents=True, exist_ok=True)
@@ -129,8 +143,8 @@ def main(config: Path, run: Path, model: str) -> None:
     pictures(cfg, run, new / "pictures3", places, answers, trace, found)
     listed = "\n".join(f"- {p['id']} at ({p['at'][0] / k * 10:.0f}, {-p['at'][1] / k * 10:.0f}): {'; '.join(p['says'])}"
                        + (f" (names read there: {', '.join(p['names'])})" if p["names"] else "") for p in places)
-    lost = [x for x in answers["not_held"] if x["what"] == "wall"]
-    refused = "\n".join(f"- {stem(x['id'])}: {x['rule']}: {x['message']}" for x in lost) or "- none"
+    lost = not_held(answers, trace, found)
+    refused = "\n".join(lost) or "- none"
     prompt = PROMPT.read_text(encoding="utf-8") + listed + "\n\nWalls not held, and the reason (drawn red; answer only by a trace, a label or a drop):\n" + refused
     if not places and not lost:
         got = {"open": {}, "H": {}, "drop": [], "walls": [], "piers": [], "doubts": []}
