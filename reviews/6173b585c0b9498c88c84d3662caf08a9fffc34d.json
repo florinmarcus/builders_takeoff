@@ -1,0 +1,70 @@
+{
+  "tree": "6173b585c0b9498c88c84d3662caf08a9fffc34d",
+  "head": "59da891ebddf0b48c7a0c7b03bca68bc6f376f88",
+  "base": "e077d3edbf0e38acfb89f7ef25a7149407209cc9",
+  "branch": "claude/bim-w1.579",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T04:33:47Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.579.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/run/refusals.py",
+        "bim/run/run.py",
+        "bim/viewer/page/page.js",
+        "tests/test_draft.py",
+        "tests/test_floor_questions.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_run_far_off.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py",
+        "tests/test_viewer_page.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.2,
+      "tokens": {
+        "input": 255287,
+        "output": 4023
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.3,
+      "tokens": {
+        "input": 87337,
+        "output": 2507
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 46.6,
+  "tokens": {
+    "input": 342624,
+    "output": 6530
+  }
+}
