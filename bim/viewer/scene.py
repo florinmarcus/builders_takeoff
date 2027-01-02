@@ -3,12 +3,12 @@ no file, no drawing, no clock. It works out no quantity and changes nothing: eac
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis, LoneDoor, Opening, Room, Wall
 from bim.draft import takeoff as dr
-from bim.draft.causes import key
+from bim.draft.causes import key, short, together
 from bim.joblist import doubts as db
 from bim.joblist import lines as li
 from bim.joblist import places as pl
@@ -18,12 +18,13 @@ from bim.joblist.not_counted import not_counted
 from bim.joblist.scope import NOT_HOME, NOT_YOURS, STAYS
 from bim.viewer import words
 
-CONTRACT = "1.0"
+CONTRACT = "1.1"
 COUNTED, NOT_COUNTED, THROWN_OUT = "counted", "not counted", "thrown out"
 WORST = (dr.IN_DOUBT, dr.WAITS, dr.BY_EYE, dr.SAID, dr.NO_DOUBT)  # the draft's own five words, the one to look at first
 OF_WALLS = (*db.ANY_WALL, *li.PARTED.values())
 OF_OPENINGS = (*db.DOORS, db.WINDOW)
 KINDS = {"window": db.WINDOW, "outside door": li.OUTSIDE_DOOR, "inside door": li.INSIDE_DOOR}
+MANY = 3                                  # what every one of so many things of a kind on a floor is asked about is asked about that floor
 NO_GAPS = "Not worked out yet."
 NOT_THERE = (
     (
@@ -64,6 +65,7 @@ def scene(about: About, floors: Sequence[Floor], works: Sequence[Work], d: dr.Dr
     ids = {f.name: f"f{n}" for n, f in enumerate(floors)}
     house = _House(held, ids, d)
     things = [x for st in ids if st in held for x in house.things(st)]
+    whole = _told_once(things, house.state)
     lines = house.lines()
     of = sorted((x for x in d.lines if x.is_total and x.line.item == li.FLOOR), key=lambda x: not x.line.is_finish)
     totals = {x.line.storey: x.ref for x in of}               # that of a new finish only where the floor has no other
@@ -88,8 +90,8 @@ def scene(about: About, floors: Sequence[Floor], works: Sequence[Work], d: dr.Dr
         ],
         "things": things,
         "questions": [
-            *({"id": c.name, "text": c.text, "answer": None} for c in d.causes),
-            *({"id": r.name, "text": r.about, "answer": r.said} for r in d.replies),
+            *({"id": c.name, "text": c.text, "answer": None, "whole": whole.get(c.name, [])} for c in d.causes),
+            *({"id": r.name, "text": r.about, "answer": r.said, "whole": whole.get(r.name, [])} for r in d.replies),
         ],
         "gaps": None,
         "why_no_gaps": NO_GAPS,
@@ -100,6 +102,26 @@ def scene(about: About, floors: Sequence[Floor], works: Sequence[Work], d: dr.Dr
             *({"what": what, "why": why} for what, why in NOT_THERE),
         ],
     }
+
+
+def _told_once(things: Sequence[dict], state: Mapping[str, Callable[[Collection[str]], str | None]]) -> dict[str, list[dict]]:
+    """Each question that stands on a whole floor, with the kinds of thing there that it is about; and takes it off the doubts of the single things.
+    One stands on all of a kind where it names none of them, or says the very same of every one that is counted, of `MANY` or more; what it says goes
+    along. Where any of them has a case of its own, each keeps its line. `state`: how sure a thing is without
+    the questions that went to its floor; where it is in doubt by those alone, `floor_only` says it. `sure` stays."""
+    of: dict[tuple[str, str], list[dict]] = {}
+    for x in things:
+        of.setdefault((x["floor"], x["kind"]), []).append(x)
+    out: dict[str, list[dict]] = {}
+    for (floor, kind), its in of.items():
+        each = [{a["question"]: a["text"] for a in x["doubts"]} for x in its if x["held"] == COUNTED]
+        every = dict(set.intersection(*(set(a.items()) for a in each))) if len(each) >= MANY else {}
+        for x in (x for x in its if x["held"] == COUNTED):
+            x["doubts"] = [a for a in x["doubts"] if a["question"] not in every]
+            x["floor_only"] = x["sure"] == _low(dr.IN_DOUBT) != _low(state[x["id"]](every) or "")
+        for q in dict.fromkeys(q for x in its for q in x["questions"] if q not in {a["question"] for a in x["doubts"]}):
+            out.setdefault(q, []).append({"floor": floor, "kind": kind, "text": every.get(q)})
+    return out
 
 
 def _over(held: Mapping[str, Held], floors: Sequence[Floor], n: int) -> dict:
@@ -125,6 +147,7 @@ class _House:
         self.own = [x for x in d.lines if not x.is_total]
         self.asked = {key(y): c.name for c in d.causes for y in c.doubts}
         self.told = {y: r.name for r in d.replies for y in r.doubts}
+        self.state: dict[str, Callable[[Collection[str]], str | None]] = {}          # by its name in the file: how sure a thing is without some questions
         self.order = {n: i for i, n in enumerate((*(c.name for c in d.causes), *(r.name for r in d.replies)))}
 
     def _of_the_floor(self, st: str, items: Sequence[str]) -> set[str]:
@@ -202,16 +225,28 @@ class _House:
         """How sure we are of a thing that is counted, by its worst line, and the questions about it. `basis`: of one that has no line of its own.
         `items`: what it is measured as; the questions about all of the floor that bear on them are about it too, and make it no less sure."""
         here = [d for d in self.held[st].doubts if i in d.about]
-        states = [replace(x, line=replace(x.line, doubts=of, own=())).state for x, of in its]
-        if not its and basis:
-            states = [
-                dr.IN_DOUBT
-                if basis is Basis.ASSUMED or any(not d.settled and db.KINDS[d.kind].guess for d in here)
-                else {Basis.BY_EYE: dr.BY_EYE, Basis.SAID: dr.SAID}.get(basis, dr.NO_DOUBT)
-            ]
-        names = {self.told.get(d) or self.asked.get(key(d)) for d in (*(d for _, of in its for d in of), *here)} - {None}
-        names |= self._of_the_floor(st, items)
-        return {"sure": _low(min(states, key=WORST.index)) if states else None, "questions": sorted(names, key=self.order.get)}
+
+        def state(moved: Collection[str] = ()) -> str | None:
+            """`moved`: questions that stand on the floor, and are left aside here."""
+
+            def left(of: Iterable[db.Doubt]) -> tuple[db.Doubt, ...]:
+                return tuple(d for d in of if self._asks(d) not in moved)
+
+            states = [replace(x, line=replace(x.line, doubts=left(of), own=())).state for x, of in its]
+            if not its and basis:
+                states = [
+                    dr.IN_DOUBT
+                    if basis is Basis.ASSUMED or any(not d.settled and db.KINDS[d.kind].guess for d in left(here))
+                    else {Basis.BY_EYE: dr.BY_EYE, Basis.SAID: dr.SAID}.get(basis, dr.NO_DOUBT)
+                ]
+            return min(states, key=WORST.index) if states else None
+
+        self.state[f"{self.floors[st]}-{i}"] = state
+        sure = state()
+        return {"sure": _low(sure) if sure else None, **self._about((*(d for _, of in its for d in of), *here), self._of_the_floor(st, items))}
+
+    def _asks(self, d: db.Doubt) -> str | None:
+        return self.told.get(d) or self.asked.get(key(d))
 
     def _is_used(self, st: str, i: str) -> bool:
         """Whether any line of the draft has it: an open way is no item of its own, and comes off the walls."""
@@ -251,6 +286,8 @@ class _House:
             "first_seen": None,
             "why": None,
             "questions": [],
+            "doubts": [],
+            "floor_only": False,
             **{k: v for part in parts for k, v in part.items()},
         }
 
@@ -374,7 +411,7 @@ class _House:
                         **_place([], at.get((st, said))),
                         "main_line": None,
                         "sizes": [words.size("area as read, not in the draft", m2 or None, "m2", "scaled off the drawing")],
-                        "questions": self._about(d for d in h.doubts if (d.kind, d.storey, d.text) == ("room_lost", st, said)),
+                        **self._about(d for d in h.doubts if (d.kind, d.storey, d.text) == ("room_lost", st, said)),
                     },
                 )
             )
@@ -389,7 +426,7 @@ class _House:
                         "why": s.why,
                         **_place([], s.at),
                         "sizes": [words.size("area, rough, not in the draft", s.m2, "m2", "what the walls round it leave")],
-                        "questions": self._about(d for d in h.doubts if (d.kind, d.storey, d.text) == ("space", st, s.id)),
+                        **self._about(d for d in h.doubts if (d.kind, d.storey, d.text) == ("space", st, s.id)),
                     },
                 )
             )
@@ -411,8 +448,15 @@ class _House:
             out.append(self._thing(st, f"nowall{n}", "inside wall", {"held": THROWN_OUT, "no_place": "We did not keep where it stood.", "why": x[1]}))
         return out
 
-    def _about(self, of: Iterable[db.Doubt]) -> list[str]:
-        return sorted({self.told.get(d) or self.asked.get(key(d)) for d in of} - {None}, key=self.order.get)
+    def _about(self, of: Iterable[db.Doubt], more: Iterable[str] = ()) -> dict:
+        """The questions about a thing, the dearest first, and of each that one of its own doubts (`of`) asks: the line that says its own case.
+        `more`: those that are about it and name it nowhere."""
+        by: dict[str, dict[str, None]] = {}
+        for d in of:
+            if name := self._asks(d):
+                by.setdefault(name, {})[short(d)] = None
+        names = sorted({*by, *more}, key=self.order.get)
+        return {"questions": names, "doubts": [{"question": q, "text": together(by[q])} for q in names if q in by]}
 
 
 def _leaf(o: Opening) -> list[dict]:

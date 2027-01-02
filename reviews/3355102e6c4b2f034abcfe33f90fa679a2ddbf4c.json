@@ -1,0 +1,78 @@
+{
+  "tree": "3355102e6c4b2f034abcfe33f90fa679a2ddbf4c",
+  "head": "3630bb816bc0431137f4f80da1fae12d53078df0",
+  "base": "68fe76a209def4cf594029c2d01ade275bf94304",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T06:39:53Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/second-firm-split.md",
+      "kind": "remark",
+      "problem": "Lines 45-46 still say the split is fixed and the held-out jobs are never uploaded to a market product. The new line 77 and ADR 0278 say B-001 goes to one after our blind run. A session reading the rule section alone gets the old answer.",
+      "fix": "At lines 45-46, add \"but for B-001, once, after our blind run (ADR 0278)\"."
+    },
+    {
+      "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+      "kind": "remark",
+      "problem": "The spending cap is \"the sum Florin named, all in\". The only figure is the quoted \"Ok, 75\", with no currency or unit. A session running the upload has to guess what stops the run.",
+      "fix": "State the cap in the Decision with its currency and what it covers, or name the record that holds it."
+    },
+    {
+      "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+      "kind": "remark",
+      "problem": "Steps 5 and 6 need sessions to open B-001's drawings to strip names, check them and upload them. The ADR does not say which role does this. architecture/design/data-map.md line 149 says only the sessions that measure, run and score B-001 and B-003 read their drawings (ADR 0269).",
+      "fix": "Name the sessions that strip, check and upload, apart from developers. Add them for B-001 to the holdout line in data-map.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/second-firm-split.md",
+        "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/second-firm-split.md",
+          "kind": "remark",
+          "problem": "Lines 45-46 still say the split is fixed and the held-out jobs are never uploaded to a market product. The new line 77 and ADR 0278 say B-001 goes to one after our blind run. A session reading the rule section alone gets the old answer.",
+          "fix": "At lines 45-46, add \"but for B-001, once, after our blind run (ADR 0278)\"."
+        },
+        {
+          "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+          "kind": "remark",
+          "problem": "The spending cap is \"the sum Florin named, all in\". The only figure is the quoted \"Ok, 75\", with no currency or unit. A session running the upload has to guess what stops the run.",
+          "fix": "State the cap in the Decision with its currency and what it covers, or name the record that holds it."
+        },
+        {
+          "file": "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+          "kind": "remark",
+          "problem": "Steps 5 and 6 need sessions to open B-001's drawings to strip names, check them and upload them. The ADR does not say which role does this. architecture/design/data-map.md line 149 says only the sessions that measure, run and score B-001 and B-003 read their drawings (ADR 0269).",
+          "fix": "Name the sessions that strip, check and upload, apart from developers. Add them for B-001 to the holdout line in data-map.md."
+        }
+      ],
+      "seconds": 22.4,
+      "tokens": {
+        "input": 65501,
+        "output": 3253
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 22.5,
+  "tokens": {
+    "input": 65501,
+    "output": 3253
+  }
+}

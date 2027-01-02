@@ -424,7 +424,7 @@ def test_code_that_changed_while_it_ran_is_told(desk, tmp_path, monkeypatch):
     assert [record(x)["code_changed_while_it_ran"] for x in desk.kept] == [False, True]
 
 
-SHUT = [*("F-003", "F-006", "F-010", "B-001", "B-003"),
+SHUT = [*("F-003", "F-006", "F-010"),
         *(f"P-{n:03}" for n in (2, *range(4, 9), 13, 16, 18, 27, 28, 29, 33, 35, 37, *range(41, 46), 47, 48, *range(50, 70)))]
 
 
@@ -440,7 +440,7 @@ def test_the_page_and_the_code_name_the_same_shut_houses_and_no_open_one():
     page = (keep.ROOT / "architecture" / "design" / "evals.md").read_text(encoding="utf-8")
     (said,) = re.findall(r"^\*\*Shut today:\*\* (.*)\.$", page, re.MULTILINE)
     assert set(said.split(", ")) == set(SHUT) == keep.SHUT
-    for x in ("P-001", "P-003", "P-014", "P-030", "P-036", "F-012", "B-002"):
+    for x in ("P-001", "P-003", "P-014", "P-030", "P-036", "F-012", "B-001", "B-002", "B-003"):
         assert keep.house(x) == x
 
 

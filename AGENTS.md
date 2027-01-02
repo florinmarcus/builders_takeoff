@@ -76,7 +76,7 @@ the **BIM model** is the building we build, the **IFC file** its saved format, a
 - New houses are told in two parts, always together: did it run, and how right it is where it ran ([ADR 0263](decisions/0263-a-blind-set-is-told-in-two-parts.md)),
   twice: the tool alone, and with a person's answers; known houses are read beside them ([ADR 0268](decisions/0268-two-scores-for-a-blind-set-and-known-houses-beside-it.md)).
 - New reading rules come one at a time, picked by money from the table of misses, a count first ([ADR 0266](decisions/0266-the-pause-on-reading-rules-is-over.md)).
-- Holdout, never tune on it: F-003, F-006, F-010, B-001, B-003. The last two open after one blind score on the frozen release ([ADR 0269](decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md)).
+- Holdout, never tune on it: F-003, F-006, F-010, B-001, B-003. The last two are open jobs once their one blind score is told ([ADR 0279](decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md)); the firm's take-offs of them stay shut.
 - A Claude session runs `evals.expected_judge` without `--golden`. The scorers that take `--golden`, `evals.compare` and the ledger
   run only from Florin's own terminal (until P238).
 
