@@ -79,7 +79,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside;
 # h the walls of a room, g and n one side of the inside walls with and less their openings, d the floor in the doorways, u windows.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
-CHANGES = """level +h status - some_there fcshiowergndu new_by_you wgn finish - type - stair +fch said_walls +hs said_ceiling +c said_part +c said_open c no_floor f round_it csh under_it c open_plan - no_name - words - screen - no_effect -
+CHANGES = """level +h status - some_there fcshiowergndu new_by_you wgn boarded - finish - type - stair +fch said_walls +hs said_ceiling +c said_part +c said_open c no_floor f round_it csh under_it c open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh lift_in fcsh void_in fcsh walked fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
     two_parts fcsh at_hole s at_screen s units s windows_in h doors_in hn room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er ring_bodies er+fc runs_in +wgn beside +fcsher faces_out wgn roof_behind er open_end wegnsh end_lost sh+wegn not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd room_right fcsh size_walls wergnd size_inside wgnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost sh+idn outside_door_lost snh+o door_lost sh+iodn door_out snh lift_door sh+n
@@ -108,7 +108,8 @@ def test_only_the_table_says_what_a_kind_changes(kind):
 
 
 # Said apart from the code: the kinds that stand on no line, and why. A new kind that names no line fails here.
-NO_LINE = {"status": "asked once, of the whole job", "finish": "asked once, of the whole job", "no_effect": "it asks nothing"}
+NO_LINE = {"status": "asked once, of the whole job", "finish": "asked once, of the whole job", "no_effect": "it asks nothing",
+           "boarded": "on the inside face of the outside walls alone, a line told out of finished ones (tests/test_linings.py)"}
 NEEDS_HEIGHT = {"level"}                                      # it doubts the room walls alone, which have no line until a height is given
 
 

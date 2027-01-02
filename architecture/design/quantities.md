@@ -523,6 +523,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 |---|---|
 | `bim/joblist/held/` | readings to one BIM model: one thing a file, `storey.py` their order |
 | `bim/joblist/doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
+| `bim/joblist/linings.py` | [linings](linings.md) |
 | `bim/joblist/not_counted.py` | [spaces left out](#spaces-left-out) |
 | `bim/bimmodel/seen_through.py` | [is it inside?](#is-it-inside) |
 | `bim/joblist/walked_into.py` | [a room read as a stair or a void](#walked-into) |

@@ -10,7 +10,7 @@ from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import doubts as db
-from bim.joblist import held, needs, new_walls, old_walls, scope
+from bim.joblist import held, linings, needs, new_walls, old_walls, scope
 from bim.joblist import lines as li
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
@@ -92,9 +92,9 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         left += needs.left_out(w.both[0])
     names = [s.name for s in storeys if s.reading]
     notes = {s.name: s.note for s in storeys if s.note}
-    lines = [_said(x, notes[x.storey]) if x.storey in notes and x.what != li.TOTAL else x for x in lines if x.item in items]
+    lines = [_said(x, notes[x.storey]) if x.storey in notes and x.what != li.TOTAL else x for x in lines if x.item in (need := {*items, *work.needed(items)})]
     own: dict[str, li.Line] = {}                              # the whole house's totals: what each part says of its own
-    for x in (x for w in done for x in w.lines if x.storey == li.HOUSE and x.item in items):
+    for x in (x for w in done for x in w.lines if x.storey == li.HOUSE and x.item in need):
         own[x.item] = replace(x, own=tuple(dict.fromkeys((*own[x.item].own, *x.own)))) if x.item in own else x
     lines = li.with_totals([*lines, *own.values()], [s for w in done for s in not_counted(w.both[0])])
     if unread := [s for s in storeys if s.no_stairs]:
@@ -105,11 +105,21 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     def old_and_new(of: list[li.Line]) -> list[li.Line]:
         return _old_and_new(of, storeys, done, doubts, all_new)
     cut = replace(cut, theirs=old_and_new(cut.theirs), aside={why: old_and_new(of) for why, of in cut.aside.items()})
-    cut = replace(cut, theirs=new_walls.added(cut.theirs, _held(done)))
+    cut = _with_those_of_their_own(cut, items, _held(done), notes)
     lines = _without(theirs.totals(cut, theirs.not_read(storeys)), out, done, cut)
     counted = [*lines, *cut.aside.get(scope.STAYS, ())]       # what stays as it is was measured: no gap
     missing = _gaps(out, unread) + behind + theirs.there_too(work.not_measured(counted, theirs.floors(names, cut), left, not_yours), cut.rest, names)
     return replace(dr.draft(lines, missing, [d for d in theirs.asked(doubts, lines, cut) if work.bears(d, items)]), aside=theirs.sheet(cut))
+
+
+def _with_those_of_their_own(cut: scope.Cut, items: Collection[str], of: Mapping[str, held.Held], notes: Mapping[str, str]) -> scope.Cut:
+    """What is told out of finished lines: the new inside walls together, and the inside face of the outside walls. Then what was needed for it alone goes."""
+    gone = work.needed(items) - {*items}
+
+    def told(lines: list[li.Line], has_totals: bool) -> list[li.Line]:
+        its = linings.added(lines, of, notes, has_totals) if li.LINING in items else lines
+        return [x for x in its if x.item not in gone]
+    return replace(cut, theirs=told(new_walls.added(cut.theirs, of), True), aside={why: told(its, False) for why, its in cut.aside.items()})
 
 
 def _gaps(out: Sequence[Storey], unread: Sequence[Storey]) -> list[NotMeasured]:
@@ -191,9 +201,11 @@ def _why_none(h: held.Held, st: str, item: str, part: scope.Part | None) -> str:
     rooms = [r for r in h.model.rooms.values() if r.storey == st and h.is_listed(r.id) and (part is None or part.has(r.id))]
     if not rooms:
         return "no room is held there"
-    if item != li.ROOM_WALLS:
+    if item not in (li.ROOM_WALLS, li.LINING):
         return "none is counted there"
-    return "no ceiling height" if all(r.height.number is None for r in rooms) else "no flat ceiling with a height is in the total"
+    if all(r.height.number is None for r in rooms):
+        return "no ceiling height"
+    return "no flat ceiling with a height is in the total" if item == li.ROOM_WALLS else "no room in the total has a flat ceiling, a height and an outside wall"
 
 
 def _said(x: li.Line, note: str) -> li.Line:

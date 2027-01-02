@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from bim.joblist import lines as li
 from bim.joblist import needs
-from bim.joblist.doubts import AREAS, KINDS, Doubt
+from bim.joblist.doubts import AREAS, KINDS, PART_OF, Doubt
 from bim.joblist.needs import NotMeasured
 
 
@@ -22,7 +22,7 @@ class Work:
 WORKS = (
     Work("Floors", ("Floor area",), (li.FLOOR, li.DOORWAY), ("Floor: ", li.DOORWAY)),
     Work("Ceilings", ("Ceiling area",), (li.CEILING,), ("Ceiling: ", "Walls up to a ceiling that slopes", "Roof lights")),
-    Work("Inside walls", ("Inside walls, length", "Inside walls, area"), (li.INSIDE_WALL, *AREAS), ("Inside walls that wait",)),
+    Work("Inside walls", ("Inside walls, length", "Inside walls, area"), (li.INSIDE_WALL, *AREAS, li.LINING), ("Inside walls that wait",)),
     Work("Inside doors", ("Inside doors",), (li.INSIDE_DOOR,)),
     Work("Skirting", ("Skirting length",), (), ("Skirting: ", "Kitchen units along")),
     Work("Outside walls", ("Outside walls, length", "Outside walls, length round the outside face", "Storey heights, and the area of the outside walls (brick, block, cladding)"),
@@ -53,6 +53,11 @@ def kept(not_yours: Collection[str]) -> tuple[str, ...]:
     return tuple(i for w in WORKS if w.name not in not_yours for i in w.items)
 
 
+def needed(items: Collection[str]) -> set[str]:
+    """What these are taken from: the inside face of the outside walls is a part of the walls to finish, whoever does those (W1.586)."""
+    return {PART_OF[i] for i in items if i in PART_OF}
+
+
 def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], left_out: Iterable[NotMeasured], not_yours: Collection[str]) -> list[NotMeasured]:
     """Every kind of work the draft does not hold, with the reason: ruled out, not covered, or looked for and not found. `left_out`: the parts of a kind that are covered in part."""
     out, live = [], [w for w in WORKS if w.items and w.name not in not_yours]
@@ -72,7 +77,7 @@ def bears(d: Doubt, items: Collection[str]) -> bool:
     """Whether a doubt has a place in this draft: it can reach a line of these items, or it can reach none of any kind and is said of the whole job."""
     k = KINDS[d.kind]
     on = {*k.changes, *k.adds, *k.named_on}
-    return not on or bool(on & set(items))
+    return not on or bool(on & {*items, *needed(items)})
 
 
-__all__ = ["NAMES", "NOT_COVERED", "RULED_OUT", "WORKS", "Work", "bears", "kept", "not_measured"]
+__all__ = ["NAMES", "NOT_COVERED", "RULED_OUT", "WORKS", "Work", "bears", "kept", "needed", "not_measured"]

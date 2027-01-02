@@ -332,7 +332,7 @@ def test_the_viewer_says_it_of_a_room_and_has_one_main_line_for_a_floor():
     r = read()
     its = [Storey(G, r, told={"old_work": said(r, {"ceiling": "stays", "floor": {room(r, "Store"): "stays", room(r, "Garage"): "finish"}})})]
     works = listing.works(its, {})
-    got = listing.draft(its, works, ("Wall finishes",), all_new=False)
+    got = listing.draft(its, works, ("Wall finishes", "Inside walls"), all_new=False)     # else its walls are counted
     x = scene(About("0", "a job", "r", 1, "2027-01-02T09:00"), [Floor(G)], works, got)
     main = next(y for y in x["lines"] if y["id"] == x["floors"][0]["main_line"])
     assert main["item"] == "Floor, area to finish" and len(main["things"]) == 2

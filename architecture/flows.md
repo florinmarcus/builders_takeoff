@@ -106,6 +106,7 @@ flowchart LR
 | `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
 | `bim/joblist/scope.py` | `architecture/design/part-of-a-job.md` |
 | `bim/joblist/spans.py` | `architecture/design/part-of-a-job.md` |
+| `bim/joblist/linings.py` | `architecture/design/linings.md` |
 | `bim/joblist/new_walls.py` | `architecture/design/wall-types.md` |
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
 | `bim/joblist/old_work.py` | `architecture/design/old-work.md` |

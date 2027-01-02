@@ -107,7 +107,7 @@ def test_a_house_total_without_a_floor_names_it_and_says_why(tmp_path):
     totals = {x.line.item: x for x in got.draft.lines if (x.line.storey, x.line.what) == (li.HOUSE, li.TOTAL)}
     walls = totals[li.ROOM_WALLS]
     assert walls.description.endswith("total of the floors measured, without First floor") and "the First floor is not in it: no ceiling height" in walls.how
-    assert not any("without" in x.description or "is not in it" in x.how for i, x in totals.items() if i != li.ROOM_WALLS)
+    assert not any("without" in x.description or "is not in it" in x.how for i, x in totals.items() if i not in (li.ROOM_WALLS, li.LINING))
     (two := tmp_path / "two").mkdir()
     both = job(two).height(Ground={"ceiling_m": 2.4}, First={"ceiling_m": 2.4}).end()
     assert not any("without" in x.description or "is not in it" in x.how for x in both.draft.lines)
