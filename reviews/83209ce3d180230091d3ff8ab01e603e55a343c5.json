@@ -1,0 +1,142 @@
+{
+  "tree": "83209ce3d180230091d3ff8ab01e603e55a343c5",
+  "head": "ec903531582b29e455a8dbcb7c8ce4dcf597fc22",
+  "base": "adfcd5df989a8b260c5c9b24681d134669a11f54",
+  "branch": "claude/bim-w1.574",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:34:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.567.md",
+    "requirements/briefs/W1.574.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/faults.md",
+      "kind": "remark",
+      "problem": "Two statements about where errors are caught are false. Rule 8 says the three tops alone catch everything, but `log_told` in bim/faults.py also has `except Exception`, and the W1.567 brief says \"the three tops and the log alone\". \"Whose fault is it\" says `ask.py: _why` is the one place where types as wide as `KeyError` are caught, but `when` in bim/run/gates.py and bim/reader/floor/asked.py (about line 90) also catch `KeyError` and `TypeError`.",
+      "fix": "Write rule 8 as \"The three tops and the log alone catch everything\". Replace \"The one place where types as wide as KeyError are caught\" with \"The one place where such a catch is round our own check\", or name the other two catches and their reasons."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/faults.py",
+        "bim/joblist/answers/steps.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/held/heights.py",
+        "bim/joblist/held/rooms.py",
+        "bim/joblist/no_floor.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/wall_types.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/find.py",
+        "bim/reader/floor/gaps.py",
+        "bim/reader/floor/look_gaps.py",
+        "bim/reader/floor/look_names.py",
+        "bim/reader/floor/look_rooms.py",
+        "bim/reader/floor/look_walls.py",
+        "bim/reader/floor/names.py",
+        "bim/reader/job/roof_sides.py",
+        "bim/reader/not_supported.py",
+        "bim/run/apart.py",
+        "bim/run/ask_job.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/step.py",
+        "tests/code_size.txt",
+        "tests/test_ai_caller.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_faults.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 135.2,
+      "tokens": {
+        "input": 1059577,
+        "output": 19277
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_heights.py",
+        "tests/test_joblist.py",
+        "tests/test_not_supported.py",
+        "tests/test_run.py",
+        "tests/test_run_faults.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.7,
+      "tokens": {
+        "input": 69354,
+        "output": 1276
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/faults.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0267-what-stops-a-piece-of-work-is-told-by-its-type.md",
+        "proto/w1228/label.py",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/schedules.py",
+        "proto/w1232/stairs.py",
+        "proto/w1268/count.py",
+        "proto/w1272/house.py",
+        "proto/w1332/heights.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.567.md",
+        "requirements/briefs/W1.574.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/faults.md",
+          "kind": "remark",
+          "problem": "Two statements about where errors are caught are false. Rule 8 says the three tops alone catch everything, but `log_told` in bim/faults.py also has `except Exception`, and the W1.567 brief says \"the three tops and the log alone\". \"Whose fault is it\" says `ask.py: _why` is the one place where types as wide as `KeyError` are caught, but `when` in bim/run/gates.py and bim/reader/floor/asked.py (about line 90) also catch `KeyError` and `TypeError`.",
+          "fix": "Write rule 8 as \"The three tops and the log alone catch everything\". Replace \"The one place where types as wide as KeyError are caught\" with \"The one place where such a catch is round our own check\", or name the other two catches and their reasons."
+        }
+      ],
+      "seconds": 66.2,
+      "tokens": {
+        "input": 611949,
+        "output": 9461
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 212.3,
+  "tokens": {
+    "input": 1740880,
+    "output": 30014
+  }
+}
