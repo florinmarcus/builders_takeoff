@@ -16,14 +16,13 @@ from bim.joblist.needs import NotMeasured
 from bim.joblist.not_counted import not_counted
 from bim.joblist.wall_types import STANDS
 from bim.run import floor_questions as fq
-from bim.run import work
+from bim.run import theirs, work
 
 NO_FLOOR = "Everything on this floor"
 NO_STAIRS = "The stairs drawn on this floor"
-SOME_THERE = "That is of your part: rooms that are not yours have some, on the sheet 'Not your work'."
 UNREAD = "the stairs could not be read, no stair is taken off this floor"
 SOME_STAYS = "some of this may be there already, and all of it is counted as new"
-STAIR_ABOVE = "The floor above the {0} is not measured, so nobody can say whether the stair or shaft drawn on the {0} also opens this ceiling."
+STAIR_ABOVE = "The floor above the {0} is {1}, so nobody can say whether the stair or shaft drawn on the {0} also opens this ceiling."
 
 
 @dataclass(frozen=True)
@@ -36,7 +35,12 @@ class Storey:
     no_stairs: str = ""                   # read, but for its stairs: why
     note: str = ""                        # what every line of it says besides, as a scale a person gave
     told: Mapping[str, object] = field(default_factory=dict)            # what a person said of it, by the key of each question of `floor_questions`
-    part: scope.PartSaid | None = None                        # which of its rooms are not their work, as a person said
+    is_theirs: bool = True                                    # no: a person said at the first stop that it is not their work, so it was not read
+
+    @property
+    def part(self) -> scope.PartSaid | None:
+        """Which of its rooms are not their work, as a person said (`part.QUESTION`)."""
+        return self.told.get("not_mine") if self.reading else None
 
 
 def blocks(storeys: Sequence[Storey]) -> list[list[Storey]]:
@@ -53,20 +57,21 @@ def works(storeys: Sequence[Storey], said: Mapping[str, str], m2: Mapping[str, a
     return [an.work([r := [s.reading for s in b], r], said=said, m2=m2) for b in blocks(storeys)]
 
 
-def as_drawn(done: Sequence[an.Work], not_yours: Collection[str] = ()) -> list[str]:
-    """Said once for the job, in place of a question at each (W1.532): how the widths of these doors are known."""
+def as_drawn(done: Sequence[an.Work], not_yours: Collection[str] = (), in_part: bool = False) -> list[str]:
+    """Said once for the job, in place of a question at each (W1.532): how the widths of these doors are known. `in_part`: some rooms are not their work."""
     n = sum(len(w.both[0].as_drawn) for w in done) if li.INSIDE_DOOR in work.kept(not_yours) else 0
-    return [f"{n} inside door{'s' * (n > 1)}: no printed size was read, {'their widths are' if n > 1 else 'its width is'} as drawn."] if n else []
+    its = "their widths are" if n > 1 else "its width is"
+    return [f"{n} inside door{'s' * (n > 1)}: no printed size was read, {its} as drawn{f', {theirs.WHOLE}' * in_part}."] if n else []
 
 
 def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collection[str] = (), all_new: bool = True) -> dr.Draft:
     """The draft of what the run covers and is the person's work, and all that is not in it with the reason. `done`: `works` with every answer. `all_new`: false where a person said that the job is an extension, a refurbishment or a mix."""
-    items, out = work.kept(not_yours), [s for s in storeys if s.reading is None]
+    items, out = work.kept(not_yours), [s for s in storeys if s.reading is None and s.is_theirs]
     lines, doubts, left = [], [], []
     for b, w in zip(blocks(storeys), done, strict=True):
         above = storeys[i + 1] if (i := storeys.index(b[-1])) + 1 < len(storeys) else None
         mine = [x for x in w.lines if x.storey != li.HOUSE]
-        mine = _under_a_gap(w, b, mine) if above else mine
+        mine = _under_a_gap(w, b, mine, above) if above else mine
         mine = _doors_left_in(_windows_left_in(w, mine))
         lines += _stair_somewhere(w, b[0], mine) if len(b) == 1 < len(storeys) else mine
         doubts += w.both[0].doubts
@@ -83,42 +88,28 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     lines = _by_what_was_said(lines, storeys, done)           # each part of a line takes every doubt and word of the whole
     cut = _cut(lines, storeys, done)                          # the one place that knows of a part: all before it is of the whole floor
     cut = replace(cut, theirs=_old_and_new(cut.theirs, storeys, done, doubts, all_new), rest=_old_and_new(cut.rest, storeys, done, doubts, all_new))
-    lines = _without(_of_part(cut), out, done, cut.floors)
-    missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out] + [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in unread]
-    missing += _there_too(work.not_measured(lines, _with_theirs(names, cut), left, not_yours), cut.rest, names)
-    return replace(dr.draft(lines, missing, [d for d in _asked(doubts, lines, cut) if work.bears(d, items)]), not_theirs=_apart(cut))
+    lines = _without(theirs.totals(cut, theirs.not_read(storeys)), out, done, cut.floors)
+    missing = _gaps(out, unread) + theirs.there_too(work.not_measured(lines, theirs.floors(names, cut), left, not_yours), cut.rest, names)
+    return replace(dr.draft(lines, missing, [d for d in theirs.asked(doubts, lines, cut) if work.bears(d, items)]), not_theirs=theirs.sheet(cut))
+
+
+def _gaps(out: Sequence[Storey], unread: Sequence[Storey]) -> list[NotMeasured]:
+    """The floors that were not measured, and those measured but for their stairs."""
+    return [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out] + [NotMeasured(NO_STAIRS, s.name, s.no_stairs, s.where) for s in unread]
 
 
 def _cut(lines: Sequence[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> scope.Cut:
     """What is their work, and the rest."""
-    return scope.parted(lines, {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: s.part for s in storeys if s.reading and s.part})
+    return scope.parted(lines, *_whose(storeys, done))
 
 
-def _apart(cut: scope.Cut) -> tuple[dr.DraftLine, ...]:
-    return dr.not_theirs([x for x in cut.rest if x.storey != li.HOUSE])
+def parts(storeys: Sequence[Storey], done: Sequence[an.Work]) -> dict[str, scope.Part]:
+    """Each floor with a room that is not their work, as their part has it."""
+    return scope.floors_of(*_whose(storeys, done))
 
 
-def _with_theirs(storeys: Sequence[str], cut: scope.Cut) -> list[str]:
-    """Not a floor where no room is their work: that is no gap of their draft."""
-    return [st for st in storeys if st not in cut.floors or not cut.floors[st].is_none]
-
-
-def _of_part(cut: scope.Cut) -> list[li.Line]:
-    """No total of a part passes for that of the whole house, or of the whole floor."""
-    return [replace(x, of_part=True) if cut.floors and x.what == li.TOTAL and x.storey in (*cut.floors, li.HOUSE) else x for x in cut.theirs]
-
-
-def _asked(doubts: Sequence[db.Doubt], lines: Sequence[li.Line], cut: scope.Cut) -> list[db.Doubt]:
-    """The doubts that are questions of this draft: not one that names nothing but what is not their work, where the sheet of that says it. One that may be
-    about their part stays a question, though no line of theirs has it."""
-    gone, mine = ({d for x in of for d in (*x.doubts, *x.own)} for of in (cut.rest, lines))
-    return [d for d in doubts if d.settled or d in mine or d not in gone or d.storey not in cut.floors or not scope.is_the_rests(cut.floors[d.storey], d.about)]
-
-
-def _there_too(missing: Sequence[NotMeasured], rest: Sequence[li.Line], storeys: Collection[str]) -> list[NotMeasured]:
-    """What their part has none of, as far as we could measure, while the rooms that are not theirs have some: that is said, and hides no gap of theirs."""
-    has = {(n.name, x.storey) for x in rest for n in needs.NEEDS if x.item == n.met_by}
-    return [replace(x, why=f"{x.why} {SOME_THERE}") if any((x.name, st) in has for st in ([x.storey] if x.storey else storeys)) else x for x in missing]
+def _whose(storeys: Sequence[Storey], done: Sequence[an.Work]) -> tuple[dict[str, held.Held], dict[str, scope.PartSaid]]:
+    return {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: s.part for s in storeys if s.part}
 
 
 def _by_what_was_said(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
@@ -228,9 +219,9 @@ def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt]) -> list[li.Lin
     return li.doubted(lines, found)
 
 
-def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:
+def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line], above: Storey) -> list[li.Line]:
     """The ceilings that hang on a floor nobody measured: those of the floor below it, and those the list opened as if there were no such floor."""
-    top, m = b[-1].name, w.both[0].model
+    top, m, why = b[-1].name, w.both[0].model, "not measured" if above.is_theirs else "not your work, and was not read"
     opened = {i for i, h in m.holes.items() if h.storey == top}
     named = {e for x in lines if x.item == li.CEILING and x.what != li.TOTAL for e in x.elements}
 
@@ -238,10 +229,10 @@ def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[
         if x.item != li.CEILING:
             return []
         if x.storey == top and x.what != li.TOTAL:
-            return [db.Doubt("open_above", top, db.text("open_above"), (x.room,), found="the floor above is not measured")]
+            return [db.Doubt("open_above", top, db.text("open_above"), (x.room,), found=f"the floor above is {why}")]
         here = {i for i in opened if m.holes[i].under and m.holes[i].under.storey == x.storey}
         on = here - named if x.what == li.TOTAL else here & set(x.elements)              # a ceiling that is all hole has no line: its storey's total says it
-        return [db.Doubt("reader", x.storey, STAIR_ABOVE.format(top), tuple(sorted(on)))] if on else []
+        return [db.Doubt("reader", x.storey, STAIR_ABOVE.format(top, why), tuple(sorted(on)))] if on else []
     return li.doubted(lines, found)
 
 

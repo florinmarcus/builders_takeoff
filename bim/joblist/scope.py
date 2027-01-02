@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from itertools import pairwise
 
 from bim.bimmodel import BimModel, Opening, Room, Wall
@@ -16,8 +17,10 @@ from bim.joblist.held import Held
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
 WHOLE_FLOOR = "; of the whole floor, rooms that are not yours too"
+NO_ROOM = "; no room of this floor is yours, so its outside walls are here"
 NOT_HERE = "; a wall with a room of yours on one side is not here but in your part, and another firm may count it for its own side"
 INSIDE = (li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET)
+OUTSIDE = (li.OUTSIDE_WALL, li.ROUND, *li.PARTED.values())
 
 
 @dataclass(frozen=True)
@@ -74,9 +77,9 @@ class Part:
     def nobodys(self) -> list[str]:
         return [i for i in self.h.model.rooms if not self.h.is_listed(i)]
 
-    @property
+    @cached_property
     def is_none(self) -> bool:
-        """Whether no room listed on the floor is theirs."""
+        """Whether no room listed on the floor is theirs: then all of it is of the rest, its outside walls too."""
         m = self.h.model
         on = {m.rooms[i].storey for i in self.others}
         return not any(r.storey in on and self.h.is_listed(i) and i not in self.others for i, r in m.rooms.items())
@@ -95,19 +98,12 @@ class Part:
     def _where(self, w: Wall, kinds: Collection[int]) -> tuple[sp.Span, ...]:
         return sp.joined((a, b) for a, b, kind in _stretches(self.h.model, w, self.others, self.nobodys) if kind in kinds)
 
-    def cuts(self, o: Opening) -> bool:
-        """Whether an opening comes off the metres of its wall that are in this list: by where it stands, whoever the door is counted for. Two walls may stand
-        back to back, and a door in the one looks through both."""
-        w = self.h.model.walls[o.wall]
-        if (here := self.wall(w)) in ((), sp.whole(w)):
-            return bool(here)
-        t = o.offset.number + (o.width.number or 0.0) / 2
-        return self.rest == any(a <= t <= b and kind == OTHER for a, b, kind in _stretches(self.h.model, w, self.others, self.nobodys))
-
     def has(self, i: str) -> bool:
         """Whether a room, a wall, a door or a window is in this list, in part or whole. Of a thing between rooms: theirs where one of them is, or where no
         room is held."""
         m = self.h.model
+        if self.is_none:
+            return self.rest
         if i in m.rooms:
             return (i in self.others) == self.rest
         if i in m.walls:
@@ -127,12 +123,24 @@ class Cut:
     floors: Mapping[str, Part] = field(default_factory=dict)
 
 
-def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Mapping[str, PartSaid]) -> Cut:
-    """`of`: the floors as held; `said`: what a person said of them. Every line goes to one list or is cut between the two; every total is added up again."""
+def floors_of(of: Mapping[str, Held], said: Mapping[str, PartSaid]) -> dict[str, Part]:
+    """Each floor that has a room which is not theirs, as their part has it."""
     def not_theirs(st: str, h: Held) -> frozenset[str]:
         return others([r for r in h.model.rooms.values() if r.storey == st and h.is_listed(r.id)], said[st])
-    floors = {st: Part(h, out) for st, h in of.items() if st in said and (out := not_theirs(st, h))}
-    if not floors:
+    return {st: Part(h, out) for st, h in of.items() if st in said and (out := not_theirs(st, h))}
+
+
+def are_in_theirs(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> bool:
+    """Whether any of these lines of the whole floor has something in their list. A total says so only where no other line is among them: it has every room."""
+    def is_(x: li.Line) -> bool:
+        p = floors.get(x.storey)
+        return p is None or (not p.is_none if x.what == li.TOTAL else _cut(x, p) is not None)
+    return bool(lines) and (not floors or any(map(is_, [x for x in lines if x.what != li.TOTAL] or lines)))
+
+
+def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Mapping[str, PartSaid]) -> Cut:
+    """`of`: the floors as held; `said`: what a person said of them. Every line goes to one list or is cut between the two; every total is added up again."""
+    if not (floors := floors_of(of, said)):
         return Cut(list(lines))
     return Cut(_list(lines, floors), _list(lines, {st: replace(p, rest=True) for st, p in floors.items()}), floors)
 
@@ -149,6 +157,8 @@ def _list(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> list[li.Line]
 
 def _cut(x: li.Line, p: Part) -> li.Line | None:
     """What one list has of a line of the whole floor; None: nothing."""
+    if p.is_none:
+        return None if not p.rest else replace(x, how=x.how + NO_ROOM) if x.item in OUTSIDE else x
     if x.room:
         return x if p.has(x.room) else None
     if x.item in INSIDE:
@@ -193,10 +203,10 @@ def _walls(x: li.Line, p: Part) -> li.Line | None:
     words = f"{long:.2f} m of these {all_:.2f} m of wall"
     if x.item == li.INSIDE_WALL:
         return _with(x, p, long, tuple(here), words, told, sp.parts(m, here))
-    area = li.parts_of_walls(m, here, [i for i in x.elements if i in m.openings and p.cuts(m.openings[i])])
+    area = li.parts_of_walls(m, here)
     if x.item == li.WALL_GROSS:
         return _with(x, p, area.gross, tuple(here), words, told, sp.parts(m, here))
-    words += f", less {area.off:.2f} m2 for {len(area.doors) - len(area.left_in)} opening(s)"
+    words += f", {area.less}"
     got = _with(x, p, area.gross - area.off, (*here, *area.doors), words, told, sp.parts(m, here))
     return replace(got, doors=tuple(y for y in x.doors if y.id in area.doors))
 
@@ -217,4 +227,5 @@ def is_the_rests(p: Part, about: Collection[str]) -> bool:
     return bool(about) and all((i in m.rooms or i in m.walls or i in m.openings or i in m.lone_doors) and not p.has(i) for i in about)
 
 
-__all__ = ["NOT_HERE", "WHOLE_FLOOR", "Cut", "Part", "PartSaid", "beside", "is_the_rests", "others", "parted", "place"]
+__all__ = ["NOT_HERE", "NO_ROOM", "WHOLE_FLOOR", "Cut", "Part", "PartSaid", "are_in_theirs", "beside", "floors_of", "is_the_rests", "others",
+           "parted", "place"]

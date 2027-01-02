@@ -39,7 +39,7 @@ bim/joblist/held/state.py: 9 wide lines
 bim/joblist/held/storey.py: 3 wide lines
 bim/joblist/held/walls.py: 1 wide lines
 bim/joblist/lines.py: 34 wide lines, _rooms 58 branches, _totals 41 branches
-bim/joblist/needs.py: 17 wide lines, left_out 44 branches
+bim/joblist/needs.py: 16 wide lines, left_out 36 branches
 bim/joblist/no_wall.py: 17 wide lines, _follow 34 branches, _room 39 branches, without 53 branches
 bim/joblist/not_counted.py: 12 wide lines, _in_no_room 26 branches
 bim/joblist/nrm.py: 2 wide lines
@@ -100,9 +100,9 @@ bim/run/clock.py: 2 wide lines
 bim/run/gates.py: 8 wide lines
 bim/run/job.py: 33 wide lines, notes 31 branches
 bim/run/listing.py: 5 wide lines
-bim/run/money.py: 11 wide lines, doubts 33 branches
+bim/run/money.py: 10 wide lines, doubts 32 branches
 bim/run/papers.py: 7 wide lines, offer 29 branches
-bim/run/run.py: 23 wide lines, _doubts 34 branches, _go 43 branches
+bim/run/run.py: 23 wide lines, _doubts 34 branches, _go 42 branches
 bim/run/status.py: 2 wide lines
 bim/run/work.py: 3 wide lines
 proto/w1232/build.py: 5 wide lines, main 66 branches, main 84 lines

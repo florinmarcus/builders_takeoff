@@ -128,6 +128,8 @@ A house **moves** when its gross, or the silent part, changes by more than the n
 
 **How to get the table today:** for the floor of rooms, [`evals/net_gross.py`](evals-by-house.md); for walls `evals/net_gross_walls.py`, for doors `evals/net_gross_doors.py`. The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
 
+**A change meant to refuse** ("this drawing is not supported", #597) is neither of the two: a floor that stops would always read "worse". It is told by counts: of the floors over 10% gross, how many it refuses; of those under 10%, how many it loses, each by name; and net and gross of what still runs, with the m2 left. The architect rules on it until Florin has agreed.
+
 `evals.reader_compare` still prints the two older measures below. They are no verdict any more (P1461):
 
 - **McNemar.** b = items only the NEW version passes. c = items only the OLD version passes. The rest say nothing.

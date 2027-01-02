@@ -1,0 +1,90 @@
+{
+  "tree": "b99f2375c631b69f74f9d4694acdb228ee712bbe",
+  "head": "4bdffb3c00b2d90d48ad5d05aee74ee46e364f5e",
+  "base": "3acf4f92901b78befc2e41cbd05ddc98ce2c616e",
+  "branch": "claude/bim-w1.580-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:53:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.580.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "In `_part`, a door running past the end of the middle line is squeezed onto a shorter stretch. The part of the deduction that does not fit there is taken from the rest of the wall by solid area. This can be more than the \"hair\" the docstring and wall-types.md describe. Example: a 2.4 m wall, a door 0.9 m wide and 2.4 m high starting at -0.12 m on a face that reaches that far. About 0.29 m2 comes off parts the door does not stand in. Those parts do not name that door, and one with its own door says only \"for 1 opening(s)\". The brief says each part names each door it loses a piece of.",
+      "fix": "In `parts_of_walls`, have a part that loses area to such an overflow say so in `Walls.less`, including when it has openings of its own, and name the door. Otherwise reword the docstring, wall-types.md and the brief line to say the overflow can exceed a hair and that the door is not named there."
+    },
+    {
+      "file": "architecture/design/part-of-a-job.md",
+      "kind": "remark",
+      "problem": "The table row for inside walls (line 26) still gives the old rule: \"An opening comes off in the list that has the stretch it stands in.\" The section \"A part of a wall\" and `lines._part` now say otherwise. Where an opening of known size stands across the cut, each list loses its own piece of it, so the two statements contradict each other.",
+      "fix": "Change the row to: \"An opening comes off in the list that has the stretch it stands in. One across the cut comes off both lists, each its own piece; one with no size goes by its middle.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers/work.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "bim/joblist/spans.py",
+        "tests/test_parted_walls.py",
+        "tests/test_spans.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "In `_part`, a door running past the end of the middle line is squeezed onto a shorter stretch. The part of the deduction that does not fit there is taken from the rest of the wall by solid area. This can be more than the \"hair\" the docstring and wall-types.md describe. Example: a 2.4 m wall, a door 0.9 m wide and 2.4 m high starting at -0.12 m on a face that reaches that far. About 0.29 m2 comes off parts the door does not stand in. Those parts do not name that door, and one with its own door says only \"for 1 opening(s)\". The brief says each part names each door it loses a piece of.",
+          "fix": "In `parts_of_walls`, have a part that loses area to such an overflow say so in `Walls.less`, including when it has openings of its own, and name the door. Otherwise reword the docstring, wall-types.md and the brief line to say the overflow can exceed a hair and that the door is not named there."
+        }
+      ],
+      "seconds": 62.6,
+      "tokens": {
+        "input": 310848,
+        "output": 8624
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/wall-types.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/part-of-a-job.md",
+          "kind": "remark",
+          "problem": "The table row for inside walls (line 26) still gives the old rule: \"An opening comes off in the list that has the stretch it stands in.\" The section \"A part of a wall\" and `lines._part` now say otherwise. Where an opening of known size stands across the cut, each list loses its own piece of it, so the two statements contradict each other.",
+          "fix": "Change the row to: \"An opening comes off in the list that has the stretch it stands in. One across the cut comes off both lists, each its own piece; one with no size goes by its middle.\""
+        }
+      ],
+      "seconds": 31.6,
+      "tokens": {
+        "input": 261099,
+        "output": 4606
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 94.2,
+  "tokens": {
+    "input": 571947,
+    "output": 13230
+  }
+}
