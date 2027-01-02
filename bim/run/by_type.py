@@ -22,15 +22,16 @@ ASK = (" Which type is each inside wall? Give each type with the numbers of its 
        "or block. We do not read the types, and the plan may not show them. A wall that you leave out is listed with its type not given. "
        "A wall may change kind on its way: then give each part in metres, from the end with the dot. Say too what is a glazed screen, and what stands already.")
 LARGE = " There are {} inside walls on this floor, so that picture is drawn twice as large."
-HOW = ('With "yes" the answer may hold "types": by the name of each type "walls": the "place" of each of its walls in the question\'s "inside_walls", not its '
-       'number; and, if it is said, "made": "framed" or "brick or block". Of a wall that changes kind on its way '
-       '"parts", in place of "walls" or beside it: by the place of the wall a list of [from, to], in metres from the end with the '
-       'dot ("from" in the question); "end" for its other end. "glazed screen" and '
-       '"stands already" are given as a type is, with "walls" or "parts", and are none. Look whether the sheet has a key that tells new walls from standing '
-       'ones, by colour or fill: the whole sheet is under "gate1/pages", and "walls_as_drawn" has the numbers on the plan in its own colours. If it has, say '
-       'what the key shows and which walls are new by it and which stand, by their numbers, and ask the person if that is right: one yes for all, and '
-       'those that stand go under "stands already". If there is no such key, or a colour is not plain, say so, and ask wall by wall. Never write it down '
-       'without the yes.')
+HOW = ('With "yes" the answer may hold "types": by the name of each type "walls": the "place" of each of its walls in the question\'s "inside_walls", not its'
+       ' number; and, if it is said, "made": "framed" or "brick or block". Of a wall that changes kind on its way "parts", in place of "walls" or beside it:'
+       ' by the place of the wall a list of [from, to], in metres from the end with the dot ("from" in the question); "end" for its other end. "glazed '
+       'screen" and "stands already" are given as a type is, with "walls" or "parts", and are none. Look whether the sheet tells new walls from standing '
+       'ones by colour or fill: the whole sheet, with its key, is under "gate1/pages", and "walls_as_drawn" has the numbers on the plan in its own colours. '
+       'If it does, show the person that picture, say which colour you took for new and which for standing, and which walls are new by it and which stand, '
+       'by their numbers, and ask if that is right: one yes for all. Go by the colours on the plan, never by the key alone. Where they are not those of the '
+       'key, or two sheets disagree on a wall, say both in that same question, and which you took; on a wall where two sheets disagree the plan that is '
+       'measured holds for now. Those that stand go under "stands already"; a glazed screen in a new wall is a screen. If there is no key and no colour, or '
+       'one is not plain, say so, and ask wall by wall, or leave the walls out. Never write it down without the yes.')
 
 class Looked(Protocol):
     """A floor after its second stop."""
