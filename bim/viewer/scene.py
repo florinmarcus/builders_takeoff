@@ -169,7 +169,7 @@ class _House:
 
     def _of_total(self, x: dr.DraftLine) -> list[str]:
         """Those of the lines it adds up. One of new walls has no wall that a person said is none of them, and none of a floor that it lacks."""
-        item = db.PART_OF.get(x.line.item, x.line.item)
+        item = db.PART_OF.get(x.line.item, x.line.item) if x.line.item in db.NEW_WALLS.values() else x.line.item
         less = () if item == x.line.item else WORDS
         here = [y for y in self.own if x.line.storey in (y.line.storey, li.HOUSE) and y.line.storey not in x.line.without]
         parts = [y for y in here if (y.line.item, y.line.is_finish) == (item, x.line.is_finish) and not y.line.apart and y.line.made not in less]

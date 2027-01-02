@@ -32,6 +32,7 @@ SAME_WALLS = " Two lines measure the same walls, one with the openings left in a
 # a framed wall is one item with its boards, and this area holds both faces of each inside wall (W1.538)
 BOARDS = ("For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: "
           "do not count them here again.")
+PART = "A part of \"walls of the room, area to finish\", and in that area too: do not add the two."
 OF_ALL = "Every type together. Its lines stand below, each in its own section or with none settled: do not add it to them."
 ITEMS = {                                 # in the order they stand inside a section
     li.NEW_LENGTH: Place("New inside walls, length", TOGETHER, OF_ALL),
@@ -44,6 +45,8 @@ ITEMS = {                                 # in the order they stand inside a sec
     li.DOORWAY: Place("Floor in the doorways, area to finish", 28, "Under the inside doors; in no room's floor and in no total above. Which finish was not read."),
     li.ROOM_WALLS: Place("Walls of the room, area to finish, less the doors whose size was read", 28,
                          "Which finish was not read. Paint on the same area is section 29.", BOARDS),
+    li.LINING: Place("Inside face of the outside walls, to be lined where boards go on it, less the doors whose size was read", None,
+                     "20 where boards go on it, 28 where it is plastered wet: no sheet that we read says which.", PART),
     li.CEILING: Place("Ceiling, area", None, "28 for its finish, 20 for its boards, 30 if it is hung: how it is made was not read."),
     li.WALL_GROSS: Place("Inside walls, area of one side, openings left in", None, MADE_OF + SAME_WALLS),
     li.WALL_NET: Place("Inside walls, area of one side, less the openings whose size was read", None, MADE_OF + SAME_WALLS),

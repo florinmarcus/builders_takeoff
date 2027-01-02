@@ -31,7 +31,9 @@ NEW_LENGTH = "New inside walls, length along the middle, every type together"
 NEW_GROSS = "New inside walls, area of one side, openings left in, every type together"
 NEW_NET = "New inside walls, area of one side, less their openings, every type together"
 NEW_WALLS = {INSIDE_WALL: NEW_LENGTH, WALL_GROSS: NEW_GROSS, WALL_NET: NEW_NET}
-PART_OF = {SHARED_WALL: OUTSIDE_WALL, SHARED_ROUND: ROUND, **{new: item for item, new in NEW_WALLS.items()}}
+# of the walls to finish of a room, what lies on outside walls (W1.586)
+LINING = "Inside face of the outside walls, area, less its doors"
+PART_OF = {SHARED_WALL: OUTSIDE_WALL, SHARED_ROUND: ROUND, LINING: ROOM_WALLS, **{new: item for item, new in NEW_WALLS.items()}}
 
 
 @dataclass(frozen=True)
@@ -56,6 +58,7 @@ KINDS = {
     # on the total of the new walls alone (W1.589)
     "new_by_you": K("By the old plan some of the inside walls that are counted as new stand already. Which holds? What stands can be given at the second "
                     "stop.", (INSIDE_WALL, *AREAS), who=US),
+    "boarded": K("Is the inside of the outside walls boarded, plastered wet, or left as it is? No sheet that we read says so.", who=US),
     "finish": K("What floor, wall and ceiling finish goes in each room? No finish was read against a room.", who=ESTIMATOR),
     "type": K("Which wall type is each inside wall? The plan does not say it wall by wall; here they are grouped by drawn thickness.", named_on=(INSIDE_WALL, *AREAS), who=ESTIMATOR),
     "stair": K("We took a space for a stair, a lift, a void or a shaft, so it is in no floor and no ceiling total. Each such space is named under 'Not measured', with its m2, our reason, and what to do if it should count.", adds=(FLOOR, CEILING, ROOM_WALLS), who=US),

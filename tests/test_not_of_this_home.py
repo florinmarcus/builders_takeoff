@@ -118,7 +118,7 @@ def test_an_open_floor_gives_the_metres_off_its_one_length():
 def test_a_terrace_held_as_a_room_goes_with_all_its_lines_and_the_totals_say_it():
     r = read(three_on_the_right())
     was, got = drafted(r, None), drafted(r, {room(r, "Store"): ALL})
-    assert {x.line.item for x in got.aside if x.line.what == "Store"} == {li.FLOOR, li.CEILING, li.PERIMETER, li.ROOM_WALLS} & {x.line.item for x in was.lines}
+    assert {x.line.item for x in got.aside if x.line.what == "Store"} == {li.FLOOR, li.CEILING, li.PERIMETER, li.ROOM_WALLS, li.LINING} & {x.line.item for x in was.lines}
     assert not any(x.line.what == "Store" for x in got.lines) and {x.reason for x in got.aside} == {scope.NOT_HOME}
     total = next(x for x in got.lines if x.is_total and x.line.item == li.FLOOR)
     assert total.description == "Floor, area to finish: total of the storey" and "what is not of this home is not in it" in total.how      # no word of "your part"

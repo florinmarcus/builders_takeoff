@@ -46,6 +46,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt; where a door is still in it: "less 1 of its 2 doors", in doubt; a house total names each floor that is not in it (W1.518, W1.537, [how high the ceiling is](run-questions.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
+| [Inside face of the outside walls](linings.md), less its doors: a part of the room walls (W1.586) | not settled: 20 or 28 | whether it gets boards or is plastered wet |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling. One that slopes says that the slope adds to it, and "at least this much" where no other open question may make it smaller (W1.522) |
 | A floor or a ceiling that gets [a new finish on what is there](old-work.md#where-each-line-goes), by a person's word: a name and a total of its own (W1.569) | 28; paint on the same area is 29 | |
 | Inside walls: length, both areas. Where a person gave their type (W1.546): 20 if they said "framed", 14 if "brick or block" | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
@@ -56,7 +57,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | [The new inside walls together](wall-types.md#the-new-walls-together): length and both areas, where a person gave types (W1.589) | none: it stands before the sections, as its lines lie in several | |
 
 **What a line is not to be used for** stands first in its "how it was measured", on each total too, and once on the first sheet (`Place.says`). Today one item has it, the walls of the rooms (W1.538): "For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed
-inside wall go with that wall: do not count them here again." That area holds both faces of every inside wall, and nobody has read which walls are framed. Linings on a line of their own: not built (#532).
+inside wall go with that wall: do not count them here again." That area holds both faces of every inside wall, and nobody has read which walls are framed. The inside face of the outside walls, which is in it too, [has a line of its own](linings.md) (W1.586).
 
 An item the table does not know goes there too, and says that the table has no section for it. The list and the BIM model never import this step; a test checks it.
 

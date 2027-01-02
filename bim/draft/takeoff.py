@@ -267,8 +267,8 @@ def _how(x: li.Line, asks: Mapping[int, str]) -> str:
 def _description(x: li.Line) -> str:
     """What the line is called. Of walls it says how many of their doors are off: never "less its doors" where one is still in it (W1.518)."""
     title = place_of(x.item, is_finish=x.is_finish).title
-    if x.item in (li.ROOM_WALLS, li.WALL_NET, li.NEW_NET):
-        its, all_ = ("its", "doors") if x.item == li.ROOM_WALLS else ("their", "openings")
+    if x.item in (li.ROOM_WALLS, li.LINING, li.WALL_NET, li.NEW_NET):
+        its, all_ = ("its", "doors") if x.item in (li.ROOM_WALLS, li.LINING) else ("their", "openings")
         of, off = sum(y.count for y in x.doors), sum(y.count for y in x.doors if y.is_off)
         doors = f"{of} {'opening' if any(y.is_way for y in x.doors) else 'door'}{'s' if of > 1 else ''}"
         less = f"less {its} {all_}" if not x.still_in else f"less {off} of {its} {doors}" if off else f"with {its} {doors} still in it"

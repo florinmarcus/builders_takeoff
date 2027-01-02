@@ -37,6 +37,7 @@ from bim.joblist.doubts import (
     DOORS,
     DOORWAY,
     KINDS,
+    LINING,
     NEW_GROSS,
     NEW_LENGTH,
     NEW_NET,
@@ -103,6 +104,7 @@ class Line:
     aside: str = ""                       # why it does not go into the draft, where a person said so of this very line (`scope.ORDER`, W1.571)
     work: str = ""                        # a floor or a ceiling of an altered house: what a person said the work is (`old_work.KINDS`, W1.569)
     typed: bool = False                   # inside walls: a person said which type they are, or that they are none (W1.572)
+    lining: float = 0.0                   # of the walls to finish of a room: how many of its m2 lie on outside walls (W1.586)
     spans: tuple[tuple[str, tuple[sp.Span, ...]], ...] = ()          # of an inside wall that it does not hold whole: from where to where
 
     @property
@@ -315,9 +317,9 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
         cut, said = nf.in_words(h, r, cut)
         lights, of = qty.lights_in_ceiling(m, r.id), {**m.holes, **m.ceiling_holes}
 
-        def line(item: str, v: Value, unit: str, elements, sources, how: str, r=r, eyed=eyed, aside=aside, doors=()) -> None:
+        def line(item: str, v: Value, unit: str, elements, sources, how: str, r=r, eyed=eyed, aside=aside, doors=(), lining=0.0) -> None:
             out[item].append(Line(st, item, called(h, r), v.number, unit, v.basis, elements, _once((r.source, *eyed, *sources)),
-                                  how + ("; its doors and walls stay in their own counts" if aside else ""), r.id, aside, doors=doors))
+                                  how + ("; its doors and walls stay in their own counts" if aside else ""), r.id, aside, doors=doors, lining=lining))
         for item, v, holes, where, shape in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it", "outline"), (CEILING, qty.ceiling_area(m, r.id), {**over, **lights}, "the hole in the floor above", "below")):
             stays = {i: off for i, off in holes.items() if rule and rule.stays(r, of[i].outline if i in lights else getattr(of[i], shape))}
             v = replace(v, number=v.number + sum(stays.values())) if stays else v
@@ -337,7 +339,7 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
             line(ROOM_WALLS, Value(walls.gross - walls.off, r.height.basis, r.height.question), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
                  f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, {hs.known(h, (r.id,))[1]}{', though a drop or a slope is seen' if r.height.basis is Basis.ASSUMED else ''}, {_less(h, walls)}"
                  + _names(h, walls) + _one_look(h, walls.doors) + ("; windows are not read, so none is taken off" if st not in h.looked and any(m.walls[i].external for i in _along(r)) else ""),
-                 doors=_doors_in(h, walls))
+                 doors=_doors_in(h, walls), lining=walls.lining)
         none = no_skirting(h, r.id)
         v, doors = skirting(h, r.id)
         if v.number is None or v.number < NO_LENGTH or (none and not none.waits):
@@ -389,6 +391,7 @@ class Walls:
     doors: tuple[str, ...]
     left_in: tuple[str, ...]
     high: float | None = None             # a room's ceiling: a door comes off up to it
+    lining: float = 0.0                   # of a room's, less what comes off: how much of it lies on outside walls
     across: int = 0                       # of parts of walls: how many openings stand across the end of one
 
     @property
@@ -409,9 +412,11 @@ def room_walls(h: Held, room: str) -> Walls | None:
         return None
     drawn, off = _sides(h, room, windows=True)
     left = _unsized(m, off)
-    tops = [min(high, (e.kind in ("wall", "end") and m.walls[e.id].height.number) or high) for e in drawn]
-    return Walls(sum(g.length((e.start, e.end)) * top for e, top in zip(drawn, tops, strict=True)),
-                 sum(long * min(high, m.openings[i].height.number) for i, long in off.items() if i not in left), tuple(off), left, high)
+    on = [m.walls[e.id] if e.kind in ("wall", "end") else None for e in drawn]                # None: a pier, which is no wall held
+    sides = [g.length((e.start, e.end)) * min(high, (w and w.height.number) or high) for e, w in zip(drawn, on, strict=True)]
+    less = {i: long * min(high, m.openings[i].height.number) for i, long in off.items() if i not in left}
+    lining = sum(x for x, w in zip(sides, on, strict=True) if w and w.external) - sum(x for i, x in less.items() if m.walls[m.openings[i].wall].external)
+    return Walls(sum(sides), sum(less.values()), tuple(off), left, high, lining=lining)
 
 
 def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
@@ -705,5 +710,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "NEW_GROSS", "NEW_LENGTH", "NEW_NET", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "DoorIn", "HoleRule", "Line", "Walls", "ALL_MORE", "AT_LEAST", "PART_MORE", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "LINING", "NEW_GROSS", "NEW_LENGTH", "NEW_NET", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "DoorIn", "HoleRule", "Line", "Walls", "ALL_MORE", "AT_LEAST", "PART_MORE", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]
