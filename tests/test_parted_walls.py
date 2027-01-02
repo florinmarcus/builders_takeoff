@@ -304,4 +304,58 @@ def test_no_other_type_can_be_none_and_the_stop_asks_for_glass_in_the_sentence_o
     for bad in ({"S1": "none"}, {STANDS: "no"}, {SCREEN: "no"}):
         with pytest.raises(Refused, match="it has no walls"):
             said(bad)
-    assert "Which are glazed screens, and which stand already, or none?" in by_type.words(QUESTION) and 'that word is "none"' in by_type.HOW and len(by_type.ASK) < 500
+    assert "Which are glazed screens, or none? Which stand already, or none, or all others?" in by_type.words(QUESTION) and 'that word is "none"' in by_type.HOW and len(by_type.ASK) < 500
+
+
+# ---- all others stand, as one answer (W1.589) ---------------------------------------------------------------------------------------------------------
+
+OTHERS = {"walls": "all others"}
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_all_others_is_the_very_answer_that_naming_each_of_them_is(seed):
+    """Random types, screens and parts on random houses; every run that none of them names stands."""
+    by = random.Random(seed)
+    (readings, _), _ = random_house(by)
+    for r in readings:
+        q = asked_of(r)
+        types = {k: v for k, v in some_types(by, q).items() if k != STANDS}
+        named = {p for x in types.values() for k in ("walls", "parts") for p in x.get(k, ())}
+        rest = [x["place"] for x in q["inside_walls"] if x["place"] not in named]
+        one = said({**types, STANDS: OTHERS}, q)
+        if rest:
+            assert one == said({**types, STANDS: {"walls": rest}}, q)
+            was, now = (li.lines(hh.hold([replace(r, types=x)])) for x in (said({STANDS: {"walls": rest}, **types}, q), one))
+            assert [(x.key, x.quantity) for x in was] == [(x.key, x.quantity) for x in now]
+        else:
+            assert one == replace(said(types, q), none_of=(STANDS,))                          # nothing is left that could stand: said all the same
+
+
+def test_what_is_left_of_a_parted_wall_is_not_among_all_others():
+    """P is parted and 4.0 m of it have no word: no silence on a part says that it stands. The stop says so."""
+    got = inside(li.lines(hh.hold([reading(types=said({"S1": {"parts": {P: [[0, 2.0]]}}, STANDS: OTHERS}))])))
+    assert got[li.INSIDE_WALL, "type not given"].quantity == pytest.approx(4.0)
+    assert "what you leave of it has no type" in by_type.words(QUESTION) and '"all others"' in by_type.HOW
+
+
+def test_what_stands_may_be_parted_too_and_all_others_besides():
+    got = inside(li.lines(hh.hold([reading(types=said({STANDS: {"parts": {P: [[0, 2.0]]}, **OTHERS}}))])))
+    others = sum(x["long_m"] for x in QUESTION["inside_walls"] if x["place"] != P)
+    assert got[li.INSIDE_WALL, STANDS].quantity == pytest.approx(2.0 + others, abs=0.01) and got[li.INSIDE_WALL, "type not given"].quantity == pytest.approx(4.0)
+
+
+def test_nothing_else_can_be_all_others():
+    for bad in ({"S1": OTHERS}, {SCREEN: OTHERS}):
+        with pytest.raises(Refused, match='only what stands already can be "all others"') as e:
+            said(bad)
+        assert "S1" not in str(e.value)
+
+
+def test_the_first_sheet_says_what_stands_once_with_a_number():
+    """Whole walls together; one that is truly parted by itself."""
+    long = {x["place"]: x["long_m"] for x in QUESTION["inside_walls"]}
+    told = by_type.typed(said({STANDS: OTHERS}), QUESTION)
+    assert told == f" Stands already, as you said: 3 of its 3 inside walls, {sum(long.values()):.2f} m."
+    told = by_type.typed(said({SCREEN: {"parts": {P: [[0, 1.5]]}}, STANDS: OTHERS}), QUESTION)
+    assert told == f" Wall {N}: 1.50 m glazed screen, 4.50 m with no type given. Stands already, as you said: 2 of its 3 inside walls, {sum(long.values()) - 6:.2f} m."
+    assert by_type.typed(said({SCREEN: {"walls": [P]}}), QUESTION).startswith(" Glazed screen, as you said: 1 of its 3 inside walls, 6.00 m.")

@@ -2,6 +2,7 @@
 architecture/design/wall-types.md). What follows from it stands in `bim/joblist/wall_types.py`."""
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
@@ -10,7 +11,7 @@ from typing import Protocol
 
 from bim.bimmodel.type_said import MADE, NOT_GIVEN, plain
 from bim.joblist import spans as sp
-from bim.joblist.wall_types import SCREEN, WORDS, TypesSaid, runs_of
+from bim.joblist.wall_types import SCREEN, STANDS, WORDS, TypesSaid, runs_of
 from bim.run import gates
 from bim.run.gates import Floor, Refused
 from bim.run.question import FloorQuestion
@@ -19,14 +20,16 @@ FIRST_ASK = " Do you price inside walls by type?"
 # for the one who writes the answer file, never read out to a person
 FIRST_HOW = '"by_type": true where inside walls are priced by type. Left out, nothing more is asked of it.'
 ASK = (" Which type is each inside wall? We do not read types. Give each with the numbers of its walls on the second picture, and whether it is framed, or "
-       "brick or block. Which are glazed screens, and which stand already, or none? A wall that you leave out is listed as new, its type not given. "
-       "Of a wall that changes kind on its way give each part in metres, from the end with the dot.")
+       "brick or block. Which are glazed screens, or none? Which stand already, or none, or all others? A wall that you leave out is listed as new, its type "
+       "not given. Of a wall that changes kind on its way give each part in metres, from the end with the dot: what you leave of it has no type, also "
+       "where all others stand.")
 LARGE = " There are {} inside walls on this floor, so that picture is drawn twice as large."
 HOW = ('With "yes" the answer may hold "types": by the name of each type "walls": the "place" of each of its walls in the question\'s "inside_walls", not its'
        ' number; and, if it is said, "made": "framed" or "brick or block". Of a wall that changes kind on its way "parts", in place of "walls" or beside it:'
        ' by the place of the wall a list of [from, to], in metres from the end with the dot ("from" in the question); "end" for its other end. "glazed '
        'screen" and "stands already" are given as a type is, with "walls" or "parts", and are none. Where there is no screen, or '
-       'none stands, that word is "none". Look whether the sheet tells new walls from standing '
+       'none stands, that word is "none". Where all others stand, "walls" of "stands already" is "all others": each wall that no type, screen or '
+       'part names. Look whether the sheet tells new walls from standing '
        'ones by colour or fill: the whole sheet, with its key, is under "gate1/pages", and "walls_as_drawn" has the numbers on the plan in its own colours. '
        'If it does, show the person that picture, say which colour you took for new and which for standing, and which walls are new by it and which stand, '
        'by their numbers, and ask if that is right: one yes for all. Go by the colours on the plan, never by the key alone. Where they are not those of the '
@@ -40,6 +43,7 @@ class Looked(Protocol):
 
 
 KIND, PICTURE, AS_DRAWN, MANY = "Inside walls", "walls.png", "walls as drawn.png", 40
+ALL_OTHERS = "all others"                 # which walls stand, in one word
 END, ROUNDED_M = "end", 0.01               # a length is told in centimetres
 NOTE = "Inside walls are listed by type, floor by floor: one name may mean two walls on two floors, so no type is added up over the house."
 
@@ -79,6 +83,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
     when = gates.when(got, f"the second stop, {floor}", "with the types")
     if not isinstance(x, Mapping) or not x:
         raise Refused(f"{at}: that is no answer. It is each type by its name, with its walls")
+    x = _others_named(x, at, runs)
     none_of = tuple(w for w in WORDS for name, its in x.items() if its == gates.NONE and plain(name) == plain(w))
     out: list[tuple[str, str, tuple[str, ...]]] = []
     names: dict[str, int] = {}
@@ -109,6 +114,22 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
     for p, of in cut.items():
         _no_two(sorted(of), f"{at}, wall {runs[p]['wall']}", whole.get(p))
     return TypesSaid(when, tuple(out), tuple(y for p, of in cut.items() for y in _by_wall(runs[p], of)), none_of)
+
+
+def _others_named(x: Mapping, at: str, runs: Iterable[str]) -> Mapping:
+    """The answer with "all others" written out: every wall that no type, screen or part names. None left: none stands that had no word."""
+    def named(its: object, k: str) -> set[str]:
+        of = its.get(k) if isinstance(its, Mapping) else None
+        return {p for p in of if isinstance(p, str)} if isinstance(of, list | Mapping) else set()
+    every = [(n, name, its) for n, (name, its) in enumerate(x.items(), 1) if isinstance(its, Mapping) and its.get("walls") == ALL_OTHERS]
+    if bad := [n for n, name, _ in every if plain(name) != plain(STANDS)]:
+        raise Refused(f"{at}, type {bad[0]}: only what stands already can be {json.dumps(ALL_OTHERS)}. Give its walls by their places")
+    out = dict(x)
+    for _, name, its in every:
+        gone = {p for y in x.values() for k in ("walls", "parts") for p in named(y, k)}
+        left = [p for p in runs if p not in gone]
+        out[name] = {**its, "walls": left} if left or its.get("parts") else gates.NONE
+    return out
 
 
 def _one(its: object, at: str, runs: Mapping[str, Mapping], whose: dict[str, int], n: int, is_word: bool) -> tuple[str, list[str]]:
@@ -187,17 +208,26 @@ def typed(said: TypesSaid | None, question: Mapping) -> str:
     given, parts = {i for *_, walls in said.types for i in walls}, dict(said.parts)
     left = sum(not (given | {*parts}) & set(x["walls"]) for x in question["inside_walls"])
     of = "; ".join(f"{name}{made and f', {made}'}" for name, made, _ in said.types)
-    cut = "".join(f" Wall {x['wall']}: {_told(x, parts)}." for x in question["inside_walls"] if parts.keys() & set(x["walls"]))
+    runs = [(x, _much(x, parts)) for x in question["inside_walls"] if parts.keys() & set(x["walls"])]
+    of_word = {w: [x for x, much in runs if much.get(w, 0.0) > _long(x) - ROUNDED_M / 10] for w in WORDS}            # of a whole wall, said once for all
+    cut = "".join(f" Wall {x['wall']}: {_told(x, much)}." for x, much in runs if not any(x in whole for whole in of_word.values()))
+    cut += "".join(f" {w[0].upper()}{w[1:]}, as you said: {len(whole)} of its {len(question['inside_walls'])} inside walls, {sum(map(_long, whole)):.2f} m."
+                   for w, whole in of_word.items() if whole)
     none = f" {left} of its {len(question['inside_walls'])} inside walls have no type given." * bool(left)
     no = "".join(f" You said that none of its inside walls {'is a glazed screen' if w == SCREEN else w}." for w in said.none_of)
     return (f" You typed the types of its inside walls: {of}." if of else "") + cut + no + none
 
 
-def _told(run: Mapping, parts: Mapping[str, Sequence[tuple[float, float, str]]]) -> str:
-    """What the parts of a run are, by name, and how much of it is left."""
+def _much(run: Mapping, parts: Mapping[str, Sequence[tuple[float, float, str]]]) -> dict[str, float]:
+    """How many metres of a run each type or word has."""
     much: dict[str, float] = {}
     for a, b, name in (y for i in run["walls"] for y in parts.get(i, ())):
         much[name] = much.get(name, 0.0) + b - a
+    return much
+
+
+def _told(run: Mapping, much: Mapping[str, float]) -> str:
+    """What the parts of a run are, by name, and how much of it is left."""
     left = _long(run) - sum(much.values())
     return ", ".join(f"{m:.2f} m {name}" for name, m in much.items()) + (f", {left:.2f} m with no type given" if left >= ROUNDED_M / 10 else "")
 
