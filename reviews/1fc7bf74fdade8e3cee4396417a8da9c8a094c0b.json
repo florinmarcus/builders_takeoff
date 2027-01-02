@@ -1,0 +1,113 @@
+{
+  "tree": "1fc7bf74fdade8e3cee4396417a8da9c8a094c0b",
+  "head": "7b627702e529cffc21d79625196aa428b19c5543",
+  "base": "35ab9347afbc5ed88f95030ae2418e5d4267c375",
+  "branch": "claude/bim-w1.596-a",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:45:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/wall_colour.py",
+      "kind": "remark",
+      "problem": "The brief (In scope 1) says the drawing is done under the PDF lock. `parts()` changes process-wide MuPDF settings (anti-alias level 0, minimum line width 1) and takes no lock, and I found no PDF lock under bim/. Nothing calls it yet. Once it is wired in, another render running beside it would get these settings, and an overlapping restore could leave them changed.",
+      "fix": "Before adding the caller, take a shared lock from `show_aa_level()` through the restore in `parts()`, and use the same lock in the other PyMuPDF renderers that can run at the same time."
+    },
+    {
+      "file": "bim/reader/job/wall_colour.py",
+      "kind": "remark",
+      "problem": "`_parts` joins pieces by their internal code, not by the name it returns. MIXED, INK and OFF all become \"not clear\", so neighbouring stretches (for example a many-colour stretch beside a door marked INK) come out as two touching \"not clear\" parts instead of one part of that colour.",
+      "fix": "Join after naming: map each piece to `_named(of)` and merge neighbours with the same name. Add a drawn case with a MIXED stretch next to an INK stretch."
+    },
+    {
+      "file": "architecture/design/wall-colours.md",
+      "kind": "remark",
+      "problem": "The page says flatly 'A hatch is never \"no fill\"'. The new row in rules-register.md says a sparse hatch with no clip passes for \"no fill\". In `_only_cross`, straight strokes that run past both faces by the wall's thickness, spaced further than that apart, are read as size or grid lines. The next piece could build on a guarantee that does not hold.",
+      "fix": "State the limit on the page: a sparse hatch with no clip (strokes running past both faces by the wall's thickness and further apart than that) is read as \"no fill\". Replace 'A hatch is never' with wording that names this exception."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The row says '4,000 random hatches drawn: none passed for white', but no script or test in the change produces that count. tests/test_wall_colour.py draws only fixed hatch cases, so the figure cannot be checked or run again.",
+      "fix": "Add the seeded random-hatch check that gives the count, as a test or a named script, and cite it in the row. Otherwise remove the figure."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/wall_colour.py",
+        "tests/test_wall_colour.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/wall_colour.py",
+          "kind": "remark",
+          "problem": "The brief (In scope 1) says the drawing is done under the PDF lock. `parts()` changes process-wide MuPDF settings (anti-alias level 0, minimum line width 1) and takes no lock, and I found no PDF lock under bim/. Nothing calls it yet. Once it is wired in, another render running beside it would get these settings, and an overlapping restore could leave them changed.",
+          "fix": "Before adding the caller, take a shared lock from `show_aa_level()` through the restore in `parts()`, and use the same lock in the other PyMuPDF renderers that can run at the same time."
+        },
+        {
+          "file": "bim/reader/job/wall_colour.py",
+          "kind": "remark",
+          "problem": "`_parts` joins pieces by their internal code, not by the name it returns. MIXED, INK and OFF all become \"not clear\", so neighbouring stretches (for example a many-colour stretch beside a door marked INK) come out as two touching \"not clear\" parts instead of one part of that colour.",
+          "fix": "Join after naming: map each piece to `_named(of)` and merge neighbours with the same name. Add a drawn case with a MIXED stretch next to an INK stretch."
+        }
+      ],
+      "seconds": 58.7,
+      "tokens": {
+        "input": 82074,
+        "output": 8005
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/wall-colours.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/wall-colours.md",
+          "kind": "remark",
+          "problem": "The page says flatly 'A hatch is never \"no fill\"'. The new row in rules-register.md says a sparse hatch with no clip passes for \"no fill\". In `_only_cross`, straight strokes that run past both faces by the wall's thickness, spaced further than that apart, are read as size or grid lines. The next piece could build on a guarantee that does not hold.",
+          "fix": "State the limit on the page: a sparse hatch with no clip (strokes running past both faces by the wall's thickness and further apart than that) is read as \"no fill\". Replace 'A hatch is never' with wording that names this exception."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The row says '4,000 random hatches drawn: none passed for white', but no script or test in the change produces that count. tests/test_wall_colour.py draws only fixed hatch cases, so the figure cannot be checked or run again.",
+          "fix": "Add the seeded random-hatch check that gives the count, as a test or a named script, and cite it in the row. Otherwise remove the figure."
+        }
+      ],
+      "seconds": 21.5,
+      "tokens": {
+        "input": 66129,
+        "output": 2984
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 80.3,
+  "tokens": {
+    "input": 148203,
+    "output": 10989
+  }
+}
