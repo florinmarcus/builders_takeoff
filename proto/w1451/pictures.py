@@ -140,7 +140,7 @@ def pages(folder: Path, of: Sequence[Page], to: Path) -> None:
     page.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False).save(to)
     (each := to.parent / "pages").mkdir(exist_ok=True)
     for old in each.glob("*.png"):
-        old.unlink()
+        old.unlink(missing_ok=True)                           # another start may be at the same
     for n, (p, r, *_) in enumerate(tiles, 1):
         _grid(folder / p.file, p.page - 1, r).save(each / f"{n:02}.png")
 
@@ -296,6 +296,7 @@ def walls(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: P
             s.shape([[at(p) for p in body_of(w)]], RED, 1.5, 0.25)
     for x in runs:
         s.beside(at(x["at"]), str(x["wall"]), RED)
+        s.on.draw_circle(at(x["from"]), 7, color=RED, fill=RED)          # its metres count from here (W1.572)
     s.save(to)
 
 

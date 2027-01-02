@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 
 from bim.bimmodel.type_said import FRAMED, MASONRY
 from bim.joblist import lines as li
+from bim.joblist.wall_types import SCREEN, STANDS
 
 NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 23: "Windows and roof lights", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
          29: "Painting and decorating", 30: "Hung ceilings"}
@@ -50,12 +51,15 @@ ITEMS = {                                 # in the order they stand inside a sec
 }
 
 
+NO_TYPE = {SCREEN: "20 as a partition, 23 as a window: how the screen is made was not read.", STANDS: "It stands already, by your answer: no new work."}
 SAID = {FRAMED: 20, MASONRY: 14}          # what a person says an inside wall is made of settles its section (W1.546)
 
 
 def place_of(item: str, made: str = "") -> Place:
     """Where an item goes. One the table does not know is never forced into a section: it says so. `made`: what its walls are made of, as a person said."""
     x = ITEMS.get(item, Place(item, None, "Our table has no section for this item yet."))
+    if made in NO_TYPE:
+        return replace(x, note=NO_TYPE[made])
     return replace(x, section=SAID[made], note=f"What it is made of is by your answer: {made}.{x.note.removeprefix(MADE_OF)}") if made else x
 
 
