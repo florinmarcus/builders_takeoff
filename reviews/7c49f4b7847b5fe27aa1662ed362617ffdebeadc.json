@@ -1,0 +1,91 @@
+{
+  "tree": "7c49f4b7847b5fe27aa1662ed362617ffdebeadc",
+  "head": "05520cc81a99f541f1d885b661c8a7607760ca03",
+  "base": "031c0613a876b5ceb1fafedcd1b6f2fee24e2e27",
+  "branch": "claude/bim-w1.570",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:50:14Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.570.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.570.md",
+      "kind": "remark",
+      "problem": "Point 2 puts an \"Edition N\" line on the draft's first sheet, but point 1 and In scope write the viewer file after the workbook, and a writer fault leaves the draft standing. If the writer fails on edition 3, the draft says \"Edition 3\" with no house.3.js. The next run finds 2 as the largest number in viewer/ and calls a different draft \"Edition 3\" as well.",
+      "fix": "Say what happens to the edition line and number when the writer fails, for example that the number is used up or that the line is written only once the file is there. Name the test for that case."
+    },
+    {
+      "file": "requirements/briefs/W1.570.md",
+      "kind": "remark",
+      "problem": "The first STOPS mark says every line of the draft is in the file once. Point 6 says the lines of the draft's sheet \"Not your work\" are not in `lines`. A developer cannot tell whether those lines count as lines of the draft for this mark.",
+      "fix": "Word the mark as: every line of the draft, except those on the sheet \"Not your work\", is in the file once."
+    },
+    {
+      "file": "requirements/briefs/W1.570.md",
+      "kind": "remark",
+      "problem": "Points 2 and 5 need changes in bim/draft/ (the edition line in the workbook and a new field on `Cause`). The In scope table lists no file there and no update to architecture/design/draft.md.",
+      "fix": "Add bim/draft/workbook.py, bim/draft/causes.py and architecture/design/draft.md to the In scope table."
+    },
+    {
+      "file": "requirements/briefs/W1.570.md",
+      "kind": "remark",
+      "problem": "The template's \"Design first\" and \"Report\" headings are missing. AGENTS.md says a brief answers every heading of the template.",
+      "fix": "Add \"Design first\" (architecture/design/viewer.md before the code) and \"Report\" (what to send the manager)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.570.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.570.md",
+          "kind": "remark",
+          "problem": "Point 2 puts an \"Edition N\" line on the draft's first sheet, but point 1 and In scope write the viewer file after the workbook, and a writer fault leaves the draft standing. If the writer fails on edition 3, the draft says \"Edition 3\" with no house.3.js. The next run finds 2 as the largest number in viewer/ and calls a different draft \"Edition 3\" as well.",
+          "fix": "Say what happens to the edition line and number when the writer fails, for example that the number is used up or that the line is written only once the file is there. Name the test for that case."
+        },
+        {
+          "file": "requirements/briefs/W1.570.md",
+          "kind": "remark",
+          "problem": "The first STOPS mark says every line of the draft is in the file once. Point 6 says the lines of the draft's sheet \"Not your work\" are not in `lines`. A developer cannot tell whether those lines count as lines of the draft for this mark.",
+          "fix": "Word the mark as: every line of the draft, except those on the sheet \"Not your work\", is in the file once."
+        },
+        {
+          "file": "requirements/briefs/W1.570.md",
+          "kind": "remark",
+          "problem": "Points 2 and 5 need changes in bim/draft/ (the edition line in the workbook and a new field on `Cause`). The In scope table lists no file there and no update to architecture/design/draft.md.",
+          "fix": "Add bim/draft/workbook.py, bim/draft/causes.py and architecture/design/draft.md to the In scope table."
+        },
+        {
+          "file": "requirements/briefs/W1.570.md",
+          "kind": "remark",
+          "problem": "The template's \"Design first\" and \"Report\" headings are missing. AGENTS.md says a brief answers every heading of the template.",
+          "fix": "Add \"Design first\" (architecture/design/viewer.md before the code) and \"Report\" (what to send the manager)."
+        }
+      ],
+      "seconds": 23.7,
+      "tokens": {
+        "input": 75584,
+        "output": 3630
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 23.7,
+  "tokens": {
+    "input": 75584,
+    "output": 3630
+  }
+}

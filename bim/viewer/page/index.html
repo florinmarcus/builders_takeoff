@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<!-- The page can ask the network for nothing, and runs no script but its own files, whatever stands in a house -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>BIM model viewer</title>
+<meta name="claude:search" content="A house in 3D and from above, stop by stop, for an estimator to see what was read from the drawings, what was not counted and what is in doubt.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="viewer.css"></head><body>
+<main id="v"><div id="tools"><div class="seg" id="mode"><button data-m="3d">3D</button><button data-m="top">From above</button></div><button id="draw" aria-pressed="false">See the drawing</button><button id="more" aria-pressed="false">Show…</button></div><div id="pop" hidden></div><span class="side" id="sa">The drawing</span><span class="side" id="sb">What we read</span><button id="grip" role="slider" aria-label="Drag across: the drawing on the left, what we read on the right" aria-valuemin="0" aria-valuemax="100" hidden></button><div id="key"><p id="flag" class="nogap">No red: we have not worked out what is missing</p><div class="seg" id="pals" role="group" aria-label="Colours"></div><p id="kinds"></p></div><section class="card" id="card" hidden></section></main>
+<aside id="side"><header><h1>A walk round the house, as we read it</h1><p class="made" id="made"></p><div class="seg" id="tab"><button data-b="tour">Take me round</button><button data-b="nums">All the numbers</button></div></header>
+<section id="tour" aria-live="polite"></section><section id="nums" hidden><input id="find" type="search" placeholder="Find a room, such as study" aria-label="Find a room or a number"><div id="lines"></div></section>
+<div id="track"></div><nav id="nav"><button id="back">Back</button><button id="next">Next</button></nav></aside>
+<!-- Plain scripts, in this order: the browser takes them as they are, from a folder, with no server, no network and no build -->
+<script src="three.js"></script>
+<script src="read.js"></script>
+<script src="palettes.js"></script>
+<script src="draw.js"></script>
+<script src="ui.js"></script>
+<script src="page.js"></script>
+<script src="the-house.js"></script>
+</body></html>

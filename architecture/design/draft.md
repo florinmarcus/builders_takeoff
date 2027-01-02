@@ -45,11 +45,12 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
-| Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt; where a door is still in it: "less 1 of its 2 doors", in doubt; a house total names each floor that is not in it (W1.518, W1.537, [how high the ceiling is](run.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
+| Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt; where a door is still in it: "less 1 of its 2 doors", in doubt; a house total names each floor that is not in it (W1.518, W1.537, [how high the ceiling is](run-questions.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling. One that slopes says that the slope adds to it, and "at least this much" where no other open question may make it smaller (W1.522) |
 | Inside walls: length, both areas. Where a person gave their type (W1.546): 20 if they said "framed", 14 if "brick or block" | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
+| Of them what a person says is a [glazed screen, or stands already](wall-types.md#a-wall-that-changes-kind-on-its-way): its length alone, on a line of its own (W1.572) | not settled: a screen is 20 or 23; what stands is no new work | how the screen is made |
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
-| Wall shared with a neighbour: both lengths (W1.531: [by a person's word](run.md#a-wall-shared-with-a-neighbour-w1531)) | not settled: 14 | whether it is brick or block; who pays for it is for the firm to say |
+| Wall shared with a neighbour: both lengths (W1.531: [by a person's word](run-questions.md#a-wall-shared-with-a-neighbour-w1531)) | not settled: 14 | whether it is brick or block; who pays for it is for the firm to say |
 | Skirting | not settled: 22 or 28 | timber or not |
 
 **What a line is not to be used for** stands first in its "how it was measured", on each total too, and once on the first sheet (`Place.says`). Today one item has it, the walls of the rooms (W1.538): "For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed
@@ -152,6 +153,8 @@ flowchart LR
 ## The workbook
 
 Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where rooms are not their work, [not your work](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+
+**The edition** (W1.570): the first sheet says which making of the draft it is, and when: "Edition 3, 1 Jan 2027, 14:05." [The viewer's file](viewer.md) says the same, so a person sees whether the two belong together. Each question and answer keeps the doubts it is made of, so that the viewer can show where.
 
 **The scale, where a sheet is a little off** (W1.502, [the rule](reader-scale.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
 

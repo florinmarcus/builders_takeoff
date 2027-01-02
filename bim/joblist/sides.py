@@ -1,5 +1,6 @@
-"""The outside sides of a floor, and those that a person said join a neighbour's house (W1.531; design: architecture/design/run.md, "A wall shared with a
-neighbour"). The outline does not change: a length of the outside walls is told in two lines that add up to it."""
+"""The outside sides of a floor, and those that a person said join a neighbour's house (W1.531; design:
+architecture/design/run-questions.md, "A wall shared with a neighbour"). The outline does not change: a length of the outside walls is
+told in two lines that add up to it."""
 from __future__ import annotations
 
 from collections.abc import Sequence

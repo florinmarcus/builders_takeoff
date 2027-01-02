@@ -107,9 +107,16 @@ flowchart LR
 | `bim/joblist/answers/` | `architecture/design/questions.md` |
 | `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
 | `bim/joblist/scope.py` | `architecture/design/part-of-a-job.md` |
+| `bim/joblist/spans.py` | `architecture/design/part-of-a-job.md` |
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
+| `bim/viewer/` | `architecture/design/viewer.md` |
 | `bim/run/` | `architecture/design/run.md` |
+| `bim/run/question.py` | `architecture/design/run-questions.md` |
+| `bim/run/floor_questions.py` | `architecture/design/run-questions.md` |
+| `bim/run/height_on_walls.py` | `architecture/design/run-questions.md` |
+| `bim/run/how_high.py` | `architecture/design/run-questions.md` |
+| `bim/run/shared.py` | `architecture/design/run-questions.md` |
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |

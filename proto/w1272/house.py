@@ -30,19 +30,17 @@ from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
-from bim.joblist import held, needs, nrm, old_walls
+from bim.joblist import held, needs, nrm, old_walls, stairs
 from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
-from bim.joblist import stairs
 from bim.joblist.compare import changed, only_second, pair_rooms
 from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt, as_data
 from bim.joblist.floor_said import FloorAnswer
-from bim.joblist.height_said import DoorSaid, HeightSaid
-from bim.joblist.height_said import seen as seen_height
-from bim.joblist.wall_types import TypesSaid
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
+from bim.run import far_off
+from bim.run import floor_questions as fq
 
 SCALING = "scaling"                       # a question older HOUSE.json files hold about a "do not scale" note: no longer asked (ADR 0134)
 
@@ -68,25 +66,18 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
     for s in house["storeys"]:
         answers, doors = (json.loads(Path(f).read_text(encoding="utf-8")) for f in s["readings"][n][:2])
         found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
-        out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
+        out.append(as_said(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
-                                seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
-                                old=old_walls.read(json.loads(Path(s["old_walls"]).read_text(encoding="utf-8"))) if "old_walls" in s else None,
-                                types=types_of(s.get("types_said"))))
+                                seen=tuple(map(_eye, s.get("by_eye", ()))) if seen else (), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
+                                old=old_walls.read(json.loads(Path(s["old_walls"]).read_text(encoding="utf-8"))) if "old_walls" in s else None), s))
     return out
 
 
-def types_of(said: dict | None) -> TypesSaid | None:
-    """The types a person gave the inside walls, as a file holds them."""
-    return TypesSaid(said["when"], tuple((name, made, tuple(walls)) for name, made, walls in said["types"])) if said else None
-
-
-def height_of(said: dict | None, number: str, page: int) -> tuple[eye.Height, ...]:
-    """The height a person gave, as a file holds it, for the list."""
-    if not said:
-        return ()
-    door = DoorSaid(**said["door"]) if said.get("door") else None
-    return seen_height(HeightSaid(**{**said, "rooms": tuple((tuple(at), n) for at, n in said["rooms"]), "door": door}), number, page)
+def as_said(r: held.Reading, storey: dict) -> held.Reading:
+    """The reading with what a person said of the floor at the second stop, as the file holds it by the key of each question."""
+    for q in (q for q in fq.QUESTIONS if q.into_reading and storey.get(f"{q.key}_said")):
+        r = q.into_reading(r, q.read(storey[f"{q.key}_said"]))
+    return r
 
 
 def _ref(x):
@@ -114,12 +105,15 @@ def questions(house: dict, answers: dict) -> tuple[ak.Ask, ...]:
                                tuple(x["corner"]) if "corner" in x else None, x.get("along", "y")) for x in house.get("asks", ()) if x["kind"] != SCALING], answers)
 
 
-def flood(walls, piers, bridge: float = 0.15, cell: float = 0.02) -> float:
-    """The area no path from outside can reach, m2, walls and all inside the ring, with gaps up to `bridge` taken as shut. Knows nothing of the rooms."""
+def flood(walls, piers, bridge: float = 0.15, cell: float = 0.02) -> float | None:
+    """The area no path from outside can reach, m2, walls and all inside the ring, with gaps up to `bridge` taken as shut. Knows nothing of the rooms.
+    None: they span too much ground to lay a grid over (W1.554)."""
     import numpy as np
 
     from bim.bimmodel.regions import body_of
     shapes = [body_of(w) for w in walls] + [[tuple(p) for p in x["corners"]] for x in piers]
+    if far_off.ground(shapes) > far_off.MOST_M2:
+        return None
     xs, ys = [p[0] for s in shapes for p in s], [p[1] for s in shapes for p in s]
     x = np.arange(min(xs) - 1, max(xs) + 1, cell) + cell / 2
     y = np.arange(min(ys) - 1, max(ys) + 1, cell) + cell / 2
@@ -168,6 +162,12 @@ def flood(walls, piers, bridge: float = 0.15, cell: float = 0.02) -> float:
             break
     out = grown(out, n) & ~solid                              # back to the walls' real faces
     return float((~out & ~outer).sum()) * cell * cell
+
+
+def _flooded(whole: float | None, rooms: float, solid: float) -> str:
+    if whole is None:
+        return "not looked at: its walls span too much ground"
+    return f"inside {whole:.2f}, rooms {rooms:.2f}, inside walls and boxings {solid:.2f}, gap {whole - rooms - solid:.2f} m2"
 
 
 def pair(house: dict, seen: bool = True) -> list[list[held.Reading]]:
@@ -305,8 +305,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
             gap = c.space - c.rooms - c.bodies
             check(f"{s['name']}: rooms and walls fill the inside area", abs(gap) <= held.FILL * c.space, f"inside {c.space:.2f}, rooms {c.rooms:.2f}, walls and boxings {c.bodies:.2f}, gap {gap:.2f} m2")
         solid = _solid(inner, piers)
-        print(f"      {s['name']}, by a flood from outside: inside {whole:.2f}, rooms {rooms:.2f}, inside walls and boxings {solid:.2f}, gap {whole - rooms - solid:.2f} m2"
-              + ("" if c.space_checked else f" (no ring to check against: {c.why_not})"))
+        print(f"      {s['name']}, by a flood from outside: {_flooded(whole, rooms, solid)}" + ("" if c.space_checked else f" (no ring to check against: {c.why_not})"))
     bad = [r for r in rows if not r.agrees]
     print(f"two readings: {len(rows)} lines, {len(rows) - len(bad)} within 2%, {len(bad)} not; only in the second: {[(x.storey, x.item, x.what, round(x.quantity, 2)) for x in extra]}")
     for r in rows:
