@@ -17,7 +17,8 @@ from bim.run.clock import TIMES
 
 STOP = {1: "the first stop", 2: "the second stop", 3: "the third stop"}                  # as a person is told of a gate
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
-YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
+YES, NEARLY, SCALE, WRONG, OUT = "yes", "nearly", "another scale", "outline wrong", "leave it out"
+MEASURED = (YES, NEARLY)                   # the floor is measured, and the answer may speak of its spaces and its walls
 FIRST = "the first reading"                # of a floor read twice: that one stands, with what was said of it
 PUT_RIGHT = "put right"
 ITSELF = 0.5                               # two boxes on one page that share so much of the smaller are one plan
@@ -58,6 +59,7 @@ class Floor:
     plans: tuple[Page, ...] = ()
     old: OldPlan | None = None            # no reading stands on it
     again: bool = False                   # its second reading, which a person asked for after it was read whole
+    nearly: str = ""                      # what a person said is wrong with its outline, which is nearly right (W1.593)
     said: tuple[FloorAnswer, ...] = ()    # gate 2, of its spaces that are not counted; no reading stands on it
     told: Mapping[str, object] = field(default_factory=dict)             # gate 2, by the key of each question of `floor_questions`; nor on this
 
@@ -221,12 +223,13 @@ def look(got: Mapping, floor: str, says: Sequence[str], spaces: Sequence[Mapping
     at, word = f"the second stop, {floor}", got.get("says")
     if word not in says:
         raise Refused(f"{at}: says {word!r}; it is one of {', '.join(says)}")
-    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", *keys)}.get(word, ())), at)
+    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces", *keys), NEARLY: ("where", "spaces", *keys)}.get(word, ())), at)
     if word == SCALE:
         return Look(word, _scale(got.get("scale"), at), _sure(got, at))
-    if word == YES and got.get("spaces"):
-        return _spaces(got, at, {x["space"]: x for x in spaces})
-    return Look(word, where=_words(got.get("where"), f"{at}: where the outline is wrong") if word == WRONG else "")
+    where = _words(got.get("where"), f"{at}: where the outline is wrong") if word in (WRONG, NEARLY) else ""
+    if word in MEASURED and got.get("spaces"):
+        return replace(_spaces(got, at, {x["space"]: x for x in spaces}), says=word, where=where)
+    return Look(word, where=where)
 
 
 def _spaces(got: Mapping, at: str, asked: Mapping[str, Mapping]) -> Look:

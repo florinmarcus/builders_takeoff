@@ -57,6 +57,8 @@ KINDS = {
     "said_open": K("A person gave a part of a space as floor with a ceiling, and not which part. Some of that space is open to the floor above, so its ceiling may be smaller.", changes=(CEILING,), who=US),
     # a room that a person said has no floor in a part of it (W1.498, `no_floor.py`)
     # the floor's half of the question: asked as `of` says, never by itself
+    "nearly": K("You said that the outline of this floor is nearly right, and what is wrong: {}. We measured it as it stands.",
+                changes=(*ROOM, *ANY_WALL, DOORWAY), who=US),
     "no_floor": K("You said how much of this room has no floor.", changes=(FLOOR,), who=US),
     "round_it": K("You said how much of this room has no floor, and not where it lies. So its skirting, its walls and its ceiling may be other than this.",
                   changes=(CEILING, PERIMETER, ROOM_WALLS), who=US),

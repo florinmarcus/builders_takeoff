@@ -61,6 +61,7 @@ class Reading:
     slopes: dict[str, str] = field(default_factory=dict)      # the rooms whose ceiling a person said slopes, and the words: `SAID_SLOPES`
     old: ow.OldWalls | None = None                            # by the plan as it is now, which part of each wall stands; None: none was named
     types: wt.TypesSaid | None = None                         # the types a person gave its inside walls
+    nearly: str = ""                                          # what a person said at gate 2 is wrong with its outline, which is nearly right
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000

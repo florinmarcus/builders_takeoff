@@ -616,9 +616,9 @@ def gate2(tmp_path, folder, key, name, **what):
     (at / name).write_text(json.dumps(what))
 
 
-def said_at_gate2(tmp_path):
+def said_at_gate2(tmp_path, **more):
     """The run now asks about one space as it was, and one that is larger. The listed reading is k1. What the replay answers, and how much of it is lost."""
-    gate2(tmp_path, "now", "k9", "question.json", floor=G, scale=50, spaces=[{"space": "3.00 m2 at 1, 2"}, {"space": "9.50 m2 at 7, 7"}])
+    gate2(tmp_path, "now", "k9", "question.json", floor=G, scale=50, spaces=[{"space": "3.00 m2 at 1, 2"}, {"space": "9.50 m2 at 7, 7"}], **more)
     lost = rp._gate2(tmp_path / "saved", tmp_path / "now", {"ground-floor": Path("floors/ground-floor/k1")})
     return json.loads((tmp_path / "now" / "gate2" / "ground-floor-k9" / "answer.json").read_text()), lost
 
@@ -642,6 +642,15 @@ def test_of_two_answers_on_a_floor_the_one_on_the_listed_reading_counts(tmp_path
         gate2(tmp_path, "saved", k, "answer.json", **what, **TIMED)
     got, lost = said_at_gate2(tmp_path)
     assert got["says"] == "yes" and got["spaces"] == {"3.00 m2 at 1, 2": {"floor": "all"}} and lost == {G: 1}
+
+
+@pytest.mark.parametrize("knows", [True, False])
+def test_a_floor_said_to_be_nearly_right_stays_so_where_the_version_played_knows_the_word(tmp_path, knows):
+    gate2(tmp_path, "saved", "k1", "question.json", floor=G)
+    gate2(tmp_path, "saved", "k1", "answer.json", says="nearly", where="a corner", spaces=SPACES, **TIMED)
+    got, lost = said_at_gate2(tmp_path, says=["yes", *["nearly"] * knows])
+    its = {"says": "nearly", "where": "a corner"} if knows else {"says": "yes"}
+    assert (got, lost) == ({**its, **TIMED, "spaces": {"3.00 m2 at 1, 2": {"floor": "all"}}}, {G: 1})
 
 
 def test_spaces_told_of_another_reading_alone_are_lost_and_told(tmp_path):

@@ -16,7 +16,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "level": "no storey height, so walls are missing", "status": "all new work or not", "some_there": "which part is there already", "finish": "which finishes", "type": "which wall type", "stair": "a space taken for a stair, a lift or a void is left out",
     "said_walls": "skirting and walls of a space whose floor a person gave are not measured", "said_ceiling": "nobody said whether a space whose floor a person gave has a ceiling",
     "said_part": "a part of the space above was given as floor, and all of it is off this ceiling", "said_open": "some of this space is open to the floor above, and nobody said whether the floor given lies there",
-    "no_floor": "some of it has no floor, by your answer",
+    "nearly": "the outline of this floor is only nearly right, by your answer", "no_floor": "some of it has no floor, by your answer",
     "round_it": "some of its floor is open, and nobody said where",
     "under_it": "some of the floor above is open, and nobody said where",
     "open_plan": "more than one name in one open space", "no_name": "a room with no name read.{0}", "words": "printed here and not used: {0}", "screen": "a glass screen, not measured",
@@ -52,7 +52,8 @@ STILL_IN = tuple(SHORT[k] for k in ("doors_in", "windows_in"))           # what 
 LEAD = re.compile("(?:our second reading only: )?(?:" + "|".join(re.escape(w.partition("{")[0]) for w in SHORT.values() if ": {" in w) + ")")
 EACH = {k for k, words in SHORT.items() if "{" in words}      # one question a kind, whose lines each say their own case, in full
 LISTED = {k for k, kind in KINDS.items() if "{}" in kind.text and k not in EACH and not k.startswith("ask ")}      # one question a kind, whose cases stand at the question, each with a number the lines name
-HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used.",
+HEAD = {"nearly": "You said that the outline of a floor is nearly right, and what is wrong there. We measured it as it stands.",
+        "unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used.",
         "runs_in": "Outside walls run on into the house. Each such stretch is an inside wall: it is in no length and no area here. Measure it on the plan."}
 
 

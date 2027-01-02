@@ -69,7 +69,8 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
         out.append(as_said(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
                                 seen=tuple(map(_eye, s.get("by_eye", ()))) if seen else (), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
-                                old=old_walls.read(json.loads(Path(s["old_walls"]).read_text(encoding="utf-8"))) if "old_walls" in s else None), s))
+                                old=old_walls.read(json.loads(Path(s["old_walls"]).read_text(encoding="utf-8"))) if "old_walls" in s else None,
+                                nearly=s.get("nearly", "")), s))
     return out
 
 

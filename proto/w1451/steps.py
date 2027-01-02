@@ -205,7 +205,7 @@ class Scripts:
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
             seen |= {k: v for q in fq.QUESTIONS for k, v in q.seen(held, f.name).items()}
-            seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
+            seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"])) | {"floor_m2": large_gap.listed(held, f.name)}
             seen |= {"old_walls": said, "old_plan": self._old_key(f)} if (said := old_plans.asked(r.old)) else {}             # another box: another picture
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
@@ -295,7 +295,7 @@ class Scripts:
     def _storey(self, f: Floor, at: Path, scale: float) -> dict:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
         stairs = {} if json.loads((at / "steps.json").read_text(encoding="utf-8"))["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
-        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}),
+        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}), **({"nearly": f.nearly} if f.nearly else {}),
                 **{f"{q.key}_said": asdict(x) for q in fq.QUESTIONS if q.into_reading and (x := f.told.get(q.key))},
                 **({"old_walls": str(old)} if (old := self._old(f, at)) else {}),
                 "sheet": f.number, "page": f.plan.page}

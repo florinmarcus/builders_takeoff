@@ -89,6 +89,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     r, highs, own, lost, into = as_answered(h, r)
     none = add_storey(h, r)
     status = h.note(st, "status")
+    if r.nearly:
+        h.note(st, "nearly", r.nearly.rstrip("."), about=(st,))
     gone = hold_walls(h, r, hs.for_walls(h, st, highs), own, none, status, tallest)
     hold_rooms(h, r, highs, none)
     ask_of_uneven(h, st)
