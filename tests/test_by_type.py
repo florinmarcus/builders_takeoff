@@ -63,7 +63,7 @@ def test_an_answer_goes_by_the_places_and_one_type_takes_many_walls():
 @pytest.mark.parametrize(("bad", "words"), [
     ("S1", "is no answer"), ({}, "is no answer"), ({" ": {"walls": [P]}}, "has no name"), ({"Not given": {"walls": [P]}}, "are called so"), ({"S1": {"walls": []}}, "has no walls"), ({"S1": [P]}, "has no walls"),
     ({"S1": {"walls": ["3"]}}, "not by its number"), ({"S1": {"walls": [3]}}, "not by its number"), ({"S1": {"walls": [P, P]}}, "type 1: wall 3 has type 1 already"), ({"S1": {"walls": [P]}, "S2": {"walls": [P]}}, "type 2: wall 3 has type 1 already"),
-    ({"S1": {"walls": [P]}, "s 1": {"walls": [U]}}, "capitals or spaces alone"), ({"S1": {"walls": [P], "made": "glass"}}, "made of is 'framed' or"), ({"S1": {"walls": [P], "by": "somebody"}}, "no more than walls and made")])
+    ({"S1": {"walls": [P]}, "s 1": {"walls": [U]}}, "capitals or spaces alone"), ({"S1": {"walls": [P], "made": "glass"}}, "made of is 'framed' or"), ({"S1": {"walls": [P], "by": "somebody"}}, "no more than walls, parts and made")])
 def test_what_cannot_be_is_refused_in_a_plain_sentence(bad, words):
     with pytest.raises(Refused, match=words):
         by_type.taken({**AT, "types": bad}, G, QUESTION)
@@ -200,6 +200,32 @@ def test_the_second_picture_marks_each_inside_wall_and_many_are_drawn_twice_as_l
     few, many = (pymupdf.Pixmap(tmp_path / x) for x in ("few.png", "many.png"))
     assert many.width == 2 * few.width and abs(many.height - 2 * few.height) <= 1
     assert sum(few.pixel(x, y)[0] > 150 > few.pixel(x, y)[1] for x in range(0, few.width, 7) for y in range(0, few.height, 7)) > 20
+
+
+def test_the_numbers_stand_on_the_plan_in_the_sheets_own_colours_for_its_key(tmp_path):
+    """W1.580: the sheet fills its one partition blue. One picture keeps that blue whole, with the wall's number off the wall; the other draws over it."""
+    pymupdf = pytest.importorskip("pymupdf", reason="needs the PDF tools")
+    from tests import run_house as rh
+    run = rh.Job(tmp_path)
+    plan = tmp_path / "in" / rh.FILES["Ground floor"]
+    with pymupdf.open(plan) as pdf:
+        a, b = (((rh.AT[0] + x * 20) * rh.PT, (rh.AT[1] - y * 20) * rh.PT) for x, y in ((rh.P, rh.D), (rh.P + 0.1, 0.0)))
+        pdf[0].draw_rect(pymupdf.Rect(a, b), color=None, fill=(0.0, 0.4, 1.0), overlay=False)
+        pdf.save(tmp_path / "new.pdf")
+    (tmp_path / "new.pdf").replace(plan)
+    run.sheets()
+    first = run.run / "gate1" / "answer.json"
+    first.write_text(json.dumps({**json.loads(first.read_text()), "by_type": True}))
+    run.go()
+    folder, = run.open(2).values()
+    asked = json.loads((folder / "question.json").read_text())
+
+    def blue(name):
+        pix = pymupdf.Pixmap(folder / name)
+        return sum(pix.pixel(x, y)[:3] == (0, 102, 255) for x in range(pix.width) for y in range(0, pix.height, 3))
+    assert blue(asked["walls_as_drawn"]) > 1000 and blue(asked["walls_picture"]) == 0
+    assert "Go by the colours on the plan, never by the key alone" in asked["how_to_answer"] and "say both in that same question" in asked["how_to_answer"]
+    assert "one yes for all" in asked["how_to_answer"] and (run.run / "gate1" / "pages" / "01.png").exists()
 
 
 def test_the_same_through_drawn_sheets_and_the_real_steps(tmp_path):

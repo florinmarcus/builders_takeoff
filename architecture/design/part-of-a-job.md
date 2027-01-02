@@ -1,6 +1,6 @@
 # Only a part of the job is theirs (W1.543)
 
-**What this page is for:** how a person says that only some floors or rooms are their work, and what the draft then holds. The dry lining firm often prices a part ([ADR 0260](../../decisions/0260-a-part-of-a-job-is-cut-from-the-finished-list.md)). **Built: the cut, and the sheet of the rest. Designed: the questions at the stops, which come next; till then nobody is asked, and no draft changes.**
+**What this page is for:** how a person says that only some floors or rooms are their work, and what the draft then holds. The dry lining firm often prices a part ([ADR 0260](../../decisions/0260-a-part-of-a-job-is-cut-from-the-finished-list.md)). Built: the questions at the stops, the cut, and the sheet of the rest.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the route](bim.md) → [the single run](run.md) → **this page**. Kinds of work are ruled out [at the first stop](run.md#what-each-gate-shows-and-takes) already.
 
@@ -29,10 +29,15 @@ flowchart LR
 
 - **Where nothing is said, or every room is theirs, the list is handed on as it is.**
 - **A line that is cut keeps the words of how the whole was measured**, then says what is here: "of your part: 4.00 m of these 13.00 m of wall, less 1.89 m2 for 1 opening(s)".
+- **A floor where no room is theirs goes to the rest whole**, its outside walls too, as if the first stop had said so; else metres of a floor that is not theirs would stand in the house's total. The sheet of the rest has those walls with the reason, and the first sheet names the floor.
 - **A wall between a room of theirs and one that is not** is in their part alone. The sheet of the rest says so, as another firm would miss it there. Counted on 22 floors of 10 known houses: the metres beside other rooms only are 9 to 45% of such walls for one room, 4 to 32% for two side by side. So they are not counted whole.
 - **A stretch with no room held on either side** is theirs, and the line says how many metres. Spaces on no floor line, as a stair, are nobody's rooms here. A wall that stands among other rooms alone goes with them whole.
-- **How much of a length stands already** ([by the old plan](bim-model-old-walls.md)) is told after the cut, on each list, as no length may move behind it. Where a line holds a wall that is parted between the two lists, nobody knows which of its metres stand: it says "not told apart by the old plan".
+- **How much of a length stands already** ([by the old plan](bim-model-old-walls.md)) is told after the cut, on each list, as no length may move behind it. Of a wall that is parted between the two lists each has the word on its own metres.
 - **No wall of the BIM model is cut**: only its metres are told in two.
+
+### A part of a wall
+
+A line of inside walls may hold only some metres of a wall. Then it says which, from where to where along it (`Line.spans`); with none, its walls are whole. Who cuts a line sets them, and who comes after reads them, never the whole wall: the cut of a part, the old plan, an answer that takes a wall out. All sums over them stand in one place, `bim/joblist/spans.py`: how long, how much of an opening stands in them (`share`), and where they lie on the plan (W1.572). Of an opening across the end of a part each part loses its own piece and names it (`lines.parts_of_walls`); one with no size is still in the part that its middle stands in.
 
 ## The doubts
 
@@ -51,7 +56,7 @@ Made after the cut: a kind of work with no line in their part is named, with a w
 
 Only where a room is not theirs: the lines of the rest, by kind of work and then by floor, with totals called "total of these rooms", each with its state and its doubts in few words, and no question's number. None of it is in the draft. A total of the whole never stands beside the part without its name.
 
-## Next: the questions at the stops (designed)
+## The questions at the stops
 
 ```mermaid
 flowchart TD
@@ -61,8 +66,11 @@ flowchart TD
     w -- "some rooms<br/>are not" --> r["the second stop, a floor at<br/>a time: which, by number?"] --> p["PartSaid"]
 ```
 
-- **Asked once.** The second stop speaks of rooms only after "only a part", and then each room on the picture has its number, as "room 3". An answer names a room by its place.
-- **A floor that is not theirs** is not read and asks no AI. It is never called "not measured".
+- **Asked once.** The second stop speaks of rooms only after "only a part" (`part.QUESTION`, one of [its list](run-questions.md#to-add-a-question)), and then each room on the picture has its number, as "room 3". An answer names a room by its place.
+- **A floor that is not theirs** is not read and asks no AI. It is never called "not measured". The ceiling under it is in doubt, as under a floor that was not read: nobody can say what opens it.
+- **In the viewer** it has its place among the floors, not measured, with that reason and no drawing.
+- **With "only a part" and nothing left out** the first sheet says that the numbers are of the whole job.
+- **The saved list** (`list/`) is of the whole floor, and so are its checks; the draft alone is parted.
 - **The third stop** does not put a question that bears on lines of the rest alone.
 
 ## Code map
@@ -70,9 +78,13 @@ flowchart TD
 | File | What |
 |---|---|
 | `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, whose a room, a door or a stretch of wall is |
-| `bim/run/listing.py` | `Storey.part`; `_cut` in `draft`, and what follows it |
+| `bim/joblist/spans.py` | [which metres of a wall a line holds](#a-part-of-a-wall), and their sums |
+| `bim/run/listing.py` | `Storey.part`, out of what was said at the second stop; `_cut` in `draft`, and what follows it |
+| `bim/run/theirs.py` | what follows the cut: the words of the totals, what is asked, what is not measured |
+| `bim/run/part.py` | what the two stops ask of a part, and what they take |
+| `bim/run/money.py` | `doubts`: no place that bears on lines of the rest alone |
 | `bim/draft/takeoff.py`, `workbook.py` | `not_theirs`, and its sheet |
 
 ## Tests
 
-`tests/test_part_of_job.py`, the cut on drawn houses: how much of a wall is beside whom; both lists add up to the whole **line by line**, for six parts of one house and random parts of 40; which list a doubt stands on. `tests/test_part_in_draft.py`: the draft and the sheet against the draft of the whole house; the words of the totals; two rooms of one name and one with none, each by itself; each reader that must see the whole floor.
+`tests/test_part_of_job.py`, the cut on drawn houses: how much of a wall is beside whom; both lists add up to the whole **line by line**, for six parts of one house and random parts of 40; which list a doubt stands on. `tests/test_part_in_draft.py`: the draft and the sheet against the draft of the whole house; the words of the totals; two rooms of one name and one with none, each by itself; each reader that must see the whole floor. `tests/test_part_question.py`: what an answer may hold. `tests/test_part_at_the_stops.py`: from the first stop to both sheets, also through drawn PDFs.

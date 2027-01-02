@@ -1,0 +1,81 @@
+{
+  "tree": "e4fb2a0188544797fc46bdb654fddc41509a93b4",
+  "head": "943c2e67ecfb71db09b31d8385fc189876993649",
+  "base": "83ffbb43f1ebb1d08a1b20f3a15aff14732fd407",
+  "branch": "claude/bim-w1.543-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:23:12Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/money.py",
+      "kind": "remark",
+      "problem": "`doubts` still takes `led` (the places that follow another) from `_followers` without regard to the part. The new `are_in_theirs` filter can drop a leader place whose moved lines are all in the rest, while its follower moves a line of theirs. The follower is then skipped as led and the leader is filtered out, so neither is put to a person. `run.py` does not pass `floors` yet, so no draft is affected today.",
+      "fix": "Before the run passes `floors`, skip a follower only when its leaders are themselves put. Otherwise let the follower through the filter, or keep a leader if it or any of its followers moves a line of theirs. Add a test for a leader that bears on the rest alone and a follower that bears on their rooms."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/scope.py",
+        "bim/run/large_gap.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/part.py",
+        "bim/run/theirs.py",
+        "tests/code_size.txt",
+        "tests/test_part_in_draft.py",
+        "tests/test_part_question.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/money.py",
+          "kind": "remark",
+          "problem": "`doubts` still takes `led` (the places that follow another) from `_followers` without regard to the part. The new `are_in_theirs` filter can drop a leader place whose moved lines are all in the rest, while its follower moves a line of theirs. The follower is then skipped as led and the leader is filtered out, so neither is put to a person. `run.py` does not pass `floors` yet, so no draft is affected today.",
+          "fix": "Before the run passes `floors`, skip a follower only when its leaders are themselves put. Otherwise let the follower through the filter, or keep a leader if it or any of its followers moves a line of theirs. Add a test for a leader that bears on the rest alone and a follower that bears on their rooms."
+        }
+      ],
+      "seconds": 58.5,
+      "tokens": {
+        "input": 211215,
+        "output": 8128
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.2,
+      "tokens": {
+        "input": 133815,
+        "output": 2904
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 79.8,
+  "tokens": {
+    "input": 345030,
+    "output": 11032
+  }
+}

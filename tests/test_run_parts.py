@@ -100,6 +100,12 @@ class Fake:
         (to / "draft.txt").write_text("\n".join(notes))
         return to / "draft.txt"
 
+    def names(self):
+        return {"made_by": "0000000", "job": "A made-up house", "run": "a1b2"}
+
+    def drawing(self, f, at):
+        return {"picture": "data:image/png;base64,AAAA", "box": [-1.0, -1.0, 9.0, 7.0]}
+
 
 class Job:
     def __init__(self, home: Path, steps: Fake, not_yours=(), kind="new", **more):
@@ -286,7 +292,9 @@ def test_a_status_file_that_cannot_be_written_changes_nothing_in_the_draft(tmp_p
         job = Job(home, Fake(house()))
         job.look()
         _, done = job.doubts()
-        out.append((done.draft, done.notes, done.path.read_text()))
+        *said, edition = done.path.read_text().splitlines()
+        assert edition.startswith("Edition 1, ")              # it has the minute in it, and the two are not made in the same one each time
+        out.append((done.draft, done.notes, said))
     assert out[0] == out[1]
     s = Status(tmp_path / "ill" / "status.jsonl")
     s.tell("run", "started")
@@ -612,7 +620,7 @@ def test_a_stair_under_a_floor_nobody_measured_leaves_the_ceiling_below_it_in_do
     up = h.upper()
     up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
     of = [Storey(n, Reading(n, a, h.doors(), 50, "P")) for n, a in ((G, h.ground()), (F, up))]
-    text = listing.STAIR_ABOVE.format(F)
+    text = listing.STAIR_ABOVE.format(F, "not measured")
 
     def doubted(storeys):
         d = listing.draft(storeys, listing.works(storeys, {}))

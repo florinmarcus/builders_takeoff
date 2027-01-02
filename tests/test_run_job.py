@@ -526,7 +526,7 @@ def test_two_starts_at_once_with_a_slow_ai_both_get_to_the_question(tmp_path):
     cmd = [sys.executable, str(Path(__file__).resolve().parents[1] / "proto" / "w1451" / "run.py"), str(job.home / "in"), str(job.run)]
     runs = [subprocess.Popen(cmd, env=job.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(2)]
     said = [r.communicate(timeout=60) for r in runs]
-    assert [r.returncode for r in runs] == [0, 0], said
+    assert [r.returncode for r in runs] == [0, 0], "\n\n".join(err for _, err in said)            # whole: a list of both is cut short in the log of CI
     assert all("The job is a new house in place of an old one." in out and Path(out.split("Its picture: ")[1].splitlines()[0]).exists() for out, _ in said)
 
 

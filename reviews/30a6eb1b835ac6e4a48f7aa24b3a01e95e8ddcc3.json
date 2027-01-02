@@ -1,0 +1,91 @@
+{
+  "tree": "30a6eb1b835ac6e4a48f7aa24b3a01e95e8ddcc3",
+  "head": "57579254e3b781da50bdb0d044395c79f8689aa9",
+  "base": "e56350308979cfb6f45b1581a668cee2a24c7a00",
+  "branch": "claude/bim-w1.543-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:31:49Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/part.py",
+      "kind": "remark",
+      "problem": "NONE_LEFT_OUT says \"these numbers are of the WHOLE job\" even when a floor is missing from them. Example: only_a_part is true, no floor is in not_my_floors, every answered floor says not_mine \"none\", and one floor's reading fails or is left out at the second stop. The first sheet then claims the whole job, and a later line says NOT MEASURED for that floor.",
+      "fix": "Have the note say only that nothing was left out as not yours, for example \"so all that was measured is taken as yours; see NOT MEASURED for any floor that is missing\". Alternatively, pass the floors that were not measured to `part.notes` and name them there. Add a case with a failed floor to tests/test_part_at_the_stops.py."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/scope.py",
+        "bim/run/floor_questions.py",
+        "bim/run/gates.py",
+        "bim/run/large_gap.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/part.py",
+        "bim/run/run.py",
+        "bim/run/theirs.py",
+        "tests/code_size.txt",
+        "tests/test_floor_questions.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_part_in_draft.py",
+        "tests/test_part_question.py",
+        "tests/test_parted_walls.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/part.py",
+          "kind": "remark",
+          "problem": "NONE_LEFT_OUT says \"these numbers are of the WHOLE job\" even when a floor is missing from them. Example: only_a_part is true, no floor is in not_my_floors, every answered floor says not_mine \"none\", and one floor's reading fails or is left out at the second stop. The first sheet then claims the whole job, and a later line says NOT MEASURED for that floor.",
+          "fix": "Have the note say only that nothing was left out as not yours, for example \"so all that was measured is taken as yours; see NOT MEASURED for any floor that is missing\". Alternatively, pass the floors that were not measured to `part.notes` and name them there. Add a case with a failed floor to tests/test_part_at_the_stops.py."
+        }
+      ],
+      "seconds": 90.9,
+      "tokens": {
+        "input": 593683,
+        "output": 12526
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1451/pictures.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.6,
+      "tokens": {
+        "input": 279566,
+        "output": 4982
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 125.7,
+  "tokens": {
+    "input": 873249,
+    "output": 17508
+  }
+}

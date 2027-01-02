@@ -105,8 +105,10 @@ flowchart LR
 | `bim/joblist/answers/` | `architecture/design/questions.md` |
 | `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
 | `bim/joblist/scope.py` | `architecture/design/part-of-a-job.md` |
+| `bim/joblist/spans.py` | `architecture/design/part-of-a-job.md` |
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
+| `bim/viewer/` | `architecture/design/viewer.md` |
 | `bim/run/` | `architecture/design/run.md` |
 | `bim/run/apart.py` | `architecture/design/faults.md` |
 | `bim/faults.py` | `architecture/design/faults.md` |
@@ -117,6 +119,8 @@ flowchart LR
 | `bim/run/how_high.py` | `architecture/design/run-questions.md` |
 | `bim/run/shared.py` | `architecture/design/run-questions.md` |
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
+| `bim/run/part.py` | `architecture/design/part-of-a-job.md` |
+| `bim/run/theirs.py` | `architecture/design/part-of-a-job.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |

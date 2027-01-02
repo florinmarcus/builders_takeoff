@@ -63,6 +63,25 @@ def test_how_long_the_run_was_at_work_is_read_over_and_no_other_number_of_that_l
     assert same.main(a, b) == 0 and same.main(a, c) == 1
 
 
+def test_the_line_of_the_edition_is_left_out_and_no_other_note(same, tmp_path):
+    """A draft made before there was such a line has one row less, and the rows below stand one higher: that is no difference. Any other note is one."""
+    from openpyxl import load_workbook
+
+    def notes(x, *lines, sheet=None):
+        at = run(tmp_path / x)
+        book = load_workbook(p := next(at.rglob("*.xlsx")))
+        on = book.create_sheet(sheet) if sheet else book.active
+        for line in lines:
+            on.append([line])
+        book.save(p)
+        return at
+    old, new, later = notes("a", "One note.", "Its end."), notes("b", "One note.", "Edition 3, 1 Jan 2027, 14:05.", "Its end."), notes("c", "One note.", "Edition 12, 28 Feb 2027, 09:31.", "Its end.")
+    assert same.main(old, new) == same.main(new, later) == 0
+    for x, *lines in (("d", "Another note.", "Edition 3, 1 Jan 2027, 14:05.", "Its end."), ("e", "One note.", "Edition 3, 1 Jan 2027, 14:05. Its end."), ("f", "One note.", "Edition 3.", "Its end.")):
+        assert same.main(new, notes(x, *lines)) == 1
+    assert same.main(notes("g", "Edition 3, 1 Jan 2027, 14:05.", sheet="Questions"), notes("h", "Edition 4, 1 Jan 2027, 14:05.", sheet="Questions")) == 1
+
+
 def test_a_file_or_a_run_in_one_alone_and_no_draft_at_all_are_told(same, tmp_path):
     a, b = run(tmp_path / "a"), run(tmp_path / "b")
     shutil.rmtree(b / "P-901" / "draft")
