@@ -1,0 +1,58 @@
+{
+  "tree": "bf653abf0c31e36d6d4cd1465f24ba49c8620df1",
+  "head": "6509e2e4377488ecd0cc92107d9c667b25d782b8",
+  "base": "c7246ed975fa25f1e2ca4482cc912a090c302874",
+  "branch": "claude/bim-w1.574",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:01:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.574.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "`check` calls `house.main` in the same process, so `except Stopped` also catches `Unreadable` and `BadAnswer` and raises them again as plain `Refused`. For example, the `NotSupported` path in `house.py` raises `Unreadable`, and it would now be recorded as \"refused\" instead of \"not a drawing we can read\". The message stays the same and the run still stops.",
+      "fix": "Remove the `except Stopped as e: raise Refused(str(e)) from e` clause and keep the `try`/`finally`. Every stop below `house.main` already has its own kind and can go on up unchanged."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-walls.md",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "`check` calls `house.main` in the same process, so `except Stopped` also catches `Unreadable` and `BadAnswer` and raises them again as plain `Refused`. For example, the `NotSupported` path in `house.py` raises `Unreadable`, and it would now be recorded as \"refused\" instead of \"not a drawing we can read\". The message stays the same and the run still stops.",
+          "fix": "Remove the `except Stopped as e: raise Refused(str(e)) from e` clause and keep the `try`/`finally`. Every stop below `house.main` already has its own kind and can go on up unchanged."
+        }
+      ],
+      "seconds": 37.8,
+      "tokens": {
+        "input": 287272,
+        "output": 5511
+      },
+      "turns": 24
+    }
+  ],
+  "seconds": 37.9,
+  "tokens": {
+    "input": 287272,
+    "output": 5511
+  }
+}

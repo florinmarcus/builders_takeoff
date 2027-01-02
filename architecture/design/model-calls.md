@@ -108,6 +108,7 @@ flowchart LR
 ```
 
 Its prompt is a file `prompts/*.v1.md`; its step has a line in `_steps` and in `MOVED` of `proto/w1451/steps.py`. There is no base class: what two looks share is a function in `pictures.py` or `words.py`.
+It hands `ask` its `shape`, all of an answer that its check looks at ([why](faults.md#whose-fault-is-it-the-ais-answer-or-our-check)), and a line in `KNOWN` of `tests/test_shapes.py` has it tried; its `main` runs in `faults.command()`, and what stops it below is raised by its kind.
 
 A call leaves no record on the machine (`--no-session-persistence`): without the flag `claude -p` keeps all it read, a firm's papers too, under `~/.claude/projects/`.
 

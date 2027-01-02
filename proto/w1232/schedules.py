@@ -17,6 +17,8 @@ from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
+import pymupdf
+
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from bim.reader.job import door_schedule as ds
 from bim.reader.job.door_sheet import read_words_and_rules
@@ -163,12 +165,20 @@ def door_files(more: Mapping) -> tuple[dict[str, list], dict[str, str], Bands]:
     return out, where, same
 
 
+def _is_locked(file: str) -> bool:
+    with pymupdf.open(file) as pdf:
+        return bool(pdf.needs_pass)
+
+
 def _every(files: list[str], broken: list[str]) -> Iterator[Page]:
     """The pages of every file; `broken` gets the name of each that cannot be read: it does not stop the search of the others."""
     for f in files:
         try:
+            if not closed(f) and _is_locked(f):
+                broken.append(Path(f).name)
+                continue
             pages = pages_of(f)
-        except (OSError, RuntimeError, ValueError):                            # damaged, not there, or behind a password
+        except (OSError, RuntimeError):                       # damaged or not there: RuntimeError is what PyMuPDF raises of it
             broken.append(Path(f).name)
             continue
         yield from pages
