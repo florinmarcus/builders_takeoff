@@ -305,6 +305,9 @@ def test_a_floor_that_ran_and_does_not_any_more_makes_it_worse_whatever_was_gain
     old, new = houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(6, 4))
     got = ng.verdict([old], [new], saved=True, stopped=["P-2, floor 1,"])
     assert got.word == "worse" and got.why.startswith("P-2, floor 1, ran and does not run any more; all together down by 5.0 m2")
+    for more in ({"saved": False}, {"saved": True, "unproved": "numbers alone"}):           # nor does it wait for a second reading, or for amounts that prove something
+        got = ng.verdict([old], [new], stopped=["P-2, floor 1,"], **more)
+        assert got.word == "worse" and got.why.startswith("P-2, floor 1, ran and does not run any more; ") and ng.verdict([old], [new], **more).word == "not proven"
     measured, mine = two_houses()                             # by the command: floor 1 of P-998 stops, and floor 2 never ran; the other way round it is no loss
     gone = json.loads(json.dumps(mine))
     gone["houses"]["P-998"]["floors"][0] |= {"ran": False, "lines": [], "told": "it stopped"}

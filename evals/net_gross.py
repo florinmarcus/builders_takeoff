@@ -275,12 +275,12 @@ class Verdict:
     noise: dict[str, float] = field(default_factory=dict)
 
 
-def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]], saved: bool, unit: str = "m2", stopped: Sequence[str] = ()) -> Verdict:
+def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]], saved: bool, unit: str = "m2", stopped: Sequence[str] = (), unproved: str = "") -> Verdict:
     """Of a change that is meant to move numbers, by the table "Is a change better?" of architecture/design/evals-standard.md: by the gain of all houses together, also if
     one of them loses (ADR 0270). A side is its readings, each by house; of two the mean counts, and the larger difference between two of one side is the noise.
-    `stopped`: the floors that ran and do not run any more, in words."""
-    if not saved and min(len(old), len(new)) < 2:
-        return Verdict("not proven", "fresh answers need two readings a side")
+    `stopped`: the floors that ran and do not run any more, in words: the one thing that is told whatever the amounts can prove. `unproved`: why they prove nothing."""
+    if unproved := unproved or ("fresh answers need two readings a side" if not saved and min(len(old), len(new)) < 2 else ""):
+        return Verdict("worse" if stopped else "not proven", "; ".join([*map(NO_MORE.format, stopped), unproved]))
 
     def of(side: Sequence[Mapping[str, Sums]], house: str | None, what: str) -> list[float]:
         return [sum(getattr(x, what) for h, x in r.items() if house in (None, h)) for r in side]
@@ -514,7 +514,7 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     # of every floor of the measure, whatever was measured on it: one that is in no table of this quantity would else stop unseen
     all_ = {p: everywhere(measure, x) for p, x in ours.items()}
     stopped = no_longer([all_[p] for p in a.old], [all_[p] for p in a.new])
-    got = verdict(old, new, a.saved, unit, stopped) if not unproved else Verdict("worse", "; ".join([*map(NO_MORE.format, stopped), unproved])) if stopped else Verdict("not proven", unproved)
+    got = verdict(old, new, a.saved, unit, stopped, unproved)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     print("That is for a change meant to move numbers. One meant to move nothing may differ nowhere: the replay says it.")
     return 0
