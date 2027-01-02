@@ -1,0 +1,98 @@
+{
+  "tree": "6cdf697adb26aa9ffc8fb22e103273270be89d75",
+  "head": "22ef4ae8a65771511e05954a505318489d6773a2",
+  "base": "1a8642d992aab200f852f558f33a75717946e453",
+  "branch": "claude/bim-w1.587",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T04:35:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.587.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/on_picture.py",
+      "kind": "remark",
+      "problem": "draft.md (\"Where a room is\") says the first sheet names each picture file, and the brief says the pictures include those of the wall numbers. `copied` copies `walls.png` and `walls as drawn.png` into `pictures/`, but returns only each floor's `picture.png`. So `Rooms.said` never names the wall pictures on \"Read me first\", and no test checks that it does.",
+      "fix": "Have `copied` return every copied file name for each floor, keeping the main picture apart for the links. Make `Rooms.said` list all of them, and assert in `tests/test_on_picture.py` that the wall pictures are named on the first sheet. Or change draft.md to say that only the room pictures are named."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "\"Where a room is\" says the first sheet names each picture file, and the brief asks for the same. The code does not do this for the wall-number picture. `on_picture.copied` copies `pictures/<floor> walls.png` but returns only the room picture, so `Rooms.said` in `bim/draft/workbook.py` never names the wall one. On a floor whose wall numbers were shown, that file lies beside the workbook and no sheet mentions it.",
+      "fix": "Have `copied` also return the other pictures and have the first sheet name them. Or change the doc to say that the first sheet names only each floor's room picture, and that the wall-number picture lies in the same folder unnamed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/run/listing.py",
+        "bim/run/on_picture.py",
+        "bim/run/run.py",
+        "tests/run_house.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_on_picture.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_run_parts.py",
+        "tools/same_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/on_picture.py",
+          "kind": "remark",
+          "problem": "draft.md (\"Where a room is\") says the first sheet names each picture file, and the brief says the pictures include those of the wall numbers. `copied` copies `walls.png` and `walls as drawn.png` into `pictures/`, but returns only each floor's `picture.png`. So `Rooms.said` never names the wall pictures on \"Read me first\", and no test checks that it does.",
+          "fix": "Have `copied` return every copied file name for each floor, keeping the main picture apart for the links. Make `Rooms.said` list all of them, and assert in `tests/test_on_picture.py` that the wall pictures are named on the first sheet. Or change draft.md to say that only the room pictures are named."
+        }
+      ],
+      "seconds": 51.7,
+      "tokens": {
+        "input": 321586,
+        "output": 7351
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.587.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "\"Where a room is\" says the first sheet names each picture file, and the brief asks for the same. The code does not do this for the wall-number picture. `on_picture.copied` copies `pictures/<floor> walls.png` but returns only the room picture, so `Rooms.said` in `bim/draft/workbook.py` never names the wall one. On a floor whose wall numbers were shown, that file lies beside the workbook and no sheet mentions it.",
+          "fix": "Have `copied` also return the other pictures and have the first sheet name them. Or change the doc to say that the first sheet names only each floor's room picture, and that the wall-number picture lies in the same folder unnamed."
+        }
+      ],
+      "seconds": 26.2,
+      "tokens": {
+        "input": 204441,
+        "output": 3809
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 78.0,
+  "tokens": {
+    "input": 526027,
+    "output": 11160
+  }
+}

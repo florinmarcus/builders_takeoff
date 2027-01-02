@@ -16,6 +16,7 @@ from typing import Protocol, TypeVar
 
 from bim import faults
 from bim.draft import takeoff as dr
+from bim.draft.beside import Beside
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.held import Held, Reading, hold
@@ -29,9 +30,11 @@ from bim.run import (
     height_on_walls,
     how_many,
     large_gap,
+    left_pages,
     listing,
     money,
     old_plans,
+    on_picture,
     part,
     refusals,
     view,
@@ -81,7 +84,7 @@ class Steps(Protocol):
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None: ...
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
-    def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
+    def write(self, d: dr.Draft, notes: Sequence[str], to: Path, beside: Beside) -> Path: ...
     def names(self) -> Mapping[str, str]: ...                 # for the viewer: `made_by`, the version of the tool; `job`, its name; `run`, its id
     def drawing(self, f: Floor, at: Path) -> Mapping | None: ...                # a plan as it is drawn: its `picture` and `box`; None: no scale
 
@@ -160,7 +163,8 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     lost: dict[str, faults.Told] = {}                         # of each floor that tripped here: why, so that it is not tried, and logged, once more
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
         list(pool.map(lambda f: _top(f, lambda: _read(steps, home, f, steps.key(f), status), lambda why: lost.update({f.name: why})), mine))
-    looked = _look(steps, home, mine, clock, status, not_yours, got, lost)
+    all_new = job is None or job.is_all_new
+    looked = _look(steps, home, mine, clock, status, AtFloor("", not_yours, got, all_new=all_new), lost)
     for x in looked:
         if x.storey.reading is None and (no_answer or not x.waits):          # whatever its reading came to, the draft has no number of it
             status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why, **x.told)
@@ -172,21 +176,22 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     if isinstance(done, Stop):
         return done
     works, answers, notes = done
-    d = listing.draft(storeys, works, not_yours, job is None or job.is_all_new)
+    d = replace(listing.draft(storeys, works, not_yours, all_new), on_picture=on_picture.rooms(storeys, works))
     missed = []                                               # the checks of the list that did not pass
     for n, b in enumerate(blocks := listing.blocks(storeys), 1):
         names = {s.name for s in b}
         of = [(x.floor, x.at, x.storey.reading.scale) for x in looked if x.storey.name in names]
         missed += steps.check(of, answers[n - 1], home / "list" / str(n) if len(blocks) > 1 else home / "list")
     used = {p for f in floors for p in f.pages}
+    left = [p for p in pages if p not in used]
     some = listing.parts(storeys, works)                      # the floors with rooms that are not theirs
     read_, old = [x.floor for x in looked if x.storey.reading], _old(looked)
-    notes = [*large_gap.notes(works, some), *part.notes(not_mine, {s.name: s.part for s in storeys if s.part}), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old)), *old_plans.notes(job, old), *_nothing(looked), ONCE, *_gone(looked, d), *(x.note for x in looked if x.note), *by_type.notes(looked), *_scope(not_yours), *listing.as_drawn(works, not_yours, bool(some)), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(missed)),
+    notes = [*large_gap.notes(works, some), *part.notes(not_mine, {s.name: s.part for s in storeys if s.part}), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old, listing.some_work(storeys))), *old_plans.notes(job, old), *_nothing(looked), ONCE, *_gone(looked, d), *(x.note for x in looked if x.note), *by_type.notes(looked), *_scope(not_yours), *listing.as_drawn(works, not_yours, bool(some)), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(missed)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
-             *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
+             *left_pages.note(left, seems.drawn),
              *_took(home, floors, clock), *_log_closed(home)]
     e = view.edition(home)
-    path = steps.write(d, [*notes, e.words], home / "draft")
+    path = steps.write(d, [*notes, e.words], home / "draft", Beside(_stops(looked), unused=left_pages.rows(left, seems.drawn)))
     return Done(path, d, tuple(notes), view.write(home, e, lambda: _shown(steps, storeys, looked), works, d, status))
 
 
@@ -194,6 +199,11 @@ def _shown(steps: Steps, storeys: Sequence[Storey], looked: Sequence[_Looked]) -
     """What the viewer's file says of the run, and its floors with their drawings. One that is not their work has its place among them, and no drawing."""
     drawn = {x.storey.name: x for x in looked}
     return steps.names(), [view.Floor(s.name, s.why, steps.drawing(x.floor, x.at) if (x := drawn.get(s.name)) else None) for s in storeys]
+
+
+def _stops(looked: Sequence[_Looked]) -> dict[str, Path]:
+    """By floor, where the picture lies that a person said yes to."""
+    return {x.storey.name: x.stop for x in looked if x.stop}
 
 
 def _log_closed(home: Path) -> list[str]:
@@ -281,6 +291,7 @@ class _Looked:
     at: Path
     note: str = ""
     waits: Path | None = None
+    stop: Path | None = None              # of one that is measured: the folder of the question it was answered on
     asked: Mapping[str, object] = field(default_factory=dict)            # what was said there, by the key of each question that was asked, or None
     told: Mapping[str, object] = field(default_factory=dict)             # what the status file says of it besides
 
@@ -343,13 +354,13 @@ def _top(f: Floor, do: Callable[[], T], instead: Callable[[faults.Told], T], rec
         return instead(got)
 
 
-def _look(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock, status: Status, not_yours: Collection[str], first: Mapping,
-          lost: Mapping[str, faults.Told]) -> list[_Looked]:
-    """Each floor in its order, with what was said of those before it. `first`: the answer of the first stop. `lost`: why a floor tripped already."""
+def _look(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock, status: Status, job: AtFloor, lost: Mapping[str, faults.Told]) -> list[_Looked]:
+    """Each floor in its order, with what was said of those before it. `job`: what the questions may ask about that is of every floor. `lost`: why a floor
+    tripped already."""
     out: list[_Looked] = []
 
     def whole(f: Floor) -> _Looked:
-        got = _floor(steps, home, f, clock, status, not_yours, first, [(x.floor.name, x.asked) for x in out])
+        got = _floor(steps, home, f, clock, status, replace(job, floor=f.name, before=[(x.floor.name, x.asked) for x in out]))
         if got.storey.reading:
             listing.works([got.storey], {})                   # laid down alone first: a fault in it is this floor's, and not the house's
         return got
@@ -363,11 +374,8 @@ def _look(steps: Steps, home: Path, floors: Sequence[Floor], clock: Clock, statu
     return out
 
 
-def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not_yours: Collection[str], first: Mapping,
-           before: Sequence[tuple[str, Mapping[str, object]]]) -> _Looked:
-    """One floor read, looked at, and read again at each other scale a person gives. `first`: the answer of the first stop; `before`:
-    each floor before this one, with what was said there (`_Looked.asked`)."""
-    here_ = AtFloor(f.name, not_yours, first, before)
+def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, here_: AtFloor) -> _Looked:
+    """One floor read, looked at, and read again at each other scale a person gives. `here_`: what its questions may ask about."""
     tried, short, back = set(), "", False                     # `short`: what the draft must say of it besides; `back`: the first of two readings stands
     anew = read_anew(home / "floors" / slug(f.name))
     while True:
@@ -413,8 +421,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
                 return replace(out(why), asked={k: told[k] for k in asked}, told=its)
             f = replace(f, said=a.said, told=told)
             note = f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at the second stop that its scale and its outline are right.{large_gap.which(f, twice)}{fq.typed(said_, told, asked)}{short}"
-            floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told)
-            return _Looked(f, floor, key, at, note, asked={k: told[k] for k in asked})
+            floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told, marked=on_picture.marked(asked, got.seen))
+            return _Looked(f, floor, key, at, note, stop=folder, asked={k: told[k] for k in asked})
         tried.add((f.scale, f.sure))
         f, short, back = f.at(a.scale, a.sure, 2), "", False                  # what came of a second reading is of that scale alone
         if (f.scale, f.sure) in tried:
@@ -514,7 +522,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             choice = choice | more
         given |= choice
         works = listing.works(storeys, given, m2)
-    left = [x for x in money.doubts(works, items, listing.parts(storeys, works)) if not (job and x.question == jb.STATUS)]                 # who said what the job is has said it: not asked again, and where it is not all new the doubt stands
+    left = [x for x in money.doubts(works, items, listing.parts(storeys, works), listing.staying(storeys, works)) if not (job and x.question == jb.STATUS)]                 # who said what the job is has said it: not asked again, and where it is not all new the doubt stands
     notes += [*([] if job else money.not_all_new(works, given)), *money.to_confirm(works, items), *money.said_too(works, given)]
     if (x := money.to_ask(left, n)) and not no_answer:
         folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())

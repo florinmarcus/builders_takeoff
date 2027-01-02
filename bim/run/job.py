@@ -105,6 +105,7 @@ class Found:
     priced: int = 0
     down: tuple[str, ...] = ()            # what is pulled down, by the papers: the facts DOWN and PART
     no_new_floor: tuple[Page, ...] = ()   # those of `both` and `maybe_old` with no title of a new floor plan
+    drawn: tuple[Page, ...] = ()          # every drawing with a title of a plan, elevation or section: to name the unused ones in the draft
 
 
 Look = Mapping[str, Mapping]              # one blind answer: {"S": {id: [facts]}, "D": {id: {"facts": [facts], "old": word}}}
@@ -141,7 +142,8 @@ def found(offered: Offer, looks: Sequence[Look]) -> Found:
     papers, drawings, unsure = {x for x in both if not lines[x[0]].is_drawn}, {x for x in both if lines[x[0]].is_drawn}, either - both
     old, maybe, both_, outline = _old(offered, looks)
     left = {"unread": offered.unread, "blank": offered.blank, "priced": offered.priced, "old": old, "maybe_old": maybe, "both": both_,
-            "no_new_floor": tuple(p for p in (*both_, *maybe) if p not in offered.new_floor), "outline": outline, "down": tuple(f for f in (DOWN, PART) if f in {f for _, f in papers})}
+            "no_new_floor": tuple(p for p in (*both_, *maybe) if p not in offered.new_floor), "outline": outline,
+            "down": tuple(f for f in (DOWN, PART) if f in {f for _, f in papers}), "drawn": offered.drawn}
 
     def facts(of: Iterable[tuple[str, str]]) -> set[str]:
         return {f for _, f in of}
@@ -193,7 +195,7 @@ def no_answer(offered: Offer) -> Found:
     stops a floor: a note such as "Existing wall retained" stands on many a new plan."""
     maybe = tuple(dict.fromkeys(p for x in offered.lines if x.is_drawn and speaks(x.words, "old") for p, _ in x.at))
     return Found(None, maybe_old=maybe, why="The AI gave no answer that we can use, so nothing is offered.",
-                 unread=offered.unread, blank=offered.blank, priced=offered.priced)
+                 unread=offered.unread, blank=offered.blank, priced=offered.priced, drawn=offered.drawn)
 
 
 def _shown(lines: Mapping[str, Line], of: Collection[tuple[str, str]]) -> tuple[Said, ...]:
@@ -228,7 +230,7 @@ def read(x: Mapping) -> Found:
     """`saved`, out of the question's file; also one that an earlier form of this code saved."""
     because = tuple(Said(Page(**s["page"]), tuple(map(tuple, s["boxes"] if "boxes" in s else [s["box"]] if s["box"] else []))) for s in x["because"])
     return Found(x["kind"], because, *(tuple(Page(**p) for p in x.get(k, ())) for k in ("old", "maybe_old", "both", "outline")), x["why"], x["unread"], x["blank"], x.get("priced", 0),
-                 tuple(x["down"]) if "down" in x else (PART,) if x.get("part_down") else (), tuple(Page(**p) for p in x.get("no_new_floor", ())))
+                 tuple(x["down"]) if "down" in x else (PART,) if x.get("part_down") else (), *(tuple(Page(**p) for p in x.get(k, ())) for k in ("no_new_floor", "drawn")))
 
 
 # ---- in words ----------------------------------------------------------------------------------------------------------------------------------
