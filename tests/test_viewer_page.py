@@ -117,6 +117,35 @@ def test_a_small_number_is_no_nought_and_a_room_is_found_by_what_a_person_types(
     assert {k: v for k, v in said["found"].items()} == {"children's": [rooms[0]["id"]], " KITCHEN & d": [rooms[1]["id"]], "38": [], "39": []}
 
 
+def test_the_doors_of_a_floor_are_the_drafts_own_lines_also_one_with_no_wall(tmp_path):
+    """One door in a wall, and one that stands with no wall held, two leaves side by side: the draft's lines say 1 and 2, and the page adds up nothing."""
+    file = a_run()
+    door, line = next(t for t in file["things"] if t["kind"] == "inside door"), next(x for x in file["lines"] if x["item"].startswith("Inside door"))
+    file["things"].append({**door, "id": "f0-L1", "kind": "door with no wall held", "name": "D9", "outline": None, "at": [2.0, 2.0], "in_wall": None, "along": None})
+    file["lines"].append({**line, "id": "24.9", "text": "single leaf, no wall held", "number": 2, "things": ["f0-L1"]})
+    fits(file)
+    said = opened(tmp_path, file)
+    ground, = (t for t in said["tour"] if "Ground floor: walls and doors" in t)
+    assert flat(f"{line['item']}, {line['text']} 1 nr") in ground and flat(f"{line['item']}, single leaf, no wall held 2 nr") in ground
+    first, = (t for t in said["tour"] if "First floor: walls and doors" in t)
+    assert "No inside door is counted on this floor." in first
+
+
+def test_a_wall_whose_foot_is_not_known_has_no_height(tmp_path):
+    """All walls inside are 2.40 m high but one, whose top is known and its foot is not."""
+    file = a_run()
+    walls = [t for t in file["things"] if t["kind"] == "inside wall" and t["floor"] == "f0"]
+    for w in walls:
+        w["foot"], w["top"] = {"m": 0, "from": "the floor"}, {"m": 2.4, "from": "you typed it"}
+    said = opened(tmp_path, file)
+    assert "Inside walls: 2.40 m high (you typed it)." in " ".join(said["tour"])
+    walls[0]["foot"] = None
+    shutil.rmtree(tmp_path / "page")
+    said = opened(tmp_path, file)
+    tour = " ".join(said["tour"])
+    assert "Inside walls: some heights are known, some not." in tour and "2.40 m high" not in tour
+
+
 def test_the_examples_fit_the_contract_and_the_hard_one_fails_where_it_should():
     import jsonschema
 

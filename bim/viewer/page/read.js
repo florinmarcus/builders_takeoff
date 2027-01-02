@@ -10,7 +10,7 @@ const plain = (s) => (s || '').replace(/&#(\d+);/g, (_, n) => String.fromCharCod
 const PNG = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/; // the one value that is not made safe to show, so it is this or nothing
 const safe = (x) => (typeof x === 'string' ? sign(x) : Array.isArray(x) ? x.map(safe) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [sign(k), k === 'picture' ? (PNG.test(v) ? v : null) : safe(v)])) : x);
 const turn = ([x, y]) => [x, -y];
-const KINDS = { room: 'room', 'outside wall': 'out', 'inside wall': 'in', 'inside door': 'door', stairs: 'stairs' };
+const KINDS = { room: 'room', 'outside wall': 'out', 'inside wall': 'in', 'inside door': 'door', 'door with no wall held': 'door', stairs: 'stairs' };
 const USES = ['living', 'kitchen', 'sleeping', 'wet', 'hall', 'storage'];
 const unit = (u) => (u || '').replace(/^m2$/, 'm²');
 const first = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -46,7 +46,7 @@ function read(file) {
     const kind = held === 'thrown out' ? 'no' : held === 'not counted' ? (known === 'stairs' ? 'stairs' : 'nc') : known || 'other';
     const what = first(t.kind), name = !t.name ? (t.kind === 'room' || t.kind === 'space' ? `${what} with no name` : what) : known === 'door' || !known && t.kind !== 'space' ? `${what} ${t.name}` : t.name;
     const e = things[t.id] = { ...t, kind, what, name, known, type: USES.includes(t.use) ? t.use : null, poly: t.outline && t.outline.length ? pieces(t.outline) : null, pin: t.at && turn(t.at),
-      h: t.top ? t.top.m : null, y0: t.foot ? t.foot.m : 0, flat: known !== 'out' && known !== 'in' && known !== 'door', line: t.middle && t.middle.map(turn), asks: list(t.questions).map((q) => asked[q]).filter(Boolean), own: [], sizes: list(t.sizes).map((s) => ({ ...s, n: s.number, unit: unit(s.unit) })) };
+      h: t.top && t.foot ? t.top.m : null, tall: t.top && t.foot ? t.top.m - t.foot.m : null, y0: t.foot ? t.foot.m : 0, flat: known !== 'out' && known !== 'in' && known !== 'door', line: t.middle && t.middle.map(turn), asks: list(t.questions).map((q) => asked[q]).filter(Boolean), own: [], sizes: list(t.sizes).map((s) => ({ ...s, n: s.number, unit: unit(s.unit) })) };
     e.rank = e.asks.some((q) => big.has(q.id));
     if (f) { e.f = f; (e.poly || e.pin ? f.els : f.lost).push(e); } else { e.poly = e.pin = null; e.no_place ||= 'The file does not say on which floor it is.'; } // on no floor: no place to show
   }
@@ -56,6 +56,8 @@ function read(file) {
     const row = { ...l, n: l.number, unit: unit(l.unit), els: list(l.things).filter((id) => things[id] && (things[id].poly || things[id].pin)) };
     if (l.of && things[l.of]) things[l.of].own.push(row); else (at[l.floor] ? at[l.floor].lines : rest).push(row);
   }
+  // the doors that the draft counts on a floor: its own lines, as two doors may stand in one place, and the page adds up nothing
+  for (const f of floors) f.doors = f.lines.filter((l) => !/^m/.test(l.unit) && list(l.things).some((id) => things[id] && things[id].known === 'door'));
   for (const f of floors) f.main = (f.main_line && f.lines.find((l) => l.id === f.main_line)) || null;
   // the number that stands on a room: the line that the file names
   for (const e of Object.values(things)) e.main = (e.main_line && e.own.find((l) => l.id === e.main_line)) || null;

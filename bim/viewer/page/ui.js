@@ -7,7 +7,8 @@ const m = (v) => v.toFixed(2) /* as the draft's own cells show it */, row = (a, 
 const from = (x) => (x.from ? `<small>${x.from}</small>` : '');
 const num = (l) => (l.n == null ? 'not known' : `${Number.isInteger(l.n) && !/^m[²\d]?$/.test(l.unit) ? l.n : m(l.n)} ${l.unit}`.trim());
 const size = (e, what) => { const s = e.sizes.find((q) => q.what.includes(what) && q.unit === 'm'); return s ? s.n : null; };
-const height = (e) => (e.top ? `${m(e.top.m - (e.foot ? e.foot.m : 0))} m${from(e.top)}` : 'not known');
+// a height is from foot to top: where the foot is not known, only how high the top is can be said
+const height = (e) => (e.tall != null ? `${m(e.tall)} m${from(e.top)}` : e.top ? `not known. Its top is ${m(e.top.m)} m above the floor${from(e.top)}` : 'not known');
 
 function front(e) { // one wall, seen from the front: its middle line rolled out flat, and its doors where they stand along it
   const len = size(e, 'length'); if (len == null) return '';
@@ -43,7 +44,7 @@ function card(e) {
 // what is known of the heights of one floor, in words
 function heights(f) {
   const say = (k, name) => {
-    const w = f.els.filter((e) => e.kind === k); if (!w.length) return ''; const known = w.filter((e) => e.top), tall = (e) => m(e.top.m - (e.foot ? e.foot.m : 0)), one = new Set(known.map(tall)), src = [...new Set(known.map((e) => e.top.from).filter(Boolean))].join('; ');
+    const w = f.els.filter((e) => e.kind === k); if (!w.length) return ''; const known = w.filter((e) => e.tall != null), tall = (e) => m(e.tall), one = new Set(known.map(tall)), src = [...new Set(known.map((e) => e.top.from).filter(Boolean))].join('; ');
     if (!known.length) return `${name}: height not known, so drawn 1 m high.`;
     if (known.length === w.length && one.size === 1) return `${name}: ${tall(known[0])} m high${src ? ` (${src})` : ''}.`;
     if (known.length === w.length) return `${name}: each height is known, and they are not all the same. Click a wall to see its own.`;
