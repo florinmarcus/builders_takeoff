@@ -13,6 +13,7 @@ from bim.joblist import needs, scope
 from bim.joblist.needs import NotMeasured
 
 SOME_THERE = "That is of this draft: what is not in it has some, on the sheet 'Not in this draft'."
+BEHIND = "Outside walls behind what is not of this home"
 WHOLE = "of the whole floor, rooms that are not in this draft too"
 
 
@@ -66,4 +67,13 @@ def there_too(missing: Sequence[NotMeasured], rest: Sequence[li.Line], storeys: 
     return [replace(x, why=f"{x.why} {SOME_THERE}") if any((x.name, st) in has for st in ([x.storey] if x.storey else storeys)) else x for x in missing]
 
 
-__all__ = ["SOME_THERE", "WHOLE", "asked", "floors", "not_read", "sheet", "there_too", "totals"]
+def behind(lines: Iterable[li.Line]) -> list[NotMeasured]:
+    """Where a side is not of this home, the house's own wall may stand behind it, and nobody looked: that is missing, floor by floor (W1.571). `lines`: before
+    the cut, where such metres are already marked."""
+    why = ("You said that {:.2f} m of the outside walls are not of this home. The house's own wall may stand behind them. It was not looked for, so it is "
+           "in no number.")
+    return [NotMeasured(BEHIND, x.storey, why.format(x.quantity), needs.PLAN)
+            for x in lines if x.aside == scope.NOT_HOME and x.item == li.OUTSIDE_WALL]
+
+
+__all__ = ["BEHIND", "SOME_THERE", "WHOLE", "asked", "behind", "floors", "not_read", "sheet", "there_too", "totals"]

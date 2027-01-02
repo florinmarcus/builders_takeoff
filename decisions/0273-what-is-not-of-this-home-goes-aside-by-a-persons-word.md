@@ -1,4 +1,4 @@
-# 0271. What is not of this home goes aside by a person's word, and the outline stays
+# 0273. What is not of this home goes aside by a person's word, and the outline stays
 
 Date: 2027-01-02. Status: **proposed**; accepted when its pull request is merged. Brief: [W1.571](../requirements/briefs/W1.571.md). Design: [what is not of this home](../architecture/design/run-questions.md#what-is-not-of-this-home-w1571). The shape is the architect's, 1 January 2027, 22:37 UTC; tickets 522 and 586.
 

@@ -15,7 +15,7 @@ from bim.joblist import scope
 from bim.joblist.held import Reading
 from bim.joblist.scope import PartSaid, place
 from bim.joblist.sides import SharedSaid, sides_of
-from bim.run import listing, part, shared
+from bim.run import listing, part, shared, theirs
 from bim.run.gates import Refused
 from bim.run.listing import Storey
 from tests import joblist_house as d
@@ -70,6 +70,21 @@ def test_a_part_of_a_side_and_a_shared_one_beside_it_make_up_the_length_as_it_wa
     got = drafted(read(d.ground()), {e: {ALL: 2.5}, w: "all"})
     assert metres(got.lines, *OUTSIDE) == {OUT: 20.4, SHARED: 6.3, ROUND: 21.3, SHARED_ROUND: 6.6} and metres(got.aside, *OUTSIDE) == {OUT: 2.5, ROUND: 2.5}
     assert not any("is counted in, if this floor has one" in x.how for x in got.lines if x.line.item in OUTSIDE)
+
+
+def test_the_wall_behind_it_stands_on_not_measured_too():
+    """A wall that nobody looked for is money, so it is among what is missing, with its metres, and not on the line alone."""
+    r, e = read(d.ground()), side(d.ground(), "E").place
+    def behind(x):
+        return [(y.storey, y.why) for y in x.not_measured if y.name == theirs.BEHIND]
+    assert behind(drafted(r, None)) == behind(drafted(r, "none")) == behind(drafted(r, {e: "all"})) == []
+    ((st, why),) = behind(drafted(r, {e: {ALL: 2.5}}))
+    assert st == G and why == ("You said that 2.50 m of the outside walls are not of this home. The house's own wall may stand behind them. It was not looked for, "
+                               "so it is in no number.")
+    terrace = read(three_on_the_right())
+    assert behind(drafted(terrace, {room(terrace, "Store"): ALL})) == []                            # a room alone: the lengths did not move
+    of = [Storey(G, r, told={"shared": shared.taken({**AT, "shared": {e: ALL}}, G, asked_of(r))})]
+    assert behind(listing.draft(of, listing.works(of, {}), ("Outside walls",))) == []
 
 
 def test_an_open_floor_gives_the_metres_off_its_one_length():

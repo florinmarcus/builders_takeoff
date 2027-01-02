@@ -96,7 +96,7 @@ flowchart TD
 
 ## What is not of this home (W1.571)
 
-A porch, a garden wall or a terrace edge may be held as outside wall, and a terrace as a room. On 25 known houses 45.7 m of 2,876 stand outside the house. No drawing says it in a way that we read, so a person does, in the same answer as [the shared sides](#a-wall-shared-with-a-neighbour-w1531): "Is one of these sides, or a room, not of this home, as a porch, a terrace or a garden wall?" ([ADR 0271](../../decisions/0271-what-is-not-of-this-home-goes-aside-by-a-persons-word.md))
+A porch, a garden wall or a terrace edge may be held as outside wall, and a terrace as a room. On 25 known houses 45.7 m of 2,876 stand outside the house. No drawing says it in a way that we read, so a person does, in the same answer as [the shared sides](#a-wall-shared-with-a-neighbour-w1531): "Is one of these sides, or a room, not of this home, as a porch, a terrace or a garden wall?" ([ADR 0273](../../decisions/0273-what-is-not-of-this-home-goes-aside-by-a-persons-word.md))
 
 ```mermaid
 flowchart LR
@@ -108,7 +108,7 @@ flowchart LR
 ```
 
 - **The answer** (`shared.HOW`): in `"shared"`, by the place of a side, `"not of this home"` or `{"not of this home": 3.5}`; by the place of a room, `"not of this home"`. Where no side joins a neighbour's, `"joins": "none"` beside them, or the line goes on saying that a shared wall may be counted in.
-- **Metres only.** The outline is not looked for again: the line says that the house's own wall may stand behind it and was not looked for.
+- **Metres only.** The outline is not looked for again: the line says that the house's own wall may stand behind it and was not looked for, and "Not measured" has it too, floor by floor with its metres (`theirs.behind`), as a wall that is missing is money.
 - **A room takes its walls along only where no room of the home is on the other side** ([the cut](part-of-a-job.md#one-cut-at-the-end)). The outside walls round it stay in the lengths till their sides are named too.
 - **A total that lacks it says so**: "what is not of this home is not in it". It is the home's own total, and never called "your part".
 - **The rooms have their numbers** on the picture of every floor for it, from one place (`part.numbered`).

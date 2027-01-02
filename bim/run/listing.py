@@ -92,12 +92,13 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     if unread := [s for s in storeys if s.no_stairs]:
         lines = _stairs_unread(lines, {s.name for s in unread}, done)
     lines = _by_what_was_said(lines, storeys, done)           # each part of a line takes every doubt and word of the whole
+    behind = theirs.behind(lines)
     cut = _cut(lines, storeys, done)                          # the one place that knows of a part: all before it is of the whole floor
     def old_and_new(of: list[li.Line]) -> list[li.Line]:
         return _old_and_new(of, storeys, done, doubts, all_new)
     cut = replace(cut, theirs=old_and_new(cut.theirs), aside={why: old_and_new(of) for why, of in cut.aside.items()})
     lines = _without(theirs.totals(cut, theirs.not_read(storeys)), out, done, cut.floors)
-    missing = _gaps(out, unread) + theirs.there_too(work.not_measured(lines, theirs.floors(names, cut), left, not_yours), cut.rest, names)
+    missing = _gaps(out, unread) + behind + theirs.there_too(work.not_measured(lines, theirs.floors(names, cut), left, not_yours), cut.rest, names)
     return replace(dr.draft(lines, missing, [d for d in theirs.asked(doubts, lines, cut) if work.bears(d, items)]), aside=theirs.sheet(cut))
 
 

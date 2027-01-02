@@ -82,10 +82,10 @@ flowchart TD
 | `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, where a room, a door or a stretch of wall goes |
 | `bim/joblist/spans.py` | [which metres of a wall a line holds](#a-part-of-a-wall), and their sums |
 | `bim/run/listing.py` | `Storey.part`, out of what was said at the second stop; `_cut` in `draft`, and what follows it |
-| `bim/run/theirs.py` | what follows the cut: the words of the totals, what is asked, what is not measured |
+| `bim/run/theirs.py` | what follows the cut: the words of the totals, what is asked, what is not measured, and the wall behind what is not of this home |
 | `bim/run/part.py` | what the two stops ask of a part, and what they take |
 | `bim/run/money.py` | `doubts`: no place that bears on lines of the rest alone |
-| `bim/draft/takeoff.py`, `workbook.py` | `not_theirs`, and its sheet |
+| `bim/draft/takeoff.py`, `workbook.py` | `aside`, and its sheet |
 
 ## Tests
 
