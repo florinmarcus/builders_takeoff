@@ -107,8 +107,9 @@ flowchart LR
     q -- "nothing said" --> n["all as before"]
 ```
 
-- **The answer** (`shared.HOW`): in `"shared"`, by the place of a side, `"not of this home"` or `{"not of this home": 3.5}`; by the place of a room, `"not of this home"`. Where no side joins a neighbour's, `"joins": "none"` beside them, or the line goes on saying that a shared wall may be counted in.
+- **The answer** (`shared.HOW`): in `"shared"`, by the place of a side, `"not of this home"` or `{"not of this home": 3.5}`; by the place of a room, `"not of this home"`. Where no side joins a neighbour's, `"joins": "none"` inside `"shared"` too, beside the places, or the line goes on saying that a shared wall may be counted in.
 - **Metres only.** The outline is not looked for again: the line says that the house's own wall may stand behind it and was not looked for, and "Not measured" has it too, floor by floor with its metres (`theirs.behind`), as a wall that is missing is money.
+- **A porch that stands outside the way round** (as on F-011) has no number on its walls: they are in no outside length, so there is nothing to take off. It is said of the porch as a room.
 - **A room takes its walls along only where no room of the home is on the other side** ([the cut](part-of-a-job.md#one-cut-at-the-end)). The outside walls round it stay in the lengths till their sides are named too.
 - **A total that lacks it says so**: "what is not of this home is not in it". It is the home's own total, and never called "your part".
 - **The rooms have their numbers** on the picture of every floor for it, from one place (`part.numbered`).
