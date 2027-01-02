@@ -441,7 +441,7 @@ flowchart TD
   two readings differ: asked, never lost in silence (`answers._taken_out`, W1.327).
 - **Taken back**, the first list is there again, byte for byte.
 
-**Known limits.** Only a wall over 600 mm is asked about, so a thin false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
+**Known limits.** Only a wall over 600 mm, or an outside one under 100, is asked about: any other false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
 
 <a id="does-not-come-back"></a>
 
