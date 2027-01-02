@@ -33,7 +33,8 @@ def main(config: Path, scale: int, out: Path) -> None:
     z = 1500 / max(box[2] - box[0], box[3] - box[1]) * 25.4 / 72
     page.get_pixmap(matrix=pymupdf.Matrix(z, z), clip=pymupdf.Rect(*(v * 72 / 25.4 for v in box))).save(
         pics / "overview.png")
-    got = ask(out, PROMPT.read_text().replace("1:SCALE", f"1:{scale}"), AI, "count", lacks("outlines", "inside"), PROMPT.name)
+    got = ask(out, PROMPT.read_text().replace("1:SCALE", f"1:{scale}"), AI, "count", lacks("outlines", "inside"), PROMPT.name,
+              shape=dict)
     print(out.name, len(got["outlines"]), "outlines", len(got["inside"]), "inside walls")
 
 

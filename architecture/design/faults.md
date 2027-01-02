@@ -91,7 +91,7 @@ flowchart LR
     s -- "yes" --> o["a fault of ours: it goes on up.<br/>The AI is not asked again"]
 ```
 
-Each question hands in its shape (`fits`): a few words of data beside the check, with everything that the check looks at. What is left out there turns a strange answer into a fault of ours. An answer that the check takes is never held against it, so nothing that was good before is refused now.
+Each question hands in its shape (`fits`): a few words of data beside the check, with everything that the check looks at. What is left out there turns a strange answer into a fault of ours. So `tests/test_shapes.py` finds each question in the code and gives its check thousands of odd answers of its shape: it may refuse them, and never trip. A new question without a shape is red. An answer that the check takes is never held against it, so nothing that was good before is refused now.
 
 ## For who starts a command by hand
 
