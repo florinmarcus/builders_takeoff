@@ -1,0 +1,100 @@
+{
+  "tree": "67ffb0bb058490620d0135d1799c2f315d0d61bf",
+  "head": "51c674563bfc54ec232a50fa85ab3c257d6f91d5",
+  "base": "3f1ac1eef330841ce6bb02aa0716a4ec20c74454",
+  "branch": "claude/bim-w1.591-colours",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:02:19Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "wrong number",
+      "problem": "`_screens` takes a glass screen's length and middle from the farthest two ends of the held rooms' sides that carry its id, not from the screen as read. Take a 4 m screen with two spaces on one side (parted by an open line) and no held room on the other. If only one of the two is a held room and its side runs along 2.5 m of the screen, the card says 2.5 m, \"scaled off the drawing\", and the page draws that short line. Nothing says it is only a part of the screen, and no test has a partly covered screen.",
+      "fix": "Keep each screen's own start and end from `answers['glass']` in `Held` (put into model coordinates in `tell_not_held`) and take `middle`, `at` and the length from them. If that cannot be done, give no length unless the sides cover the whole screen. Add a test with a screen that only one room covers in part."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "Each screen's card gets every `screen` doubt of the floor. With two screens, each card says the other one's case too (\"number 2 like this\"). A \"not sure\" line's question also goes onto every real screen's card. The brief's point 1 says a thing's card carries its own case alone, with no other place.",
+      "fix": "Record the screen id with each screen doubt (for a lost screen and for a \"not sure\" line) and give a screen only the doubts with its own id. Where a doubt cannot be tied to one screen, tell it once for the floor."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "The module docstring says the writer works out no quantity and copies each number. `_screens` now works out a length with `math.dist`, which is in no line of the draft.",
+      "fix": "Say in the module docstring, and in the glass-screen paragraph of viewer.md, that a screen's length is the one number the writer scales itself, and say what it is scaled from."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/scene.py",
+        "tests/data/viewer/steps.js",
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "wrong number",
+          "problem": "`_screens` takes a glass screen's length and middle from the farthest two ends of the held rooms' sides that carry its id, not from the screen as read. Take a 4 m screen with two spaces on one side (parted by an open line) and no held room on the other. If only one of the two is a held room and its side runs along 2.5 m of the screen, the card says 2.5 m, \"scaled off the drawing\", and the page draws that short line. Nothing says it is only a part of the screen, and no test has a partly covered screen.",
+          "fix": "Keep each screen's own start and end from `answers['glass']` in `Held` (put into model coordinates in `tell_not_held`) and take `middle`, `at` and the length from them. If that cannot be done, give no length unless the sides cover the whole screen. Add a test with a screen that only one room covers in part."
+        },
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "Each screen's card gets every `screen` doubt of the floor. With two screens, each card says the other one's case too (\"number 2 like this\"). A \"not sure\" line's question also goes onto every real screen's card. The brief's point 1 says a thing's card carries its own case alone, with no other place.",
+          "fix": "Record the screen id with each screen doubt (for a lost screen and for a \"not sure\" line) and give a screen only the doubts with its own id. Where a doubt cannot be tied to one screen, tell it once for the floor."
+        },
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "The module docstring says the writer works out no quantity and copies each number. `_screens` now works out a length with `math.dist`, which is in no line of the draft.",
+          "fix": "Say in the module docstring, and in the glass-screen paragraph of viewer.md, that a screen's length is the one number the writer scales itself, and say what it is scaled from."
+        }
+      ],
+      "seconds": 51.6,
+      "tokens": {
+        "input": 188227,
+        "output": 6924
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/viewer.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.9,
+      "tokens": {
+        "input": 104068,
+        "output": 2938
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 72.5,
+  "tokens": {
+    "input": 292295,
+    "output": 9862
+  }
+}
