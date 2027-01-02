@@ -1633,6 +1633,91 @@ def test_merge_of_main_that_rewrites_a_gate_file_refused(repo, monkeypatch):
     assert any(merge[:9] in p and "gate file" in p for p in push(repo))
 
 
+# ---------- a join of main that is not committed yet (W1.590) ----------
+
+GATE = "tools/gates.py"
+
+
+def _joining(repo, *texts):
+    """main gets a gate file, once for each text, and a branch that has none of it joins main, not committed yet."""
+    branch = g(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    change(repo, name="own.txt", text="the branch's own\n", msg="W1.5: own")
+    g(repo, "checkout", "-q", "main")
+    (repo / "tools").mkdir(exist_ok=True)
+    for text in texts:
+        change(repo, name=GATE, text=text, msg="W1.5: gates")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    g(repo, "checkout", "-q", branch)
+    g(repo, "merge", "-q", "--no-commit", "--no-ff", "main")
+
+
+def _refused():
+    """What the hook says before the commit, and git's own hook of what is staged."""
+    return [[p for p in gates.files_check(staged) if "gate files change only" in p] for staged in (False, True)]
+
+
+def test_a_join_of_main_with_mains_own_gate_file_passes(repo):
+    _joining(repo, "# on main\n")
+    assert _refused() == [[], []]
+    g(repo, "commit", "-q", "-m", "W1.5: main joined")
+    assert gates.main_merge(g(repo, "rev-parse", "HEAD"))                 # the push gate and CI say the same
+
+
+def test_a_gate_file_of_main_with_one_byte_other_is_refused_staged_or_not(repo):
+    _joining(repo, "# on main\n")
+    (repo / GATE).write_text("# on main \n")
+    assert _refused()[0]                                                   # `git commit -a` would take it
+    g(repo, "add", "-A")
+    assert all(_refused())
+    (repo / GATE).write_text("# on main\n")                                # put back in the folder alone: the staged one counts
+    assert all(_refused())
+
+
+def test_a_gate_file_changed_beside_the_join_is_refused(repo):
+    _joining(repo, "# on main\n")
+    (repo / "tools" / "review.py").write_text("# the branch's own\n")
+    g(repo, "add", "-A")
+    assert [[p.split(":")[0] for p in x] for x in _refused()] == [["tools/review.py"]] * 2
+
+
+def test_the_gate_file_of_an_older_main_is_refused(repo):
+    _joining(repo, "# on main\n", "# on main, later\n")
+    g(repo, "merge", "--abort")
+    g(repo, "merge", "-q", "--no-commit", "--no-ff", "main~1")
+    assert (repo / GATE).read_text() == "# on main\n" and all(_refused())
+
+
+def test_with_no_origin_main_a_join_is_refused(repo):
+    _joining(repo, "# on main\n")
+    g(repo, "update-ref", "-d", "refs/remotes/origin/main")
+    assert all(_refused())
+
+
+def test_an_ordinary_commit_with_mains_gate_file_is_refused(repo):
+    _joining(repo, "# on main\n")
+    g(repo, "merge", "--abort")
+    g(repo, "checkout", "-q", "main", "--", GATE)
+    assert all(_refused())
+
+
+def test_a_join_of_main_and_another_branch_at_once_is_refused(repo):
+    _joining(repo, "# on main\n")
+    at = repo / ".git" / "MERGE_HEAD"
+    at.write_text(at.read_text() + g(repo, "rev-parse", "HEAD") + "\n")     # git names only the first of them when asked
+    assert all(_refused())
+
+
+def test_a_join_of_another_branch_is_refused_though_the_file_is_mains(repo):
+    _joining(repo, "# on main\n")
+    g(repo, "merge", "--abort")
+    branch = g(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    g(repo, "checkout", "-q", "-b", "other", "main")
+    change(repo, name="other.txt", text="not on main\n", msg="W1.5: other")
+    g(repo, "checkout", "-q", branch)
+    g(repo, "merge", "-q", "--no-commit", "--no-ff", "other")
+    assert all(_refused())
+
+
 # ---------- the drawing reader's layers (W1.178) ----------
 
 CORE, HABITS, FINDERS = "bim/reader/core", "bim/reader/habits", "bim/reader/finders"

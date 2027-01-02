@@ -57,6 +57,9 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
     branch brings.
   - **Commit**: the `cwd`'s checkout, and also the one of a leading `cd`. A merge may bring review records in; git is asked
     for that checkout's own merge, as a worktree keeps its `MERGE_HEAD` in its own folder.
+  - **A join of `main`** (W1.590, `mains_own`): where every branch being joined is on `origin/main`, a gate file that is byte for byte the one on
+    `origin/main`, staged and in the folder, is let by on any branch. Still refused: one byte other, another gate file changed beside it, the file of an
+    older `main`, an ordinary commit. Before, the push gate let such a join by and the commit gate did not, so after #612 nobody could join `main`.
   - **Gate files, `reviews/`, where first**: the checkout the file is in, with that checkout's branch. A shell path is
     looked at from the `cwd`, the leading `cd` and both checkouts' tops; beside any other change of folder, from every
     checkout's top. Code (`python -c`) that names a gate file is also judged by the main checkout's branch, as it can
@@ -365,11 +368,27 @@ flowchart LR
 - **Drift**: each code path in [flows.md](../flows.md) has its flow doc. Over the push (base...HEAD), a mapped path
   changed with its doc unchanged blocks, unless a commit that changes that path says, on a line of its own,
   `Docs: no change, because <reason>`. Each waiver is logged in `.git/bt-loop.log` (in CI: the job log). A row
-  naming a doc that is not there blocks. Paths not in the map are not checked.
+  naming a doc that is not there blocks. Paths not in the map are not checked. In a join of `main` a file that the branch has just as the joined `main` has it
+  is left out (`joined`, W1.590): its own pull request answered for it. A file that the branch changed too is asked for as ever.
 - One function, `sync_problems` in `tools/gates.py`, in the push gate and in `gates.py ci`, so they agree. Whether
   the code still matches the diagram is a judgement: the review rubric (doc drift), not this gate.
 - Fails closed: any git failure (an unknown base or head, a crash, a timeout) blocks with
   "sync gate could not read git". Only a map or picture that is really not in the commit counts as absent.
+
+## Which copy of the gate runs
+
+At a commit and a push the live hook runs `tools/gates.py` **as it lies in the main checkout's folder**: of whatever branch is checked out there, and with changes that
+nobody has committed. The branch that is judged brings its own copy only to GitHub.
+
+```mermaid
+flowchart LR
+    h["commit or push,<br/>from any worktree"] --> f["gates.py in the main<br/>checkout's folder,<br/>committed or not"]
+    p["the same push<br/>on GitHub"] --> c["gates.py of the<br/>pushed commit"]
+```
+
+So a mend of a gate holds on a machine once that folder has it, and a half-made change there judges every push from that machine. A gate file can be changed there only on a
+`claude/gates-*` branch. What the hook let by wrongly GitHub still sees, as far as the commit checks go; the tests and the record are checked there too. Not mended: to run the
+copy on `origin/main` in its place would be more than a few lines, as a gates branch must be able to try its own.
 
 ## When a gate is broken
 
