@@ -234,7 +234,7 @@ def test_the_second_look_does_not_ask_about_a_wall_that_our_code_could_not_finis
     shown, asked = [], []
     monkeypatch.setattr(look_again, "tiles", lambda *a, **_: shown.extend(i for _, i in a[2]))
 
-    def ask(_, prompt, *__):
+    def ask(_, prompt, *__, **___):
         asked.append(prompt.partition("Walls not held, and the reason")[2])
         return {"open": {}, "H": {}, "drop": [], "walls": [], "piers": [], "doubts": []}
     monkeypatch.setattr(look_again, "ask", ask)
