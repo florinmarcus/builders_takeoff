@@ -361,6 +361,8 @@ def still_open(folder: Path, name: str, on: Sequence[Beside], f: Floor, reading:
     for b in on:
         for m in _mark(s, b.of, name, reading.scale, b.place):
             ids.setdefault((round(m.x), round(m.y)), []).append(b.id)
+    if not ids:                                               # none has a place on the plan: no picture
+        return
     for m, of in ids.items():                                 # several questions on one room: their ids side by side
         s.words(pymupdf.Point(m) + (0, 34), " ".join(of), ORANGE, 24)
     s.save(to)

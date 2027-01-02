@@ -19,3 +19,7 @@ that nobody looks at. Never carry "I don't know". Give no number and no place of
 Answer with ONE JSON object only:
 {"also": [{"id": "a3", "choice": "<a key of that question's choices>", "why": "<one plain sentence: what makes it the same>"}]}
 An empty list is a good answer.
+
+Some choices hold `"needs_yes": true`: they change the list, or much money hangs on them. Name such a place here as any other. Whoever talks with the
+estimator then shows them all of these at once, and adds `"person_said_yes": true` to each only once the estimator has said yes. Never add it yourself from
+their first answer.

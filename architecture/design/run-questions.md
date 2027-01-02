@@ -36,7 +36,7 @@ A question is one record, `FloorQuestion` (`bim/run/question.py`). Its parts are
 
 - **The order of the list is the order on the screen and in the answer file.**
 - `asked`, `words` and `taken` may ask about the floor's name, whose work it is, the answer of the first stop, and what was said on the floors before (`AtFloor`). So the height of the doors is asked once for the house.
-- **Not in the record**: a number drawn on the picture (`proto/w1451/pictures.py`). And `run.py` still names two things that are not of this stop: whether inside walls are priced by type at all, which the first stop asks; and what was said of the height as an answer to the third (`height_on_walls.py`).
+- **Not in the record**: a number drawn on the picture (`proto/w1451/pictures.py`). And `run.py` still names one thing that is not of this stop: whether inside walls are priced by type at all, which the first stop asks. What was said of the height is an answer to the third stop too (`height_on_walls.py`): `answers_said.py` takes it.
 - The scale, the outline and the spaces that are not counted are the stop itself, and stand in `gates.py`.
 - The proof is `tests/test_floor_questions.py`: a made-up question, added by its line, goes through the whole run.
 

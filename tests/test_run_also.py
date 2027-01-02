@@ -6,7 +6,12 @@ import pytest
 from bim.joblist import questions as qs
 from bim.joblist.answers import Spot
 from bim.run import also, money
+from bim.run.gates import Refused
+from bim.run.run import Stop
+from tests import joblist_house as h
 from tests.run_house import Job
+from tests.test_run_parts import Fake, house
+from tests.test_run_parts import Job as Made
 
 CEILING, LOST = qs.ASKED["ceiling"][1], qs.ASKED["inside_wall_lost"][1]
 
@@ -32,7 +37,7 @@ def test_a_person_must_say_yes_to_what_changes_a_thing_and_to_every_big_one():
     assert not also.needs_yes(a_question("x", money.BIG, "p"), qs.DONT_KNOW)
 
 
-def test_the_file_of_a_drawn_house_has_them_all_and_a_picture_for_each_floor(tmp_path):
+def test_the_file_of_a_drawn_house_has_them_all_and_no_picture_where_none_has_a_place(tmp_path):
     pytest.importorskip("pymupdf")
     job = Job(tmp_path, ("Ground floor", "First floor"))
     job.sheets()
@@ -44,5 +49,162 @@ def test_the_file_of_a_drawn_house_has_them_all_and_a_picture_for_each_floor(tmp
     beside = q["also_open"]
     assert [x["id"] for x in beside] == [f"a{n}" for n in range(1, len(beside) + 1)] and len({x["place"] for x in beside}) == len(beside)
     assert not {x["place"] for x in beside} & set(q["places"]) and {x["size"] for x in beside} <= {"big", "medium"}
-    floors = {f for x in beside for f in x["floors"]}
-    assert sorted(p.name for p in folder.glob("also-*.png")) == [f"also-{n}.png" for n, f in enumerate(("Ground floor", "First floor"), 1) if f in floors]
+    assert {x["question"] for x in beside} == {"no_stair", "open_above"} and not list(folder.glob("also-*.png"))           # each of a whole floor
+
+
+def test_each_floor_has_a_picture_with_its_places_named(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    from bim.joblist.held import Reading
+    from bim.run import listing, work
+    from bim.run.gates import Floor, Page
+    from proto.w1451 import pictures
+    from tests import run_house as rh
+    names = ("Ground floor", "First floor")
+    rh.sheet(tmp_path / "a.pdf", names[0], rh.ROOMS["Ground floor"], "D1")
+    of = [listing.Storey(n, Reading(n, h.upper(), h.doors(), 50, "P")) for n in names]
+    floors = {s.name: (Floor(s.name, Page("a.pdf", 1), tuple(rh.BOX), "P"), s.reading) for s in of}
+    left = money.doubts(listing.works(of, {}), work.kept(()))
+    (tmp_path / "also-7.png").write_bytes(b"of an earlier start")
+    beside = also.still_open(left, next(x for x in left if x.question != "ceiling"))
+
+    def draw(places):
+        also.draw(places, names, lambda name, on, to: pictures.still_open(tmp_path, name, on, *floors[name], to), tmp_path)
+        return {p.name: pymupdf.Pixmap(p).samples for p in tmp_path.glob("also-*.png")}
+    all_ = draw(beside)
+    assert sorted(all_) == ["also-1.png", "also-2.png"]
+    one = next(b for b in beside if b.of.question == "ceiling" and "First" in b.place)
+    assert sorted(alone := draw([one])) == ["also-2.png"] and alone["also-2.png"] != all_["also-2.png"]
+
+
+# ---- an answer carried to more places --------------------------------------------------------------------------------------------------------
+
+def the(n, choices):
+    """The same one of its answers at every question, whichever they are."""
+    keys = [c["key"] for c in choices if c["key"] != qs.UNKNOWN]
+    return keys[n % len(keys)]
+
+
+def question(stop):
+    return json.loads((stop.folders[0] / "question.json").read_text())
+
+
+def made(home, n, carry):
+    """The made-up house with every question answered; `carry`: what an answer carries of those beside it."""
+    home.mkdir()
+    job, asked = Made(home, Fake(house())), []
+    job.look()
+    while isinstance(stop := job.go(), Stop):
+        asked.append(q := question(stop))
+        job.say(stop.folders[0], choice=the(n, q["choices"]), also=carry(q))
+    return stop, asked
+
+
+def everything(n):
+    return lambda q: [{"id": x["id"], "choice": the(n, x["choices"]), "why": "the same is true there.", "person_said_yes": True} for x in q.get("also_open", ())]
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_answers_carried_give_the_draft_that_the_same_answers_give_one_by_one(tmp_path, monkeypatch, n):
+    monkeypatch.setattr(money, "MOST", 99)                    # one by one the house asks more than it may
+    (one, asked), (more, fewer) = made(tmp_path / "one", n, lambda q: []), made(tmp_path / "more", n, everything(n))
+    was, now = ([(x.line.key, x.line.quantity, x.state, x.description) for x in d.draft.lines] for d in (one, more))
+    assert was == now and len(fewer) < len(asked)
+    from_another = [r.said for r in more.draft.replies if 'as you answered "' in r.said]
+    assert from_another and all(x.endswith("?\" (Ground floor, First floor, Second floor): the same is true there") or "(First floor): the same" in x for x in from_another)
+    assert {r.said.partition(", as you answered")[0] for r in more.draft.replies} == {r.said for r in one.draft.replies}
+    left = {x for x in more.notes if "answered through another" in x}
+    assert len(left) == 1 and set(more.notes) - left == set(one.notes)
+
+
+def test_no_open_place_is_lost_each_is_asked_or_stands_beside_it(tmp_path):
+    job = Made(tmp_path, Fake(house()))
+    job.look()
+    q, had = question(job.go()), None
+    while True:
+        now = {*q["places"], *(x["place"] for x in q.get("also_open", ()))}
+        assert had is None or now >= had                      # what was open beside the last one is open still, or is asked now
+        had = {x["place"] for x in q.get("also_open", ())}
+        job.say(job.go().folders[0], choice="unknown")
+        if not isinstance(stop := job.go(), Stop):
+            break
+        q = question(stop)
+    assert had == set()
+
+
+def at_the_third_stop(tmp_path, **changed):
+    job = Made(tmp_path, Fake(house(**changed)))
+    job.look()
+    stop = job.go()
+    return job, stop.folders[0], question(stop)
+
+
+@pytest.mark.parametrize(("change", "why"), [
+    ({"id": "a99"}, "'a99' is not one of the open questions"), ({"id": 1}, "1 is not one of the open questions"), ({"choice": "perhaps"}, "'perhaps' is no answer that can be carried to a1; they are "),
+    ({"choice": "unknown"}, "'unknown' is no answer that can be carried"), ({"why": " "}, "a1 does not say why"), ({"m2": 3}, "it may not hold 'm2'")])
+def test_what_cannot_be_carried_is_refused_and_nothing_of_the_answer_is_kept(tmp_path, change, why):
+    job, folder, q = at_the_third_stop(tmp_path)
+    one = {"id": "a1", "choice": the(0, q["also_open"][0]["choices"]), "why": "the same", "person_said_yes": True}
+    job.say(folder, choice=the(0, q["choices"]), also=[one | change])
+    with pytest.raises(Refused, match="the third stop, also: ") as e:
+        job.go()
+    assert why in str(e.value)
+    (folder / "answer.json").unlink()
+    assert question(job.go()) == q
+
+
+@pytest.mark.parametrize("also_", ["a1", {"a1": "flat"}, [["a1", "flat"]]])
+def test_a_list_of_places_it_must_be(tmp_path, also_):
+    job, folder, q = at_the_third_stop(tmp_path)
+    job.say(folder, choice=the(0, q["choices"]), also=also_)
+    with pytest.raises(Refused, match="it must be a list"):
+        job.go()
+
+
+def test_a_place_twice_and_one_that_changes_the_list_with_no_yes_are_refused(tmp_path):
+    ground = h.ground()
+    ground["walls"].update({i: {**w, "id": i} for i, w in h.ring(east=0.8).items()})           # is so thick a one a wall? "No" takes it out
+    job, folder, q = at_the_third_stop(tmp_path, **{"Ground floor": (ground, h.doors())})
+    of, key = next((x, c["key"]) for x in q["also_open"] for c in x["choices"] if c["needs_yes"])
+    one = {"id": of["id"], "choice": key, "why": "the same"}
+    for said, why in (([one], "the person must say yes to it first"), ([one | {"person_said_yes": "yes"}], "the person must say yes to it first"),
+                      ([one | {"person_said_yes": True}] * 2, "has an answer already")):
+        job.say(folder, choice=the(0, q["choices"]), also=said)
+        with pytest.raises(Refused, match=why):
+            job.go()
+
+
+def test_a_place_taken_out_is_asked_again_and_so_is_all_that_came_from_an_answer_taken_back(tmp_path):
+    job, folder, q = at_the_third_stop(tmp_path)
+    all_ = everything(0)(q)
+    job.say(folder, choice=the(0, q["choices"]), also=all_)
+    assert not isinstance(job.go(), Stop)
+    job.say(folder, choice=the(0, q["choices"]), also=all_[1:])
+    assert question(job.go())["places"] == [q["also_open"][0]["place"]]
+    (folder / "answer.json").unlink()
+    assert question(job.go()) == q
+
+
+def test_a_place_answered_by_itself_and_through_another_is_refused(tmp_path):
+    """The first answer is changed after the second was given: nobody knows which of the two stands."""
+    job, folder, q = at_the_third_stop(tmp_path)
+    job.say(folder, choice=the(0, q["choices"]))
+    then = job.go().folders[0]
+    job.say(then, choice=the(0, question_of(then)["choices"]))
+    same = next(x for x in q["also_open"] if x["place"] in question_of(then)["places"])
+    job.say(folder, choice=the(0, q["choices"]), also=[{"id": same["id"], "choice": the(1, same["choices"]), "why": "the same", "person_said_yes": True}])
+    with pytest.raises(Refused, match="another answer carries to the same place"):
+        job.go()
+
+
+def question_of(folder):
+    return json.loads((folder / "question.json").read_text())
+
+
+def test_an_answer_that_holds_no_more_carries_nothing(tmp_path):
+    """Its floor was read again: what it carried to the other floors is asked again with it."""
+    job, folder, q = at_the_third_stop(tmp_path)
+    q["stands_on"] = dict.fromkeys(q["stands_on"], "another reading")
+    (folder / "question.json").write_text(json.dumps(q))
+    job.say(folder, choice=the(0, q["choices"]), also=everything(0)(q))
+    got = question(job.go())
+    assert got["places"] == q["places"] and {x["place"] for x in got["also_open"]} == {x["place"] for x in q["also_open"]}
