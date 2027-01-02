@@ -10,7 +10,7 @@
 | `this iteration`, `next iteration` | what we do now, and what comes after it; the board shows both |
 | `in work` | a developer is on it |
 | `dev complete` | merged into `main`, **not yet proved on a real job**; so not done (Florin's word for it, W1.509; it was "to prove") |
-| `proved on a real job`, `no house in it` | on a closed ticket: how it was proved; the second is for the board, the tests and tidying, which no house can show |
+| `proved on a real job`, `no house in it` | on a closed ticket: how it was proved. Its closing note says on how many jobs, and if we knew them or nobody had seen them: a known job proves less. The second is for the board, the tests and tidying, which no house can show |
 | `waits for Florin` | only Florin can decide it or do it |
 
 ## The life of a ticket
