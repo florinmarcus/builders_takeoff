@@ -1,4 +1,4 @@
-# 0274. A wall our code cannot finish costs that wall, and not its floor
+# 0276. A wall our code cannot finish costs that wall, and not its floor
 
 Date: 2027-01-02. Status: **accepted** (the architect, 1 Jan 2027, 18:13 and 21:28 UTC, on #570; asked for by the manager the same day). Item W1.558.
 

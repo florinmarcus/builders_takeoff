@@ -67,7 +67,7 @@ def test_wherever_it_trips_the_floor_is_as_if_that_wall_had_never_been_read(tmp_
     got, run = read(tmp_path, "trips", room.SIDES | room.WHOLE | INNER)
     assert numbers(got) == numbers(never) and len(got["rooms"]) == 2
     told, = (x for x in got["not_held"] if x["rule"] == "left out")
-    assert (told["id"], told["what"], told["external"], told["message"]) == ("H9", "wall", False, left_out.WORDS)
+    assert (told["id"], told["what"], told["external"], told["message"]) == ("H9", "wall", False, left_out.WORDS.format(2.0))
     assert told["at"] == pytest.approx([5 + 1, -(10 - 3.05)], abs=0.3)
     had = left_out.fact(run)
     assert had["left_out"] == ["H9"] and had["fault"]["error"] == "ZeroDivisionError" and had["fault"]["kind"] == faults.OURS
@@ -129,6 +129,18 @@ def test_only_a_fault_of_ours_starts_a_search(tmp_path, step, error, starts):
     with pytest.raises(type(error)):
         read(tmp_path, "a", room.SIDES | room.WHOLE | INNER)
     assert len(step.tries) == 1
+
+
+def test_the_search_ends_after_twelve_tries_and_the_first_fault_is_told(tmp_path, step, monkeypatch):
+    step.trips = {("H8",): ("found", ZeroDivisionError("the first")), ("H9",): ("found", ValueError("b"))}
+    _, run = read(tmp_path, "whole", room.SIDES | room.WHOLE | INNER)
+    needed = left_out.fact(run)["tries"]
+    assert needed <= left_out.MOST == 12
+    step.tries.clear()
+    monkeypatch.setattr(left_out, "MOST", needed - 1)
+    with pytest.raises(ZeroDivisionError, match="the first"):
+        read(tmp_path, "short", room.SIDES | room.WHOLE | INNER)
+    assert len(step.tries) == needed and not (tmp_path / "short" / "run" / left_out.RECORD).exists()         # the first time, and the tries
 
 
 @pytest.mark.parametrize("why", ["nothing helps", "the ring stays open", "no room", "too heavy on the way"])

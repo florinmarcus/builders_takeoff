@@ -17,7 +17,9 @@ from bim.step import OF
 
 ROOT = Path(__file__).resolve().parents[3]
 RECORD = "left_out.json"                  # in the floor's run folder, and only where something is left out
-WORDS = "Our code could not finish the walls here, and it is read without this one. Left out may be a neighbour of the one at fault."
+WORDS = ("Our code could not finish the walls here, so it is read without this one, {:.2f} m long as read. "
+         "Left out may be a neighbour of the one at fault.")
+MOST = 12                                 # tries: then the floor is lost, as without any search (the architect)
 WALLS = {"outside wall": True, "inside wall": False}          # the AI's words for a strip that is one: is it outside?
 
 Step = Callable[[Path, Path, frozenset[str]], None]
@@ -27,7 +29,7 @@ Step = Callable[[Path, Path, frozenset[str]], None]
 class Piece:
     """A strip, a trace or a boxed piece, as read."""
     id: str
-    length: float                         # mm of paper
+    length: float                         # metres, as read
     outside: bool
     at: tuple[float, float]               # its middle, metres, y up
 
@@ -49,7 +51,7 @@ def build(step: Step, config: Path, run: Path) -> None:
         if not got or _too_much(run, any(pieces[i].outside for i in got)):
             raise
         told = {"of": mark, "tries": tries, "fault": why.record(), "left_out": [
-            {"id": x.id, "outside": x.outside, "at": x.at} for x in pieces.values() if x.id in got]}
+            {"id": x.id, "outside": x.outside, "at": x.at, "length_m": x.length} for x in pieces.values() if x.id in got]}
     else:
         told = had if out else None
     if told:
@@ -75,6 +77,8 @@ def _search(step: Step, config: Path, run: Path, pieces: dict[str, Piece], in_ha
     tried: list[frozenset[str]] = []
 
     def ends(out: frozenset[str]) -> bool:
+        if len(tried) == MOST:
+            raise TimeoutError
         tried.append(out)
         try:
             step(config, run, out)
@@ -85,11 +89,9 @@ def _search(step: Step, config: Path, run: Path, pieces: dict[str, Piece], in_ha
         return True
     try:
         got = fewest(list(pieces), ends, in_hand)
-    except (MemoryError, faults.TooHeavy):                    # the first fault is the one that is told
+        return got if got and (tried[-1] == got or ends(got)) else None, len(tried)
+    except (MemoryError, faults.TooHeavy, TimeoutError):      # the first fault is the one that is told
         return None, len(tried)
-    if got and tried[-1] != got and not ends(got):
-        return None, len(tried)
-    return got, len(tried)
 
 
 def _too_much(run: Path, outside: bool) -> bool:
@@ -102,7 +104,7 @@ def _tell(run: Path, told: dict) -> None:
     """Into the floor's answers, as walls not held, and into the record, for the next time and for the status file."""
     at = run / "answers.json"
     a = json.loads(at.read_text(encoding="utf-8"))
-    a["not_held"] += [{"id": x["id"], "what": "wall", "rule": "left out", "message": WORDS, "external": x["outside"], "at": x["at"]} for x in told["left_out"]]
+    a["not_held"] += [{"id": x["id"], "what": "wall", "rule": "left out", "message": WORDS.format(x["length_m"]), "external": x["outside"], "at": x["at"]} for x in told["left_out"]]
     at.write_text(json.dumps(a, indent=1), encoding="utf-8")
     (run / RECORD).write_text(json.dumps(told, indent=1), encoding="utf-8")
     print("left out, as our code could not finish with them:", ", ".join(x["id"] for x in told["left_out"]))
@@ -116,7 +118,7 @@ def _pieces(run: Path) -> list[Piece]:
     def piece(i: str, outside: bool, *faces: tuple) -> Piece:
         ends = [p for f in faces for p in f]
         x, y = (sum(p[n] for p in ends) / len(ends) for n in (0, 1))
-        return Piece(i, max(math.dist(*f) for f in faces), outside, (x * k, -y * k))
+        return Piece(i, max(math.dist(*f) for f in faces) * k, outside, (x * k, -y * k))
     out = [piece(s["id"], WALLS[word], s["face_a"], s["face_b"]) for s in found["strips"] if (word := trace["H"].get(s["id"])) in WALLS]
     out += [piece(t["id"], t.get("side") == "outside", *rough(t)) for t in trace["walls"]]
     for p in trace["piers"]:
