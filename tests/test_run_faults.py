@@ -9,7 +9,7 @@ from bim import faults
 from bim.bimmodel import Source
 from bim.joblist import by_eye as eye
 from bim.joblist.held import Reading
-from bim.run import listing
+from bim.run import gates, listing
 from bim.run.run import Done
 from tests.test_run_parts import F, Fake, G, Job, house
 
@@ -168,6 +168,21 @@ def test_an_answer_that_the_list_cannot_use_stops_the_run_with_its_reason_and_co
     with pytest.raises(faults.BadAnswer, match="more than one height is given"):
         job.go()
     assert [(x["top"], x["kind"]) for x in logged(tmp_path)] == [(faults.RUN, faults.REFUSED)] and not (tmp_path / "draft").exists()
+
+
+@pytest.mark.parametrize("e", [gates.Refused("a word it does not know"), faults.BadAnswer("more than one height is given"), faults.Refused("no"), faults.Unreadable("a scan")])
+def test_who_starts_the_run_reads_why_it_stopped_in_a_line(tmp_path, monkeypatch, e):
+    pytest.importorskip("pymupdf")
+    from proto.w1451 import run as command
+
+    def stops(*_):
+        raise e
+    (tmp_path / "in").mkdir()
+    monkeypatch.setattr(command.single, "go", stops)
+    monkeypatch.setattr("sys.argv", ["run.py", str(tmp_path / "in"), str(tmp_path / "run")])
+    with pytest.raises(SystemExit) as got:
+        command.main()
+    assert got.value.code == f"Stopped: {e}" and got.value.__cause__ is e
 
 
 def test_a_log_that_cannot_be_written_stops_nothing_and_the_draft_and_the_terminal_say_so(tmp_path, capfd):
