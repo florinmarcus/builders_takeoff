@@ -1,0 +1,71 @@
+{
+  "tree": "064e1189fddd0b49aeb9ddaa3f9195124f1963f9",
+  "head": "f2f9a302029f4e6d9775eb7a0e50d41f8e4a1382",
+  "base": "4673e0bd966a640cdbd7c32137730bd48c916580",
+  "branch": "claude/bim-w1.575",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:45:44Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.575.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_broken.py",
+      "kind": "remark",
+      "problem": "`of_the_commit()` ignores git's return code and falls back to `or \"no commit\"`, a silent default (code guidelines, rule 7). If `git rev-parse HEAD` fails, for example in a source copy with no `.git`, every commit gets the same lot, although the docstring and faults.md say the commit is the lot. Only the printed lot shows it.",
+      "fix": "Use `check=True` and drop the `or \"no commit\"` fallback, so that a missing commit raises. `BT_LOT` should still win without git being asked: call `of_the_commit()` only when `BT_LOT` is unset."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_broken.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_broken.py",
+          "kind": "remark",
+          "problem": "`of_the_commit()` ignores git's return code and falls back to `or \"no commit\"`, a silent default (code guidelines, rule 7). If `git rev-parse HEAD` fails, for example in a source copy with no `.git`, every commit gets the same lot, although the docstring and faults.md say the commit is the lot. Only the printed lot shows it.",
+          "fix": "Use `check=True` and drop the `or \"no commit\"` fallback, so that a missing commit raises. `BT_LOT` should still win without git being asked: call `of_the_commit()` only when `BT_LOT` is unset."
+        }
+      ],
+      "seconds": 21.4,
+      "tokens": {
+        "input": 88927,
+        "output": 2739
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/faults.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.4,
+      "tokens": {
+        "input": 50245,
+        "output": 1857
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 35.9,
+  "tokens": {
+    "input": 139172,
+    "output": 4596
+  }
+}
