@@ -65,7 +65,8 @@ def scene(about: About, floors: Sequence[Floor], works: Sequence[Work], d: dr.Dr
     house = _House(held, ids, d)
     things = [x for st in ids if st in held for x in house.things(st)]
     lines = house.lines()
-    totals = {x.line.storey: x.ref for x in d.lines if x.is_total and x.line.item == li.FLOOR and not x.line.is_finish}
+    of = sorted((x for x in d.lines if x.is_total and x.line.item == li.FLOOR), key=lambda x: not x.line.is_finish)
+    totals = {x.line.storey: x.ref for x in of}               # that of a new finish only where the floor has no other
     return {
         "contract": CONTRACT,
         "made_by": about.made_by,

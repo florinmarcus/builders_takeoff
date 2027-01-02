@@ -89,7 +89,12 @@ def test_what_an_answer_says():
     assert {n: got.of(li.FLOOR, x) for n, x in rooms.items() if got.of(li.FLOOR, x)} == {"Store": STAYS}
     assert said(r, {"ceiling": "unknown"}) is None and old_work.taken(AT, G, asked_of(r)) is None
     told = old_work.typed(got, asked_of(r))
-    assert "its ceiling: a new finish on what is there" in told and "its floor, by room: it stays as it is in Store" in told and "Garage" not in told
+    assert "its ceiling: a new finish on what is there" in told and "its floor, by room: it stays as it is in Store" in told
+    assert told.count("Garage") == 1 and told.count("Store") == 1
+    left = told.partition("nobody said of ")[2]
+    assert all(n in left for n in ("Garage", "Utility", "Kitchen")) and "Store" not in left and left.endswith(", counted as new work, in doubt.")
+    full = {x["place"]: "stays" for x in asked_of(r)["rooms"]}
+    assert "nobody said of" not in old_work.typed(said(r, {"floor": full}), asked_of(r))
     assert "Nobody said what your work is on its ceiling and its floor" in old_work.typed(None, asked_of(r)) and old_work.typed(None, {}) == ""
     assert "Nobody said what your work is on its floor" in old_work.typed(said(r, {"ceiling": "new"}), asked_of(r))
 
@@ -302,6 +307,14 @@ def test_a_new_house_is_asked_nothing(tmp_path):
     job = Job(tmp_path, Real({G: (three_on_the_right(), d.doors())}))
     job.go()
     assert "old house" not in questions(tmp_path)[G]["text"] and "work_on" not in questions(tmp_path)[G]
+
+
+def test_a_floor_that_is_all_a_new_finish_has_that_total_as_its_main_line_in_the_viewer():
+    r = read()
+    its = [Storey(G, r, told={"old_work": said(r, {"floor": "finish"})})]
+    works = listing.works(its, {})
+    x = scene(About("0", "a job", "r", 1, "2027-01-02T09:00"), [Floor(G)], works, listing.draft(its, works, all_new=False))
+    assert next(y for y in x["lines"] if y["id"] == x["floors"][0]["main_line"])["item"] == "Floor, a new finish on what is there"
 
 
 def test_the_viewer_says_it_of_a_room_and_has_one_main_line_for_a_floor():
