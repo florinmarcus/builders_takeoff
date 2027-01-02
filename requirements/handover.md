@@ -71,7 +71,7 @@ All in S3, under `takeoff/bt-cloud/` ([data map](../architecture/design/data-map
 ## How we work with Florin (from their own words)
 
 - They listen rather than read, and dictate: one point at a time, short, plain, business first. Pictures one at a time.
-- **In doubt, the run stops or asks.** Florin prefers that to a wrong number told with confidence. But no silly question: a scale is 1:50 or 1:100.
+- **In doubt, the run stops or asks.** Florin prefers that to a wrong number told with confidence. A scale that the sheet does not prove is still asked; the question offers the likely ones, as 1:50 or 1:100, and never an odd one like 1:98.7.
 - Always net and gross, never the share of rooms right. Each result says which houses, how many, what was left out.
 - Good enough counts: under 3% is a soft mark, the worst first, and no big effort for one house alone.
 - Say compromises early and openly. No guess told as a fact.
