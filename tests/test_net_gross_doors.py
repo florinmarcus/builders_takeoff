@@ -139,6 +139,8 @@ def test_a_floor_with_numbers_alone_that_stops_running_is_worse_though_its_numbe
     assert nd.main([str(tmp_path / "m"), "--old", str(tmp_path / "o"), "--new", str(tmp_path / "n"), "--saved"]) == 0
     got = capsys.readouterr().out
     assert "where we have numbers alone: worse. P-999, floor 2, ran and does not run any more; " in got
+    # and of the doors by place, though that floor has none of them: whoever reads this table alone is told too
+    assert "Verdict on the number of inside doors: worse. P-999, floor 2, ran and does not run any more" in got
     assert nd.main([str(tmp_path / "m"), "--old", str(tmp_path / "n"), "--new", str(tmp_path / "o"), "--saved"]) == 0
     assert "where we have numbers alone: not proven" in capsys.readouterr().out
 

@@ -298,7 +298,9 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     (all_, still), (silent, quiet) = moved(None, "gross"), moved(None, "silent")
 
     def share(side: Sequence[Mapping[str, Sums]], h: str) -> float:
-        return mean(side, h, "gross") / true if (true := mean(side, h, "true")) > EPS else 0.0
+        """Of a house that truly has none: nothing, or wrong whole where we made some up."""
+        gross, true = mean(side, h, "gross"), mean(side, h, "true")
+        return gross / true if true > EPS else math.inf if gross > EPS else 0.0
     spoilt = [h for h in up if share(old, h) < GOOD <= share(new, h) - EPS]
     stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all"] if not dark and silent > quiet + EPS else []),
              *(f"{h} was under {GOOD:.0%} gross and is over it" for h in spoilt), *map(NO_MORE.format, stopped)]
@@ -315,6 +317,11 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     why = ("nothing moved" if not up and not down else "all together it did not go down by more than the noise" if all_ >= -still - EPS else
            "one house only" if len(down) < 2 else "what is wrong with no word may have gone up")
     return Verdict("not proven", "; ".join([why, *([gain] if all_ < -still - EPS else []), *told]), noise)
+
+
+def everywhere(measure: Mapping, ours: Mapping) -> list[Floor]:
+    """Every floor of a measure, and whether we gave a draft for it. Nothing is counted."""
+    return floors(measure, ours, measure.get("form", ""), lambda house, f, _: Floor(house=house, name=f["floor"]))
 
 
 def no_longer(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]]) -> list[str]:
@@ -504,7 +511,9 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     old, new = ([by_house(floors[p]) for p in side] for side in (a.old, a.new))         # two versions: a floor that did not run is missed (ADR 0262)
     for title, side in (("Old", old), ("New", new)):
         print("\n".join(printed(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
-    stopped = no_longer([floors[p] for p in a.old], [floors[p] for p in a.new])
+    # of every floor of the measure, whatever was measured on it: one that is in no table of this quantity would else stop unseen
+    all_ = {p: everywhere(measure, x) for p, x in ours.items()}
+    stopped = no_longer([all_[p] for p in a.old], [all_[p] for p in a.new])
     got = verdict(old, new, a.saved, unit, stopped) if not unproved else Verdict("worse", "; ".join([*map(NO_MORE.format, stopped), unproved])) if stopped else Verdict("not proven", unproved)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     print("That is for a change meant to move numbers. One meant to move nothing may differ nowhere: the replay says it.")

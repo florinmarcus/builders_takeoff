@@ -284,6 +284,11 @@ V = {
                                                            "2 houses better and 0 worse; on P-1 more is wrong with no word, by 1.0 m2"),
     "a house goes over 10%": ((houses(P_1=(30, 5), P_2=(28, 4), P_3=(9, 1)), houses(P_1=(20, 5), P_2=(18, 4), P_3=(11, 1))), "worse",
                               "P-3 was under 10% gross and is over it; all together down by 18.0 m2; 2 houses better and 1 worse; P-3 got worse by 2.0 m2"),
+    "a house that truly has none, and where some is made up now": (
+        ({**houses(P_1=(30, 5), P_2=(28, 4)), "P-3": ng.Sums()}, {**houses(P_1=(20, 5), P_2=(18, 4)), "P-3": ng.Sums(ours=12.0, over=12.0, warned=12.0)}), "worse", "P-3 was under 10% gross and is over it"),
+    "a house that truly has none, and had some made up": (
+        ({**houses(P_1=(30, 5), P_2=(28, 4)), "P-3": ng.Sums(ours=5.0, over=5.0, warned=5.0)}, {**houses(P_1=(20, 5), P_2=(18, 4)), "P-3": ng.Sums(ours=6.0, over=6.0, warned=6.0)}), "better",
+        "P-3 got worse by 1.0 m2"),
     "a house goes to 10% and not over it": ((houses(P_1=(30, 5), P_2=(28, 4), P_3=(9, 1)), houses(P_1=(20, 5), P_2=(18, 4), P_3=(10, 1))), "better", "P-3 got worse by 1.0 m2"),
     "over 10% by less than the noise": ((houses(P_1=(30, 5), P_2=(28, 4), P_3=(9.98, 1)), houses(P_1=(20, 5), P_2=(18, 4), P_3=(10.04, 1))), "better", "2 houses better and 0 worse"),
 }
