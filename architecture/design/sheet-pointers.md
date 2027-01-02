@@ -29,6 +29,23 @@ flowchart LR
 | **Subject** | what it promises there: a wall type, a height, a door's size ... a closed list |
 | **Anchor** | what it is about here: a wall, a door, a room, a floor, or the whole sheet |
 
+## The register
+
+One line a page of the folder, whatever it is. It is a record that the later steps read, and it decides nothing about quantities.
+
+| Field | How it is known | When it is not |
+|---|---|---|
+| file, page | the folder | - |
+| number | the title block, by its label; with no label only where the file's name and the sheet agree, and it says so | "no number" |
+| title | the title block, or the one line that code can tell is the title | "no title" |
+| revision | the title block; in order with the others of that number | "none printed", or "not read": never the same word for both |
+| kind, storey | the words of the title, from closed lists; else the AI, by the page's id | "not known" |
+| its drawings, each with its box and name | title lines under drawings | the whole page is one |
+| same sheet as | the same number and what is drawn: an older one, or a copy | - |
+| how each was known | code, the AI, or the person | - |
+
+**What it never does:** drop a page; pick one of two sheets with one number in silence; take a date for a revision; take a file's name alone for a number; guess a storey. An older sheet stays in it, with the one that took its place. A page with no words is in it as "not known". The same folder gives the same register, in any order of files.
+
 ## The forms a pointer takes
 
 | Form | Looks like | What it gives |
@@ -161,7 +178,7 @@ An answer never takes a number away that "I do not know" would have kept.
 
 - **First stop**: the set in one table, a sheet a line: what it is, and whether it is used. Then **one** question for all that is missing, the dearest first: "Your plans point to 4 drawings that are not here. 215, wall types, from 3 places on the ground floor."
 - **Second stop**: on the floor's picture a mark where a pointer could not be followed.
-- **Draft**: a sheet "Where your drawings point" with each pointer reached: from where, its words, to what, its end, and the lines that stand on it. The first sheet has the counts, and by name whatever is missing and bears on a number.
+- **Draft**: a sheet "Where your drawings point" with each pointer reached: from where, its words, to what, its end, and the lines that stand on it. The first sheet has the counts, and what is missing grouped by the sheet pointed to, the dearest first, never note by note. A pointer that cannot be tied never stops a job.
 - **A line that waits for a missing sheet is in doubt**, and says which sheet.
 
 The words of a note stay in the job's own folder. The status file and the log get ids and counts only: a note may hold a name.
