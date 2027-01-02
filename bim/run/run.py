@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import contextlib
 import json
-import os
 import sys
 from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -108,24 +107,27 @@ class Done:
 
 def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None = None) -> Stop | Done:
     """From where it stands to the next question, or to the draft. `no_answer`: what the job is, and gates 2 and 3, are not waited for, and the draft says so."""
-    clock, status = Clock(home / "clock.json"), status or Status(home / STATUS)
+    with faults.log_to(home):
+        try:
+            status = status or Status(home / STATUS)
+            return _start(steps, home, no_answer, status)
+        except BaseException as e:                            # the top of the run. Stopped by hand too, and that is no fault
+            got = None if isinstance(e, KeyboardInterrupt) else faults.log(e, faults.RUN)
+            if status is not None:
+                status.tell(RUN, FAILED, **({"why": got.shared(), "fault": got.record()} if got else {"why": "stopped by hand"}))
+            raise
+
+
+def _start(steps: Steps, home: Path, no_answer: bool, status: Status) -> Stop | Done:
+    """One start, timed and told."""
+    clock = Clock(home / "clock.json")
     clock.begin()
     status.tell(RUN, STARTED)
-    os.environ[faults.LOG] = str(home / faults.NAME)          # for every process that this start begins too
-    faults.missed.clear()
     try:
         _aside(home)
         got = _go(steps, home, no_answer, clock, status)
-    except BaseException as e:                                # the top of the run. Stopped by hand too, and that is no fault
-        if isinstance(e, KeyboardInterrupt):
-            status.tell(RUN, FAILED, why="stopped by hand")
-        else:
-            got = faults.log(e, faults.RUN)
-            status.tell(RUN, FAILED, why=got.shared(), fault=got.record())
-        raise
     finally:
         clock.end()
-        os.environ.pop(faults.LOG)
     if isinstance(got, Stop):
         for folder in got.folders:
             floor = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")).get("floor", "")

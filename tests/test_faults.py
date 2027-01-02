@@ -100,6 +100,14 @@ def test_what_stopped_a_step_comes_as_data_and_the_words_as_before(tmp_path, tex
     assert (one["top"], one["floor"], one["step"], one["kind"]) == (faults.STEP, "Attic", "04 a step", kind) and one["chain"][0]["error"] in one["printed"] and one["seconds"] > 0
 
 
+def test_what_a_step_could_not_write_into_the_log_is_known_to_the_run(tmp_path, monkeypatch):
+    """A disk that is full while a step logs, and has room again when the draft is made."""
+    monkeypatch.setattr(faults, "missed", [])
+    full = "import os\ndef full(_):\n    raise OSError(28, 'No space left on device')\nos.fsync = full\n"
+    assert step(tmp_path, f"{full}[][1]").stopped.error == "IndexError" and faults.missed == ["OSError"]
+    assert step(tmp_path, "[][1]").stopped.error == "IndexError" and faults.missed == ["OSError"]
+
+
 @pytest.mark.skipif(os.name == "nt", reason="signals")
 @pytest.mark.parametrize(("by", "says"), [("SIGKILL", "the machine ended it, often for lack of memory"), ("SIGSEGV", "it broke off inside a library")])
 def test_a_step_ended_from_outside_says_so_with_the_last_thing_it_had_in_hand(tmp_path, by, says):

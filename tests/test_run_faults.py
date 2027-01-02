@@ -291,3 +291,22 @@ def test_a_fault_in_each_step_of_one_floor_leaves_the_other_as_it_is_and_is_in_t
         assert any(r[1] == F for r in got["lines"]) and "no stair is taken off" in str(got)
     else:
         assert not any(r[1] == F for r in got["lines"]) and any(F in str(r) and "IndexError" in str(r) for r in got["missing"]) and F in got["first"]
+
+
+def test_a_fault_in_the_command_before_the_run_has_begun_is_in_the_log_once(tmp_path, monkeypatch):
+    pytest.importorskip("pymupdf")
+    from proto.w1451 import run as command
+
+    def trips(*_):
+        raise ZeroDivisionError
+    (tmp_path / "in").mkdir()
+    monkeypatch.setattr("sys.argv", ["run.py", str(tmp_path / "in"), str(tmp_path / "run")])
+    for of, name in ((command, "Scripts"), (command.single, "_go")):         # before it, and in the run itself, which has a top of its own
+        with monkeypatch.context() as m:
+            m.setattr(of, name, trips)
+            with pytest.raises(ZeroDivisionError):
+                command.main()
+        (one,) = logged(tmp_path / "run")
+        assert (one["top"], one["error"]) == (faults.RUN, "ZeroDivisionError") and one["line"].endswith(" trips")
+        (tmp_path / "run" / faults.NAME).unlink()
+    assert faults.LOG not in faults.os.environ

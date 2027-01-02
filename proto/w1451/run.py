@@ -45,6 +45,11 @@ def main() -> None:
     if ROOT == home or ROOT in home.parents or folder == home or folder in home.parents:
         raise SystemExit("Stopped: RUN must be outside this repo and outside FOLDER. It will hold the job's drawings.")
     home.mkdir(parents=True, exist_ok=True)
+    with faults.log_to(home):
+        _run(a, folder, home)
+
+
+def _run(a: argparse.Namespace, folder: Path, home: Path) -> None:
     same = [sys.executable, str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
     steps = Scripts(folder, a.model, lambda floor: typed([*same, "--read-again", floor]))
     if a.read_again and not steps.again(a.read_again, home / "floors"):

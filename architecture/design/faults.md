@@ -28,7 +28,7 @@ flowchart BT
 | 5 | What was recovered is logged too, as recovered, with its cause |
 | 6 | `SystemExit` is raised by a command's own `main`, nowhere below |
 | 7 | A "no" of the BIM model's validator is an answer and no error: it is returned |
-| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered. (`ai/tasks.py` does so too; no run comes through it, only the scorers) |
+| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered. `faults.log_to`, round the whole command, logs what trips before or after the run, and lets it go on. (`ai/tasks.py` catches everything too; no run comes through it, only the scorers) |
 | 9 | Each thread and each process has a top: of two floors that break at once, both are logged |
 
 ## The kinds
@@ -64,7 +64,7 @@ does not turn up there, each floor is laid down alone first, in its own top.
 - **The thing in hand**: `with faults.at("wall", i):`, in loops over walls, rooms and doors, not in every function. An id of ours, never a word of a sheet. It catches nothing.
 - **What was recovered** has its entry too, with `recovered`: how the run went on. So far three: the viewer's file, as the draft stands without it; the second reading of a floor, as the first one stands; and the papers that could not be read, as a person then says what the job is. Of the papers the words are left out: they may quote a paper, and [no word of a paper stays in the run](run.md#what-the-job-is-w1479).
 - **A step that was killed cannot write.** What it had in hand stands in a small file that outlives it, and the one who started it logs that. Where a library broke it, Python's `faulthandler` has left the line.
-- **The log never breaks the run.** Where it cannot be written, also on a full disk, the terminal has the fault, and the draft's first sheet says so.
+- **The log never breaks the run.** Where it cannot be written, also on a full disk and also by a step, the first sheet of a draft made by that same start says so. The fault then stands on the terminal; a step's, in that step's own text file (`log 04 build.txt`).
 - **What may be copied out of a job**: `python -m bim.faults RUN/faults.jsonl` gives kind, type, code line and how often, and no word more.
 - **The draft and the [status file](run.md#the-status-file)** are passed on, so of a fault of ours they say its type and the thing in hand, never its words. A reason of another kind that holds a path is left out too: a path may hold a person's name (`Told.shared`). The draft's first sheet has one line for all the floors that are lost.
 - **What can be promised**: any error that Python raises ends up in the log with its exact line. Not: power gone, or a full disk.
@@ -75,14 +75,13 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | What | Where |
 |---|---|
 | `faults.at` in the loops of the reader and the list | the next piece of W1.567 |
-| A test that holds every `except` to a list with its reason, and one that plants an error in every layer | W1.575 |
 | A limit on memory and time, and where a step was when its time ran out | #577 |
 | A fault beside the numbers (a picture, a note) costs that alone. Built for the [pictures beside the workbook](draft.md#on-the-picture) (W1.587) | #585, step 3 |
 | A fault at one wall costs that wall alone | #570 |
 
 ## Whose fault is it: the AI's answer, or our check
 
-Here types as wide as `KeyError` are caught round our own code (`ask.py: _why`, W1.574), against rule 3. Two others do so, each round one reading of data that may have any shape: the time in a person's answer (`when` in `bim/run/gates.py`), and a line of the log of questions that a stopped run cut short (`questions` in `bim/reader/floor/asked.py`). An answer of the AI may have any shape, and our check then trips over it. Our check may also have a bug.
+Here types as wide as `KeyError` are caught round our own code (`ask.py: _why`, W1.574), against rule 3. The other places that catch such types each do it round one reading of data that may have any shape: `tests/caught.txt` names them all. An answer of the AI may have any shape, and our check then trips over it. Our check may also have a bug.
 
 ```mermaid
 flowchart LR
@@ -96,6 +95,17 @@ Each question hands in its shape (`fits`): a few words of data beside the check,
 ## For who starts a command by hand
 
 Below a command a stop is raised by its kind. `with faults.command():` round its work ends it with the reason in a line.
+
+## How it stays true
+
+Two tests (W1.575).
+
+- **A list of every place that catches**, `tests/caught.txt`: the file, the function, what it catches, and why: it goes on another way, it adds what it knows, it is a top, it ends a command, or no run comes through it. `tests/test_caught.py` reads the code of the run
+  and is red at a place that is not on the list, at a bare `except` and at `from None`. What catches everything must be a top. What catches types as wide as `ValueError` must say round what: data from outside, and never our own code but for the one place [below](#whose-fault-is-it-the-ais-answer-or-our-check). A command's own exit (rule 6) is on the same list.
+- **An error planted in any function**, `tests/test_broken.py`: it breaks as the function begins, and the log must have its very line. A lot picks the functions, some of each folder, and its number is printed: `BT_LOT=NUMBER` gives the same ones again, `BT_LOT=all` takes every one. In the ordinary run and on GitHub the commit is the lot, so the same commit gives the same answer twice; with `-m bim` it is a new one each time.
+  In CI a whole run with made-up steps: the list, the draft, the BIM model, the run. With `-m bim` the reader too, on two drawn floors.
+
+The command itself is under the log too (`faults.log_to`, round all that `proto/w1451/run.py` does once the run has its folder). What no log can have: an error while the program is still being loaded, or before the run has a folder. There the terminal has it.
 
 ## Tests
 

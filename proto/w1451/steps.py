@@ -24,7 +24,6 @@ from bim.bimmodel import Source
 from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.draft.beside import Beside
-from bim.faults import Stopped
 from bim.joblist import old_walls
 from bim.joblist.answers import Answer
 from bim.joblist.held import Held, Reading, hold
@@ -35,7 +34,7 @@ from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run import apart, ask_job, by_type, large_gap, old_plans, on_picture, whole
 from bim.run import floor_questions as fq
-from bim.run.gates import Floor, Page, Refused
+from bim.run.gates import Floor, Page
 from bim.run.job import Found
 from bim.run.money import Asked
 from bim.run.run import AGAIN, STANDS, Read, noted, read_anew, slug
@@ -323,8 +322,6 @@ class Scripts:
         try:
             with contextlib.redirect_stdout(said):
                 house.main(to / "house.json", to, to / "answers.json")
-        except Stopped as e:
-            raise Refused(str(e)) from e
         finally:
             (to / "checks.txt").write_text(f"{ONCE}\n\n{said.getvalue()}", encoding="utf-8")
         return json.loads((to / "list.json").read_text(encoding="utf-8"))["missed_marks"]

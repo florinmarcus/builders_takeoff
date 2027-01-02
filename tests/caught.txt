@@ -1,0 +1,70 @@
+# Each place of the run's code that catches an error, or ends a command, with its reason (W1.575; the rules: architecture/design/faults.md, "The way up").
+# FILE FUNCTION: WHAT IT CATCHES [xHOW MANY] | REASON: in words. Held by tests/test_caught.py. The reasons:
+#   goes on          it has another right way, and the words name it
+#   adds             it says what it knows more, and the error goes on with its cause
+#   top              one of the three tops, or the viewer's file and the log itself, above which nothing may fall: it logs first
+#   ends a command   below it nobody is left to tell but the person who started it
+#   not the run's    no start of a job comes through here
+ai/caller.py Call.tokens_in: (ValueError, KeyError, TypeError, AttributeError) | goes on: round the reading of what the claude program printed, which has any shape: the size is then not known
+ai/caller.py program: (OSError, ValueError, subprocess.TimeoutExpired) | goes on: round the call that asks the claude program its version: it is then not known
+ai/caller.py call: subprocess.TimeoutExpired | goes on: a call without an answer is told as one, and its question may be put again
+ai/caller.py call: OSError | goes on: the claude program did not start, and the call is told as one without an answer
+ai/llm.py claude_call: SystemExit | not the run's: the scorers' way to the AI
+ai/llm.py claude_call.call: subprocess.TimeoutExpired | not the run's: the scorers' way to the AI
+ai/llm.py claude_call.call: json.JSONDecodeError | not the run's: the scorers' way to the AI
+ai/llm.py ClaudeModel.__init__: SystemExit | not the run's: the scorers' way to the AI
+ai/llm.py ClaudeModel._turn: subprocess.TimeoutExpired | not the run's: the scorers' way to the AI
+ai/llm.py ClaudeModel._turn: json.JSONDecodeError | not the run's: the scorers' way to the AI
+ai/llm.py first_json: json.JSONDecodeError | not the run's: the scorers look for the first JSON in a text
+ai/slots.py _lock: OSError x2 | goes on: the slot is taken by another call, so the next one is tried (one for Windows, one for the others)
+ai/slots.py limit: ValueError | goes on: round the reading of a number a person set: one that is none means no limit
+ai/slots.py limited: (json.JSONDecodeError, TypeError) | goes on: round the reading of what the claude program printed: its plain words are looked at then
+ai/tasks.py CallModel.fix: Exception | not the run's: an old scorer
+bim/bimmodel/ceiling_cut.py cut_ceiling: _No | goes on: a no of the validator is an answer, and is returned
+bim/bimmodel/ceiling_heights.py heights_of: _No | goes on: a no of the validator is an answer, and is returned
+bim/faults.py command.__exit__: SystemExit | ends a command: the reason in a line for the person who started it by hand, with its cause
+bim/faults.py log_to: Exception | top: of the run, for what trips before or after its work: it logs what no other top has
+bim/faults.py log_told: Exception | top: the log itself: nothing is above it that could tell, so the terminal has the fault
+bim/faults.py _version: (OSError, subprocess.SubprocessError) | goes on: there is no git, so the log has no commit
+bim/faults.py _most_mb: ImportError | goes on: Windows does not tell the memory, so the log has none
+bim/plans.py outline: RuntimeError | not the run's: an object of an IFC file without a body
+bim/reader/expert.py apply_answers: ValueError | goes on: round the reading of an answer's JSON: the check after it refuses it with the reason
+bim/reader/floor/ask.py said: ValueError | goes on: round the reading of what the claude program printed: its plain words are told then
+bim/reader/floor/ask.py answered_by: (ValueError, AttributeError) | goes on: round the reading of what the claude program printed: who answered is then not known
+bim/reader/floor/ask.py one_object: ValueError | adds: round the reading of the AI's JSON: an answer that cannot be read
+bim/reader/floor/ask.py _why: (KeyError, TypeError, AttributeError, ValueError) | goes on: round our check of the AI's answer: only an answer without the shape asked for is refused; else the fault is ours and goes on up
+bim/reader/floor/ask.py ask: Busy | adds: which question it was
+bim/reader/floor/ask.py _from_before: (OSError, ValueError) | goes on: round the reading of a kept answer, which a stopped run may have cut short: it is asked afresh
+bim/reader/floor/ask.py _tried: NotRead | goes on: an answer that cannot be read is asked for once more
+bim/reader/floor/ask.py _tried: Busy | adds: the record of questions says so, and the same error goes on
+bim/reader/floor/asked.py questions: (ValueError, KeyError, TypeError) | goes on: round the reading of one line of the record, which a stopped run may have cut short: the line is passed over
+bim/reader/floor/find.py main: NotSupported | adds: that nothing was measured
+bim/reader/job/roof_sides.py read_picks: Bad x2 | goes on: what is wrong with a part of the roof becomes a problem told to a person, the other parts are read
+bim/reader/labels.py check_answer: json.JSONDecodeError | goes on: an answer that is no JSON is told as a problem of the answer
+bim/run/apart.py _stopped: (OSError, ValueError) | goes on: round the reading of what a step wrote down: one that was killed wrote nothing, and is logged here
+bim/run/ask_job.py clear_old: OSError | goes on: a passing folder that went meanwhile, or that nobody may list, is left
+bim/run/ask_job.py what_job: faults.Refused | goes on: a person says what the job is; logged as recovered
+bim/run/ask_job.py bare: NotRead | goes on: the record says that no answer could be read
+bim/run/clock.py _time: ValueError | goes on: round the reading of a time that a person wrote: it is told as missing
+bim/run/gates.py answered: Refused | adds: nothing: a refusal is a ValueError too, and is not told as bad JSON
+bim/run/gates.py answered: ValueError | adds: round the reading of a person's answer: which file is no JSON
+bim/run/gates.py when: (KeyError, TypeError, ValueError) | adds: round the reading of the time in a person's answer: what is missing in it
+bim/run/on_picture.py copied: OSError | goes on: a floor whose picture can not be copied has none beside the draft; logged as recovered
+bim/run/run.py go: BaseException | top: of the run
+bim/run/run.py _aside: suppress(FileNotFoundError) | goes on: another start of the same run, at the same moment, moved the old draft aside
+bim/run/run.py _log_closed: OSError | goes on: the draft says that the log could not be written
+bim/run/run.py _top: faults.BadAnswer | adds: nothing: an answer of a person goes on up past the top of a floor, as they can mend it
+bim/run/run.py _top: Exception | top: of a floor
+bim/run/status.py Status.tell: OSError | goes on: the run says at its end that the status file could not be written
+bim/run/view.py write: Exception | top: of the viewer's file, which never costs the draft: it logs first
+bim/step.py main: (Exception, SystemExit) | top: of a step
+proto/w1232/cases.py -: (AssertionError, TypeError) | not the run's: old cases, started by hand
+proto/w1232/compare.py counted: SystemExit | not the run's: a count held against a floor by hand
+proto/w1232/openings.py -: sys.exit | ends a command: its second way to be started is done
+proto/w1232/schedules.py _every: (OSError, RuntimeError) | goes on: a PDF that is damaged, or not there, is named as not read, and the others are searched
+proto/w1272/house.py main: NotSupported | adds: that no list was made
+proto/w1451/run.py _run: SystemExit x2 | ends a command: a floor that is not there, or why the run stopped, in a line
+proto/w1451/run.py main: SystemExit x2 | ends a command: a folder that is not there, or one that must not be used, in a line
+proto/w1451/run.py _run: faults.Stopped | ends a command: the stop's reason in a line, with its cause
+proto/w1451/steps.py Scripts.drop_job: (OSError, ValueError) | goes on: round the reading of a list of passing folders, which another start may have taken away
+proto/w1451/steps.py Scripts.read: NotSupported | goes on: the floor has no scale, and the reason goes to a person
