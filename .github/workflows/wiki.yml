@@ -1,0 +1,44 @@
+name: wiki
+# W1.594. A ticket of the owner's with the label "wiki" and the title "Wiki: <page>" is the text of that wiki page.
+# Our cloud sessions cannot push to a wiki, but they can edit a ticket; this job carries the text over, and nothing else.
+# No text of an issue is put into a script: it is asked for by number, and handled as data.
+on:
+  issues:
+    types: [edited, labeled]
+permissions:
+  contents: write            # the wiki counts as the repo's contents; the repo itself is never checked out here
+  issues: read
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+jobs:
+  page:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'wiki')
+      && github.event.issue.author_association == 'OWNER'
+      && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: write the page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER" > issue.json
+          title=$(jq -r .title issue.json)
+          if ! [[ "$title" =~ ^Wiki:\ [A-Za-z0-9][A-Za-z0-9\ -]*$ ]]; then
+            echo "::error::The title must be 'Wiki: ' and a name of letters, digits, spaces and dashes."
+            exit 1
+          fi
+          page=${title#Wiki: }
+          git clone -q "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" wiki
+          jq -r '.body // ""' issue.json > "wiki/${page// /-}.md"
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then echo "The page is as it was."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "From ticket $NUMBER"
+          git push -q origin HEAD
+          echo "Written: $page"
