@@ -1,0 +1,67 @@
+{
+  "tree": "216917cb91626807d45c19b2c37b510930272b71",
+  "head": "39a2073ff979d5dcc19110f25e85f821ca6aad9f",
+  "base": "a75ed5f7fc2860f562fc93c240aa3bf21a8f639a",
+  "branch": "claude/briefs-w1.595",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:26:09Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.595.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.595.md",
+      "kind": "remark",
+      "problem": "The brief has no \"When to stop\" and no \"Report\" heading, although requirements/briefs/TEMPLATE.md has both. AGENTS.md says a brief answers every heading of the template, or the developer asks before any code. A developer starting this brief would have to stop and ask.",
+      "fix": "Add \"## When to stop\" with the stop cases: over about 120 lines of tools/, CI not finding the kept review record, a \"fix first\" row missing twice, and reviews more than a quarter slower. Add \"## Report\" saying what the developer sends back: hook cases, trial table, review times and line count."
+    },
+    {
+      "file": "requirements/briefs/W1.595.md",
+      "kind": "remark",
+      "problem": "The decision rule names only the hook cases, the two \"fix first\" rows and the remark rows. It does not say what happens if one of the three 3-of-3 rows misses (a true page; a clean-up or a new helper with \"no change\"). A developer cannot tell whether such a miss blocks the change, although \"Done means\" asks for all the marks.",
+      "fix": "Add a sentence to the decision rule for those three rows. For example: they must hold 3 of 3; on one miss mend the words once and rerun the whole trial; on a second miss stop and come to the architect."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.595.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.595.md",
+          "kind": "remark",
+          "problem": "The brief has no \"When to stop\" and no \"Report\" heading, although requirements/briefs/TEMPLATE.md has both. AGENTS.md says a brief answers every heading of the template, or the developer asks before any code. A developer starting this brief would have to stop and ask.",
+          "fix": "Add \"## When to stop\" with the stop cases: over about 120 lines of tools/, CI not finding the kept review record, a \"fix first\" row missing twice, and reviews more than a quarter slower. Add \"## Report\" saying what the developer sends back: hook cases, trial table, review times and line count."
+        },
+        {
+          "file": "requirements/briefs/W1.595.md",
+          "kind": "remark",
+          "problem": "The decision rule names only the hook cases, the two \"fix first\" rows and the remark rows. It does not say what happens if one of the three 3-of-3 rows misses (a true page; a clean-up or a new helper with \"no change\"). A developer cannot tell whether such a miss blocks the change, although \"Done means\" asks for all the marks.",
+          "fix": "Add a sentence to the decision rule for those three rows. For example: they must hold 3 of 3; on one miss mend the words once and rerun the whole trial; on a second miss stop and come to the architect."
+        }
+      ],
+      "seconds": 28.5,
+      "tokens": {
+        "input": 120131,
+        "output": 4283
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 28.5,
+  "tokens": {
+    "input": 120131,
+    "output": 4283
+  }
+}
