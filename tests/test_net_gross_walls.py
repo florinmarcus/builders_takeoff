@@ -19,7 +19,7 @@ def wall(i, x0, y0, x1, y1, kind="inside", *asks):
 
 
 def measure(*walls, house="P-999", floor=F):
-    return {"form": nw.TRUTH, "houses": {house: {"floors": [{"floor": floor, "walls": list(walls)}]}}}
+    return {"form": nw.TRUTH, "houses": {house: {"floors": [{"floor": floor, "walls": list(walls), "looked_for": ["inside", "outside"]}]}}}
 
 
 def reading(*walls, house="P-999", floor=F, **more):
@@ -152,7 +152,7 @@ def test_the_verdict_on_walls_speaks_of_metres(tmp_path, capsys):
         (tmp_path / name).write_text(json.dumps(x))
     assert nw.main([str(tmp_path / "m"), "--old", str(tmp_path / "o"), "--new", str(tmp_path / "n"), "--saved"]) == 0
     got = capsys.readouterr().out.partition("Verdict")[2]
-    assert "worse. All together up by 2.0 m;" in got and "P-999 got worse by 2.0 m." in got and "m2" not in got
+    assert "worse. All together up by 2.0 m;" in got and "P-999 got worse by 2.0 m; on P-999 more is wrong with no word, by 2.0 m." in got and "m2" not in got
 
 
 def test_a_wall_that_an_answer_took_off_its_line_is_none_of_ours():
@@ -383,6 +383,32 @@ def test_a_list_that_parts_the_shared_length_off_already_has_the_same_way_round(
         assert nw.score(measure(*around(shared=[0])), {"form": ng.OURS, "houses": {"P-999": {"floors": [floor]}}}, kind)
 
 
+@pytest.mark.parametrize(("part", "ours"), [(None, 21.8), (3.0, 27.4)])
+def test_a_side_that_is_not_of_this_home_is_no_wall_of_ours_as_in_the_draft(tmp_path, part, ours):
+    """W1.571: the first side, 8.6 m outside, is a garden wall. Said so, the draft has its metres on a sheet apart, and they are neither right nor over."""
+    from bim.joblist.sides import SharedSaid
+    got = drawn_list(tmp_path)
+    of = SharedSaid("1 Jan 2027, 10:00", None, ((a_place(got, 0), 1, part),))
+    floor = ng.plain(got, {F: 50, "First floor": 50}, shared={F: of})[0]
+    assert floor["round"] == pytest.approx(ours) and "part_shared" not in floor
+    x, = nw.score(measure(*around()[1:]), {"form": ng.OURS, "houses": {"P-999": {"floors": [floor]}}}, "outside")
+    assert (x.ours, x.over) == (pytest.approx(ours), pytest.approx(ours - 21.8, abs=1e-6))
+
+
+def test_an_answer_that_names_a_room_as_not_of_this_home_can_be_read(tmp_path):
+    """Alone and with a side: the scorer reads the answer by the question's sides and its rooms."""
+    from bim.run import gates
+    for n, more in enumerate(({}, {"S": "all"})):
+        run = tmp_path / str(n)
+        at = run / "gate2" / f"{gates.slug(F)}-abc"
+        at.mkdir(parents=True)
+        (at / "question.json").write_text(json.dumps({"sides": [{"side": 1, "place": "S", "long_m": 6.0}], "rooms": [{"room": 1, "place": "R", "called": "Terrace", "at": [1, 1]}]}))
+        (at / "answer.json").write_text(json.dumps({"says": "yes", "shown": "2027-01-01T10:00:00+00:00", "answered": "2027-01-01T10:01:00+00:00", "shared": {"R": "not of this home", **more}}))
+        (run / "status.jsonl").write_text(json.dumps({"step": "reading", "floor": F, "state": "done", "at": f"floors/{gates.slug(F)}/abc"}) + "\n")
+        got = ow.said_of(run)[F]
+        assert got.rooms and got.sides == ((("S", 1, None),) if more else None)
+
+
 def test_a_side_that_is_not_held_now_counts_for_nothing_as_in_the_draft(tmp_path):
     floor = ng.plain(drawn_list(tmp_path), {F: 50, "First floor": 50}, shared={F: said(("9.99 m at 1.00;1.00", None))})[0]
     assert not [w for w in floor["walls"] if w["kind"] == "shared"] and "part_shared" not in floor
@@ -541,3 +567,69 @@ def test_the_answer_that_counts_is_that_of_the_reading_the_run_names_last(tmp_pa
         (at / "answer.json").write_text(json.dumps({"says": "yes", "shared": {side: "all"}, "answered": "2027-01-01T10:00+00:00"}))
     (tmp_path / "status.jsonl").write_text("".join(json.dumps({"step": "reading", "state": "done", "floor": F, "at": f"floors/ground-floor/{k}"}) + "\n" for k in ("ab" if stands == "b" else "ba")) + '{"st')
     assert ow.said_of(tmp_path)[F].sides[0][0] == {"a": "1.00 m at 0.00;0.00", "b": "2.00 m at 0.00;0.00"}[stands]
+
+
+# ---- a kind that nobody measured (the scorer's trial of W1.577) ---------------------------------------------------------------------------------------
+
+IN, OUTER, SHARED = wall("T1", 0, 0, 6, 0), wall("T2", 0, 9, 6, 9, "outside"), wall("T3", 0, 5, 6, 5, "shared")
+
+
+def houses(*floors):
+    """Floors of the measure; ours has on each the one inside wall, and no other."""
+    names = [f"Floor {n}" for n in range(len(floors))]
+    return ({"form": nw.TRUTH, "houses": {"P-999": {"floors": [{"floor": n, **f} for n, f in zip(names, floors, strict=True)]}}},
+            {"form": ng.OURS, "houses": {"P-999": {"floors": [{"floor": n, "lines": [], "ran": True, "walls": [{**IN, "id": "W1", "asks": []}], "lost_walls": []} for n in names]}}})
+
+
+def told(kind, *floors):
+    """The floors with a score, by number, each with its true and our metres; and those that are named as not measured."""
+    measured, mine = houses(*floors)
+    return [(x.number, x.true, x.ours) for x in nw.score(measured, mine, kind)], [x.removeprefix("P-999, floor ") for x in nw.not_measured(measured, kind)]
+
+
+def test_a_kind_of_wall_that_no_floor_of_a_house_has_was_measured_by_nobody():
+    """In both directions. What nobody can tell does not show that somebody looked; nor does a floor with no walls at all."""
+    vague = [wall("T8", 0, 7, 2, 7, "either way"), wall("T9", 0, 8, 2, 8, nw.UNSURE), wall("T7", 3, 7, 4, 7, "boxing")]
+    assert told("inside", {"walls": [OUTER, *vague]}, {"walls": [OUTER, SHARED]}) == ([], ["1", "2"])
+    assert told("outside", {"walls": [IN, *vague]}, {"walls": None}) == ([], ["1", "2"]) == told("shared", {"walls": [IN, *vague]}, {"walls": None})
+    assert told("inside", {"walls": [OUTER]}, {"walls": [IN]}) == ([(1, 0, 6), (2, 6, 6)], [])                       # one floor has one: then none on the other is an answer
+
+
+def test_a_floor_says_which_kind_is_not_whole_and_that_wins_over_its_list():
+    """The other floors keep their score, and so do the other kinds."""
+    ground, first = {"walls": [OUTER, IN], "not_measured": ["inside"]}, {"walls": [OUTER, IN]}
+    assert told("inside", ground, first) == ([(2, 6, 6)], ["1"]) and told("outside", ground, first) == ([(1, 6, 0), (2, 6, 0)], [])
+    assert told("shared", {"walls": [IN, SHARED], "not_measured": ["shared"]}, {"walls": [SHARED]}) == ([(2, 6, 0)], ["1"])
+
+
+def test_somebody_looked_and_there_is_none_stays_a_measured_nought():
+    assert told("inside", {"walls": [OUTER], "looked_for": ["inside"]}) == ([(1, 0, 6)], [])
+    assert told("shared", {"walls": [OUTER], "shared_marked": True}) == ([(1, 0, 0)], []) == told("shared", {"walls": [OUTER], "looked_for": ["shared"]})
+
+
+def test_a_word_or_a_wall_that_is_no_kind_stops_the_count():
+    for floor in ({"walls": [IN], "not_measured": ["insde"]}, {"walls": [IN], "looked_for": ["boxing"]}, {"walls": [wall("T1", 0, 0, 6, 0, "insde")]}):
+        with pytest.raises(ng.Stopped, match="kind"):
+            told("inside", floor)
+
+
+def test_the_command_names_such_a_house_and_the_others_have_their_sums(tmp_path, capsys):
+    (one, mine), (two, ours) = houses({"walls": [OUTER]}), houses({"walls": [IN]})
+    one["houses"]["P-998"], mine["houses"]["P-998"] = two["houses"]["P-999"], ours["houses"]["P-999"]
+    for name, x in (("m", one), ("n", mine)):
+        (tmp_path / name).write_text(json.dumps(x))
+    nw.main([str(tmp_path / "m"), "--old", str(tmp_path / "n"), "--new", str(tmp_path / "n"), "--saved"])
+    got = capsys.readouterr().out.split("Verdict on")[0]
+    assert "Not measured by us, so with no score: P-999, floor 1." in got and "| all | 6.0 | 6.0 | +0.0 (+0%) | 0.0 (0%) |" in got and "| P-999 |" not in got
+
+
+def test_a_blind_set_calls_no_house_whole_by_the_floors_that_were_measured_alone(tmp_path, capsys):
+    """The ground floor did not run, and nobody measured its inside walls: "1 of 1 floors, and 1 of 1 houses whole" would hide it."""
+    measured, mine = houses({"walls": [OUTER, IN], "not_measured": ["inside"]}, {"walls": [OUTER, IN]})
+    mine["houses"]["P-999"]["floors"][0] |= {"ran": False, "walls": [], "told": "x"}
+    for name, x in (("m", measured), ("n", mine)):
+        (tmp_path / name).write_text(json.dumps(x))
+    nw.main([str(tmp_path / "m"), "--new", str(tmp_path / "n")])
+    got = capsys.readouterr().out
+    assert "1. Did it run? 1 of 1 floors whose inside walls were measured." in got and "1. Did it run? 1 of 2 floors whose outside walls were measured. Not: P-999, floor 1: 6.0 m" in got
+    assert "with no score: P-999, floor 1." in got and "houses whole" not in got

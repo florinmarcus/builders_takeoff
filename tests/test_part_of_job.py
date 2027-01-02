@@ -74,7 +74,7 @@ def cut(h, *names, doubts=()):
     """The list of the whole floor, and the cut of it without the rooms named. `doubts`: laid on first."""
     h.doubts.extend(doubts)
     whole = li.lines(h)
-    return whole, scope.parted(whole, {G: h}, {G: said(h, G, rooms(h, *names) if names else ())})
+    return whole, scope.parted(whole, {G: h}, {G: {scope.NOT_YOURS: said(h, G, rooms(h, *names) if names else ())}})
 
 
 def three(a, *names, doors=(), **more):
@@ -118,7 +118,7 @@ def test_so_they_do_for_random_parts_of_random_houses(seed):
     (readings, _), asks = random_house(by)
     h, share = hh.hold(readings, asks), by.choice((0.2, 0.5, 0.8))
     whole = li.lines(h)
-    of = {st: said(h, st, {i for i, x in h.model.rooms.items() if x.storey == st and by.random() < share}) for st in h.model.storeys}
+    of = {st: {scope.NOT_YOURS: said(h, st, {i for i, x in h.model.rooms.items() if x.storey == st and by.random() < share})} for st in h.model.storeys}
     got = scope.parted(whole, dict.fromkeys(h.model.storeys, h), of)
     adds_up(whole, got) if got.floors else None
 
@@ -130,7 +130,7 @@ def test_so_they_do_for_random_parts_of_random_houses(seed):
 def test_with_nothing_said_or_all_of_it_theirs_every_line_is_as_it_was():
     h = held(three_on_the_right())
     whole = li.lines(h)
-    for of in ({}, {G: said(h, G, ())}):
+    for of in ({}, {G: {scope.NOT_YOURS: said(h, G, ())}}):
         got = scope.parted(whole, {G: h}, of)
         assert (got.theirs, got.rest, got.floors) == (whole, [], {})
 
@@ -201,7 +201,7 @@ def test_a_stretch_with_no_room_held_beside_it_stays_in_their_part_alone_and_is_
 def test_the_lengths_of_the_outside_walls_are_of_the_whole_floor_and_say_so():
     whole, got = three(three_on_the_right(), "Store")
     its = [x for x in got.theirs if x.item in OF_THE_FLOOR]
-    assert len(its) == 2 and all(x.how.endswith("of the whole floor, rooms that are not yours too") for x in its) and not any(x.item in OF_THE_FLOOR for x in got.rest)
+    assert len(its) == 2 and all(x.how.endswith("of the whole floor, rooms that are not in this draft too") for x in its) and not any(x.item in OF_THE_FLOOR for x in got.rest)
     assert [x.quantity for x in its] == [x.quantity for x in whole if x.item in OF_THE_FLOOR]
 
 
@@ -243,7 +243,7 @@ def test_where_they_have_nothing_on_a_floor_the_house_total_takes_the_floors_own
     h = hh.hold([Reading(st, d.ground() if st == G else d.upper(), d.doors(), 50, f"P-{n}") for n, st in enumerate((G, "First floor", "Second floor"))])
     h.doubts.append(x := db.Doubt("room_lost", G, "drawn for the test"))
     whole = li.lines(h)
-    got = scope.parted(whole, dict.fromkeys(h.model.storeys, h), {G: said(h, G, set(h.model.rooms))})
+    got = scope.parted(whole, dict.fromkeys(h.model.storeys, h), {G: {scope.NOT_YOURS: said(h, G, set(h.model.rooms))}})
     assert not any(y.storey == G and y.room for y in got.theirs)
     assert {y.item for y in got.theirs if x in y.own} >= {li.FLOOR, li.CEILING} and {y.storey for y in got.theirs if x in y.own} == {li.HOUSE}
 

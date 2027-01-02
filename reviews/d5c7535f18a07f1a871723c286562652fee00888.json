@@ -1,0 +1,112 @@
+{
+  "tree": "d5c7535f18a07f1a871723c286562652fee00888",
+  "head": "72b7dd14e271643088ee03adb94d5b63134f977c",
+  "base": "0ddb3e1e12f8980b09a673f8d5795fedafebd871",
+  "branch": "claude/bim-w1.577",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T03:34:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "The brief W1.577 covers only the verdict by overall gain. It says no score can change and the tables stay as they are. This change alters which floors and kinds of walls and doors enter the net and gross tables (`nobody_looked`, `not_measured`, `looked_for`). A house with no wall or door of one kind, and no `looked_for`, now drops out of that table.",
+      "fix": "Add the scorer's trial finding (a kind nobody measured) to requirements/briefs/W1.577.md, or give it its own item ID and brief. State there that scores of existing measure files can change and which files need `looked_for`."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "`score` in net_gross_walls.py and net_gross_doors.py now calls `nobody_looked` before `floors` checks the file's form. It reads `measure[\"houses\"]` and `f[what]` directly. A doors measure given to the walls tool, or the reverse, now ends in a KeyError traceback instead of the `Stopped` message about the form.",
+      "fix": "Check the measure's form and `houses` before `nobody_looked` reads them, for example in a shared helper used by both `floors` and `nobody_looked`. Add a test that gives each tool the other's measure and expects `Stopped`."
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The new \"So is one kind alone that nobody measured\" sentence reads as if it also covers shared walls: no shared wall on any floor of the house, and no `looked_for`, means no score. The code does otherwise. `_nobody` in net_gross_walls.py scores a floor with `\"shared_marked\": true` even when no floor has a shared wall, so ours there count as too many.",
+      "fix": "Add to that sentence: \"For shared walls, `shared_marked` on a floor also says that somebody looked, and the rule that no floor of the house has one does not apply to a floor so marked.\""
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The doc credits the not-measured-kind rule, for doors and walls, to W1.577. The brief requirements/briefs/W1.577.md covers only the verdict and does not ask for this rule.",
+      "fix": "Add the not-measured-kind rule, with its marks, to the \"In scope\" part of the W1.577 brief, or give it its own item ID and brief and cite that in the doc."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/net_gross_walls.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "The brief W1.577 covers only the verdict by overall gain. It says no score can change and the tables stay as they are. This change alters which floors and kinds of walls and doors enter the net and gross tables (`nobody_looked`, `not_measured`, `looked_for`). A house with no wall or door of one kind, and no `looked_for`, now drops out of that table.",
+          "fix": "Add the scorer's trial finding (a kind nobody measured) to requirements/briefs/W1.577.md, or give it its own item ID and brief. State there that scores of existing measure files can change and which files need `looked_for`."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "`score` in net_gross_walls.py and net_gross_doors.py now calls `nobody_looked` before `floors` checks the file's form. It reads `measure[\"houses\"]` and `f[what]` directly. A doors measure given to the walls tool, or the reverse, now ends in a KeyError traceback instead of the `Stopped` message about the form.",
+          "fix": "Check the measure's form and `houses` before `nobody_looked` reads them, for example in a shared helper used by both `floors` and `nobody_looked`. Add a test that gives each tool the other's measure and expects `Stopped`."
+        }
+      ],
+      "seconds": 41.0,
+      "tokens": {
+        "input": 101053,
+        "output": 5813
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-by-house.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The new \"So is one kind alone that nobody measured\" sentence reads as if it also covers shared walls: no shared wall on any floor of the house, and no `looked_for`, means no score. The code does otherwise. `_nobody` in net_gross_walls.py scores a floor with `\"shared_marked\": true` even when no floor has a shared wall, so ours there count as too many.",
+          "fix": "Add to that sentence: \"For shared walls, `shared_marked` on a floor also says that somebody looked, and the rule that no floor of the house has one does not apply to a floor so marked.\""
+        },
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The doc credits the not-measured-kind rule, for doors and walls, to W1.577. The brief requirements/briefs/W1.577.md covers only the verdict and does not ask for this rule.",
+          "fix": "Add the not-measured-kind rule, with its marks, to the \"In scope\" part of the W1.577 brief, or give it its own item ID and brief and cite that in the doc."
+        }
+      ],
+      "seconds": 26.5,
+      "tokens": {
+        "input": 79579,
+        "output": 3700
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 67.5,
+  "tokens": {
+    "input": 180632,
+    "output": 9513
+  }
+}

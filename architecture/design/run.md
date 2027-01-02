@@ -196,7 +196,7 @@ flowchart LR
 
 ### A wall far off the plan (W1.554)
 
-One wall line read as running far away makes a floor that no check can lay out. So after a "yes" at the second stop a floor whose walls span over 10,000 m2 of ground ([why](rules-register.md#the-single-run)) is not measured. The draft says why, and names the wall: its kind, its length, the room beside it (`far_off.why_not`).
+One wall line read as running far away makes a floor that no check can lay out. So after a "yes" at the second stop a floor whose walls span over 10,000 m2 of ground ([why](rules-register.md#the-single-run)) is not measured. The draft says why, and names the wall: its kind, its length, the room beside it (`far_off.why_not`). It says that the fault is ours if the scale is right, and that the status file has it, and that another reading may come out the same (W1.584).
 
 ### The stairs step (W1.463)
 
@@ -272,8 +272,8 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | Gate | It holds |
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
-| 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`, and on an altered house [`old`](bim-model-old-walls.md#in-the-run-and-the-draft), its plan as it is now: `{"file", "page", "box_mm"}`, with its `scale` if another; `not_yours`: kinds of work; [`by_type`](wall-types.md): true where inside walls are priced by type; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
-| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](run-questions.md#how-high-the-ceiling-is-w1518) and [`shared`](run-questions.md#a-wall-shared-with-a-neighbour-w1531) and [`types`](wall-types.md); or "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`, and on an altered house [`old`](bim-model-old-walls.md#in-the-run-and-the-draft), its plan as it is now: `{"file", "page", "box_mm"}`, with its `scale` if another; `not_yours`: kinds of work; [`by_type`](wall-types.md): true where inside walls are priced by type; [`only_a_part`](part-of-a-job.md#the-questions-at-the-stops): true where not all of it is theirs, and then `not_my_floors`, by name; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](run-questions.md#how-high-the-ceiling-is-w1518) and [`shared`](run-questions.md#a-wall-shared-with-a-neighbour-w1531), which holds [what is not of this home](run-questions.md#what-is-not-of-this-home-w1571) too, and [`types`](wall-types.md) and [`not_mine`](part-of-a-job.md#the-questions-at-the-stops); or "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
 
 ### How high the ceiling is (W1.518)
@@ -420,10 +420,11 @@ flowchart LR
 | `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |
 | `bim/run/shared.py`, `bim/joblist/sides.py` | gate 2: which sides join a neighbour's house, asked and taken; the sides, and a length in its two parts |
 | `bim/run/by_type.py`, `bim/joblist/wall_types.py` | gates 1 and 2: whether inside walls are priced by type, and the type of each; into the BIM model, and the lines' groups |
+| `bim/run/part.py`, `theirs.py` | gates 1 and 2: [only a part is theirs](part-of-a-job.md), asked and taken; what follows from it in the draft |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/view.py` | [the viewer's file](viewer.md), and the draft's edition |
 | `bim/run/listing.py` | floors to the list, it to the draft, [their part](part-of-a-job.md) cut |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
-| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates |
+| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates. Where inside walls are priced by type the second stop has two more: `walls.png`, their numbers, and [`walls as drawn.png`](wall-types.md#a-wall-that-changes-kind-on-its-way), the same in the sheet's own colours |

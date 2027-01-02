@@ -1,0 +1,54 @@
+{
+  "tree": "67175015dc06925f8ac441b1e7ad629f85d8b68c",
+  "head": "aa47bb79cd76b35d750ac8cb599f9628fd9f5a50",
+  "base": "8d356507bad1642d0ba99792f3aa8e58796dc238",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T02:53:57Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The new rule for a change meant to refuse a floor departs from accepted ADR 0270, where a floor that ran and no longer runs stops a change, and from the comparison rule that counts such a floor as all missed. No new ADR records the exception. It asks for net and gross of what still runs but not the silent part, and it does not say what lets such a change pass or stop it.",
+      "fix": "Record the exception in a new ADR, marked as the architect's ruling until Florin agrees, and link it from this paragraph. Add the silent part of what still runs to what is told. State the pass or stop rule, or say that each brief fixes it before the work."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The new rule for a change meant to refuse a floor departs from accepted ADR 0270, where a floor that ran and no longer runs stops a change, and from the comparison rule that counts such a floor as all missed. No new ADR records the exception. It asks for net and gross of what still runs but not the silent part, and it does not say what lets such a change pass or stop it.",
+          "fix": "Record the exception in a new ADR, marked as the architect's ruling until Florin agrees, and link it from this paragraph. Add the silent part of what still runs to what is told. State the pass or stop rule, or say that each brief fixes it before the work."
+        }
+      ],
+      "seconds": 32.8,
+      "tokens": {
+        "input": 77512,
+        "output": 4693
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 32.9,
+  "tokens": {
+    "input": 77512,
+    "output": 4693
+  }
+}

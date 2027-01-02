@@ -35,7 +35,7 @@ because the prototype broke the first one.
 <a id="known-exception"></a>
 **What runs today: a known exception to principle 3, waiting for Florin.** The rough rooms reading (`proto/w1232/`; its steps move to `bim/reader/floor/` one by one) also asks the AI
 for positions. No finder gives every wall, so the AI traces the walls and piers no strip gives whole, in rough sheet units
-([prompt](../../bim/reader/floor/prompts/trace_walls.v2.md)). Code then looks for the drawn lines near each trace and measures those.
+([prompt](../../bim/reader/floor/prompts/trace_walls.v2.md), asked by `bim/reader/floor/look_walls.py`). Code then looks for the drawn lines near each trace and measures those.
 
 | Of a trace | Where the number comes from |
 |---|---|

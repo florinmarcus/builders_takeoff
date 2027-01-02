@@ -537,7 +537,7 @@ flowchart TD
 <a id="two-looks"></a>
 ### The AI is asked for whole walls, then looks again once (W1.242)
 
-Rough, in the rooms prototype (`proto/w1232/`), not in the drawing reader. This shows the two questions and what code does between them.
+Rough: the looks are in `bim/reader/floor/` (W1.561), the second still in `proto/w1232/look_again.py`. The two questions, and what code does between them.
 
 ```mermaid
 flowchart TD
@@ -549,6 +549,7 @@ flowchart TD
     again --> left["still open: a question"]
 ```
 
+- **A wall not held** is shown by ids the AI can answer with: of layers, its strips; a boxed piece not at all (W1.584).
 - **The rule is [look again](bim-reader-job.md#look-again-the-whole-job-is-rebuilt)'s:** the same candidates, labels changed or walls repaired, a new BIM model. It uses
   one round of the three: whoever runs it runs it once; no code counts the rounds. Round 1 stays on disk beside it, with what was shown and what was answered.
 - **What the AI is shown:** the plan, the walls held, the rooms held (shaded), the open places, and for each wall not held the rule that refused it. The
@@ -573,7 +574,7 @@ flowchart LR
   **Of two objects code never takes one**: the AI may have corrected itself, and code cannot say which it means. Words with no brace round one object are let be. What came stays as `NAME_refused_raw.json`, and
   `NAME_refused.json` says why (`not_read`). `once` is for `ask` alone.
 
-- **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
+- **Gaps and spaces that did not move keep their word** when `look_gaps.py` and `look_rooms.py` are given `--before` (`words.py`); only the others are asked about again.
 - **The prompts** are files with a version: `bim/reader/floor/prompts/`. The first look is v2 (v1: up to W1.241). All ask [one version of the AI](model-calls.md#one-version-w1481).
 
 Result on nine floors, three of them jobs never run before: [rooms](../results/inside.md#result-of-two-looks).

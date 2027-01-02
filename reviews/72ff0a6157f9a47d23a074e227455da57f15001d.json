@@ -1,0 +1,93 @@
+{
+  "tree": "72ff0a6157f9a47d23a074e227455da57f15001d",
+  "head": "da6cb616c0c735806738b7d21e1bfefb4c45a3ce",
+  "base": "5ecb3ccd65b94d9c475184322444747f32d4efc2",
+  "branch": "claude/bim-w1.583",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T02:19:25Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.583.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/needs.py",
+      "kind": "wrong number",
+      "problem": "`_waiting` skips a wall only when `w.length - no_partition(h, w)` is exactly zero. Input: a straight run of two or more walls, with no height, given whole as \"glazed screen\" or \"stands already\". `_by_wall` returns each later wall's part as `stop - start`, taken from cumulative sums, which can differ from `w.length` in the last decimal. The remainder (for example 4e-16) is truthy, so the draft says an \"Inside walls that wait for a height\" line of \"between X and Y, 0.000 m\" (or \"-0.000 m\") for a wall that waits for nothing. This is the noise `sp.is_whole` was added for in this same change, and the new test uses only single values that do not exercise it.",
+      "fix": "In `_waiting`, skip with a tolerance: `long = w.length - no_partition(h, w)` then `if long <= sp.HAIR_M: continue` (import `bim.joblist.spans as sp`). Add a test where `h.typed` covers a wall to `w.length - 4e-16` with a WORDS name and assert that no waiting entry is made."
+    },
+    {
+      "file": "architecture/design/wall-types.md",
+      "kind": "remark",
+      "problem": "The new point says `walls as drawn.png` has each number beside its wall with \"nothing drawn over one\". The code does not guarantee this. `Sheet.beside` (proto/w1451/pictures.py:95-98) draws a leader line to the run's point on the wall. When no free spot lies within reach, it falls back to `on(p)` and prints the number on the wall itself, which on a crowded plan can hide the colour the person is asked to confirm.",
+      "fix": "Write that no wall is filled or outlined, that a thin line runs from each number to its wall, and that on a crowded plan a number may cover a wall, which is then checked on the sheet under `gate1/pages`. Or change `walls_as_drawn` so a number with no free spot goes into a margin."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/spans.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/by_type.py",
+        "tests/code_size.txt",
+        "tests/test_by_type.py",
+        "tests/test_parted_walls.py",
+        "tests/test_spans.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/needs.py",
+          "kind": "wrong number",
+          "problem": "`_waiting` skips a wall only when `w.length - no_partition(h, w)` is exactly zero. Input: a straight run of two or more walls, with no height, given whole as \"glazed screen\" or \"stands already\". `_by_wall` returns each later wall's part as `stop - start`, taken from cumulative sums, which can differ from `w.length` in the last decimal. The remainder (for example 4e-16) is truthy, so the draft says an \"Inside walls that wait for a height\" line of \"between X and Y, 0.000 m\" (or \"-0.000 m\") for a wall that waits for nothing. This is the noise `sp.is_whole` was added for in this same change, and the new test uses only single values that do not exercise it.",
+          "fix": "In `_waiting`, skip with a tolerance: `long = w.length - no_partition(h, w)` then `if long <= sp.HAIR_M: continue` (import `bim.joblist.spans as sp`). Add a test where `h.typed` covers a wall to `w.length - 4e-16` with a WORDS name and assert that no waiting entry is made."
+        }
+      ],
+      "seconds": 28.9,
+      "tokens": {
+        "input": 207329,
+        "output": 3808
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/wall-types.md",
+        "requirements/briefs/W1.583.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/wall-types.md",
+          "kind": "remark",
+          "problem": "The new point says `walls as drawn.png` has each number beside its wall with \"nothing drawn over one\". The code does not guarantee this. `Sheet.beside` (proto/w1451/pictures.py:95-98) draws a leader line to the run's point on the wall. When no free spot lies within reach, it falls back to `on(p)` and prints the number on the wall itself, which on a crowded plan can hide the colour the person is asked to confirm.",
+          "fix": "Write that no wall is filled or outlined, that a thin line runs from each number to its wall, and that on a crowded plan a number may cover a wall, which is then checked on the sheet under `gate1/pages`. Or change `walls_as_drawn` so a number with no free spot goes into a margin."
+        }
+      ],
+      "seconds": 20.4,
+      "tokens": {
+        "input": 204584,
+        "output": 2757
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 49.3,
+  "tokens": {
+    "input": 411913,
+    "output": 6565
+  }
+}

@@ -50,6 +50,7 @@ class Sheet:
         self.zoom = side / max(x1 - x0, y1 - y0)
         with pymupdf.open(pdf) as doc:
             here = pymupdf.Rect(x0, y0, x1, y1) & doc[page].rect                             # a box may go past the edge of the page
+            self.printed = [(pymupdf.Rect(w[:4]) * doc[page].rotation_matrix - (x0, y0) * 2) * self.zoom for w in doc[page].get_text("words")]
             pix = doc[page].get_pixmap(matrix=pymupdf.Matrix(self.zoom, self.zoom), clip=here)
         self.taken: list[pymupdf.Rect] = []                   # where words and marks stand already
         self.doc = pymupdf.open()
@@ -269,6 +270,9 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
             s.words(s.at(f.box_mm[2], f.box_mm[3]), "walls: " + ", ".join(f"{colour} {state}" for state, colour in COLOURS.items()), INK, 16)
         for x in seen.get("sides", ()):                       # a side that may join a neighbour's house (W1.531)
             s.beside(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), f"side {x['side']}", BLUE)
+        s.taken += s.printed if seen.get("rooms") else []     # a room's printed name stays in sight
+        for x in seen.get("rooms", ()):                       # a room that may not be their work (W1.543)
+            s.beside(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), f"room {x['room']}", GREEN)
         # last: their words give way to those that stand there
         s.marks([(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), x["words"]) for x in seen.get("in_no_room", ())])
     s.save(to)
@@ -297,6 +301,21 @@ def walls(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: P
     for x in runs:
         s.beside(at(x["at"]), str(x["wall"]), RED)
         s.on.draw_circle(at(x["from"]), 7, color=RED, fill=RED)          # its metres count from here (W1.572)
+    s.save(to)
+
+
+def walls_as_drawn(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: Path) -> None:
+    """The plan in the sheet's own colours, for its key of new and standing walls: no wall is drawn over, each number stands beside its run with a line to
+    it (W1.580)."""
+    s, h = Sheet(plan, 0, f.box_mm, SIDE * (1 + (len(runs) > MANY))), held.hold([reading])
+
+    def at(p: Sequence[float]) -> pymupdf.Point:
+        return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
+    for w in (h.model.walls[h.ids[f.name, i]] for x in runs for i in x["walls"]):
+        on = [at(p) for p in body_of(w)]
+        s.taken.append(pymupdf.Rect(min(p.x for p in on), min(p.y for p in on), max(p.x for p in on), max(p.y for p in on)) + (-2, -2, 2, 2))
+    for x in runs:
+        s.beside(at(x["at"]), str(x["wall"]), INK)
     s.save(to)
 
 
