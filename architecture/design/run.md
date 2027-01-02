@@ -162,7 +162,7 @@ flowchart TD
     out --> d
 ```
 
-- **Nothing is remembered but files**, [UTF-8 on every machine](code-guidelines.md#4a-text-files). Every start goes through all the steps again and finds what is done. A floor's reading is kept under a mark of all it stands on: its sheets' bytes, its box, its name, its scale. A changed scale is another mark, so that floor alone is read again; the
+- **Nothing is remembered but files**, each written whole by one helper (`whole.py`), so that two starts at once do not break each other, [UTF-8 on every machine](code-guidelines.md#4a-text-files). Every start goes through all the steps again and finds what is done. A floor's reading is kept under a mark of all it stands on: its sheets' bytes, its box, its name, its scale. A changed scale is another mark, so that floor alone is read again; the
   old answer put back finds the old reading. Two floors are read at the same time.
 - **An earlier draft is moved, never deleted** (`earlier/`), at every start: it never stands beside answers it was not made from.
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
@@ -406,6 +406,7 @@ flowchart LR
 | `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
 | `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks, by [the one version of the AI](model-calls.md#one-version-w1481) that every step asks (`--model` takes a full version only) |
 | `bim/run/clock.py` | a person's minutes, by gate and floor; and apart, each start of the run with its begin and end |
+| `bim/run/whole.py` | a file written whole or not at all, by a passing file of this start alone |
 | `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
