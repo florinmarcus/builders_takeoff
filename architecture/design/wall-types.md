@@ -48,7 +48,7 @@ flowchart LR
 - **Said without being asked**: at the stop, and on each line of a wall typed as a whole: "a wall may change kind on its way: part it by metres".
 - **No wall of the BIM model is cut**: a line [says which metres of a wall it holds](part-of-a-job.md#a-part-of-a-wall). `say_type` holds the walls typed as a whole; the parts stand beside the model (`Held.typed`).
 - **New and standing walls by colour** (W1.580, W1.583). Where the sheet tells them so, the session shows the person the plan in the sheet's own colours (`walls as drawn.png`: each number beside its wall, nothing drawn over one), says which colour it took for new and which for standing, and which walls are which by their numbers. One yes for all. Those that stand go under "stands already". **The colours on the plan hold, never the key alone**: on two of three sheets of the one job tried the printed key did not fit its plan. Where key and plan do not fit, or two sheets disagree on a wall, both are said in that same question, and which was taken; the plan that is measured holds for now. With no key and no colour, or one that is not plain, it says so and asks wall by wall, or leaves them "type not given". Our code reads no colour (#603), and what is kept is the person's answer. **Not built**: a line that is in doubt because two sheets disagree; the person settles it, or leaves the wall out.
-- **Where every metre of a floor's inside walls was spoken of**, as a type, a screen or standing, "some of this may be there already" is no longer asked of its typed lines (W1.589).
+- **Once a person said what stands**, or that none does (`"stands already": "none"`), and left no metre without a word, "some of this may be there already" is no longer asked of the inside walls of that floor, but where its old plan is not clear (W1.589). A type alone does not say that a wall is new.
 - **Not built**: the tool finds no such place by itself. At doorways and by thickness alone a cut would be wrong; where fill or colour changes it would have been right each time (#399).
 
 ## The new walls together
@@ -65,6 +65,6 @@ flowchart LR
 - **New is what nobody said stands or is a screen.** The line says how many metres of it have no type, so a person who typed half a floor sees it; and how many metres of screen and of standing wall are not in it. Together they make today's length, tested on 300 drawn houses.
 - **An item of its own, in no section** (`doubts.NEW_WALLS`, `sections.TOGETHER`, refs T.1 and on): it is not to be added to its lines, and who adds up the lines of inside walls counts nothing twice. It adds finished lines and measures nothing.
 - **Its doubts are those of its lines**, and one of its own (`new_by_you`): by the old plan some of it stands already, and nobody said so.
-- **In a job that is not all new** it is in doubt until every metre was spoken of.
+- **In a job that is not all new** it is in doubt until a person said what stands, and left no metre without a word.
 - **The total of the house names the floor** of which nobody said which walls are new. A floor whose walls all stand lacks nothing.
 - It is in the draft alone, not in `list.json`.

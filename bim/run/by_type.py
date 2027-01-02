@@ -19,14 +19,14 @@ FIRST_ASK = " Do you price inside walls by type?"
 # for the one who writes the answer file, never read out to a person
 FIRST_HOW = '"by_type": true where inside walls are priced by type. Left out, nothing more is asked of it.'
 ASK = (" Which type is each inside wall? We do not read types. Give each with the numbers of its walls on the second picture, and whether it is framed, or "
-       "brick or block. Which are glazed screens, or is there none? Which stand already? A wall that you leave out is listed as new, its type not given. "
+       "brick or block. Which are glazed screens, and which stand already, or none? A wall that you leave out is listed as new, its type not given. "
        "Of a wall that changes kind on its way give each part in metres, from the end with the dot.")
 LARGE = " There are {} inside walls on this floor, so that picture is drawn twice as large."
 HOW = ('With "yes" the answer may hold "types": by the name of each type "walls": the "place" of each of its walls in the question\'s "inside_walls", not its'
        ' number; and, if it is said, "made": "framed" or "brick or block". Of a wall that changes kind on its way "parts", in place of "walls" or beside it:'
        ' by the place of the wall a list of [from, to], in metres from the end with the dot ("from" in the question); "end" for its other end. "glazed '
-       'screen" and "stands already" are given as a type is, with "walls" or "parts", and are none. Where there is no screen, '
-       '"glazed screen" is "none". Look whether the sheet tells new walls from standing '
+       'screen" and "stands already" are given as a type is, with "walls" or "parts", and are none. Where there is no screen, or '
+       'none stands, that word is "none". Look whether the sheet tells new walls from standing '
        'ones by colour or fill: the whole sheet, with its key, is under "gate1/pages", and "walls_as_drawn" has the numbers on the plan in its own colours. '
        'If it does, show the person that picture, say which colour you took for new and which for standing, and which walls are new by it and which stand, '
        'by their numbers, and ask if that is right: one yes for all. Go by the colours on the plan, never by the key alone. Where they are not those of the '
@@ -79,7 +79,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
     when = gates.when(got, f"the second stop, {floor}", "with the types")
     if not isinstance(x, Mapping) or not x:
         raise Refused(f"{at}: that is no answer. It is each type by its name, with its walls")
-    no_glass = any(its == gates.NONE and plain(name) == plain(SCREEN) for name, its in x.items())
+    none_of = tuple(w for w in WORDS for name, its in x.items() if its == gates.NONE and plain(name) == plain(w))
     out: list[tuple[str, str, tuple[str, ...]]] = []
     names: dict[str, int] = {}
     whose: dict[str, int] = {}
@@ -96,7 +96,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
                           "Write one type in one way, or give one of them another name")
         names[plain(name)] = n
         word = next((w for w in WORDS if plain(w) == plain(name)), "")
-        if no_glass and word == SCREEN:
+        if word in none_of:
             continue
         made, places = _one(its, f"{at}, type {n}", runs, whose, n, bool(word))
         for p, of in _parts(its, f"{at}, type {n}", runs).items():
@@ -108,7 +108,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
             whole |= dict.fromkeys(places, n)
     for p, of in cut.items():
         _no_two(sorted(of), f"{at}, wall {runs[p]['wall']}", whole.get(p))
-    return TypesSaid(when, tuple(out), tuple(y for p, of in cut.items() for y in _by_wall(runs[p], of)), no_glass)
+    return TypesSaid(when, tuple(out), tuple(y for p, of in cut.items() for y in _by_wall(runs[p], of)), none_of)
 
 
 def _one(its: object, at: str, runs: Mapping[str, Mapping], whose: dict[str, int], n: int, is_word: bool) -> tuple[str, list[str]]:
@@ -189,8 +189,8 @@ def typed(said: TypesSaid | None, question: Mapping) -> str:
     of = "; ".join(f"{name}{made and f', {made}'}" for name, made, _ in said.types)
     cut = "".join(f" Wall {x['wall']}: {_told(x, parts)}." for x in question["inside_walls"] if parts.keys() & set(x["walls"]))
     none = f" {left} of its {len(question['inside_walls'])} inside walls have no type given." * bool(left)
-    glass = " You said that none of its inside walls is a glazed screen." * said.no_glass
-    return (f" You typed the types of its inside walls: {of}." if of else "") + cut + glass + none
+    no = "".join(f" You said that none of its inside walls {'is a glazed screen' if w == SCREEN else w}." for w in said.none_of)
+    return (f" You typed the types of its inside walls: {of}." if of else "") + cut + no + none
 
 
 def _told(run: Mapping, parts: Mapping[str, Sequence[tuple[float, float, str]]]) -> str:
@@ -211,7 +211,7 @@ def notes(looked: Iterable[Looked]) -> Sequence[str]:
 def _read(x: Mapping) -> TypesSaid:
     """As `house.json` has it."""
     return TypesSaid(x["when"], tuple((name, made, tuple(walls)) for name, made, walls in x["types"]),
-                     tuple((i, tuple((a, b, name) for a, b, name in of)) for i, of in x.get("parts", ())), x.get("no_glass", False))
+                     tuple((i, tuple((a, b, name) for a, b, name in of)) for i, of in x.get("parts", ())), tuple(x.get("none_of", ())))
 
 
 QUESTION = FloorQuestion(

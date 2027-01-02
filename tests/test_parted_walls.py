@@ -295,13 +295,13 @@ def test_no_word_of_glass_where_no_type_was_given_or_asked_for():
 def test_that_there_is_no_glass_is_an_answer_by_itself_and_moves_no_line():
     """It comes back out of the file of the house, and the first sheet says it."""
     only = said({SCREEN: "none"})
-    assert only.no_glass and not only.types and not only.parts and by_type.QUESTION.read(json.loads(json.dumps(asdict(only)))) == only
+    assert only.none_of == (SCREEN,) and not only.types and not only.parts and by_type.QUESTION.read(json.loads(json.dumps(asdict(only)))) == only
     was, now = (li.lines(hh.hold([reading(types=x)])) for x in (None, only))
     assert was == now and by_type.typed(only, QUESTION) == " You said that none of its inside walls is a glazed screen. 3 of its 3 inside walls have no type given."
 
 
 def test_no_other_type_can_be_none_and_the_stop_asks_for_glass_in_the_sentence_on_types():
-    for bad in ({"S1": "none"}, {STANDS: "none"}, {SCREEN: "no"}):
+    for bad in ({"S1": "none"}, {STANDS: "no"}, {SCREEN: "no"}):
         with pytest.raises(Refused, match="it has no walls"):
             said(bad)
-    assert "Which are glazed screens, or is there none?" in by_type.words(QUESTION) and '"glazed screen" is "none"' in by_type.HOW and len(by_type.ASK) < 500
+    assert "Which are glazed screens, and which stand already, or none?" in by_type.words(QUESTION) and 'that word is "none"' in by_type.HOW and len(by_type.ASK) < 500

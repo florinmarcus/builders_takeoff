@@ -16,23 +16,32 @@ ASIDE = ((SCREEN, "of glazed screen"), (STANDS, "that stand already"))
 NOBODY = "nobody said there which walls are new"
 
 
-def spoken(lines: Iterable[li.Line]) -> set[str]:
-    """The floors where a person gave a type, a screen or what stands."""
-    return {x.storey for x in lines if x.item == li.INSIDE_WALL and x.typed}
+def spoken(lines: Iterable[li.Line], of: Mapping[str, Held]) -> set[str]:
+    """The floors with inside walls where a person gave a type, a screen or what stands, or said that none stands."""
+    return {x.storey for x in lines if x.item == li.INSIDE_WALL and (x.typed or STANDS in of[x.storey].spoken_of.get(x.storey, ()))}
 
 
-def silent(lines: Iterable[li.Line]) -> set[str]:
-    """The floors with inside walls of which nobody said a word."""
-    return {x.storey for x in lines if x.item == li.INSIDE_WALL} - spoken(lines)
+def silent(lines: Iterable[li.Line], of: Mapping[str, Held]) -> set[str]:
+    """Those of which nobody said so much."""
+    return {x.storey for x in lines if x.item == li.INSIDE_WALL} - spoken(lines, of)
+
+
+def settled(lines: Iterable[li.Line], of: Mapping[str, Held]) -> set[str]:
+    """The floors where none may stand unsaid: a person said that none does; or said which do, and left no metre without a word. A type alone does not say that
+    a wall is new; nor is a floor settled where the old plan says other, or is not clear."""
+    left = {x.storey for x in lines if x.item == li.INSIDE_WALL and not x.typed}
+    some = {h.model.walls[i].storey for h in of.values() for i, its in h.typed.items() for *_, name, _ in its if name == STANDS}
+    other = {x.storey for x in lines if x.item == li.INSIDE_WALL and x.made not in WORDS and x.of_it and x.of_it.stands + x.of_it.unclear > CLEAR_M}
+    return {st for st, h in of.items() if STANDS in h.spoken_of.get(st, ()) and st not in (left & some) | other}
 
 
 def added(lines: Sequence[li.Line], of: Mapping[str, Held]) -> list[li.Line]:
     """The lines, and the totals: the length and both areas of each floor where a person spoke of types, and of the house where more than one floor has
     inside walls. `of`: the floors as held."""
-    on, out = spoken(lines), list(lines)
+    on, out = spoken(lines, of), list(lines)
     for st in (st for st in of if st in on):
         out += _totals([x for x in lines if x.storey == st], of, st)
-    return out + (_totals([x for x in lines if x.storey in on], of, li.HOUSE) if on and len(on | silent(lines)) > 1 else [])
+    return out + (_totals([x for x in lines if x.storey in on], of, li.HOUSE) if on and len(on | silent(lines, of)) > 1 else [])
 
 
 def _totals(here: Sequence[li.Line], of: Mapping[str, Held], name: str) -> list[li.Line]:
@@ -40,7 +49,7 @@ def _totals(here: Sequence[li.Line], of: Mapping[str, Held], name: str) -> list[
     length, aside = [x for x in here if x.item == li.INSIDE_WALL], ""
     if much := [f"{m:.2f} m {words}" for word, words in ASIDE if (m := sum(x.quantity for x in length if x.made == word))]:
         aside = f"; not in it, as you said: {' and '.join(much)}"
-    glass = li.MAY_BE_GLASS * any(x.storey in of[x.storey].glass_unsaid for x in here)
+    glass = li.MAY_BE_GLASS * any(SCREEN not in of[x.storey].spoken_of[x.storey] for x in here)
     out, own = [], _by_the_old_plan(length)
     for item in NEW_WALLS:
         if new := [x for x in here if x.item == item and x.made not in WORDS]:
@@ -87,4 +96,4 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["NOBODY", "added", "silent", "spoken"]
+__all__ = ["NOBODY", "added", "settled", "silent", "spoken"]

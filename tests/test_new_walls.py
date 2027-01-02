@@ -114,6 +114,12 @@ def test_in_a_job_that_is_not_all_new_it_is_in_doubt_until_every_metre_was_spoke
     was, now = (together(drafted(floor(x), all_new=False))[G, li.INSIDE_WALL] for x in (some, every))
     assert any(y.kind == "some_there" for y in was.line.doubts) and was.state == "In doubt"
     assert not any(y.kind == "some_there" for y in now.line.doubts) and "no type given" not in now.how
+    typed = together(drafted(floor(said({"S1": {"walls": places}})), all_new=False))[G, li.INSIDE_WALL]
+    assert typed.state == "In doubt"                          # a type does not say that a wall is new
+    none = drafted(floor(said({STANDS: "none"})), all_new=False)
+    new = together(none)[G, li.INSIDE_WALL]                   # that none stands makes all of it new, type or not
+    assert new.line.quantity == pytest.approx(10.1, abs=0.05) and not any(y.kind == "some_there" for y in new.line.doubts)
+    assert any(y.kind == "some_there" for x in none.lines if x.line.item == li.FLOOR for y in x.line.doubts)                       # the floors are as they were
 
 
 def test_what_the_old_plan_says_stands_makes_the_total_a_question():
@@ -125,6 +131,19 @@ def test_what_the_old_plan_says_stands_makes_the_total_a_question():
     for x in together(got).values():
         assert x.state == "In doubt" and "m of it on the Ground floor stand already" in x.how
     assert sum("Which holds?" in c.text for c in got.causes) == 1
+
+
+def test_a_type_settles_nothing_that_the_old_plan_leaves_open():
+    """Every wall typed, and a person said which stand. The old plan is not clear of half of each: the lines with a price stay in doubt."""
+    p = [x["place"] for x in QUESTION["inside_walls"]]
+    for types in ({"S1": {"walls": p}}, {"S1": {"walls": p[1:]}, STANDS: {"walls": p[:1]}}, {"S1": {"walls": p}, STANDS: "none"}):
+        r = floor(said(types)).reading
+        walls = hh.hold([r]).model.walls.values()
+        r = replace(r, old=ow.OldWalls(ow.Source("old.pdf", 1, "the old plan"), "",
+                                       tuple((w.face_a, w.face_b, (WallPart(0.0, w.length / 2, "new"), WallPart(w.length / 2, w.length, "not clear"))) for w in walls)))
+        got = drafted(listing.Storey(G, r), all_new=False)
+        priced = [x for x in got.lines if x.line.item in OURS and "S1" in x.line.what]
+        assert len(priced) == 3 and all(any(y.kind == "some_there" for y in x.line.doubts) for x in priced) and together(got)[G, li.INSIDE_WALL].state == "In doubt"
 
 
 def test_the_viewers_file_lights_the_new_walls_for_it_and_none_that_stands():

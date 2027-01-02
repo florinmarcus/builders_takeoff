@@ -620,7 +620,7 @@ def _aside(groups: Sequence[Group]) -> str:
 
 def _by_word(h: Held, x: Group) -> str:
     """What a person said of these walls, and that nobody spoke of glass in those that are new."""
-    glass = MAY_BE_GLASS * (x.name not in WORDS and any(h.model.walls[i].storey in h.glass_unsaid for i in x.of))
+    glass = MAY_BE_GLASS * (x.name not in WORDS and any(SCREEN not in h.spoken_of.get(h.model.walls[i].storey, {SCREEN}) for i in x.of))
     much = f"; {sum(sp.long(s) for _, s in parts):.2f} m of it is " if (parts := sp.parts(h.model, x.of)) else ""
     if not x.name:
         return (much and f"{much}what you left of walls that you parted") + glass
