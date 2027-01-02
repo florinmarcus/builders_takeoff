@@ -129,7 +129,7 @@ def asked_much():
     """A house with thirty long questions: on each room of the ground floor ten of its own, and twenty on all its rooms."""
     file = a_run()
     rooms = [t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0"]
-    file["questions"] = [{"id": f"Q{n}", "text": f"Number {n}. {LONG}", "answer": None, "whole": [] if n <= 10 else [{"floor": "f0", "kind": "room", "text": "the same of each"}]} for n in range(1, 31)]
+    file["questions"] = [{"id": f"Q{n}", "text": f"Number {n}, asked in one line that is a good deal longer than a hundred and twenty letters, so that it would once have been cut off before its end?\n{LONG}", "answer": None, "whole": [] if n <= 10 else [{"floor": "f0", "kind": "room", "text": "the same of each"}]} for n in range(1, 31)]
     for t in file["things"]:
         t["questions"], t["doubts"], t["floor_only"] = [], [], False
     file["questions"].append({"id": "A1", "text": "An answered one.", "answer": "Yes, flat", "whole": []})
@@ -151,10 +151,10 @@ def test_a_card_is_short_and_what_is_asked_of_the_whole_floor_is_told_once_there
     assert "In doubt only as its whole floor is." in said["cards"][calm["id"]] and "20 questions are about the whole floor" in said["cards"][calm["id"]] and "No doubt found" not in said["cards"][calm["id"]]
     assert "By your answer: Your answer on this room You said: Yes, flat" in said["cards"][room["id"]] and all(f"Case {n} of this room alone" in said["rest"][room["id"]] for n in (7, 10))
     stop, = (t for t in said["tour"] if "Ground floor: the rooms" in t)
-    assert "Asked about the whole floor:" in stop and stop.count("The rooms (the same of each): Number ") == 20 and len(stop) < 5000
+    assert "Asked about the whole floor:" in stop and stop.count("before its end? About the rooms") == 20
     assert not any("Asked about the whole floor:" in t for t in said["tour"] if "First floor: " in t)
     floor = said["wide"]["f0"]
-    assert [floor.count(f"The rooms (the same of each): Number {n}.") for n in (10, 11, 30)] == [0, 1, 1] and len(floor) < 5000
+    assert [floor.count(f"Number {n}, asked") for n in (10, 11, 30)] == [0, 1, 1] and floor.count("before its end? About the rooms") == 20 and LONG[:60] not in floor
     assert set(said["asks"]) == {f"Q{n}" for n in range(11, 31)} and all(x.startswith(f"Back to {calm['name']} Question") or x.startswith("Back to Ground floor Question") for x in said["asks"].values()) and all(flat(LONG) in x and "Ground floor, the rooms (the same of each)" in x for x in said["asks"].values())
     assert "Ground floor?" in " ".join(said["tags"]) and "First floor?" not in " ".join(said["tags"])
     marked = {t for t in said["tags"] if t.endswith("?")}
@@ -250,11 +250,24 @@ def test_on_a_card_what_a_person_said_and_what_is_still_open_are_told_apart(tmp_
     assert "By your answer. The ceiling is taken as flat You said: Yes, flat Still asked: " in card and card.index("Still asked:") < card.lower().index(room["doubts"][0]["text"])
 
 
+def test_a_question_that_makes_a_room_no_less_sure_is_a_remark_and_no_doubt(tmp_path):
+    """"In doubt only as its whole floor is", and under it "a room with no name read", read as a contradiction."""
+    file = a_run()
+    ground = [t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0"]
+    garage = next(t for t in ground if t["floor_only"])
+    garage["questions"] = [*garage["questions"], ground[0]["doubts"][0]["question"]]
+    garage["doubts"] = [{"question": ground[0]["doubts"][0]["question"], "text": "a room with no name read"}]
+    fits(file)
+    said = opened(tmp_path, file)
+    assert "In doubt only as its whole floor is. 3 questions are about the whole floor, and so about this too To note: A room with no name read" in said["cards"][garage["id"]]
+    assert said["kindsAt"][1].endswith("? In doubt")           # one sign, and the key says what it is
+
+
 def test_every_question_stands_in_full_in_the_tour_with_all_that_it_is_about(tmp_path):
     file, (calm, *others) = asked_much()
     tour = " ".join(opened(tmp_path, file)["tour"])
     assert tour.count(flat(LONG)) == 30
-    of, = (x for x in re.split(r"(?=Number \d+\. )", tour) if x.startswith("Number 5. "))
+    of, = (x for x in re.split(r"(?=Number \d+, )", tour) if x.startswith("Number 5, "))
     assert all(f"{x['name']}, Ground floor" in of for x in others) and "case 5 of this room alone" in of and f"{calm['name']}, Ground floor" not in of
 
 

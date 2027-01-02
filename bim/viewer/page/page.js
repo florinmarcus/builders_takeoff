@@ -97,6 +97,7 @@ function keys() { // only what is on the picture
   if (v.show.room) its.push(...[...KINDS, ...(all.some((e) => e.kind === 'room' && !KINDS.some(([k]) => k === e.use)) ? [['plain', 'Kind not known']] : [])].map(([k, t]) => one(P[k], t)));
   const grey = ['not clear', 'not known'].filter((s) => data.states.has(s)).join(' or '); // one look, one entry
   if (data.tells && (v.show.in || v.show.out)) its.push(...['new', 'stands already', 'screen'].filter((s) => data.states.has(s)).map((s) => one(WALLS[s], `Wall: ${s}`)), ...(grey ? [one(WALLS['not known'], `Wall: ${grey}`)] : []));
+  if (v.show.room && v.floors.some((f, i) => v.on[i] && (f.marked || f.els.some((e) => e.kind === 'room' && v.marked(e))))) its.push('<span><i>?</i>In doubt</span>');
   $('#kinds').innerHTML = its.join(''); $('#kinds').hidden = !its.length;
 }
 const paints = (n) => {

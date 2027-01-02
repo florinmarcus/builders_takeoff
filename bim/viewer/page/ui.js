@@ -34,6 +34,8 @@ function sure(e) { // how sure, and each doubt of its own in one line; those of 
   const rows = (of) => of.slice(0, MOST).map((a) => row1(a.q, a.line)).join('') + (of.length > MOST ? `<details><summary>And ${of.length - MOST} more</summary>${of.slice(MOST).map((a) => row1(a.q, a.line)).join('')}</details>` : '');
   const open = e.mine.filter((a) => a.q.answer == null), said = e.mine.filter((a) => a.q.answer != null), yours = e.sure === 'by your answer'; // what a person said, and what is still open, never under one word
   const [one, two, then] = yours ? [said, open, 'Still asked:'] : [open, said, 'By your answer:'];
+  // a question that makes it no less sure is a remark, under a word of its own
+  if (e.alone || e.sure === 'no doubt found') return `<div class="sure ${calm ? 'ok' : 'q'}"><b>${word}</b>${floor}${open.length ? `<b>To note:</b>${rows(open)}` : ''}${said.length ? `<b>By your answer:</b>${rows(said)}` : ''}</div>`;
   return `<div class="sure ${calm ? 'ok' : 'q'}">${word ? `<b>${word}</b>` : ''}${rows(one)}${two.length ? `<b>${then}</b>${rows(two)}` : ''}${floor}</div>`;
 }
 const btn = (e, t) => `<button class="l" data-go="${e.id}"><span><b>${e.name}</b>${e.f ? `, ${e.f.name}` : ''}<small>${t}</small></span></button>`;
@@ -59,7 +61,7 @@ function card(e) {
   const none = e.held === 'counted' ? '' : row('In the numbers', 'no');
   return `${where}${state}${lost}${big}${e.known === 'out' || e.known === 'in' ? front(e) : ''}${e.known === 'stairs' ? stair(e) : ''}<table>${isNew(e)}${mine}${tall}${none}</table>${sizes ? `<table class="sz"><tr><th colspan="2">Size of this one</th>${sizes}</table>` : ''}${e.held === 'counted' && e.why ? `<p>${e.why}</p>` : ''}${sure(e)}${e.held === 'thrown out' && !lost ? `<p>Were we wrong? Look at the drawing under it.</p>${SEE}` : ''}`;
 }
-const asked = (f) => (f.wide.length ? `<div class="sure q"><b>Asked about the whole floor:</b>${f.wide.map((w) => row1(w.q, `The ${w.kinds.join(', ')}: ${w.q.text}`)).join('')}</div>` : '');
+const asked = (f) => (f.wide.length ? `<div class="sure q"><b>Asked about the whole floor:</b>${f.wide.map((w) => `<button class="l" data-q="${w.q.id}"><span>${w.q.text.split('\n')[0]}${w.q.answer == null ? '' : ` <b>You said: ${w.q.answer}</b>`}<small>About the ${w.names.join(', ')}</small></span></button>`).join('')}</div>` : '');
 // what is known of the heights of one floor, in words
 function heights(f) {
   const say = (k, name) => {
