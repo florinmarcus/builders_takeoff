@@ -61,7 +61,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a wall not sure | an open end; outside walls that do not meet, or [only touch](questions.md#outside-walls-that-only-touch); [walls that look out](questions.md#walls-that-look-out) | that wall's length; skirting along it |
 | a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](reader-walls.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
-| a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
+| a wall thicker, or an outside one thinner, than a new one can be (W1.299, W1.578) | 50 to 1,000 mm, or 1,500 with both faces on drawn lines, is held while nobody has said new or existing; over 600, or outside under 100 by more than its sheet's grid, it is asked about by itself, the thin ones of a floor together: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. A room's own floor line carries a thin one, not a thick one; the floor total both |
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
 | a wall [a hair outside its range](bim-model.md#inside-the-drawings-own-noise), held as assumed (W1.354) | 49.7 mm where 50 is the least, on a grid of 0.5 mm. The same question as the uneven walls' | as for an uneven wall |
 | a wall left out, as the estimator said it is none (W1.319) | the rooms beside it were found again | nothing while they hold; it is said on their lines |
@@ -322,7 +322,7 @@ flowchart TD
     r["a room the reading<br/>could not hold"] --> l["asked: its name, its m2 as read, why;<br/>and named under 'not measured'<br/>till a person says it is none"]
 ```
 
-- **A space with no name, along over 10 mm of a refused outside wall, is not held**: a roof's edge or a door's threshold once closed a room that was none (W1.299). It is asked about with its m2.
+- **A space with no name, along over 10 mm of a refused outside wall, or of one under 100 mm, is not held**: a roof's edge or a door's threshold once closed a room that was none (W1.299). It is asked about with its m2.
 - The m2 in the question is no part of its place: two readings that differ only in it ask once, and an answer still fits.
 - Where to look: a point inside the room, where the list refused it. For one the reading could not hold, the place it saved, else where the room's name is printed, if once; else no place is shown.
 - The question on the lost wall gives the BIM model's reason. It does not say that the refused thing closes the room (P1111).

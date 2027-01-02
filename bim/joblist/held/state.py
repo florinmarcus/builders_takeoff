@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
-from bim.bimmodel import BimModel, LoneDoorIn, Room, Source, Value
+from bim.bimmodel import BimModel, LoneDoorIn, Room, Source, Value, Wall, rules
 from bim.joblist import asks as ak
 from bim.joblist import floor_said as fs
 from bim.joblist import old_walls as ow
@@ -108,6 +108,12 @@ class Held:
 
     def is_listed(self, i: str) -> bool:
         return is_listed(self.model.rooms[i])
+
+
+def is_thin(w: Wall) -> bool:
+    """An outside wall thinner than a new one can be, and by more than its sheet's grid: a door's threshold or a roof's edge may be held so too (W1.578)."""
+    new = rules.new_range(True)
+    return w.external and w.thickness < new[0] - rules.EPS and not rules.in_noise(w.thickness, new, w.grid_step)
 
 
 def is_listed(r: Room) -> bool:

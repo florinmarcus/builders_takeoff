@@ -6,6 +6,7 @@ Every refusing test also asserts the BIM model is unchanged after the refusal.
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 from dataclasses import replace
 
 import pytest
@@ -368,7 +369,7 @@ def thin(t, step=0.0005, y=0.0, **more):
     return WallIn(**{**wall((0, y), (10, y), t=t, external=False, height=M27).__dict__, "status": "existing", "grid_step": step, **more})
 
 
-@pytest.mark.parametrize(("t", "step"), [(0.0497, 0.0005), (0.0495, 0.0005), (0.047, 0.004), (1.0003, 0.0005)])
+@pytest.mark.parametrize(("t", "step"), [(0.0497, 0.0005), (0.0495, 0.0005), (0.047, 0.004), (1.5003, 0.0005)])
 def test_check2_a_wall_outside_its_range_by_the_grid_of_its_sheet_is_held_as_assumed_with_a_question(t, step):
     m = built([thin(t, step)])                                # W1.354: under the least and over the most
     w = m.walls["W1"]
@@ -377,16 +378,28 @@ def test_check2_a_wall_outside_its_range_by_the_grid_of_its_sheet_is_held_as_ass
     assert q.id == w.question and UNEVEN in q.cause and q.elements == ("W1",)
 
 
-@pytest.mark.parametrize(("t", "step"), [(0.0497, None), (0.0494, 0.0005), (0.0444, 0.050), (1.0006, 0.0005), (1.0056, 0.050)])   # no step; more than a step; more than the cap
+@pytest.mark.parametrize(("t", "step"), [(0.0497, None), (0.0494, 0.0005), (0.0444, 0.050), (1.5006, 0.0005), (1.5056, 0.050)])   # no step; more than a step; more than the cap
 def test_check2_refuses_a_wall_further_outside_than_the_grid_or_than_5_mm(t, step):
     r = refuse(new(), add(thin(t, step)), "thickness")
-    assert (r.numbers["min"], r.numbers["max"]) == (0.050, 1.000)
+    assert (r.numbers["min"], r.numbers["max"]) == (0.050, 1.500)
 
 
 @pytest.mark.parametrize("t", [0.0500, 0.0503, 0.300, 1.000])
 def test_check2_a_wall_inside_its_range_is_as_sure_as_before_whatever_the_grid(t):
     m = built([thin(t, 0.004)])
     assert m.walls["W1"].basis is Basis.SCALED and not m.questions
+
+
+@pytest.mark.parametrize(("t", "step", "assumed"), [(0.097, 0.005, True), (0.0995, 0.0005, True), (0.097, None, False), (0.094, 0.005, False), (0.100, 0.005, False),
+                                                    (1.0003, 0.0005, True), (1.0003, None, False), (1.006, 0.005, False)])
+def test_check2_a_wall_at_the_limit_by_its_grid_stays_assumed_where_the_wider_range_would_take_it(t, step, assumed):
+    """W1.578: an outside wall whose status is asked about. Until then it was held so, and only what was refused is new."""
+    m = BimModel()
+    m.add_storey(StoreyIn("00", *[Value(None, Basis.MISSING, m.ask("no level", "00", ("00",)).id)] * 2, SRC))
+    q, high = m.ask("is all of this new work?", "00", ("00",)).id, Value(None, Basis.MISSING, m.ask("no height", "00", ("00",)).id)
+    assert isinstance(m.add_wall(WallIn(**{**wall((0, 0), (10, 0), t=t, height=high).__dict__, "status": None, "status_question": q, "grid_step": step})), Accepted)
+    w = m.walls["W1"]
+    assert (w.basis is Basis.ASSUMED) is assumed is (UNEVEN in (m.questions[w.question].cause if w.question else ""))
 
 
 def test_check2_a_printed_thickness_is_not_measured_so_the_grid_helps_it_not():
@@ -418,11 +431,11 @@ def test_check2_a_wall_whose_status_is_asked_about_may_be_as_thick_as_an_old_one
     typed_ = None if external else m.ask("no type", "00", ("00",)).id
     def offered(t, y, question=q, status=None):
         return WallIn(**{**wall((0, y), (10, y), t=t, external=external, height=high).__dict__, "status": status, "status_question": question, "type_question": typed_})
-    for n, t in enumerate((new[0], 0.700, 1.000)):
+    for n, t in enumerate((0.050, new[0], 0.700, 1.000)):
         assert isinstance(m.add_wall(offered(t, 5.0 * n)), Accepted)
-    for t in (new[0] - 0.001, 1.001):                         # no thinner than a new one: a thin strip closes rooms that are none
+    for t in (0.049, 1.501):                                  # as thin as an old one too (W1.578): the list asks about it
         r = refuse(m, add(offered(t, 30)), "thickness")
-        assert (r.numbers["min"], r.numbers["max"]) == (new[0], 1.000)
+        assert (r.numbers["min"], r.numbers["max"]) == (0.050, 1.500)
     r = refuse(m, add(offered(0.7, 30, status="new")), "thickness")                      # said to be new: a question beside it changes nothing
     assert (r.numbers["min"], r.numbers["max"]) == new
     if external:                                              # nobody asked, or a question the BIM model does not hold: as a new one, so the first reader is as it was
@@ -1959,7 +1972,7 @@ def test_status_an_outside_wall_says_neither_as_before():
     ("new", False, 0.05, True), ("new", False, 0.075, True), ("new", False, 0.6, True),
     ("new", False, 0.04, False), ("new", False, 0.61, False),
     ("existing", False, 0.05, True), ("existing", False, 1.0, True), ("existing", True, 0.9, True),
-    ("existing", False, 0.04, False), ("existing", False, 1.01, False),
+    ("existing", False, 0.04, False), ("existing", False, 1.5, True), ("existing", False, 1.51, False),
     ("new", True, 0.1, True), ("new", True, 0.075, False), (None, True, 0.075, False), (None, True, 0.61, False)])
 def test_thickness_range_follows_where_the_wall_is(status, external, t, fits):
     m = typed(wall_type(thickness=None))
@@ -1971,12 +1984,33 @@ def test_thickness_range_follows_where_the_wall_is(status, external, t, fits):
         assert refuse(m, add(w), "thickness").numbers["thickness"] == pytest.approx(t)
 
 
-def test_thickness_an_inside_wall_asked_about_is_50_to_1000_mm():
+def test_thickness_an_inside_wall_asked_about_is_50_to_1500_mm():
     m = new()
     q = m.ask("status not told by the drawing", "00", ("C1",)).id
     assert isinstance(m.add_wall(inside((2, 4), (6, 4), 0.05, status=None, status_question=q)), Accepted)
     assert isinstance(m.add_wall(inside((2, 6), (6, 6), 0.7, status=None, status_question=q)), Accepted)
-    refuse(m, add(inside((2, 9), (6, 9), 1.01, status=None, status_question=q)), "thickness")
+    refuse(m, add(inside((2, 9), (6, 9), 1.51, status=None, status_question=q)), "thickness")
+
+
+@pytest.mark.parametrize("t, drawn, by_hatch", [(1.0, True, True), (1.001, True, False), (1.34, True, False), (1.5, True, False), (1.501, False, False)])
+def test_thickness_over_1_m_is_held_only_where_both_faces_are_drawn_lines(t, drawn, by_hatch):
+    """W1.578: a grey with no line on its far side is as thick as its hatch, which is assumed: refused, with its thickness."""
+    m = new()
+    q = m.ask("is that all of its thickness?", "00", ("C1",)).id
+    for basis, held in ((Basis.SCALED, drawn), (Basis.ASSUMED, by_hatch)):
+        w = WallIn(**{**inside((2, 4), (6, 4), t, status="existing").__dict__, "basis": basis, "question": q if basis is Basis.ASSUMED else None})
+        got = deepcopy(m).add_wall(w)
+        assert isinstance(got, Accepted) is held and (held or f"{t * 1000:.0f} mm thick" in got.message)
+
+
+@pytest.mark.parametrize("t, held", [(0.049, False), (0.05, True), (0.061, True), (0.093, True), (0.9, True)])
+@pytest.mark.parametrize("asked", [False, True])
+def test_thickness_what_a_floor_holds_as_existing_the_list_holds_while_it_asks(t, held, asked):
+    """W1.578: the reader offers a wall as existing, the list offers the same one with a question on its status."""
+    m = new()
+    of = {"status": None, "status_question": m.ask("status not told by the drawing", "00", ("C1",)).id} if asked else {"status": "existing"}
+    w = WallIn(**{**inside((2, 4), (6, 4), t, **of).__dict__, "external": True})
+    assert isinstance(m.add_wall(w), Accepted) is held
 
 
 @pytest.mark.parametrize("t", [0.075, 0.1, 0.125])

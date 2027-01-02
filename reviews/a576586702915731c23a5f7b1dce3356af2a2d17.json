@@ -1,0 +1,105 @@
+{
+  "tree": "a576586702915731c23a5f7b1dce3356af2a2d17",
+  "head": "80415df3574367b6e99ed05189411b9a02eb03ac",
+  "base": "94a38f26e650755b095de48217dac1486a4d98b6",
+  "branch": "claude/bim-w1.578",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:32:37Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.578.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/draft/causes.py",
+      "kind": "remark",
+      "problem": "The `not_new` short words now have two slots, and all `not_new` doubts make one cause in the draft. With a 0.700 m wall and a 0.075 m wall in one job, `_name` removes repeats from each slot separately. The question is then named \"a wall 0.700 and 0.075 m thick, more and less than a new one can be\", so a thickness is no longer paired with its \"more\" or \"less\".",
+      "fix": "Give thin walls their own short words, for example a separate kind or a `LESS` branch in `_name`, so that thick and thin thicknesses are each listed with their own \"more\" or \"less\". Add a case with one thick and one thin wall to the draft's tests."
+    },
+    {
+      "file": "bim/draft/causes.py",
+      "kind": "remark",
+      "problem": "`not_new` now has two groups, so `_own(d)` no longer returns just the size and returns the whole doubt text. For an answered `not_new` doubt, `asked_as` therefore prints the question twice: \"This wall is thicker or thinner than a new wall can be. Is it a wall? This wall is 0.075 m thick, less than a new wall can be. Is it a wall?\"",
+      "fix": "In `asked_as`, for `not_new` append only the thickness and \"more\" or \"less\" from `_fits(d)`, or return the doubt's own words without `ASKED` in front. Add a test of the answered wording."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers/said.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held/rooms.py",
+        "bim/joblist/held/state.py",
+        "bim/joblist/held/storey.py",
+        "bim/joblist/held/walls.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "tests/code_size.txt",
+        "tests/joblist_house.py",
+        "tests/test_bim_model.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_lost_rooms.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/draft/causes.py",
+          "kind": "remark",
+          "problem": "The `not_new` short words now have two slots, and all `not_new` doubts make one cause in the draft. With a 0.700 m wall and a 0.075 m wall in one job, `_name` removes repeats from each slot separately. The question is then named \"a wall 0.700 and 0.075 m thick, more and less than a new one can be\", so a thickness is no longer paired with its \"more\" or \"less\".",
+          "fix": "Give thin walls their own short words, for example a separate kind or a `LESS` branch in `_name`, so that thick and thin thicknesses are each listed with their own \"more\" or \"less\". Add a case with one thick and one thin wall to the draft's tests."
+        },
+        {
+          "file": "bim/draft/causes.py",
+          "kind": "remark",
+          "problem": "`not_new` now has two groups, so `_own(d)` no longer returns just the size and returns the whole doubt text. For an answered `not_new` doubt, `asked_as` therefore prints the question twice: \"This wall is thicker or thinner than a new wall can be. Is it a wall? This wall is 0.075 m thick, less than a new wall can be. Is it a wall?\"",
+          "fix": "In `asked_as`, for `not_new` append only the thickness and \"more\" or \"less\" from `_fits(d)`, or return the doubt's own words without `ASKED` in front. Add a test of the answered wording."
+        }
+      ],
+      "seconds": 66.7,
+      "tokens": {
+        "input": 372211,
+        "output": 9622
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0271-a-wall-asked-about-may-be-as-thin-as-an-old-one.md",
+        "requirements/briefs/W1.578.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.5,
+      "tokens": {
+        "input": 229183,
+        "output": 5278
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 103.3,
+  "tokens": {
+    "input": 601394,
+    "output": 14900
+  }
+}

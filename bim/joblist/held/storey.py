@@ -40,7 +40,7 @@ from bim.joblist.held.rooms import (
     hold_rooms,
 )
 from bim.joblist.held.state import SCRAP_M2, Held, is_listed
-from bim.joblist.held.walls import ask_of_uneven, hold_walls, tell_walls_lost
+from bim.joblist.held.walls import ask_of_thin, ask_of_uneven, hold_walls, tell_walls_lost
 from bim.joblist.walked_into import with_rooms
 from bim.reader.job.second_space import CROSS
 
@@ -92,6 +92,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     gone = hold_walls(h, r, hs.for_walls(h, st, highs), own, none, status, tallest)
     hold_rooms(h, r, highs, none)
     ask_of_uneven(h, st)
+    ask_of_thin(h, st)
     h.into |= {(st, w): tuple(got for (s, k), got in h.ids.items() if s == st and any(k == i or k.startswith(f"{i}/") for i in on)) for w, on in into.items()}       # parted since or not
     ask_of_levels(h, st)
     tell_walls_lost(h, r, gone)

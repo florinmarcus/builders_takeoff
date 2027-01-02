@@ -136,13 +136,14 @@ def test_a_stair_a_scrap_and_a_refused_wall_are_questions_never_lines():
     assert text("stair") in causes and any("could not be held" in c for c in causes)
 
 
-def test_a_wall_too_thick_to_be_new_is_held_with_the_room_beside_it():
-    a = d.thick_east(thick := 0.7)                            # the plan does not say new or existing: it may be either (W1.299)
+@pytest.mark.parametrize("thick, than", [(0.7, "more"), (1.34, "more"), (0.061, "less")])
+def test_a_wall_too_thick_or_too_thin_to_be_new_is_held_and_asked_about_with_the_room_beside_it(thick, than):
+    a = d.thick_east(thick)                                   # the plan does not say new or existing: it may be either (W1.299, W1.578)
     held = h.hold(readings(ground=a))
     assert held.refused == [] and any(w.thickness == pytest.approx(thick) and w.status is None for w in held.model.walls.values())
     assert get(li.lines(held), G, li.FLOOR, "Garage").quantity == pytest.approx(17.4)
     said = [x.text for x in held.doubts if x.kind == "not_new"]
-    assert said == [text("not_new", f"{thick:.3f}")] and said[0] in [q.cause for q in held.model.questions.values()]
+    assert said == [text("not_new", f"{thick:.3f}", than)] and said[0] in [q.cause for q in held.model.questions.values()]
 
 
 def uneven_east(by=0.008):

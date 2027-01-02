@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import pytest
 
+from bim.bimmodel import Basis
 from bim.joblist import answers as an
 from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
+from bim.joblist.doubts import LESS, text
+from bim.run import money, work
 from tests import joblist_house as d
 from tests.test_joblist import OPEN, G, readings
 
@@ -52,21 +55,66 @@ def named(held):
     return [x.name for x in needs.left_out(held) if x.name.startswith("Not counted")]
 
 
+THIN = 0.075                              # a roof's edge, a door's threshold; or a plain old wall
+
+
 def test_a_room_with_a_name_beside_an_outside_wall_too_thin_to_be_new_is_held_and_asked_about():
-    held = h.hold(readings(ground=numbered(d.thick_east(0.075))))                      # W2 is refused; the BIM model's W2 is the north wall
-    assert floors(held)["Garage"] == 17.4 and not lost(held)
-    assert len(about(held, "outside_wall_lost", "R3")) == 1 and not about(held, "outside_wall_lost", "R2")
-    assert not next(x for x in li.lines(held) if x.storey == G and x.item == li.FLOOR and x.what == "Garage").clear
+    held = h.hold(readings(ground=numbered(d.thick_east(THIN))))                       # W1.578: the wall is held too, as the floor held it
+    assert floors(held)["Garage"] == 17.4 and not lost(held) and not held.refused
+    one, = about(held, "not_new", "R3")
+    assert one.text == text("not_new", "0.075", LESS) and held.ids[G, "W2"] in one.about and not about(held, "not_new", "R2")
+    of = {(x.item, x.what): x for x in li.lines(held) if x.storey == G}
+    assert not any(of[k].clear for k in ((li.FLOOR, "Garage"), (li.FLOOR, li.TOTAL), (li.OUTSIDE_WALL, "all"), (li.PERIMETER, "Garage")))
 
 
 def test_an_outside_strip_too_thin_to_be_new_closes_no_space_without_a_name():
-    a = numbered(d.thick_east(0.075))                         # a roof's edge, a door's threshold: it once closed a room that was none (W1.299)
+    a = numbered(d.thick_east(THIN))                          # two edges of a garage roof once closed a room of 19.5 m2 that was none (ADR 0135)
     a["rooms"]["R3"]["names"] = []
     held = h.hold(readings(ground=a))
     assert floors(held) == {OPEN: 25.59, "Utility": 4.0, li.TOTAL: 29.59}
     one, = lost(held)
     assert "a space with no name read, 17.40 m2 as read." in one.text and "may be outside the house" in one.text and one.at
     assert named(held) == ["Not counted: a space with no name read, 17.40 m2 as read"]
+
+
+def test_a_wall_at_the_limit_by_its_sheets_grid_is_no_thin_one_and_the_space_beside_it_stays():
+    """W1.578: 97 mm on a grid of 5 mm was held before, assumed, with the nameless space beside it. With no grid measured it was refused, and is thin now."""
+    def given(step):
+        a = numbered(d.thick_east(0.097))
+        a["rooms"]["R3"]["names"] = []
+        a["walls"]["W2"]["grid_step_m"] = step
+        return h.hold(readings(ground=a))
+    at, thin = given(0.005), given(None)
+    assert 17.4 in floors(at).values() and not lost(at) and not [x for x in at.doubts if x.kind == "not_new"]
+    assert at.model.walls[at.ids[G, "W2"]].basis is Basis.ASSUMED
+    assert 17.4 not in floors(thin).values() and len(lost(thin)) == 1 and [x.kind for x in thin.doubts].count("not_new") == 1
+
+
+def numbers(work):
+    return {(x.storey, x.item, x.what): round(x.quantity, 6) for x in work.lines}
+
+
+def test_no_takes_a_thin_wall_out_and_all_new_says_nothing_of_it():
+    thin = (readings(ground=d.thick_east(THIN)),) * 2
+    before = an.work(thin)
+    place, = (s.place for q in before.questions if q.id == "not_new" for s in q.spots)
+    (a := d.thick_east(THIN))["walls"]["E"] = d.thick_east(0.04)["walls"]["E"]          # refused, as every thin one was
+    without = an.work((readings(ground=a),) * 2)
+    assert numbers(an.work(thin, said={place: "no"}))[G, li.OUTSIDE_WALL, "all"] == numbers(without)[G, li.OUTSIDE_WALL, "all"] != numbers(before)[G, li.OUTSIDE_WALL, "all"]
+    new = an.work(thin, said={"status||": "new"})
+    assert "not_new" in {q.id for q in new.open} and numbers(new) == numbers(before)
+    yes = an.work(thin, said={place: "yes"})
+    assert "not_new" not in {q.id for q in yes.open} and numbers(yes) == numbers(before)
+
+
+def test_two_thin_walls_of_a_floor_are_one_question_at_the_third_stop_and_a_thick_one_is_its_own():
+    def asked(**walls):
+        a = d.ground()
+        a["walls"].update({i: {**w, "id": i} for i, w in d.ring(**walls).items()})
+        return [x for x in money.doubts([an.work((readings(ground=a),) * 2)], work.kept(())) if x.question == "not_new"]
+    one, = asked(east=THIN, west=0.061)
+    assert len(one.places) == 2 and one.text.endswith(money.EACH_PLACE) and sorted(one.says) == [text("not_new", f"{t:.3f}", LESS) for t in (0.061, 0.075)]
+    assert len(asked(east=THIN, west=0.7)) == 2 == len(asked(east=0.8, west=0.7))
 
 
 @pytest.mark.parametrize(("thick", "side"), [(0.04, ("other", "not held: W5")), (0.008, ("wall", "W5"))], ids=["40 mm off", "8 mm off, a guard: right before too"])

@@ -43,6 +43,7 @@ class Kind:
 
 
 K = Kind
+LESS = "less"                             # `not_new`, of a wall too thin to be a new one
 KINDS = {
     # what a thing is, not how much of it there is
     "level": K("What heights does this storey have? None is given up to the next floor, for its outside walls or for the rooms named here, so those walls have no area. The section drawings may print them.", adds=(ROOM_WALLS,), who=US),
@@ -121,7 +122,7 @@ KINDS = {
     # the same, where that wall is not found again: any of them may be the one. Asked as `of` says (W1.540)
     "end_lost": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?",
                   (PERIMETER, ROOM_WALLS), (INSIDE_WALL, OUTSIDE_WALL, *AREAS), who=US),
-    "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
+    "not_new": K("This wall is {} m thick, {} than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those with a flat ceiling height to go by are taken to it. The others wait, with no area: no such height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "walls_go_on": K("You said that the inside walls of this storey do not stop at the ceiling. How high they go nobody has read, so they have no area.",

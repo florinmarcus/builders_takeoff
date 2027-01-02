@@ -112,7 +112,7 @@ Meanwhile the column "Of them, with nothing else in doubt" of the sheet "Questio
 
 ## Questions
 
-`causes.py`. One question is one kind of doubt, as in [questions.md](questions.md#one-cause-one-question). Two kinds may ask one question, in few words of their own: an open end is "a wall ends with nothing drawn to close it", or, where that wall is not found again, "a wall ends with nothing drawn at its end" (`end_lost`, W1.540). What the case adds (a door's fault, a wall we could not hold) has one place:
+`causes.py`. One question is one kind of doubt, as in [questions.md](questions.md#one-cause-one-question). Two kinds may ask one question, in few words of their own: an open end is "a wall ends with nothing drawn to close it", or, where that wall is not found again, "a wall ends with nothing drawn at its end" (`end_lost`, W1.540). What the case adds (a door's fault, a wall we could not hold, how thick a wall is and that this is more or less than a new one can be) has one place:
 
 ```mermaid
 flowchart LR

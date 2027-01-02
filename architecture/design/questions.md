@@ -414,8 +414,8 @@ flowchart LR
 
 <a id="a-wall-that-is-none"></a>
 
-**A wall that is none** (W1.299, W1.319, [ADR 0142](../../decisions/0142-a-wall-said-to-be-none-is-left-out-and-the-storey-built-again.md)). "Is it a wall?" is asked of a wall thicker than a new one
-can be. "All new" does not answer it: that question is on the house, this one on the wall. "No" takes it out. Nothing held is edited: `no_wall.without` leaves the wall out of the saved reading, and the BIM model is built again.
+**A wall that is none** (W1.299, W1.319, [ADR 0142](../../decisions/0142-a-wall-said-to-be-none-is-left-out-and-the-storey-built-again.md)). "Is it a wall?" is asked of a thin outside wall (W1.578) and of a wall thicker than a new one
+can be. "All new" does not answer it: that question is on the house, this one on the wall. A lining on a thicker wall is a wall too, and its thickness is not to be trusted: the question says so; an answer "a lining" is not built (P1469). "No" takes it out. Nothing held is edited: `no_wall.without` leaves the wall out of the saved reading, and the BIM model is built again.
 
 ```mermaid
 flowchart TD
@@ -441,7 +441,7 @@ flowchart TD
   two readings differ: asked, never lost in silence (`answers._taken_out`, W1.327).
 - **Taken back**, the first list is there again, byte for byte.
 
-**Known limits.** Only a wall over 600 mm is asked about, so a thin false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
+**Known limits.** Only a wall over 600 mm, or an outside one under 100, is asked about: any other false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
 
 <a id="does-not-come-back"></a>
 
