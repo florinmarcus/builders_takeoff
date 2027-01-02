@@ -5,6 +5,7 @@ asks no AI, and the tests run with neither.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -15,11 +16,12 @@ from typing import Protocol
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
-from bim.joblist.held import Reading
+from bim.joblist.held import Reading, hold
 from bim.joblist.not_counted import ADD
 from bim.joblist.old_walls import OldWalls
 from bim.run import (
     by_type,
+    far_off,
     gates,
     height_on_walls,
     how_many,
@@ -27,6 +29,7 @@ from bim.run import (
     listing,
     money,
     old_plans,
+    view,
     work,
     worked,
 )
@@ -73,6 +76,8 @@ class Steps(Protocol):
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
     def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
+    def names(self) -> Mapping[str, str]: ...                 # for the viewer: `made_by`, the version of the tool; `job`, its name; `run`, its id
+    def drawing(self, f: Floor, at: Path) -> Mapping | None: ...                # a plan as it is drawn: its `picture` and `box`; None: no scale
 
 
 @dataclass(frozen=True)
@@ -88,6 +93,7 @@ class Done:
     path: Path
     draft: dr.Draft
     notes: tuple[str, ...]
+    view: Path | None = None              # the viewer's file; None: it could not be written, and the status file says why
 
 
 def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None = None) -> Stop | Done:
@@ -160,7 +166,14 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
              *_took(home, floors, clock)]
-    return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+    e = view.edition(home)
+    path = steps.write(d, [*notes, e.words], home / "draft")
+    return Done(path, d, tuple(notes), view.write(home, e, lambda: _shown(steps, looked), works, d, status))
+
+
+def _shown(steps: Steps, looked: Sequence[_Looked]) -> tuple[Mapping[str, str], list[view.Floor]]:
+    """What the viewer's file says of the run, and its floors with their drawings."""
+    return steps.names(), [view.Floor(x.storey.name, x.storey.why, steps.drawing(x.floor, x.at)) for x in looked]
 
 
 def _old(looked: Sequence[_Looked]) -> dict[str, OldWalls | None]:
@@ -201,7 +214,8 @@ def _aside(home: Path) -> None:
         if (old := home / name).exists():
             n = 1 + max((int(p.name) for p in (home / "earlier").glob("*") if p.name.isdigit() and (p / name).exists()), default=0)
             (home / "earlier" / str(n)).mkdir(parents=True, exist_ok=True)
-            old.rename(home / "earlier" / str(n) / name)
+            with contextlib.suppress(FileNotFoundError):      # another start, at the same moment, moved it
+                old.rename(home / "earlier" / str(n) / name)
 
 
 def _scope(not_yours: Sequence[str]) -> list[str]:
@@ -309,10 +323,12 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         if a.says == gates.WRONG:
             return out("A person said at the second stop that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
         if a.says == gates.YES:
+            if why := far_off.why_not(hold([steps.reading(f, at)]), f.name):
+                # what was typed here for the whole house stands
+                return replace(out(f"{why}. {_once_more(f, twice, got.no_stairs)}"), asked={k: told[k] for k in asked})
             by = f"scale 1:{f.scale:g} typed by you at {gates.STOP[f.scale_gate]}" if f.scale else ""
-            short += " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
+            short += _besides(got, a)
             f = replace(f, said=a.said, told=told)
-            short += "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
             note = f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at the second stop that its scale and its outline are right.{large_gap.which(f, twice)}{fq.typed(said_, told, asked)}{short}"
             floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told)
             return _Looked(f, floor, key, at, note, asked={k: told[k] for k in asked})
@@ -321,6 +337,21 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         if (f.scale, f.sure) in tried:
             raise Refused(f"the second stop, {f.name}: 1:{f.scale:g} was given before, and another scale after it. "
                           f"Change one of the answers in {home / 'gate2'}")
+
+
+def _besides(got: Read, a: gates.Look) -> str:
+    """What the first sheet says of a floor that is measured and lacks something."""
+    stairs = " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
+    return stairs + "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
+
+
+def _once_more(f: Floor, twice: bool, no_stairs: str) -> str:
+    """The way on for a floor whose reading cannot be used. Stairs that failed come first, as the same words only mend those."""
+    if no_stairs:
+        return f"Its stairs could not be read either, and come first: {no_stairs.rstrip('.')}."
+    if f.again:
+        return f"It was read twice: to take the first reading, change the answer at the second stop to \"{gates.FIRST}\"."
+    return "It was read twice." if twice else f"It can be read once more: start the same run again with --read-again '{f.name}'."
 
 
 def _question(f: Floor, got: Read, says: Sequence[str], asked: Mapping[str, dict], at: AtFloor) -> dict:

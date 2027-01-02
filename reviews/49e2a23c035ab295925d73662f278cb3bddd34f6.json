@@ -1,0 +1,73 @@
+{
+  "tree": "49e2a23c035ab295925d73662f278cb3bddd34f6",
+  "head": "e5e1128ca3fb7202abe3c5eecef8640ab46f5203",
+  "base": "4951824521a1e28962050ee96e748440c1b4a336",
+  "branch": "claude/bim-w1.563",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:51:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.563.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "Brief W1.563 covers spaces beside a wall body that is not proper. This part of the diff instead adds the W1.554 'floor too wide' stop at the second stop (`far_off.why_not`, `_once_more`) and moves the floor note's wording into `_besides`. Nothing in the W1.563 brief asks for it. I could not read the commit messages, so I cannot tell whether it restores wiring lost in a merge.",
+      "fix": "If it restores W1.554's wiring after a merge, say so in the commit message and the PR. If not, move it to a change under W1.554's own item ID."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/code_size.txt"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "Brief W1.563 covers spaces beside a wall body that is not proper. This part of the diff instead adds the W1.554 'floor too wide' stop at the second stop (`far_off.why_not`, `_once_more`) and moves the floor note's wording into `_besides`. Nothing in the W1.563 brief asks for it. I could not read the commit messages, so I cannot tell whether it restores wiring lost in a merge.",
+          "fix": "If it restores W1.554's wiring after a merge, say so in the commit message and the PR. If not, move it to a change under W1.554's own item ID."
+        }
+      ],
+      "seconds": 25.0,
+      "tokens": {
+        "input": 95905,
+        "output": 3466
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "proto/w1272/house.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.4,
+      "tokens": {
+        "input": 76615,
+        "output": 1854
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 38.4,
+  "tokens": {
+    "input": 172520,
+    "output": 5320
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "tree": "90af6f1913b18167e464e307c385393e46a2ced6",
+  "head": "00a7b89a4403f3f03021a57ad71b56046a77abb3",
+  "base": "f9ad483dd2e7804557ba4d232a130842c64b4ef2",
+  "branch": "claude/bim-w1.553",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:01:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.553.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/walls.py",
+      "kind": "remark",
+      "problem": "A strip skipped for being longer than any sheet is recorded only with `b.not_measured`. It never reaches `b.refused`, and `seen_and_not_held` in floor/spaces.py builds the walls seen but not held from `b.refused` and bent traces only. So the space closing gets no sign from this wall, unlike the other walls this change leaves unheld.",
+      "fix": "In `seen_and_not_held`, also include such strips by their `w.as_found` faces (have `Strips` carry their ids). Add an assertion on seed 2392 that the strip is among the walls seen."
+    },
+    {
+      "file": "requirements/briefs/W1.553.md",
+      "kind": "remark",
+      "problem": "Under 'Principles that apply', the brief says a wall that is none is refused by the validator and not dropped by the step, with one exception (a strip longer than any sheet). There is a second exception. In `bim/reader/floor/walls.py:253-255`, an AI trace with a face of no length is marked 'not measured' ('traced with a face of no length') by the step and is never offered to the validator.",
+      "fix": "Name both exceptions in that line: a trace that arrives with a face of no length, which the step says is 'not measured', and a strip that a cut left longer than any sheet."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/lines.py",
+        "bim/reader/floor/walls.py",
+        "bim/reader/job/corners.py",
+        "bim/reader/job/meets.py",
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/ring.py",
+        "bim/reader/job/settle.py",
+        "tests/random_floors.py",
+        "tests/test_random_floors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/floor/walls.py",
+          "kind": "remark",
+          "problem": "A strip skipped for being longer than any sheet is recorded only with `b.not_measured`. It never reaches `b.refused`, and `seen_and_not_held` in floor/spaces.py builds the walls seen but not held from `b.refused` and bent traces only. So the space closing gets no sign from this wall, unlike the other walls this change leaves unheld.",
+          "fix": "In `seen_and_not_held`, also include such strips by their `w.as_found` faces (have `Strips` carry their ids). Add an assertion on seed 2392 that the strip is among the walls seen."
+        }
+      ],
+      "seconds": 57.6,
+      "tokens": {
+        "input": 302872,
+        "output": 7795
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "requirements/briefs/W1.553.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.553.md",
+          "kind": "remark",
+          "problem": "Under 'Principles that apply', the brief says a wall that is none is refused by the validator and not dropped by the step, with one exception (a strip longer than any sheet). There is a second exception. In `bim/reader/floor/walls.py:253-255`, an AI trace with a face of no length is marked 'not measured' ('traced with a face of no length') by the step and is never offered to the validator.",
+          "fix": "Name both exceptions in that line: a trace that arrives with a face of no length, which the step says is 'not measured', and a strip that a cut left longer than any sheet."
+        }
+      ],
+      "seconds": 28.6,
+      "tokens": {
+        "input": 112322,
+        "output": 4285
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 86.4,
+  "tokens": {
+    "input": 415194,
+    "output": 12080
+  }
+}

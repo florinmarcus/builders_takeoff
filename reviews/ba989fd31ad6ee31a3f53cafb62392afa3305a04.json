@@ -1,0 +1,92 @@
+{
+  "tree": "ba989fd31ad6ee31a3f53cafb62392afa3305a04",
+  "head": "9d0e69ae109304c57e240b158755ce53ee5f344f",
+  "base": "99cf6a4a52c1b9c421720a4d55506dea78218edf",
+  "branch": "claude/bim-w1.563",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:02:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.563.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.563.md",
+      "kind": "remark",
+      "problem": "In scope 1 says a face b laid level is at most 2.5 mm off at its ends, \"where nothing is asked\". That holds only for a 5 mm difference. Check 6 (bim-model.md, \"A slightly uneven wall\", ADR 0249) also holds a wall whose end thicknesses differ by up to 10% of the average, as assumed and with a question. `_level` can then move an end of the body by up to about 5% of the thickness (15 mm on a 300 mm wall).",
+      "fix": "State the real bound: half the difference check 6 allows, so 2.5 mm for a steady wall and up to 5% of the thickness for an uneven one that is held as assumed and asked about."
+    },
+    {
+      "file": "requirements/briefs/W1.563.md",
+      "kind": "remark",
+      "problem": "The brief has no \"Design first\" heading, which the template has. AGENTS.md (task contract, Hand-off) says a brief answers every heading.",
+      "fix": "Add \"## Design first\" naming the pages this change edits first: bim-model-inside.md (\"What a region is\"), reader-walls.md and reader-rooms.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/regions.py",
+        "bim/reader/floor/wall_ends.py",
+        "bim/reader/job/open_lines.py",
+        "tests/random_floors.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_random_floors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 42.6,
+      "tokens": {
+        "input": 179869,
+        "output": 5952
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "requirements/briefs/W1.563.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.563.md",
+          "kind": "remark",
+          "problem": "In scope 1 says a face b laid level is at most 2.5 mm off at its ends, \"where nothing is asked\". That holds only for a 5 mm difference. Check 6 (bim-model.md, \"A slightly uneven wall\", ADR 0249) also holds a wall whose end thicknesses differ by up to 10% of the average, as assumed and with a question. `_level` can then move an end of the body by up to about 5% of the thickness (15 mm on a 300 mm wall).",
+          "fix": "State the real bound: half the difference check 6 allows, so 2.5 mm for a steady wall and up to 5% of the thickness for an uneven one that is held as assumed and asked about."
+        },
+        {
+          "file": "requirements/briefs/W1.563.md",
+          "kind": "remark",
+          "problem": "The brief has no \"Design first\" heading, which the template has. AGENTS.md (task contract, Hand-off) says a brief answers every heading.",
+          "fix": "Add \"## Design first\" naming the pages this change edits first: bim-model-inside.md (\"What a region is\"), reader-walls.md and reader-rooms.md."
+        }
+      ],
+      "seconds": 30.4,
+      "tokens": {
+        "input": 207119,
+        "output": 4686
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 73.1,
+  "tokens": {
+    "input": 386988,
+    "output": 10638
+  }
+}

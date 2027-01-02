@@ -4,20 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from bim.run import whole
+
 TIMES = ("shown", "answered", "pauses")
 SET_UP = "set-up"                         # what a person did by hand before the run could start: boxes, scales
-
-
-def whole(path: Path, words: str) -> None:
-    """A file written whole or not at all. Two starts of a run may write the same one at once, so each has a passing file of its own."""
-    (new := path.with_name(f"{path.stem} {os.getpid()}.new")).write_text(words, encoding="utf-8")
-    new.replace(path)
 
 
 def minutes(t: Mapping) -> float | None:
@@ -107,7 +102,7 @@ class Clock:
 
     def save(self) -> None:
         its = {"answers": self.entries, "starts": self.starts, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}
-        whole(self.path, json.dumps(its, indent=1))           # a run stopped here loses no minutes
+        whole.write(self.path, json.dumps(its, indent=1))           # a run stopped here loses no minutes
 
 
 def said(rows: Sequence[Row]) -> list[str]:
