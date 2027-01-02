@@ -33,14 +33,15 @@ flowchart LR
     a["wall 3, from the end<br/>with the dot: 0 to 4.2 m S1,<br/>4.2 to 6.3 m glazed screen"] --> c{"do they<br/>fit?"}
     c -- "past its end, or<br/>over each other" --> r["refused in a<br/>plain sentence"]
     c -- yes --> s["of each wall: from where<br/>to where, which type"]
-    s --> l["lines by type: metres,<br/>both areas; a door with the<br/>part its middle stands in"]
+    s --> l["lines by type: metres,<br/>both areas; a door comes off<br/>where it stands"]
     s --> w["glazed screen, stands<br/>already: metres alone,<br/>in no area"]
     s -- "nobody gave it" --> n["'type not given'"]
 ```
 
-- **The answer**: beside `walls` a type may have `"parts": {"<place>": [[0, 4.2], [6.3, "end"]]}`, metres from the end with the dot on the picture: the left one, or the upper one of a run that stands more than it lies (`runs.from_end`; the question's `from`). "From where to where" and not only how many metres, as a door comes off the part it stands in.
+- **The answer**: beside `walls` a type may have `"parts": {"<place>": [[0, 4.2], [6.3, "end"]]}`, metres from the end with the dot on the picture: the left one, or the upper one of a run that stands more than it lies (`runs.from_end`; the question's `from`). "From where to where" and not only how many metres, as a door comes off where it stands. Of one that stands across the end of a part each part loses its own piece, names it and has its doubts, and the line says so (W1.580). One whose size is not known is still in the part that its middle stands in.
 - **"Glazed screen" and "stands already"** are given as a type is, with `walls` or `parts`, and are none. Each has a line for its metres and no area, as nobody gave a screen's height, and what stands is no work; the area lines say how many metres are not in them. The walls of the rooms beside a screen stay as they are, and its line says so.
 - **"Stands already" is the person's word**: where the old plan says that it is new the word holds, and the line says both. It is not asked any more whether that line may be there already.
+- **No area is below zero, and the parts make the wall**, gross and net (`lines.parts_of_walls`, W1.580). A part has as much of the wall's gross as of its length, and as much of its net as of its solid wall: what the openings leave where they stand. Where the faces are shorter than the middle line a door may leave less than none there. Then the rest of the wall gives that hair, and a part with no door in it says "for its share of the openings in this wall". A wall that is all openings is shared by length. A whole wall goes as ever.
 - **Refused**: a part past the end of the wall, two that lie over each other, a wall under `walls` and under `parts`. A centimetre past the end is the end, as lengths are told so.
 - **A line that rests on such metres** is "By your answer" at best. The parts and what is left make up the run to the millimetre, with a part of the job and an old plan at once (`tests/test_parted_walls.py`).
 - **Said without being asked**: at the stop, and on each line of a wall typed as a whole: "a wall may change kind on its way: part it by metres".
