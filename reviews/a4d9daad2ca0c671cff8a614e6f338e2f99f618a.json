@@ -1,0 +1,106 @@
+{
+  "tree": "a4d9daad2ca0c671cff8a614e6f338e2f99f618a",
+  "head": "15521c44779cdc5fdf78628f372f6f4b3d38eca2",
+  "base": "d2b659144369d5533b24672d03f8c048eb1436ca",
+  "branch": "claude/bim-w1.591",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:48:41Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/page/read.js",
+      "kind": "wrong number",
+      "problem": "`e.alone` is guessed as: in doubt, no doubt of its own, and any whole-floor question. It does not check that a floor question caused the doubt. Input: two inside walls on one draft line with an ASSUMED basis, where the doubt behind it names only wall A, and the floor has a finish or wall-type question. `_said` gives wall B \"in doubt\" from the line's basis, and B's doubts are empty. `_of_the_floor` questions, which by design make a thing no less sure, fill `wide`. B's card then says \"In doubt only as its whole floor is\", which is false. A room in the same state also loses the \"?\" on its label. If the floor's questions are all answered, the floor label gets no \"?\" either, so the guessed measure carries no mark in the view.",
+      "fix": "Let the writer decide this, as principle 2 of the brief says. In `scene._said` or `_told_once`, set a field such as `floor_only` only when the in-doubt state comes from doubts that were moved to the floor and at least one of them is open. Add it to the schema and have `read.js` use it for `alone`. Add a scene test for a thing in doubt only by its line's ASSUMED basis: it keeps \"In doubt\" and its \"?\"."
+    },
+    {
+      "file": "bim/viewer/page/ui.js",
+      "kind": "remark",
+      "problem": "The brief (principle 4) says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". `sure()` still prints \"No doubt found.\" for a thing with that state and a non-empty `wide`, above the button that says the floor's questions bear on it too. The test only checks a calm room whose `sure` is \"in doubt\".",
+      "fix": "When `sure` is \"no doubt found\" and `wide` has an open question, say instead that it has no doubt of its own and that the floor's questions bear on it. Add a test with such a thing."
+    },
+    {
+      "file": "requirements/briefs/W1.591.md",
+      "kind": "remark",
+      "problem": "Principle 4 in the brief says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". `viewer.md` promises this only for a thing that is in doubt with its whole floor, and the code does the same. Take a counted thing whose `sure` is \"no doubt found\" and that has a floor-wide question which does not lower `sure`, such as one added by `_of_the_floor` in `scene.py`. Its card reads \"No doubt found.\" above \"One question is about the whole floor, and so about this too\" (`ui.js:31-33`). The brief and the design page therefore state different rules.",
+      "fix": "Choose one rule and say it in both places. To keep the brief's rule, have `sure()` in `bim/viewer/page/ui.js` drop the \"No doubt found.\" word when `e.wide` is not empty, and say so in `viewer.md`. To keep the current behaviour, state in `viewer.md` that such a thing still reads \"No doubt found\" beside the floor line, and have the manager correct principle 4 in the brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/scene.py",
+        "tests/data/viewer/steps.js",
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/viewer/page/read.js",
+          "kind": "wrong number",
+          "problem": "`e.alone` is guessed as: in doubt, no doubt of its own, and any whole-floor question. It does not check that a floor question caused the doubt. Input: two inside walls on one draft line with an ASSUMED basis, where the doubt behind it names only wall A, and the floor has a finish or wall-type question. `_said` gives wall B \"in doubt\" from the line's basis, and B's doubts are empty. `_of_the_floor` questions, which by design make a thing no less sure, fill `wide`. B's card then says \"In doubt only as its whole floor is\", which is false. A room in the same state also loses the \"?\" on its label. If the floor's questions are all answered, the floor label gets no \"?\" either, so the guessed measure carries no mark in the view.",
+          "fix": "Let the writer decide this, as principle 2 of the brief says. In `scene._said` or `_told_once`, set a field such as `floor_only` only when the in-doubt state comes from doubts that were moved to the floor and at least one of them is open. Add it to the schema and have `read.js` use it for `alone`. Add a scene test for a thing in doubt only by its line's ASSUMED basis: it keeps \"In doubt\" and its \"?\"."
+        },
+        {
+          "file": "bim/viewer/page/ui.js",
+          "kind": "remark",
+          "problem": "The brief (principle 4) says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". `sure()` still prints \"No doubt found.\" for a thing with that state and a non-empty `wide`, above the button that says the floor's questions bear on it too. The test only checks a calm room whose `sure` is \"in doubt\".",
+          "fix": "When `sure` is \"no doubt found\" and `wide` has an open question, say instead that it has no doubt of its own and that the floor's questions bear on it. Add a test with such a thing."
+        }
+      ],
+      "seconds": 56.8,
+      "tokens": {
+        "input": 237420,
+        "output": 7863
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "requirements/briefs/W1.591.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.591.md",
+          "kind": "remark",
+          "problem": "Principle 4 in the brief says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". `viewer.md` promises this only for a thing that is in doubt with its whole floor, and the code does the same. Take a counted thing whose `sure` is \"no doubt found\" and that has a floor-wide question which does not lower `sure`, such as one added by `_of_the_floor` in `scene.py`. Its card reads \"No doubt found.\" above \"One question is about the whole floor, and so about this too\" (`ui.js:31-33`). The brief and the design page therefore state different rules.",
+          "fix": "Choose one rule and say it in both places. To keep the brief's rule, have `sure()` in `bim/viewer/page/ui.js` drop the \"No doubt found.\" word when `e.wide` is not empty, and say so in `viewer.md`. To keep the current behaviour, state in `viewer.md` that such a thing still reads \"No doubt found\" beside the floor line, and have the manager correct principle 4 in the brief."
+        }
+      ],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 136804,
+        "output": 4912
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 91.3,
+  "tokens": {
+    "input": 374224,
+    "output": 12775
+  }
+}
