@@ -105,7 +105,7 @@ def _tell(run: Path, told: dict) -> None:
     at = run / "answers.json"
     a = json.loads(at.read_text(encoding="utf-8"))
     a["not_held"] += [{"id": x["id"], "what": "wall", "rule": "left out", "message": WORDS.format(x["length_m"]), "external": x["outside"],
-                       "at": x["at"]} for x in told["left_out"]]
+                       "at": x["at"], "length_m": x["length_m"]} for x in told["left_out"]]
     at.write_text(json.dumps(a, indent=1), encoding="utf-8")
     (run / RECORD).write_text(json.dumps(told, indent=1), encoding="utf-8")
     print("left out, as our code could not finish with them:", ", ".join(x["id"] for x in told["left_out"]))
@@ -146,7 +146,7 @@ def _record(run: Path) -> dict | None:
 def _log(e: Exception) -> faults.Told:
     """The first fault into the run's log before the search, which may be ended from outside."""
     floor, _, step = os.environ.get(OF, "").partition("\t")
-    return faults.log(e, faults.STEP, floor, step)
+    return faults.log(e, faults.STEP, floor, step, recovered="the step is done again without some of the walls, to find the ones it can do without")
 
 
 __all__ = ["RECORD", "WORDS", "Piece", "build", "fact", "without"]

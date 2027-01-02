@@ -28,7 +28,10 @@ flowchart TD
 
 "Our code could not finish the walls here, so it is read without this one, 3.20 m long as read." An outside wall is an outside wall not held, an inside one an inside one ([doubts](quantities.md#doubts)), at its place, with the rooms near it. Where an outside wall is left out and the ring closes without it, the house may have closed on less than there is, a bay gone: so that floor's whole area is in doubt too.
 
+"Not measured" names each: "An inside wall our code could not finish: 1.20 m as read, by the Kitchen", or its place in metres where no room held is near (`needs.left_out`).
+
 ## Proof
 
 - Floors drawn at random, on the code before W1.553: 149 of 2,473 tripped. In all but 2 the search found what to leave out, one piece in nearly all; 12 of those are not measured all the same, as too much would go. Every floor that did not trip gives the same answers, byte for byte.
-- `tests/test_left_out.py`: a fault planted in each part of the step in turn; two causes; two walls that trip only together; each stop by plan; each "too much". `tests/test_fewest.py`: the search.
+- On today's code, where no random floor trips by itself: 400 floors are the same with and without the search. With one wall at random that trips, 179 of the 193 floors where it is no wall of the outside ring are read without just that wall, in 5 tries on average and 9 at most; where it is one of the ring, 12 of 207, as the ring stays open.
+- `tests/test_left_out.py`: a fault planted in each part of the step in turn; two causes; two walls that trip only together; each stop by plan; each "too much". `tests/test_fewest.py`: the search. `tests/test_left_out_run.py`: a drawn house through the whole run, with a wall that trips the step in its own process.

@@ -109,3 +109,32 @@ def test_a_room_the_estimator_says_is_none_is_no_longer_named_as_not_measured(sa
     for place, called, other in ((larder, "Larder", "no name read"), (nameless, "no name read", "Larder")):
         rooms = named(an.work(pair, said={place: said} if said else None).both[0])
         assert any(called in x for x in rooms) is still and any(other in x for x in rooms)                  # an answer on one says nothing of the other
+
+
+def left_out(external, *at):
+    """What step 04 says of a wall our code could not finish with (W1.558)."""
+    a = numbered(d.ground())
+    a["not_held"] = [*a["not_held"], {"id": "T9", "what": "wall", "rule": "left out", "message": "Our code could not finish the walls here.", "external": external, "at": list(at), "length_m": 3.2}]
+    return h.hold(readings(ground=a))
+
+
+@pytest.mark.parametrize(("external", "kind", "length"), [(True, "outside_wall_lost", li.OUTSIDE_WALL), (False, "inside_wall_lost", li.INSIDE_WALL)])
+def test_a_wall_our_code_left_out_is_asked_about_at_its_place_with_the_rooms_beside_it(external, kind, length):
+    held = left_out(external, d.IN_X - 0.1, 5.0)              # beside the garage's outside wall
+    one, = about(held, kind, "R3")
+    assert one.at == (d.IN_X - 0.1, 5.0) and not about(held, kind, "R2") and "could not finish" in one.text
+    of = [x for x in li.lines(held) if x.storey == G]
+    assert all(one in x.doubts for x in of if x.item == length)
+    total, garage, other = (next(x for x in of if (x.item, x.what) == (li.FLOOR, what)) for what in (li.TOTAL, "Garage", "Utility"))
+    assert one in total.doubts and one in garage.doubts and one not in other.doubts
+    told, = (x for x in needs.left_out(held) if "could not finish" in x.name)
+    assert told.name == f"An {'outside' if external else 'inside'} wall our code could not finish: 3.20 m as read, by the Garage" and told.storey == G
+
+
+def test_an_outside_wall_left_out_with_no_room_near_puts_the_whole_floor_area_in_doubt():
+    """A bay gone: the ring closed without it, and no room stands there."""
+    held = left_out(True, d.IN_X + 3.0, 5.0)
+    one, = (x for x in held.doubts if x.kind == "outside_wall_lost")
+    total = next(x for x in li.lines(held) if (x.storey, x.item, x.what) == (G, li.FLOOR, li.TOTAL))
+    assert one.about == () and one in (*total.doubts, *total.own)
+    assert [x.name for x in needs.left_out(held) if "could not finish" in x.name] == [f"An outside wall our code could not finish: 3.20 m as read, at {d.IN_X + 3.0:.2f};5.00 m on the plan"]

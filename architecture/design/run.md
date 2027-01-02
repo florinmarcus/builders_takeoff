@@ -243,6 +243,7 @@ flowchart LR
 | `at` | where its result stands in the run's folder: a reading, a gate's question, the draft |
 | `why` | why it failed, or waits |
 | `fault` | of what failed: [its kind and where](faults.md) |
+| `left_out`, `tries` | beside "done" of a step that did without [walls our code could not finish](reader-left-out.md): their ids, and how many tries it took; `fault` is then what tripped |
 
 - **Only the facts after the last "run started" count**, and among them the last one of a floor and a step. So a gate answered since, or a draft moved to `earlier/`, is not shown as if it still held. Each start tells "reading" again for every floor, also one read before; a step inside a
   reading is told only by the start that does it.

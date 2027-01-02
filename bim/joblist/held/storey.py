@@ -15,6 +15,7 @@ from bim.joblist import height_said as hs
 from bim.joblist import no_floor as nf
 from bim.joblist import old_walls as ow
 from bim.joblist import openings as op
+from bim.joblist import places as pl
 from bim.joblist.doubts import text
 from bim.joblist.held.doors import hold_doors, hold_lone_doors
 from bim.joblist.held.heights import heights_again, heights_given, with_drops
@@ -39,7 +40,7 @@ from bim.joblist.held.rooms import (
     hold_printed,
     hold_rooms,
 )
-from bim.joblist.held.state import SCRAP_M2, Held, is_listed
+from bim.joblist.held.state import NEAR_M, SCRAP_M2, Held, NotFinished, is_listed
 from bim.joblist.held.walls import ask_of_uneven, hold_walls, tell_walls_lost
 from bim.joblist.walked_into import with_rooms
 from bim.reader.job.second_space import CROSS
@@ -153,7 +154,11 @@ def tell_not_held(h: Held, r: Reading, lost: Iterable[tuple[str, str]]) -> None:
             at = tuple(d["at"]) if d.get("at") else stand[0] if len(stand) == 1 else None
             h.lost_room(st, d.get("names") or (), d.get("outline_m2"), d.get("rule"), d.get("message") or d["rule"], at)
         else:
-            h.lost(st, "inside_wall_lost", d.get("message") or d.get("rule"), at=d.get("at"))
+            near, at = (), tuple(d["at"]) if d.get("at") else None
+            if "length_m" in d:                               # one our code could not finish: only that says where it stands, and whether it is outside
+                near = pl.rooms_near(h.model, st, at, NEAR_M)
+                h.not_finished.append(NotFinished(st, d["external"], d["length_m"], at, near))
+            h.lost(st, "outside_wall_lost" if d.get("external") else "inside_wall_lost", d.get("message") or d.get("rule"), about=near, at=at)
     for what, said in lost:
         h.lost(st, what, said)
     for x in (x for x in a.get("glass", ()) if x["what"] == "glass screen"):
