@@ -51,7 +51,7 @@ def test_it_is_asked_once_and_a_whole_job_is_asked_nothing_more(tmp_path):
     run.go()
     text = json.loads((tmp_path / "gate1" / "question.json").read_text())
     assert text["text"].count("Is the whole job yours, or only a part of it?") == 1 and '"only_a_part"' in text["how_to_answer"]
-    assert not any("rooms" in x or "not yours" in x["text"] for x in questions(tmp_path).values())
+    assert not any("not_mine" in x["how_to_answer"] or "not yours" in x["text"] for x in questions(tmp_path).values())
 
 
 def test_a_whole_job_has_the_draft_it_always_had(tmp_path):
@@ -61,7 +61,7 @@ def test_a_whole_job_has_the_draft_it_always_had(tmp_path):
         run = job(tmp_path / name, **more)
         run.look(**({} if name != "c" else {n: {"says": "yes", "not_mine": "none"} for n in ("Ground", "First")}))
         drafts.append(run.end())
-    assert drafts[0].draft == drafts[1].draft == drafts[2].draft and not drafts[0].draft.not_theirs
+    assert drafts[0].draft == drafts[1].draft == drafts[2].draft and not drafts[0].draft.aside
     assert "YOUR PART" not in "\n".join((*drafts[0].notes, *drafts[1].notes)) and "You said that all its rooms are yours" in "\n".join(drafts[2].notes)
 
 
@@ -103,12 +103,12 @@ def test_from_the_first_stop_to_the_sheet_of_the_rest(tmp_path):
     assert all("Which rooms on this floor are not yours?" in x["text"] and '"not_mine"' in x["how_to_answer"] for x in asked.values())
     run.look(Ground={"says": "yes", "not_mine": places(asked[G], "Store", "Garage")}, First={"says": "yes", "not_mine": "none"})
     got = run.end()
-    mine, rest = sums(got.draft.lines, but=(li.OUTSIDE_WALL, li.ROUND)), sums(got.draft.not_theirs)
+    mine, rest = sums(got.draft.lines, but=(li.OUTSIDE_WALL, li.ROUND)), sums(got.draft.aside)
     assert {k: round(mine.get(k, 0) + rest.get(k, 0), 4) for k in mine | rest} == {k: round(v, 4) for k, v in sums(all_.draft.lines, but=(li.OUTSIDE_WALL, li.ROUND)).items()}
-    assert {x.line.what for x in got.draft.not_theirs if x.line.item == li.FLOOR} == {"Store", "Garage", li.TOTAL} and {x.line.storey for x in got.draft.not_theirs} == {G}
+    assert {x.line.what for x in got.draft.aside if x.line.item == li.FLOOR} == {"Store", "Garage", li.TOTAL} and {x.line.storey for x in got.draft.aside} == {G}
     assert not {"Store", "Garage"} & {x.line.what for x in got.draft.lines}
     notes, totals = "\n".join(got.notes), {x.line.storey: x.description for x in got.draft.lines if x.is_total and x.line.item == li.FLOOR}
-    assert got.notes[0].startswith("ONLY YOUR PART") and {x.description for x in got.draft.not_theirs if x.is_total} == {
+    assert got.notes[0].startswith("ONLY YOUR PART") and {x.description for x in got.draft.aside if x.is_total} == {
         "Floor, area to finish: total of these rooms", "Ceiling, area: total of these rooms"}
     assert notes.count("ONLY YOUR PART") == 1 and "Not your work here, as you said: " in notes and "Store, " in notes and "Garage, " in notes and f"Some rooms are not yours on: {G}." in notes
     assert totals == {G: "Floor, area to finish: total of your part of the storey", F: "Floor, area to finish: total of the storey", li.HOUSE: "Floor, area to finish: total of your part of the house"}
@@ -127,10 +127,10 @@ def test_no_doubt_of_the_whole_is_lost_between_the_draft_and_the_sheet(tmp_path)
 
     def on(lines):
         return {(y.kind, y.storey, y.text, y.about) for x in lines for y in (*x.line.doubts, *x.line.own)}
-    assert on(all_.lines) == on(got.lines) | on(got.not_theirs) and on(got.not_theirs) - on(got.lines)
-    ceiling, = (x for x in got.not_theirs if x.line.item == li.CEILING and x.line.what == "Store")
+    assert on(all_.lines) == on(got.lines) | on(got.aside) and on(got.aside) - on(got.lines)
+    ceiling, = (x for x in got.aside if x.line.item == li.CEILING and x.line.what == "Store")
     assert (ceiling.state, ceiling.words) == ("In doubt", ("The ceiling is taken as flat.",))
-    assert not any(y.answer for x in got.not_theirs for y in x.line.doubts if y.kind == "ceiling") and len(got.causes) == len(all_.causes)
+    assert not any(y.answer for x in got.aside for y in x.line.doubts if y.kind == "ceiling") and len(got.causes) == len(all_.causes)
 
 
 def test_two_rooms_of_one_name_and_one_with_none_are_left_out_each_by_itself(tmp_path):
@@ -144,7 +144,7 @@ def test_two_rooms_of_one_name_and_one_with_none_are_left_out_each_by_itself(tmp
         (to := tmp_path / str(n)).mkdir()
         run = job(to, a, only_a_part=True)
         run.look(Ground={"says": "yes", "not_mine": [x["place"]]}, First={"says": "yes", "not_mine": "none"})
-        rest = [y.line.quantity for y in run.end().draft.not_theirs if y.line.item == li.FLOOR and not y.is_total]
+        rest = [y.line.quantity for y in run.end().draft.aside if y.line.item == li.FLOOR and not y.is_total]
         assert len(rest) == 1 and x["called"].endswith(f"{rest[0]:.2f} m2")
 
 
@@ -154,7 +154,7 @@ def test_a_floor_where_no_room_is_theirs_is_no_gap_of_the_draft(tmp_path):
     run.look(Ground={"says": "yes", "not_mine": "none"}, First={"says": "yes", "not_mine": [x["place"] for x in questions(tmp_path)[F]["rooms"]]})
     got = run.end()
     assert not any(x.storey == F and x.why.startswith("No ") for x in got.draft.not_measured)
-    assert {x.line.storey for x in got.draft.lines if x.line.room} == {G} and {x.line.storey for x in got.draft.not_theirs} == {F}
+    assert {x.line.storey for x in got.draft.lines if x.line.room} == {G} and {x.line.storey for x in got.draft.aside} == {F}
 
 
 def test_an_answer_at_the_third_stop_holds_on_both_sheets(tmp_path):
@@ -168,7 +168,7 @@ def test_an_answer_at_the_third_stop_holds_on_both_sheets(tmp_path):
         put.append(q)
         run.say(got.folders[0], choice="flat" if q["question"] == "ceiling" else "unknown")
     assert put and not any("Store" in x for q in put for x in q["says"] if q["question"] != "ceiling")
-    ceilings = {x.line.what: (x.state, bool(x.words)) for x in (*got.draft.lines, *got.draft.not_theirs) if x.line.item == li.CEILING and x.line.storey == G and not x.is_total}
+    ceilings = {x.line.what: (x.state, bool(x.words)) for x in (*got.draft.lines, *got.draft.aside) if x.line.item == li.CEILING and x.line.storey == G and not x.is_total}
     assert ceilings["Garage"] == ("By your answer", False) and ceilings["Store"] == ("In doubt", True)
     assert f"ceiling|{G}|R4" in put[0]["places"] and not any(f"ceiling|{G}|R3" in q["places"] for q in put)
 
@@ -194,7 +194,7 @@ def test_the_same_through_drawn_sheets_and_the_real_steps(tmp_path):
     got = run.draft()
     name = out["called"].split(",")[0]
     book = openpyxl.load_workbook(next((run.run / "draft").glob("*.xlsx")))
-    rest = [[c.value for c in r] for r in book["Not your work"].iter_rows(min_row=4)]
+    rest = [[c.value for c in r] for r in book["Not in this draft"].iter_rows(min_row=4) if r[2].value]
     floors = [r for r in rest if r[2].startswith("Floor, area") and name in r[2]]
     assert floors and f"{floors[0][3]:.2f} m2" in out["called"] and not any(name in str(r[2]) for r in got["lines"])
     assert f"Not your work here, as you said: {out['called']}." in got["first"] and f"amounts are not known: {F}." in got["first"] and "A check of the list did not pass" not in got["first"]

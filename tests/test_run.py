@@ -66,12 +66,12 @@ def by_hand(job: Job, name: str, n: int) -> dict:
     (at / "stairs.json").write_text(json.dumps({"pdf": plan, "page": 0, "scale": 50, "box": [h.BOX[0] / 420, h.BOX[1] / 297, h.BOX[2] / 420, h.BOX[3] / 297]}))
     (at / "stairs").mkdir()
     again, glass = r / "again", r / "again" / "glass"
-    for step in (f"find {c} {r}", f"trace_walls {r}", f"label {c} {r} names", f"build {c} {r}", f"label {c} {r} gaps", f"build {c} {r}", f"label {c} {r} rooms", f"build {c} {r}", f"look_again {c} {r}", f"build {c} {again}",
-                 f"label {c} {again} gaps --before {r}", f"build {c} {again}", f"label {c} {again} rooms --before {r}", f"build {c} {again}", f"glass {c} {again}", f"build {c} {glass}", f"label {c} {glass} rooms --before {again}",
+    for step in (f"find {c} {r}", f"trace_walls {r}", f"label_names {c} {r}", f"build {c} {r}", f"label_gaps {r}", f"build {c} {r}", f"label_rooms {c} {r}", f"build {c} {r}", f"look_again {c} {r}", f"build {c} {again}",
+                 f"label_gaps {again} --before {r}", f"build {c} {again}", f"label_rooms {c} {again} --before {r}", f"build {c} {again}", f"glass {c} {again}", f"build {c} {glass}", f"label_rooms {c} {glass} --before {again}",
                  f"build {c} {glass}", f"doors {c} {glass} {at / 'sheets.json'} {r / 'doors'}",
                  *(f"stairs {at / 'stairs.json'} {at / 'stairs'} {x}" for x in ("find", "ask", "measure"))):
         script, *args = step.split()
-        subprocess.run([sys.executable, *_script(script), *args], capture_output=True, check=True, env={**job.env, "PYTHONPATH": str(ROOT)})
+        subprocess.run([sys.executable, *_script(script.replace("label_", "label ")), *args], capture_output=True, check=True, env={**job.env, "PYTHONPATH": str(ROOT)})
     of = [str(glass / "answers.json"), str(r / "doors" / "doors.json")]
     return {"name": name, "plan": plan, "box_mm": h.BOX, "scale": 50, "readings": [of, of], "stairs": [str(at / "stairs" / "stairs.json")] * 2, "sheet": f"P-10{n}", "page": 1}
 
@@ -408,7 +408,8 @@ def test_gate_2_says_in_its_question_and_on_its_picture_that_nothing_checks_the_
     monkeypatch.setattr(pictures.Sheet, "shape", lambda self, loops, colour, *a, **k: colours.append(colour))
     pictures.floor(tmp_path / "in" / "ground.pdf", Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), Reading("Ground floor", up, j.doors(), 50, "P"), q, tmp_path / "p.png")
     assert [x["side"] for x in q["sides"]] == [1, 2, 3, 4] and "Does a side of this house join a neighbour's?" in q["text"]          # W1.531
-    assert sorted(words) == ["No printed size checks this scale.", "not counted", *(f"side {n}" for n in range(1, 5))] and colours.count(pictures.GREY) == 1 and pictures.GREEN in colours
+    assert [x["room"] for x in q["rooms"]] == [1, 2] and "or a room, not of this home" in q["text"]          # W1.571: each room of the list has its number too
+    assert sorted(words) == ["No printed size checks this scale.", "not counted", "room 1", "room 2", *(f"side {n}" for n in range(1, 5))] and colours.count(pictures.GREY) == 1 and pictures.GREEN in colours
 
 
 def test_the_letter_of_a_grey_space_stands_where_it_is_widest_and_lets_the_print_through(tmp_path):

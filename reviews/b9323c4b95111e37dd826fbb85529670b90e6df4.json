@@ -1,0 +1,191 @@
+{
+  "tree": "b9323c4b95111e37dd826fbb85529670b90e6df4",
+  "head": "499db1521dfb9ad2b520cba3d601deedb212a62a",
+  "base": "f3fc458d3714f97d41e058bf238636311f18d664",
+  "branch": "claude/bim-w1.571",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:41:34Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.571.md",
+    "requirements/briefs/W1.580.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/our_walls.py",
+      "kind": "crash",
+      "problem": "`said_of` (line 132) calls `bim.run.shared.taken` with the question cut down to its `sides` key. The \"shared\" answer may now name rooms too. Take a run where a floor has outside sides and a person answered `{\"<terrace room place>\": \"not of this home\"}`, with or without side entries. `_check` then sees no rooms, treats the room place as an unknown side and raises `Refused` (\"is no side of this floor\"). `evals/net_gross.py:378` calls `said_of(run)` directly, so scoring that run breaks.",
+      "fix": "In `said_of`, keep both keys of the question: `if k in (\"sides\", \"rooms\")`. Add a test in `tests/test_net_gross_walls.py` with a stored answer that names a room as not of this home, alone and together with a side."
+    },
+    {
+      "file": "evals/our_walls.py",
+      "kind": "wrong number",
+      "problem": "`_shared` reads only `said.sides` and never `said.not_home`. Take an answer `{\"<side E place>\": \"not of this home\"}` (a garden wall or porch). The draft moves those metres to the sheet 'Not in this draft', but `walls_of` still reports every wall of that side as our \"outside\" wall. The wall score then counts metres the draft does not hold, including in the W1.571 mark for metres outside the house still in the length.",
+      "fix": "In `walls_of`, take the walls of each whole side in `said.not_home` out of the scored walls. For a side given in part, take its metres off the way `part_shared` does. Return early only when both `said.sides` and `said.not_home` are empty. Test that a side said to be not of this home adds no metres to our outside walls."
+    },
+    {
+      "file": "bim/run/listing.py",
+      "kind": "remark",
+      "problem": "`_by_old_plan` now puts partial `not_home` sides into the same `part` map as shared ones. `old_walls.on_lines` words every entry as \"only a part of side N is shared\". On a floor with an old plan, where only 2.5 m of a side is not of this home, the outside-wall lines therefore say that the side is shared, which nobody said.",
+      "fix": "Pass the reason along with the side number and word it as \"shared\" or \"not of this home\" in `old_walls.on_lines`. Test a partial `not_home` side on a floor with an old plan."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "The \"You said that it is not of this home\" reason is looked up only for rooms. A whole side said to be not of this home is taken out of the draft line's elements, so the viewer shows its walls as counted by no line (\"No line of the draft counts it\") although they are on the sheet 'Not in this draft'.",
+      "fix": "For walls too, look in `d.aside` for a line whose elements name the wall, and use `ASIDE[x.reason]` as its reason."
+    },
+    {
+      "file": "requirements/briefs/W1.571.md",
+      "kind": "remark",
+      "problem": "The brief says a room that is not of this home is answered with `\"not_home\": [\"<place>\"]`. The design page (run-questions.md, \"What is not of this home\") and the code (`bim/run/shared.py`, HOW and `taken`) take it inside `\"shared\"`, as `{\"<room place>\": \"not of this home\"}`. A session that follows the brief would write a key that the code does not read.",
+      "fix": "Change the brief's room bullet to `\"shared\": {\"<room place>\": \"not of this home\"}`, with `\"joins\": \"none\"` where no side joins a neighbour's."
+    },
+    {
+      "file": "architecture/design/wall-types.md",
+      "kind": "remark",
+      "problem": "The new point says `walls as drawn.png` has each number beside its wall and nothing drawn over a wall. `proto/w1451/pictures.py::walls_as_drawn` uses `Sheet.beside`, which draws a thin leader line that can cross walls. Where no spot is free (`next(free, on(p))`), it puts the number box on the wall itself. On a crowded plan the key colour can then be hidden or crossed, against W1.580's mark that the sheet's colours stand whole.",
+      "fix": "Either put a number with no free spot in a margin outside the plan, or say in the design point that a leader line, and on a crowded plan a number, may cross a wall, and that the session then checks that wall on the sheet under `gate1/pages`."
+    },
+    {
+      "file": "architecture/design/wall-types.md",
+      "kind": "remark",
+      "problem": "The key point sorts walls only as whole runs, new or standing, \"by their numbers\". It does not say what to do with a run that the key colours new along part of its length and standing along the rest. A session could propose such a run as wholly one kind for the single yes.",
+      "fix": "Add to the point, and to `by_type.HOW`: a run that the key colours two ways is named apart, and its standing metres go under \"stands already\" with `parts`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/answers/work.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "bim/joblist/sides.py",
+        "bim/joblist/spans.py",
+        "bim/run/by_type.py",
+        "bim/run/floor_questions.py",
+        "bim/run/listing.py",
+        "bim/run/part.py",
+        "bim/run/shared.py",
+        "bim/run/theirs.py",
+        "bim/viewer/scene.py",
+        "tests/test_by_type.py",
+        "tests/test_floor_questions.py",
+        "tests/test_not_of_this_home.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/our_walls.py",
+          "kind": "crash",
+          "problem": "`said_of` (line 132) calls `bim.run.shared.taken` with the question cut down to its `sides` key. The \"shared\" answer may now name rooms too. Take a run where a floor has outside sides and a person answered `{\"<terrace room place>\": \"not of this home\"}`, with or without side entries. `_check` then sees no rooms, treats the room place as an unknown side and raises `Refused` (\"is no side of this floor\"). `evals/net_gross.py:378` calls `said_of(run)` directly, so scoring that run breaks.",
+          "fix": "In `said_of`, keep both keys of the question: `if k in (\"sides\", \"rooms\")`. Add a test in `tests/test_net_gross_walls.py` with a stored answer that names a room as not of this home, alone and together with a side."
+        },
+        {
+          "file": "evals/our_walls.py",
+          "kind": "wrong number",
+          "problem": "`_shared` reads only `said.sides` and never `said.not_home`. Take an answer `{\"<side E place>\": \"not of this home\"}` (a garden wall or porch). The draft moves those metres to the sheet 'Not in this draft', but `walls_of` still reports every wall of that side as our \"outside\" wall. The wall score then counts metres the draft does not hold, including in the W1.571 mark for metres outside the house still in the length.",
+          "fix": "In `walls_of`, take the walls of each whole side in `said.not_home` out of the scored walls. For a side given in part, take its metres off the way `part_shared` does. Return early only when both `said.sides` and `said.not_home` are empty. Test that a side said to be not of this home adds no metres to our outside walls."
+        },
+        {
+          "file": "bim/run/listing.py",
+          "kind": "remark",
+          "problem": "`_by_old_plan` now puts partial `not_home` sides into the same `part` map as shared ones. `old_walls.on_lines` words every entry as \"only a part of side N is shared\". On a floor with an old plan, where only 2.5 m of a side is not of this home, the outside-wall lines therefore say that the side is shared, which nobody said.",
+          "fix": "Pass the reason along with the side number and word it as \"shared\" or \"not of this home\" in `old_walls.on_lines`. Test a partial `not_home` side on a floor with an old plan."
+        },
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "The \"You said that it is not of this home\" reason is looked up only for rooms. A whole side said to be not of this home is taken out of the draft line's elements, so the viewer shows its walls as counted by no line (\"No line of the draft counts it\") although they are on the sheet 'Not in this draft'.",
+          "fix": "For walls too, look in `d.aside` for a line whose elements name the wall, and use `ASIDE[x.reason]` as its reason."
+        }
+      ],
+      "seconds": 65.0,
+      "tokens": {
+        "input": 515772,
+        "output": 9379
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_part_at_the_stops.py",
+        "tests/test_part_in_draft.py",
+        "tests/test_part_of_job.py",
+        "tests/test_parted_walls.py",
+        "tests/test_spans.py",
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.2,
+      "tokens": {
+        "input": 43599,
+        "output": 979
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "decisions/0271-what-is-not-of-this-home-goes-aside-by-a-persons-word.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.571.md",
+        "requirements/briefs/W1.580.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.571.md",
+          "kind": "remark",
+          "problem": "The brief says a room that is not of this home is answered with `\"not_home\": [\"<place>\"]`. The design page (run-questions.md, \"What is not of this home\") and the code (`bim/run/shared.py`, HOW and `taken`) take it inside `\"shared\"`, as `{\"<room place>\": \"not of this home\"}`. A session that follows the brief would write a key that the code does not read.",
+          "fix": "Change the brief's room bullet to `\"shared\": {\"<room place>\": \"not of this home\"}`, with `\"joins\": \"none\"` where no side joins a neighbour's."
+        },
+        {
+          "file": "architecture/design/wall-types.md",
+          "kind": "remark",
+          "problem": "The new point says `walls as drawn.png` has each number beside its wall and nothing drawn over a wall. `proto/w1451/pictures.py::walls_as_drawn` uses `Sheet.beside`, which draws a thin leader line that can cross walls. Where no spot is free (`next(free, on(p))`), it puts the number box on the wall itself. On a crowded plan the key colour can then be hidden or crossed, against W1.580's mark that the sheet's colours stand whole.",
+          "fix": "Either put a number with no free spot in a margin outside the plan, or say in the design point that a leader line, and on a crowded plan a number, may cross a wall, and that the session then checks that wall on the sheet under `gate1/pages`."
+        },
+        {
+          "file": "architecture/design/wall-types.md",
+          "kind": "remark",
+          "problem": "The key point sorts walls only as whole runs, new or standing, \"by their numbers\". It does not say what to do with a run that the key colours new along part of its length and standing along the rest. A session could propose such a run as wholly one kind for the single yes.",
+          "fix": "Add to the point, and to `by_type.HOW`: a run that the key colours two ways is named apart, and its standing metres go under \"stands already\" with `parts`."
+        }
+      ],
+      "seconds": 37.6,
+      "tokens": {
+        "input": 204584,
+        "output": 5637
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 111.2,
+  "tokens": {
+    "input": 763955,
+    "output": 15995
+  }
+}

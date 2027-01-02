@@ -62,12 +62,12 @@ flowchart LR
 
 ## The floor's reading: it asks through the one caller
 
-The steps that read one floor start a fresh headless session for each question. Most steps are still a prototype (`proto/w1232/`); **the asking
-and the first step, `find.py`, are product code** (W1.482, W1.500), the first two of eight moves out of the prototype ([issue 335](https://github.com/florinmarcus/builders_takeoff/issues/335)). This shows one question of one step.
+The steps that read one floor start a fresh headless session for each question. They move out of the prototype (`proto/w1232/`) in eight steps ([issue 335](https://github.com/florinmarcus/builders_takeoff/issues/335)). **Product code by now**: the asking, `find.py`, the walls, the rooms and four looks of the AI (W1.561).
+Still there: the second look, the glass, the doors, the windows and the stairs. This shows one question of one step.
 
 ```mermaid
 flowchart LR
-    find["find.py, a process of its own:<br/>the scale, the strips of wall;<br/>it asks nothing"] --> step["a step of the reading<br/>(proto/w1232/, one process)"]
+    find["find.py, a process of its own:<br/>the scale, the strips of wall;<br/>it asks nothing"] --> step["a step of the reading<br/>(one process)"]
     find --> pics
     step --> pics["pictures.py, texts.py:<br/>the plan in pictures, with ids"]
     pics --> ask["ask.py: ask<br/>prompt vN + the ids"]
@@ -90,13 +90,28 @@ flowchart LR
 | `spaces.py` | the spaces between the walls held (W1.533): `closing`, the lines that close the gaps, then `found`. The names change there twice, and each time new ones are handed on. |
 | `space_doubts.py` | what makes a space unsure (W1.533): `doubts` is the list of the causes in their order. Each asks once, and the first question on a space stands |
 | `rooms.py` | the rooms (W1.533): `read_rooms` offers each space to the BIM model with its doubt, closes the storey and asks what the floor check finds. `proto/w1232/build.py` calls all of these in turn, and writes the answers and the pictures |
+| `look_walls.py` | the first look at the walls: the AI says what each strip is and traces the walls no finder found; `trace.json` ([two looks](reader-walls.md#two-looks)) |
+| `look_names.py` | the look at the texts: what each is the name of, by id, once a reading; `names.json`, which `names.py` reads |
+| `look_gaps.py`, `look_rooms.py` | what stands in each gap; what each space is and which printed height its ceiling has; both into `words.json` |
+| `words.py` | `words.json`, and the words of the round before for what has not moved (`kept`) |
 | `prompts/` | every prompt of the floor's reading, `*.vN.md`, never edited once used |
-| `pictures.py` | `tiles`: the plan cut into overlapping pictures with a grid and ids; `around`: the corners round two faces |
+| `pictures.py` | `tiles`: the plan cut into overlapping pictures with a grid and ids; `around`: the corners round two faces; `units`: a place in metres as the grid has it |
 | `texts.py` | the page's text lines, and the way from the reader's frame to the sheet as displayed |
+
+<a id="to-add-a-look"></a>
+**To add a look** (W1.561): one file `look_<what>.py`, a process of its own, in three parts. The first two are plain functions, tried with no AI and no picture (`tests/test_looks.py`).
+
+```mermaid
+flowchart LR
+    r["the files of the<br/>reading so far"] --> a["1. what to ask about,<br/>each with an id<br/>(listed)"] --> m["3. the step (main):<br/>pictures, ask, write"]
+    w["2. is the answer allowed:<br/>ids, closed words<br/>(refused)"] --> m --> f["its own file<br/>of the reading"]
+```
+
+Its prompt is a file `prompts/*.v1.md`; its step has a line in `_steps` and in `MOVED` of `proto/w1451/steps.py`. There is no base class: what two looks share is a function in `pictures.py` or `words.py`.
 
 A call leaves no record on the machine (`--no-session-persistence`): without the flag `claude -p` keeps all it read, a firm's papers too, under `~/.claude/projects/`.
 
-Who asks through it: the steps of `proto/w1232/` ([how they run](../../proto/w1232/README.md)), and `proto/w1332/heights.py`, `proto/w1268/count.py`, `proto/w1228/label.py`, and `bim/run/ask_job.py` ([what the job is](run.md#what-the-job-is-w1479)).
+Who asks through it: the looks of `bim/reader/floor/` and the steps of `proto/w1232/` ([how they run](../../proto/w1232/README.md)), and `proto/w1332/heights.py`, `proto/w1268/count.py`, `proto/w1228/label.py`, and `bim/run/ask_job.py` ([what the job is](run.md#what-the-job-is-w1479)).
 
 ### One version (W1.481)
 

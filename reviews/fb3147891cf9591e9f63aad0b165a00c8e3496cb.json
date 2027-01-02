@@ -1,0 +1,93 @@
+{
+  "tree": "fb3147891cf9591e9f63aad0b165a00c8e3496cb",
+  "head": "cf87bc3a4f2f68f4886e95c1717423ed102d58aa",
+  "base": "8f11ecd67cfde6c29d0e0825645b023f9286f4de",
+  "branch": "claude/bim-w1.561",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:15:58Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.561.md",
+    "requirements/briefs/W1.557.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/same_looks.py",
+      "kind": "remark",
+      "problem": "The new failure when a moved look asked no question (`silent`, and its part in the exit code) has no test. A later change could drop it, and the comparison would again end with 0 without showing that look.",
+      "fix": "Add a test that runs `same_looks.main` with a NEW tree holding a moved look module and readings in which that look asks nothing. Assert a non-zero exit and the `NOT SHOWN` line."
+    },
+    {
+      "file": "evals/keep.py",
+      "kind": "remark",
+      "problem": "`_whole` checks only the play folders that are there. On a resumed replay, `put_aside` can move a faulted `was ...` play aside while that house's valid `new ...` play stays. If another house then ends the command with exit 1 before this house is reached, the house is kept as `finished` although one version is missing.",
+      "fix": "In `pack`, call a replay `finished` only if every role listed in `--out/play.json` has its folder with fault-free rows for that house. Add a test with the `was` folder missing and exit code 1."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/keep.py",
+        "evals/replay.py",
+        "evals/replay_parts.py",
+        "tests/test_evals.py",
+        "tests/test_keep.py",
+        "tests/test_replay.py",
+        "tests/test_replay_parts.py",
+        "tools/same_looks.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/same_looks.py",
+          "kind": "remark",
+          "problem": "The new failure when a moved look asked no question (`silent`, and its part in the exit code) has no test. A later change could drop it, and the comparison would again end with 0 without showing that look.",
+          "fix": "Add a test that runs `same_looks.main` with a NEW tree holding a moved look module and readings in which that look asks nothing. Assert a non-zero exit and the `NOT SHOWN` line."
+        },
+        {
+          "file": "evals/keep.py",
+          "kind": "remark",
+          "problem": "`_whole` checks only the play folders that are there. On a resumed replay, `put_aside` can move a faulted `was ...` play aside while that house's valid `new ...` play stays. If another house then ends the command with exit 1 before this house is reached, the house is kept as `finished` although one version is missing.",
+          "fix": "In `pack`, call a replay `finished` only if every role listed in `--out/play.json` has its folder with fault-free rows for that house. Add a test with the `was` folder missing and exit code 1."
+        }
+      ],
+      "seconds": 76.9,
+      "tokens": {
+        "input": 395469,
+        "output": 10998
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "requirements/briefs/W1.557.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 274202,
+        "output": 4929
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 111.4,
+  "tokens": {
+    "input": 669671,
+    "output": 15927
+  }
+}

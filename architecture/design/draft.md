@@ -152,7 +152,7 @@ flowchart LR
 
 ## The workbook
 
-Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where rooms are not their work, [not your work](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where a person said that something is not in it, [not in this draft](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
 
 **The edition** (W1.570): the first sheet says which making of the draft it is, and when: "Edition 3, 1 Jan 2027, 14:05." [The viewer's file](viewer.md) says the same, so a person sees whether the two belong together. Each question and answer keeps the doubts it is made of, so that the viewer can show where.
 

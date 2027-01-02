@@ -30,7 +30,8 @@ def words(asked: Mapping[str, dict], at: AtFloor, first: bool) -> str:
 
 def on_the_picture(seen: Mapping, asked: Mapping[str, dict]) -> dict:
     """What was seen of the floor, and no number of what is not asked about."""
-    return {**seen, **{x: asked.get(q.key, {}).get(x, ()) for q in QUESTIONS for x in q.holds}}
+    given = {x: v for its in asked.values() for x, v in its.items()}                # one thing, as the rooms, may be of two questions
+    return {**seen, **{x: given.get(x, ()) for q in QUESTIONS for x in q.holds}}
 
 
 def rest_of(seen: Mapping) -> dict:
