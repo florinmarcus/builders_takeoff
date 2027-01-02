@@ -1,0 +1,91 @@
+{
+  "tree": "69631d10033734e3211f302464ee4e5af7b82f84",
+  "head": "6ebe1dd24febd855e237df7b912b295ec1a2234b",
+  "base": "0650dd2a99db2b7fc3d8a665ebb06059db4e3f69",
+  "branch": "claude/bim-w1.558",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:34:33Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "wrong number",
+      "problem": "The `left_out.json` record is hashed only over the strips, traces and boxes of `found.json` and `trace.json`, plus our code. Step 04 also reads `words.json` (`proto/w1232/build.py`, which decides closed gaps, room words and heights) and its config. Input: a fault that depends on a label or config value, after which `words.json` or the config changes and the other two files do not. The hash still matches, so the next build leaves the wall out of every quantity although the step could now finish with it. This contradicts \"a fault that was mended, or a floor read anew, leaves nothing out\".",
+      "fix": "Hash every input step 04 reads (`found.json`, `trace.json`, `words.json`, the config and any other run file it opens) plus the code. Add a planted mark: change only `words.json` or the config, and the next build first tries the whole step and leaves nothing out."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "wrong number",
+      "problem": "The brief does not say what happens if the time limit ends while narrowing, after a run with half the walls and piers left out has finished but before the faulty piece is found. The chart's \"no time left\" arrow leaves only from the first halving, and the refusal rule is \"nothing helps inside the step's time limit\". A developer can read that half as having helped and keep it. A slow floor would then lose up to half its walls from the quantities, against the goal that only the wall at fault is lost.",
+      "fix": "State that if the time ends before the search has narrowed to the final piece or pieces, the floor is refused with the first fault and no `left_out.json` is written (or state another explicit bound). Draw that arrow from the narrowing steps too, and add a planted mark for it."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "The header records the architect's yes, but \"In scope\" says the rewritten design (halving round the whole step) still \"waits for the architect's word\". A fresh developer cannot tell whether to build it.",
+      "fix": "Say in the header whether the by-halves design is approved. If it is not, say the developer must not start code until it is."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "\"Order: point 3 (`held.py`) after the split W1.550\" no longer matches In scope. Point 3 is now the `left_out.json` record; the `held.py` entry under \"not held\" is point 4.",
+      "fix": "Change it to \"point 4 (`held.py`)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.558.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "wrong number",
+          "problem": "The `left_out.json` record is hashed only over the strips, traces and boxes of `found.json` and `trace.json`, plus our code. Step 04 also reads `words.json` (`proto/w1232/build.py`, which decides closed gaps, room words and heights) and its config. Input: a fault that depends on a label or config value, after which `words.json` or the config changes and the other two files do not. The hash still matches, so the next build leaves the wall out of every quantity although the step could now finish with it. This contradicts \"a fault that was mended, or a floor read anew, leaves nothing out\".",
+          "fix": "Hash every input step 04 reads (`found.json`, `trace.json`, `words.json`, the config and any other run file it opens) plus the code. Add a planted mark: change only `words.json` or the config, and the next build first tries the whole step and leaves nothing out."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "wrong number",
+          "problem": "The brief does not say what happens if the time limit ends while narrowing, after a run with half the walls and piers left out has finished but before the faulty piece is found. The chart's \"no time left\" arrow leaves only from the first halving, and the refusal rule is \"nothing helps inside the step's time limit\". A developer can read that half as having helped and keep it. A slow floor would then lose up to half its walls from the quantities, against the goal that only the wall at fault is lost.",
+          "fix": "State that if the time ends before the search has narrowed to the final piece or pieces, the floor is refused with the first fault and no `left_out.json` is written (or state another explicit bound). Draw that arrow from the narrowing steps too, and add a planted mark for it."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "The header records the architect's yes, but \"In scope\" says the rewritten design (halving round the whole step) still \"waits for the architect's word\". A fresh developer cannot tell whether to build it.",
+          "fix": "Say in the header whether the by-halves design is approved. If it is not, say the developer must not start code until it is."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "\"Order: point 3 (`held.py`) after the split W1.550\" no longer matches In scope. Point 3 is now the `left_out.json` record; the `held.py` entry under \"not held\" is point 4.",
+          "fix": "Change it to \"point 4 (`held.py`)\"."
+        }
+      ],
+      "seconds": 30.9,
+      "tokens": {
+        "input": 123709,
+        "output": 4472
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 30.9,
+  "tokens": {
+    "input": 123709,
+    "output": 4472
+  }
+}

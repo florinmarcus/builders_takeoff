@@ -19,7 +19,7 @@ from bim import faults
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.regions import body_of
-from bim.reader.floor import names, spaces
+from bim.reader.floor import left_out, names, spaces
 from bim.reader.floor.pictures import tiles
 from bim.reader.floor.rooms import read_rooms
 from bim.reader.floor.space_doubts import doubts
@@ -31,9 +31,9 @@ from bim.reader.job.open_lines import (
 )
 
 
-def main(config: Path, run: Path) -> None:
+def main(config: Path, run: Path, out: frozenset[str] = frozenset()) -> None:          # `out`: the walls our code cannot finish with (`left_out.build`)
     b = FloorBuild.open(config, run)
-    trace = json.loads((run / "trace.json").read_text(encoding="utf-8"))
+    trace = left_out.without(out, b.found, json.loads((run / "trace.json").read_text(encoding="utf-8")))
     cfg, found, words, k, src = b.cfg, b.found, b.words, b.k, b.src
     # W1.354: how far off a length measured on this drawing may be; the walls handed on (`new_walls`) were measured on another sheet, so they carry none
     step = grid_step(read_level_sheet(Path(cfg["plan"]), 0, tuple(cfg["plan_box_mm"]), found["scale"], src).segments)
@@ -123,4 +123,4 @@ def plain(n) -> dict:
 
 if __name__ == "__main__":
     with faults.command():
-        main(Path(sys.argv[1]), Path(sys.argv[2]))
+        left_out.build(main, Path(sys.argv[1]), Path(sys.argv[2]))

@@ -86,6 +86,7 @@ flowchart LR
 | `lines.py` | one wall measured on the page's own drawn lines: `traced` a trace, `square_cut` a strip that runs into a wall, only at a side that crosses it at over 30 degrees (W1.581), `boxed` a pier (W1.504; [the rules](bim-reader-job.md)) |
 | `gaps.py` | the gaps at the free ends of the walls held, and the AI's word for each |
 | `walls.py`, `wall_ends.py` | the walls of a floor (W1.504): `read_walls` is the list of its parts, in their order; `FloorBuild` is what all the steps of one floor's build share, and the one way to ask and to offer a wall. A boxed piece with no thickness is no pier, and is told (W1.563). |
+| `left_out.py`, `fewest.py` | a wall our code trips over is set aside, and the floor is read without it ([how](reader-left-out.md), W1.558) |
 | `names.py` | what the sheet prints (W1.533): `read` takes the names, the areas and the room list and asks what they leave open; `Names` is what they say of a space: `inside`, `rooms`, `printed` |
 | `spaces.py` | the spaces between the walls held (W1.533): `closing`, the lines that close the gaps, then `found`. The names change there twice, and each time new ones are handed on. |
 | `space_doubts.py` | what makes a space unsure (W1.533): `doubts` is the list of the causes in their order. Each asks once, and the first question on a space stands |

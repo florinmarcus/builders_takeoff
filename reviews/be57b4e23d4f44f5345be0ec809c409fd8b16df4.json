@@ -1,0 +1,72 @@
+{
+  "tree": "be57b4e23d4f44f5345be0ec809c409fd8b16df4",
+  "head": "d3a53fe5580ef363e6b5ebc77be6a0f103b50c7c",
+  "base": "3f9b9e69badef3a5faf406c9351f646e936ed5ae",
+  "branch": "claude/bim-w1.558-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:25:23Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/faults.md",
+      "kind": "remark",
+      "problem": "\"What it costs\" says a fault at one wall costs \"that wall alone\". The brief (point A) and the words in `left_out.py` say the wall left out may be a neighbour of the one at fault, and sometimes more than one wall is left out.",
+      "fix": "Write: \"only the few walls it must do without (usually one, which may be a neighbour of the one at fault), where the floor can do without them\", keeping the link to reader-left-out.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_left_out.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.3,
+      "tokens": {
+        "input": 80915,
+        "output": 940
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/faults.md",
+        "proto/w1232/build.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/faults.md",
+          "kind": "remark",
+          "problem": "\"What it costs\" says a fault at one wall costs \"that wall alone\". The brief (point A) and the words in `left_out.py` say the wall left out may be a neighbour of the one at fault, and sometimes more than one wall is left out.",
+          "fix": "Write: \"only the few walls it must do without (usually one, which may be a neighbour of the one at fault), where the floor can do without them\", keeping the link to reader-left-out.md."
+        }
+      ],
+      "seconds": 26.5,
+      "tokens": {
+        "input": 207355,
+        "output": 3497
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 34.8,
+  "tokens": {
+    "input": 288270,
+    "output": 4437
+  }
+}

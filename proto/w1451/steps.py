@@ -30,6 +30,7 @@ from bim.joblist.answers import Answer
 from bim.joblist.held import Held, Reading, hold
 from bim.joblist.not_counted import Space, asked, marks, named, not_counted
 from bim.joblist.stairs import Seen
+from bim.reader.floor.left_out import fact
 from bim.reader.job.plan_lines import of_sheet
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
@@ -191,7 +192,7 @@ class Scripts:
                 if r.stopped:
                     tell(step, FAILED, why=got["told"], fault=r.stopped.record())
                 else:
-                    tell(step, DONE)
+                    tell(step, DONE, **(fact(Path(args[1])) if name == "build" else {}))
             if got["failed"]:
                 got = _told_before(got["failed"]) | got
                 on = f". {'Once that is mended, to' if got['ours'] else 'To'} go on from that step, "

@@ -21,6 +21,7 @@ sys.path[:0] = [str(HERE.parents[1])]
 from bim import faults
 from bim.bimmodel.room_rules import AREA_PCT
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
+from bim.reader.floor.left_out import RECORD
 from bim.reader.floor.lines import Lines
 from bim.reader.floor.pictures import around, tiles, units
 from bim.reader.job.screens import candidates
@@ -45,9 +46,9 @@ def main(config: Path, run: Path, model: str) -> None:
     new = run / "glass"
     shutil.rmtree(new, ignore_errors=True)
     new.mkdir()
-    for n in ("found", "trace", "names"):
-        if n != "names" or (run / "names.json").exists():
-            shutil.copy(run / f"{n}.json", new)
+    for n in ("found.json", "trace.json", "names.json", RECORD):          # the last two: where there is one
+        if n not in ("names.json", RECORD) or (run / n).exists():
+            shutil.copy(run / n, new)
     shutil.copytree(run / "pictures", new / "pictures")
     (new / "words.json").write_text(json.dumps({"G": words["G"], "RG": {}}, indent=1), encoding="utf-8")
     got = {}

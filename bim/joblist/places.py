@@ -1,6 +1,7 @@
 """What stands beside, under or along what, by place and not by id (design: architecture/design/quantities.md, "By place"). Metres; reads the BIM model only."""
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Sequence
 from itertools import pairwise
 
@@ -27,6 +28,13 @@ def rooms_near(m: BimModel, st: str, at: Sequence[float], reach: float) -> tuple
     """The rooms a place stands in, or within `reach` of."""
     return tuple(r.id for r in m.rooms.values() if r.storey == st and (
         g.point_in(tuple(at), r.points) or any(g.distance_to_segment(tuple(at), (e.start, e.end)) <= reach for loop in r.loops for e in loop)))
+
+
+def rooms_along(m: BimModel, st: str, a: Sequence[float], b: Sequence[float], reach: float) -> tuple[str, ...]:
+    """The rooms that any part of a line stands in, or within `reach` of: looked at each half `reach`."""
+    n = max(1, math.ceil(2 * math.dist(a, b) / reach))
+    at = ([a[k] + (b[k] - a[k]) * i / n for k in (0, 1)] for i in range(n + 1))
+    return tuple(dict.fromkeys(r for p in at for r in rooms_near(m, st, p, reach)))
 
 
 def faced(m: BimModel, w: Wall, lo: float, hi: float) -> dict[str, float]:

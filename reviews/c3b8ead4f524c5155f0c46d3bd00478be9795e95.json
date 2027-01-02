@@ -1,0 +1,121 @@
+{
+  "tree": "c3b8ead4f524c5155f0c46d3bd00478be9795e95",
+  "head": "f755ae35ab8054d655028b86d50fd199edb7d01d",
+  "base": "c23fbb5f789dc7cbbca270bd76fe12edaa8e964c",
+  "branch": "claude/bim-w1.558",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:48:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/fewest.py",
+      "kind": "remark",
+      "problem": "The result is only a set from which no single name can be put back. It is not always the fewest, though the docstring says \"smallest\" and reader-walls.md says \"the fewest are found that have to go\". Take names [a, b, c], with a step that trips while {a, c} or {b, c} is whole. fewest returns {a, b}, but {c} alone would do, so two walls are lost where one would do. The random test only checks that no one item can be put back.",
+      "fix": "Say \"a set none of which can be put back\" in the docstring and in reader-walls.md, and pin this case in tests/test_fewest.py. If one wall must be found whenever one is enough, add a pass that tries single names when the halving result has more than one."
+    },
+    {
+      "file": "bim/reader/floor/fewest.py",
+      "kind": "remark",
+      "problem": "`first` is typed as a Collection and tried in its own iteration order. If it is a set holding two names that each end the step, the wall left out depends on string hashing and can differ between runs on the same files. It can also be the dearer wall, although `names` is ordered cheapest to lose first.",
+      "fix": "Iterate in the order of `names` (`for name in names: if name in first and once(frozenset([name]))`). Add a test with two working names in `first`, given in reverse order."
+    },
+    {
+      "file": "bim/reader/floor/fewest.py",
+      "kind": "remark",
+      "problem": "Before halving, the search requires the step to end with every name left out, and returns None if it does not. The brief's chart starts with half of the pieces. A real step with no walls at all is likely to trip or refuse (no ring, no room). The floor would then be refused, or the refusal would pass through, even though leaving one wall out would have worked. No test has a step that fails when everything is left out.",
+      "fix": "Do not make the all-out try a precondition: start with each half, as in the brief, and search inside the halves. Or state in the contract that `ends` must succeed with all names left out, and have the caller guarantee it. In either case, add a test where the step does not end with all names out but does with one out."
+    },
+    {
+      "file": "architecture/design/reader-walls.md",
+      "kind": "wrong number",
+      "problem": "The new text says two causes among 64 walls take at most 22 tries. Input: 64 names, with T32 and T64 each a cause on its own. Tracing `fewest` by hand gives 23 calls of `ends`: 1 with all walls out, 11 to find T64, then 11 to find T32. So the stated maximum is too low. No test in `tests/test_fewest.py` checks the two-cause counts.",
+      "fix": "Run `fewest` over all 2,016 pairs of the 64 names and write the real average and maximum (the hand trace says the maximum is at least 23). Add a test that pins both figures."
+    },
+    {
+      "file": "architecture/design/reader-walls.md",
+      "kind": "remark",
+      "problem": "The new section was put between the anchor `<a id=\"pieces-and-traces-settled\"></a>` and its heading. Links to #pieces-and-traces-settled now land on \"A wall our code cannot finish\".",
+      "fix": "Move the new section above the anchor, so the anchor sits directly before \"### Pieces and traces settled\" again."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/fewest.py",
+        "tests/test_fewest.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/floor/fewest.py",
+          "kind": "remark",
+          "problem": "The result is only a set from which no single name can be put back. It is not always the fewest, though the docstring says \"smallest\" and reader-walls.md says \"the fewest are found that have to go\". Take names [a, b, c], with a step that trips while {a, c} or {b, c} is whole. fewest returns {a, b}, but {c} alone would do, so two walls are lost where one would do. The random test only checks that no one item can be put back.",
+          "fix": "Say \"a set none of which can be put back\" in the docstring and in reader-walls.md, and pin this case in tests/test_fewest.py. If one wall must be found whenever one is enough, add a pass that tries single names when the halving result has more than one."
+        },
+        {
+          "file": "bim/reader/floor/fewest.py",
+          "kind": "remark",
+          "problem": "`first` is typed as a Collection and tried in its own iteration order. If it is a set holding two names that each end the step, the wall left out depends on string hashing and can differ between runs on the same files. It can also be the dearer wall, although `names` is ordered cheapest to lose first.",
+          "fix": "Iterate in the order of `names` (`for name in names: if name in first and once(frozenset([name]))`). Add a test with two working names in `first`, given in reverse order."
+        },
+        {
+          "file": "bim/reader/floor/fewest.py",
+          "kind": "remark",
+          "problem": "Before halving, the search requires the step to end with every name left out, and returns None if it does not. The brief's chart starts with half of the pieces. A real step with no walls at all is likely to trip or refuse (no ring, no room). The floor would then be refused, or the refusal would pass through, even though leaving one wall out would have worked. No test has a step that fails when everything is left out.",
+          "fix": "Do not make the all-out try a precondition: start with each half, as in the brief, and search inside the halves. Or state in the contract that `ends` must succeed with all names left out, and have the caller guarantee it. In either case, add a test where the step does not end with all names out but does with one out."
+        }
+      ],
+      "seconds": 38.2,
+      "tokens": {
+        "input": 142983,
+        "output": 5156
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-walls.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/reader-walls.md",
+          "kind": "wrong number",
+          "problem": "The new text says two causes among 64 walls take at most 22 tries. Input: 64 names, with T32 and T64 each a cause on its own. Tracing `fewest` by hand gives 23 calls of `ends`: 1 with all walls out, 11 to find T64, then 11 to find T32. So the stated maximum is too low. No test in `tests/test_fewest.py` checks the two-cause counts.",
+          "fix": "Run `fewest` over all 2,016 pairs of the 64 names and write the real average and maximum (the hand trace says the maximum is at least 23). Add a test that pins both figures."
+        },
+        {
+          "file": "architecture/design/reader-walls.md",
+          "kind": "remark",
+          "problem": "The new section was put between the anchor `<a id=\"pieces-and-traces-settled\"></a>` and its heading. Links to #pieces-and-traces-settled now land on \"A wall our code cannot finish\".",
+          "fix": "Move the new section above the anchor, so the anchor sits directly before \"### Pieces and traces settled\" again."
+        }
+      ],
+      "seconds": 35.6,
+      "tokens": {
+        "input": 30518,
+        "output": 5137
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 73.8,
+  "tokens": {
+    "input": 173501,
+    "output": 10293
+  }
+}

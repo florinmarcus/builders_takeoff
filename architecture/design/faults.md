@@ -28,7 +28,7 @@ flowchart BT
 | 5 | What was recovered is logged too, as recovered, with its cause |
 | 6 | `SystemExit` is raised by a command's own `main`, nowhere below |
 | 7 | A "no" of the BIM model's validator is an answer and no error: it is returned |
-| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered. (`ai/tasks.py` does so too; no run comes through it, only the scorers) |
+| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered. So does the search for [a wall our code cannot finish](reader-left-out.md), round step 04 (`left_out.py`, W1.558). (`ai/tasks.py` does so too; no run comes through it, only the scorers) |
 | 9 | Each thread and each process has a top: of two floors that break at once, both are logged |
 
 ## The kinds
@@ -44,7 +44,7 @@ Told apart **by type, never by words** (`bim/faults.py`, which imports nothing o
 
 The first two stop by plan. A floor too heavy for us is no bad drawing, so it counts among our faults.
 
-**What it costs.** A fault of ours costs the floor it is at. An answer of a person that cannot be used (`BadAnswer`) stops the run, as they can mend it. A fault in the sums of the house stops it too: never half a total. So that one floor's fault
+**What it costs.** A fault of ours costs the floor it is at; one at a wall, in the step that builds the walls and rooms, [that wall alone](reader-left-out.md), where the floor can do without it. An answer of a person that cannot be used (`BadAnswer`) stops the run, as they can mend it. A fault in the sums of the house stops it too: never half a total. So that one floor's fault
 does not turn up there, each floor is laid down alone first, in its own top.
 
 ## The log
@@ -78,7 +78,6 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | A test that holds every `except` to a list with its reason, and one that plants an error in every layer | W1.575 |
 | A limit on memory and time, and where a step was when its time ran out | #577 |
 | A fault beside the numbers (a picture, a note) costs that alone. Built for the [pictures beside the workbook](draft.md#on-the-picture) (W1.587) | #585, step 3 |
-| A fault at one wall costs that wall alone | #570 |
 
 ## Whose fault is it: the AI's answer, or our check
 

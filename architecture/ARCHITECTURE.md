@@ -217,6 +217,7 @@ flowchart TD
 | [design/bim-reader-job.md](design/bim-reader-job.md) | reading a whole job, the top page: its flow, what each step hands on, the labels, the drawing list, parts of a building; and where each part below is |
 | [design/reader-scale.md](design/reader-scale.md) | the scale of a drawing: which one, how it is proved, when it is asked about |
 | [design/reader-walls.md](design/reader-walls.md) | the walls: the drawing's extent, faces, curved, slanted and hatched ones, layers, ends, gaps, corners, the ring shut, the AI's two looks |
+| [design/reader-left-out.md](design/reader-left-out.md) | a wall our code cannot finish: set aside and told, so that it does not cost its floor (W1.558) |
 | [design/reader-rooms.md](design/reader-rooms.md) | what makes a room: open lines, glass screens, names, a second space, stairs |
 | [design/reader-heights.md](design/reader-heights.md) | level finders, heights, roofs |
 | [design/reader-doors.md](design/reader-doors.md) | openings, and inside doors |
