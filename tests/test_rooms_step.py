@@ -170,7 +170,7 @@ def test_an_open_line_with_a_wall_seen_or_a_door_on_it_joins_nothing_and_asks(tm
 BODY = level(1.8, 2.1, 5.9, 9.4)
 SKEWED = {                                                                    # its faces lean by 2 mm, and one end of it stands in BODY
     "run away": (((5.6, 2.102), (8.0, 2.0998)), ((5.6, 2.202), (8.0, 2.2022))),
-    "run away by a hair": (((5.6, 2.10025), (8.0, 2.09975)), ((5.6, 2.2), (8.0, 2.2005))),      # until W1.520, and refused by the wall it crossed; now its own faces cross
+    "run away by a hair": (((5.6, 2.10025), (8.0, 2.09975)), ((5.6, 2.2), (8.0, 2.2005))),
     "nothing left": (((6.5, 2.102), (8.0, 2.0985)), ((6.5, 2.0985), (8.0, 2.102)))}
 
 
@@ -179,7 +179,7 @@ def test_a_strip_cut_at_a_side_it_runs_along_is_no_sign_far_from_where_it_was_dr
     """W1.349: P-011's landing, parted by a strip 1.6 m past it whose one face the cut had run on 500 m; and F-005's, cut to no length, which stopped the run."""
     nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
     got = read(tmp_path, SIDES | WHOLE | {"H8": BODY, "H9": SKEWED[strip]}, [*nib, ((1, 2), (1, 2.1))], traces=[nib], inside=("H8", "H9"))
-    assert "H9" in [x["id"] for x in got["not_held"]]
+    assert [x["id"] for x in got["not_held"]] == (["H9"] if strip == "nothing left" else [])    # W1.581: the other two are not cut there, and held as drawn
     assert got["open_kept_by_a_sign"] == [] and len(got["joined_not_proven"]) == 1
 
 
@@ -616,12 +616,26 @@ def test_a_found_strip_that_cannot_be_cut_is_refused_in_words_and_the_room_is_re
     assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
 
 
-@pytest.mark.parametrize("lean, rule", [(0.0001, "no-crossing"), (0.000002, "no-crossing"), (0.0000005, "not measured")])
-def test_a_strip_cut_further_than_a_sheet_is_offered_as_it_ever_was_up_to_a_km(tmp_path, lean, rule):
-    """W1.553, P617: cut along a wall's side it comes out 15 m, 750 m and 3 km long on paper. One of 5 m stands on a known floor: dropped early, the floor was the same in the
-    end, but the AI was shown other pictures on the way."""
-    got = read(tmp_path, SIDES | WHOLE | {"H9": (((2, 4 + lean), (3.5, 4 - lean)), ((2, 3.9 + lean), (3.5, 3.9 - lean)))}, inside=("H9",))
-    assert [(x["id"], x["rule"]) for x in got["not_held"]] == [("H9", rule)]
+@pytest.mark.parametrize("lean", [0.03, 0.0001, 0.000002, 0.0000005])
+def test_a_strip_is_not_cut_along_a_side_that_runs_nearly_its_own_way(tmp_path, lean):
+    """W1.581: 1.5 m of strip that leaves the wall above through its lower side, 2 degrees off it and less. Cut there it came out up to 3 km long on paper."""
+    faces = ((2, 4 + lean), (3.5, 4 - lean)), ((2, 3.9 + lean), (3.5, 3.9 - lean))
+    got = read(tmp_path, SIDES | WHOLE | {"H9": faces}, inside=("H9",))
+    held, = (w for w in got["walls"].values() if w["id"] == "H9")
+    assert got["not_held"] == [] and held["length_m"] == pytest.approx(1.5, abs=0.01)          # as the same strip with no lean at all
+    assert [r["outline_m2"] for r in got["rooms"].values()] == pytest.approx([20 - 1.5 * 0.1], abs=0.02)
+
+
+def test_a_strip_is_cut_only_at_a_side_that_crosses_it():
+    """W1.581: a body 10 by 3. At 2 degrees off the long side the end stays; through the short side, though one face leaves by the long one, it is cut at the short one; at 45 degrees as ever."""
+    from bim.reader.floor.lines import square_cut
+    body = [(0, 0), (10, 0), (10, 3), (0, 3)]
+    flat = ((5, 2.9), (15, 3.25)), ((5, 3.9), (15, 4.25))
+    assert square_cut(*flat, [body]) == flat
+    a, b = square_cut(((8, 2.0), (20, 2.42)), ((8, 2.96), (20, 3.38)), [body])
+    assert (a[0][0], b[0][0]) == pytest.approx((10, 10)) and (a[1], b[1]) == ((20, 2.42), (20, 3.38))
+    a, b = square_cut(((5, 2), (9, 6)), ((6, 2), (10, 6)), [body])
+    assert (a[0], b[0]) == (pytest.approx((6, 3)), pytest.approx((7, 3)))
 
 
 def test_a_trace_with_a_face_of_no_length_is_named_as_not_measured_and_the_room_is_read(tmp_path):
