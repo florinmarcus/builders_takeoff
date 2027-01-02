@@ -6,7 +6,7 @@ kind of job. Ids, kinds, counts and shares: no name, no address, no drawing.
 > Where am I: [architecture](../ARCHITECTURE.md) → [evals](../design/evals.md#which-jobs-may-we-tune-on) → **this page**. Kept by the product owner, on the day of every
 > new score. Which job is shut is ruled by `SHUT` in `evals/keep.py`, not here.
 
-## The big picture, 1 Jan 2027
+## The big picture, 2 Jan 2027
 
 **Net** says which way we lean: plus is too much. **Gross** is all that is off, too much and too little added up. Look at gross: a net near 0 can be two faults that cancel.
 **With no word** is the part of the gross that the draft did not warn of.
@@ -19,7 +19,12 @@ kind of job. Ids, kinds, counts and shares: no name, no address, no drawing.
 | **Blind test 2**, 31 Dec 2026, eight new houses | 6 of 8 houses | +2.5%, 3.1% | 0.1% | -13.6%, 18.3% | all eight run, 1 Jan 2027; of the two that had failed P-020 is at gross 9% and 11%, P-022 at 23% to 34% |
 | **Blind set 3**, 1 Jan 2027, five harder jobs: refurbishment, flats, fit-out, extension; reading 1 | 5 of 14 floors, 9% of the m2 | -9%, 47% | **7%** | -92%, 95% | the floors that fell are not read again yet |
 | The same, reading 2, not the same five floors | 5 of 14 floors, 28% of the m2 | 0%, 31% | **6%** | -72%, 81% | the same |
-| B-002, refurbishment of the second firm, partly known; reading 1, reading 2 | 6 of 6 floors, twice | -4%, 9%; -10%, 17% | 1%; 2% | the same | reading 1 played again on version 5b797fbe, 1 Jan 2027: the same |
+| B-002, refurbishment of the second firm, partly known; reading 1, reading 2 | 6 of 6 floors, twice | -4%, 9%; -10%, 17% | 1%; 2% | the same | both readings played again on version 5b797fbe, 1 Jan 2027: the same. Read afresh on 2 Jan, next row |
+| **B-002 read afresh**, 2 Jan 2027, version 48fc199d; the tool alone; reading 1, reading 2 | all three plans, twice | -1%, 6%; -2%, 10% | 2%; 0% | the same | |
+| The same, with an AI's answers off the drawings | all three plans, twice | +2%, 3%; +3%, 6% | 2%; 0% | the same | |
+| **F-007 read afresh**, 2 Jan 2027, version 48fc199d; the tool alone; reading 1, reading 2. Known: the reader was built on it | 2 of 2 floors, twice | +6%, 6%; +6%, 6% | 0%; 0% | the same | |
+| The same, with an AI's answers to the questions as they stand | **1 of 4 floors over both readings**: "outline wrong" drops the floor, and the question does not say so | not told apart | 0%; 0% | -45%, 50%; -100%, 100% | being mended (W1.593); by somebody who knew what the answer does: +6%, 6%, twice |
+| **Known houses, before and after the rule of refusal** (#597), 21, one reading each, 2 Jan 2027 | after it three bad floors and one good one are refused: 7% of the true floor is in no number | before +1.4%, 5.3%; after +2.6%, 4.4% | 0.2%; 0.1% | not worked out | |
 | Known new houses, public, 14 | all | +2.0%, 3.5% | 0.1% | the same | version 5b81f681, 31 Dec 2026 |
 | Known new houses, first firm, 5 | all | +3.1%, 3.7% | not told there | the same | an older version, 31 Dec 2026 |
 
@@ -31,33 +36,39 @@ kind of job. Ids, kinds, counts and shares: no name, no address, no drawing.
 |---|---|---|---|
 | Blind set 3, reading 1 | +9%, 83%; **37%** | +4%, 8%; 2% | +2 and 2 wrong, of 61; 2 |
 | Blind set 3, reading 2 | +2%, 61%; **22%** | +4%, 8%; 3% | +1 and 1 wrong, of 55; 1 |
-| B-002, reading 1 | +1%, 11%; 2% | +23%, 27%; 9%; without what lies past the edge of the job +7%, 11% | +9 and 9 wrong, of 41; 9. 8 lie past the edge |
-| B-002, reading 2 | +1%, 11%; 2% | +21%, 26%; 6%; without what lies past the edge of the job +5%, 10% | +8 and 8 wrong, of 41; 8. All lie past the edge |
+| B-002, 1 Jan, reading 1 | +1%, 11%; 2% | +23%, 27%; 9%; without what lies past the edge of the job +7%, 11% | +9 and 9 wrong, of 41; 9. 8 lie past the edge |
+| B-002, 1 Jan, reading 2 | +1%, 11%; 2% | +21%, 26%; 6%; without what lies past the edge of the job +5%, 10% | +8 and 8 wrong, of 41; 8. All lie past the edge |
+| B-002, 2 Jan, version 48fc199d, reading 1 | net not told, 11% | net not told, 21%; without what lies past the edge of the job 5% | 8 wrong, of 43 |
+| B-002, 2 Jan, version 48fc199d, reading 2 | net not told, 11% | net not told, 20%; without what lies past the edge of the job 5% | 9 wrong, of 43 |
+| F-007, 2 Jan, version 48fc199d, the tool alone, reading 1 | -1%, gross not told | net not told, 5% | 1 wrong, of 25 |
+| F-007, 2 Jan, version 48fc199d, the tool alone, reading 2 | -2%, gross not told | net not told, 2% | 1 wrong, of 25 |
 | Known new houses, first firm | +2.1%, 4.2%; 0.6% | -2.4%, 3.1%, 27 Dec 2026, the five new houses and F-008, flats with a workshop | not scored by net and gross |
+
+**Nothing is right yet where walls are asked in m2:** on B-002 the walls of the rooms, 394.7 m2 where a sheet prints a height, are at gross 45% and 39%, with heights given by an AI. The cause is being looked for (2 Jan 2027). New inside walls, told apart by the person's answers: 31.2 m, gross 2% and 18%. We count no windows.
 
 **What it says:** on new houses we got better from test to test. On altered buildings and flats most floors do not run yet, mostly by faults of our own program. In blind set 3 inside walls hold best; on B-002 the outside walls do, as the draft lists inside walls past the edge of the job. Blind set 3 is a harder
 kind of job than tests 1 and 2, so the three rows are no one line of progress. In it, inside walls are without P-049 and the mezzanine of P-046, doors without P-049: not measured.
 
 ```mermaid
 flowchart LR
-    all["62 jobs"] --> may["37 we may open"]
-    all --> shut["18 locked<br/>for a test"]
+    all["62 jobs"] --> may["39 we may open"]
+    all --> shut["16 locked<br/>for a test"]
     all --> none["7 never used"]
     may --> run["25 run, and can<br/>be played again"]
-    may --> wait["12 not in that set"]
+    may --> wait["14 not in that set"]
 ```
 
-Counted on 1 Jan 2027.
+Counted on 2 Jan 2027. B-001 and B-003 are in use since that day, by Florin's word ([ADR 0279](../../decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md)); each opens to everybody when its first score is sealed. Nine more, P-050 to P-058, are stored and locked, and stand in no count here until they are handed over.
 
 ## How many jobs
 
 | From | All | May be opened | Locked for a test | Never used |
 |---|---|---|---|---|
 | First firm, whole buildings (F) | 11 | 8 | 3 | 0 |
-| Second firm, dry lining (B) | 4 | 2 | 2 | 0 |
+| Second firm, dry lining (B) | 4 | 4 | 0 | 0 |
 | Public, first batch (P-001 to P-029) | 27 | 17 | 3 | 7 |
 | Public, second batch (P-030 to P-049) | 20 | 10 | 10 | 0 |
-| **All** | **62** | **37** | **18** | **7** |
+| **All** | **62** | **39** | **16** | **7** |
 
 - Nothing is stored under P-016 and P-018. The seven never used are P-002, P-004 to P-008 and P-013: stored, and nobody here knows why they were left.
 - **Two blind tests so far**, eight new houses each: [the first](blind-test.md), [the second](blind-test-2.md). A house is blind once; then it is known.
@@ -69,12 +80,12 @@ Counted on 1 Jan 2027.
 | Kind | May be opened | Locked | Run, and can be played again |
 |---|---|---|---|
 | New house | 22: F-005, F-007, F-009, F-011, F-012, P-001, and the 16 P houses up to P-026 in the list above | 3: P-027 to P-029 | 21 |
-| Refurbishment or conversion | 5: P-031, P-032, P-036, P-040, B-002 | 5 | 2 |
+| Refurbishment or conversion | 6: P-031, P-032, P-036, P-040, B-001, B-002 | 4 | 2 |
 | Extension | 4: P-030, P-034, P-038, and F-002, whose outside walls are an extension's | 2 | 1 |
-| Fit-out | 2: P-039, P-049 | 3 | 1 |
+| Fit-out | 3: P-039, P-049, B-003 | 2 | 1 |
 | Flats | 3: F-008 (with a workshop), P-046, B-004 (with offices) | 2 | 0 |
 | Kind not on our pages | 1: F-013 | 3: F-003, F-006, F-010 | 0 |
-| **All** | **37** | **18** | **25** |
+| **All** | **39** | **16** | **25** |
 
 B-002 is a refurbishment and a fit-out, and stands once. Whoever stored the first P batch left no list of kinds; our own pages call them new houses.
 
@@ -113,6 +124,7 @@ part of it that the draft did not warn of.
 | Fit-out, never seen before | P-049, one floor of six | 0% | 26% | 5% | the same; only the second reading ran |
 | Extension, never seen before | P-038 | not run | not run | | the same: its lettering is drawn as lines |
 | Refurbishment of the second firm, parts of it known | B-002 | -4%, -10% | 9%, 17% | 1%, 2% | the same. What the draft lists past the edge of the job counts as wrong, as somebody would price it |
+| The same, read afresh, the tool alone | B-002 | -1%, -2% | 6%, 10% | 2%, 0% | 2 Jan 2027, version 48fc199d, two readings |
 
 **A blind set is told in two parts, always together** (Florin, 1 Jan 2027, on ticket 482): did it run, and how right is it where it ran. The verdict of the second test does not change by it: "not decided", on
 all eight houses. Part 2 alone is no proof, as it leaves out the houses that failed.
