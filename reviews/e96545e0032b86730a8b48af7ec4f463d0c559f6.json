@@ -1,0 +1,82 @@
+{
+  "tree": "e96545e0032b86730a8b48af7ec4f463d0c559f6",
+  "head": "8c76a90e45f4aa275bead937fa65febba8c92d75",
+  "base": "3d13239e59a50cfa6fe082fcdfc2770985a51fa9",
+  "branch": "claude/bim-w1.558-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:36:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held/state.py",
+        "bim/joblist/held/storey.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/places.py",
+        "bim/reader/floor/fewest.py",
+        "bim/reader/floor/left_out.py",
+        "tests/test_faults.py",
+        "tests/test_fewest.py",
+        "tests/test_joblist_lost_rooms.py",
+        "tests/test_left_out.py",
+        "tests/test_left_out_run.py",
+        "tests/test_marks_in_no_room.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 90.7,
+      "tokens": {
+        "input": 755331,
+        "output": 12281
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/faults.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/quantities.md",
+        "architecture/design/reader-left-out.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0276-a-wall-our-code-cannot-finish-costs-that-wall.md",
+        "proto/w1232/build.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/look_again.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.558.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 77.3,
+      "tokens": {
+        "input": 865259,
+        "output": 10493
+      },
+      "turns": 28
+    }
+  ],
+  "seconds": 168.3,
+  "tokens": {
+    "input": 1620590,
+    "output": 22774
+  }
+}
