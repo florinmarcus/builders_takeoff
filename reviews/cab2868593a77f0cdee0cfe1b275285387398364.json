@@ -1,0 +1,73 @@
+{
+  "tree": "cab2868593a77f0cdee0cfe1b275285387398364",
+  "head": "f7ad9230e8a8170c92681df96e0ddfcba9fc6155",
+  "base": "08e0b7d51126d3061c1f4386001e20915625e737",
+  "branch": "claude/bim-w1.554",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:58:21Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.554.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "In \"A wall far off the plan\", the [why] link points to rules-register.md#the-single-run. That heading is \"The single run (`bim/run/money.py`; [the single run](run.md#which-doubts); ADR 0212)\", so its anchor is longer and the link does not reach the section.",
+      "fix": "Link to rules-register.md#the-single-run-bimrunmoneypy-the-single-run-adr-0212."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/code_size.txt"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.1,
+      "tokens": {
+        "input": 123169,
+        "output": 2591
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "proto/w1272/house.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "In \"A wall far off the plan\", the [why] link points to rules-register.md#the-single-run. That heading is \"The single run (`bim/run/money.py`; [the single run](run.md#which-doubts); ADR 0212)\", so its anchor is longer and the link does not reach the section.",
+          "fix": "Link to rules-register.md#the-single-run-bimrunmoneypy-the-single-run-adr-0212."
+        }
+      ],
+      "seconds": 15.6,
+      "tokens": {
+        "input": 118281,
+        "output": 2154
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 35.7,
+  "tokens": {
+    "input": 241450,
+    "output": 4745
+  }
+}
