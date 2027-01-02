@@ -1,0 +1,55 @@
+{
+  "tree": "eb6596999d086532a6dab08bc47852112914c3ae",
+  "head": "ca51d574eddbed730f2240fe2fa0aaff0b6553f3",
+  "base": "67b3bcdaa5e640fac87d94f1ea787b91f47fe4b2",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:18:00Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The one-colour row (also item 4 of In scope) says an unanswered question leaves things \"as today, and the first sheet says that old and new were not told apart\". The first mark says that with no colour answered, every list, draft and number is the same on all known houses, and a miss stops the work. A known house with a one-colour floor would get the new sentence on its first sheet, so a developer cannot meet both.",
+      "fix": "Word the first mark as: \"every list and number the same, and every draft the same but for the one sentence on a one-colour floor that old and new were not told apart\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The one-colour row (also item 4 of In scope) says an unanswered question leaves things \"as today, and the first sheet says that old and new were not told apart\". The first mark says that with no colour answered, every list, draft and number is the same on all known houses, and a miss stops the work. A known house with a one-colour floor would get the new sentence on its first sheet, so a developer cannot meet both.",
+          "fix": "Word the first mark as: \"every list and number the same, and every draft the same but for the one sentence on a one-colour floor that old and new were not told apart\"."
+        }
+      ],
+      "seconds": 12.4,
+      "tokens": {
+        "input": 46510,
+        "output": 1627
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 12.4,
+  "tokens": {
+    "input": 46510,
+    "output": 1627
+  }
+}

@@ -301,8 +301,8 @@ ODD = {                                                       # answers of anoth
              {**LOOK, "piers": [{"id": 1}]}, {**LOOK, "H": None}, {**LOOK, "open": {"A1": {"what": ["no wall"]}}}],
     "glass": [{"S": {"S1": "glass screen"}}, {"S": {"S1": {}}}, {"S": ["S1"]}, {"S": {"S1": {"what": ["glass screen"]}}}],
     "doors": [{"K": {"K1": "single door"}}, {"K": {"K1": {}}}, {"K": None}, {"K": {"K1": {"what": {"is": "single door"}}}}],
-    "gaps": [{"G": 3}, {"G": None}],
-    "rooms": [{"RG": 3}, {"RG": None}],
+    "gaps": [{"G": 3}, {"G": None}, {"G": {"G2": "door", "G3": "door"}}, {"G": ["G2", "G3"]}],
+    "rooms": [{"RG": 3}, {"RG": None}, {"RG": {"RG2": "room"}}, {"RG": ["RG2"]}],
 }
 
 

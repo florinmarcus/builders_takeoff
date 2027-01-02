@@ -17,7 +17,7 @@ bim/bimmodel/room_rules.py: room_closed 26 branches
 bim/bimmodel/seen_through.py: 3 wide lines
 bim/draft/causes.py: 30 wide lines, causes 31 branches
 bim/draft/sections.py: 2 wide lines
-bim/draft/takeoff.py: 12 wide lines, draft 34 branches
+bim/draft/takeoff.py: 12 wide lines, draft 33 branches
 bim/draft/workbook.py: 14 wide lines
 bim/joblist/answers/names.py: 1 wide lines
 bim/joblist/answers/places.py: 1 wide lines

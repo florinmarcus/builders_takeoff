@@ -144,6 +144,8 @@ def test_one_stop_asks_the_types_and_shows_the_old_walls_and_the_line_has_both(t
     assert job.code == 0, job.said
     got, without = walls(sheet(job)), walls(told[0][2])
     (typed,) = (k for k in got if "S1" in k)
+    much, state, _ = got.pop("New inside walls, length: total of the storey")          # it stands by the old plan, and was typed: the total is in doubt (W1.589)
+    assert (much, state) == (6.0, "In doubt")
     assert got[typed][0] == 6.0 and dict(got[typed][2]) == {"stands already": 6.0}
     assert {k: v for k, v in got.items() if k != typed} == {k: v for k, v in without.items() if "nside" not in k}
 

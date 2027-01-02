@@ -1,0 +1,42 @@
+{
+  "tree": "c115bbdde68d0c910d7280a795e4f90c622d90c8",
+  "head": "9548d636dccca1bf115fc135d365b670f9f919b6",
+  "base": "590249edf1e8e0335d061af42454b6169aea0a1a",
+  "branch": "claude/bim-w1.589-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:12:54Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.589.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/by_type.py",
+        "tests/test_parted_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.9,
+      "tokens": {
+        "input": 108618,
+        "output": 4178
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 32.9,
+  "tokens": {
+    "input": 108618,
+    "output": 4178
+  }
+}

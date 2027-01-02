@@ -359,9 +359,10 @@ def no_longer(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]]) ->
     return [f"{h}, floor {n}," for h, n in sorted(ran(old) - ran(new))]
 
 
-def refused(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]], unit: str = "m2") -> list[str]:
+def refused(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]], unit: str = "m2", is_known: bool = True) -> list[str]:
     """Of a change that is meant to refuse (W1.579): which floors that ran before it refuses, the bad and the good by name, and how right the rest is. Empty: it refuses
-    none. Of two readings the mean counts; a floor that one of the new ones refuses is refused, and that is told."""
+    none. Of two readings the mean counts; a floor that one of the new ones refuses is refused, and that is told. `is_known`: False where we
+    have numbers alone: then nobody knows the gross of a floor, and the refused ones are named and not judged."""
     sides = [[{(x.house, x.number): x for x in r} for r in side] for side in (old, new)]
 
     def mean(side: Sequence[Mapping[tuple[str, int], Floor]], at: tuple[str, int], what: str) -> float:
@@ -372,6 +373,8 @@ def refused(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]], unit
     no = {at: n for at in ran(sides[0]) if (n := sum(at in r and r[at].why == REFUSED for r in sides[1]))}
     if not no:
         return []
+    if not is_known:
+        return [f"Refused as not supported, of the floors that ran: {', '.join(f'{h} floor {n}' for h, n in no)}. Nobody knows their gross, nor that of the rest."]
     off = {at: _off(mean(sides[0], at, "gross"), mean(sides[0], at, "true")) for at in no}
 
     def named(of: Sequence[tuple[str, int]]) -> str:
@@ -579,7 +582,7 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     got = verdict(old, new, a.saved, unit, stopped, unproved)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     print("That is for a change meant to move numbers. One meant to move nothing may differ nowhere: the replay says it.")
-    if no := refused([floors[p] for p in a.old], [floors[p] for p in a.new], unit):
+    if no := refused([floors[p] for p in a.old], [floors[p] for p in a.new], unit, not unproved):
         print("\n".join(["One meant to refuse is judged by this, and not by the verdict:", *no]))
     return 0
 

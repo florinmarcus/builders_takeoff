@@ -53,6 +53,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
 | Wall shared with a neighbour: both lengths (W1.531: [by a person's word](run-questions.md#a-wall-shared-with-a-neighbour-w1531)) | not settled: 14 | whether it is brick or block; who pays for it is for the firm to say |
 | Skirting | not settled: 22 or 28 | timber or not |
+| [The new inside walls together](wall-types.md#the-new-walls-together): length and both areas, where a person gave types (W1.589) | none: it stands before the sections, as its lines lie in several | |
 
 **What a line is not to be used for** stands first in its "how it was measured", on each total too, and once on the first sheet (`Place.says`). Today one item has it, the walls of the rooms (W1.538): "For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed
 inside wall go with that wall: do not count them here again." That area holds both faces of every inside wall, and nobody has read which walls are framed. Linings on a line of their own: not built (#532).
