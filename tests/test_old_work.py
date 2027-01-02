@@ -95,12 +95,13 @@ def test_what_an_answer_says():
 
 
 @pytest.mark.parametrize(("bad", "words"), [
-    ("new", "'new' is no answer"), ({}, "is no answer"), ({"walls": "new"}, "it speaks of the ceiling and the floor alone"), ({"floor": "old"}, "floor: 'old' is no answer"),
-    ({"floor": {}}, "floor: .* is no answer"), ({"floor": {"3": "new"}}, "'3' is no room of this floor"), ({"floor": {"R": "x"}}, "floor, room 1: 'x' is no answer"), ({"floor": ["new"]}, "is no answer")])
+    ("new", "'new' is no answer"), ({}, "is no answer"), ({"walls": "new"}, "it speaks of the ceiling and the floor alone"), ({"floor": "old"}, "floor: what stands there is no answer"),
+    ({"floor": {}}, "floor: .* is no answer"), ({"floor": {"3": "new"}}, "'3' is no room of this floor"), ({"floor": {"R": "Hall"}}, "floor, room 1: what stands there is no answer"), ({"floor": ["new"]}, "is no answer")])
 def test_what_cannot_be_is_refused_in_a_plain_sentence(bad, words):
     q = {"rooms": [{"room": 1, "place": "R", "called": "Hall, 9.00 m2", "at": [1, 1]}], "work_on": ["ceiling", "floor"]}
-    with pytest.raises(Refused, match=words):
+    with pytest.raises(Refused, match=words) as e:
         old_work.taken({**AT, "old_work": bad}, G, q)
+    assert "Hall" not in str(e.value)                         # a refusal goes into the status file, and a room's name does not
 
 
 def test_the_whole_answer_that_the_words_show_is_one_that_is_taken():
@@ -174,6 +175,16 @@ def test_the_total_of_the_house_names_the_floor_it_has_nothing_of():
     assert "without" not in got("new").description
 
 
+def test_a_total_of_the_house_says_all_of_it_only_where_it_is():
+    """One room is not their work and the others stay: then not all of the floor stays."""
+    g, f = read(), Reading(F, d.upper(), d.doors(), 50, "P-2")
+    mine = part.taken({**AT, "not_mine": [room(g, "Garage")]}, G, {"rooms": asked_of(g)["rooms"]})
+    for answer, words in (("stays", "what you said of it stays as it is"), ("finish", "what you said of it is a new finish, in a total of its own")):
+        two = [Storey(G, g, told={"old_work": said(g, {"floor": answer}), "not_mine": mine}), Storey(F, f)]
+        total = next(x for x in listing.draft(two, listing.works(two, {}), all_new=False).lines if x.line.storey == li.HOUSE and x.line.item == li.FLOOR and x.line.work != FINISH)
+        assert f"the Ground floor is not in it: {words}" in total.how and "all of it stays" not in total.how and "all of it is" not in total.how.replace("all of it is counted as new", "")
+
+
 def test_two_reasons_for_one_room_go_by_their_order():
     r = read()
     a, b = room(r, "Store"), room(r, "Garage")
@@ -239,7 +250,9 @@ def test_all_lists_together_are_the_whole_with_every_reason_at_once(seed):
     (a, ra, was), (b, rb, now) = sums(one), sums(two)
     assert answered or all(s.told["old_work"] is None for s in two)
     assert b == pytest.approx(a, abs=1e-6) and ra == rb and set(rb.values()) <= {1}
-    assert {c.text for c in now.causes} <= {c.text for c in was.causes} or len(now.causes) <= len(was.causes)
+    def kinds(got):
+        return {(d.asks, d.storey, d.place) for c in got.causes for d in c.doubts}
+    assert kinds(now) <= kinds(was) and len(now.causes) <= len(was.causes)
 
 
 # ---- through the run, and in the viewer -------------------------------------------------------------------------------------------------------------

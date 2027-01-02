@@ -39,7 +39,7 @@ One of [the list](run-questions.md#to-add-a-question) (`bim/run/old_work.py`), a
 
 - **Two reasons for one room**: not of this home, then not your work, then it stays.
 - **All lists together are the list of before**, line by line.
-- **A total says what is not in it**: what stays, and the new finish with its own total. A house total that has nothing of a floor names it, and why.
+- **A total says what is not in it**: what stays, and the new finish with its own total. A house total that has nothing of a floor names it, and why. "All of it stays as it is" stands there only where that is so, and not where a room of that floor is not their work or is listed apart.
 - **What stays is no gap**: "Not measured" does not ask for it. A question that bears on nothing but floors and ceilings that stay is not put to a person, and is on no sheet.
 - **A new finish, and what stays, say that a new part of that room was not told apart.** One room may hold both old house and new, and this piece knows only rooms.
 

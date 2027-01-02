@@ -60,10 +60,14 @@ def totals(cut: scope.Cut, left_out: Sequence[str] = ()) -> list[li.Line]:
 
 def elsewhere(cut: scope.Cut) -> dict[tuple[str, str], str]:
     """By storey and item: why a total of the house has nothing of it, where a person said that all of it stays as it is or is a new finish (W1.569)."""
-    stays = {(x.storey, x.item) for x in cut.aside.get(scope.STAYS, ())}
-    finish = {(x.storey, x.item) for x in cut.theirs if x.is_finish}
-    return {**dict.fromkeys(finish, "all of it is a new finish, in a total of its own"), **dict.fromkeys(stays, "all of it stays as it is, as you said"),
-            **dict.fromkeys(finish & stays, "a part of it stays as it is, and the rest is a new finish, in a total of its own")}
+    def of(lines: Iterable[li.Line]) -> set[tuple[str, str]]:
+        return {(x.storey, x.item) for x in lines if x.room}
+    stays, finish = of(cut.aside.get(scope.STAYS, ())), of(x for x in cut.theirs if x.is_finish)
+    more = of(x for x in cut.theirs if x.apart) | of(x for why, its in cut.aside.items() if why != scope.STAYS for x in its)
+    words = {True: "what you said of it stays as it is", False: "all of it stays as it is, as you said"}
+    a_finish = {True: "what you said of it is a new finish, in a total of its own", False: "all of it is a new finish, in a total of its own"}
+    return {**{k: a_finish[k in more] for k in finish}, **{k: words[k in more] for k in stays},
+            **dict.fromkeys(finish & stays, "what stays as it is is not in it, and what is a new finish has a total of its own")}
 
 
 def asked(doubts: Sequence[db.Doubt], lines: Sequence[li.Line], cut: scope.Cut) -> list[db.Doubt]:

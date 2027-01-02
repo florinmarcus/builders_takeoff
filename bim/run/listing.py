@@ -160,7 +160,8 @@ def _old_and_new(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence
 
 def _by_old_plan(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
     """What of each length of walls stands by the old plan of its floor (W1.529)."""
-    part = {s.name: n for s in storeys if (x := s.told.get("shared")) for _, n, metres in (*(x.sides or ()), *x.not_home) if metres is not None}
+    part = {s.name: f"only a part of side {n} is {what}" for s in storeys if (x := s.told.get("shared"))
+            for what, of in (("shared", x.sides or ()), ("not of this home", x.not_home)) for _, n, metres in of if metres is not None}
     return old_walls.on_lines(lines, {st: (h.model, old) for w in done for h in w.both[:1] for st, old in h.old.items()}, part)
 
 

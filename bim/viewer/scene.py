@@ -285,7 +285,7 @@ class _House:
             w.id,
             "outside wall" if w.external else "inside wall",
             self._said(w.storey, w.id, its, items=(li.OUTSIDE_WALL, li.ROUND) if w.external else (li.INSIDE_WALL, *db.AREAS)),
-            self._held(its),
+            self._held(its, self._aside(w.storey, w.id)),
             _place([_ring([*w.face_a, *reversed(w.face_b)])]),
             {
                 "middle": [_mm(w.start), _mm(w.end)],
@@ -295,8 +295,12 @@ class _House:
             },
         )
 
-    def _held(self, its: Sequence) -> dict:
-        return {"held": COUNTED} if its else {"held": NOT_COUNTED, "sure": None, "why": NO_LINE}
+    def _held(self, its: Sequence, why: str = "") -> dict:
+        return {"held": COUNTED} if its else {"held": NOT_COUNTED, "sure": None, "why": why or NO_LINE}
+
+    def _aside(self, st: str, i: str) -> str:
+        """Why a thing is on the sheet "Not in this draft"; empty: it is not."""
+        return next((ASIDE[x.reason] for x in self.d.aside if x.line.storey == st and i in x.line.elements), "")
 
     def _opening(self, h: Held, o: Opening) -> dict:
         w, way = h.model.walls[o.wall], o.kind == "opening"

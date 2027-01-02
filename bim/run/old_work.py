@@ -44,7 +44,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> WorkSaid | None:
         raise Refused(f"{at}: it was not asked here. It is asked where the job alters an old house, and the floor has rooms")
     when = gates.when(got, f"the second stop, {floor}", "with the work on the old house")
     if not isinstance(x, Mapping) or not x:
-        raise Refused(f"{at}: {x!r} is no answer. It is what the work is on the ceiling, on the floor, or on both")
+        raise Refused(f"{at}: {_told_as(x)} is no answer. It is what the work is on the ceiling, on the floor, or on both")
     if set(x) - {*ITEMS}:
         raise Refused(f"{at}: it speaks of the ceiling and the floor alone")
     if out := [k for k in x if k not in question["work_on"]]:
@@ -60,7 +60,7 @@ def _one(x: object, rooms: Collection[Mapping], at: str) -> str | tuple:
         return _kind(x, at)
     numbers = {r["place"]: r["room"] for r in rooms}
     if not x:
-        raise Refused(f"{at}: {x!r} is no answer. It is one of {', '.join(map(repr, KINDS))}, or one of them for each room")
+        raise Refused(f"{at}: that is no answer. It is one of {', '.join(map(repr, KINDS))}, or one of them for each room")
     if lost := [p for p in x if p not in numbers]:
         raise Refused(f"{at}: {part.shown(lost[0])} is no room of this floor. A room goes by its \"place\" in the question, as {next(iter(numbers))!r}, "
                       "not by its number or name")
@@ -70,8 +70,13 @@ def _one(x: object, rooms: Collection[Mapping], at: str) -> str | tuple:
 
 def _kind(x: object, at: str) -> str:
     if x not in [*KINDS, UNKNOWN]:
-        raise Refused(f"{at}: {x!r} is no answer. It is one of {', '.join(map(repr, (*KINDS, UNKNOWN)))}")
+        raise Refused(f"{at}: {_told_as(x)} is no answer. It is one of {', '.join(map(repr, (*KINDS, UNKNOWN)))}")
     return "" if x == UNKNOWN else str(x)
+
+
+def _told_as(x: object) -> str:
+    """What was written, as a refusal may say it: that goes into the status file, and a room's name, or other words off a sheet, do not (`part.shown`)."""
+    return repr(x) if isinstance(x, str) and x in WORDS else part.shown(x)
 
 
 def typed(said: WorkSaid | None, question: Mapping) -> str:
