@@ -1,0 +1,121 @@
+{
+  "tree": "3846f306d81336d534dad7f0e6c82286ba80c0ea",
+  "head": "8dded5bc49a0198e50bf7bd6dcd1b9689e6f8a92",
+  "base": "61596abbffc3d5e1caac96c442c11b708a15a5e2",
+  "branch": "claude/bim-w1.591-colours",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:11:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/page/page.js",
+      "kind": "remark",
+      "problem": "keys() does not match the picture for glass screens. draw.js draws a glass screen in WALLS.screen blue on the 'nc' layer, but the 'Wall: screen' entry is added only when a wall part has the state 'screen' (data.states comes from e.parts) and in or out walls are shown. In a house with an AI-found screen and no screen wall part, or on the rooms stop, the blue line has no entry in the key.",
+      "fix": "In keys(), add a screen entry when v.show.nc is on and a shown floor has a thing of kind 'nc' with a line, whatever data.states and the wall layers say. Add a page test that checks the key on the rooms stop."
+    },
+    {
+      "file": "bim/viewer/page/page.js",
+      "kind": "remark",
+      "problem": "The floor label shows its '?' whether or not rooms are shown, but the 'In doubt' key entry needs v.show.room. On the 'walls and doors' stop a marked floor therefore has a '?' that the key does not explain.",
+      "fix": "Take v.show.room out of the floor part of the condition: add the entry when a shown floor is marked, or when rooms are shown and one of them is marked."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "Under \"The page\", \"The one thing that it counts is the rooms of a floor\" is false and contradicts the changed bullet just above it, where the not-counted stop \"counts the things\". `page.js` shows `its.length` on that stop, and `ui.js` counts the questions about a whole floor and the \"And N more\" rows.",
+      "fix": "Replace the sentence with one saying that the page adds up no quantity, and counts only things to show: the rooms of a floor, the things not counted on a floor, and the questions and rows on a card."
+    },
+    {
+      "file": "architecture/design/viewer-look.md",
+      "kind": "remark",
+      "problem": "The signs table says yellow and black stripes mean \"we saw it, and did not count it\", and the screen blue applies \"where the house says so of any wall\". A glass screen found by the AI is not counted, yet `draw.js` draws it plain screen blue with no stripes, even when no wall has a new-or-old word. `viewer.md` says this and the look page does not.",
+      "fix": "Add to the screen row of `viewer-look.md`: a glass screen that the AI found is not counted, and is drawn thin and 1 m high in the screen blue, without stripes, whatever the house says of its walls."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held/state.py",
+        "bim/joblist/held/storey.py",
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/palettes.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/page/viewer.css",
+        "bim/viewer/scene.py",
+        "tests/data/viewer/steps.js",
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/page/page.js",
+          "kind": "remark",
+          "problem": "keys() does not match the picture for glass screens. draw.js draws a glass screen in WALLS.screen blue on the 'nc' layer, but the 'Wall: screen' entry is added only when a wall part has the state 'screen' (data.states comes from e.parts) and in or out walls are shown. In a house with an AI-found screen and no screen wall part, or on the rooms stop, the blue line has no entry in the key.",
+          "fix": "In keys(), add a screen entry when v.show.nc is on and a shown floor has a thing of kind 'nc' with a line, whatever data.states and the wall layers say. Add a page test that checks the key on the rooms stop."
+        },
+        {
+          "file": "bim/viewer/page/page.js",
+          "kind": "remark",
+          "problem": "The floor label shows its '?' whether or not rooms are shown, but the 'In doubt' key entry needs v.show.room. On the 'walls and doors' stop a marked floor therefore has a '?' that the key does not explain.",
+          "fix": "Take v.show.room out of the floor part of the condition: add the entry when a shown floor is marked, or when rooms are shown and one of them is marked."
+        }
+      ],
+      "seconds": 51.9,
+      "tokens": {
+        "input": 184819,
+        "output": 7060
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "Under \"The page\", \"The one thing that it counts is the rooms of a floor\" is false and contradicts the changed bullet just above it, where the not-counted stop \"counts the things\". `page.js` shows `its.length` on that stop, and `ui.js` counts the questions about a whole floor and the \"And N more\" rows.",
+          "fix": "Replace the sentence with one saying that the page adds up no quantity, and counts only things to show: the rooms of a floor, the things not counted on a floor, and the questions and rows on a card."
+        },
+        {
+          "file": "architecture/design/viewer-look.md",
+          "kind": "remark",
+          "problem": "The signs table says yellow and black stripes mean \"we saw it, and did not count it\", and the screen blue applies \"where the house says so of any wall\". A glass screen found by the AI is not counted, yet `draw.js` draws it plain screen blue with no stripes, even when no wall has a new-or-old word. `viewer.md` says this and the look page does not.",
+          "fix": "Add to the screen row of `viewer-look.md`: a glass screen that the AI found is not counted, and is drawn thin and 1 m high in the screen blue, without stripes, whatever the house says of its walls."
+        }
+      ],
+      "seconds": 35.3,
+      "tokens": {
+        "input": 162800,
+        "output": 4969
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 87.4,
+  "tokens": {
+    "input": 347619,
+    "output": 12029
+  }
+}
