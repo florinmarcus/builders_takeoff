@@ -202,6 +202,19 @@ def test_a_wall_has_the_colour_of_what_is_said_of_it_part_by_part_and_its_card_s
     assert all(f"Wall: {s}" in said["kinds"] for s in WALL_COLOURS) and "not clear" not in said["kinds"]
 
 
+def test_a_glass_screen_is_drawn_where_it_stands_in_the_screens_blue(tmp_path):
+    file = a_run()
+    base = {k: None for k in file["things"][0]} | {"floor": "f0", "kind": "glass screen", "held": "not counted", "why": "It is glass.", "sizes": [], "questions": [], "doubts": [], "floor_only": False}
+    for k in ("main_line", "parts", "in_wall", "along"):
+        base.pop(k, None)
+    file["things"].append({**base, "id": "f0-glassS1", "middle": [[5.1, 3.0], [8.0, 3.0]], "at": [6.55, 3.0]})
+    fits(file)
+    said = opened(tmp_path, file)
+    stop = next(n for n, t in enumerate(said["tour"]) if "Ground floor: not counted" in t)
+    assert "Glass screen, Ground floor" in said["tour"][stop] and "Glass screen not counted" in " ".join(said["tags"]).replace("Glass screennot", "Glass screen not")
+    assert said["blue"] > 20 * opened(tmp_path / "without", a_run())["blue"] + 0.00005
+
+
 def test_a_house_that_says_nothing_of_new_or_old_keeps_its_two_browns(tmp_path):
     """A whole house in grey would look broken; the card says it all the same."""
     said = opened(tmp_path, a_run())

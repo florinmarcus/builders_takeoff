@@ -3,10 +3,13 @@ no file, no drawing, no clock. It works out no quantity and changes nothing: eac
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import combinations
 
 from bim.bimmodel import Basis, LoneDoor, Opening, Room, Wall
+from bim.bimmodel import geometry as g
 from bim.draft import takeoff as dr
 from bim.draft.causes import key, short, together
 from bim.joblist import doubts as db
@@ -32,9 +35,9 @@ NOT_THERE = (
         "What our checks threw out, but for rooms",
         "We keep only a sentence on each yet, and not where it stood. So what you see is not all that was read.",
     ),
-    ("Glass screens", "They are no thing of the BIM model yet."),
 )
 NO_LINE = "No line of the draft counts it."
+SCREEN = "It is glass and no wall for us: it is in no length of walls, and the skirting beside it leaves it out."
 NO_OUTLINE = "Its name was read, and no line round it, so it has no area."
 ASIDE = {NOT_YOURS: "You said that it is not your work.", NOT_HOME: "You said that it is not of this home.", STAYS: "You said that it stays as it is."}
 
@@ -268,6 +271,7 @@ class _House:
             *(self._lone(x) for x in m.lone_doors.values() if x.storey == st),
             *self._holes(h, st),
             *self._not_held(h, st),
+            *self._screens(h, st),
         ]
 
     def _thing(self, st: str, i: str, kind: str, *parts: Mapping[str, object]) -> dict:
@@ -401,6 +405,20 @@ class _House:
                     {"name": name, **self._said(st, x.id, [], x.basis), **self._held(self._is_used(st, x.id)), **_place([_ring(x.outline)]), "foot": foot},
                 )
             )
+        return out
+
+    def _screens(self, h: Held, st: str) -> list[dict]:
+        """Each glass screen that the AI found, which is no thing of the BIM model: its place is where the outline of a room beside it runs along it."""
+        sides: dict[str, list] = {i: [] for s, i in sorted(h.screens) if s == st}
+        for e in (e for r in h.model.rooms.values() if r.storey == st for loop in r.loops for e in loop if e.id in sides):
+            sides[e.id] += [tuple(e.start), tuple(e.end)]
+        out = []
+        for i, points in sides.items():
+            ends = max(combinations(points, 2), key=lambda x: math.dist(*x), default=None)
+            place = {"middle": [_mm(p) for p in ends], **_place([], g.midpoint(*ends))} if ends else {"no_place": "No room that we hold lies beside it."}
+            size = [words.size("length, not in the draft", math.dist(*ends), "m", "scaled off the drawing")] if ends else []
+            about = self._about(d for d in h.doubts if d.kind == "screen" and d.storey == st)
+            out.append(self._thing(st, f"glass{i}", "glass screen", {"held": NOT_COUNTED, "why": SCREEN, "sizes": size, **place, **about}))
         return out
 
     def _not_held(self, h: Held, st: str) -> list[dict]:

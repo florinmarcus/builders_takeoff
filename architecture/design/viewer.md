@@ -68,7 +68,7 @@ flowchart LR
 - Each part says who says so, as "by the old plan". Where the draft counts a wall as new and the old plan says that it stands, the part is new and says both.
 - So the new metres in colour are the draft's own total, floor by floor; the standing and the glazed ones are its lines of each.
 - Of an outside wall a person is not asked, so only the old plan or "all is new" tells. Most jobs have neither today.
-- **A glass screen that the AI found** and that is no wall has no colour yet.
+- **A glass screen that the AI found** is no wall and no thing of the BIM model. It stands in the file as not counted, along the outline of the rooms beside it, and is drawn thin in the screen's blue, 1 m high. One with no room held beside it has no place, and says so.
 
 ## The page
 

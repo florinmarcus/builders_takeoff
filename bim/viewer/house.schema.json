@@ -198,7 +198,7 @@
      },
      "kind": {
       "type": "string",
-      "description": "What it is, in words: room, space, outside wall, inside wall, inside door, outside door, window, open way, door, door with no wall held, hole in a floor, hole in a ceiling. A kind the viewer does not know is drawn grey with its name."
+      "description": "What it is, in words: room, space, outside wall, inside wall, inside door, outside door, window, open way, door, door with no wall held, hole in a floor, hole in a ceiling, and since 1.2 glass screen. A kind the viewer does not know is drawn grey with its name."
      },
      "name": {
       "type": [
@@ -315,7 +315,7 @@
        "minItems": 2,
        "maxItems": 2
       },
-      "description": "Of a wall only: the points along its middle."
+      "description": "Of a wall, and of a glass screen that has a place: the points along its middle. A screen has no thickness here."
      },
      "in_wall": {
       "type": [

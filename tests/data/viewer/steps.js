@@ -31,6 +31,7 @@ addEventListener('load', async () => {
       const settled = async () => { let was = ''; for (let n = 0; n < 60; n++) { await wait(60); const now = colours(), key = JSON.stringify(now.colours); if (key === was && n > 3) return now; was = key; } throw new Error('the picture does not come to rest'); };
       for (let i = 0; i < said.tour.length; i++) if (/: the rooms/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); const all = await settled(); $('#draw').click(); said.drawn.push({ all, bare: await settled() }); $('#draw').click(); }
       said.tags = [...document.querySelectorAll('.tags>div')].map((d) => d.textContent);
+      { $('[data-m=top]').click(); $('[data-k="1"]').click(); const c = await settled(); said.blue = Object.entries(c.colours).filter(([q]) => { const [r, g, b] = q.split(',').map(Number); return b > 180 && r < 90 && g < 170; }).reduce((n, [, k]) => n + k, 0) / c.of; }
       said.walled = []; for (let i = 0; i < said.tour.length; i++) if (/: walls and doors/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); said.walled.push(await settled()); }
     }
     if (window.FILE && $('#lines')) { const d = VIEWER.read(window.FILE), box = document.createElement('div'); document.body.append(box); said.walls = {}; // the card of each wall, which no list leads to

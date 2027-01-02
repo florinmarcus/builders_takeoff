@@ -103,7 +103,12 @@ class House {
     for (const e of f.els) {
       this.byId[e.id] = e; const k = e.kind, map = k === 'nc' ? this.hatch : k === 'no' ? this.cross : null, y = e.y0, top = e.h ?? y + LOW;
       if (!e.poly) { // a place alone: a pin
-        e.at = e.pin; const s = new T.CylinderGeometry(.16, .16, .9, 20).toNonIndexed(); s.translate(e.pin[0], y + .5, e.pin[1]); add(e, k, s, { map: k === 'no' ? map : null }); continue;
+        e.at = e.pin;
+        if (k === 'nc' && e.line && e.line.length > 1) { // a glass screen: a line with no thickness, drawn thin and low, as no height of it is read
+          const [a, b] = e.line, n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / n * .03, z = (b[0] - a[0]) / n * .03;
+          add(e, k, solid([[[a[0] - x, a[1] + z], [b[0] - x, b[1] + z], [b[0] + x, b[1] - z], [a[0] + x, a[1] - z]]], y, y + LOW), { state: 'screen', front: true }); continue;
+        }
+        const s = new T.CylinderGeometry(.16, .16, .9, 20).toNonIndexed(); s.translate(e.pin[0], y + .5, e.pin[1]); add(e, k, s, { map: k === 'no' ? map : null }); continue;
       }
       e.at = middle(e.poly[0]); { const q = e.poly[0][0], w = (k) => Math.max(...q.map((p) => p[k])) - Math.min(...q.map((p) => p[k])); e.thin = Math.min(w(0), w(1)) < .5; } // too thin for a label
       for (const p of e.poly) {
