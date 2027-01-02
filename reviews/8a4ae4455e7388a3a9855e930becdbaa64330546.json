@@ -1,0 +1,113 @@
+{
+  "tree": "8a4ae4455e7388a3a9855e930becdbaa64330546",
+  "head": "659f097b9788375edbcecb42d9620f4eac6f5215",
+  "base": "35ab9347afbc5ed88f95030ae2418e5d4267c375",
+  "branch": "claude/bim-w1.596-a",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:53:58Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/wall_colour.py",
+      "kind": "wrong number",
+      "problem": "A dense hatch can be called \"no fill\". This is traced from the code, not run. Input: a white wall from x=2 to 7, plain from 2 to 3, with a close 45-degree hatch (about 30 mm apart) from 3 to 7, and one line of sizes or a crossing wall near x=2.5 or at the end. Every hatched slice has ink, so the hatch is one long drawn piece. In `_only_cross.goes_on`, `near = ACROSS + x.long` makes the window wider than the whole wall. `.any(axis=1)` then lets different marks fill different rows: the hatch fills the rows between the faces, and the unrelated line or corner fills the rows outside them. The hatch passes as a line that crosses the wall, and `_white_with_ink` turns the whole stretch to WHITE. The hatched new wall's metres go into the \"no fill\" group, which the person may name \"stands already\". The brief, the design page and the docstring say a hatch is never \"no fill\".",
+      "fix": "Accept a piece as a crossing line only if it is itself one thin line: limit its length to what a line leaning 45 degrees can cover (about ACROSS plus a few pixels). Also require that same connected line to run past both faces, rather than taking any non-white pixel per row from a window that grows with the piece's length. Add a drawn test: a plain white stretch, then a dense diagonal hatch, with a line of sizes beside it and again with crossing walls at the ends. The hatch must come out NOT_CLEAR or the whole white stretch must."
+    },
+    {
+      "file": "bim/reader/job/wall_colour.py",
+      "kind": "remark",
+      "problem": "The brief says the step draws \"under the PDF lock\". `parts` takes no lock, yet it changes PyMuPDF's process-wide anti-aliasing level and renders, while floors are read side by side. Nothing calls it yet.",
+      "fix": "Before the next piece wires it in, run `parts` under one shared PDF lock that every other PyMuPDF user in the same process also takes, from setting the level until it is restored."
+    },
+    {
+      "file": "bim/reader/job/wall_colour.py",
+      "kind": "wrong number",
+      "problem": "The new design page says that only lines which themselves go on past both faces are ignored. `_only_cross` does not test the line. It asks only that every row across the three wall thicknesses has some non-white pixel somewhere in a window beside the drawn piece. Input: a white inside wall with a sparse hatch clipped at its faces (strokes a wall's thickness or more apart), between two rooms with a tinted floor. The tint fills the rows outside the faces and the strokes fill the rows inside, so the wall is read as \"no fill\". It should be \"not clear\". If the person says \"no fill\" stands, new hatched wall is counted as standing. The brief says white with ink in it is never \"no fill\".",
+      "fix": "In `_only_cross`, require the drawn line itself to continue outside both faces, for example by following its ink row by row, and do not let a room tint or other background count. Add a drawn test: a sparse clipped hatch between two tinted rooms must be \"not clear\"."
+    },
+    {
+      "file": "architecture/design/wall-colours.md",
+      "kind": "remark",
+      "problem": "The page says \"A hatch is never \\\"no fill\\\"\". The new row in rules-register.md says that a sparse hatch with no clip passes for \"no fill\". The brief also says white with any ink is never \"no fill\", but the page allows an exception for crossing lines.",
+      "fix": "Replace the absolute sentence with the real limit: a sparse hatch whose strokes run far past both faces is read as \"no fill\". Say that the exception for crossing lines departs from the brief, and have the manager or architect accept it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/wall_colour.py",
+        "tests/test_wall_colour.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/wall_colour.py",
+          "kind": "wrong number",
+          "problem": "A dense hatch can be called \"no fill\". This is traced from the code, not run. Input: a white wall from x=2 to 7, plain from 2 to 3, with a close 45-degree hatch (about 30 mm apart) from 3 to 7, and one line of sizes or a crossing wall near x=2.5 or at the end. Every hatched slice has ink, so the hatch is one long drawn piece. In `_only_cross.goes_on`, `near = ACROSS + x.long` makes the window wider than the whole wall. `.any(axis=1)` then lets different marks fill different rows: the hatch fills the rows between the faces, and the unrelated line or corner fills the rows outside them. The hatch passes as a line that crosses the wall, and `_white_with_ink` turns the whole stretch to WHITE. The hatched new wall's metres go into the \"no fill\" group, which the person may name \"stands already\". The brief, the design page and the docstring say a hatch is never \"no fill\".",
+          "fix": "Accept a piece as a crossing line only if it is itself one thin line: limit its length to what a line leaning 45 degrees can cover (about ACROSS plus a few pixels). Also require that same connected line to run past both faces, rather than taking any non-white pixel per row from a window that grows with the piece's length. Add a drawn test: a plain white stretch, then a dense diagonal hatch, with a line of sizes beside it and again with crossing walls at the ends. The hatch must come out NOT_CLEAR or the whole white stretch must."
+        },
+        {
+          "file": "bim/reader/job/wall_colour.py",
+          "kind": "remark",
+          "problem": "The brief says the step draws \"under the PDF lock\". `parts` takes no lock, yet it changes PyMuPDF's process-wide anti-aliasing level and renders, while floors are read side by side. Nothing calls it yet.",
+          "fix": "Before the next piece wires it in, run `parts` under one shared PDF lock that every other PyMuPDF user in the same process also takes, from setting the level until it is restored."
+        }
+      ],
+      "seconds": 64.3,
+      "tokens": {
+        "input": 160921,
+        "output": 8472
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/wall-colours.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/wall_colour.py",
+          "kind": "wrong number",
+          "problem": "The new design page says that only lines which themselves go on past both faces are ignored. `_only_cross` does not test the line. It asks only that every row across the three wall thicknesses has some non-white pixel somewhere in a window beside the drawn piece. Input: a white inside wall with a sparse hatch clipped at its faces (strokes a wall's thickness or more apart), between two rooms with a tinted floor. The tint fills the rows outside the faces and the strokes fill the rows inside, so the wall is read as \"no fill\". It should be \"not clear\". If the person says \"no fill\" stands, new hatched wall is counted as standing. The brief says white with ink in it is never \"no fill\".",
+          "fix": "In `_only_cross`, require the drawn line itself to continue outside both faces, for example by following its ink row by row, and do not let a room tint or other background count. Add a drawn test: a sparse clipped hatch between two tinted rooms must be \"not clear\"."
+        },
+        {
+          "file": "architecture/design/wall-colours.md",
+          "kind": "remark",
+          "problem": "The page says \"A hatch is never \\\"no fill\\\"\". The new row in rules-register.md says that a sparse hatch with no clip passes for \"no fill\". The brief also says white with any ink is never \"no fill\", but the page allows an exception for crossing lines.",
+          "fix": "Replace the absolute sentence with the real limit: a sparse hatch whose strokes run far past both faces is read as \"no fill\". Say that the exception for crossing lines departs from the brief, and have the manager or architect accept it."
+        }
+      ],
+      "seconds": 35.5,
+      "tokens": {
+        "input": 39724,
+        "output": 4817
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 99.9,
+  "tokens": {
+    "input": 200645,
+    "output": 13289
+  }
+}

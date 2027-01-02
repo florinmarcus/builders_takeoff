@@ -209,6 +209,7 @@ flowchart TD
 | [design/run-door-height.md](design/run-door-height.md) | the single run, gate 2: one height for the inside doors, given by a person; which doors take it, and what the line says |
 | [design/part-of-a-job.md](design/part-of-a-job.md) | only some floors or rooms are their work: the one cut of the finished list, the sheet of the rest, and the questions at the stops (W1.543) |
 | [design/old-work.md](design/old-work.md) | on an altered house a person says of each floor and ceiling whether it is new work, a new finish, or stays as it is (W1.569) |
+| [design/wall-colours.md](design/wall-colours.md) | our code finds the colour of each part of an inside wall on the plan, so that a person says once of each colour: new, or standing already (W1.596) |
 | [design/wall-types.md](design/wall-types.md) | a person gives the type of each inside wall at the stops, and the draft lists them by it, floor by floor (W1.546) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
 | [design/sheet-pointers.md](design/sheet-pointers.md) | a note such as "refer to drawing 210": the register of the sheets, how each pointer is found, tied to its sheet, followed and told (designed, not built, W1.598) |
