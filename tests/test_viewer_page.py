@@ -122,6 +122,74 @@ def test_a_small_number_is_no_nought_and_a_room_is_found_by_what_a_person_types(
     assert {k: v for k, v in said["found"].items()} == {"children's": [rooms[0]["id"]], " KITCHEN & d": [rooms[1]["id"]], "38": [], "39": []}
 
 
+LONG = "A question with very many words, which names one place after the other of every floor. " * 45
+
+
+def asked_much():
+    """A house with thirty long questions: on each room of the ground floor ten of its own, and twenty on all its rooms."""
+    file = a_run()
+    rooms = [t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0"]
+    file["questions"] = [{"id": f"Q{n}", "text": f"Number {n}. {LONG}", "answer": None, "whole": [] if n <= 10 else [{"floor": "f0", "kind": "room", "text": "the same of each"}]} for n in range(1, 31)]
+    for t in file["things"]:
+        t["questions"], t["doubts"], t["floor_only"] = [], [], False
+    file["questions"].append({"id": "A1", "text": "An answered one.", "answer": "Yes, flat", "whole": []})
+    for t in rooms:
+        t["sure"], t["questions"] = "in doubt", [q["id"] for q in file["questions"]]
+        t["doubts"] = [{"question": f"Q{n}", "text": f"case {n} of this room alone"} for n in range(1, 11)] + [{"question": "A1", "text": "your answer on this room"}]
+    rooms[0]["doubts"], rooms[0]["questions"] = [], rooms[0]["questions"][10:-1]
+    rooms[0]["floor_only"] = True
+    fits(file)
+    return file, rooms
+
+
+def test_a_card_is_short_and_what_is_asked_of_the_whole_floor_is_told_once_there(tmp_path):
+    """On the first real house a card had some 3,900 letters, and every thing was in doubt."""
+    file, (calm, room, *_) = asked_much()
+    said = opened(tmp_path, file)
+    assert len(said["cards"][room["id"]]) < 900 and all(LONG[:60] not in x for x in said["cards"].values())
+    assert "case 1 of this room alone" in said["cards"][room["id"]] and "And 5 more" in said["cards"][room["id"]] and "20 questions are about the whole floor" in said["cards"][room["id"]]
+    assert "In doubt only as its whole floor is." in said["cards"][calm["id"]] and "20 questions are about the whole floor" in said["cards"][calm["id"]] and "No doubt found" not in said["cards"][calm["id"]]
+    assert "your answer on this room You said: Yes, flat" in said["rest"][room["id"]] and all(f"case {n} of this room alone" in said["rest"][room["id"]] for n in (7, 10))
+    stop, = (t for t in said["tour"] if "Ground floor: the rooms" in t)
+    assert "Asked about the whole floor:" in stop and stop.count("The rooms (the same of each): Number ") == 20 and len(stop) < 5000
+    assert not any("Asked about the whole floor:" in t for t in said["tour"] if "First floor: " in t)
+    floor = said["wide"]["f0"]
+    assert [floor.count(f"The rooms (the same of each): Number {n}.") for n in (10, 11, 30)] == [0, 1, 1] and len(floor) < 5000
+    assert set(said["asks"]) == {f"Q{n}" for n in range(11, 31)} and all(flat(LONG) in x and "Ground floor, the rooms (the same of each)" in x for x in said["asks"].values())
+    assert "Ground floor?" in " ".join(said["tags"]) and "First floor?" not in " ".join(said["tags"])
+    marked = {t for t in said["tags"] if t.endswith("?")}
+    assert any(room["name"].split(" + ")[0] in t for t in marked) and not any(calm["name"].split(" + ")[0] in t for t in marked)
+
+
+def test_a_room_in_doubt_with_no_question_to_tell_keeps_its_mark(tmp_path):
+    """On a floor that is asked about too: what the floor is asked is not why."""
+    file, (room, *_) = asked_much()
+    room["floor_only"] = False
+    said = opened(tmp_path, file)
+    assert "In doubt." in said["cards"][room["id"]] and "only as its whole floor" not in said["cards"][room["id"]]
+    assert any(room["name"] in t and t.endswith("?") for t in said["tags"])
+
+
+def test_every_question_stands_in_full_in_the_tour_with_all_that_it_is_about(tmp_path):
+    file, (calm, *others) = asked_much()
+    tour = " ".join(opened(tmp_path, file)["tour"])
+    assert tour.count(flat(LONG)) == 30
+    of, = (x for x in re.split(r"(?=Number \d+\. )", tour) if x.startswith("Number 5. "))
+    assert all(f"{x['name']}, Ground floor" in of for x in others) and "case 5 of this room alone" in of and f"{calm['name']}, Ground floor" not in of
+
+
+def test_a_file_of_the_first_contract_still_opens_with_its_questions_on_the_cards(tmp_path):
+    file = a_run()
+    for x in (*file["things"], *file["questions"]):
+        x.pop("doubts", None), x.pop("whole", None)
+    file["contract"] = "1.0"
+    fits(file)
+    said = opened(tmp_path, file)
+    room = next(t for t in file["things"] if t["kind"] == "room")
+    first = next(q["text"] for q in file["questions"] if q["id"] == room["questions"][0])
+    assert flat(first)[:60] in said["cards"][room["id"]] and "whole floor" not in said["cards"][room["id"]]
+
+
 def test_the_doors_of_a_floor_are_the_drafts_own_lines_also_one_with_no_wall(tmp_path):
     """One door in a wall, and one that stands with no wall held, two leaves side by side: the draft's lines say 1 and 2, and the page adds up nothing."""
     file = a_run()
