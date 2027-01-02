@@ -30,6 +30,7 @@ from bim.reader.job.corners import (
     _thick,
     corners,
 )
+from bim.reader.job.meets import no_meeting
 from bim.reader.job.settle import Strip
 
 
@@ -151,12 +152,15 @@ def _levelled(walls: Sequence[Strip]) -> tuple[dict[str, Strip], list[tuple[str,
                     continue
                 old = _faces(thick)[f]
                 line = min(_faces(thin), key=lambda t, old=old: g.distance_to_line(g.midpoint(*t), old))
+                if any(no_meeting(line, _cap(thick, k)) for k in (0, 1)):           # W1.553: an end cut along the face: it stays as read
+                    continue
                 new = tuple(_cross(line, _cap(thick, k)) for k in (0, 1))
                 extra.append((w.id, o.id, (*old, new[1], new[0])))
                 now[w.id] = replace(thick, face_a=new) if f == 0 else replace(thick, face_b=new)
                 for x in [x for x in now.values() if x.id != w.id and not x.kept and g.angle_between_deg(_axis(x), old) > CORNER_DEG]:
                     for k in (0, 1):
-                        if g.segment_distance(_cap(x, k), old) <= JOIN_M and max(g.distance_to_line(p, old) for p in _cap(x, k)) <= JOIN_M:
+                        if g.segment_distance(_cap(x, k), old) <= JOIN_M and max(g.distance_to_line(p, old) for p in _cap(x, k)) <= JOIN_M and not any(
+                                no_meeting(h, new) for h in _faces(x)):
                             a, b = [tuple(_cross(h, new) if n == k else h[n] for n in (0, 1)) for h in _faces(x)]
                             now[x.id] = replace(x, face_a=a, face_b=b)
                             ran.append(Change("runs on through the pier to the wall behind it", x.id, _long(now[x.id]) - _long(x), w.id))

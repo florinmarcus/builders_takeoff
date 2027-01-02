@@ -1,0 +1,95 @@
+{
+  "tree": "27e76323c514bcf2282dc0cc056aaba7ce49daec",
+  "head": "7388a5bc84022f8795a218de90cb11e90ed3e276",
+  "base": "f9ad483dd2e7804557ba4d232a130842c64b4ef2",
+  "branch": "claude/bim-w1.553",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T18:43:40Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.553.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/open_lines.py",
+      "kind": "wrong number",
+      "problem": "`_parts` now returns True, meaning the wall parts the space, whenever `_is_body` is false. That covers more than the crash case (both faces on one line, no area). It also covers any refused wall whose extended faces or caps cross or touch and still enclose area, such as faces that converge and cross once `_longer` runs them on by `near`, or a wedge. Before, such a body went through `empty_regions`, and a wall that met an open line and ended free gave False, so the line was removed. Now the line is always kept, with the message that the wall \"parts this space\". A floor that reads today can then keep two spaces where it had one, with different room m2. This breaks the brief's mark that no floor read today may move.",
+      "fix": "Take the early `return True` only in the case that used to crash: the body has no area (`g.shoelace_area([*body]) <= NO_BODY_M2`). Let crossed or wedge bodies with area go through `without` as before. Add a drawn case with a crossed-face wall that ends free on an open line and asserts the line is still removed."
+    },
+    {
+      "file": "requirements/briefs/W1.553.md",
+      "kind": "remark",
+      "problem": "\"Principles that apply\" says there is one exception to the validator refusing a wall of no length in its own words: a strip cut longer than any sheet. There is a second one. `from_traces` in bim/reader/floor/walls.py stops a traced wall whose rough face has no length before the validator sees it, and records it as \"not measured\", \"traced with a face of no length\".",
+      "fix": "Say there are two exceptions, and add: a trace with a face of no length as it came is not offered to the validator; the step says \"not measured\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/lines.py",
+        "bim/reader/floor/walls.py",
+        "bim/reader/job/corners.py",
+        "bim/reader/job/meets.py",
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/ring.py",
+        "bim/reader/job/settle.py",
+        "tests/random_floors.py",
+        "tests/test_random_floors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/open_lines.py",
+          "kind": "wrong number",
+          "problem": "`_parts` now returns True, meaning the wall parts the space, whenever `_is_body` is false. That covers more than the crash case (both faces on one line, no area). It also covers any refused wall whose extended faces or caps cross or touch and still enclose area, such as faces that converge and cross once `_longer` runs them on by `near`, or a wedge. Before, such a body went through `empty_regions`, and a wall that met an open line and ended free gave False, so the line was removed. Now the line is always kept, with the message that the wall \"parts this space\". A floor that reads today can then keep two spaces where it had one, with different room m2. This breaks the brief's mark that no floor read today may move.",
+          "fix": "Take the early `return True` only in the case that used to crash: the body has no area (`g.shoelace_area([*body]) <= NO_BODY_M2`). Let crossed or wedge bodies with area go through `without` as before. Add a drawn case with a crossed-face wall that ends free on an open line and asserts the line is still removed."
+        }
+      ],
+      "seconds": 61.3,
+      "tokens": {
+        "input": 470965,
+        "output": 8190
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "requirements/briefs/W1.553.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.553.md",
+          "kind": "remark",
+          "problem": "\"Principles that apply\" says there is one exception to the validator refusing a wall of no length in its own words: a strip cut longer than any sheet. There is a second one. `from_traces` in bim/reader/floor/walls.py stops a traced wall whose rough face has no length before the validator sees it, and records it as \"not measured\", \"traced with a face of no length\".",
+          "fix": "Say there are two exceptions, and add: a trace with a face of no length as it came is not offered to the validator; the step says \"not measured\"."
+        }
+      ],
+      "seconds": 27.7,
+      "tokens": {
+        "input": 155619,
+        "output": 3892
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 89.1,
+  "tokens": {
+    "input": 626584,
+    "output": 12082
+  }
+}

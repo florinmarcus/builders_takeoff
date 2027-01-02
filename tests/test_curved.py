@@ -183,3 +183,20 @@ def test_a_straight_wall_at_an_angle_meets_the_curve_face_to_face():
     a, b = moved["T9"]
     assert math.dist(walls[0][0][0], a[0]) < 1e-9 or math.dist(walls[0][0][0], b[0]) < 1e-9
     assert g.angle_between_deg(a, wall[0]) < 1e-6 and g.angle_between_deg(*walls[0]) < PARALLEL_DEG
+
+
+def test_a_straight_piece_that_two_round_walls_leave_no_length_is_met_by_no_other():
+    """W1.553: three bays of 2 m round, 2 m apart, on one row. The outer faces of two meet at one point, 1.85 m up, where a piece of 100 mm was traced: each bay runs
+    one end of it to that point. The third bay then divided by its length."""
+    def bay(n):
+        return [x for r in (2.0, 2.1) for x in arc(r, math.degrees(math.acos(1 / r)), 180 - math.degrees(math.acos(1 / r)), (AT[0] + 40 * n, AT[1]))]
+
+    def half(n, a0, a1):
+        return tuple(tuple(on(r, a, (AT[0] + 40 * n, AT[1])) for a in (a0, a1)) for r in (2.0, 2.1))
+    got = curved({f"T{n}{a0}": half(n, a0, a1) for n in range(3) for a0, a1 in ((64, 90), (90, 116))}, [x for n in range(3) for x in bay(n)], SCALE)
+    straight = {f"S{n}": tuple(((AT[0] + 40 * n + 19, y), (AT[0] + 40 * n + 21, y)) for y in (AT[1] + 20 * math.sqrt(r * r - 1) for r in (2.0, 2.1))) for n in (0, 1)}
+    for c in got:
+        straight |= run_together(c.walls, straight, 1.6)[1]
+    assert len(got) == 3 and all(g.length(b) < 1e-9 and g.length(a) < 0.5 for a, b in straight.values())
+    for n, (_, b) in enumerate(straight.values()):
+        assert b[0] == pytest.approx((AT[0] + 40 * n + 20, AT[1] + 20 * math.sqrt(2.1 ** 2 - 1)))
