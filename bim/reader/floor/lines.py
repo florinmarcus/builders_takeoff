@@ -12,7 +12,7 @@ from bim.bimmodel.rules import JOIN_M
 from bim.reader.floor.texts import displayed
 from bim.reader.job.faces import faces
 from bim.reader.job.hatched import hatched
-from bim.reader.job.meets import IN_LINE_DEG, meet
+from bim.reader.job.meets import IN_LINE_DEG, meet, no_meeting
 from bim.reader.sheet_vectors import read_vectors
 
 FACE_MM = 1.2                   # a pier's side snaps to a drawn line this close on paper
@@ -124,14 +124,15 @@ def at_faces(la, lb, mid, bodies):
     for body in bodies:
         for k, p in enumerate(body):
             q = body[(k + 1) % len(body)]
-            if g.angle_between_deg(la, (p, q)) > 30:
+            if g.angle_between_deg(la, (p, q)) > 30 and not no_meeting(lb, (p, q)):
                 pa, pb = meet(la, (p, q)), meet(lb, (p, q))
                 if g.distance_to_segment(g.midpoint(pa, pb), (p, q)) < 0.2 and math.dist(g.midpoint(pa, pb), mid) <= END_MM:
                     yield body, pa, pb
 
 
 def square_cut(a, b, bodies):
-    """A strip that runs into a wall held stops at that wall's side, both faces at one line."""
+    """A strip that runs into a wall held stops at that wall's side, both faces at one line; not cut at a side
+    that one of its faces runs along and meets nowhere (W1.553)."""
     for body in bodies:
         for at in (0, 1):
             hits = []
@@ -142,7 +143,8 @@ def square_cut(a, b, bodies):
                              if (c := g.crossing_point((x, y), (p, body[(i + 1) % 4])))]
             if hits:
                 side = min(hits)[1]
-                a, b = [(meet(f, side), f[1]) if at == 0 else (f[0], meet(f, side)) for f in (a, b)]
+                if not any(no_meeting(f, side) for f in (a, b)):
+                    a, b = [(meet(f, side), f[1]) if at == 0 else (f[0], meet(f, side)) for f in (a, b)]
     return a, b
 
 

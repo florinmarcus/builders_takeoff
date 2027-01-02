@@ -1,0 +1,63 @@
+{
+  "tree": "eb90f011c4c7401eef635fd871083503c2903261",
+  "head": "995ebb3a0a90b06f3c4db812a2fdb686b4adeb40",
+  "base": "dfa94c3315bdd7214aa556f33e2ec848896f42f2",
+  "branch": "claude/bim-w1.553",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T15:03:08Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.553.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/walls.py",
+        "bim/reader/job/curved.py",
+        "bim/reader/job/left_open.py",
+        "bim/reader/job/meets.py",
+        "tests/test_curved.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 58.4,
+      "tokens": {
+        "input": 691594,
+        "output": 7611
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "requirements/briefs/W1.553.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.6,
+      "tokens": {
+        "input": 226389,
+        "output": 3143
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 86.7,
+  "tokens": {
+    "input": 917983,
+    "output": 10754
+  }
+}
