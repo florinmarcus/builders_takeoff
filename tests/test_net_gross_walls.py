@@ -152,7 +152,7 @@ def test_the_verdict_on_walls_speaks_of_metres(tmp_path, capsys):
         (tmp_path / name).write_text(json.dumps(x))
     assert nw.main([str(tmp_path / "m"), "--old", str(tmp_path / "o"), "--new", str(tmp_path / "n"), "--saved"]) == 0
     got = capsys.readouterr().out.partition("Verdict")[2]
-    assert "worse. All together up by 2.0 m;" in got and "P-999 got worse by 2.0 m." in got and "m2" not in got
+    assert "worse. All together up by 2.0 m;" in got and "P-999 got worse by 2.0 m; on P-999 more is wrong with no word, by 2.0 m." in got and "m2" not in got
 
 
 def test_a_wall_that_an_answer_took_off_its_line_is_none_of_ours():
