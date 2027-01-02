@@ -63,7 +63,7 @@ def test_a_fault_in_the_viewers_file_is_told_and_costs_no_draft(tmp_path, monkey
     assert done.view is None and done.path.exists() and done.draft.lines and (got[-1]["step"], got[-1]["state"]) == ("run", "done")
     said, = (x for x in got[-3:] if x["step"] == view.STEP)
     assert said["state"] == "failed" and said["why"].startswith("a fault in the program: ") and "somebody" not in json.dumps(got)
-    assert not list((tmp_path / "viewer").glob("*house*.js"))
+    assert not list((tmp_path / "viewer").glob("*.js"))
 
 
 def test_no_edition_is_given_twice_after_a_file_that_failed(tmp_path, monkeypatch):
