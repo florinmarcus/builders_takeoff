@@ -170,12 +170,13 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
              *_took(home, floors, clock)]
     e = view.edition(home)
     path = steps.write(d, [*notes, e.words], home / "draft")
-    return Done(path, d, tuple(notes), view.write(home, e, lambda: _shown(steps, looked), works, d, status))
+    return Done(path, d, tuple(notes), view.write(home, e, lambda: _shown(steps, storeys, looked), works, d, status))
 
 
-def _shown(steps: Steps, looked: Sequence[_Looked]) -> tuple[Mapping[str, str], list[view.Floor]]:
-    """What the viewer's file says of the run, and its floors with their drawings."""
-    return steps.names(), [view.Floor(x.storey.name, x.storey.why, steps.drawing(x.floor, x.at)) for x in looked]
+def _shown(steps: Steps, storeys: Sequence[Storey], looked: Sequence[_Looked]) -> tuple[Mapping[str, str], list[view.Floor]]:
+    """What the viewer's file says of the run, and its floors with their drawings. One that is not their work has its place among them, and no drawing."""
+    drawn = {x.storey.name: x for x in looked}
+    return steps.names(), [view.Floor(s.name, s.why, steps.drawing(x.floor, x.at) if (x := drawn.get(s.name)) else None) for s in storeys]
 
 
 def _old(looked: Sequence[_Looked]) -> dict[str, OldWalls | None]:

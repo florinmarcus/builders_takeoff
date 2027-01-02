@@ -68,6 +68,7 @@ flowchart TD
 
 - **Asked once.** The second stop speaks of rooms only after "only a part" (`part.QUESTION`, one of [its list](run-questions.md#to-add-a-question)), and then each room on the picture has its number, as "room 3". An answer names a room by its place.
 - **A floor that is not theirs** is not read and asks no AI. It is never called "not measured". The ceiling under it is in doubt, as under a floor that was not read: nobody can say what opens it.
+- **In the viewer** it has its place among the floors, not measured, with that reason and no drawing.
 - **With "only a part" and nothing left out** the first sheet says that the numbers are of the whole job.
 - **The saved list** (`list/`) is of the whole floor, and so are its checks; the draft alone is parted.
 - **The third stop** does not put a question that bears on lines of the rest alone.
