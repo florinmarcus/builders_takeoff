@@ -1,0 +1,66 @@
+{
+  "tree": "6ad66bcd21f7678f5e51966241b89abc9f9b98c6",
+  "head": "a8c7834c37cd24f226ca2a0904f702deea68a25c",
+  "base": "5ecb3ccd65b94d9c475184322444747f32d4efc2",
+  "branch": "claude/bim-w1.583",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T02:26:37Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.583.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/spans.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/by_type.py",
+        "tests/code_size.txt",
+        "tests/test_by_type.py",
+        "tests/test_parted_walls.py",
+        "tests/test_spans.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.9,
+      "tokens": {
+        "input": 104129,
+        "output": 2630
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/wall-types.md",
+        "requirements/briefs/W1.583.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.4,
+      "tokens": {
+        "input": 90750,
+        "output": 2230
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 35.4,
+  "tokens": {
+    "input": 194879,
+    "output": 4860
+  }
+}

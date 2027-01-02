@@ -71,6 +71,11 @@ def _spans(h: Held, i: str) -> list[sp.Span]:
     return [(a, b) for a, b, *_ in h.typed.get(i, ())]
 
 
+def no_partition(h: Held, w: Wall) -> float:
+    """How many metres of a wall a person said are no partition of theirs: a screen, or standing already."""
+    return sp.long(sp.common([(a, b) for a, b, name, _ in h.typed.get(w.id, ()) if name in WORDS], sp.whole(w)))
+
+
 def by_type(h: Held, walls: Sequence[Wall]) -> list[Group]:
     """The inside walls of one floor as the list groups them: by drawn thickness; and where a person gave types on this floor by type first, then those with
     none, then what is no partition of theirs (W1.546, W1.572)."""
@@ -91,4 +96,4 @@ def by_type(h: Held, walls: Sequence[Wall]) -> list[Group]:
             for band in bands if (its := {i: s for i, s in of[name].items() if thick[i] == band})]
 
 
-__all__ = ["SCREEN", "STANDS", "WORDS", "Group", "TypesSaid", "by_type", "hold", "runs_of"]
+__all__ = ["SCREEN", "STANDS", "WORDS", "Group", "TypesSaid", "by_type", "hold", "no_partition", "runs_of"]
