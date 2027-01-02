@@ -1,0 +1,104 @@
+{
+  "tree": "ada5101e77f8b0653b08220182bcf9785d502ddf",
+  "head": "ac29eb9d9ceed491c3386f5dde13fb5a695dd1a2",
+  "base": "e56350308979cfb6f45b1581a668cee2a24c7a00",
+  "branch": "claude/bim-w1.580",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:10:21Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.580.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "wrong number",
+      "problem": "`parts_of_walls` takes `share` as the overlap with the parts divided by the opening's full width. With one opening, `less = deducted * x*share / x`, so any length of the opening outside 0..wall length is never taken off. `rules.opening_in_wall` allows that: an opening on a face that runs past the axis may start below 0 or end past the length. Example: a 3.0 m wall with a face from -0.1 m, and a door at offset -0.1, width 0.9, parted [0, 1.5] and [1.5, end]. The shares are 0.8/0.9 and 0, so about 11% of the door's deduction is lost. The parts' net areas add to more than the whole wall, where the old code took the door off in full. The line also says the door stands across the end of a part, which is false. `answers/work.py` `_much` uses the same function on whole walls, so what it removes no longer matches the line.",
+      "fix": "Divide by the length of the opening that lies within the wall: clip [offset, offset+width] to [0, w.length] and use that length as the share's denominator, so the shares over all parts sum to 1. An opening wholly off the axis needs its own rule, for example give it to the end part. Add a test with an opening starting below 0 and one ending past the length, checking that the parts add to the whole and `across` stays 0."
+    },
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "wrong number",
+      "problem": "A part now loses a piece of an opening whose middle is in another part, but `doors`/`here` still holds only openings whose middle is in this part. In the new test (door 4.05 to 4.95, parts S1 4.3-4.7 and S2 4.7-end), the S2 and 'type not given' net lines take off 0.53 m2 each and say 'less 0.53 m2 for 0 opening(s)'. Those lines hold neither the door's id nor its source, so the deduction has no source. The height a person gave for the door and any doubt about it are not attached either. `scope.py` `_walls` writes the same 'for 0 opening(s)' for a cut list.",
+      "fix": "Have `parts_of_walls` return every sized opening with a share above 0 in these spans. Use those for the line's opening count, elements, sources and doubts, in both `_inside` and `scope._walls`, while door counts stay with the part that holds the middle. Test that no line with an opening deduction says '0 opening(s)' and that each such line carries the door's source."
+    },
+    {
+      "file": "proto/w1451/pictures.py",
+      "kind": "remark",
+      "problem": "wall-types.md says `walls as drawn.png` has \"nothing drawn over\" a wall, and the brief's STOPS mark is that the sheet's colours stand whole. `walls_as_drawn` does not ensure this. `Sheet.beside` draws its leader line from `x[\"at\"]`, a point on the run, so the line crosses that wall's colour. On a crowded plan where none of its candidate spots is free, it falls back to `on(p)` and puts the white number box on the wall itself, hiding the colour the person is asked to check.",
+      "fix": "In `walls_as_drawn`, end the leader line at the edge of the wall's body, not on the run's point. When no free spot exists, widen the search or put the number in a margin, never on the wall. If the thin leader line is meant to stay, say so in wall-types.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "bim/run/by_type.py",
+        "tests/test_by_type.py",
+        "tests/test_parted_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "wrong number",
+          "problem": "`parts_of_walls` takes `share` as the overlap with the parts divided by the opening's full width. With one opening, `less = deducted * x*share / x`, so any length of the opening outside 0..wall length is never taken off. `rules.opening_in_wall` allows that: an opening on a face that runs past the axis may start below 0 or end past the length. Example: a 3.0 m wall with a face from -0.1 m, and a door at offset -0.1, width 0.9, parted [0, 1.5] and [1.5, end]. The shares are 0.8/0.9 and 0, so about 11% of the door's deduction is lost. The parts' net areas add to more than the whole wall, where the old code took the door off in full. The line also says the door stands across the end of a part, which is false. `answers/work.py` `_much` uses the same function on whole walls, so what it removes no longer matches the line.",
+          "fix": "Divide by the length of the opening that lies within the wall: clip [offset, offset+width] to [0, w.length] and use that length as the share's denominator, so the shares over all parts sum to 1. An opening wholly off the axis needs its own rule, for example give it to the end part. Add a test with an opening starting below 0 and one ending past the length, checking that the parts add to the whole and `across` stays 0."
+        },
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "wrong number",
+          "problem": "A part now loses a piece of an opening whose middle is in another part, but `doors`/`here` still holds only openings whose middle is in this part. In the new test (door 4.05 to 4.95, parts S1 4.3-4.7 and S2 4.7-end), the S2 and 'type not given' net lines take off 0.53 m2 each and say 'less 0.53 m2 for 0 opening(s)'. Those lines hold neither the door's id nor its source, so the deduction has no source. The height a person gave for the door and any doubt about it are not attached either. `scope.py` `_walls` writes the same 'for 0 opening(s)' for a cut list.",
+          "fix": "Have `parts_of_walls` return every sized opening with a share above 0 in these spans. Use those for the line's opening count, elements, sources and doubts, in both `_inside` and `scope._walls`, while door counts stay with the part that holds the middle. Test that no line with an opening deduction says '0 opening(s)' and that each such line carries the door's source."
+        }
+      ],
+      "seconds": 46.7,
+      "tokens": {
+        "input": 225693,
+        "output": 6498
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/wall-types.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.580.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1451/pictures.py",
+          "kind": "remark",
+          "problem": "wall-types.md says `walls as drawn.png` has \"nothing drawn over\" a wall, and the brief's STOPS mark is that the sheet's colours stand whole. `walls_as_drawn` does not ensure this. `Sheet.beside` draws its leader line from `x[\"at\"]`, a point on the run, so the line crosses that wall's colour. On a crowded plan where none of its candidate spots is free, it falls back to `on(p)` and puts the white number box on the wall itself, hiding the colour the person is asked to check.",
+          "fix": "In `walls_as_drawn`, end the leader line at the edge of the wall's body, not on the run's point. When no free spot exists, widen the search or put the number in a margin, never on the wall. If the thin leader line is meant to stay, say so in wall-types.md."
+        }
+      ],
+      "seconds": 25.1,
+      "tokens": {
+        "input": 109557,
+        "output": 3418
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 71.9,
+  "tokens": {
+    "input": 335250,
+    "output": 9916
+  }
+}
