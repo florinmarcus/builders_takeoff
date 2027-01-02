@@ -1,6 +1,7 @@
 """The one picture of each gate's question (design: architecture/design/run.md, "What each gate shows and takes"). Drawn over the sheet; nothing is measured from it."""
 from __future__ import annotations
 
+import base64
 import math
 import re
 from collections.abc import Callable, Collection, Mapping, Sequence
@@ -25,6 +26,7 @@ from bim.run.money import Asked
 from bim.run.old_plans import COLOURS
 
 PT = 72 / 25.4
+LONGEST = 2000                            # pixels of the viewer's picture of a floor, along its longer side: the file holds one for each floor
 RED, BLUE, GREEN, ORANGE, GREY = (0.85, 0.1, 0.1), (0.1, 0.25, 0.75), (0.1, 0.6, 0.25), (0.95, 0.5, 0.0), (0.35, 0.35, 0.4)
 INK = (0.1, 0.1, 0.3)
 OLD_OR_NEW = {"stands": (0.45, 0.25, 0.05), "new": ORANGE, "not clear": (0.6, 0.15, 0.7)}          # as `old_plans.COLOURS` names them
@@ -138,7 +140,7 @@ def pages(folder: Path, of: Sequence[Page], to: Path) -> None:
     page.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False).save(to)
     (each := to.parent / "pages").mkdir(exist_ok=True)
     for old in each.glob("*.png"):
-        old.unlink()
+        old.unlink(missing_ok=True)                           # another start may be at the same
     for n, (p, r, *_) in enumerate(tiles, 1):
         _grid(folder / p.file, p.page - 1, r).save(each / f"{n:02}.png")
 
@@ -272,6 +274,17 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
     s.save(to)
 
 
+def plain(plan: Path, box: Sequence[float], scale: float) -> dict:
+    """The plan as it is drawn, with nothing on it, for the viewer: the picture itself, and where it lies, metres, y up.
+    A box that runs past the sheet ends at its edge, and so does the picture."""
+    with pymupdf.open(plan) as pdf:
+        clip = pymupdf.Rect(*(v * PT for v in box)) & pdf[0].rect
+        zoom = min(4.0, LONGEST / max(clip.width, clip.height))
+        png = pdf[0].get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=clip, colorspace=pymupdf.csGRAY).tobytes("png")
+    x0, y0, x1, y1 = (v / PT * scale / 1000 for v in clip)
+    return {"picture": "data:image/png;base64," + base64.b64encode(png).decode("ascii"), "box": [round(v, 4) + 0.0 for v in (x0, -y1, x1, -y0)]}
+
+
 def walls(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: Path) -> None:
     """The second picture of the stop: each straight run of inside wall with its number, for its type (W1.546). Of many, twice as large."""
     s, h = Sheet(plan, 0, f.box_mm, SIDE * (1 + (len(runs) > MANY))), held.hold([reading])
@@ -283,6 +296,7 @@ def walls(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: P
             s.shape([[at(p) for p in body_of(w)]], RED, 1.5, 0.25)
     for x in runs:
         s.beside(at(x["at"]), str(x["wall"]), RED)
+        s.on.draw_circle(at(x["from"]), 7, color=RED, fill=RED)          # its metres count from here (W1.572)
     s.save(to)
 
 

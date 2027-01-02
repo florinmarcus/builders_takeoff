@@ -11,6 +11,7 @@ from bim.joblist import floor_said as fs
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
 from bim.joblist.held import Held, is_listed
+from bim.joblist.wall_types import WORDS
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class NotMeasured:
 NOT_FOUND = "Looked for on this storey; nothing was found or could be held."
 PLAN = "The floor plan."
 HEIGHT = "Heights are not on a floor plan, and none is taken for this."
+NO_PARTITION = "By your answer all of it is glazed screen, or stands already: no area is taken of it."
 SECTIONS = "The section and elevation drawings."
 NEEDS = (
     Need("Floor area", NOT_FOUND, PLAN, li.FLOOR),
@@ -71,7 +73,10 @@ def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], needs: Sequen
             out += [NotMeasured(n.name, s, NOT_FOUND if s in looked else n.why, n.where) for s in storeys if not any((x.item, x.storey) == (n.met_by, s) for x in lines)]
             continue
         without = [s for s in storeys if not any(x.item == n.met_by and x.storey == s for x in lines)] if n.met_by else list(storeys)
-        if len(without) == len(storeys):
+        none = {x.storey for x in lines if x.item == li.INSIDE_WALL} - {x.storey for x in lines if x.item == li.INSIDE_WALL and x.made not in WORDS}
+        if n.met_by == li.WALL_GROSS and none & {*without}:   # not for want of a height (W1.572)
+            out += [NotMeasured(n.name, s, NO_PARTITION if s in none else n.why, n.where) for s in without]
+        elif len(without) == len(storeys):
             out.append(NotMeasured(n.name, None, n.why, n.where))
         else:
             out += [NotMeasured(n.name, s, n.why, n.where) for s in without]

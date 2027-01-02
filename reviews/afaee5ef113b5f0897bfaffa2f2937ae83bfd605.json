@@ -1,0 +1,101 @@
+{
+  "tree": "afaee5ef113b5f0897bfaffa2f2937ae83bfd605",
+  "head": "cc1f9dd1203a3da0cd2fa3ef0a73163d7297f16c",
+  "base": "7dc9ef30fa63f7bc717bd740ab87ef580eb89a85",
+  "branch": "claude/bim-w1.554",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:51:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.553.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "W1.553 adds a new limit, `SHEET_MM = 2000` in bim/reader/floor/walls.py: a found strip that stands and has a face longer than this is not offered and is marked 'not measured'. The register says it lists every threshold the route uses, and it has no row for this one.",
+      "fix": "Add a row for `walls.SHEET_MM`: 2 m of paper. Why: a cut along another wall's side left a wall longer than any sheet (1 of 3,000 random floors). Sure: guess. What would change it: a real wall longer than this on paper."
+    },
+    {
+      "file": "requirements/briefs/W1.553.md",
+      "kind": "remark",
+      "problem": "Principle 1 in the brief says there is one exception to 'a wall that is none is refused by the validator': the over-long strip. In the code, a trace with a face of no length is also marked 'not measured' by the step and never reaches the validator (`from_traces` in bim/reader/floor/walls.py, `is_none(rough(t))`).",
+      "fix": "Name this second exception in the brief: a trace that comes in with a face of no length stands under 'not held' as 'traced with a face of no length', without going to the validator."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/lines.py",
+        "bim/reader/floor/walls.py",
+        "bim/reader/job/corners.py",
+        "bim/reader/job/curved.py",
+        "bim/reader/job/left_open.py",
+        "bim/reader/job/meets.py",
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/ring.py",
+        "bim/reader/job/settle.py",
+        "bim/run/run.py",
+        "tests/random_floors.py",
+        "tests/test_curved.py",
+        "tests/test_random_floors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 48.3,
+      "tokens": {
+        "input": 260079,
+        "output": 6902
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "requirements/briefs/W1.553.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "W1.553 adds a new limit, `SHEET_MM = 2000` in bim/reader/floor/walls.py: a found strip that stands and has a face longer than this is not offered and is marked 'not measured'. The register says it lists every threshold the route uses, and it has no row for this one.",
+          "fix": "Add a row for `walls.SHEET_MM`: 2 m of paper. Why: a cut along another wall's side left a wall longer than any sheet (1 of 3,000 random floors). Sure: guess. What would change it: a real wall longer than this on paper."
+        },
+        {
+          "file": "requirements/briefs/W1.553.md",
+          "kind": "remark",
+          "problem": "Principle 1 in the brief says there is one exception to 'a wall that is none is refused by the validator': the over-long strip. In the code, a trace with a face of no length is also marked 'not measured' by the step and never reaches the validator (`from_traces` in bim/reader/floor/walls.py, `is_none(rough(t))`).",
+          "fix": "Name this second exception in the brief: a trace that comes in with a face of no length stands under 'not held' as 'traced with a face of no length', without going to the validator."
+        }
+      ],
+      "seconds": 29.3,
+      "tokens": {
+        "input": 148691,
+        "output": 4284
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 77.8,
+  "tokens": {
+    "input": 408770,
+    "output": 11186
+  }
+}

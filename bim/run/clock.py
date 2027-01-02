@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from bim.run import whole
+
 TIMES = ("shown", "answered", "pauses")
 SET_UP = "set-up"                         # what a person did by hand before the run could start: boxes, scales
 
@@ -99,10 +101,8 @@ class Clock:
         return sorted(out, key=lambda r: (r.gate == SET_UP, r.gate))
 
     def save(self) -> None:
-        new = self.path.with_suffix(".new")                   # whole or not at all: a run stopped here loses no minutes
         its = {"answers": self.entries, "starts": self.starts, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}
-        new.write_text(json.dumps(its, indent=1), encoding="utf-8")
-        new.replace(self.path)
+        whole.write(self.path, json.dumps(its, indent=1))           # a run stopped here loses no minutes
 
 
 def said(rows: Sequence[Row]) -> list[str]:

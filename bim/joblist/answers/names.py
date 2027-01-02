@@ -1,5 +1,5 @@
 """What a wall or a door is called in both readings, so that an answer finds it again
-(design: architecture/design/questions.md). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/questions.md)."""
 from __future__ import annotations
 
 import math

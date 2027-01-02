@@ -1,5 +1,5 @@
 """What is held so far: the BIM model, the doubts, and whose each thing is
-(design: architecture/design/quantities.md, "The picture" and "Doubts"). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/quantities.md, "The picture" and "Doubts")."""
 from __future__ import annotations
 
 import re
@@ -32,6 +32,7 @@ class Held:
     asked: dict[int, tuple[set[str], set[str]]] = field(default_factory=dict)        # a question's number: its rooms held, and those with units
     screens: set[tuple[str, str]] = field(default_factory=set)                       # (storey, id) of each glass screen read
     high: dict[str, tuple[Source, ...]] = field(default_factory=dict)                # a room or an inside wall held: the sheets its height was read on
+    typed: dict[str, tuple[tuple[float, float, str, str], ...]] = field(default_factory=dict)  # a wall that a person parted: from, to, type, make
     given: set[Source] = field(default_factory=set)           # of those, the ones a person gave
     door_by: dict[str, str] = field(default_factory=dict)     # an inside door held with a height that a person gave: how a line says it
     names: dict[str, str] = field(default_factory=dict)       # a room held: the name an answer gave it
@@ -56,7 +57,7 @@ class Held:
     old: dict[str, ow.OldWalls | None] = field(default_factory=dict)                 # by storey, what its old plan says of its walls
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
     stair_parts: list[tuple[str, str]] = field(default_factory=list)                 # (storey, room held) a stair ran into when a wall was taken out, not asked about yet
-    stair_told: set[str] = field(default_factory=set)         # the rooms held whose stair `_stairs` took off or asked about
+    stair_told: set[str] = field(default_factory=set)         # the rooms held whose stair `hold_stairs` took off or asked about
     stair_not: set[str] = field(default_factory=set)          # those where all it found is, the AI says, no stair: asked about, and no sign of where the storey's stair is (W1.452)
 
     def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "", m2: float | None = None) -> str:

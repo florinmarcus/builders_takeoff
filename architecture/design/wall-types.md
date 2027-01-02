@@ -2,7 +2,7 @@
 
 **Purpose:** how a person gives the type of each inside wall at the stops of the run, and how the draft lists the walls by it.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [the run](run.md) → **this page**. Code: `bim/run/by_type.py` (asked and taken), `bim/joblist/wall_types.py` (into the BIM model, and the lines' groups), `bim/joblist/runs.py`; the record: [the type a person gave](bim-model-inside.md#the-type-a-person-gave). Tests: `tests/test_by_type.py`, `tests/test_lines_by_type.py`.
+> Where am I: [architecture](../ARCHITECTURE.md) → [the run](run.md) → **this page**. Code: `bim/run/by_type.py` (asked and taken), `bim/joblist/wall_types.py` (into the BIM model, and the lines' groups), `bim/joblist/runs.py`; the record: [the type a person gave](bim-model-inside.md#the-type-a-person-gave). Tests: `tests/test_by_type.py`, `tests/test_lines_by_type.py`, `tests/test_parted_walls.py`.
 
 A dry lining firm prices each kind of partition by itself, and most plans do not show which wall is which. So a person says it ([ADR 0261](../../decisions/0261-a-person-gives-the-type-of-an-inside-wall.md)). Only some firms need it: the first stop asks once, and without a yes nothing more is asked or shown.
 
@@ -16,11 +16,33 @@ flowchart LR
     m --> l["the list, for each floor: a line for each<br/>type and thickness, and 'type not given';<br/>the draft: section 20, 14 or not settled"]
 ```
 
-- **The numbers** go on from those of the outside sides, so a wall has one number on both pictures (`walls.png` is the second). A run is the one of [the shared sides](run.md#a-wall-shared-with-a-neighbour-w1531) (`runs.straight`). Of 58 known floors two have more than 40 runs: there the picture is drawn twice as large, and the stop says so (`by_type.MANY`).
+- **The numbers** go on from those of the outside sides, so a wall has one number on both pictures (`walls.png` is the second). A run is the one of [the shared sides](run-questions.md#a-wall-shared-with-a-neighbour-w1531) (`runs.straight`). Of 58 known floors two have more than 40 runs: there the picture is drawn twice as large, and the stop says so (`by_type.MANY`).
 - **The answer files**: at the first stop `"by_type": true`; at the second `"types": {"S1": {"walls": ["6.00 m at 5.05;3.00"], "made": "framed"}}`. A wall goes by its place, never by its number. `made` is "framed" or "brick or block", or left out.
 - **Refused in a plain sentence**: a wall under two types; a place that is none of the floor; two names that differ in capitals or spaces alone; a name that reads "not given"; types on a floor where none was asked for; one name written twice (`gates.answered`, for every answer: JSON would lose the first without a word). A refusal goes into the status file, so it says "type 2", never the name, which is the person's own.
 - **The lines** (`wall_types.by_type`) are by floor, type and thickness, for the length and both areas, and add up to those of before. A floor where nobody gave a type keeps its lines to the letter. No type is added up over the house: one name may mean two walls on two floors, and the first sheet says so once.
 - **A height given for the doors** ([one for the house](run-door-height.md)) comes off the net area of the type whose walls hold them, on each floor.
 - **The question which type each wall is** (`type`) stays for the walls that have none.
 - We say that we do not read types and that the plan may not show them. It is not asked where inside walls are not the person's work. A floor that is read anew has a question of its own, and no type given before is used for it.
-- **Not built**: two types in one straight run (P1458).
+
+## A wall that changes kind on its way
+
+One number may cover a partition, a glazed screen and partition again, or new wall that goes on from old (W1.572). On 25 jobs the scorer found 24 such runs, 3.4% of the metres, up to 19% on one job, all on altered buildings and fit-outs.
+
+```mermaid
+flowchart LR
+    a["wall 3, from the end<br/>with the dot: 0 to 4.2 m S1,<br/>4.2 to 6.3 m glazed screen"] --> c{"do they<br/>fit?"}
+    c -- "past its end, or<br/>over each other" --> r["refused in a<br/>plain sentence"]
+    c -- yes --> s["of each wall: from where<br/>to where, which type"]
+    s --> l["lines by type: metres,<br/>both areas; a door with the<br/>part its middle stands in"]
+    s --> w["glazed screen, stands<br/>already: metres alone,<br/>in no area"]
+    s -- "nobody gave it" --> n["'type not given'"]
+```
+
+- **The answer**: beside `walls` a type may have `"parts": {"<place>": [[0, 4.2], [6.3, "end"]]}`, metres from the end with the dot on the picture: the left one, or the upper one of a run that stands more than it lies (`runs.from_end`; the question's `from`). "From where to where" and not only how many metres, as a door comes off the part it stands in.
+- **"Glazed screen" and "stands already"** are given as a type is, with `walls` or `parts`, and are none. Each has a line for its metres and no area, as nobody gave a screen's height, and what stands is no work; the area lines say how many metres are not in them. The walls of the rooms beside a screen stay as they are, and its line says so.
+- **"Stands already" is the person's word**: where the old plan says that it is new the word holds, and the line says both. It is not asked any more whether that line may be there already.
+- **Refused**: a part past the end of the wall, two that lie over each other, a wall under `walls` and under `parts`. A centimetre past the end is the end, as lengths are told so.
+- **A line that rests on such metres** is "By your answer" at best. The parts and what is left make up the run to the millimetre, with a part of the job and an old plan at once (`tests/test_parted_walls.py`).
+- **Said without being asked**: at the stop, and on each line of a wall typed as a whole: "a wall may change kind on its way: part it by metres".
+- **No wall of the BIM model is cut**: a line [says which metres of a wall it holds](part-of-a-job.md#a-part-of-a-wall). `say_type` holds the walls typed as a whole; the parts stand beside the model (`Held.typed`).
+- **Not built**: the tool finds no such place by itself. At doorways and by thickness alone a cut would be wrong; where fill or colour changes it would have been right each time (#399).
