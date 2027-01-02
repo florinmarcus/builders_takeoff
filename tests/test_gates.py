@@ -1687,6 +1687,16 @@ def test_the_gate_file_of_an_older_main_is_refused(repo):
     assert (repo / GATE).read_text() == "# on main\n" and all(_refused())
 
 
+def test_a_gate_file_that_main_took_away_or_a_link_in_its_place_is_refused(repo):
+    _joining(repo, "# on main\n")
+    (repo / "same.txt").write_text("# on main\n")
+    (repo / GATE).unlink()
+    assert _refused()[0]
+    if os.name != "nt":
+        (repo / GATE).symlink_to(repo / "same.txt")                         # its bytes are main's, and it is no file of main's
+        assert _refused()[0]
+
+
 def test_with_no_origin_main_a_join_is_refused(repo):
     _joining(repo, "# on main\n")
     g(repo, "update-ref", "-d", "refs/remotes/origin/main")

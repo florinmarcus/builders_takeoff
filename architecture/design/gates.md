@@ -59,7 +59,9 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
     for that checkout's own merge, as a worktree keeps its `MERGE_HEAD` in its own folder.
   - **A join of `main`** (W1.590, `mains_own`): where every branch being joined is on `origin/main`, a gate file that is byte for byte the one on
     `origin/main`, staged and in the folder, is let by on any branch. Still refused: one byte other, another gate file changed beside it, the file of an
-    older `main`, a gate file that `main` took away, an ordinary commit. Before, the push gate let such a join by and the commit gate did not, so after #612 nobody could join `main`.
+    older `main`, a gate file that `main` took away, an ordinary commit. One rule for every way to join: with a clash or without, in one step or in two. A one-step
+    `git merge` makes no `git commit`, so no gate sees it there; the push gate and CI judge it (`main_merge`). Before, they let such a join by and the commit gate did not, so after
+    #612 nobody could join `main` in two steps.
   - **Gate files, `reviews/`, where first**: the checkout the file is in, with that checkout's branch. A shell path is
     looked at from the `cwd`, the leading `cd` and both checkouts' tops; beside any other change of folder, from every
     checkout's top. Code (`python -c`) that names a gate file is also judged by the main checkout's branch, as it can
@@ -377,7 +379,7 @@ flowchart LR
 
 ## Which copy of the gate runs
 
-Three copies may differ, and each runs **as it lies in its folder, committed or not**.
+Three copies may differ. The two on a machine run **as they lie in their folder, committed or not**.
 
 ```mermaid
 flowchart LR
