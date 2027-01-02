@@ -17,7 +17,7 @@ def door(i, x, y=0.0, kind="inside", *asks):
 
 
 def files(true, ours, **more):
-    return ({"form": nd.TRUTH, "houses": {"P-999": {"floors": [{"floor": F, "doors": true}]}}},
+    return ({"form": nd.TRUTH, "houses": {"P-999": {"floors": [{"floor": F, "doors": true, "looked_for": ["inside", "outside"]}]}}},
             {"form": ng.OURS, "houses": {"P-999": {"floors": [{"floor": F, "ran": True, "doors": [{"asks": [], **d} for d in ours], "lost_doors": [], **more}]}}})
 
 
@@ -145,7 +145,7 @@ def test_a_floor_with_numbers_alone_that_stops_running_is_worse_though_its_numbe
     assert "where we have numbers alone: not proven" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("wrong", [{"inside": 5, "outside": 1, "either way": 1}, {"inside": 5}, {"inside": 5, "outside": None}, {"inside": 5, "outside": -1}])
+@pytest.mark.parametrize("wrong", [{"inside": 5, "outside": 1, "either way": 1}, {"inside": 5}, {"inside": 5, "outside": "1"}, {"inside": 5, "outside": -1}])
 def test_numbers_that_are_not_one_for_each_kind_stop_the_count(wrong):
     with pytest.raises(ng.Stopped, match="a number for inside and for outside"):
         nd.score(*files(wrong, []), by_number=True)
@@ -262,3 +262,36 @@ def test_the_names_it_looks_for_are_those_of_the_list():
     from bim.joblist import lines as li
     from bim.joblist.doubts import KINDS
     assert tuple(nd.TABLES.values()) == (li.INSIDE_DOOR, li.OUTSIDE_DOOR) and set(nd.SAYS_NO_DOOR) <= set(KINDS)
+
+
+# ---- a kind that nobody counted (the scorer's trial of W1.577) ----------------------------------------------------------------------------------------
+
+def house(*floors, ours=()):
+    """Floors of the measure, each beside the same doors of ours."""
+    names = [f"Floor {n}" for n in range(len(floors))]
+    return ({"form": nd.TRUTH, "houses": {"P-999": {"floors": [{"floor": n, **f} for n, f in zip(names, floors, strict=True)]}}},
+            {"form": ng.OURS, "houses": {"P-999": {"floors": [{"floor": n, "ran": True, "doors": [{"asks": [], **d} for d in ours], "lost_doors": []} for n in names]}}})
+
+
+MINE = [door("D1", 0), door("D2", 20, 0, "outside")]
+
+
+def test_a_kind_of_door_that_nobody_counted_in_a_house_is_in_no_sum_and_is_named():
+    """Ours of that kind are neither too many nor silent. An "either way" does not show that somebody looked."""
+    measured, mine = house({"doors": [A, door("T9", 40, 0, nd.EITHER)]}, {"doors": [A]}, ours=MINE)
+    assert nd.score(measured, mine, "outside") == [] and nd.not_measured(measured, "outside") == ["P-999, floor 1", "P-999, floor 2"]
+    assert [parts(x) for x in nd.score(measured, mine)] == [(0, 0, 0, 0)] * 2 and nd.not_measured(measured) == []
+
+
+def test_a_floor_says_which_kind_is_not_whole_or_that_somebody_looked():
+    measured, mine = house({"doors": [A, OUT], "not_measured": ["inside"]}, {"doors": [A, OUT]}, {"doors": [OUT], "looked_for": ["inside"]}, {"doors": {"inside": None, "outside": 1}}, ours=MINE)
+    assert [(x.number, x.true, x.ours) for x in nd.score(measured, mine)] == [(2, 1, 1), (3, 0, 1)] and nd.not_measured(measured) == ["P-999, floor 1", "P-999, floor 4"]
+    assert len(nd.score(measured, mine, "outside")) == 3 and nd.score(measured, mine, by_number=True) == [] and nd.not_measured(measured, "outside") == []
+    got, = nd.score(measured, mine, "outside", by_number=True)
+    assert (got.number, got.true, got.ours) == (4, 1, 1)
+
+
+@pytest.mark.parametrize("word", ["not_measured", "looked_for"])
+def test_a_word_that_is_no_kind_stops_the_count(word):
+    with pytest.raises(ng.Stopped, match="'insde' is no kind of doors"):
+        nd.score(*house({"doors": [A], word: ["insde"]}))

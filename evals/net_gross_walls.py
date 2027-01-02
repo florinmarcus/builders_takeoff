@@ -7,7 +7,8 @@ Our file, a blind set in two parts and the verdict are those of `net_gross.py`.
 MEASURE.json: {"form": "w1551-walls-1", "houses": {"P-999": {"floors": [{"floor": "Ground floor", "walls": [{"id": "T1", "kind": "inside", "line": [[2.0, -3.0],
 [6.0, -3.0]]}]}]}}}, in metres of the page with y up. `kind`: inside, along its middle; outside, along its outer face ("earth": true where it stands against earth); shared, along its near
 face, the one in the room; "can not tell", which of the last two; boxing or either way. `walls` is null where nobody measured them; "shared_marked" is true on a floor
-where somebody looked and no wall is shared."""
+where somebody looked and no wall is shared. `"not_measured": ["inside"]` on a floor, or no
+wall of a kind on any floor of the house: nobody measured that kind there; `"looked_for": ["inside"]`: somebody looked, and there is none."""
 from __future__ import annotations
 
 import math
@@ -24,6 +25,7 @@ from evals.net_gross import (
     Sums,
     compared,
     floors,
+    nobody_looked,
     share,
     warns,
 )
@@ -290,7 +292,7 @@ def _missed(these: Sequence[_Wall], mine: Sequence[_Wall], pairs: Sequence) -> l
 
 
 def _is_marked(f: Mapping) -> bool:
-    return bool(f.get("shared_marked")) or any(w["kind"] == "shared" for w in f["walls"])
+    return bool(f.get("shared_marked")) or "shared" in f.get("looked_for", ()) or any(w["kind"] == "shared" for w in f["walls"])
 
 
 def _stretched(parts: Sequence[Part], by: float) -> list[Part]:
@@ -371,12 +373,21 @@ def _pieces(walls: Sequence[_Wall], parts: Mapping[str, Sequence[Part]]) -> list
 # ---- all floors, and what is printed -----------------------------------------------------------------------------------------------------------------
 
 def score(measure: Mapping, ours: Mapping, kind: str = "inside") -> list[Walls]:
-    return floors(measure, ours, TRUTH, lambda house, f, got: _floor(house, f, got, kind))
+    none = _nobody(measure, kind)
+    return floors(measure, ours, TRUTH, lambda house, f, got: None if (house, f["floor"]) in none else _floor(house, f, got, kind))
+
+
+def _nobody(measure: Mapping, kind: str) -> set[tuple[str, str]]:
+    none = nobody_looked(measure, "walls", kind, TABLES, (UNSURE, *NEITHER))
+    return none if kind != "shared" else {(h, f["floor"]) for h, x in measure["houses"].items() for f in x["floors"] if (h, f["floor"]) in none and
+                                          (not _is_marked(f) or kind in f.get("not_measured", ()))}
 
 
 def not_measured(measure: Mapping, kind: str = "inside") -> list[str]:
     """The floors whose walls nobody measured, or where nobody marked what is shared: they have no score, and are never a 0."""
-    return [f"{h}, floor {n}" for h, x in measure["houses"].items() for n, f in enumerate(x["floors"], 1) if f["walls"] is None or kind == "shared" and not _is_marked(f)]
+    none = _nobody(measure, kind)
+    return [f"{h}, floor {n}" for h, x in measure["houses"].items() for n, f in enumerate(x["floors"], 1)
+            if f["walls"] is None or kind == "shared" and not _is_marked(f) or (h, f["floor"]) in none]
 
 
 def table(title: str, houses: Mapping[str, Metres], kind: str = "inside") -> list[str]:
