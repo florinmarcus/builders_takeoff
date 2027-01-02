@@ -103,6 +103,13 @@ def test_what_cannot_be_is_refused_in_a_plain_sentence(bad, words):
         old_work.taken({**AT, "old_work": bad}, G, q)
 
 
+def test_the_whole_answer_that_the_words_show_is_one_that_is_taken():
+    shown = json.loads(old_work.HOW.partition("A whole answer: ")[2].removesuffix("."))
+    (place_,) = shown["old_work"]["floor"]
+    q = {"rooms": [{"room": 1, "place": place_, "called": "Hall, 12.40 m2", "at": [1, 1]}], "work_on": ["ceiling", "floor"]}
+    assert old_work.taken({**shown, **AT}, G, q) == WorkSaid(WHEN, {li.CEILING: FINISH, li.FLOOR: (((1, 1), STAYS),)})
+
+
 def test_an_answer_where_it_was_not_asked_is_refused():
     with pytest.raises(Refused, match="it was not asked here"):
         old_work.taken({**AT, "old_work": {"floor": "new"}}, G, {})

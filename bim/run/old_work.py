@@ -18,7 +18,8 @@ EACH = {"ceiling": " Of the ceiling: all new, hung or fixed under the old one; a
 ROOMS = " Where it differs, say which room is which, by the numbers on the picture. If you do not know, say so."
 # for the one who writes the answer file, never read out to a person
 HOW = ('With "yes" the answer may hold "old_work": {"ceiling": ..., "floor": ...}, each "new", "finish" (a new finish on what is there), "stays" or "unknown"; '
-       'or, where it differs by room, one of these for each room, by its "place" in the question\'s "rooms", not its number.')
+       'or, where it differs by room, one of these for each room, by its "place" in the question\'s "rooms", not its number. A whole answer: {"says": "yes", '
+       '"old_work": {"ceiling": "finish", "floor": {"12.40 m2 at 3.10;2.05": "stays"}}, "shown": "...", "answered": "..."}.')
 UNKNOWN = "unknown"
 WORDS = {NEW: "all new", FINISH: "a new finish on what is there", STAYS: "it stays as it is"}
 
