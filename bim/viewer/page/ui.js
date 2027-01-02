@@ -35,7 +35,7 @@ function card(e) {
   if (e.kind === 'gap') return `${where}<p class="gone">We have no room, no wall and no stairs at this spot. It is in none of the numbers.</p><p>Look at the drawing under it: what should be here?</p>${SEE}`;
   const big = e.main ? `<p class="num">${e.main.n == null ? 'not known' : m(e.main.n)} <small>${e.main.n == null ? '' : e.main.unit} floor</small></p>` : e.known === 'door' && size(e, 'width') != null ? `<p class="num">${m(size(e, 'width'))} <small>m wide</small></p>` : '';
   const mine = e.own.filter((l) => l !== e.main).map((l) => row(l.item, num(l))).join(''), sizes = e.sizes.map((s) => row(`${s.what.charAt(0).toUpperCase() + s.what.slice(1)}`, s.n == null ? `not known${from(s)}` : `${m(s.n)} ${s.unit}${from(s)}`)).join('');
-  const tall = size(e, 'height') != null ? '' : e.known === 'room' ? row('Ceiling height', height(e)) : e.held === 'thrown out' || e.kind === 'nc' ? '' : row('Height', e.top ? height(e) : e.known === 'out' || e.known === 'in' ? 'not known, so drawn 1 m high' : 'not known');
+  const tall = size(e, 'height') != null ? '' : e.known === 'room' ? row('Ceiling height', height(e)) : e.held === 'thrown out' || e.kind === 'nc' || e.known === 'hole' && !e.top ? '' : row('Height', e.top ? height(e) : e.known === 'out' || e.known === 'in' ? 'not known, so drawn 1 m high' : 'not known');
   const lost = e.poly || e.pin ? '' : `<p class="why"><b>No place to show.</b> ${e.no_place || 'No reason is given.'}</p>`;
   const state = e.held === 'not counted' ? `<p class="why"><b>Not counted.</b> ${e.why || 'No reason is given.'}</p>` : e.held === 'thrown out' ? `<p class="why"><b>Thrown out by our checks.</b> ${e.why || 'No reason is given.'}</p>` : '';
   const none = e.held === 'counted' ? '' : row('In the numbers', 'no');
@@ -59,7 +59,7 @@ function floorCard(f, v) {
 // what to show: floors, ticks, what is not measured
 function showBox(el, v, after = () => {}) {
   const sw = (c) => `<span class="sw${c === 'stripes' ? ' hz' : c === 'crosses' ? ' cr' : ''}" style="background-color:${c}"></span>`, tint = (c) => (typeof c === 'string' ? c : c(v.pal));
-  const has = new Set(v.floors.flatMap((f) => f.els.map((e) => e.kind))), layers = LAYERS.filter(([k]) => k !== 'other' || has.has(k)), order = v.floors.map((f, i) => [f, i]).reverse();
+  const has = new Set(v.floors.flatMap((f) => f.els.map((e) => e.kind))), layers = LAYERS.filter(([k]) => (k !== 'other' && k !== 'hole') || has.has(k)), order = v.floors.map((f, i) => [f, i]).reverse();
   el.innerHTML = `<fieldset class="fls"><legend>Floors</legend>${order.map(([f, i]) => `<label><input type="checkbox" data-f="${i}"> ${f.name}${f.notMeasured ? '<em>not measured</em>' : f.beside ? '<em>beside</em>' : ''}</label>`).join('')}<label class="sl">Lift apart <input type="range" data-gap min="2.8" max="14" step=".1" aria-label="Lift the floors apart"></label></fieldset>
   <fieldset><legend>Show</legend>${v.data.gaps ? '<p class="nogap"><b>No red:</b> we have not worked out what is missing</p>' : `<p class="red">${sw('#e0122f')}Red: we have nothing here</p>`}${layers.map(([k, t]) => `<label><input type="checkbox" data-l="${k}"> ${sw('')}${t}</label>`).join('')}<p class="two"><button data-all>All</button><button data-none>None</button></p></fieldset>
   <fieldset class="off"><legend>Not measured</legend>${v.data.notMeasured.map(([t]) => `<label><input type="checkbox" disabled> ${t}</label>`).join('')}</fieldset>

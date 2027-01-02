@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
+from bim import faults
 from bim.reader.floor.ask import exact
 from bim.run import gates
 from bim.run import run as single
@@ -52,7 +53,7 @@ def main() -> None:
     status = Status(home / single.STATUS)
     try:
         got = single.go(steps, home, a.no_answer, status)
-    except gates.Refused as e:
+    except faults.Stopped as e:
         raise SystemExit("\n".join(x for x in (f"Stopped: {e}", status.fault) if x)) from e
     if isinstance(got, single.Stop):
         print(f"\nThe run waits at {gates.STOP[got.gate]}. To answer, write answer.json beside each of these questions, then start it again:")
@@ -60,7 +61,8 @@ def main() -> None:
             print(f"  {f / gates.QUESTION}: {got.shown or json.loads((f / gates.QUESTION).read_text(encoding='utf-8'))['text']}")
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
-        print(f"The BIM model viewer's file: {got.view or 'it could not be written, and the status file says why. The draft is not touched by that.'}")
+        print(f"To see it in a browser: {got.view.with_name('index.html')}" if got.view else
+              "The BIM model viewer's file could not be written, and the status file says why. The draft is not touched by that.")
     for what, why in steps.failed.items():
         print(f"\n{what} not read: {why}")
     print("\nThe clock:", *json.loads((home / "clock.json").read_text(encoding="utf-8"))["says"], sep="\n  ")

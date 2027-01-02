@@ -1,0 +1,8 @@
+{
+  "name": "three-for-the-viewer",
+  "private": true,
+  "type": "module",
+  "description": "Makes bim/viewer/page/three.js, once. Nothing of this is needed to run or to test the viewer.",
+  "scripts": { "make": "node make.mjs" },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}

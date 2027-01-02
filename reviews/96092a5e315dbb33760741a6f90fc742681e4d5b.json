@@ -1,0 +1,139 @@
+{
+  "tree": "96092a5e315dbb33760741a6f90fc742681e4d5b",
+  "head": "906a916b8068c9c0ac2052b87fa4ee189a331410",
+  "base": "7685ae21c0a7a146d0ec781d4afaabfc99fb62c7",
+  "branch": "claude/bim-w1.567",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:30:34Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "When `_top` catches a fault in a floor's own work (for example in `show_floor` or `reading`), it only writes it to faults.jsonl and puts `shared()` in the draft. Nothing is printed to the terminal. If the input is a `faults.Refused` or `NotSupported` whose words hold a path, the draft and status file say \"the terminal says why\", but the terminal says nothing. The run also ends as if the draft were whole, apart from the note inside the draft.",
+      "fix": "In `_top`, print one terminal line for the lost floor with `got.whole()` and `got.line`. Add a test that reads stderr for a floor lost while the log can be written."
+    },
+    {
+      "file": "architecture/design/faults.md",
+      "kind": "remark",
+      "problem": "faults.md says the draft's first sheet has one line for all the floors that are lost, and the code's NOT MEASURED note in bim/run/run.py does that. requirements/briefs/W1.567.md, 'Settled by the architect' point 5, says one line for each floor lost.",
+      "fix": "Change point 5 of the brief to 'The first sheet has one line for all the floors lost', or have the architect confirm the other reading and change faults.md and the code to match."
+    },
+    {
+      "file": "requirements/briefs/W1.567.md",
+      "kind": "remark",
+      "problem": "The brief tells the next piece to write `with faults.at(\"wall T12\"):` with one argument. The built signature in bim/faults.py is `at(what, id)`, and faults.md shows `faults.at(\"wall\", i)`. A developer who follows the brief would get a TypeError.",
+      "fix": "Write `with faults.at(\"wall\", \"T12\"):` in the brief."
+    },
+    {
+      "file": "requirements/briefs/W1.567.md",
+      "kind": "remark",
+      "problem": "Under 'Marks and evaluation' the brief makes a test that `except Exception` stands in the catching places alone a STOPS mark of W1.567. 'Role, branch and hand-over' and the 'Not built yet' table of faults.md give that test to W1.575. A fresh session cannot tell whether W1.567 is done without it.",
+      "fix": "Mark that line of the brief as moved to W1.575."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The status file table says the `fault` field holds the kind and place of what failed. A floor caught by `_top` in bim/run/run.py (a fault in laying it down, its pictures or its question) is told with `why` only and no `fault`; only a failed step and the top of the run pass it.",
+      "fix": "Say in the row that `fault` is set for a failed step and for the run's top only, or pass `fault=got.record()` for a floor that `_top` loses."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/faults.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/job/roof_sides.py",
+        "bim/reader/not_supported.py",
+        "bim/run/apart.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "bim/step.py",
+        "tests/code_size.txt",
+        "tests/test_ai_caller.py",
+        "tests/test_faults.py",
+        "tests/test_run.py",
+        "tests/test_run_faults.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "When `_top` catches a fault in a floor's own work (for example in `show_floor` or `reading`), it only writes it to faults.jsonl and puts `shared()` in the draft. Nothing is printed to the terminal. If the input is a `faults.Refused` or `NotSupported` whose words hold a path, the draft and status file say \"the terminal says why\", but the terminal says nothing. The run also ends as if the draft were whole, apart from the note inside the draft.",
+          "fix": "In `_top`, print one terminal line for the lost floor with `got.whole()` and `got.line`. Add a test that reads stderr for a floor lost while the log can be written."
+        }
+      ],
+      "seconds": 68.8,
+      "tokens": {
+        "input": 262087,
+        "output": 9810
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/faults.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0267-what-stops-a-piece-of-work-is-told-by-its-type.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.567.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/faults.md",
+          "kind": "remark",
+          "problem": "faults.md says the draft's first sheet has one line for all the floors that are lost, and the code's NOT MEASURED note in bim/run/run.py does that. requirements/briefs/W1.567.md, 'Settled by the architect' point 5, says one line for each floor lost.",
+          "fix": "Change point 5 of the brief to 'The first sheet has one line for all the floors lost', or have the architect confirm the other reading and change faults.md and the code to match."
+        },
+        {
+          "file": "requirements/briefs/W1.567.md",
+          "kind": "remark",
+          "problem": "The brief tells the next piece to write `with faults.at(\"wall T12\"):` with one argument. The built signature in bim/faults.py is `at(what, id)`, and faults.md shows `faults.at(\"wall\", i)`. A developer who follows the brief would get a TypeError.",
+          "fix": "Write `with faults.at(\"wall\", \"T12\"):` in the brief."
+        },
+        {
+          "file": "requirements/briefs/W1.567.md",
+          "kind": "remark",
+          "problem": "Under 'Marks and evaluation' the brief makes a test that `except Exception` stands in the catching places alone a STOPS mark of W1.567. 'Role, branch and hand-over' and the 'Not built yet' table of faults.md give that test to W1.575. A fresh session cannot tell whether W1.567 is done without it.",
+          "fix": "Mark that line of the brief as moved to W1.575."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The status file table says the `fault` field holds the kind and place of what failed. A floor caught by `_top` in bim/run/run.py (a fault in laying it down, its pictures or its question) is told with `why` only and no `fault`; only a failed step and the top of the run pass it.",
+          "fix": "Say in the row that `fault` is set for a failed step and for the run's top only, or pass `fault=got.record()` for a floor that `_top` loses."
+        }
+      ],
+      "seconds": 41.4,
+      "tokens": {
+        "input": 174950,
+        "output": 6374
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 110.3,
+  "tokens": {
+    "input": 437037,
+    "output": 16184
+  }
+}

@@ -8,6 +8,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
+from bim.faults import BadAnswer
 from bim.joblist.doubts import KINDS, US, Doubt
 
 UNKNOWN = "unknown"
@@ -243,7 +244,7 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
     for c in (*options, DONT_KNOW):
         if c.key == key:
             return c
-    raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
+    raise BadAnswer(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
 
 
 __all__ = ["ADDS", "ASKED", "DROPS", "HOW_MUCH", "HOW_MUCH_IN_ALL", "HOW_MUCH_MORE", "KEPT", "LESS", "NAMES", "NO_FLOOR",

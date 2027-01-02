@@ -8,6 +8,7 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
+from bim.faults import BadAnswer
 from bim.bimmodel import Basis
 from bim.bimmodel import geometry as g
 from bim.joblist.by_eye import Ref, is_room
@@ -37,9 +38,9 @@ class Ask:
 
     def __post_init__(self) -> None:
         if set(self.says) != set(CHOICES[self.kind]) or self.meanwhile not in self.says or self.answer not in (None, UNKNOWN, *self.says):
-            raise ValueError(f"question {self.number}: {self.kind} is answered with one of {CHOICES[self.kind]} or '{UNKNOWN}'")
+            raise BadAnswer(f"question {self.number}: {self.kind} is answered with one of {CHOICES[self.kind]} or '{UNKNOWN}'")
         if self.kind == SPLIT and (self.along not in ("x", "y") or self.corner is None or not self.rooms):
-            raise ValueError(f"question {self.number}: a split names its room, the corner its line runs from, and the way it runs, x or y")
+            raise BadAnswer(f"question {self.number}: a split names its room, the corner its line runs from, and the way it runs, x or y")
 
     @property
     def waits(self) -> bool:
@@ -57,7 +58,7 @@ class Ask:
 def answered(asks: Sequence[Ask], answers: Mapping[str, str]) -> tuple[Ask, ...]:
     """The questions with the answers put on them: `{"3": "apart"}`. An answer to no question is an error."""
     if set(answers) - {str(a.number) for a in asks}:
-        raise ValueError(f"no question {sorted(set(answers) - {str(a.number) for a in asks})}")
+        raise BadAnswer(f"no question {sorted(set(answers) - {str(a.number) for a in asks})}")
     return tuple(replace(a, answer=answers.get(str(a.number), a.answer)) for a in asks)
 
 

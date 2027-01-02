@@ -168,7 +168,7 @@ flowchart TD
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
 - **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.
 - **Ten is ten put to a person**, those no longer used too.
-- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason; [the stairs](#the-stairs-step-w1463) alone do not stop a floor. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. Of such a fault they say its kind alone; the terminal says its last line, and the step's log says all. A floor that was read whole is read anew, [once](#a-large-part-is-missing-w1519).
+- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason; [the stairs](#the-stairs-step-w1463) alone do not stop a floor. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from [a fault of ours](faults.md), which it does not: that page says what is told of it, and where. A floor that was read whole is read anew, [once](#a-large-part-is-missing-w1519).
 
 ### A large part is missing (W1.519)
 
@@ -265,6 +265,7 @@ flowchart LR
 | `state` | "started", "done", "failed" or "waiting" (at a gate; a reading with no known scale waits for gate 2) |
 | `at` | where its result stands in the run's folder: a reading, a gate's question, the draft |
 | `why` | why it failed, or waits |
+| `fault` | of what failed: [its kind and where](faults.md) |
 
 - **Only the facts after the last "run started" count**, and among them the last one of a floor and a step. So a gate answered since, or a draft moved to `earlier/`, is not shown as if it still held. Each start tells "reading" again for every floor, also one read before; a step inside a
   reading is told only by the start that does it.
@@ -448,7 +449,7 @@ flowchart LR
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): its sizes, the words of the first sheet and of stop 2 |
 | `bim/run/refusals.py` | [not supported](#not-supported): the list, and the two ways to bring a floor back |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
-| `bim/run/view.py` | [the viewer's file](viewer.md), and the draft's edition |
+| `bim/run/view.py` | [the viewer's file](viewer.md) with its page beside it, and the draft's edition; the command names the page at its end |
 | `bim/run/listing.py` | floors to the list, it to the draft, [their part](part-of-a-job.md) cut |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
 | `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates. Where inside walls are priced by type the second stop has two more: `walls.png`, their numbers, and [`walls as drawn.png`](wall-types.md#a-wall-that-changes-kind-on-its-way), the same in the sheet's own colours |
