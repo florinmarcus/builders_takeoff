@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FLOOR = ROOT / "bim" / "reader" / "floor"
 MOVED = {"once", "said", "one_object", "wrong", "lacks", "ask", "_tried", "displayed", "text_lines", "page_texts", "around", "tiles",
-         "fitted", "stem", "rough", "traced", "at_faces", "square_cut", "boxed", "gaps_of", "ends_of", "word_at"}
+         "units", "kept", "heights", "fitted", "stem", "rough", "traced", "at_faces", "square_cut", "boxed", "gaps_of", "ends_of", "word_at"}
 
 
 def functions(path):
@@ -27,7 +27,7 @@ def test_the_product_takes_nothing_from_the_prototype():
 
 
 def test_every_prompt_a_step_names_is_there():
-    named = {x for p in (ROOT / "proto" / "w1232").glob("*.py") for x in re.findall(r'PROMPTS / "([\w.]+\.md)"', p.read_text())}
+    named = {x for of in (ROOT / "proto" / "w1232", FLOOR) for p in of.glob("*.py") for x in re.findall(r'PROMPTS / "([\w.]+\.md)"', p.read_text())}
     assert len(named) >= 7 and all((FLOOR / "prompts" / x).is_file() for x in named)
 
 

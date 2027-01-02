@@ -67,7 +67,7 @@ flowchart LR
 - **Roof lights** are counted by their tags, each tag once. An open way (an arch of a porch) goes in as kind `opening`. A curtain wall is one question and is not held.
 - **Known limits.** An opening in a wall we do not hold and with no tag is not found, and nothing says so. A bay's own slanted walls are often not held: its tag is then a question. A table that goes on overleaf without its headings is not read; where the finder looked, the page is named ([which sheets](#which-sheets-print-the-sizes)). Roof lights with no tag are not counted. The least and the most a place may be wide can differ by half a metre, so a wrong printed width that near passes. Picture pages: no lines, so no places.
 
-Run by `proto/w1232/openings.py`, after `build.py`; prompt `bim/reader/floor/prompts/openings.v1.md`; tests in `tests/test_outside_openings.py`. [What it found on the known houses](../results/outside-and-openings.md#windows-and-outside-doors-by-place-w1318).
+Run by `proto/w1232/openings.py`, after `build.py`; prompt `bim/reader/floor/prompts/openings.v1.md`, with the pictures and their grid from `bim/reader/floor/pictures.py`; tests in `tests/test_outside_openings.py`. [What it found on the known houses](../results/outside-and-openings.md#windows-and-outside-doors-by-place-w1318).
 
 <a id="which-sheets-print-the-sizes"></a>
 ### Which sheets print the sizes (built, W1.415, W1.434, W1.446)

@@ -8,6 +8,7 @@ import pytest
 
 pymupdf = pytest.importorskip("pymupdf")
 
+from proto.w1451.steps import _script
 from tests import test_rooms_step as room
 from tests.random_floors import floor
 from tests.run_house import stand_in
@@ -23,11 +24,12 @@ SHOWN = {"a strip": "- H9: ", "a trace": "- T1: ", "a flat boxed piece": "", "a 
 @pytest.fixture
 def steps(tmp_path):
     """Each step a process of its own, as the run has them, and every prompt the AI was given."""
-    env = stand_in(tmp_path / "ai", {}, ["Bedroom"])
+    env = stand_in(tmp_path / "ai", {}, ["Bedroom"]) | {"PYTHONPATH": str(room.BUILD.parents[2])}
     config, run = tmp_path / "config.json", tmp_path / "run"
 
     def go(name, at, *more):
-        r = subprocess.run([sys.executable, str(room.BUILD.parent / f"{name}.py"), *([str(config)] if at else []), str(run / at), *map(str, more)],
+        its = [] if name == "label gaps" else [str(config)]                 # the one that needs none
+        r = subprocess.run([sys.executable, *_script(name), *its, str(run / at), *map(str, more)],
                            capture_output=True, text=True, check=False, env=env)
         assert r.returncode == 0, f"{name} {at}: {r.stderr[-900:]}"
     return go
@@ -46,8 +48,8 @@ def test_a_floor_with_a_wall_not_held_is_read_to_its_end(tmp_path, steps, kind):
     (tmp_path / "sheets.json").write_text('{"schedules": [], "plans": []}')
     again, glass = "again", "again/glass"
     steps("look_again", ".")
-    for name, at, *more in (("build", again), ("label", again, "gaps", "--before", run), ("build", again), ("label", again, "rooms", "--before", run), ("build", again),
-                            ("glass", again), ("build", glass), ("label", glass, "rooms", "--before", run / again), ("build", glass), ("doors", glass, tmp_path / "sheets.json", run / "doors")):
+    for name, at, *more in (("build", again), ("label gaps", again, "--before", run), ("build", again), ("label rooms", again, "--before", run), ("build", again),
+                            ("glass", again), ("build", glass), ("label rooms", glass, "--before", run / again), ("build", glass), ("doors", glass, tmp_path / "sheets.json", run / "doors")):
         steps(name, at, *more)
     last = json.loads((run / glass / "answers.json").read_text())
     assert [(r["names"], r["outline_m2"]) for r in last["rooms"].values()] == [(r["names"], r["outline_m2"]) for r in first["rooms"].values()] != []

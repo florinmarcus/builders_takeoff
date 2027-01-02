@@ -13,6 +13,11 @@ STEP = (78.0, 58.0)
 PX_MM = 15
 
 
+def units(p, k: float) -> str:
+    """A place in metres as the grid of the pictures has it: tenths of a paper mm, x right, y down. `k`: metres in a paper mm."""
+    return f"({p[0] / k * 10:.0f}, {-p[1] / k * 10:.0f})"
+
+
 def around(a, b) -> list:
     """The four corners round two faces, whichever way each runs."""
     same = (a[1][0] - a[0][0]) * (b[1][0] - b[0][0]) + (a[1][1] - a[0][1]) * (b[1][1] - b[0][1]) >= 0
@@ -65,4 +70,4 @@ def tiles(plan: Path, box, tags, dest: Path, prefix="plan", drawings=(), shades=
         r, y = r + 1, y + STEP[1]
 
 
-__all__ = ["around", "tiles"]
+__all__ = ["around", "tiles", "units"]

@@ -1,0 +1,59 @@
+{
+  "tree": "8b94d56971f873b03d7ede7f2b6793632bcdbf9f",
+  "head": "c57c6e697b2bd71177958d33189868e66779843f",
+  "base": "60f803f46b4b3cf2d379f3dd4f6113d880e82831",
+  "branch": "claude/bim-w1.561",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T02:51:36Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.561.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/code_size.txt"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.4,
+      "tokens": {
+        "input": 35078,
+        "output": 723
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-doors.md",
+        "architecture/design/reader-walls.md",
+        "architecture/design/reader-windows.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.0,
+      "tokens": {
+        "input": 80015,
+        "output": 2035
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 21.5,
+  "tokens": {
+    "input": 115093,
+    "output": 2758
+  }
+}
