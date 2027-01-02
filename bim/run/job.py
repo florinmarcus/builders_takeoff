@@ -347,7 +347,7 @@ def _tried(x: Kind) -> str:
     if x.is_all_new and x.is_tried:
         return ""
     what, (run, scored) = ("New houses", NEW_HOUSES) if x.is_all_new else ("Work on an old building", OLD_BUILDINGS)
-    if not run or not scored:
+    if not run or not scored or x == KINDS[SOME_NEW]:         # no real run was ever called "a new house", with the rest not known
         return " This kind of job was tried on drawn papers only: please check."
     of = "each" if scored == run else f"{scored} of them"
     return (f" {what}: we have run this on {run} real jobs. On {of}, at least some amounts were checked against our own measure. "

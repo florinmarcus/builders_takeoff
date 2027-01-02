@@ -31,7 +31,7 @@ def notes(types=None, floors=None, **more):
 
 def test_nothing_said_has_the_words_of_before():
     assert notes() == [f"OLD AND NEW WALLS WERE NOT TOLD APART: {G}. No old plan was named for this floor. {ALL}"]
-    assert notes(floors={G: None, F: None}) == [f"OLD AND NEW WALLS WERE NOT TOLD APART: {G} and {F}. No old plan was named for these floors. {ALL}"]
+    assert notes(floors={G: None, F: None}) == [f"OLD AND NEW WALLS WERE NOT TOLD APART: {G} and {F}. No old plan was named for these floors. All their walls are counted as new work."]
     only_types = notes({"S1": {"walls": [P]}})                # a type says nothing of what stands
     assert only_types == notes()
     assert old_plans.of_job({G: None}, False, old_plans.of_walls(lines())) == NOT_APART

@@ -14,6 +14,7 @@ from bim.run.job import NOT_APART, Job
 COLOURS = {"stands": "brown", "new": "orange", "not clear": "purple"}
 WALLS_APART = "Old and new are told apart for the lengths of some walls alone, as said below: every number still counts all of it as new work."
 ALL_NEW = "All its walls are counted as new work."
+THEIRS = ALL_NEW.replace("its", "their")   # of several floors
 TILL_SAID = "As long as nobody says more, all its walls are counted as new work."              # at the stop, before anybody answered
 
 
@@ -97,7 +98,7 @@ def notes(job: Job | None, floors: Mapping[str, OldWalls | None], walls: Mapping
     none = [name for name, x in floors.items() if x is None]
     if none and (len(none) < len(floors) or job and not job.is_all_new):
         silent = [name for name in none if _counted(of[name]) == ALL_NEW]
-        out += [f"OLD AND NEW WALLS WERE NOT TOLD APART: {_and(silent)}. {_no_plan(silent)} {ALL_NEW}"] if silent else []
+        out += [f"OLD AND NEW WALLS WERE NOT TOLD APART: {_and(silent)}. {_no_plan(silent)} {ALL_NEW if len(silent) == 1 else THEIRS}"] if silent else []
         out += [f"{'OLD AND NEW INSIDE WALLS ARE TOLD APART BY YOUR ANSWER ALONE' if of[name].stands else 'OLD AND NEW WALLS WERE NOT TOLD APART'}: {name}. "
                 f"{_no_plan([name])} {_counted(of[name])}" for name in none if name not in silent]
     out += [f"CHECK the old plan of {name}, {_sheet(x)}: {SAME}." for name, x in floors.items() if x and x.is_same]

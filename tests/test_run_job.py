@@ -191,7 +191,9 @@ def test_the_draft_says_how_far_its_kind_of_job_was_tried(kind, monkeypatch):
     def top():
         return jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
     care = "No estimator has checked one yet. Look at it with more care."
-    of = {"new": "New houses", "new house": "New houses"}.get(kind, None if jb.KINDS[kind].is_all_new else "Work on an old building")
+    of = "New houses" if kind == "new" else None if jb.KINDS[kind].is_all_new else "Work on an old building"
+    papers = "tried on drawn papers only: please check"
+    assert (papers in top()) is (kind == "new house")         # no real run was ever called that
     names = {"New houses": "NEW_HOUSES", "Work on an old building": "OLD_BUILDINGS"}
     assert "by the papers, confirmed" in top() and ("No estimator" in top()) is bool(of)
     for name in names.values():
@@ -203,7 +205,7 @@ def test_the_draft_says_how_far_its_kind_of_job_was_tried(kind, monkeypatch):
     for none in ((None, None), (0, 0), (5, 0)):               # no count behind it: no claim of real jobs
         for name in names.values():
             monkeypatch.setattr(jb, name, none)
-        assert "real jobs" not in top() and "No estimator" not in top() and ("tried on drawn papers only: please check" in top()) is bool(of)
+        assert "real jobs" not in top() and "No estimator" not in top() and (papers in top()) is (bool(of) or kind == "new house")
 
 
 def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():
