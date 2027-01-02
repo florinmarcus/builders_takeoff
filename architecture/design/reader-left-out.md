@@ -1,0 +1,34 @@
+# A wall our code cannot finish
+
+> Where am I: [architecture](../ARCHITECTURE.md) → [drawing reader](bim-reader.md) → [the walls](reader-walls.md) → **this page**. What a fault is, and where it is logged: [when something breaks](faults.md). Why: [ADR 0276](../../decisions/0276-a-wall-our-code-cannot-finish-costs-that-wall.md).
+
+One wall that our code trips over costs that wall, and not its floor (W1.558). It is set aside, told as not held, and the floor is read without it.
+
+```mermaid
+flowchart TD
+    s["step 04, from its files"] -->|"it ends"| ok["as ever"]
+    s -->|"refused, unreadable,<br/>too heavy"| stop["the floor is not measured,<br/>as ever"]
+    s -->|"a fault of ours"| l["into the log first"] --> h["the whole step again from the same files,<br/>with half of the walls and pieces left out:<br/>the longer ones stay in first"]
+    h --> n["by halves, till the fewest are found<br/>that the step can do without"]
+    n -->|"nothing helps,<br/>or too much goes"| first["the first fault:<br/>the floor is not measured"]
+    n --> a["those are told as not held;<br/>the rest is as if they<br/>had never been read"]
+    a --> r["left_out.json: the next build<br/>of this floor leaves out the same"]
+```
+
+- **What can be left out**: a strip the AI calls a wall, a wall it traced, a piece it boxed; by their ids, before the step uses any. No step inside is touched, and none knows of it: a try starts from the files and writes its answers last, so nothing of a try that tripped stays.
+- **The fewest** (`fewest.py`): first what was in hand when it tripped, where the fault says so; else all of them, then by halves. Where one of two would do, the shorter goes. With 64 walls one cause takes 10 tries on average and 13 at most. A try is the whole step, 5 to 349 s on eleven real floors. **At most 12 tries** (`MOST`, the architect's number): then the floor is lost, with its first fault.
+- **Left out may be a neighbour of the wall at fault**, so the words never say which one is guilty.
+- **Only a fault of ours starts it**, by its kind and never by its words. What stops by plan goes through at once. So does a floor too heavy, also one that grows too heavy on the way.
+- **Too much**: no room is held; or an outside wall was left out, and the ring does not close without it. Then the first fault is told, and no record is left.
+- **The record** `left_out.json`, beside the floor's answers: the ids, the fault, how many tries, and a mark of the walls as read, the sheet and our code. With the same mark the next build leaves out the same at once, as the AI's words on gaps and spaces stand on what that build held. With another one, as after a second look or a mend, everything is tried again.
+- **The status file** has the ids, the tries and the kind and line of the fault, beside "done". No word of the sheet.
+- **A limit on time**: none of its own but the 12 tries. A step that is ended from outside (#577) has its first fault in the log already.
+
+## In the draft
+
+"Our code could not finish the walls here, so it is read without this one, 3.20 m long as read." An outside wall is an outside wall not held, an inside one an inside one ([doubts](quantities.md#doubts)), at its place, with the rooms near it. Where an outside wall is left out and the ring closes without it, the house may have closed on less than there is, a bay gone: so that floor's whole area is in doubt too.
+
+## Proof
+
+- Floors drawn at random, on the code before W1.553: 149 of 2,473 tripped. In all but 2 the search found what to leave out, one piece in nearly all; 12 of those are not measured all the same, as too much would go. Every floor that did not trip gives the same answers, byte for byte.
+- `tests/test_left_out.py`: a fault planted in each part of the step in turn; two causes; two walls that trip only together; each stop by plan; each "too much". `tests/test_fewest.py`: the search.
