@@ -1,0 +1,75 @@
+{
+  "tree": "c505035c04fac39977ab7e0d3f3252bb98f11f5d",
+  "head": "1225868302fef44fdec74b5efb287a22bee04583",
+  "base": "a69ea793a3f62c8e51176cc7a28c6173c2faa5d3",
+  "branch": "claude/bim-w1.579",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T04:58:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.579.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "The first sheet has new behaviour that the design page does not describe. Where no floor is measured it says \"No floor is measured: this draft has no quantities\", adding the way back if a floor was refused. \"So no total is of the whole house\" is now said only where a \"Whole house\" line exists. This change does not touch architecture/design/run.md, and its \"Not supported\" section mentions neither.",
+      "fix": "Add one bullet under \"Not supported\" in architecture/design/run.md with both first-sheet rules: the no-floor sentence and its way back, and when the whole-house sentence is said."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/refusals.py",
+        "bim/run/run.py",
+        "tests/test_refusals.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "The first sheet has new behaviour that the design page does not describe. Where no floor is measured it says \"No floor is measured: this draft has no quantities\", adding the way back if a floor was refused. \"So no total is of the whole house\" is now said only where a \"Whole house\" line exists. This change does not touch architecture/design/run.md, and its \"Not supported\" section mentions neither.",
+          "fix": "Add one bullet under \"Not supported\" in architecture/design/run.md with both first-sheet rules: the no-floor sentence and its way back, and when the whole-house sentence is said."
+        }
+      ],
+      "seconds": 31.2,
+      "tokens": {
+        "input": 274702,
+        "output": 4347
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/rules-register.md",
+        "decisions/0274-a-floor-we-do-not-support-is-in-no-number.md",
+        "requirements/briefs/W1.579.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.8,
+      "tokens": {
+        "input": 70393,
+        "output": 2537
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 49.0,
+  "tokens": {
+    "input": 345095,
+    "output": 6884
+  }
+}
