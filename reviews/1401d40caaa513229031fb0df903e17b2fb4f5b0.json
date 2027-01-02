@@ -1,0 +1,60 @@
+{
+  "tree": "1401d40caaa513229031fb0df903e17b2fb4f5b0",
+  "head": "21101fadd9c4594ef06d476b28764db8c3731cf0",
+  "base": "2f21e33af6f23f1fd5fafcd4dcf581f76a6fb0ea",
+  "branch": "claude/bim-w1.569-by-room",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T05:35:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.569.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/old_work.py",
+        "bim/joblist/scope.py",
+        "bim/run/old_work.py",
+        "tests/test_old_work.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.4,
+      "tokens": {
+        "input": 86044,
+        "output": 1618
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/old-work.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.0,
+      "tokens": {
+        "input": 215268,
+        "output": 3305
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 36.4,
+  "tokens": {
+    "input": 301312,
+    "output": 4923
+  }
+}
