@@ -40,6 +40,7 @@ flowchart LR
 | `bim/reader/job/meets.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/ring.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/settle.py` | `architecture/design/reader-walls.md` |
+| `bim/reader/job/wall_colour.py` | `architecture/design/wall-colours.md` |
 | `proto/w1232/look_again.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/open_lines.py` | `architecture/design/reader-rooms.md` |
 | `bim/reader/job/room_names.py` | `architecture/design/reader-rooms.md` |
