@@ -1,0 +1,148 @@
+{
+  "tree": "bc7b0c074e63882ba3ba732dd301129859bf55f7",
+  "head": "837daf86a8bc2703898c8d3750b3c87a93cca411",
+  "base": "efb6d5cacbba184dbd89eb730ea35252d8490573",
+  "branch": "claude/bim-w1.587-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T05:46:43Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.569.md",
+    "requirements/briefs/W1.587.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/same_runs.py",
+      "kind": "remark",
+      "problem": "The column is read over whichever side lacks it, because `main` uses `added(a) ^ added(b)`. If the 'before' draft has 'On the picture' or 'Rooms on the picture' and the 'after' draft has lost it, the run prints 'read over' and still ends with 0. That hides a regression that drops the room numbers. The brief's case is only a draft made before W1.587 set beside one made now.",
+      "fix": "Read a column over only when the 'before' draft lacks it and the 'after' draft has it (`added(b[k]) - added(a[k])`), so a column lost in 'after' counts as not the same. Add a case to test_on_picture.py that expects `main(new, old) == 1`."
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The new bullet cites the gap as P1468, but `requirements/parking-lot.md` has two rows numbered P1468: line 432 (the scorer still counts a room that is not of this home) and line 573 (a large part of a floor in no room, W1.579). A reader following the ID can land on the wrong item.",
+      "fix": "Give one of the two parking rows a free number from `python tools/next_id.py p`. If the row at line 432 is the one renumbered, update this bullet to match."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_walls.py",
+        "bim/joblist/old_work.py",
+        "bim/joblist/scope.py",
+        "bim/run/floor_questions.py",
+        "bim/run/large_gap.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/old_plans.py",
+        "bim/run/old_work.py",
+        "bim/run/on_picture.py",
+        "bim/run/part.py",
+        "bim/run/question.py",
+        "bim/run/run.py",
+        "bim/run/theirs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 131.7,
+      "tokens": {
+        "input": 743986,
+        "output": 18648
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/scene.py",
+        "tests/code_size.txt",
+        "tests/run_house.py",
+        "tests/test_floor_questions.py",
+        "tests/test_not_of_this_home.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_parts_add_up.py",
+        "tests/test_old_work.py",
+        "tests/test_on_picture.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_part_question.py",
+        "tests/test_refusals.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py",
+        "tools/same_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/same_runs.py",
+          "kind": "remark",
+          "problem": "The column is read over whichever side lacks it, because `main` uses `added(a) ^ added(b)`. If the 'before' draft has 'On the picture' or 'Rooms on the picture' and the 'after' draft has lost it, the run prints 'read over' and still ends with 0. That hides a regression that drops the room numbers. The brief's case is only a draft made before W1.587 set beside one made now.",
+          "fix": "Read a column over only when the 'before' draft lacks it and the 'after' draft has it (`added(b[k]) - added(a[k])`), so a column lost in 'after' counts as not the same. Add a case to test_on_picture.py that expects `main(new, old) == 1`."
+        }
+      ],
+      "seconds": 31.7,
+      "tokens": {
+        "input": 171582,
+        "output": 4116
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/old-work.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/viewer.md",
+        "architecture/flows.md",
+        "decisions/0277-a-person-says-what-the-work-is-where-the-old-house-stands.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.569.md",
+        "requirements/briefs/W1.571.md",
+        "requirements/briefs/W1.587.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The new bullet cites the gap as P1468, but `requirements/parking-lot.md` has two rows numbered P1468: line 432 (the scorer still counts a room that is not of this home) and line 573 (a large part of a floor in no room, W1.579). A reader following the ID can land on the wrong item.",
+          "fix": "Give one of the two parking rows a free number from `python tools/next_id.py p`. If the row at line 432 is the one renumbered, update this bullet to match."
+        }
+      ],
+      "seconds": 49.3,
+      "tokens": {
+        "input": 462291,
+        "output": 6954
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 212.9,
+  "tokens": {
+    "input": 1377859,
+    "output": 29718
+  }
+}
