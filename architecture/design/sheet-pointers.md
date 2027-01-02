@@ -62,8 +62,8 @@ The AI gives no number, no place and no sheet that is not in the register ([prin
 
 The number on the note and the one in the title block are seldom written alike. So they are compared in this order, and the first rule that fits **exactly one** sheet holds:
 
-1. The same, once spaces, dashes and capitals are left out.
-2. The note has only the end of the number ("210" for "1234-AR-210"), and one sheet of the register ends so.
+1. The same, part by part: how the parts are joined, and capitals, do not count.
+2. The note has only the last **parts** of the number, and one sheet of the register ends in just those. A part ends at a dash, a space, a stroke or where letters turn to digits: "210" is "1234-AR-210" and "A-210", and never "A-1210".
 3. The same, among the sheets of the kind the note names ("structural drawing 210").
 4. By its title: one sheet, drawing or table of that name, on this sheet before any other.
 
@@ -184,7 +184,7 @@ The words of a note stay in the job's own folder. The status file and the log ge
 |---|---|---|
 | Every pointer has one end | drawn folders at random: any order, any names, circles, copies, revisions | stops |
 | Pointers found | on the plans of each open job somebody who did not write it lists them first, sealed; then net and gross, by form | told, by form |
-| Tied to a wrong sheet with no word | the same list | stops, at one |
+| Tied to a wrong sheet with no word | the same list; drawn: "210" asked for, only "1210" there: missing | stops, at one |
 | Called missing and it is there | the same list | told; each is looked at |
 | Facts that came by a pointer | against our own measure: wall types, heights and door sizes, net and gross by house, before and after | the gross of all goes up: stops |
 | With a folder that has no pointer | every known house | 0 different |
