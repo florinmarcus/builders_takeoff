@@ -295,3 +295,11 @@ def test_a_floor_says_which_kind_is_not_whole_or_that_somebody_looked():
 def test_a_word_that_is_no_kind_stops_the_count(word):
     with pytest.raises(ng.Stopped, match="'insde' is no kind of doors"):
         nd.score(*house({"doors": [A], word: ["insde"]}))
+
+
+def test_the_measure_of_another_tool_is_refused_in_a_sentence():
+    import evals.net_gross_walls as nw
+    doors, mine = files([A], [])
+    for tool, measured in ((nw, doors), (nd, {"form": nw.TRUTH, "houses": {"P-999": {"floors": [{"floor": F, "walls": []}]}}})):
+        with pytest.raises(ng.Stopped, match="a file is in the form"):
+            tool.score(measured, mine)
