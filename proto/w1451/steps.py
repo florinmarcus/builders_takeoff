@@ -7,7 +7,6 @@ import hashlib
 import io
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -345,13 +344,11 @@ class Scripts:
 
 
 def _told_before(failed: str) -> dict[str, object]:
-    """What a step that failed under a version before W1.567 saved, as one line of words. Only the type of a fault of ours is passed on: of any other line
-    nobody can say by now whether it holds a word of a sheet."""
+    """What a step that failed under a version before W1.567 saved, as one line of words. None of them is passed on, as any may be a word of a sheet: only
+    which step it was, and whether the fault is ours."""
     step, _, why = failed.partition(": ")
-    error = why.removeprefix(faults.FAULT).partition(":")[0] if why.startswith(faults.FAULT) else ""
-    if not error:
-        return {"told": f"{step}: the terminal says why", "ours": False}
-    return {"told": f"{step}: {faults.Told(faults.OURS, error if error.replace('.', '').isidentifier() else '').shared()}", "ours": True}
+    ours = why.startswith(faults.FAULT)
+    return {"told": f"{step}: {faults.Told(faults.OURS).shared() if ours else 'the terminal says why'}", "ours": ours}
 
 
 def _script(name: str) -> list[str]:

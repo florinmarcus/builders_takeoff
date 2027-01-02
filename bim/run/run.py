@@ -170,7 +170,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         return done
     works, answers, notes = done
     d = listing.draft(storeys, works, not_yours, job is None or job.is_all_new)
-    missed = []                                               # the marks of the drawings that the list does not have
+    missed = []                                               # the checks of the list that did not pass
     for n, b in enumerate(blocks := listing.blocks(storeys), 1):
         names = {s.name for s in b}
         of = [(x.floor, x.at, x.storey.reading.scale) for x in looked if x.storey.name in names]

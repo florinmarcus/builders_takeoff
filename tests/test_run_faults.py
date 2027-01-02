@@ -186,12 +186,9 @@ def test_who_starts_the_run_reads_why_it_stopped_in_a_line(tmp_path, monkeypatch
 
 
 @pytest.mark.parametrize(("saved", "told", "ours"), [
-    (f"step 04 build: {faults.FAULT}ZeroDivisionError: /home/a person/x", f"step 04 build: {faults.FAULT}ZeroDivisionError", True),
-    (f"step 04 build: {faults.FAULT}json.decoder.JSONDecodeError", f"step 04 build: {faults.FAULT}json.decoder.JSONDecodeError", True),
-    (f"step 04 build: {faults.FAULT}a person bedroom", f"step 04 build: {faults.FAULT}the terminal says which", True),             # the last of several lines
-    ("step 05 label: KeyError: 'a person bedroom'", "step 05 label: the terminal says why", False),
-    ("step 05 label: no such room, a person bedroom", "step 05 label: the terminal says why", False)])
-def test_a_floor_that_failed_under_older_code_is_told_as_it_was(saved, told, ours):
+    *((f"step 04 build: {faults.FAULT}{x}", f"step 04 build: {faults.FAULT}the terminal says which", True) for x in ("KeyError: 'a bedroom'", "Bedroom", "a b")),
+    *((f"step 05 label: {x}", "step 05 label: the terminal says why", False) for x in ("KeyError: 'a bedroom'", "no such room, a bedroom", "Bedroom"))])
+def test_of_a_floor_that_failed_under_older_code_the_step_is_told_and_whether_it_is_ours_and_no_word_more(saved, told, ours):
     """Found by the runner on a known house: its saved run holds the words alone, and the draft then said less than before."""
     pytest.importorskip("pymupdf")
     from proto.w1451.steps import _told_before
