@@ -141,6 +141,11 @@ def test_only_a_fault_of_ours_starts_a_search(tmp_path, step, error, starts):
     assert len(step.tries) == 1
 
 
+def nothing_of_a_try_stays(run):
+    """A try that ended has written its answers: a floor with too few walls, and no word of it."""
+    return not any((run / f"{n}.json").exists() for n in ("answers", "gaps"))
+
+
 def test_the_search_ends_after_twelve_tries_and_the_first_fault_is_told(tmp_path, step, monkeypatch):
     step.trips = {("H8",): ("found", ZeroDivisionError("the first")), ("H9",): ("found", ValueError("b"))}
     _, run = read(tmp_path, "whole", room.SIDES | room.WHOLE | INNER)
@@ -151,6 +156,7 @@ def test_the_search_ends_after_twelve_tries_and_the_first_fault_is_told(tmp_path
     with pytest.raises(ZeroDivisionError, match="the first"):
         read(tmp_path, "short", room.SIDES | room.WHOLE | INNER)
     assert len(step.tries) == needed and not (tmp_path / "short" / "run" / left_out.RECORD).exists()         # the first time, and the tries
+    assert nothing_of_a_try_stays(tmp_path / "short" / "run")
 
 
 @pytest.mark.parametrize("why", ["nothing helps", "the ring stays open", "no room", "too heavy on the way"])
@@ -162,6 +168,7 @@ def test_where_too_much_would_go_the_first_fault_is_told_and_no_record_is_left(t
     with pytest.raises(ZeroDivisionError, match="the first"):
         read(tmp_path, "a", strips)
     assert not (tmp_path / "a" / "run" / left_out.RECORD).exists()
+    assert nothing_of_a_try_stays(tmp_path / "a" / "run")
 
 
 def test_the_first_fault_is_in_the_log_before_the_search(tmp_path, step, monkeypatch):

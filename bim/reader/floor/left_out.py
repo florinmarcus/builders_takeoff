@@ -54,7 +54,8 @@ def build(step: Step, config: Path, run: Path) -> None:
         pieces = {x.id: x for x in _pieces(run)}
         got, tries = _search(step, config, run, pieces, out, [i for _, i in faults.things(e)])
         if got is None or got != out and _too_much(run, any(pieces[i].outside for i in got)):
-            (run / RECORD).unlink(missing_ok=True)
+            for n in (RECORD, "answers.json", "gaps.json"):   # a try that ended wrote a floor with too few walls
+                (run / n).unlink(missing_ok=True)
             raise
         if got != out:                                        # else the fault did not come back: all is as it was
             told = {"of": mark, "tries": tries, "fault": why.record(), "left_out": [
