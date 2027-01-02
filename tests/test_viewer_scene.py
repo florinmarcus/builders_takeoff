@@ -101,6 +101,7 @@ def told_once(got):
     whole = {(w["floor"], w["kind"], q["id"]) for q in got["questions"] for w in q["whole"]}
     for x in got["things"]:
         own = {a["question"] for a in x["doubts"]}
+        assert not x["floor_only"] or x["sure"] == "in doubt" and set(x["questions"]) - own, x
         assert own <= set(x["questions"]) and len(own) == len(x["doubts"]) and all(a["text"] for a in x["doubts"]), x
         assert all((x["floor"], x["kind"], q) in whole for q in set(x["questions"]) - own), x
 
@@ -280,11 +281,32 @@ def test_a_doubt_about_some_rooms_of_a_floor_stays_on_each_with_its_own_case():
 def test_where_each_of_them_has_a_case_of_its_own_each_keeps_its_line():
     """Three things that one question is about: with one and the same words it stands on the floor, with other words on each."""
     def things(*texts):
-        return [{"floor": "f0", "kind": "inside door", "held": "counted", "questions": ["Q1"], "doubts": [{"question": "Q1", "text": x}]} for x in texts]
+        return [{"id": "x", "sure": "in doubt", "floor": "f0", "kind": "inside door", "held": "counted", "questions": ["Q1"], "doubts": [{"question": "Q1", "text": x}]} for x in texts]
+    state = {"x": lambda _: "No doubt found"}
     same, other = things("a door to check: no swing", *["a door to check: no swing"] * 2), things("a door to check: no swing", "a door to check: two tags", "a door to check: no swing")
-    assert _told_once(same) == {"Q1": [{"floor": "f0", "kind": "inside door", "text": "a door to check: no swing"}]} and not any(x["doubts"] for x in same)
-    assert _told_once(other) == {} and all(x["doubts"] for x in other)
-    assert _told_once(things("the same", "the same")) == {}
+    assert _told_once(same, state) == {"Q1": [{"floor": "f0", "kind": "inside door", "text": "a door to check: no swing"}]} and not any(x["doubts"] for x in same)
+    assert _told_once(other, state) == {} and all(x["doubts"] for x in other)
+    assert _told_once(things("the same", "the same"), state) == {}
+
+
+def test_in_doubt_with_its_floor_alone_is_what_the_draft_would_say_without_the_floors_questions():
+    """The garage has nothing of its own. The same garage with a side that our code drew is in doubt by itself, whatever the floor is asked."""
+    got, _, _ = made(read(d.ground()), read(d.upper(), F))
+    assert {x["name"]: x["floor_only"] for x in got["things"] if x["kind"] == "room" and x["floor"] == "f0"} == {"Kitchen + Dining Room": False, "Utility": False, "Garage": True}
+    a = d.ground()
+    a["rooms"]["R3"]["outline_basis"] = "assumed"
+    got, _, _ = made(read(a), read(d.upper(), F))
+    garage = called(got, "Garage")
+    assert (garage["sure"], garage["floor_only"]) == ("in doubt", False)
+
+
+def test_a_wall_in_doubt_by_how_its_line_was_measured_is_not_laid_on_the_floor():
+    """Two walls on one line that is assumed, for a doubt that names one of them: the other has no doubt to tell, and is in doubt all the same."""
+    a = d.ground()
+    a["questions"] = [{"id": "Q1", "cause": "a wall with no line drawn on one side", "elements": ["U"]}]
+    got, _, _ = made(read(a))
+    for x in (x for x in got["things"] if x["kind"] == "inside wall" and x["sure"] == "in doubt"):
+        assert not x["floor_only"]
 
 
 def with_every_kind(held):

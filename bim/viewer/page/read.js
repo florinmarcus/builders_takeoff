@@ -50,7 +50,7 @@ function read(file) {
       h: t.top && t.foot ? t.top.m : null, tall: t.top && t.foot ? t.top.m - t.foot.m : null, y0: t.foot ? t.foot.m : 0, flat: known !== 'out' && known !== 'in' && known !== 'door', line: t.middle && t.middle.map(turn), asks: list(t.questions).map((q) => asked[q]).filter(Boolean), own: [], sizes: list(t.sizes).map((s) => ({ ...s, n: s.number, unit: unit(s.unit) })) };
     // its own doubts, each with its one line; and the questions of its whole floor. A file of contract 1.0 does not part them
     e.mine = t.doubts ? t.doubts.map((a) => asked[a.question] && { q: asked[a.question], line: a.text }).filter(Boolean) : e.asks.map((q) => ({ q, line: q.text }));
-    e.wide = e.asks.filter((q) => !e.mine.some((a) => a.q === q)); e.alone = e.sure === 'in doubt' && !e.mine.length && e.wide.length > 0;
+    e.wide = e.asks.filter((q) => !e.mine.some((a) => a.q === q)); e.alone = t.floor_only === true;
     e.rank = e.mine.some((a) => big.has(a.q.id));
     if (f) { e.f = f; (e.poly || e.pin ? f.els : f.lost).push(e); } else { e.poly = e.pin = null; e.no_place ||= 'The file does not say on which floor it is.'; } // on no floor: no place to show
   }

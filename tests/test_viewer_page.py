@@ -131,12 +131,13 @@ def asked_much():
     rooms = [t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0"]
     file["questions"] = [{"id": f"Q{n}", "text": f"Number {n}. {LONG}", "answer": None, "whole": [] if n <= 10 else [{"floor": "f0", "kind": "room", "text": "the same of each"}]} for n in range(1, 31)]
     for t in file["things"]:
-        t["questions"], t["doubts"] = [], []
+        t["questions"], t["doubts"], t["floor_only"] = [], [], False
     file["questions"].append({"id": "A1", "text": "An answered one.", "answer": "Yes, flat", "whole": []})
     for t in rooms:
         t["sure"], t["questions"] = "in doubt", [q["id"] for q in file["questions"]]
         t["doubts"] = [{"question": f"Q{n}", "text": f"case {n} of this room alone"} for n in range(1, 11)] + [{"question": "A1", "text": "your answer on this room"}]
     rooms[0]["doubts"], rooms[0]["questions"] = [], rooms[0]["questions"][10:-1]
+    rooms[0]["floor_only"] = True
     fits(file)
     return file, rooms
 
@@ -155,6 +156,15 @@ def test_a_card_is_short_and_what_is_asked_of_the_whole_floor_is_told_once_there
     assert "Ground floor?" in " ".join(said["tags"]) and "First floor?" not in " ".join(said["tags"])
     marked = {t for t in said["tags"] if t.endswith("?")}
     assert any(room["name"].split(" + ")[0] in t for t in marked) and not any(calm["name"].split(" + ")[0] in t for t in marked)
+
+
+def test_a_room_in_doubt_with_no_question_to_tell_keeps_its_mark(tmp_path):
+    """On a floor that is asked about too: what the floor is asked is not why."""
+    file, (room, *_) = asked_much()
+    room["floor_only"] = False
+    said = opened(tmp_path, file)
+    assert "In doubt." in said["cards"][room["id"]] and "only as its whole floor" not in said["cards"][room["id"]]
+    assert any(room["name"] in t and t.endswith("?") for t in said["tags"])
 
 
 def test_every_question_stands_in_full_in_the_tour_with_all_that_it_is_about(tmp_path):

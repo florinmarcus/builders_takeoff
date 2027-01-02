@@ -489,6 +489,10 @@
         }
        }
       }
+     },
+     "floor_only": {
+      "type": "boolean",
+      "description": "Since 1.1. True: it is in doubt by questions of its whole floor alone, and by nothing of its own."
      }
     }
    },
