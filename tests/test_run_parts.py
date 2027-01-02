@@ -657,8 +657,11 @@ def test_stairs_that_were_not_read_put_every_floor_and_ceiling_of_that_floor_in_
     assert {x.state for x in new} == {"In doubt"} and all(x.line.how.count(listing.UNREAD) == 1 for x in new)
     rooms = [x for x in was.lines if x.line.storey == floors[-1] and x.line.item == li.FLOOR and x.line.what != li.TOTAL]
     assert "No doubt found" in {x.state for x in rooms}       # with the stairs read: today's silent line, on the floor that holds the stair
-    other = [(a, b) for a, b in zip(was.lines, now.lines, strict=True) if b not in new and b.line.storey != li.HOUSE]
-    assert other and all((a.state, a.line.how) == (b.state, b.line.how) for a, b in other)                    # no wall, no door, no skirting and no other floor
+    under = [x for x in now.lines if x.line.what != li.TOTAL and any(d.kind == "open_above" for d in x.line.doubts)]                       # W1.574: a stair nobody read may open their ceiling
+    assert len(under) > len([x for x in was.lines if x.line.what != li.TOTAL and any(d.kind == "open_above" for d in x.line.doubts)]) or len(floors) == 1
+    assert {(x.line.storey, x.line.what) for x in under} == ({(G, "Landing"), (G, "Bathroom")} if len(floors) > 1 else set()) and all(x.line.item == li.CEILING and x.state == "In doubt" for x in under)
+    other = [(a, b) for a, b in zip(was.lines, now.lines, strict=True) if b not in new and b.line.storey != li.HOUSE and not (under and (b.line.storey, b.line.item) == (G, li.CEILING))]
+    assert other and all((a.state, a.line.how) == (b.state, b.line.how) for a, b in other)                    # no wall, no door, no skirting, and of another floor the ceilings below alone
     assert [(x.storey, x.why, x.where) for x in now.not_measured if x.name == listing.NO_STAIRS] == [(floors[-1], "step 21 stairs: made up.", "P-9")]
     if len(floors) > 1:
         assert all(not x.line.clear for x in now.lines if x.line.storey == li.HOUSE and x.line.item in (li.FLOOR, li.CEILING))

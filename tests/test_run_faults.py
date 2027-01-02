@@ -217,7 +217,7 @@ def test_a_fault_in_each_step_of_one_floor_leaves_the_other_as_it_is_and_is_in_t
     stairs = "stairs" in log[0]["step"]
     _, without = draft("b", 0 if stairs else 1)               # with no fault at all, or with the floor lost at its first step
 
-    def ground(of):                                           # a stair not read upstairs is said on this floor's totals too (and P1466), so there the numbers alone
+    def ground(of):                                           # a stair not read upstairs is said on this floor's totals too, so there the numbers alone
         return [r[:5] if stairs else r for r in of["lines"] if r[1] == G]
     assert ground(got) == ground(without) and len(ground(got)) > 5
     if stairs:                                                # the floor is listed without its stair
