@@ -575,3 +575,4 @@ Stale, superseded or no longer wanted. The ID stays taken.
 | P591 | the ends meet since W1.367, a short face keeps its own direction since W1.373; the cause left is P690 | 2026-12-29 |
 | P590 | built: a line that runs on past both ends of a wall is no plaster (W1.379) | 2026-12-29 |
 | P1137 | built (W1.471, ADR 0219): a question that moves no number takes none of the ten, but "is it all new work?", one fact is asked once | 2026-12-31 |
+| P1479 | next | bim | W1.589: a wall named as "new" is kept as one left out is, so in a job that is not all new its metres still say "if some of that stands already, say so", though the person said new. | Keep which walls were said to be new beside the types, and let `new_walls.settled` take them as spoken of. | a person is asked again what they have said |

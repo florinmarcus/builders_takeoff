@@ -11,7 +11,8 @@ from bim.bimmodel.type_said import FRAMED, MASONRY
 from bim.joblist import lines as li
 from bim.joblist.wall_types import SCREEN, STANDS
 
-NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 23: "Windows and roof lights", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
+TOGETHER = 0                              # no section: what a total adds up stands in several
+NAMES = {TOGETHER: "The new inside walls together", 14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 23: "Windows and roof lights", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
          29: "Painting and decorating", 30: "Hung ceilings"}
 
 
@@ -31,7 +32,11 @@ SAME_WALLS = " Two lines measure the same walls, one with the openings left in a
 # a framed wall is one item with its boards, and this area holds both faces of each inside wall (W1.538)
 BOARDS = ("For finishes, such as skim, paint or tiles. By the standard (NRM 2, 20) the boards of a framed inside wall go with that wall: "
           "do not count them here again.")
+OF_ALL = "Every type together. Its lines stand below, each in its own section or with none settled: do not add it to them."
 ITEMS = {                                 # in the order they stand inside a section
+    li.NEW_LENGTH: Place("New inside walls, length", TOGETHER, OF_ALL),
+    li.NEW_GROSS: Place("New inside walls, area of one side, openings left in", TOGETHER, OF_ALL + SAME_WALLS),
+    li.NEW_NET: Place("New inside walls, area of one side, less the openings whose size was read", TOGETHER, OF_ALL + SAME_WALLS),
     li.WINDOW: Place("Window", 23, "Looked for once. Sills and lintels are not read."),
     li.INSIDE_DOOR: Place("Inside door", 24),
     li.OUTSIDE_DOOR: Place("Outside door", 24),
@@ -70,4 +75,4 @@ def place_of(item: str, made: str = "", is_finish: bool = False) -> Place:
     return replace(x, section=SAID[made], note=f"What it is made of is by your answer: {made}.{x.note.removeprefix(MADE_OF)}") if made else x
 
 
-__all__ = ["ITEMS", "NAMES", "Place", "place_of"]
+__all__ = ["ITEMS", "NAMES", "TOGETHER", "Place", "place_of"]
