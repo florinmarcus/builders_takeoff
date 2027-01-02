@@ -1,0 +1,66 @@
+{
+  "tree": "cd8cbd71c381db997017e08966662eebe8183ffc",
+  "head": "fa3721a89cd5908a11741631b59a23c7bb70c781",
+  "base": "8d356507bad1642d0ba99792f3aa8e58796dc238",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T02:47:24Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "kind": "wrong number",
+      "problem": "\"But no silly question: a scale is 1:50 or 1:100\" can be read as \"do not ask about the scale, assume 1:50 or 1:100\". That contradicts AGENTS.md rule 4: a missing scale is a question, not a guess. Input: a sheet with no readable scale that is really drawn at 1:20 or 1:200. A session acting on this line would assume 1:50 or 1:100, and every length and area from that sheet would be wrong.",
+      "fix": "Say what is meant. For example: \"A missing or unproved scale is still asked about, as AGENTS.md rule 4 says. The question offers the likely answers, 1:50 or 1:100, and takes any other. Do not ask where the sheet already proves its scale.\""
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The new paragraph makes a third decision rule for changes meant to refuse a floor. The accepted ADR 0270 says a floor that ran and now does not run stops a change, and the text above says a floor that stops counts as all missed. No new ADR records the exception, although AGENTS.md asks for one when a decision is made or changed. The architect's ruling applies \"until Florin has agreed\", with no mark saying what passes.",
+      "fix": "Add a new ADR for the refusal rule, marked as proposed until Florin agrees, and link it from the paragraph. State in it that the brief fixes the pass mark before the work (how many bad floors must be refused and how many good floors may be lost), and that it is an exception to ADR 0270's \"a floor that ran does not run\" stop."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "kind": "wrong number",
+          "problem": "\"But no silly question: a scale is 1:50 or 1:100\" can be read as \"do not ask about the scale, assume 1:50 or 1:100\". That contradicts AGENTS.md rule 4: a missing scale is a question, not a guess. Input: a sheet with no readable scale that is really drawn at 1:20 or 1:200. A session acting on this line would assume 1:50 or 1:100, and every length and area from that sheet would be wrong.",
+          "fix": "Say what is meant. For example: \"A missing or unproved scale is still asked about, as AGENTS.md rule 4 says. The question offers the likely answers, 1:50 or 1:100, and takes any other. Do not ask where the sheet already proves its scale.\""
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The new paragraph makes a third decision rule for changes meant to refuse a floor. The accepted ADR 0270 says a floor that ran and now does not run stops a change, and the text above says a floor that stops counts as all missed. No new ADR records the exception, although AGENTS.md asks for one when a decision is made or changed. The architect's ruling applies \"until Florin has agreed\", with no mark saying what passes.",
+          "fix": "Add a new ADR for the refusal rule, marked as proposed until Florin agrees, and link it from the paragraph. State in it that the brief fixes the pass mark before the work (how many bad floors must be refused and how many good floors may be lost), and that it is an exception to ADR 0270's \"a floor that ran does not run\" stop."
+        }
+      ],
+      "seconds": 33.0,
+      "tokens": {
+        "input": 78900,
+        "output": 4808
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 33.1,
+  "tokens": {
+    "input": 78900,
+    "output": 4808
+  }
+}
