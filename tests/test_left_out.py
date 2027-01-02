@@ -217,6 +217,22 @@ def test_the_glass_step_hands_on_what_was_left_out(tmp_path, step, at):
     assert json.loads((run / "glass" / "gaps.json").read_text())["gaps"] == now["gaps"]
 
 
+def test_a_later_search_that_finds_nothing_keeps_the_record_that_the_words_stand_on(tmp_path, step):
+    """Without it, the floor stayed refused also once the fault was mended: "has moved since it was labelled"."""
+    step.trips = {("H5",): ("found", ValueError("x"))}
+    _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | MORE)
+    worded(run)
+    config, had = run.parent / "config.json", left_out.fact(run)
+    step.trips[()] = ("read_rooms", KeyError("whatever is left out"))
+    with pytest.raises(KeyError):
+        left_out.build(step.build.main, config, run)
+    assert left_out.fact(run) == had
+    step.trips, trace = {}, run / "trace.json"                # both mended: a new mark, as of other code
+    trace.write_text(json.dumps({**json.loads(trace.read_text()), "doubts": ["another reading"]}))
+    left_out.build(step.build.main, config, run)
+    assert left_out.fact(run) == {} and len(json.loads((run / "gaps.json").read_text())["gaps"]) == 2
+
+
 def test_where_the_fault_is_mended_the_words_go_back_to_the_places_they_were_given_for(tmp_path, step):
     step.trips = {("H9",): ("found", ValueError("x"))}
     _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | MORE)

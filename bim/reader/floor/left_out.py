@@ -51,15 +51,15 @@ def build(step: Step, config: Path, run: Path) -> None:
         pieces = {x.id: x for x in _pieces(run)}
         got, tries = _search(step, config, run, pieces, [i for _, i in faults.things(e)])
         if not got or _too_much(run, any(pieces[i].outside for i in got)):
-            (run / RECORD).unlink(missing_ok=True)
-            raise
+            raise                                             # a record of before stays: the AI's words may stand on it
         told = {"of": mark, "tries": tries, "fault": why.record(), "left_out": [
             {"id": x.id, "outside": x.outside, "line": x.line, "length_m": x.length} for x in pieces.values() if x.id in got]}
-    if told or had:
-        _words(run)
-    (run / RECORD).unlink(missing_ok=True)
     if told:
         _tell(run, told)
+    if told or had:                                           # the record first and off last: ended in between, the words still go by their places
+        _words(run)
+    if not told:
+        (run / RECORD).unlink(missing_ok=True)
 
 
 def is_moved(run: Path, out: frozenset[str]) -> bool:
