@@ -24,6 +24,7 @@ from tests import test_rooms_step as room
 
 KINDS = ("any", "short", "short", "beside", "beside", "doubled", "doubled", "slant", "slant_beside", "through")
 SWAPPED, BOXED = 100_000, 200_000
+LONGEST_M = 8                                                         # no wall drawn here is over 6 m, and a corner adds a little
 LATE_S = 15                                                           # a floor is read in a fifth of a second
 
 
@@ -139,7 +140,9 @@ def stops(seed: int, sums: bool = False) -> tuple[str | None, dict | None]:
     signal.alarm(LATE_S * (4 if sums else 1))
     try:
         with tempfile.TemporaryDirectory() as d:
-            return None, room.read(Path(d), **floor(seed))
+            got = room.read(Path(d), **floor(seed))
+        far = [w["id"] for w in got["walls"].values() if max(math.dist(*w["face_a"]), math.dist(*w["face_b"])) > LONGEST_M]
+        return f"longer than all that is drawn: {far}" if far else None, got
     except Exception as e:
         where = [f for f in traceback.extract_tb(e.__traceback__) if "/bim/" in f.filename or "/w1232/" in f.filename]
         return f"{type(e).__name__}: {e}, " + " < ".join(f"{Path(f.filename).name} {f.name}" for f in where[::-1][:4]), None

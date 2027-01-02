@@ -1,0 +1,64 @@
+{
+  "tree": "ba563866c3b8f1a41fe2ab048c41476a97a7de03",
+  "head": "17b91957c57d39ab224d5f719eeaf2e1b792e8a4",
+  "base": "da92426da45aec2672602a71579768992e6ad083",
+  "branch": "claude/bim-w1.581",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:22:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.581.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/lines.py",
+        "bim/reader/floor/walls.py",
+        "tests/random_floors.py",
+        "tests/test_random_floors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.6,
+      "tokens": {
+        "input": 97703,
+        "output": 4305
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "requirements/briefs/W1.581.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.5,
+      "tokens": {
+        "input": 205915,
+        "output": 2941
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 58.0,
+  "tokens": {
+    "input": 303618,
+    "output": 7246
+  }
+}
