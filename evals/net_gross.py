@@ -28,6 +28,7 @@ TRUTH, OURS = "w1475-truth-1", "w1551-ours-3"
 TOUCHES, COVERS = 0.10, 0.50              # less of a space of ours on a room than this only touches it; a room covered by this much is in that space's row
 SMALL, SMALL_M2 = 0.05, 1.0               # a row off by no more than this share, and by less than this, is small: not silent, and not warned of
 STILL_M2 = 0.1                            # of saved answers, less than this on a house is no move
+NO_MORE = "{} ran and does not run any more"
 GOOD = 0.10                               # a house under this gross may not go over it by a change (ADR 0270)
 EPS = 1e-6
 NEAR_M = 0.5                              # a question at a place no further than this from a missed room is about that room
@@ -300,7 +301,7 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
         return mean(side, h, "gross") / true if (true := mean(side, h, "true")) > EPS else 0.0
     spoilt = [h for h in up if share(old, h) < GOOD <= share(new, h) - EPS]
     stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all"] if not dark and silent > quiet + EPS else []),
-             *(f"{h} was under {GOOD:.0%} gross and is over it" for h in spoilt), *(f"{x} ran and does not run any more" for x in stopped)]
+             *(f"{h} was under {GOOD:.0%} gross and is over it" for h in spoilt), *map(NO_MORE.format, stopped)]
     both = f"{len(down)} {'house' if len(down) == 1 else 'houses'} better and {len(up)} worse"
     apart = all_ < -still - EPS and len(up) > len(down) or all_ > still + EPS and len(down) > len(up)
     told = [both, *(["the two ways do not agree, so the architect decides"] if apart else []), *(f"{h} got worse by {every[h][0]:.1f} {unit}" for h in up),
@@ -471,7 +472,7 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
              unmeasured: Callable[[Mapping], list[str]] = lambda _: [], unproved: str = "",
              every: Callable[[Mapping, Mapping], list[Floor]] | None = None, whose: str = "") -> int:
     """New files alone, each as a blind set; or old beside new, with the verdict. `count`: a measure and a file of ours to floors; `printed`: their table; `unmeasured`:
-    the floors with no such measure, which are named; `unproved`: why no verdict can be given at all; `every`: all the
+    the floors with no such measure, which are named; `unproved`: why the amounts give no verdict: then only a floor that stopped running does; `every`: all the
     floors, where `count` gives a part of them: whether a house ran is told of all; `whose`: which
     floors those are, where some are not in it: then no house is called whole."""
     ap = argparse.ArgumentParser(description=f"Net and gross of {what} by house, and what of it the draft warned of.")
@@ -503,7 +504,8 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     old, new = ([by_house(floors[p]) for p in side] for side in (a.old, a.new))         # two versions: a floor that did not run is missed (ADR 0262)
     for title, side in (("Old", old), ("New", new)):
         print("\n".join(printed(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
-    got = Verdict("not proven", unproved) if unproved else verdict(old, new, a.saved, unit, no_longer([floors[p] for p in a.old], [floors[p] for p in a.new]))
+    stopped = no_longer([floors[p] for p in a.old], [floors[p] for p in a.new])
+    got = verdict(old, new, a.saved, unit, stopped) if not unproved else Verdict("worse", "; ".join([*map(NO_MORE.format, stopped), unproved])) if stopped else Verdict("not proven", unproved)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     print("That is for a change meant to move numbers. One meant to move nothing may differ nowhere: the replay says it.")
     return 0
