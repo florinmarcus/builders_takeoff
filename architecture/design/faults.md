@@ -82,7 +82,7 @@ does not turn up there, each floor is laid down alone first, in its own top.
 
 ## Whose fault is it: the AI's answer, or our check
 
-The one place where types as wide as `KeyError` are caught (`ask.py: _why`, W1.574). An answer of the AI may have any shape, and our check then trips over it. Our check may also have a bug.
+Here types as wide as `KeyError` are caught round our own code (`ask.py: _why`, W1.574), against rule 3. Two others do so, each round one reading of data that may have any shape: the time in a person's answer (`when` in `bim/run/gates.py`), and a line of the log of questions that a stopped run cut short (`questions` in `bim/reader/floor/asked.py`). An answer of the AI may have any shape, and our check then trips over it. Our check may also have a bug.
 
 ```mermaid
 flowchart LR
