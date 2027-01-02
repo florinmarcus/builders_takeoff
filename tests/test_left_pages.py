@@ -36,7 +36,7 @@ def test_every_page_has_one_row_those_a_person_may_miss_first():
 
 @pytest.mark.parametrize(("words", "named"), [
     ("Ground floor plan", True), ("PROPOSED FIRST FLOOR PLAN", True), ("Existing elevations", True), ("Section A-A", True), ("Section B", True), ("Elevation 2", True), ("Front elevation, Scale 1:100 @ A3", True), ("Notes\nRoof plan", True),
-    ("Plans and Elevations", True), ("Proposed Floor Plans and Elevations", True), ("PROPOSED ELEVATIONS & SECTION", True), ("GA SECTIONS", True), ("Site Location Plan", True), ("General Arrangement Plan", True), ("Plans, Sections", True),
+    ("Plans and Elevations", True), ("Proposed Floor Plans and Elevations", True), ("PROPOSED ELEVATIONS & SECTION", True), ("GA SECTIONS", True), ("Site Location Plan", True), ("General Arrangement Plan", True), ("Plans, Sections", True), ("Ground Floor Plan - Plot 2", True), ("Front Elevation (North)", True),
     ("Plans and schedules", False), ("Planning statement", False), ("Section 106 agreement", False), ("The plan", False),
     ("Window schedule", False), ("See the first floor plan", False), ("For the walls look at the\nfloor plan", False), ("Plan of the works to be done by others before the start of it all", False), ("Site photographs", False)])
 def test_a_page_is_named_by_a_title_of_its_own_and_not_by_a_note_that_speaks_of_a_plan(words, named):
