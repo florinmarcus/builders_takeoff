@@ -187,9 +187,25 @@ def test_each_kind_says_the_right_thing_of_the_old_house_of_the_site_and_of_what
 
 
 @pytest.mark.parametrize("kind", jb.KINDS)
-def test_the_draft_says_of_a_kind_no_real_house_had_that_it_was_tried_on_drawn_papers_only(kind):
-    top = jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
-    assert ("tried on drawn papers only: please check" in top) is (kind not in ("in place of old", "beside one that stays")) and "by the papers, confirmed" in top
+def test_the_draft_says_how_far_its_kind_of_job_was_tried(kind, monkeypatch):
+    def top():
+        return jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
+    care = "No estimator has checked one yet. Look at it with more care."
+    of = None if kind == "new house" else "New houses" if jb.KINDS[kind].is_all_new else "Work on an old building"
+    papers = "tried on drawn papers only: please check"
+    assert (papers in top()) is (kind == "new house")         # no real run was ever called that
+    names = {"New houses": "NEW_HOUSES", "Work on an old building": "OLD_BUILDINGS"}
+    assert "by the papers, confirmed" in top() and ("No estimator" in top()) is bool(of)
+    for name in names.values():
+        monkeypatch.setattr(jb, name, (7, 3))                 # one line of the code each, filled from the scorer's record
+    assert (f"{of}: we have run this on 7 real jobs. On 3 of them, at least some amounts were checked against our own measure. {care}" in top()) is bool(of)
+    for name in names.values():
+        monkeypatch.setattr(jb, name, (7, 7))
+    assert ("real jobs. On each, at least some amounts" in top()) is bool(of)
+    for none in ((None, None), (0, 0), (5, 0)):               # no count behind it: no claim of real jobs
+        for name in names.values():
+            monkeypatch.setattr(jb, name, none)
+        assert "real jobs" not in top() and "No estimator" not in top() and (papers in top()) is (bool(of) or kind == "new house")
 
 
 def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():
@@ -359,7 +375,8 @@ def test_a_yes_stands_first_on_the_first_sheet_with_its_source_and_the_papers_ar
     n, job.steps.seems = job.steps.looked, Found("extension")
     got = job.end()
     assert isinstance(got, Done) and job.steps.looked == n                      # what was shown is what was answered
-    assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: letter.pdf, page 1.",
+    assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: letter.pdf, page 1."
+                             f"{jb._tried(jb.KINDS['in place of old'])}",
                              "Not in the draft: demolition. The site is taken as cleared.", "Pages that by their titles show the old house, only to compare, not measured: Site.pdf, page 1.")
     rows = json.loads((tmp_path / "clock.json").read_text())["answers"]
     assert [x["gate"] for x in rows if x["at"] == "job/all"] == ["gate 1, sheets and scope"]

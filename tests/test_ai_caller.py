@@ -348,6 +348,14 @@ def test_a_question_in_a_passing_folder_is_told_at_once_where_it_stays(tmp_path,
     assert len(asked.questions(tmp_path / "job")) == 1 and not list((tmp_path / "passing").iterdir())
 
 
+def test_a_run_that_kept_no_clock_says_nothing_of_it(tmp_path):
+    """Files of before the clock was kept: "asked at least 0 times" denies the whole reading."""
+    (tmp_path / "g" / "run").mkdir(parents=True)
+    (tmp_path / "g" / "run" / "walls_raw.json").write_text("{}")
+    got = worked.said(clock(tmp_path, ("09:00", "09:01")), [], {"Ground": [tmp_path / "g"]})
+    assert got == ["Ground: how long the AI worked on this floor was not kept."]
+
+
 def test_a_short_time_that_is_not_all_is_never_at_least_less_than_a_minute(tmp_path):
     line(tmp_path / "g", 0, how="")
     line(tmp_path / "f", 5)

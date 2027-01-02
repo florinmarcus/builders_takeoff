@@ -46,7 +46,7 @@ One of [the list](run-questions.md#to-add-a-question) (`bim/run/old_work.py`), a
 
 ## The general doubt
 
-"Some of this may be there already" (`some_there`) leaves each floor and ceiling line that was answered, and each total that has no other. It stays on the rest: walls, doors, the walls to finish, and the floor in the doorways. It is one question on the sheet "Questions", which names the lines it still stands on. So there are never more questions than before.
+"Some of this may be there already" (`some_there`) leaves each floor and ceiling line that was answered, and each total that has no other. It stays on the rest, but for a length of walls that [the old plan](bim-model-old-walls.md#in-the-run-and-the-draft) parts with nothing unclear: walls, doors, the walls to finish, and the floor in the doorways. It is one question on the sheet "Questions", which names the lines it still stands on. So there are never more questions than before.
 
 ## Not built
 

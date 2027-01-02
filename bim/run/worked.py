@@ -18,8 +18,11 @@ def said(clock: Clock, others: Sequence[Path], floors: Mapping[str, Sequence[Pat
     took, whole = clock.worked()
     calls = [x for its in (*of.values(), *map(asked.questions, others)) for x in its]
     readings = [*others, *(at for folders in floors.values() for at in folders)]
+    short = bool(untold) or any(map(asked.is_short, others))
+    if short and not calls:                                   # read before any of it was kept: the minutes of this start alone would pass for the house's
+        return [*out, *_carried(readings)]
     return [*out, f"The house took {_minutes(took, not whole)}, waiting at the stops left out. "
-            f"The AI was asked {_least(bool(untold) or any(map(asked.is_short, others)))}{_times(len(calls))}.", *_carried(readings)]
+            f"The AI was asked {_least(short)}{_times(len(calls))}.", *_carried(readings)]
 
 
 def _carried(readings: Sequence[Path]) -> list[str]:

@@ -1,0 +1,100 @@
+{
+  "tree": "a6d2ff3ec407cf77a3a3105d517f419ee23c5515",
+  "head": "6cd850551863bc49c9a0ca6c279f525af140aa25",
+  "base": "8ee01b9c2e078c7c820f459f49337f7345464afc",
+  "branch": "claude/bim-w1.592",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:54:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_old_words.py",
+      "kind": "remark",
+      "problem": "No test in this file covers the new wiring in bim/run/run.py or `old_plans.of_draft`. The tests build lines with `listing.draft` and call `of_walls` directly, and pass no `some_said` to `notes`. If run.py stopped passing `walls` or `named`, the B-002 fault (\"All its walls are counted as new work\" although a person said some stand) would come back with these tests still green.",
+      "fix": "Add one run-level case (drawn house, STANDS answered at the second stop, job not all new). Assert that the first sheet's notes give the standing metres and never say that all walls are counted as new."
+    },
+    {
+      "file": "architecture/design/old-work.md",
+      "kind": "remark",
+      "problem": "\"The general doubt\" says `some_there` stays on all other lines except a length of walls that the old plan parts with nothing unclear. The code also takes it off the line of walls a person said stand already (`bim/run/listing.py:251`, `x.made == STANDS`).",
+      "fix": "Add that case to the exception: \"...and for a length of walls that a person said stands already\"."
+    },
+    {
+      "file": "architecture/design/bim-model-old-walls.md",
+      "kind": "remark",
+      "problem": "The new W1.592 point covers only a floor with no old plan that fits. `old_plans.of_job` and `old_plans.notes` also change the words elsewhere. The first sentence adds \"but for the inside walls that you said stand already\". On a floor the old plan does part, a line \"On <floor> you said besides that N m ... stand already\" is added, and \"By it floors, ceilings, doors and areas are not told apart\" replaces the plain wording. The point above still says every other number counts all as new work.",
+      "fix": "Add to the W1.592 point that the first sentence names the standing inside walls as an exception, and that a floor parted by its old plan also gets the \"you said besides\" line. Qualify \"every other number counts all as new work\" with \"but for what a person said\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/old_plans.py",
+        "bim/run/run.py",
+        "tests/test_old_words.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_old_words.py",
+          "kind": "remark",
+          "problem": "No test in this file covers the new wiring in bim/run/run.py or `old_plans.of_draft`. The tests build lines with `listing.draft` and call `of_walls` directly, and pass no `some_said` to `notes`. If run.py stopped passing `walls` or `named`, the B-002 fault (\"All its walls are counted as new work\" although a person said some stand) would come back with these tests still green.",
+          "fix": "Add one run-level case (drawn house, STANDS answered at the second stop, job not all new). Assert that the first sheet's notes give the standing metres and never say that all walls are counted as new."
+        }
+      ],
+      "seconds": 41.5,
+      "tokens": {
+        "input": 183433,
+        "output": 5837
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/old-work.md",
+        "requirements/briefs/W1.592.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/old-work.md",
+          "kind": "remark",
+          "problem": "\"The general doubt\" says `some_there` stays on all other lines except a length of walls that the old plan parts with nothing unclear. The code also takes it off the line of walls a person said stand already (`bim/run/listing.py:251`, `x.made == STANDS`).",
+          "fix": "Add that case to the exception: \"...and for a length of walls that a person said stands already\"."
+        },
+        {
+          "file": "architecture/design/bim-model-old-walls.md",
+          "kind": "remark",
+          "problem": "The new W1.592 point covers only a floor with no old plan that fits. `old_plans.of_job` and `old_plans.notes` also change the words elsewhere. The first sentence adds \"but for the inside walls that you said stand already\". On a floor the old plan does part, a line \"On <floor> you said besides that N m ... stand already\" is added, and \"By it floors, ceilings, doors and areas are not told apart\" replaces the plain wording. The point above still says every other number counts all as new work.",
+          "fix": "Add to the W1.592 point that the first sentence names the standing inside walls as an exception, and that a floor parted by its old plan also gets the \"you said besides\" line. Qualify \"every other number counts all as new work\" with \"but for what a person said\"."
+        }
+      ],
+      "seconds": 50.5,
+      "tokens": {
+        "input": 222957,
+        "output": 7298
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 92.0,
+  "tokens": {
+    "input": 406390,
+    "output": 13135
+  }
+}

@@ -315,6 +315,15 @@ def test_a_run_that_stops_with_a_fault_says_so_and_a_line_cut_short_spoils_no_ot
 
 def test_every_need_of_a_house_is_in_one_kind_of_work_and_every_doubt_has_a_size():
     assert sorted(n for w in work.WORKS for n in w.needs) == sorted(n.name for n in needs.NEEDS)
+
+
+@pytest.mark.parametrize("not_yours", [(), ("Inside walls",), ("Ceilings", "Floors")])
+def test_the_extras_of_dry_lining_are_said_once_to_be_not_measured(tmp_path, not_yours):
+    """W1.592: the draft measures plain walls. A firm that prices inside walls is told that the casings, beads, trims and free ends are not in it."""
+    job = Job(tmp_path, Fake(house()), not_yours=not_yours)
+    job.look()
+    (said,) = [x for x in job.doubts()[1].draft.not_measured if x.name.startswith("Dry lining extras: casings round beams and columns, angles and corner beads")]
+    assert said.storey is None and said.why == (work.RULED_OUT if "Inside walls" in not_yours else work.NOT_COVERED) and ("Inside walls" in not_yours or "NRM 2, 20" in said.where)
     asked = [k for k in qs.ASKED if KINDS[k].who != US]
     assert sorted(money.SIZE) == sorted(asked) and sum(map(len, money.SIZES.values())) == len(money.SIZE)
 

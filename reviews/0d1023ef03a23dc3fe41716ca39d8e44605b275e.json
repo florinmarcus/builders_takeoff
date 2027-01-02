@@ -1,0 +1,104 @@
+{
+  "tree": "0d1023ef03a23dc3fe41716ca39d8e44605b275e",
+  "head": "d05303a570102d7883cd3540ee348120ae9639c7",
+  "base": "ac0f6b655559267ab922cedd40fb061629c441af",
+  "branch": "claude/bim-w1.592",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:49:08Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "W1.592's brief covers only the first sheet's words on old and new walls, and marks \"Nothing said: every word as before\". This change, under the same ID, also rewrites the sentence on how far each kind of job was tried (`_tried`, `OLD_BUILDINGS`, the new `NEW_HOUSES`), which a draft prints with nothing said. It also changes the wall-type \"To confirm\" line (bim/run/money.py) and the parted-walls sentence (bim/run/by_type.py). The brief has no mark or done rule for any of these.",
+      "fix": "Add these three changes of words to the W1.592 brief, with their marks, or give them a brief and item ID of their own."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "The draft now states 16 new houses and 9 old buildings as run and checked. The only source is a comment naming \"the scorer's record of 2 January 2027, 09:30 UTC\", with no file, key or command. Nobody reading the repo can check the counts or count them again.",
+      "fix": "In the comment, or in run.md under \"What the job is\", name where that record is kept (its path or S3 key) and the rule or command that gives the two counts. Use counts and ids only."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "These docs describe W1.592 changes that the W1.592 brief's \"In scope\" does not ask for. They are the real-job counts on the first sheet (run.md), the dry-lining extras on the \"not measured\" page (quantities.md) and the narrowed wall-type \"To confirm\" (wall-types.md). The brief covers only the first sheet's words on old and new walls.",
+      "fix": "Add the three items to requirements/briefs/W1.592.md under \"In scope\", with their done-means, or give them their own item ID and brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/by_type.py",
+        "bim/run/job.py",
+        "bim/run/money.py",
+        "tests/test_old_words.py",
+        "tests/test_parted_walls.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "W1.592's brief covers only the first sheet's words on old and new walls, and marks \"Nothing said: every word as before\". This change, under the same ID, also rewrites the sentence on how far each kind of job was tried (`_tried`, `OLD_BUILDINGS`, the new `NEW_HOUSES`), which a draft prints with nothing said. It also changes the wall-type \"To confirm\" line (bim/run/money.py) and the parted-walls sentence (bim/run/by_type.py). The brief has no mark or done rule for any of these.",
+          "fix": "Add these three changes of words to the W1.592 brief, with their marks, or give them a brief and item ID of their own."
+        },
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "The draft now states 16 new houses and 9 old buildings as run and checked. The only source is a comment naming \"the scorer's record of 2 January 2027, 09:30 UTC\", with no file, key or command. Nobody reading the repo can check the counts or count them again.",
+          "fix": "In the comment, or in run.md under \"What the job is\", name where that record is kept (its path or S3 key) and the rule or command that gives the two counts. Use counts and ids only."
+        }
+      ],
+      "seconds": 42.8,
+      "tokens": {
+        "input": 227198,
+        "output": 6056
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "These docs describe W1.592 changes that the W1.592 brief's \"In scope\" does not ask for. They are the real-job counts on the first sheet (run.md), the dry-lining extras on the \"not measured\" page (quantities.md) and the narrowed wall-type \"To confirm\" (wall-types.md). The brief covers only the first sheet's words on old and new walls.",
+          "fix": "Add the three items to requirements/briefs/W1.592.md under \"In scope\", with their done-means, or give them their own item ID and brief."
+        }
+      ],
+      "seconds": 33.3,
+      "tokens": {
+        "input": 230648,
+        "output": 4982
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 76.2,
+  "tokens": {
+    "input": 457846,
+    "output": 11038
+  }
+}

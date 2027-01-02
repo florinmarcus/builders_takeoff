@@ -1,0 +1,115 @@
+{
+  "tree": "ba3a9fabe5fcf577cfb7e6a14ca449fa1543db04",
+  "head": "fae6c133201e1095808871010e73a75adaf0df2d",
+  "base": "75bc4363d9166bdbedd9ccb249392230909acc80",
+  "branch": "claude/bim-w1.592",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:18:30Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/old_plans.py",
+      "kind": "remark",
+      "problem": "The change says the standing metres are told in one place, `by_type._in_all`, and removes them from `_counted`. The floor-with-old-plan note in `notes` still prints its own figure: \"On {name} you said besides that X m of its inside walls stand already\". That one comes from the draft lines, while `_in_all` works from the answer and the whole wall lengths. On a job for part of a floor, where lines are cut to the person's rooms, the two can differ. There the only stands figure for a floor with no fitting old plan is the whole-wall one. This also departs from the design's \"The metres are those of the draft's own lines\" and \"How much stands is said in one place alone\".",
+      "fix": "Drop the figure from the \"you said besides\" sentence, or say in it and in `bim-model-old-walls.md` which figure is of the draft's lines and which is of the answer as typed. Add a drawn part-of-a-job case with a standing wall that is cut between the two lists."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "`_tried` and `is_tried` now make the first sheet of \"in place of old\" and \"beside one that stays\" claim \"New houses: we have run this on N real jobs\", where it said nothing before. The W1.592 brief covers only the words on old and new walls and does not ask for this, though `run.md` records it under W1.592.",
+      "fix": "Add this change to the W1.592 brief's \"In scope\", with who asked for it, or move it to its own item."
+    },
+    {
+      "file": "architecture/design/wall-types.md",
+      "kind": "remark",
+      "problem": "The doc says the first sheet says how much stands \"once\", and bim-model-old-walls.md says \"in one place alone\". On a floor whose old plan fits, where a person also said that inside walls stand, `old_plans.notes` (bim/run/old_plans.py:110-111) prints a second figure: \"On {floor} you said besides that N m of its inside walls stand already\". `by_type.typed` already prints \"Stands already, as you said: \u2026\".",
+      "fix": "Say in both docs that a floor told apart by its old plan repeats the standing metres in the old-and-new note. Or drop the metres from that note in `old_plans.notes`."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The doc says the first sheet tells that \"amounts on them were checked against our own measure alone\". `_tried` in bim/run/job.py says \"On each\" (or \"N of them\"), \"at least some amounts\" were checked. The doc drops both that only some amounts were checked and that the number of scored jobs can be lower than the number run.",
+      "fix": "Write: \"says on how many real jobs this was run, on how many of them at least some amounts were checked against our own measure, and that no estimator has checked one yet\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/by_type.py",
+        "bim/run/job.py",
+        "bim/run/old_plans.py",
+        "tests/test_old_words.py",
+        "tests/test_parted_walls.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/old_plans.py",
+          "kind": "remark",
+          "problem": "The change says the standing metres are told in one place, `by_type._in_all`, and removes them from `_counted`. The floor-with-old-plan note in `notes` still prints its own figure: \"On {name} you said besides that X m of its inside walls stand already\". That one comes from the draft lines, while `_in_all` works from the answer and the whole wall lengths. On a job for part of a floor, where lines are cut to the person's rooms, the two can differ. There the only stands figure for a floor with no fitting old plan is the whole-wall one. This also departs from the design's \"The metres are those of the draft's own lines\" and \"How much stands is said in one place alone\".",
+          "fix": "Drop the figure from the \"you said besides\" sentence, or say in it and in `bim-model-old-walls.md` which figure is of the draft's lines and which is of the answer as typed. Add a drawn part-of-a-job case with a standing wall that is cut between the two lists."
+        },
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "`_tried` and `is_tried` now make the first sheet of \"in place of old\" and \"beside one that stays\" claim \"New houses: we have run this on N real jobs\", where it said nothing before. The W1.592 brief covers only the words on old and new walls and does not ask for this, though `run.md` records it under W1.592.",
+          "fix": "Add this change to the W1.592 brief's \"In scope\", with who asked for it, or move it to its own item."
+        }
+      ],
+      "seconds": 66.8,
+      "tokens": {
+        "input": 315117,
+        "output": 9507
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/wall-types.md",
+          "kind": "remark",
+          "problem": "The doc says the first sheet says how much stands \"once\", and bim-model-old-walls.md says \"in one place alone\". On a floor whose old plan fits, where a person also said that inside walls stand, `old_plans.notes` (bim/run/old_plans.py:110-111) prints a second figure: \"On {floor} you said besides that N m of its inside walls stand already\". `by_type.typed` already prints \"Stands already, as you said: \u2026\".",
+          "fix": "Say in both docs that a floor told apart by its old plan repeats the standing metres in the old-and-new note. Or drop the metres from that note in `old_plans.notes`."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The doc says the first sheet tells that \"amounts on them were checked against our own measure alone\". `_tried` in bim/run/job.py says \"On each\" (or \"N of them\"), \"at least some amounts\" were checked. The doc drops both that only some amounts were checked and that the number of scored jobs can be lower than the number run.",
+          "fix": "Write: \"says on how many real jobs this was run, on how many of them at least some amounts were checked against our own measure, and that no estimator has checked one yet\"."
+        }
+      ],
+      "seconds": 24.5,
+      "tokens": {
+        "input": 84232,
+        "output": 3673
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 91.4,
+  "tokens": {
+    "input": 399349,
+    "output": 13180
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "tree": "2d55eff3c094671afe65be3408b16cea78c54aaa",
+  "head": "d9d61eb126cf53261e2113576a51162536e98070",
+  "base": "8ee01b9c2e078c7c820f459f49337f7345464afc",
+  "branch": "claude/bim-w1.592",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:46:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/old_plans.py",
+      "kind": "wrong number",
+      "problem": "`_counted` leaves glazed screen out of the \"Counted as new work\" metres. A screen is still new work: it only has no area. `draft/sections.py` says of it \"20 as a partition, 23 as a window\" and says \"no new work\" only of walls that stand, and `lines.NO_AREA` says the rooms' wall areas still hold it. Input: 6.00 m of inside wall said to be glazed screen, nothing standing. The first sheet says \"By your answer 6.00 m of its inside walls are glazed screen: they have no area. Counted as new work: its outside walls, 29.20 m\" (plus any other inside walls). The new-work metres are 6.00 m short, and a builder reads that the screen is not in the work. With no other wall it says \"No other wall is in this draft\" and counts nothing as new.",
+      "fix": "Treat only `stands` as not new. Add `screen` to the \"Counted as new work\" list, for example \"X m of glazed screen, with no area\", and say \"they have no area\" without implying the screen is not new work. A floor with only screen and nothing standing must not read as if the screen were set aside from new work. Correct the matching point in `bim-model-old-walls.md`. In `tests/test_old_words.py`, assert that the screen metres appear under \"Counted as new work\" and that the new-work metres plus the standing metres add up to the draft's wall lines."
+    },
+    {
+      "file": "architecture/design/bim-model-old-walls.md",
+      "kind": "remark",
+      "problem": "The first-sheet point still says the sheet states that \"every other number counts all as new work\". That is no longer true once a person has spoken. `old_plans.of_job` adds \"but for the inside walls that you said stand already\" and \"the floors and ceilings whose work you named\". The new W1.592 point does not mention that opening sentence. It also describes only floors with no old plan that fits, while `notes` also adds \"On <floor> you said besides that N m of its inside walls stand already\" for floors that the old plan does tell apart.",
+      "fix": "In the first-sheet point, write that every other number counts all as new work, but for the inside walls a person said stand already and the floors and ceilings whose work they named. In the W1.592 point, add that a floor told apart by the old plan also says how many metres of its inside walls the person said stand already."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/old_plans.py",
+        "bim/run/run.py",
+        "tests/test_old_words.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/old_plans.py",
+          "kind": "wrong number",
+          "problem": "`_counted` leaves glazed screen out of the \"Counted as new work\" metres. A screen is still new work: it only has no area. `draft/sections.py` says of it \"20 as a partition, 23 as a window\" and says \"no new work\" only of walls that stand, and `lines.NO_AREA` says the rooms' wall areas still hold it. Input: 6.00 m of inside wall said to be glazed screen, nothing standing. The first sheet says \"By your answer 6.00 m of its inside walls are glazed screen: they have no area. Counted as new work: its outside walls, 29.20 m\" (plus any other inside walls). The new-work metres are 6.00 m short, and a builder reads that the screen is not in the work. With no other wall it says \"No other wall is in this draft\" and counts nothing as new.",
+          "fix": "Treat only `stands` as not new. Add `screen` to the \"Counted as new work\" list, for example \"X m of glazed screen, with no area\", and say \"they have no area\" without implying the screen is not new work. A floor with only screen and nothing standing must not read as if the screen were set aside from new work. Correct the matching point in `bim-model-old-walls.md`. In `tests/test_old_words.py`, assert that the screen metres appear under \"Counted as new work\" and that the new-work metres plus the standing metres add up to the draft's wall lines."
+        }
+      ],
+      "seconds": 43.6,
+      "tokens": {
+        "input": 257149,
+        "output": 6309
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/old-work.md",
+        "requirements/briefs/W1.592.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-old-walls.md",
+          "kind": "remark",
+          "problem": "The first-sheet point still says the sheet states that \"every other number counts all as new work\". That is no longer true once a person has spoken. `old_plans.of_job` adds \"but for the inside walls that you said stand already\" and \"the floors and ceilings whose work you named\". The new W1.592 point does not mention that opening sentence. It also describes only floors with no old plan that fits, while `notes` also adds \"On <floor> you said besides that N m of its inside walls stand already\" for floors that the old plan does tell apart.",
+          "fix": "In the first-sheet point, write that every other number counts all as new work, but for the inside walls a person said stand already and the floors and ceilings whose work they named. In the W1.592 point, add that a floor told apart by the old plan also says how many metres of its inside walls the person said stand already."
+        }
+      ],
+      "seconds": 20.8,
+      "tokens": {
+        "input": 83771,
+        "output": 2935
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 64.5,
+  "tokens": {
+    "input": 340920,
+    "output": 9244
+  }
+}

@@ -38,6 +38,7 @@ from bim.run import (
     on_picture,
     part,
     refusals,
+    theirs,
     view,
     work,
     worked,
@@ -184,7 +185,8 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     left = [p for p in pages if p not in used]
     some = listing.parts(storeys, works)                      # the floors with rooms that are not theirs
     read_, old = [x.floor for x in looked if x.storey.reading], _old(looked)
-    notes = [*large_gap.notes(works, some), *part.notes(not_mine, {s.name: s.part for s in storeys if s.part}), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old, listing.some_work(storeys))), *old_plans.notes(job, old), *_nothing(looked), ONCE, *_gone(looked, d), *(x.note for x in looked if x.note), *by_type.notes(looked), *_scope(not_yours), *listing.as_drawn(works, not_yours, bool(some)), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(missed)),
+    walls, named = old_plans.of_draft(d), listing.some_work(storeys)
+    notes = [*large_gap.notes(works, some), *part.notes(not_mine, {s.name: s.part for s in storeys if s.part}), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old, named, walls)), *old_plans.notes(job, old, walls, named), *_nothing(looked), ONCE, *_gone(looked, d), *(x.note for x in looked if x.note), *by_type.notes(looked), *_scope(not_yours, d), *theirs.stays(d.aside), *listing.as_drawn(works, not_yours, bool(some)), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(missed)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *left_pages.note(left, seems.drawn),
              *_took(home, floors, clock), *_log_closed(home)]
@@ -274,8 +276,8 @@ def _storeys(floors: Sequence[Floor], looked: Sequence[_Looked]) -> list[Storey]
     return [of.get(f.name) or Storey(f.name, None, part.NOT_THEIRS, f"{f.number}, page {f.plan.page} of {f.plan.file}", is_theirs=False) for f in floors]
 
 
-def _scope(not_yours: Sequence[str]) -> list[str]:
-    out = [w.name for w in work.WORKS if not w.items and w.name not in not_yours]
+def _scope(not_yours: Sequence[str], d: dr.Draft) -> list[str]:
+    out = work.not_covered(not_yours, [x.line for x in d.lines])
     return [*([f"Ruled out at the first stop, as not your work: {', '.join(not_yours)}."] if not_yours else []), f"Not covered by the run yet, so not in the numbers: {', '.join(out)}."]
 
 

@@ -137,7 +137,7 @@ def test_parts_that_cannot_be_are_refused_in_a_plain_sentence(bad, words):
 def test_the_first_sheet_says_the_parts():
     told = by_type.typed(said(PARTS), QUESTION)
     assert told == (f" You typed the types of its inside walls: S1, framed. Wall {N}: 1.00 m stands already, 1.50 m glazed screen, 2.00 m S1, 1.50 m with no type given."
-                    " New by that: 7.60 m, on 3 of its 3 inside walls, 5.60 m of it with no type given. 2 of its 3 inside walls have no type given.")
+                    " New by that: 7.60 m, on 3 of its 3 inside walls, 5.60 m of it with no type given. 2 of its 3 inside walls have no type given at all.")
 
 
 def test_the_answer_comes_back_out_of_the_file_as_it_was():
@@ -362,6 +362,19 @@ def test_the_first_sheet_says_what_stands_once_with_a_number():
     assert told == f" Wall {N}: 1.50 m glazed screen, 4.50 m with no type given. Stands already, as you said: 2 of its 3 inside walls, {sum(long.values()) - 6:.2f} m." \
         " New by that: 4.50 m, on 1 of its 3 inside walls, 4.50 m of it with no type given."
     assert by_type.typed(said({SCREEN: {"walls": [P]}}), QUESTION).startswith(" Glazed screen, as you said: 1 of its 3 inside walls, 6.00 m.")
+
+
+def test_what_stands_has_one_figure_with_the_parts_of_walls_in_it():
+    """W1.592: the lines of the draft had 5.18 m more than the sentence, as parts of two walls."""
+    others = {x["place"]: x["long_m"] for x in QUESTION["inside_walls"] if x["place"] != P}
+    (one, long), (two, _) = others.items()
+    both = {STANDS: {"walls": [one], "parts": {P: [[5.0, "end"]], two: [[0, 1.0]]}}}
+    assert f" Stands already, as you said: 1 of its 3 inside walls and parts of 2 more, {long + 2:.2f} m." in by_type.typed(said(both), QUESTION)
+    parts = {STANDS: {"parts": {P: [[5.0, "end"]], two: [[0, 1.0]]}}}
+    assert " Stands already, as you said: parts of 2 of its 3 inside walls, 2.00 m." in by_type.typed(said(parts), QUESTION)
+    lines = [x for x in listing.works([listing.Storey(G, reading(types=said(both)))], {})[0].lines
+             if x.item == li.INSIDE_WALL and x.made == STANDS]
+    assert sum(x.quantity for x in lines) == pytest.approx(long + 2, abs=0.01)
 
 
 def test_all_others_stand_says_nothing_of_the_metres_that_a_parted_wall_has_left():

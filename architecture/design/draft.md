@@ -65,7 +65,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 ## The order
 
 - Sections by number. Inside one, items as in the table; inside an item, storeys as in the list, each total after its lines, the whole house last.
-- "Not measured" goes by money, biggest first: `takeoff.MONEY`, from [where the money is](../results/money.md). What is missing in one room comes after whole kinds of work.
+- "Not measured" goes by money, biggest first: `takeoff.MONEY`, from [where the money is](../results/money.md). What is missing in one room comes after whole kinds of work. The extras of dry lining (casings, beads, trims, free ends, junctions; NRM 2, 20) stand there once, as the draft measures plain walls alone (W1.592).
 
 ## What a line says
 

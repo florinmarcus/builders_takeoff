@@ -213,6 +213,9 @@ def _by_wall(run: Mapping, of: Sequence[tuple[float, float, str]]) -> Iterator[t
             yield i, tuple(sorted((stop - b, stop - a, name) if is_back else (a - start, b - start, name) for a, b, name in here))
 
 
+LEFT = "with no type given"                # what a person left of a wall that is parted
+
+
 def typed(said: TypesSaid | None, question: Mapping) -> str:
     """For the draft's first sheet: what a person typed for a floor. Nothing where nothing was."""
     if said is None:
@@ -223,11 +226,21 @@ def typed(said: TypesSaid | None, question: Mapping) -> str:
     runs = [(x, _much(x, parts)) for x in question["inside_walls"] if parts.keys() & set(x["walls"])]
     of_word = {w: [x for x, much in runs if much.get(w, 0.0) > _long(x) - ROUNDED_M / 10] for w in WORDS}            # of a whole wall, said once for all
     cut = "".join(f" Wall {x['wall']}: {_told(x, much)}." for x, much in runs if not any(x in whole for whole in of_word.values()))
-    cut += "".join(f" {w[0].upper()}{w[1:]}, as you said: {len(whole)} of its {len(question['inside_walls'])} inside walls, {sum(map(_long, whole)):.2f} m."
-                   for w, whole in of_word.items() if whole)
-    none = f" {left} of its {len(question['inside_walls'])} inside walls have no type given." * bool(left)
+    cut += "".join(_in_all(w, whole, [much for x, much in runs if x not in whole and w in much], len(question["inside_walls"])) for w, whole in of_word.items())
+    at_all = " at all" if LEFT in cut else ""                 # beside what was left of a wall that is parted
+    none = f" {left} of its {len(question['inside_walls'])} inside walls have no type given{at_all}." * bool(left)
     no = "".join(f" You said that none of its inside walls {'is a glazed screen' if w == SCREEN else w}." for w in said.none_of)
     return (f" You typed the types of its inside walls: {of}." if of else "") + cut + _new(question["inside_walls"], given, parts) + no + none
+
+
+def _in_all(word: str, whole: Sequence[Mapping], parted: Sequence[Mapping[str, float]], n: int) -> str:
+    """Of one word, as what stands already: how many walls and parts of walls have it, and their metres together: the one place that says them (W1.592)."""
+    if not whole and len(parted) < 2:                         # one part alone: its wall says it
+        return ""
+    on = f"parts of {len(parted)} of its {n} inside walls"
+    if whole:
+        on = f"{len(whole)} of its {n} inside walls" + f" and parts of {len(parted)} more" * bool(parted)
+    return f" {word[0].upper()}{word[1:]}, as you said: {on}, {sum(map(_long, whole)) + sum(x[word] for x in parted):.2f} m."
 
 
 def _new(walls: Sequence[Mapping], given: Collection[str], parts: Mapping[str, Sequence[tuple[float, float, str]]]) -> str:
@@ -242,7 +255,7 @@ def _new(walls: Sequence[Mapping], given: Collection[str], parts: Mapping[str, S
         untyped += 0.0 if given & {*x["walls"]} else _long(x) - sum(much.values())
     if not on:
         return " No inside wall is new by that."
-    none = f", {untyped:.2f} m of it with no type given" * (untyped >= ROUNDED_M / 10)
+    none = f", {untyped:.2f} m of it {LEFT}" * (untyped >= ROUNDED_M / 10)
     return f" New by that: {new:.2f} m, on {on} of its {len(walls)} inside walls{none}."
 
 
@@ -257,7 +270,7 @@ def _much(run: Mapping, parts: Mapping[str, Sequence[tuple[float, float, str]]])
 def _told(run: Mapping, much: Mapping[str, float]) -> str:
     """What the parts of a run are, by name, and how much of it is left."""
     left = _long(run) - sum(much.values())
-    return ", ".join(f"{m:.2f} m {name}" for name, m in much.items()) + (f", {left:.2f} m with no type given" if left >= ROUNDED_M / 10 else "")
+    return ", ".join(f"{m:.2f} m {name}" for name, m in much.items()) + (f", {left:.2f} m {LEFT}" if left >= ROUNDED_M / 10 else "")
 
 
 def notes(looked: Iterable[Looked]) -> Sequence[str]:

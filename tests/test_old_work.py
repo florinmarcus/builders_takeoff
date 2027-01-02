@@ -311,7 +311,9 @@ def test_from_the_second_stop_to_the_draft(tmp_path):
     assert {x.line.what for x in of(done.draft.aside, li.FLOOR)} == {"Store"} and {x.line.storey for x in done.draft.lines if x.line.work == FINISH} == {G, li.HOUSE}
     notes = "\n".join(done.notes)
     assert "Your work where the old house stands, as you said: its ceiling: a new finish on what is there" in notes and "Nobody said what your work is on its ceiling and its floor" in notes
-    assert "every number counts all of it as new work, but for the floors and ceilings whose work you named" in notes
+    assert "Old and new are told apart only where you said so: the floors and ceilings whose work you named" in notes and "No old plan was named for these floors." in notes
+    assert "On the sheet 'Not in this draft', and in no number here, as you said that it stays as it is: 5.80 m2 of floor." in notes
+    assert "Finishes (but for the m2 of the new finish that you named on a floor or a ceiling, which are in it)" in notes
 
 
 def test_a_new_house_is_asked_nothing(tmp_path):
