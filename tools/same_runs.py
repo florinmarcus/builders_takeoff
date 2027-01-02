@@ -5,7 +5,7 @@
 Ends with 0 only where every file is in both and the same, and there is a draft. A run that stopped before its draft is named. A reading's mark is a hash of its
 PDF, which a house drawn anew has anew: it is read over where the other side has it not, each where the run's own folders have it. So is how long the run was
 at work, in the one line of the draft that says it, as no run takes as long as another. And the one line of the first sheet that says which making of the draft it is, and
-when, is left out (W1.570). A column of room numbers that one draft alone has is read over, and said (W1.587). Nothing else is."""
+when, is left out (W1.570). A column of room numbers that the draft before had not is read over, and said (W1.587). Nothing else is."""
 from __future__ import annotations
 
 import re
@@ -99,9 +99,9 @@ def main(before: Path, after: Path) -> int:
     books, seen, over = 0, 0, set()
     for k in sorted(a.keys() & b.keys()):
         if k.endswith(".xlsx"):
-            new = added(a[k]) ^ added(b[k])
+            new = added(b[k]) - added(a[k])              # one that was there and is gone is a fault
             x, y = cells(a[k], new), cells(b[k], new)
-            over |= {f"read over, as one draft alone has it: the column '{name}'" for name in new}
+            over |= {f"read over, as the draft before had none: the column '{name}'" for name in new}
             books, seen = books + 1, seen + len(x)
             if n := sum(x.get(c) != y.get(c) for c in x.keys() | y.keys()):
                 bad.append(f"{n} cells not the same: {k}")

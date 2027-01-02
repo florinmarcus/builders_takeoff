@@ -127,9 +127,10 @@ def test_what_lays_two_runs_side_by_side_sees_every_cell_but_the_new_column(tmp_
     for name, x, pictures in (("old", replace(got, on_picture={}), {}), ("new", got, {G: ("pictures/ground-floor.png",)}), ("moved", other, {G: ("pictures/ground-floor.png",)})):
         (at := tmp_path / name / "P-901" / "draft").mkdir(parents=True)
         workbook.write(x, "a job", at / "x.xlsx", ["One note."], pictures)
-    assert same_runs.main(tmp_path / "old", tmp_path / "new") == 0 and "read over, as one draft alone has it: the column 'On the picture'" in capsys.readouterr().out
+    assert same_runs.main(tmp_path / "old", tmp_path / "new") == 0 and "read over, as the draft before had none: the column 'On the picture'" in capsys.readouterr().out
     assert same_runs.main(tmp_path / "new", tmp_path / "new") == 0 and "read over" not in capsys.readouterr().out
     assert same_runs.main(tmp_path / "old", tmp_path / "moved") == 1
+    assert same_runs.main(tmp_path / "new", tmp_path / "old") == 1                                 # the numbers were there and are gone
 
 
 def test_the_pictures_are_copied_by_names_that_hold_no_words_of_the_sheet(tmp_path):
