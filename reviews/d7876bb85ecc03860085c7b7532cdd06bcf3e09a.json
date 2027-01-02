@@ -1,0 +1,160 @@
+{
+  "tree": "d7876bb85ecc03860085c7b7532cdd06bcf3e09a",
+  "head": "bac7c0cfb89a23df5e044b5d75827b9bbeb85a3e",
+  "base": "a69ea793a3f62c8e51176cc7a28c6173c2faa5d3",
+  "branch": "claude/bim-w1.587-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T05:24:37Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.587.md",
+    "requirements/briefs/W1.569.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/old_work.py",
+      "kind": "wrong number",
+      "problem": "The question asks only about the place 'where the old house stands' (`old_work.ASK`). A whole-floor answer is applied by `WorkSaid.of` to every room of the floor, including rooms in a new extension. Input: an extension job, a ground floor with old rooms and extension rooms, answered {\"old_work\": {\"ceiling\": \"stays\"}} to mean the old house's ceilings stay. The new extension ceilings also go to 'Not in this draft' and leave the draft total. With \"finish\", they move to section 28 with no boards. The general doubt is also removed from those lines. The words on the line warn only of a new part inside a room, not of whole new rooms.",
+      "fix": "Make the scope of a whole-floor answer explicit before it moves any line. The question and HOW should say that \"stays\", \"finish\" or \"new\" for the floor covers every room on the picture, new extension rooms too, and that if any room is new the answer must be given by room. Change ASK so it no longer limits the answer to 'where the old house stands', and add a drawn extension case to tests/test_old_work.py."
+    },
+    {
+      "file": "bim/run/old_work.py",
+      "kind": "remark",
+      "problem": "With a by-room answer that leaves some rooms out or 'unknown', `typed` lists only the rooms that were answered. The item is in `said.by`, so it is not in `left`, and the first sheet does not say that the other rooms were not answered and are still counted as new work, in doubt.",
+      "fix": "In `_told`, add the rooms whose kind is \"\", for example 'nobody said for <rooms>: counted as new work, in doubt', and test a partial by-room answer."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "`totals` now leaves out every new-finish total. When a person answers \"floor\": \"finish\" for a whole storey, that storey has only a finish total for the floor, so its `main_line` is null and the viewer has no headline floor figure for it. The new test covers only a storey where some rooms are a new finish.",
+      "fix": "Build `totals` from the finish totals first and then let the non-finish totals override them, so the finish total is used only where there is no other. Add a scene test with the whole floor answered \"finish\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_walls.py",
+        "bim/joblist/old_work.py",
+        "bim/joblist/scope.py",
+        "bim/run/floor_questions.py",
+        "bim/run/large_gap.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/old_plans.py",
+        "bim/run/old_work.py",
+        "bim/run/on_picture.py",
+        "bim/run/part.py",
+        "bim/run/question.py",
+        "bim/run/run.py",
+        "bim/run/theirs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/old_work.py",
+          "kind": "wrong number",
+          "problem": "The question asks only about the place 'where the old house stands' (`old_work.ASK`). A whole-floor answer is applied by `WorkSaid.of` to every room of the floor, including rooms in a new extension. Input: an extension job, a ground floor with old rooms and extension rooms, answered {\"old_work\": {\"ceiling\": \"stays\"}} to mean the old house's ceilings stay. The new extension ceilings also go to 'Not in this draft' and leave the draft total. With \"finish\", they move to section 28 with no boards. The general doubt is also removed from those lines. The words on the line warn only of a new part inside a room, not of whole new rooms.",
+          "fix": "Make the scope of a whole-floor answer explicit before it moves any line. The question and HOW should say that \"stays\", \"finish\" or \"new\" for the floor covers every room on the picture, new extension rooms too, and that if any room is new the answer must be given by room. Change ASK so it no longer limits the answer to 'where the old house stands', and add a drawn extension case to tests/test_old_work.py."
+        },
+        {
+          "file": "bim/run/old_work.py",
+          "kind": "remark",
+          "problem": "With a by-room answer that leaves some rooms out or 'unknown', `typed` lists only the rooms that were answered. The item is in `said.by`, so it is not in `left`, and the first sheet does not say that the other rooms were not answered and are still counted as new work, in doubt.",
+          "fix": "In `_told`, add the rooms whose kind is \"\", for example 'nobody said for <rooms>: counted as new work, in doubt', and test a partial by-room answer."
+        }
+      ],
+      "seconds": 92.9,
+      "tokens": {
+        "input": 773906,
+        "output": 13287
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/scene.py",
+        "tests/code_size.txt",
+        "tests/run_house.py",
+        "tests/test_floor_questions.py",
+        "tests/test_not_of_this_home.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_parts_add_up.py",
+        "tests/test_old_work.py",
+        "tests/test_on_picture.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_part_question.py",
+        "tests/test_refusals.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py",
+        "tools/same_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "`totals` now leaves out every new-finish total. When a person answers \"floor\": \"finish\" for a whole storey, that storey has only a finish total for the floor, so its `main_line` is null and the viewer has no headline floor figure for it. The new test covers only a storey where some rooms are a new finish.",
+          "fix": "Build `totals` from the finish totals first and then let the non-finish totals override them, so the finish total is used only where there is no other. Add a scene test with the whole floor answered \"finish\"."
+        }
+      ],
+      "seconds": 31.8,
+      "tokens": {
+        "input": 190934,
+        "output": 4181
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/old-work.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/viewer.md",
+        "architecture/flows.md",
+        "decisions/0277-a-person-says-what-the-work-is-where-the-old-house-stands.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.569.md",
+        "requirements/briefs/W1.571.md",
+        "requirements/briefs/W1.587.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 43.6,
+      "tokens": {
+        "input": 414769,
+        "output": 6664
+      },
+      "turns": 23
+    }
+  ],
+  "seconds": 168.6,
+  "tokens": {
+    "input": 1379609,
+    "output": 24132
+  }
+}
