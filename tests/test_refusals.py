@@ -73,9 +73,10 @@ def test_brought_back_it_has_every_line_as_before_and_the_first_sheet_says_who_d
     assert f"This floor is not supported: {WHY}. {refusals.WAYS[word][1]}." in note and "You said" in note
 
 
-def test_an_answer_that_is_neither_is_refused_with_both(tmp_path):
-    with pytest.raises(Refused, match=f"{KEY}: 'yes' is none of 'outside the house' and 'count the rest'"):
-        drafted(tmp_path, missing(), **{KEY: "yes"})
+@pytest.mark.parametrize("wrong", ["yes", [REST], {REST: True}])
+def test_an_answer_that_is_neither_is_refused_with_both(tmp_path, wrong):
+    with pytest.raises(Refused, match=f"{KEY}: .* is none of 'outside the house' and 'count the rest'"):
+        drafted(tmp_path, missing(), **{KEY: wrong})
 
 
 def test_a_floor_that_is_supported_has_no_word_of_it(tmp_path):

@@ -61,3 +61,11 @@ def test_a_run_with_no_draft_is_never_told_as_one_that_refused_nothing(tmp_path,
     for x in ("waits", "gone", "broke"):
         with pytest.raises(SystemExit, match="Stopped: P-900: its folder has no run that came to a draft"):
             refused.main([f"P-900={tmp_path / x}"])
+
+
+def test_a_record_with_no_m2_stops_it(tmp_path):
+    drafted(tmp_path, missing())
+    at = tmp_path / "status.jsonl"
+    at.write_text(at.read_text().replace('"found_m2": 29.59, ', ""))
+    with pytest.raises(SystemExit, match="does not say how many m2"):
+        refused.main([f"P-900={tmp_path}"])

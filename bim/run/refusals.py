@@ -66,7 +66,7 @@ def _words(question: dict, _: AtFloor) -> str:
 def _taken(got: Mapping, question: dict, at: AtFloor) -> str | None:
     if (x := got.get(KEY)) is None:
         return None
-    if x not in WAYS:
+    if not isinstance(x, str) or x not in WAYS:
         raise Refused(f"the second stop, {at.floor}, {KEY}: {x!r} is none of {' and '.join(map(repr, WAYS))}")
     return x if question else None
 
