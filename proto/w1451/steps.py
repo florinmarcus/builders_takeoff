@@ -48,7 +48,6 @@ READER = ROOT / "proto" / "w1232"
 MOVED = {"find": "find", "trace_walls": "look_walls", "label names": "look_names", "label gaps": "look_gaps", "label rooms": "look_rooms"}
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
 STAIRS = "stairs"
-RAISED = re.compile(r"(?:\w+\.)*(?:\w*(?:Error|Exception)|[A-Z][a-z]+[A-Z]\w*)")          # the name of an exception, as Python prints it
 SHOWN = "shown.txt"                       # beside the question of what the job is: where its pictures were put
 ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by the name it has in the log
 
@@ -346,13 +345,13 @@ class Scripts:
 
 
 def _told_before(failed: str) -> dict[str, object]:
-    """What a step that failed under a version before W1.567 saved, as one line of words, told as today: whether it is ours, and what may be passed on.
-    The oldest have Python's own line alone: that is ours too, and its words may hold a word of a sheet."""
+    """What a step that failed under a version before W1.567 saved, as one line of words. Only the type of a fault of ours is passed on: of any other line
+    nobody can say by now whether it holds a word of a sheet."""
     step, _, why = failed.partition(": ")
-    error, _, words = why.removeprefix(faults.FAULT).partition(": ")
-    ours = why.startswith(faults.FAULT) or RAISED.fullmatch(error)
-    got = faults.Told(faults.OURS, error, words) if ours else faults.Told(faults.REFUSED, text=why)
-    return {"told": f"{step}: {got.shared()}", "ours": got.is_ours}
+    error = why.removeprefix(faults.FAULT).partition(":")[0] if why.startswith(faults.FAULT) else ""
+    if not error:
+        return {"told": f"{step}: the terminal says why", "ours": False}
+    return {"told": f"{step}: {faults.Told(faults.OURS, error if error.replace('.', '').isidentifier() else '').shared()}", "ours": True}
 
 
 def _script(name: str) -> list[str]:
