@@ -1,0 +1,83 @@
+{
+  "tree": "c0c17b73e66172c8c1c8381d3f9d054f5f8346ea",
+  "head": "a10a01625c0711b5aff56e26bbc6acf84ab84af0",
+  "base": "3305671abe726b69b19949e8f1aa1bd4881fcdf2",
+  "branch": "claude/bim-w1.578",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T03:56:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.578.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/questions.md",
+      "kind": "remark",
+      "problem": "The \"One thing\" section still says without exception that an answer which takes something off takes off one thing (ADR 0183). ADR 0272 point 2, run.md and money._together now make the thin outside walls of a floor one question, and one answer there can take all of them off.",
+      "fix": "After the ADR 0183 sentence, add: \"One exception, in the single run only (W1.578, ADR 0272): the thin outside walls of a floor are one question, a number on each, and one answer may take them all off.\" Link run.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/held/state.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "tests/code_size.txt",
+        "tests/test_bim_model.py",
+        "tests/test_joblist_lost_rooms.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 52.7,
+      "tokens": {
+        "input": 300857,
+        "output": 7694
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0272-a-wall-asked-about-may-be-as-thin-as-an-old-one.md",
+        "requirements/briefs/W1.578.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/questions.md",
+          "kind": "remark",
+          "problem": "The \"One thing\" section still says without exception that an answer which takes something off takes off one thing (ADR 0183). ADR 0272 point 2, run.md and money._together now make the thin outside walls of a floor one question, and one answer there can take all of them off.",
+          "fix": "After the ADR 0183 sentence, add: \"One exception, in the single run only (W1.578, ADR 0272): the thin outside walls of a floor are one question, a number on each, and one answer may take them all off.\" Link run.md."
+        }
+      ],
+      "seconds": 36.9,
+      "tokens": {
+        "input": 319207,
+        "output": 5736
+      },
+      "turns": 25
+    }
+  ],
+  "seconds": 89.7,
+  "tokens": {
+    "input": 620064,
+    "output": 13430
+  }
+}
