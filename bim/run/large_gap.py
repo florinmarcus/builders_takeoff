@@ -24,6 +24,11 @@ def _sums(lines: Sequence[li.Line], spaces: Iterable[Space], st: str) -> tuple[f
     return listed, [s.m2 for s in there], all(s.is_inside for s in there)
 
 
+def listed(h: Held, floor: str) -> float:
+    """The m2 of floor that the list has for it."""
+    return round(_of(h, floor)[0], 2)
+
+
 def _is_large(listed: float, rough: Sequence[float]) -> bool:
     return sum(rough) > LARGE * listed
 
@@ -85,4 +90,4 @@ def which(f: Floor, twice: bool) -> str:
     return f" It was read twice, and the draft stands on the {'second' if f.again else 'first'} reading; the other is kept." if twice else ""
 
 
-__all__ = ["LARGE", "notes", "seen", "sizes", "which", "words"]
+__all__ = ["LARGE", "listed", "notes", "seen", "sizes", "which", "words"]

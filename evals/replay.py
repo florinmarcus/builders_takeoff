@@ -26,7 +26,7 @@ import sys
 import tempfile
 import time
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -254,8 +254,17 @@ def _gate2(run: Path, home: Path, floors: Mapping[str, Path]) -> dict[str, int]:
             spaces = {k: v for k, v in (was.get("spaces") or {}).items() if k in here}
             lost[asked["floor"]] = lost.get(asked["floor"], 0) + len(was.get("spaces") or {}) - len(spaces)
             times = {k: was.get(k, v) for k, v in TIMES.items()}
-            (q.parent / "answer.json").write_text(json.dumps({**times, **({k: v for k, v in was.items() if k in ("says", "where")} if was.get("says") in ("outline wrong", "leave it out") else {"says": "yes", **({"spaces": spaces} if spaces else {})})}))
+            (q.parent / "answer.json").write_text(json.dumps({**times, **(_word(was, spaces, asked.get("says", ())))}))
     return lost
+
+
+def _word(was: Mapping, spaces: Mapping, says: Collection[str]) -> dict:
+    """What a person said of the outline. Nearly right, the floor is measured, so what was said of its spaces counts as with a yes.
+    Where the version that is played does not know that word yet (`says`: what it takes), it is a yes."""
+    its = {k: v for k, v in was.items() if k in ("says", "where")}
+    if was.get("says") in ("outline wrong", "leave it out"):
+        return its
+    return {**(its if was.get("says") == "nearly" and "nearly" in says else {"says": "yes"}), **({"spaces": spaces} if spaces else {})}
 
 
 def told_of_house(home: Path) -> outer.Told | None:

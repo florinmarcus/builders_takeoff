@@ -1,0 +1,77 @@
+{
+  "tree": "6059982272f8bd09fda48306eee3ae8a62e50eb8",
+  "head": "3ea3cbd24bb4589e1995048ae119dde2f461677d",
+  "base": "1d3fdc47d35dc4d6cfe793278b518d70948a24c5",
+  "branch": "claude/bim-w1.593",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:24:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.593.md",
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held/reading.py",
+        "bim/joblist/held/storey.py",
+        "bim/run/gates.py",
+        "bim/run/large_gap.py",
+        "bim/run/run.py",
+        "evals/replay.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_nearly.py",
+        "tests/test_replay.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 45.6,
+      "tokens": {
+        "input": 210663,
+        "output": 6202
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "proto/w1272/house.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.593.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.5,
+      "tokens": {
+        "input": 254432,
+        "output": 5145
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 82.2,
+  "tokens": {
+    "input": 465095,
+    "output": 11347
+  }
+}

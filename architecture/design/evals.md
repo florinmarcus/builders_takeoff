@@ -308,6 +308,7 @@ flowchart LR
 
 - **By place, not by number.** The answers are tied to numbers that our code gives out. A new strip shifts them all, and `build.py` looks a word up by its number alone. So each word goes to the thing that stands within 5 cm of where the first one stood; a space, where the two share 80%; a text, by its words too.
 - **Several things at one place** are usual: a hatched wall is found by its hatching and by its two lines, and a stair's lines lie close. So a word goes first to the thing at the very same points (1 mm), then to one that is near; each only where no other fits, on either side, also none that has its word already. Two that are equal point for point stay unknown. A number never decides.
+- **What a person said of an outline at stop 2** goes with its floor: "outline wrong", "leave it out", and ["nearly"](run.md#nearly-right-w1593) with its words. A version from before "nearly" was there gets a "yes", so its rooms are still compared, and the doubt shows as a warning more (W1.593).
 - **First the version that the AI answered** (`--read-with`; the baseline, where nothing is said) is played with its own numbers. If it puts things elsewhere than the saved run did, the answers are not its own: that house is not compared.
 
 | A room is | When |

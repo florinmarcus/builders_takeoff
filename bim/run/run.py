@@ -265,7 +265,7 @@ def _nothing(looked: Sequence[_Looked]) -> list[str]:
 
 def _gone(looked: Sequence[_Looked], d: dr.Draft) -> list[str]:
     """The floors that were to be measured and were not."""
-    gone = [x.storey.name for x in looked if x.storey.reading is None]
+    gone = [x.storey.name + (f" ({x.left_m2:.2f} m2 of floor as read)" if x.left_m2 else "") for x in looked if x.storey.reading is None]
     total = " So no total is of the whole house." if any(x.line.storey == HOUSE for x in d.lines) else ""
     return [f"NOT MEASURED: {', '.join(gone)}.{total} Why: the sheet 'Not measured'."] if gone else []
 
@@ -294,6 +294,7 @@ class _Looked:
     stop: Path | None = None              # of one that is measured: the folder of the question it was answered on
     asked: Mapping[str, object] = field(default_factory=dict)            # what was said there, by the key of each question that was asked, or None
     told: Mapping[str, object] = field(default_factory=dict)             # what the status file says of it besides
+    left_m2: float | None = None                                         # of one that is not measured, its floor as read
 
 
 def _took(home: Path, floors: Sequence[Floor], clock: Clock) -> list[str]:
@@ -386,7 +387,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
         got = _second(steps, home, f, key, status) if f.again else _read(steps, home, f, key, status)
 
         def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
-            return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits, asked=dict.fromkeys(asked) if waits else {})
+            return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits, asked=dict.fromkeys(asked) if waits else {},
+                           left_m2=got.seen.get("floor_m2"))
         if got.failed and f.again:                            # the first reading stands till the second is read whole
             back, short = True, f" The second reading did not end: {got.failed.rstrip('.')}."
             continue
@@ -394,7 +396,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
             return out(f"It could not be read: {got.failed}")
         folder = home / "gate2" / f"{slug(f.name)}-{key}"
         known = got.scale is not None
-        says = (*((gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)), *([gates.FIRST] if f.again else []))
+        says = (*((gates.YES, gates.NEARLY, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)), *([gates.FIRST] if f.again else []))
         asked = fq.asked_here(got.seen, here_) if known else {}
         if known:
             at.parent.mkdir(parents=True, exist_ok=True)
@@ -413,14 +415,14 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
             return out("A person left this floor out at the second stop.")
         if a.says == gates.WRONG:
             return out("A person said at the second stop that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
-        if a.says == gates.YES:
+        if a.says in gates.MEASURED:
             by = f"scale 1:{f.scale:g} typed by you at {gates.STOP[f.scale_gate]}" if f.scale else ""
             short += _besides(got, a)
             why, its = _stays_out(hold([steps.reading(f, at)]), f.name, told, _once_more(f, twice, got.no_stairs))
             if why:                                           # what was typed here for the whole house stands
-                return replace(out(why), asked={k: told[k] for k in asked}, told=its)
-            f = replace(f, said=a.said, told=told)
-            note = f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at the second stop that its scale and its outline are right.{large_gap.which(f, twice)}{fq.typed(said_, told, asked)}{short}"
+                return replace(out(why), asked={k: told[k] for k in asked}, told=its, **({} if its else {"left_m2": None}))
+            f = replace(f, said=a.said, told=told, nearly=a.where)
+            note = f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. {_agreed(a)}{large_gap.which(f, twice)}{fq.typed(said_, told, asked)}{short}"
             floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told, marked=on_picture.marked(asked, got.seen))
             return _Looked(f, floor, key, at, note, stop=folder, asked={k: told[k] for k in asked})
         tried.add((f.scale, f.sure))
@@ -436,6 +438,14 @@ def _stays_out(h: Held, floor: str, told: Mapping[str, object], way_on: str) -> 
         return f"{why}. {way_on}", {}
     no = {} if told[refusals.KEY] else refusals.seen(h, floor)
     return (refusals.why_not(no, way_on), refusals.record(no)) if no else ("", {})
+
+
+def _agreed(a: gates.Look) -> str:
+    """What the first sheet says of a person's word on the scale and the outline of a floor that is measured."""
+    if a.says == gates.NEARLY:
+        return (f'A person said at the second stop that its outline is nearly right, and what is wrong: "{a.where}". '
+                "It is measured as it stands: its rooms, its walls and every total they stand in are in doubt.")
+    return "A person said at the second stop that its scale and its outline are right."
 
 
 def _besides(got: Read, a: gates.Look) -> str:
@@ -459,20 +469,30 @@ def _question(f: Floor, got: Read, says: Sequence[str], asked: Mapping[str, dict
     known, seen = got.scale is not None, fq.rest_of(got.seen)
     first = fq.words(asked, at, first=True)
     gap = "" if first else large_gap.words(seen)
-    text = f"{first} {_right(seen.get('not_counted', ()), seen.get('spaces', ()))}{gap}".lstrip() if known else f"What is the scale of this drawing? {got.how}"
-    how = [*([SPACES] if known and seen.get("spaces") else []), *(q.how for q, _ in mine)]
+    does = _answers(seen.get("floor_m2"), not first)
+    text = f"{first} {_right(seen.get('not_counted', ()), seen.get('spaces', ()), does)}{gap}".lstrip() if known else f"What is the scale of this drawing? {got.how}"
+    how = [*([NEARLY] if known else []), *([SPACES] if known and seen.get("spaces") else []), *(q.how for q, _ in mine)]
     return {"gate": 2, "floor": f.name, "text": text + seen.get("old_walls", "") + fq.words(asked, at, first=False),
             "scale": got.scale, "scale_how": _how(f, got), **seen, **{k: v for _, its in mine for k, v in its.items()},
             "says": list(says), **({"how_to_answer": " ".join(how)} if how else {})}
 
 
 # for the one who writes the answer file, never read out to a person
+NEARLY = '"nearly" and "outline wrong" need "where": what is wrong, in the person\'s words. With "nearly" the answer may hold all that it may with "yes".'
 SPACES = 'With "yes" the answer may hold "spaces": by the "space" of each, not its letter, "floor": "none", "all" or a number of m2, and "ceiling": true or false.'
 
 
-def _right(not_counted: Sequence[str], spaces: Sequence[Mapping]) -> str:
+def _answers(m2: float | None, is_measured: bool) -> str:
+    """What each answer does with the floor. `m2`: its floor as read. Not `is_measured`: it is not supported, and none of these words alone measures it."""
+    size = f", {m2:.2f} m2 of floor as read," if m2 else ""
+    stays = ('"Yes": it is measured. "Nearly": it is measured as it stands and marked in doubt; '
+             'say in one line what is wrong, and about how much if you know. ') if is_measured else ""
+    return f'{stays}"Outline wrong" or "leave it out": this floor{size} is in no number, and you measure it by hand.'
+
+
+def _right(not_counted: Sequence[str], spaces: Sequence[Mapping], answers: str) -> str:
     """`spaces`: those of them that a person may say more of, each with its letter on the picture."""
-    asked = "Is the scale right, and does the outline follow the walls?"
+    asked = f"Is the scale right, and does the outline follow the walls? {answers}"
     return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {" ".join(map(_ask, spaces))} And has that floor a ceiling? What you do not speak of stays out.{f" Of the others: {ADD[0].lower()}{ADD[1:]}" if len(not_counted) > len(spaces) else ""}' if spaces and not_counted else f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {ADD}' if not_counted else asked
 
 

@@ -209,5 +209,5 @@ def test_on_a_random_house_it_is_every_door_held_and_says_why_it_is_in_doubt(see
 
 def test_no_kind_that_only_a_room_or_an_outside_wall_has_doubts_it():
     assert {k for k, v in KINDS.items() if STRIP in (*v.changes, *v.adds)} == {
-        "door", "schedule", "no_width", "not_new", "reader", "differ", "second", "only_second", "looked", "inside_door_lost", "door_lost", "size_walls", "size_inside", "some_there",
+        "door", "schedule", "no_width", "not_new", "nearly", "reader", "differ", "second", "only_second", "looked", "inside_door_lost", "door_lost", "size_walls", "size_inside", "some_there",
         "two_doors", "two_wide"}
