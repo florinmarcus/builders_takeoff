@@ -1,0 +1,103 @@
+{
+  "tree": "13f57cd4aab0d9da1d5533d68b9f8ae7fca64b87",
+  "head": "5680369c528db18db4e21a7685f82ad2d602afb8",
+  "base": "e12bdaace9cbe128cadb377fa860fa97aca4d861",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:00:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The B-001 mark cites ADR 0279, and decisions/ in this tree has no 0279. The rule it states (one blind score first) is in ADR 0269, and ADR 0278 adds the market-product run.",
+      "fix": "Cite ADR 0269 (and 0278 if meant), or add ADR 0279 before this brief lands."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "Inputs bars the developer from sheets of P-031, P-032, P-046 and P-049. Marks says the other four (P-036, P-049, P-032, P-046) are fresh to the developer. P-036 is therefore called fresh but is not barred.",
+      "fix": "Add P-036 to the barred list in Inputs, and say whether P-031 stays barred although no mark uses it."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "It is unclear how 'all others stand' (#626) works with a partly named `colours` answer. The brief says a group left out is 'not clear' and never standing. It only says that a wall named by number holds over its colour, so an 'all others stand' in the same answer could be read as making the unnamed groups standing.",
+      "fix": "Add one line saying that a group left out of `colours` stays 'not clear' even when the answer says 'all others stand', or state the other precedence."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The marks do not say who runs the B-002 scoring, with which command, or who gives each group its 'true word' and from what source. The developer cannot open the real sheets, and the template asks for the Eval line.",
+      "fix": "Add an Eval line naming the command, who runs it (the runner or scoring session) and where the true colour words come from."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "When to stop leaves out the template's 'Always' stop at 15 commits.",
+      "fix": "Add 'a stop at 15 commits' to When to stop."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The B-001 mark cites ADR 0279, and decisions/ in this tree has no 0279. The rule it states (one blind score first) is in ADR 0269, and ADR 0278 adds the market-product run.",
+          "fix": "Cite ADR 0269 (and 0278 if meant), or add ADR 0279 before this brief lands."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "Inputs bars the developer from sheets of P-031, P-032, P-046 and P-049. Marks says the other four (P-036, P-049, P-032, P-046) are fresh to the developer. P-036 is therefore called fresh but is not barred.",
+          "fix": "Add P-036 to the barred list in Inputs, and say whether P-031 stays barred although no mark uses it."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "It is unclear how 'all others stand' (#626) works with a partly named `colours` answer. The brief says a group left out is 'not clear' and never standing. It only says that a wall named by number holds over its colour, so an 'all others stand' in the same answer could be read as making the unnamed groups standing.",
+          "fix": "Add one line saying that a group left out of `colours` stays 'not clear' even when the answer says 'all others stand', or state the other precedence."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The marks do not say who runs the B-002 scoring, with which command, or who gives each group its 'true word' and from what source. The developer cannot open the real sheets, and the template asks for the Eval line.",
+          "fix": "Add an Eval line naming the command, who runs it (the runner or scoring session) and where the true colour words come from."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "When to stop leaves out the template's 'Always' stop at 15 commits.",
+          "fix": "Add 'a stop at 15 commits' to When to stop."
+        }
+      ],
+      "seconds": 29.7,
+      "tokens": {
+        "input": 92483,
+        "output": 4336
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 29.8,
+  "tokens": {
+    "input": 92483,
+    "output": 4336
+  }
+}
