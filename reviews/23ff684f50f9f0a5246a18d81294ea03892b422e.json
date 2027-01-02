@@ -1,0 +1,225 @@
+{
+  "tree": "23ff684f50f9f0a5246a18d81294ea03892b422e",
+  "head": "dbac0bd0f0819f311e318b64daf8ee94fc688149",
+  "base": "cab5ca8f92346e200edea69d09cbbad2995f45c5",
+  "branch": "claude/bim-w1.573",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:05:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.573.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/page/page.js",
+      "kind": "wrong number",
+      "problem": "The stop \"walls and doors\" says \"N doors on this floor ... that we counted\" using `count('door', ...)`, which takes only things whose `known` is 'door', that is kind 'inside door'. A counted 'door with no wall held' has no entry in `KINDS` in read.js, so it is left out. The draft counts these with the inside doors (bim/joblist/lines.py `_lone_doors`). Input: a floor with one inside door in a wall and one counted lone door. The page says 1 door, while the draft's inside-door lines say 2. The lone door is also drawn grey under \"Other things\", not in the counted-door colour. The number is the page's own tally, not a line of the file, against the brief's principle 2.",
+      "fix": "Take the floor's door number from the file's inside-door lines. If the page keeps counting things, count 'door with no wall held' with `held === 'counted'` as a door and draw it in the door colour. Add a test with a counted lone door in the example file."
+    },
+    {
+      "file": "bim/viewer/page/ui.js",
+      "kind": "wrong number",
+      "problem": "`height()` and `heights()` compute `top.m - (foot ? foot.m : 0)`, so an unknown foot is treated as 0. The writer sends `foot: null` with a known `top` for a wall whose `foot_below` exists but is not known (bim/viewer/scene.py `_wall`). For such a wall the card and the floor's \"Inside/Outside walls: X m high\" show the height above the floor as the wall's whole height. The part below the floor is silently taken as nothing, and nothing says it is not known.",
+      "fix": "When `foot` is null, do not give a height. Say it is not known, or say \"top X m above the floor, foot not known\", in both `height()` and `heights()`, and keep such walls out of the \"all the same height\" sentence. Add a test with a wall that has `foot: null` and a known `top`."
+    },
+    {
+      "file": "tests/test_viewer_page.py",
+      "kind": "remark",
+      "problem": "The two quote cases in HOSTILE (`\" onmouseover=...` and `' onmouseover=...`) cannot fail on an attribute breakout. `steps.js` never fires a mouseover, so `window.ran` stays unset. `tagsMade` only looks for new img, iframe, object and u elements. The `said.key` check covers `<`, `>` and `\"` but not `'`. If a name put into an attribute stopped being escaped and added an `onmouseover` to an existing element, the brief's mark for attributes with both quotes would still pass.",
+      "fix": "In `tests/data/viewer/steps.js`, after each row click and tour stop, collect every element that has an attribute whose name starts with `on`, and assert in the test that there are none. Also put a `'` in the key passed to `VIEWER.safe` and assert that it comes back escaped."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "\"It works nothing out. Each number is a line or a size of the file\" is not true of the code. `ui.js` works out a wall or ceiling height as top minus foot (`height()`, `heights()`). `page.js` counts the rooms and doors of each floor (`count()`) and the further questions.",
+      "fix": "Say that the page measures and scores nothing, but it does subtract foot from top to show a height, and it counts rooms, doors and questions. Point to `ui.js` `height` and `page.js` `count`."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "\"The page\" says a person opens `index.html` and it loads `the-house.js` from its own folder. The run writes `the-house.js` into the run's `viewer/` folder, and the page is not copied there yet (the brief leaves that to the library PR). `three.js` is also not in `bim/viewer/page/`, so today the page shows \"No house to show\". A reader could copy a firm's `the-house.js` into the public repo's page folder to make it open.",
+      "fix": "Add that a finished run cannot be opened yet: the page is not copied beside the run's file and `three.js` is not in. Add that a firm's `the-house.js` is never copied into the repo."
+    },
+    {
+      "file": "architecture/ARCHITECTURE.md",
+      "kind": "remark",
+      "problem": "The new row marks the viewer as built (\"yes, on drawn houses\"). Without `three.js`, which is not in the folder, the page draws nothing, and the tests use a stand-in.",
+      "fix": "Say: \"the file: yes, on drawn houses; the page: tested with a stand-in, and it does not open until three.js is in\"."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "The content policy is said to make the page \"ask the network for nothing\". `default-src 'none'` stops loads, but not a navigation by a link or a meta refresh. So it would not hold for every string that got round the door.",
+      "fix": "Say that the policy blocks loads and scripts but not a navigation, and that escaping in `read.js` is what guards against that."
+    },
+    {
+      "file": "architecture/design/viewer-look.md",
+      "kind": "remark",
+      "problem": "The tour diagram leaves out two stops that `page.js` has: \"We can not show where\" and \"The other questions\".",
+      "fix": "Add both to the flowchart: \"we can not show where\" after \"thrown out\", and \"the other questions\" after the three biggest doubts."
+    },
+    {
+      "file": "architecture/design/viewer-look.md",
+      "kind": "remark",
+      "problem": "\"A black ? is one of the biggest doubts\" reads as the three on the tour, as in the diagram. `read.js` marks the things of the first five open questions (`open.slice(0, 5)`).",
+      "fix": "Say that a black \"?\" marks a thing of one of the five biggest open questions, and that the tour stops at three of them."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/index.html",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/palettes.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/page/viewer.css"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/viewer/page/page.js",
+          "kind": "wrong number",
+          "problem": "The stop \"walls and doors\" says \"N doors on this floor ... that we counted\" using `count('door', ...)`, which takes only things whose `known` is 'door', that is kind 'inside door'. A counted 'door with no wall held' has no entry in `KINDS` in read.js, so it is left out. The draft counts these with the inside doors (bim/joblist/lines.py `_lone_doors`). Input: a floor with one inside door in a wall and one counted lone door. The page says 1 door, while the draft's inside-door lines say 2. The lone door is also drawn grey under \"Other things\", not in the counted-door colour. The number is the page's own tally, not a line of the file, against the brief's principle 2.",
+          "fix": "Take the floor's door number from the file's inside-door lines. If the page keeps counting things, count 'door with no wall held' with `held === 'counted'` as a door and draw it in the door colour. Add a test with a counted lone door in the example file."
+        },
+        {
+          "file": "bim/viewer/page/ui.js",
+          "kind": "wrong number",
+          "problem": "`height()` and `heights()` compute `top.m - (foot ? foot.m : 0)`, so an unknown foot is treated as 0. The writer sends `foot: null` with a known `top` for a wall whose `foot_below` exists but is not known (bim/viewer/scene.py `_wall`). For such a wall the card and the floor's \"Inside/Outside walls: X m high\" show the height above the floor as the wall's whole height. The part below the floor is silently taken as nothing, and nothing says it is not known.",
+          "fix": "When `foot` is null, do not give a height. Say it is not known, or say \"top X m above the floor, foot not known\", in both `height()` and `heights()`, and keep such walls out of the \"all the same height\" sentence. Add a test with a wall that has `foot: null` and a known `top`."
+        }
+      ],
+      "seconds": 74.0,
+      "tokens": {
+        "input": 499184,
+        "output": 10215
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/data/viewer/hard.json",
+        "tests/data/viewer/no_three.js",
+        "tests/data/viewer/steps.js"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 33239,
+        "output": 545
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/data/viewer/whole.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.2,
+      "tokens": {
+        "input": 118806,
+        "output": 599
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_viewer_page.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_viewer_page.py",
+          "kind": "remark",
+          "problem": "The two quote cases in HOSTILE (`\" onmouseover=...` and `' onmouseover=...`) cannot fail on an attribute breakout. `steps.js` never fires a mouseover, so `window.ran` stays unset. `tagsMade` only looks for new img, iframe, object and u elements. The `said.key` check covers `<`, `>` and `\"` but not `'`. If a name put into an attribute stopped being escaped and added an `onmouseover` to an existing element, the brief's mark for attributes with both quotes would still pass.",
+          "fix": "In `tests/data/viewer/steps.js`, after each row click and tour stop, collect every element that has an attribute whose name starts with `on`, and assert in the test that there are none. Also put a `'` in the key passed to `VIEWER.safe` and assert that it comes back escaped."
+        }
+      ],
+      "seconds": 16.5,
+      "tokens": {
+        "input": 50319,
+        "output": 2047
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "requirements/briefs/W1.573.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "\"It works nothing out. Each number is a line or a size of the file\" is not true of the code. `ui.js` works out a wall or ceiling height as top minus foot (`height()`, `heights()`). `page.js` counts the rooms and doors of each floor (`count()`) and the further questions.",
+          "fix": "Say that the page measures and scores nothing, but it does subtract foot from top to show a height, and it counts rooms, doors and questions. Point to `ui.js` `height` and `page.js` `count`."
+        },
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "\"The page\" says a person opens `index.html` and it loads `the-house.js` from its own folder. The run writes `the-house.js` into the run's `viewer/` folder, and the page is not copied there yet (the brief leaves that to the library PR). `three.js` is also not in `bim/viewer/page/`, so today the page shows \"No house to show\". A reader could copy a firm's `the-house.js` into the public repo's page folder to make it open.",
+          "fix": "Add that a finished run cannot be opened yet: the page is not copied beside the run's file and `three.js` is not in. Add that a firm's `the-house.js` is never copied into the repo."
+        },
+        {
+          "file": "architecture/ARCHITECTURE.md",
+          "kind": "remark",
+          "problem": "The new row marks the viewer as built (\"yes, on drawn houses\"). Without `three.js`, which is not in the folder, the page draws nothing, and the tests use a stand-in.",
+          "fix": "Say: \"the file: yes, on drawn houses; the page: tested with a stand-in, and it does not open until three.js is in\"."
+        },
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "The content policy is said to make the page \"ask the network for nothing\". `default-src 'none'` stops loads, but not a navigation by a link or a meta refresh. So it would not hold for every string that got round the door.",
+          "fix": "Say that the policy blocks loads and scripts but not a navigation, and that escaping in `read.js` is what guards against that."
+        },
+        {
+          "file": "architecture/design/viewer-look.md",
+          "kind": "remark",
+          "problem": "The tour diagram leaves out two stops that `page.js` has: \"We can not show where\" and \"The other questions\".",
+          "fix": "Add both to the flowchart: \"we can not show where\" after \"thrown out\", and \"the other questions\" after the three biggest doubts."
+        },
+        {
+          "file": "architecture/design/viewer-look.md",
+          "kind": "remark",
+          "problem": "\"A black ? is one of the biggest doubts\" reads as the three on the tour, as in the diagram. `read.js` marks the things of the first five open questions (`open.slice(0, 5)`).",
+          "fix": "Say that a black \"?\" marks a thing of one of the five biggest open questions, and that the tour stops at three of them."
+        }
+      ],
+      "seconds": 35.9,
+      "tokens": {
+        "input": 170022,
+        "output": 5473
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 138.1,
+  "tokens": {
+    "input": 871570,
+    "output": 18879
+  }
+}

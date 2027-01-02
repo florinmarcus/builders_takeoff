@@ -1,0 +1,76 @@
+{
+  "tree": "0c7e9fc81d2da3e87299d41fb2a25cc6553e7d47",
+  "head": "699d9a1fe59820fcfe371e9e47a82c97c3ece4e0",
+  "base": "d2c01aa0554437f8b6e94880aa29dd3eb9d1b6cf",
+  "branch": "claude/bim-w1.584",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T02:16:54Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.584.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.584.md",
+      "kind": "remark",
+      "problem": "\"Where the step ended before, the AI is shown and told the same, letter for letter\" is not true for a wall of layers J1 with one part held and another refused. The old step did not stop there, since J1 was already in `shown`, and it listed \"- J1: rule: message\". The new code in `proto/w1232/look_again.py` lists \"- J1 (H4 and H5 side by side): ...\" and also draws strips H4 and H5 in red. So the AI's input changes on a floor that was measured before, and the \"no score can change\" reason does not cover that case.",
+      "fix": "In the brief, say that a partly held wall of layers is now also shown and named by its strips, so the AI's input changes there. Alternatively, in `pieces`/`not_held`, keep the old line and drawing when stem(x[\"id\"]) is already among the held walls."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/far_off.py",
+        "tests/test_look_again.py",
+        "tests/test_run_far_off.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.4,
+      "tokens": {
+        "input": 304649,
+        "output": 4899
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-walls.md",
+        "architecture/design/run.md",
+        "proto/w1232/look_again.py",
+        "requirements/briefs/W1.584.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.584.md",
+          "kind": "remark",
+          "problem": "\"Where the step ended before, the AI is shown and told the same, letter for letter\" is not true for a wall of layers J1 with one part held and another refused. The old step did not stop there, since J1 was already in `shown`, and it listed \"- J1: rule: message\". The new code in `proto/w1232/look_again.py` lists \"- J1 (H4 and H5 side by side): ...\" and also draws strips H4 and H5 in red. So the AI's input changes on a floor that was measured before, and the \"no score can change\" reason does not cover that case.",
+          "fix": "In the brief, say that a partly held wall of layers is now also shown and named by its strips, so the AI's input changes there. Alternatively, in `pieces`/`not_held`, keep the old line and drawing when stem(x[\"id\"]) is already among the held walls."
+        }
+      ],
+      "seconds": 29.6,
+      "tokens": {
+        "input": 130573,
+        "output": 4111
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 65.1,
+  "tokens": {
+    "input": 435222,
+    "output": 9010
+  }
+}

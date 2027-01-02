@@ -18,9 +18,11 @@ NOT_HOME_ASK = {                          # by whether sides, and whether rooms,
     (True, True): " Is one of these sides, or a room, not of this home, as a porch, a terrace or a garden wall?",
     (True, False): " Is one of these sides not of this home, as a porch or a garden wall?", (False, True): " Is a room not of this home, as a terrace?"}
 # for the one who writes the answer file, never read out to a person
-HOW = ('With "yes" the answer may hold "shared": "none"; or each side that joins a neighbour\'s, by its "place" in the question\'s "sides", not its number: '
-       '"all", or how many metres of it. There too each side that is not of this home: "not of this home", or {"not of this home": metres}; '
-       'and each such room, by its "place" in "rooms": "not of this home". Where only such things are given and no side joins, add "joins": "none".')
+HOW = ('With "yes" the answer may hold "shared": "none"; or, inside "shared", each side that joins a neighbour\'s, by its "place" in the question\'s "sides", '
+       'not its number: "all", or how many metres of it. There too each side that is not of this home: "not of this home", or {"not of this home": metres}; '
+       'and each such room, by its "place" in "rooms": "not of this home". Where only such things are given and no side joins, "joins": "none" goes inside '
+       '"shared" too, beside the places and never beside "shared". A whole answer: {"says": "yes", "shared": {"6.30 m at 8.15;3.00": "not of this home", '
+       '"joins": "none"}, "shown": "...", "answered": "..."}.')
 NONE, ALL, KIND, NOT_HOME, JOINS = "none", "all", "Outside walls", "not of this home", "joins"
 
 

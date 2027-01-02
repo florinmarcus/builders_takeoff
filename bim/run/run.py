@@ -16,11 +16,12 @@ from typing import Protocol
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
-from bim.joblist.held import Reading
+from bim.joblist.held import Reading, hold
 from bim.joblist.not_counted import ADD
 from bim.joblist.old_walls import OldWalls
 from bim.run import (
     by_type,
+    far_off,
     gates,
     height_on_walls,
     how_many,
@@ -337,10 +338,12 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
         if a.says == gates.WRONG:
             return out("A person said at the second stop that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
         if a.says == gates.YES:
+            if why := far_off.why_not(hold([steps.reading(f, at)]), f.name):
+                # what was typed here for the whole house stands
+                return replace(out(f"{why}. {_once_more(f, twice, got.no_stairs)}"), asked={k: told[k] for k in asked})
             by = f"scale 1:{f.scale:g} typed by you at {gates.STOP[f.scale_gate]}" if f.scale else ""
-            short += " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
+            short += _besides(got, a)
             f = replace(f, said=a.said, told=told)
-            short += "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
             note = f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at the second stop that its scale and its outline are right.{large_gap.which(f, twice)}{fq.typed(said_, told, asked)}{short}"
             floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told)
             return _Looked(f, floor, key, at, note, asked={k: told[k] for k in asked})
@@ -349,6 +352,21 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
         if (f.scale, f.sure) in tried:
             raise Refused(f"the second stop, {f.name}: 1:{f.scale:g} was given before, and another scale after it. "
                           f"Change one of the answers in {home / 'gate2'}")
+
+
+def _besides(got: Read, a: gates.Look) -> str:
+    """What the first sheet says of a floor that is measured and lacks something."""
+    stairs = " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
+    return stairs + "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
+
+
+def _once_more(f: Floor, twice: bool, no_stairs: str) -> str:
+    """The way on for a floor whose reading cannot be used. Stairs that failed come first, as the same words only mend those."""
+    if no_stairs:
+        return f"Its stairs could not be read either, and come first: {no_stairs.rstrip('.')}."
+    if f.again:
+        return f"It was read twice: to take the first reading, change the answer at the second stop to \"{gates.FIRST}\"."
+    return "It was read twice." if twice else f"It can be read once more: start the same run again with --read-again '{f.name}'."
 
 
 def _question(f: Floor, got: Read, says: Sequence[str], asked: Mapping[str, dict], at: AtFloor) -> dict:

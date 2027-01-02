@@ -1,0 +1,88 @@
+{
+  "tree": "0c71340f775a8cda1018497db9cc966cc0850864",
+  "head": "d1968ce7dcb463fb44126099520350a6bbf2c921",
+  "base": "155b25567d52dba9a3ba5f1df57e73285a8d23c0",
+  "branch": "claude/bim-w1.563",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:31:22Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.553.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/walls.py",
+      "kind": "remark",
+      "problem": "`FAR_MM` (1 km of paper) is a new threshold: a found strip cut longer than this is not offered and is told as \"not measured\". ARCHITECTURE.md says design/rules-register.md lists every threshold and its evidence, and the register has no row for it.",
+      "fix": "Add a row to architecture/design/rules-register.md for `walls.FAR_MM`: 1 km on paper. Evidence: one of 3,000 random floors never ended without it. The earlier 2 m limit moved a known floor on the way (P-011, a 31 mm strip cut to 5,002 mm). The better cut is P617."
+    },
+    {
+      "file": "architecture/design/model-calls.md",
+      "kind": "remark",
+      "problem": "The `lines.py` row says a strip that comes out over a km long on paper is told, not offered. `lines.py` (`square_cut`) has no such limit. It is `FAR_MM` in `bim/reader/floor/walls.py` (`from_strips`), so a session looking for the limit would open the wrong file.",
+      "fix": "Move the km sentence to the `walls.py, wall_ends.py` row, naming `from_strips` and `FAR_MM`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/walls.py",
+        "tests/test_random_floors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/floor/walls.py",
+          "kind": "remark",
+          "problem": "`FAR_MM` (1 km of paper) is a new threshold: a found strip cut longer than this is not offered and is told as \"not measured\". ARCHITECTURE.md says design/rules-register.md lists every threshold and its evidence, and the register has no row for it.",
+          "fix": "Add a row to architecture/design/rules-register.md for `walls.FAR_MM`: 1 km on paper. Evidence: one of 3,000 random floors never ended without it. The earlier 2 m limit moved a known floor on the way (P-011, a 31 mm strip cut to 5,002 mm). The better cut is P617."
+        }
+      ],
+      "seconds": 20.9,
+      "tokens": {
+        "input": 121623,
+        "output": 2880
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-walls.md",
+        "requirements/briefs/W1.553.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/model-calls.md",
+          "kind": "remark",
+          "problem": "The `lines.py` row says a strip that comes out over a km long on paper is told, not offered. `lines.py` (`square_cut`) has no such limit. It is `FAR_MM` in `bim/reader/floor/walls.py` (`from_strips`), so a session looking for the limit would open the wrong file.",
+          "fix": "Move the km sentence to the `walls.py, wall_ends.py` row, naming `from_strips` and `FAR_MM`."
+        }
+      ],
+      "seconds": 16.5,
+      "tokens": {
+        "input": 77142,
+        "output": 2520
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 37.4,
+  "tokens": {
+    "input": 198765,
+    "output": 5400
+  }
+}

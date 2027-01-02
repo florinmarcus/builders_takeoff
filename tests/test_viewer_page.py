@@ -1,0 +1,196 @@
+"""The BIM model viewer's page in a real browser, with nobody's help (W1.573; design: architecture/design/viewer.md, "The page"). Python starts the browser itself, opens the
+page from a folder as a person would, and holds what stands on it against the file. Where there is no browser this is red, never skipped.
+three.js is not in yet: a stand-in takes its place, so the drawing itself is not tested here."""
+from __future__ import annotations
+
+import html
+import json
+import re
+import shutil
+import struct
+import subprocess
+import zlib
+from base64 import b64encode
+from copy import deepcopy
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+import pytest
+
+from bim.run.view import as_script
+from tests import joblist_house as d
+from tests.test_viewer_scene import F, fits, made, read
+
+PAGE, DATA = Path(__file__).parents[1] / "bim" / "viewer" / "page", Path(__file__).parent / "data" / "viewer"
+BROWSERS = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "/opt/pw-browsers/chromium")
+
+
+def browser():
+    found = next((at for b in BROWSERS if (at := shutil.which(b))), None)
+    assert found, f"No browser on this machine, and the page is tested in a real one: install one of {', '.join(BROWSERS[:4])}"
+    return found
+
+
+def png(wide, high):
+    """A picture drawn here: white, with a black line round it."""
+    rows = b"".join(b"\0" + bytes(0 if y in (0, high - 1) or x in (0, wide - 1) else 255 for x in range(wide)) for y in range(high))
+
+    def part(name, body):
+        return struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
+    return "data:image/png;base64," + b64encode(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", wide, high, 8, 0, 0, 0, 0)) + part(b"IDAT", zlib.compress(rows)) + part(b"IEND", b"")).decode()
+
+
+def example(name):
+    got = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
+    for f in (f for f in got["floors"] if f["drawing"]):
+        x0, y0, x1, y1 = f["drawing"]["box"]
+        f["drawing"]["picture"] = png(round((x1 - x0) * 10), round((y1 - y0) * 10))
+    return got
+
+
+def a_run():
+    """What the run itself writes of a house drawn by code."""
+    return made(read(d.ground(), doors=d.doors(d.door(1, "P", (5.05, 3.0)))), read(d.upper(), F))[0]
+
+
+def opened(tmp_path, file):
+    """The page with this file in its folder, walked through by `steps.js`: what was read on it. `file` None: no house came with it."""
+    at = tmp_path / "page"
+    shutil.copytree(PAGE, at)
+    shutil.copy(DATA / "steps.js", at)
+    shutil.copy(DATA / "no_three.js", at / "three.js")
+    (at / "the-house.js").write_text("" if file is None else as_script(file), encoding="utf-8")
+    page = (at / "index.html").read_text(encoding="utf-8")
+    (at / "index.html").write_text(page.replace('<script src="three.js">', '<script src="steps.js"></script>\n<script src="three.js">'), encoding="utf-8")
+    got = subprocess.run([browser(), "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp_path / 'profile'}", "--window-size=1366,768", "--virtual-time-budget=20000",
+                          "--dump-dom", (at / "index.html").as_uri()], capture_output=True, encoding="utf-8", timeout=120, check=False)
+    said = re.search(r'<pre id="said">(.*?)</pre>', got.stdout, re.DOTALL)
+    assert said, f"the page did not come to its end: {got.stdout[-300:]} {got.stderr[-600:]}"
+    said = json.loads(html.unescape(said[1]))
+    assert said["errors"] == [] and said["asked"] == [] and said["before"] == 0, said
+    assert said["stopped"] == ["http://example.invalid/asked.png"], "the page's own line did not stop a request that the test made"
+    return said
+
+
+def flat(words):
+    return " ".join(words.split())
+
+
+def number(x):
+    """A line's number as the draft's own cell shows it: two decimals, and a count whole."""
+    unit, n = x["unit"], x["number"]
+    whole = float(n).is_integer() and not unit.startswith("m")
+    return f"{int(n) if whole else Decimal(n).quantize(Decimal('0.01'), ROUND_HALF_UP)} {unit.replace('m2', 'm²')}"
+
+
+HOUSES = {"whole": lambda: example("whole"), "hard": lambda: example("hard"), "a run": a_run}
+
+
+@pytest.mark.parametrize("name", HOUSES)
+def test_the_page_says_what_the_file_says_and_every_number_is_the_files_own(tmp_path, name):
+    file = HOUSES[name]()
+    said = opened(tmp_path, file)
+    rows, things = said["rows"], {t["id"]: t for t in file["things"]}
+    for x in file["lines"]:
+        if x["of"]:
+            assert number(x) in said["cards"][x["of"]], (x, said["cards"][x["of"]])
+        else:
+            assert any(r.startswith(flat(x["item"])) and flat(x["text"]) in r and r.endswith(number(x)) for _, r in rows), x
+    for t in things.values():
+        if t["kind"] == "room" and t["held"] != "thrown out" or t["no_place"]:
+            assert t["id"] in {i for i, _ in rows}, t
+    tour = " ".join(said["tour"])
+    assert all(flat(q["text"]) in tour for q in file["questions"] if q["answer"] is None)
+    assert all(f["name"] in said["tour"][0] for f in file["floors"]) and file["job"] in said["title"] and f"Edition {file['edition']['number']}" in said["body"]
+    assert ("We have not worked out what is missing" in said["tour"][0]) == (file["gaps"] is None)
+
+
+def test_a_small_number_is_no_nought_and_a_room_is_found_by_what_a_person_types(tmp_path):
+    """0.04 m2 is not "0.0". And a name with an apostrophe or an "and" sign is found; the numbers by which a browser knows those signs find nothing."""
+    file = a_run()
+    rooms = [t for t in file["things"] if t["kind"] == "room"]
+    rooms[0]["name"], rooms[1]["name"] = "Children's room", "Kitchen & dining"
+    line = next(x for x in file["lines"] if x["id"] == rooms[0]["main_line"])
+    line["number"] = 0.04
+    said = opened(tmp_path, file)
+    assert "0.04 m²" in said["cards"][rooms[0]["id"]] and any("0.04 m²" in t for t in said["tags"])
+    assert {k: v for k, v in said["found"].items()} == {"children's": [rooms[0]["id"]], " KITCHEN & d": [rooms[1]["id"]], "38": [], "39": []}
+
+
+def test_the_doors_of_a_floor_are_the_drafts_own_lines_also_one_with_no_wall(tmp_path):
+    """One door in a wall, and one that stands with no wall held, two leaves side by side: the draft's lines say 1 and 2, and the page adds up nothing."""
+    file = a_run()
+    door, line = next(t for t in file["things"] if t["kind"] == "inside door"), next(x for x in file["lines"] if x["item"].startswith("Inside door"))
+    file["things"].append({**door, "id": "f0-L1", "kind": "door with no wall held", "name": "D9", "outline": None, "at": [2.0, 2.0], "in_wall": None, "along": None})
+    file["lines"].append({**line, "id": "24.9", "text": "single leaf, no wall held", "number": 2, "things": ["f0-L1"]})
+    fits(file)
+    said = opened(tmp_path, file)
+    ground, = (t for t in said["tour"] if "Ground floor: walls and doors" in t)
+    assert flat(f"{line['item']}, {line['text']} 1 nr") in ground and flat(f"{line['item']}, single leaf, no wall held 2 nr") in ground
+    first, = (t for t in said["tour"] if "First floor: walls and doors" in t)
+    assert "No inside door is counted on this floor." in first
+
+
+def test_a_wall_whose_foot_is_not_known_has_no_height(tmp_path):
+    """All walls inside are 2.40 m high but one, whose top is known and its foot is not."""
+    file = a_run()
+    walls = [t for t in file["things"] if t["kind"] == "inside wall" and t["floor"] == "f0"]
+    for w in walls:
+        w["foot"], w["top"] = {"m": 0, "from": "the floor"}, {"m": 2.4, "from": "you typed it"}
+    said = opened(tmp_path, file)
+    assert "Inside walls: 2.40 m high (you typed it)." in " ".join(said["tour"])
+    walls[0]["foot"] = None
+    shutil.rmtree(tmp_path / "page")
+    said = opened(tmp_path, file)
+    tour = " ".join(said["tour"])
+    assert "Inside walls: some heights are known, some not." in tour and "2.40 m high" not in tour
+
+
+def test_the_examples_fit_the_contract_and_the_hard_one_fails_where_it_should():
+    import jsonschema
+
+    from tests.test_viewer_scene import SCHEMA
+    fits(example("whole"))
+    bad = list(jsonschema.Draft202012Validator(SCHEMA).iter_errors(example("hard")))
+    assert len(bad) == 2                                      # a thing on no floor, and a use that the contract does not know
+
+
+HOSTILE = ("<script>window.ran=1</script>", "<img src=x onerror=\"window.ran=1\">", "\" onmouseover=\"window.ran=1\" x=\"", "' onmouseover='window.ran=1' x='", "&lt;u&gt;WC&lt;/u&gt;", "WC & <u>bath</u>", "`${window.ran=1}`")
+
+
+@pytest.mark.parametrize("words", HOSTILE)
+def test_a_name_that_looks_like_a_page_is_shown_as_it_stands_and_runs_nothing(tmp_path, words):
+    """As a room, as the kind of a door, as the job, in a question, and as a name of a field."""
+    file = a_run()
+    room, door = (next(t for t in file["things"] if t["kind"] == k) for k in ("room", "inside door"))
+    room["name"], door["kind"], file["job"], file[words] = words, words, words, words
+    next(x for x in file["lines"] if x["of"] == room["id"])["text"] = words
+    file["questions"][0]["text"] = words
+    said = opened(tmp_path, file)
+    shown = flat(words)
+    assert shown in said["cards"][room["id"]] and any(shown in r for _, r in said["rows"]) and shown in " ".join(said["tour"]) and shown in flat(said["title"])
+    assert any(shown in flat(t) for t in said["tags"])
+    assert said["key"] == "&#60;u&#62;&#34;"                  # no name is a key today; the door is shut for one all the same
+    assert not said["ran"] and said["tagsMade"] == [] and None not in said["scripts"]
+
+
+@pytest.mark.parametrize("picture", ["javascript:window.ran=1", "http://example.invalid/plan.png", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", "data:image/png;base64,AA\" onerror=\"window.ran=1", 7])
+def test_a_picture_that_is_no_png_inside_the_file_is_not_shown(tmp_path, picture):
+    file = deepcopy(example("whole"))
+    file["floors"][0]["drawing"]["picture"] = picture
+    said = opened(tmp_path, file)
+    assert not said["ran"] and len(said["shown"]) == 3 and str(picture) not in said["shown"] and all(x.startswith("data:image/png;base64,") for x in said["shown"])
+
+
+def test_no_browser_is_red_and_says_what_to_do(monkeypatch):
+    monkeypatch.setattr(shutil, "which", lambda _: None)
+    with pytest.raises(AssertionError, match="No browser on this machine"):
+        browser()
+
+
+@pytest.mark.parametrize(("change", "words"), [
+    ({"contract": "2.0"}, "newer version of the tool"), ({"contract": None}, "not a house that this page can read"), ({"things": None}, "not a house that this page can read"), (None, "No house to show"),
+])
+def test_a_newer_contract_a_file_that_is_none_and_no_file_are_told_and_nothing_is_drawn(tmp_path, change, words):
+    said = opened(tmp_path, None if change is None else {**a_run(), **change})
+    assert words in said["body"] and "rows" not in said and "Kitchen" not in said["body"]

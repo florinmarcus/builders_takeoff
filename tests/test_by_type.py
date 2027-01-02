@@ -224,6 +224,7 @@ def test_the_numbers_stand_on_the_plan_in_the_sheets_own_colours_for_its_key(tmp
         pix = pymupdf.Pixmap(folder / name)
         return sum(pix.pixel(x, y)[:3] == (0, 102, 255) for x in range(pix.width) for y in range(0, pix.height, 3))
     assert blue(asked["walls_as_drawn"]) > 1000 and blue(asked["walls_picture"]) == 0
+    assert "Go by the colours on the plan, never by the key alone" in asked["how_to_answer"] and "say both in that same question" in asked["how_to_answer"]
     assert "one yes for all" in asked["how_to_answer"] and (run.run / "gate1" / "pages" / "01.png").exists()
 
 

@@ -134,6 +134,13 @@ def test_what_an_answer_says():
     assert shared.typed({"shared": "none"}, of("none"), P) == " You typed which sides join a neighbour's house: none."
 
 
+def test_the_whole_answer_that_the_words_show_is_one_that_is_taken():
+    """A session wrote "joins" beside "shared", and the run refused it. So the example in the words is read here, and given to the run's own code."""
+    shown = json.loads(shared.HOW.partition("A whole answer: ")[2].removesuffix(".").replace("6.30 m at 8.15;3.00", "S"))
+    assert "inside" in shared.HOW and [*shown] == ["says", "shared", "shown", "answered"]
+    assert shared.taken({**shown, **AT}, G, P) == SharedSaid(WHEN, (), (("S", 1, None),))
+
+
 @pytest.mark.parametrize(("bad", "words"), [
     ({"R": "all"}, "room 1: of a room it can only be said"), ({"X": ALL}, "'X' is no side of this floor"), ({"S": {ALL: 9}}, "9 m is not a part of its 6.30 m"),
     ({"joins": "none", "S": "all"}, "no side joins a neighbour's, and side 1 that it does"), ({"joins": "S"}, "joins: it is 'none', or left out"), ({"S": {"x": 2}}, "is not 'all' or a number")])
