@@ -1,5 +1,6 @@
 """W1.592: the first sheet says which walls were told apart, and by whom (design: architecture/design/bim-model-old-walls.md, "In the run and the draft"). The drawn
 ground floor has 10.10 m of inside walls and 29.20 m of outside walls; every size invented."""
+import re
 from types import SimpleNamespace as Some
 
 import pytest
@@ -39,18 +40,19 @@ def test_nothing_said_has_the_words_of_before():
 def test_all_inside_walls_of_a_floor_typed_and_some_of_them_stand():
     got, = notes({"S1": {"walls": [P]}, STANDS: {"walls": OTHERS}})
     assert got == (f"OLD AND NEW INSIDE WALLS ARE TOLD APART BY YOUR ANSWER ALONE: {G}. No old plan was named. By your answer 4.10 m of its inside walls stand "
-                   "already: they have no area. Counted as new work: 6.00 m of inside walls that you gave a type and its outside walls, 29.20 m.")
+                   "already: that is no new work. Counted as new work: 6.00 m of inside walls that you gave a type and its outside walls, 29.20 m.")
 
 
 def test_some_typed_names_the_metres_that_nobody_spoke_of():
     got, = notes({"S1": {"parts": {P: [[0, 2.0]]}}, SCREEN: {"parts": {P: [[2.0, 3.5]]}}, STANDS: {"parts": {P: [[5.0, "end"]]}}})
-    assert "1.00 m of its inside walls stand already and 1.50 m are glazed screen: they have no area." in got
-    assert "Counted as new work: 2.00 m of inside walls that you gave a type, 5.60 m of inside walls that nobody spoke of and its outside walls, 29.20 m." in got
+    assert "1.00 m of its inside walls stand already: that is no new work." in got
+    assert ("Counted as new work: 1.50 m of glazed screen, which has no area, 2.00 m of inside walls that you gave a type, 5.60 m of inside walls that nobody "
+            "spoke of and its outside walls, 29.20 m.") in got
 
 
-def test_a_screen_alone_tells_nothing_apart_and_is_still_not_in_all():
+def test_a_screen_is_new_work_and_only_has_no_area():
     got, = notes({SCREEN: {"walls": [P]}})
-    assert got.startswith(f"OLD AND NEW WALLS WERE NOT TOLD APART: {G}. No old plan was named. By your answer 6.00 m of its inside walls are glazed screen: they have no area.")
+    assert got == f"OLD AND NEW WALLS WERE NOT TOLD APART: {G}. No old plan was named. {ALL} 6.00 m of them is glazed screen, which has no area."
 
 
 def test_an_old_plan_on_one_floor_and_types_on_the_other():
@@ -64,21 +66,25 @@ def test_an_old_plan_on_one_floor_and_types_on_the_other():
     assert off.startswith(f"OLD AND NEW WALLS COULD NOT BE TOLD APART BY THE OLD PLAN: {G}. It lies 80 mm off, by the old plan old.pdf, page 1. By your answer 6.00 m")
 
 
-@pytest.mark.parametrize("types", [{STANDS: {"walls": [P]}}, {SCREEN: {"walls": [P]}}, {STANDS: {"walls": [P, *OTHERS]}}, {STANDS: {"parts": {P: [[0, 0.5]]}}}])
-def test_it_never_says_all_where_a_wall_stands_aside_and_its_metres_are_the_drafts(types):
+@pytest.mark.parametrize("types", [{STANDS: {"walls": [P]}}, {SCREEN: {"walls": [P]}, STANDS: {"walls": OTHERS}}, {STANDS: {"walls": [P, *OTHERS]}},
+                                   {STANDS: {"parts": {P: [[0, 0.5]]}}, SCREEN: {"parts": {P: [[1, 2]]}}}])
+def test_it_never_says_all_where_a_wall_stands_and_its_metres_are_the_drafts(types):
     its = lines(types)
     got = " ".join(notes(types))
     assert ALL not in got and "every number counts all" not in got
     for made in (STANDS, SCREEN):
         if much := sum(x.quantity for x in its if x.item == li.INSIDE_WALL and x.made == made):
             assert f"{much:.2f} m" in got
+    stand, _, new = got.partition("Counted as new work: ")
+    told = [float(x) for part in (stand, new) for x in re.findall(r"(\d+\.\d\d) m", part)]
+    assert sum(told) == pytest.approx(sum(x.quantity for x in its if x.item in (li.INSIDE_WALL, li.OUTSIDE_WALL)), abs=0.02)          # new and standing: all of it
     w = old_plans.of_walls(its)[G]
     assert w.stands + w.screen + w.typed + w.open == pytest.approx(sum(x.quantity for x in its if x.item == li.INSIDE_WALL))
 
 
 def test_what_is_not_their_work_is_not_spoken_of():
     got, = notes({STANDS: {"walls": [P, *OTHERS]}}, not_yours=("Outside walls",))
-    assert got.endswith("they have no area. No other wall is in this draft.")
+    assert got.endswith("that is no new work. No other wall is in this draft.")
 
 
 def test_the_first_sentence_on_the_job_knows_it_too():

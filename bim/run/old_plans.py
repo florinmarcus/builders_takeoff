@@ -45,14 +45,14 @@ def of_draft(d: Draft) -> dict[str, Walls]:
 
 
 def _counted(w: Walls) -> str:
-    """What of a floor's walls is counted as new. "All" only where nobody set a wall aside."""
-    aside = [f"{much:.2f} m {'of its inside walls ' * (n == 0)}{what}" for n, (much, what) in enumerate(
-        (much, what) for much, what in ((w.stands, "stand already"), (w.screen, "are glazed screen")) if much)]
-    if not aside:
-        return ALL_NEW
-    new = [*([f"{w.typed:.2f} m of inside walls that you gave a type"] if w.typed else []),
+    """What of a floor's walls is counted as new. "All" only where nobody said that one stands. A glazed screen is new work, and only has no area."""
+    screen = f"{w.screen:.2f} m of {{}}glazed screen, which has no area"
+    if not w.stands:
+        return f"{ALL_NEW} {screen.format('them is ')}." if w.screen else ALL_NEW
+    new = [*([screen.format("")] if w.screen else []), *([f"{w.typed:.2f} m of inside walls that you gave a type"] if w.typed else []),
            *([f"{w.open:.2f} m of inside walls that nobody spoke of"] if w.open else []), *([f"its outside walls, {w.outside:.2f} m"] if w.outside else [])]
-    return f"By your answer {_and(aside)}: they have no area. {f'Counted as new work: {_and(new)}.' if new else 'No other wall is in this draft.'}"
+    return (f"By your answer {w.stands:.2f} m of its inside walls stand already: that is no new work. "
+            f"{f'Counted as new work: {_and(new)}.' if new else 'No other wall is in this draft.'}")
 
 
 def _sheet(x: OldWalls) -> str:
