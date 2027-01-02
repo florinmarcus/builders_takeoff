@@ -15,10 +15,11 @@ from pathlib import Path
 
 from bim import faults
 from bim.reader.floor import words
-from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, fits, wrong
 from bim.reader.floor.pictures import units
 
 PROMPT = PROMPTS / "gaps.v2.md"                           # v1: up to W1.246, worded for one plan of B-002; v2: W1.249
+SHAPE = {"G?": {"*": dict}}
 
 
 def listed(gaps: Sequence[dict], k: float) -> str:
@@ -28,6 +29,8 @@ def listed(gaps: Sequence[dict], k: float) -> str:
 
 def refused(got: dict, gaps: Sequence[dict]) -> str | None:
     """Why the answer is refused, or None: every gap asked about, and no other."""
+    if not fits(got, SHAPE):                                 # the ids alone may be right, each with a bare word
+        return "not in the shape asked for"
     return wrong(got.get("G", {}), (x["id"] for x in gaps))
 
 
@@ -37,7 +40,7 @@ def main(run: Path, model: str, before: Path | None) -> None:
     had = words.kept(before, gaps, "gaps")
     new = [x for x in gaps if x["id"] not in had]
     question = PROMPT.read_text(encoding="utf-8") + "\n" + listed(new, k)
-    got = ask(run, question, model, "gap_words", lambda x: refused(x, new), PROMPT.name, shape={"G?": {"*": dict}})["G"] if new else {}
+    got = ask(run, question, model, "gap_words", lambda x: refused(x, new), PROMPT.name, shape=SHAPE)["G"] if new else {}
     got |= had
     words.put(run, {"G": {x["id"]: {**got[x["id"]], "at": x["start"]} for x in gaps}})
     words.tell(had, new, got)
