@@ -1,0 +1,144 @@
+{
+  "tree": "e2f12de2ec5f0091cf2a805c4402be74e0922f31",
+  "head": "43a52c0994deb1cfcace24fcc07f457a423a98b1",
+  "base": "8f8de38e1cfdfb621516d185fdc57d9599581512",
+  "branch": "claude/bim-w1.570",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:43:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.570.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "In `_room`, a room that is not counted and has `outline_area` None (the BIM model allows a room with only a printed area) is tested as `(r.outline_area or 0) < SCRAP_M2`. The viewer would then say it is smaller than the scrap limit, although its size is not known.",
+      "fix": "Give that reason only when `r.outline_area is not None and r.outline_area < SCRAP_M2`. Otherwise use `NO_LINE` or say that the outline is not known. Add a test with a room that has no outline."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "In `_said`, a thing with no line of its own (an open way or a hole) whose basis is `Basis.MISSING` falls through to `dr.NO_DOUBT`. A size nobody read would then show as \"no doubt found\" unless a guess-kind doubt also names the thing.",
+      "fix": "Treat `Basis.MISSING` like `Basis.ASSUMED` (IN_DOUBT) in that branch, and add a test for an open way with no width read."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "The brief (points 4 and 5) says a thing names the questions whose doubts can change that item and name it. `_lines_of` never checks `d.moves(x.line.item)`, so a thing also lists questions from doubts that only stand on its line and change no number.",
+      "fix": "Filter the doubts in `_lines_of` by `d.moves(x.line.item)`, keeping settled ones for their answers. If the wider list is intended, say so in viewer.md."
+    },
+    {
+      "file": "tests/test_viewer_scene.py",
+      "kind": "remark",
+      "problem": "The brief's mark that stops says every room, wall, opening, lone door and hole is one thing with the BIM model's own outline. `as_held` stores `...` for openings and lone doors, so it only checks that their ids exist. On the random houses, a window or door with a wrong or shifted outline would stay green. The one outline check for them in this file is a single inside door in `test_rooms_walls_and_doors_say_what_is_known_and_no_more`.",
+      "fix": "In `as_held`, work out each opening's and lone door's expected outline from the BIM model, using its host wall's faces and its span along the wall (or its held place), and compare it with `things[i][\"outline\"]` as rooms and walls are compared. Also assert `no_place`/`at` where the BIM model holds no outline."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/takeoff.py",
+        "bim/run/run.py",
+        "bim/run/view.py",
+        "bim/viewer/__init__.py",
+        "bim/viewer/fields.py",
+        "bim/viewer/house.schema.json",
+        "bim/viewer/scene.py",
+        "bim/viewer/use.json",
+        "bim/viewer/words.py",
+        "tests/data/viewer/house.json",
+        "tests/test_run_parts.py",
+        "tests/test_viewer_fields.py",
+        "tests/test_viewer_on_disk.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "In `_room`, a room that is not counted and has `outline_area` None (the BIM model allows a room with only a printed area) is tested as `(r.outline_area or 0) < SCRAP_M2`. The viewer would then say it is smaller than the scrap limit, although its size is not known.",
+          "fix": "Give that reason only when `r.outline_area is not None and r.outline_area < SCRAP_M2`. Otherwise use `NO_LINE` or say that the outline is not known. Add a test with a room that has no outline."
+        },
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "In `_said`, a thing with no line of its own (an open way or a hole) whose basis is `Basis.MISSING` falls through to `dr.NO_DOUBT`. A size nobody read would then show as \"no doubt found\" unless a guess-kind doubt also names the thing.",
+          "fix": "Treat `Basis.MISSING` like `Basis.ASSUMED` (IN_DOUBT) in that branch, and add a test for an open way with no width read."
+        },
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "The brief (points 4 and 5) says a thing names the questions whose doubts can change that item and name it. `_lines_of` never checks `d.moves(x.line.item)`, so a thing also lists questions from doubts that only stand on its line and change no number.",
+          "fix": "Filter the doubts in `_lines_of` by `d.moves(x.line.item)`, keeping settled ones for their answers. If the wider list is intended, say so in viewer.md."
+        }
+      ],
+      "seconds": 125.1,
+      "tokens": {
+        "input": 1114658,
+        "output": 18535
+      },
+      "turns": 31
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_viewer_scene.py",
+          "kind": "remark",
+          "problem": "The brief's mark that stops says every room, wall, opening, lone door and hole is one thing with the BIM model's own outline. `as_held` stores `...` for openings and lone doors, so it only checks that their ids exist. On the random houses, a window or door with a wrong or shifted outline would stay green. The one outline check for them in this file is a single inside door in `test_rooms_walls_and_doors_say_what_is_known_and_no_more`.",
+          "fix": "In `as_held`, work out each opening's and lone door's expected outline from the BIM model, using its host wall's faces and its span along the wall (or its held place), and compare it with `things[i][\"outline\"]` as rooms and walls are compared. Also assert `no_place`/`at` where the BIM model holds no outline."
+        }
+      ],
+      "seconds": 11.5,
+      "tokens": {
+        "input": 54924,
+        "output": 1496
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/run.md",
+        "architecture/design/viewer.md",
+        "architecture/flows.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.570.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.9,
+      "tokens": {
+        "input": 185695,
+        "output": 4723
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 168.7,
+  "tokens": {
+    "input": 1355277,
+    "output": 24754
+  }
+}

@@ -73,6 +73,8 @@ def test_a_floor_that_is_not_theirs_is_not_read_and_never_called_not_measured(tm
     got = run.end()
     assert {name for name, _ in run.steps.log} == {G} and list(questions(tmp_path)) == [G] and F not in (tmp_path / "status.jsonl").read_text()
     assert {x.line.storey for x in got.draft.lines} == {G} and not any(x.storey == F or x.name == listing.NO_FLOOR for x in got.draft.not_measured)
+    shown = json.loads(got.view.read_text(encoding="utf-8").strip().removeprefix("house(").removesuffix(");"))["floors"]
+    assert [(x["name"], x["measured"]) for x in shown] == [(G, True), (F, False)] and "not your work" in shown[1]["why_not"]
     notes = "\n".join(got.notes)
     assert f"Not your work, and not read, so its amounts are not known: {F}." in notes and "NOT MEASURED" not in notes
     ceilings = [x for x in got.draft.lines if x.line.item == li.CEILING and not x.is_total]

@@ -1,0 +1,691 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "The BIM model viewer's file",
+ "description": "The contract between the BIM model and the BIM model viewer (issue 549; design: architecture/design/viewer.md). Metres and m2. null is 'not known', an empty list is 'none'. Words come ready to read. A field taken away, renamed or changed in meaning: the first number of `contract` goes up. A field added: the second.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "contract",
+  "made_by",
+  "job",
+  "run",
+  "edition",
+  "floors",
+  "things",
+  "questions",
+  "gaps",
+  "why_no_gaps",
+  "lines",
+  "changed",
+  "not_measured"
+ ],
+ "properties": {
+  "contract": {
+   "type": "string",
+   "description": "The version of the contract.",
+   "pattern": "^1\\.\\d+$"
+  },
+  "made_by": {
+   "type": "string",
+   "description": "The version of the tool, or 'not known'."
+  },
+  "job": {
+   "type": "string",
+   "description": "The name the person gave the job."
+  },
+  "run": {
+   "type": "string",
+   "description": "The run's own id: a page never takes the house of another job."
+  },
+  "edition": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "number",
+    "at"
+   ],
+   "properties": {
+    "number": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Which making of the draft this is. The draft's first sheet prints the same."
+    },
+    "at": {
+     "type": "string",
+     "description": "When the draft was made, by the clock of its machine.",
+     "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d$"
+    }
+   }
+  },
+  "floors": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "order",
+     "main_line",
+     "measured",
+     "why_not",
+     "drawing",
+     "over",
+     "why_beside"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Its name in this file."
+     },
+     "name": {
+      "type": "string",
+      "description": "As the person named it."
+     },
+     "order": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "From the lowest, 0."
+     },
+     "main_line": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The id of the line that is the total of its floor area. null: it has none."
+     },
+     "measured": {
+      "type": "boolean",
+      "description": "Whether anything of it is in the draft."
+     },
+     "why_not": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Why it is not measured. null: it is."
+     },
+     "drawing": {
+      "description": "Its plan as it is drawn. null: there is none, or its scale is not known.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "picture",
+         "box"
+        ],
+        "properties": {
+         "picture": {
+          "type": "string",
+          "description": "The picture itself, inside the file.",
+          "pattern": "^data:image/"
+         },
+         "box": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Where it lies, in the metres of the outlines: left, bottom, right, top."
+         }
+        }
+       }
+      ]
+     },
+     "over": {
+      "description": "How far its origin lies from that of the floor below, metres: what to add to a place on it to stand on the same place there. null: the lowest floor, or not known.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "why_beside": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Why `over` is not known. null: it is, or this is the lowest floor."
+     }
+    }
+   },
+   "description": "The floors of the job, lowest first."
+  },
+  "things": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "floor",
+     "kind",
+     "name",
+     "use",
+     "held",
+     "sure",
+     "outline",
+     "at",
+     "no_place",
+     "foot",
+     "top",
+     "sizes",
+     "first_seen",
+     "why",
+     "questions"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Its name in this file. It may change from one edition to the next."
+     },
+     "floor": {
+      "type": "string",
+      "description": "The id of its floor."
+     },
+     "kind": {
+      "type": "string",
+      "description": "What it is, in words: room, space, outside wall, inside wall, inside door, outside door, window, open way, door, door with no wall held, hole in a floor, hole in a ceiling. A kind the viewer does not know is drawn grey with its name."
+     },
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "As printed on the sheet, or as a person gave it. null: none was read."
+     },
+     "use": {
+      "description": "Of a room only: what its printed name says it is for. For its colour alone; no number hangs on it. null: not known.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "enum": [
+         "living",
+         "kitchen",
+         "sleeping",
+         "wet",
+         "hall",
+         "storage"
+        ]
+       }
+      ]
+     },
+     "main_line": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Of a room only: the id of the line that is its number, the floor area. null: it has none."
+     },
+     "held": {
+      "type": "string",
+      "description": "What we did with it.",
+      "enum": [
+       "counted",
+       "not counted",
+       "thrown out"
+      ]
+     },
+     "sure": {
+      "description": "How sure we are of it: by the doubts that are about it, on the lines that count it. A line may be in doubt for another thing. null: it is not counted.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "enum": [
+         "no doubt found",
+         "in doubt",
+         "by your answer",
+         "read by eye",
+         "waits for an answer"
+        ]
+       }
+      ]
+     },
+     "outline": {
+      "description": "Rings of points, metres, x to the right and y up the sheet, on the floor's own origin. One that lies inside another is a hole in it; any other is a piece of its own. As the BIM model holds it, to the mm.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+         },
+         "minItems": 2
+        },
+        "minItems": 1
+       }
+      ]
+     },
+     "at": {
+      "description": "Where there is no outline: a point it stands at.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "no_place": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Where there is neither: why."
+     },
+     "middle": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      "description": "Of a wall only: the points along its middle."
+     },
+     "in_wall": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Of a door, a window or an open way: the id of its wall. null: no wall is held there."
+     },
+     "along": {
+      "description": "Of a door, a window or an open way: from where to where, metres along the middle of its wall from its first point.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "foot": {
+      "description": "How high its foot is. null: not known.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "m",
+         "from"
+        ],
+        "properties": {
+         "m": {
+          "type": "number",
+          "description": "Metres above the floor of its storey; below it is less than 0."
+         },
+         "from": {
+          "type": "string",
+          "description": "Where it is from, in words."
+         }
+        }
+       }
+      ]
+     },
+     "top": {
+      "description": "How high its top is. null: not known, and never a usual height put in its place; also of a room whose ceiling slopes.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "m",
+         "from"
+        ],
+        "properties": {
+         "m": {
+          "type": "number",
+          "description": "Metres above the floor of its storey; below it is less than 0."
+         },
+         "from": {
+          "type": "string",
+          "description": "Where it is from, in words."
+         }
+        }
+       }
+      ]
+     },
+     "sizes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "what",
+        "number",
+        "unit",
+        "from"
+       ],
+       "properties": {
+        "what": {
+         "type": "string",
+         "description": "Which size, in words."
+        },
+        "number": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "null: not known."
+        },
+        "unit": {
+         "type": "string",
+         "description": "m or m2.",
+         "enum": [
+          "m",
+          "m2"
+         ]
+        },
+        "from": {
+         "type": "string",
+         "description": "Where it is from, in words."
+        }
+       }
+      },
+      "description": "Sizes of this one thing. None is a quantity of the draft, and they are never added up."
+     },
+     "first_seen": {
+      "description": "Its outline before our code moved it. null: not kept.",
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+         },
+         "minItems": 2
+        }
+       }
+      ]
+     },
+     "why": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Why it is not counted, or was thrown out, or was changed. null: there is nothing to say."
+     },
+     "questions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The ids of the questions about it, in the order of `questions`."
+     }
+    }
+   },
+   "description": "Each thing held, and what we know of those thrown out."
+  },
+  "questions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "text",
+     "answer"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "As the draft numbers it."
+     },
+     "text": {
+      "type": "string",
+      "description": "The question in full."
+     },
+     "answer": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "What a person said. null: it is open."
+     }
+    }
+   },
+   "description": "Each once, in the draft's own order: the one with most of the draft hanging on it first."
+  },
+  "gaps": {
+   "description": "Where we hold nothing. null: not worked out, and the viewer says so.",
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "floor",
+       "outline"
+      ],
+      "properties": {
+       "floor": {
+        "type": "string",
+        "description": "The id of its floor."
+       },
+       "outline": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+         },
+         "minItems": 2
+        },
+        "minItems": 1,
+        "description": "As that of a thing."
+       }
+      }
+     }
+    }
+   ]
+  },
+  "why_no_gaps": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "Why `gaps` is null."
+  },
+  "lines": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "floor",
+     "item",
+     "text",
+     "of",
+     "number",
+     "unit",
+     "how",
+     "sure",
+     "things",
+     "no_place"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Its ref in the draft."
+     },
+     "floor": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The id of its floor. null: it is of the whole house."
+     },
+     "item": {
+      "type": "string",
+      "description": "What is measured, in the draft's words."
+     },
+     "text": {
+      "type": "string",
+      "description": "Which of it; empty: all of it on that floor."
+     },
+     "of": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The id of the one room it is about. null: a total, or a line of many things."
+     },
+     "number": {
+      "type": "number",
+      "description": "The draft's own number, not rounded."
+     },
+     "unit": {
+      "type": "string",
+      "description": "The draft's own word."
+     },
+     "how": {
+      "type": "string",
+      "description": "How it was measured, and from which sheets."
+     },
+     "sure": {
+      "enum": [
+       "no doubt found",
+       "in doubt",
+       "by your answer",
+       "read by eye",
+       "waits for an answer"
+      ],
+      "description": "The draft's own word on the line."
+     },
+     "things": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The ids of the things it is made of; of a total, those of the lines it adds up."
+     },
+     "no_place": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Why it names no thing. null: it names some."
+     }
+    }
+   },
+   "description": "Every line of the draft, once."
+  },
+  "changed": {
+   "description": "Against the edition before. null: not worked out.",
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "thing",
+       "words"
+      ],
+      "properties": {
+       "thing": {
+        "type": "string",
+        "description": "Its id."
+       },
+       "words": {
+        "type": "string",
+        "description": "What changed, in words."
+       }
+      }
+     }
+    }
+   ]
+  },
+  "not_measured": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "what",
+     "why"
+    ],
+    "properties": {
+     "what": {
+      "type": "string",
+      "description": "What is not in the draft, or not in this file."
+     },
+     "why": {
+      "type": "string",
+      "description": "Why."
+     }
+    }
+   },
+   "description": "What is not in here at all."
+  }
+ }
+}
