@@ -138,6 +138,14 @@ def test_a_file_that_both_changed_is_the_branchs_too(repo, monkeypatch):
     assert sorted(p.split()[0] for p in _drift(before)) == ["lib/x.py", "lib/y.py"]
 
 
+def test_a_pushed_change_that_is_taken_back_after_a_join_is_the_branchs(repo, monkeypatch):
+    _joins(repo, monkeypatch, {"lib/y.py": "y = 2\n"}, {"lib/x.py": "x = 2\n"})
+    pushed = g(repo, "rev-parse", "HEAD^1")                                 # with y changed, and main not joined yet
+    change(repo, "lib/y.py", "y = 1\n", "W1.5: y as it was")
+    (one,) = _drift(pushed)
+    assert one.startswith("lib/y.py changed")                               # main never touched it, though it is as main has it
+
+
 def test_on_main_itself_a_page_is_asked_for_as_ever(repo, monkeypatch):
     sync_repo(repo, monkeypatch)
     g(repo, "checkout", "-q", "-B", "main")

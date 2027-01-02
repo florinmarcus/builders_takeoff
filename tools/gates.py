@@ -1307,7 +1307,8 @@ def joined(base: str, head: str) -> set[str]:
     main = _git("merge-base", head, mref).strip()
     if not main or is_ancestor(main, base):
         return set()
-    return (set(names("diff", "--name-only", "--no-renames", base, main, check=True))
+    was = _git("merge-base", base, main).strip() or EMPTY_TREE                # what main had when the branch last held it
+    return (set(names("diff", "--name-only", "--no-renames", was, main, check=True))
             - set(names("diff", "--name-only", "--no-renames", main, head, check=True)))
 
 
