@@ -181,6 +181,23 @@ def test_a_list_of_places_it_must_be(tmp_path, also_):
         job.go()
 
 
+def test_a_person_who_does_not_know_has_answered_no_other_place(tmp_path):
+    job, folder, q = at_the_third_stop(tmp_path)
+    job.say(folder, choice="unknown", also=everything(0)(q))
+    with pytest.raises(Refused, match="\"I don't know\" answers no other place"):
+        job.go()
+    job.say(folder, places={p: "unknown" if n else the(0, q["choices"]) for n, p in enumerate(q["places"])}, also=everything(0)(q))
+    assert not isinstance(job.go(), Stop)
+
+
+def test_the_drawing_takes_away_old_pictures_and_no_passing_file(tmp_path):
+    passing = tmp_path / "also-1.png 77 99.new.png"
+    for p in (passing, tmp_path / "also-12.png", tmp_path / "picture.png"):
+        p.write_bytes(b"x")
+    also.draw([], ["Ground floor"], lambda *_: None, tmp_path)
+    assert {p.name for p in tmp_path.iterdir()} == {passing.name, "picture.png"}
+
+
 def test_a_place_twice_and_one_that_changes_the_list_with_no_yes_are_refused(tmp_path):
     ground = h.ground()
     ground["walls"].update({i: {**w, "id": i} for i, w in h.ring(east=0.8).items()})           # is so thick a one a wall? "No" takes it out

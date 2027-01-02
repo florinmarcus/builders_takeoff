@@ -39,7 +39,7 @@ flowchart TD
 
 Beside `choice` or `places`, `also`: a list of `{"id", "choice", "why"}`, and `"person_said_yes": true` where it is needed. Which to carry is written for the session in `bim/run/prompts/also.v1.md`; where it is not sure, it asks.
 
-**Refused, in words, and nothing of the whole answer is kept:** an id that is not open beside this question; a place answered before, or twice; an answer that place does not allow; "I don't know", as it answers nothing; no reason; no yes where one is needed. So is a place that a later answer gave by itself: which of the two stands, nobody could say.
+**Refused, in words, and nothing of the whole answer is kept:** an id that is not open beside this question; a place answered before, or twice; an answer that place does not allow; "I don't know", as it answers nothing, here or as the answer to the question itself; no reason; no yes where one is needed. So is a place that a later answer gave by itself: which of the two stands, nobody could say.
 
 **Taken** one after the other, as if each had been asked: the list is worked out after each. So the draft is, line by line, the one that the same answers give one by one. A place that an answer before it closed is not used, and the first sheet says so.
 

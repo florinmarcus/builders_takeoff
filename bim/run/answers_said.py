@@ -30,7 +30,7 @@ class Said:
         if twice := [x for x in self.carried if x.place in q["places"]]:
             raise Refused(f"the third stop: {name} answers \"{twice[0].of['text']}\" itself, and another answer carries to the same place: "
                           'take that out of its "also"')
-        others = also.taken(got.get("also", []), q, self.given)
+        others = also.taken(got.get("also", []), q, choice, self.given)
         if job_said and q["question"] == jb.STATUS:           # of a run begun before the job was asked first
             self.notes.append(f"An earlier answer at the third stop to \"{q['text']}\" is not used: what was said the job is takes its place.")
         elif self._put(q, choice, got.get("m2")):             # one that holds no more carries nothing

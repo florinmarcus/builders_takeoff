@@ -66,14 +66,16 @@ class Carried(NamedTuple):
         return self.of["place"]
 
 
-def taken(also: object, q: Mapping, given: Mapping[str, str]) -> list[Carried]:
-    """What an answer carries to other places. `q`: the question's file; `given`: every place answered before. One that cannot be taken is refused, and nothing
-    of the whole answer is kept."""
+def taken(also: object, q: Mapping, said: Mapping[str, str], given: Mapping[str, str]) -> list[Carried]:
+    """What an answer carries to other places. `q`: the question's file; `said`: the choice at each of its own places;
+    `given`: every place answered before. One that cannot be taken is refused, and nothing of the whole answer is kept."""
     where, open_, out = "the third stop, also", {x["id"]: x for x in q.get("also_open", ())}, []
     asks, mark, _ = q.get("asks", q["text"]).partition("?")
-    at = f'"{asks}{mark}" ({", ".join(q["stands_on"])})'
+    at = f'"{asks}{mark}"' + (f" ({', '.join(q['stands_on'])})" if q["stands_on"] else "")
     if not isinstance(also, list) or not all(isinstance(x, Mapping) for x in also):
         raise Refused(f'{where}: it must be a list, each with "id", "choice" and "why"')
+    if also and set(said.values()) <= {qs.UNKNOWN}:
+        raise Refused(f"{where}: \"I don't know\" answers no other place")
     for x in also:
         if lost := sorted(set(x) - {"id", "choice", "why", "person_said_yes"}):
             raise Refused(f"{where}: it may not hold {', '.join(map(repr, lost))}")
@@ -130,7 +132,8 @@ def picture(floor: int | str) -> str:
 def draw(beside: Sequence[Beside], floors: Sequence[str], show: Callable[[str, list[Beside], Path], None], folder: Path) -> None:
     """A picture for each floor that has one of them, each place marked with its id."""
     for old in folder.glob(picture("*")):
-        old.unlink(missing_ok=True)                           # another start of the same run may have been here at the same moment
+        if old.stem.removeprefix(Path(picture("")).stem).isdigit():               # not the passing file of another start of the same run,
+            old.unlink(missing_ok=True)                       # which may be here at the same moment
     for n, name in enumerate(floors, 1):
         if on := [b for b in beside if any(s.place == b.place and s.storey == name for s in b.of.spots)]:
             show(name, on, folder / picture(n))
