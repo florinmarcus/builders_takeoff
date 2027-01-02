@@ -447,6 +447,7 @@ RUN = ("run", "started", "")
     ((RUN, ("reading", "failed", "First floor", "Nobody knows its scale: none is printed on a sheet of Smith House.pdf")), "no scale was found, and nobody gave one"),
     ((RUN, ("reading", "failed", "First floor", "A person said at the second stop that its outline is wrong, and nothing mends an outline yet.")), "a person said that its outline is wrong"),
     ((RUN, ("reading", "failed", "First floor", "It could not be read: no such file: '/home/them/Smith House.pdf'")), "it could not be read"),
+    ((RUN, ("reading", "failed", "First floor", "Not supported: about 17.4 m2 of it is in no room, and the rooms we found have 29.59 m2 of floor.")), "our tool does not support it"),
     ((), "not written down"),
     ((RUN, ("reading", "failed", "First floor", "Nobody knows its scale: x"), RUN), "not written down"),                            # of an earlier start
     ((RUN, ("reading", "failed", "First floor", "the line was down"), ("reading", "failed", "First floor", "A person left this floor out at the second stop.")), "a person left it out"),
@@ -460,7 +461,7 @@ def test_a_floor_that_did_not_run_says_why_and_no_word_of_the_run_is_printed(tmp
 
 def test_the_reasons_it_knows_are_those_that_the_run_writes():
     from pathlib import Path
-    words = Path("bim/run/run.py").read_text(encoding="utf-8")
+    words = "".join(Path("bim/run", x).read_text(encoding="utf-8") for x in ("run.py", "refusals.py"))
     assert all(x in words for x in ng.REASONS)
 
 

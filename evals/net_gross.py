@@ -36,7 +36,8 @@ SAYS_NOTHING = ("level", "status", "some_there", "finish", "type", "units", "cei
 TOTAL = "All rooms listed"
 # Why a floor did not run, by how the run's own reason begins (`bim/run/run.py`). Never its words: they may hold the name of a file, and so of a client
 REASONS = {"Nobody knows its scale": "no scale was found, and nobody gave one", "Nobody answered": "nobody answered whether its scale and outline are right",
-           "A person left this floor out": "a person left it out", "A person said at the second stop that its outline is wrong": "a person said that its outline is wrong"}
+           "A person left this floor out": "a person left it out", "A person said at the second stop that its outline is wrong": "a person said that its outline is wrong",
+           "Not supported": "our tool does not support it"}
 NOT_READ, BROKE_OFF = "it could not be read", "the run broke off"
 
 
@@ -347,10 +348,10 @@ def _plain(got: Mapping, st: str, scale: float, told: str, shared: object) -> di
             **({"no_amounts": True} if any(d["kind"] == "space" and d["m2"] is None for d in missing) else {})}
 
 
-def _whys(run: Path) -> dict[str, str]:
-    """Why a floor was not read, and under "" that the run broke off, by the last facts of its status file (run.md, "The status file")."""
-    from bim.run.run import READING, RUN, STATUS
-    from bim.run.status import FAILED, STARTED
+def last_facts(run: Path) -> dict[tuple[str, str], Mapping]:
+    """What the last start of a run said last of each step and floor, out of its status file (run.md, "The status file")."""
+    from bim.run.run import RUN, STATUS
+    from bim.run.status import STARTED
     last: dict[tuple[str, str], Mapping] = {}
     for line in (run / STATUS).read_text(encoding="utf-8").splitlines() if (run / STATUS).exists() else ():
         try:
@@ -360,8 +361,15 @@ def _whys(run: Path) -> dict[str, str]:
         if (x["step"], x["state"]) == (RUN, STARTED):         # what an earlier start said counts no more
             last = {}
         last[x["step"], x["floor"]] = x
+    return last
+
+
+def _whys(run: Path) -> dict[str, str]:
+    """Why a floor was not read, and under "" that the run broke off."""
+    from bim.run.run import READING, RUN
+    from bim.run.status import FAILED
     return {st: BROKE_OFF if step == RUN else next((r for of, r in REASONS.items() if x.get("why", "").startswith(of)), NOT_READ)
-            for (step, st), x in last.items() if step in (RUN, READING) and x["state"] == FAILED}
+            for (step, st), x in last_facts(run).items() if step in (RUN, READING) and x["state"] == FAILED}
 
 
 def of_run(run: Path) -> dict:

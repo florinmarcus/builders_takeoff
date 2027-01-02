@@ -11,7 +11,7 @@ One new file, and one line in `QUESTIONS` (`bim/run/floor_questions.py`). The ru
 ```mermaid
 flowchart LR
     subgraph own["a file each, a line in the list"]
-        q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q4["the next one"]
+        q0["refusals.py"] ~~~ q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q4["the next one"]
     end
     own --> list["floor_questions.py:<br/>QUESTIONS, in the<br/>order they are asked"]
     steps["steps.py: what is<br/>held of the floor"] -- "seen" --> list
@@ -31,10 +31,11 @@ A question is one record, `FloorQuestion` (`bim/run/question.py`). Its parts are
 | `words`, `how` | the sentence for the person; and for the one who writes the answer file |
 | `taken` | the answer, read. One that cannot be is refused with the reason |
 | `typed` | what the draft's first sheet says of it |
+| `is_first` | its words come before the scale and the outline: only of [a floor we do not support](run.md#not-supported) |
 | `into_reading` with `read`, or none | an answer that changes what is worked out, as a height: into the reading, before the list is made. `read` takes it back out of `house.json`, where it stands as `<key>_said` |
 | `onto_lines`, or none | an answer that only changes finished lines, as a shared side: last of all |
 
-- **The order of the list is the order on the screen and in the answer file.**
+- **The order of the list is the order on the screen and in the answer file**; what `is_first` comes before the rest of the stop.
 - `asked`, `words` and `taken` may ask about the floor's name, whose work it is, the answer of the first stop, and what was said on the floors before (`AtFloor`). So the height of the doors is asked once for the house.
 - **Not in the record**: a number drawn on the picture (`proto/w1451/pictures.py`). And `run.py` still names two things that are not of this stop: whether inside walls are priced by type at all, which the first stop asks; and what was said of the height as an answer to the third (`height_on_walls.py`).
 - The scale, the outline and the spaces that are not counted are the stop itself, and stand in `gates.py`.

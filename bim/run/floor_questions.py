@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from bim.run import by_type, how_high, shared
+from bim.run import by_type, how_high, refusals, shared
 from bim.run.question import AtFloor, FloorQuestion, Said
 
 QUESTIONS: tuple[FloorQuestion, ...] = (
+    refusals.QUESTION,
     how_high.QUESTION,
     shared.QUESTION,
     by_type.QUESTION,
@@ -19,6 +20,11 @@ QUESTIONS: tuple[FloorQuestion, ...] = (
 def asked_here(seen: Mapping, at: AtFloor) -> dict[str, dict]:
     """By its key, what the question file holds for each that is asked of this floor."""
     return {q.key: its for q in QUESTIONS if (its := q.asked(seen, at))}
+
+
+def words(asked: Mapping[str, dict], at: AtFloor, first: bool) -> str:
+    """What the stop says of those that come first, or of the others."""
+    return "".join(q.words(asked[q.key], at) for q in QUESTIONS if q.key in asked and q.is_first == first)
 
 
 def on_the_picture(seen: Mapping, asked: Mapping[str, dict]) -> dict:

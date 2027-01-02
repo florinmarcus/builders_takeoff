@@ -114,7 +114,7 @@ def test_the_real_steps_hand_it_on_through_the_file_of_the_house(tmp_path, with_
 
 def test_every_question_of_the_list_has_a_word_and_names_of_its_own_and_one_way_back_from_the_file():
     keys, held = [q.key for q in fq.QUESTIONS], [x for q in fq.QUESTIONS for x in q.holds]
-    assert keys == ["height", "shared", "types"]               # the order on the screen and in the answer file
+    assert keys == ["not_supported", "height", "shared", "types"]               # the order on the screen and in the answer file
     assert len({*keys}) == len(keys) and len({*held}) == len(held) and all(bool(q.into_reading) == bool(q.read) for q in fq.QUESTIONS)
 
 

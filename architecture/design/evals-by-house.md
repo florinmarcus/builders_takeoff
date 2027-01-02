@@ -29,7 +29,7 @@ uv run python -m evals.net_gross MEASURE.json --new OURS.json [OURS_2.json] [--o
 - **An older list** does not say how many m2 a space in no room has. Then net and gross are printed, the silent part is not ("not comparable"), and the verdict says nothing of it on that house: so it is never "better" then, as the silent part may have gone up. No house is played again for it.
 - **Small** is within 5% and under 1 m2: not warned of, and not called silent.
 - **One reading alone is told as a blind set is**, two things and never one number (Florin, [#482](https://github.com/florinmarcus/builders_takeoff/issues/482)): did it run, with each floor that did not, its m2 and why; and net and gross of the floors that ran. A floor that was read badly has run: its error stays in.
-- **Why a floor did not run** is taken from [the run's status file](run.md#the-status-file), from its last start; with none there, "why: not written down". A run that broke off has no draft: none of its floors ran. Code picks one of six fixed reasons: the run's own words may hold a file's name, so they are neither printed nor kept in our file; they stand in the status file.
+- **Why a floor did not run** is taken from [the run's status file](run.md#the-status-file), from its last start; with none there, "why: not written down". A run that broke off has no draft: none of its floors ran. Code picks one of seven fixed reasons: the run's own words may hold a file's name, so they are neither printed nor kept in our file; they stand in the status file.
 - **Beside another version a floor or a house we did not read is missed whole**, else a change that makes hard floors stop would look better; warned of only where the draft says that it was not measured.
 - **Ground that nobody measured** is in no sum. What we hold there is told beside.
 - **The verdict** is the table ["Is a change better?"](evals-standard.md#better-or-worse). Of two readings a side the mean counts, and the larger difference between two of one side is the noise.
@@ -108,3 +108,13 @@ flowchart LR
 - **Known limit.** Two doors side by side have one place in the list, the middle of their opening, so a wide pair of them can lie over 0.5 m from both true doors.
 
 **Code:** `evals/net_gross.py`: `score`, `verdict`, `plain`; `evals/net_gross_walls.py` and `evals/our_walls.py`, their tests `tests/test_net_gross_walls.py`; `evals/net_gross_doors.py` and `evals/our_doors.py`, their tests `tests/test_net_gross_doors.py`. Tests: `tests/test_net_gross.py`, every size invented and each sum by hand.
+
+## What was refused
+
+Floors that [we do not support](run.md#not-supported), over many jobs (`evals/refused.py`, W1.579): by the name in our list, the largest first, with the m2 in rooms and about how many in no room. It says where the most work would come back if we read such floors.
+
+```
+uv run python -m evals.refused P-009=RUN [P-010=RUN ...]
+```
+
+It reads the runs' status files, of the last start of each run, and opens no drawing and no measure. A floor that a person brought back is not in it. It prints ids, floors by number, names of our own list and m2.
