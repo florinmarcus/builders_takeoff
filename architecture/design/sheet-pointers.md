@@ -109,7 +109,7 @@ The number on the note and the one in the title block are seldom written alike. 
 
 A file's name is a witness beside the title block, and never stands alone against it.
 
-**The target bears out its own number.** A mark "5 over 301" leads to a sheet whose number was only read: where a drawing named 5 stands on it, the tie is good, and the number is borne out. Where none does, the tie is in doubt, and says so.
+**What bears out a number that was only read**: the file's name; a list of drawings on another sheet that gives this number with this title; or a mark that prints the title of the drawing it points to, and that title stands on the target. **A drawing with the same mark alone does not**: nearly every sheet of details has a 5, so "5 over 301" would fit a sheet misread as 301. Without one of the three the tie is made, keeps the words "read, nothing beside it", and every line that stands on it says so, in doubt.
 
 ## Reach: which pointers matter
 
