@@ -110,6 +110,9 @@ flowchart LR
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/viewer/` | `architecture/design/viewer.md` |
 | `bim/run/` | `architecture/design/run.md` |
+| `bim/run/apart.py` | `architecture/design/faults.md` |
+| `bim/faults.py` | `architecture/design/faults.md` |
+| `bim/step.py` | `architecture/design/faults.md` |
 | `bim/run/refusals.py` | `architecture/design/run.md` |
 | `bim/run/question.py` | `architecture/design/run-questions.md` |
 | `bim/run/floor_questions.py` | `architecture/design/run-questions.md` |

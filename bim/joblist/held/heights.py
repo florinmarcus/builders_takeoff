@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
+from bim.faults import BadAnswer
 from bim.bimmodel import Basis, Source, Value, rules
 from bim.bimmodel import geometry as g
 from bim.bimmodel.leaf import FRAME_M
@@ -48,7 +49,7 @@ def heights_given(h: Held, r: Reading) -> tuple[dict[str, eye.Height], eye.Heigh
     walls, whole = [x for x in given if x.of_walls], [x for x in given if not x.of_walls and not x.rooms]
     each = [(r.answers["rooms"][i]["region"], x) for x in given for i in {i for ref in x.rooms for i in rooms_called(r, ref)}]
     if len(whole) > 1 or len(walls) > 1 or len(dict(each)) < len(each) or any(x.rooms for x in walls):
-        raise ValueError(f"{r.storey}: more than one height is given for the storey, for one room or for its walls, or a wall height names rooms. Give one.")
+        raise BadAnswer(f"{r.storey}: more than one height is given for the storey, for one room or for its walls, or a wall height names rooms. Give one.")
     return {x["region"]: y for x in r.answers["rooms"].values() for y in whole} | dict(each), next(iter(walls), None)
 
 

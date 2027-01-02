@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from bim.bimmodel import Source, TypeSaidIn, Wall
 from bim.bimmodel.type_said import NOT_GIVEN
+from bim.faults import BadAnswer
 from bim.joblist import places as pl
 from bim.joblist import spans as sp
 from bim.joblist.runs import from_end, named, straight
@@ -59,7 +60,7 @@ def hold(h: Held, r: Reading, inside: Sequence[str]) -> None:
         by = Source(r.sheet, r.page, f"typed by you at the second stop, {r.types.when}")
         for now in (x for i in walls if (x := h.ids.get((r.storey, i))) in inside):
             if not (got := h.model.say_type(TypeSaidIn(now, name, made, by))).accepted:
-                raise ValueError(f"{r.storey}: the type of a wall was refused by the rule {got.rule}")          # its message says the person's own words
+                raise BadAnswer(f"{r.storey}: the type of a wall was refused by the rule {got.rule}")          # its message says the person's own words
     for i, its in r.types.parts if r.types else ():
         if (now := h.ids.get((r.storey, i))) in inside:
             h.typed[now] = tuple((a, b, name, made_of[name]) for a, b, name in its)

@@ -1,0 +1,68 @@
+{
+  "tree": "973c303312778933015f4fc127613460e185b3a2",
+  "head": "00191e04134c2b78a463466fbb20bfa13ffd367c",
+  "base": "86f9b6ec15bfcc9d03b858d56d9a026bdfefe291",
+  "branch": "claude/bim-w1.567",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:23:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/faults.py",
+        "bim/joblist/answers/steps.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/held/heights.py",
+        "bim/joblist/held/rooms.py",
+        "bim/joblist/no_floor.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "tests/test_run_faults.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.0,
+      "tokens": {
+        "input": 358932,
+        "output": 5603
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/faults.md",
+        "proto/w1451/run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.1,
+      "tokens": {
+        "input": 177711,
+        "output": 3168
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 64.1,
+  "tokens": {
+    "input": 536643,
+    "output": 8771
+  }
+}

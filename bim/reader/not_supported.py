@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from bim.faults import Unreadable
 from bim.reader.tolerances import TOL
 
 NOT_SUPPORTED = {                                             # name: (what, parking row); the design page's table, held equal by a test
@@ -18,7 +19,7 @@ MARK_MM = 10.0                                                # paper mm: a mark
 DPI = 150
 
 
-class NotSupported(Exception):
+class NotSupported(Unreadable):
     """Something we have not built. Raised by code, with a name from the list, so that nothing after it makes up an answer."""
 
     def __init__(self, name: str, file: Path | str, page: int, why: str) -> None:

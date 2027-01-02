@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from bim import faults
 from bim.draft.takeoff import Draft
 from bim.joblist.answers import Work
 from bim.run.status import DONE, FAILED, Status
@@ -54,6 +55,7 @@ def write(home: Path, e: Edition, shown: Callable[[], Shown], works: Sequence[Wo
         shutil.copyfile(to, new)
         os.replace(new, to.with_name(NOW))
     except Exception as x:                                    # not one of its faults may cost a draft
+        faults.log(x, faults.RUN, step=STEP, recovered="the draft has no viewer's file")
         status.tell(STEP, FAILED, why=f"a fault in the program: {type(x).__name__}")          # its words may hold a path or a name
         return None
     status.tell(STEP, DONE, at=to.relative_to(home).as_posix())
