@@ -1,0 +1,55 @@
+{
+  "tree": "5fdb5a78b5b8be8e5f4c57f74d7e425bc705477d",
+  "head": "ba3f391de2a61f761ddf3b31383708071dc545eb",
+  "base": "ecc92819e82ae611055e564435c66ce7e603f377",
+  "branch": "claude/docs-w1.600-scope-page",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:50:43Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "ADR 0283 lets one made-for-it session read B-002's own sheet, and only evals.md records this. AGENTS.md rule 5 still says no Claude session ever reads the firm's own take-offs. The data map's opening rule says the same, and its `answer-key/` and `jobs/` rows name the answer-key builder as the only reader. A session made for the exception would meet rules that contradict its brief.",
+      "fix": "Add 'but for ADR 0283 (B-002 only, not built yet)' to AGENTS.md rule 5, to the data-map.md opening rule, and to the data-map row that holds B-002's sheet. This can be done here or with the brief that builds the command."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "ADR 0283 lets one made-for-it session read B-002's own sheet, and only evals.md records this. AGENTS.md rule 5 still says no Claude session ever reads the firm's own take-offs. The data map's opening rule says the same, and its `answer-key/` and `jobs/` rows name the answer-key builder as the only reader. A session made for the exception would meet rules that contradict its brief.",
+          "fix": "Add 'but for ADR 0283 (B-002 only, not built yet)' to AGENTS.md rule 5, to the data-map.md opening rule, and to the data-map row that holds B-002's sheet. This can be done here or with the brief that builds the command."
+        }
+      ],
+      "seconds": 23.3,
+      "tokens": {
+        "input": 82732,
+        "output": 3129
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 23.4,
+  "tokens": {
+    "input": 82732,
+    "output": 3129
+  }
+}
