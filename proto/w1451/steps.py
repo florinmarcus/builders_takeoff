@@ -7,7 +7,6 @@ import hashlib
 import io
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +19,7 @@ import pymupdf
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
+from bim import faults
 from bim.bimmodel import Source
 from bim.draft import takeoff as dr
 from bim.draft import workbook
@@ -31,7 +31,7 @@ from bim.joblist.stairs import Seen
 from bim.reader.job.plan_lines import of_sheet
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
-from bim.run import ask_job, by_type, large_gap, old_plans, whole
+from bim.run import apart, ask_job, by_type, large_gap, old_plans, whole
 from bim.run import floor_questions as fq
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
@@ -51,8 +51,6 @@ SHOWN = "shown.txt"                       # beside the question of what the job 
 ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by the name it has in the log
 
 
-FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
-PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
 EDGE = "beyond the edge of this picture"
 OLD_PLAN, OLD_WALLS = "old plan.pdf", "old walls.json"                   # the plan as it is now, by itself, and what each wall is by it
 ANEW = "-again"                            # ends the mark of a floor's second reading
@@ -80,15 +78,6 @@ def plain(how: str) -> str:
     for a, b in AS_ANSWER:
         how = how.replace(a, b)
     return how
-
-
-def shared(failed: str) -> str:
-    """Why a step failed, for the draft and the status file: they are passed on, and a path may hold a person's name. Of a crash only its kind; the terminal says its last line, the step's log all."""
-    step, _, said = failed.partition(": ")
-    if said.startswith(FAULT):
-        kind = said.removeprefix(FAULT).split(":")[0]
-        return f"{step}: {FAULT}{kind if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.]*', kind) else 'the terminal says which'}"
-    return f"{step}: the terminal says why" if PATH.search(said) else failed
 
 
 class Scripts:
@@ -190,21 +179,22 @@ class Scripts:
                 print(f"{f.name}: {step}", flush=True)
                 tell(step, STARTED)
                 model = ["--model", self.model] if self.model and logged in ASKS else []
-                r = subprocess.run([sys.executable, *_script(name), *args, *model], capture_output=True, text=True, check=False, env=_env())
-                (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr, encoding="utf-8")
-                if r.returncode:
-                    got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
+                r = apart.run([*_script(name), *args, *model], at / "stopped.json", _env(), sys.executable, f.name, step)
+                (at / f"log {step}.txt").write_text(r.printed + "\n--ERR--\n" + r.wrong, encoding="utf-8")
+                if r.stopped:
+                    got |= {"failed": f"step {step}: {r.stopped.whole()}", "told": f"step {step}: {r.stopped.shared()}", "ours": r.stopped.is_ours}
                 else:
                     got["done"].append(step)
                 _save(log, got)
-                if got["failed"]:
-                    tell(step, FAILED, why=shared(got["failed"]))
+                if r.stopped:
+                    tell(step, FAILED, why=got["told"], fault=r.stopped.record())
                 else:
                     tell(step, DONE)
             if got["failed"]:
-                on = f". {'Once that is mended, to' if FAULT in got['failed'] else 'To'} go on from that step, "
+                got = _told_before(got["failed"]) | got
+                on = f". {'Once that is mended, to' if got['ours'] else 'To'} go on from that step, "
                 self.failed[f"The stairs of {f.name} are" if name == STAIRS else f"{f.name} is"] = f"{got['failed'].rstrip('.')}{on}type: {self.command(f.name)}"
-                why = f"{shared(got['failed']).rstrip('.')}{on}start the same run again with --read-again '{f.name}'"
+                why = f"{got['told'].rstrip('.')}{on}start the same run again with --read-again '{f.name}'"
                 if name != STAIRS:
                     return Read(got["scale"], plain(got["how"]), why)
                 no_stairs = why                               # the last steps, and no other stands on them: the floor is listed without
@@ -351,6 +341,14 @@ class Scripts:
         scale = json.loads(log.read_text(encoding="utf-8"))["scale"] if log.exists() else None
         with PDF:
             return pictures.plain(plan, f.box_mm, scale) if scale and plan.exists() else None
+
+
+def _told_before(failed: str) -> dict[str, object]:
+    """What a step that failed under a version before W1.567 saved, as one line of words. None of them is passed on, as any may be a word of a sheet: only
+    which step it was, and whether the fault is ours."""
+    step, _, why = failed.partition(": ")
+    ours = why.startswith(faults.FAULT)
+    return {"told": f"{step}: {faults.Told(faults.OURS).shared() if ours else 'the terminal says why'}", "ours": ours}
 
 
 def _script(name: str) -> list[str]:

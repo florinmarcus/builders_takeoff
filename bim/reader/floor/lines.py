@@ -18,6 +18,7 @@ from bim.reader.sheet_vectors import read_vectors
 FACE_MM = 1.2                   # a pier's side snaps to a drawn line this close on paper
 END_MM = 1.6                    # a traced end snaps to a line drawn across it this close
 BESIDE_MM = 0.4
+ACROSS_DEG = 30                 # a wall ends at a held wall's side that crosses it by more than this; along a flatter one it would run on and on
 
 
 class Lines:
@@ -124,27 +125,26 @@ def at_faces(la, lb, mid, bodies):
     for body in bodies:
         for k, p in enumerate(body):
             q = body[(k + 1) % len(body)]
-            if g.angle_between_deg(la, (p, q)) > 30 and not no_meeting(lb, (p, q)):
+            if g.angle_between_deg(la, (p, q)) > ACROSS_DEG and not no_meeting(lb, (p, q)):
                 pa, pb = meet(la, (p, q)), meet(lb, (p, q))
                 if g.distance_to_segment(g.midpoint(pa, pb), (p, q)) < 0.2 and math.dist(g.midpoint(pa, pb), mid) <= END_MM:
                     yield body, pa, pb
 
 
 def square_cut(a, b, bodies):
-    """A strip that runs into a wall held stops at that wall's side, both faces at one line; not cut at a side
-    that one of its faces runs along and meets nowhere (W1.553)."""
+    """A strip that runs into a wall held stops at that wall's side, both faces at one line. At a side that
+    runs nearly its own way it is not cut: the end stays where it is drawn (W1.581)."""
     for body in bodies:
         for at in (0, 1):
             hits = []
+            sides = [s for s in zip(body, body[1:] + body[:1], strict=True) if all(g.angle_between_deg(f, s) > ACROSS_DEG for f in (a, b))]
             for face in (a, b):
                 x, y = face[at], face[1 - at]
                 if g.point_in(x, [body]):
-                    hits += [(math.dist(c, y), (p, body[(i + 1) % 4])) for i, p in enumerate(body)
-                             if (c := g.crossing_point((x, y), (p, body[(i + 1) % 4])))]
+                    hits += [(math.dist(c, y), s) for s in sides if (c := g.crossing_point((x, y), s))]
             if hits:
                 side = min(hits)[1]
-                if not any(no_meeting(f, side) for f in (a, b)):
-                    a, b = [(meet(f, side), f[1]) if at == 0 else (f[0], meet(f, side)) for f in (a, b)]
+                a, b = [(meet(f, side), f[1]) if at == 0 else (f[0], meet(f, side)) for f in (a, b)]
     return a, b
 
 

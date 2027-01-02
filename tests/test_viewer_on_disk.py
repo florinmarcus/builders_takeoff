@@ -6,6 +6,7 @@ import json
 import jsonschema
 import pytest
 
+from bim import faults
 from bim.run import view
 from tests.test_run_parts import F, Fake, G, Job, facts, house
 from tests.test_viewer_scene import SCHEMA
@@ -64,6 +65,8 @@ def test_a_fault_in_the_viewers_file_is_told_and_costs_no_draft(tmp_path, monkey
     said, = (x for x in got[-3:] if x["step"] == view.STEP)
     assert said["state"] == "failed" and said["why"].startswith("a fault in the program: ") and "somebody" not in json.dumps(got)
     assert not list((tmp_path / "viewer").glob("*.js"))
+    (one,) = [json.loads(x) for x in (tmp_path / faults.NAME).read_text().splitlines()]          # its words and its line are in the log alone
+    assert one["step"] == view.STEP and one["recovered"] and one["line"] and (one["error"] != "ValueError" or "somebody" in one["text"])
 
 
 def test_no_edition_is_given_twice_after_a_file_that_failed(tmp_path, monkeypatch):

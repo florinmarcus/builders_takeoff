@@ -304,7 +304,7 @@ def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, mon
     monkeypatch.setattr(steps.pictures, "longest", alone(steps.pictures.longest))
     monkeypatch.setattr(steps.Scripts, "_one", alone(steps.Scripts._one))
     monkeypatch.setattr(steps.Scripts, "reading", alone(lambda self, f, at: Reading(f.name, up, j.doors(), 50, "P")))
-    monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    monkeypatch.setattr(steps.apart, "run", lambda *a, **k: steps.apart.Ended("", "", None))
     scripts = steps.Scripts(job.home / "in")
     floors = [Floor(n, Page(FILES[n], 1), tuple(h.BOX), "P", schedules=(Page("doors.pdf", 1),)) for n in job.floors]
     with ThreadPoolExecutor(2) as pool:
@@ -530,14 +530,17 @@ def test_the_spaces_that_are_not_counted_are_named_with_their_size():
     assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]
 
 
-@pytest.mark.parametrize("err, ours", [("said: the answer is refused twice: ids missing: L3", False), ("Traceback (most recent call last):\n  File \"x.py\", line 1\nFileNotFoundError: made up: '{at}/run/x.json'", True)])
-def test_a_fault_of_the_program_is_told_apart_from_an_ai_that_refused(tmp_path, monkeypatch, err, ours):
+@pytest.mark.parametrize("does, ours", [("raise SystemExit('said: the answer is refused twice: ids missing: L3')", False), ("with faults.at('wall', 'T3'): raise FileNotFoundError(f'made up: {sys.argv[1]}/run/x.json')", True)])
+def test_a_fault_of_the_program_is_told_apart_from_an_ai_that_refused(tmp_path, monkeypatch, does, ours):
     from bim.run.gates import Floor, Page
     from proto.w1451 import steps
-    job = Job(tmp_path)
-    monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", err.format(at=tmp_path / "at")))
+    job, told = Job(tmp_path), {}
+    (tmp_path / "trips.py").write_text(f"import sys\nfrom bim import faults\n{does}\n")
+    monkeypatch.setattr(steps, "_script", lambda name: [str(tmp_path / "trips.py"), str(tmp_path / "at")])
     scripts = steps.Scripts(job.home / "in", command=lambda floor: f"go {floor}")
-    why = scripts.read(Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), tmp_path / "at", lambda *a, **k: None).failed
+    why = scripts.read(Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), tmp_path / "at", lambda *a, **k: told.update(k)).failed
+    assert (told["fault"]["kind"], told["fault"].get("things")) == (("a fault of ours", ["wall T3"]) if ours else ("refused", None)) and str(tmp_path) not in str(told)
+    assert ("at wall T3" in why) is ours
     assert why.endswith("go on from that step, start the same run again with --read-again 'Ground floor'") and str(tmp_path) not in why and ("FileNotFoundError" if ours else "ids missing: L3") in why
     assert not ours or f"{tmp_path / 'at'}/run/x.json" in scripts.failed["Ground floor is"]                   # the terminal says its last line
     assert scripts.failed["Ground floor is"].endswith("go on from that step, type: go Ground floor")
@@ -550,18 +553,19 @@ def test_the_command_is_written_for_the_shell_it_is_typed_in():
     assert typed(["/usr/bin/python", "run.py", "First floor"], windows=False) == "/usr/bin/python run.py 'First floor'"
 
 
-@pytest.mark.parametrize("said", ["{F}FileNotFoundError: [Errno 2] No such file: 'C:\\\\Users\\\\A Person\\\\x.json'", "{F}OSError: /home/a person/lib/x.py", "{F}/home/a person/x: odd", "FileNotFoundError: no such file: '/home/person/x.json'",
+@pytest.mark.parametrize("said", ["FileNotFoundError: no such file: '/home/person/x.json'",
                                   "can't open file 'C:\\Users\\person\\x.py'", "no room on \\\\office\\person\\x", "look in ~/person/x"])
 def test_no_reason_that_is_passed_on_holds_a_path(said):
-    from proto.w1451 import steps
-    got = steps.shared(f"step 22 stairs: {said.replace('{F}', steps.FAULT)}")
-    assert got.startswith("step 22 stairs: ") and "erson" not in got and "home" not in got
+    from bim import faults
+    for kind in (faults.OURS, faults.REFUSED, faults.UNREADABLE):
+        got = faults.Told(kind, "OSError", said).shared()
+        assert got and "erson" not in got and "home" not in got and ("OSError" in got) is (kind == faults.OURS)
 
 
 def test_a_reason_in_our_own_words_is_passed_on_whole():
-    from proto.w1451 import steps
-    for said in ("step 21 stairs: said: the answer is refused twice: ids missing: L3", "step 01 find: Stopped, nothing measured. The sheet prints 1:50 and 1:100, 1/50 / 1/100."):
-        assert steps.shared(said) == said
+    from bim import faults
+    for said in ("said: the answer is refused twice: ids missing: L3", "Stopped, nothing measured. The sheet prints 1:50 and 1:100, 1/50 / 1/100."):
+        assert faults.Told(faults.REFUSED, "SystemExit", said).shared() == said
 
 
 def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_drawings_to_the_draft(tmp_path, monkeypatch):

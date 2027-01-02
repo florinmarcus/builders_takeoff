@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
+from bim import faults
 from bim.reader.floor.ask import exact
 from bim.run import gates
 from bim.run import run as single
@@ -52,7 +53,7 @@ def main() -> None:
     status = Status(home / single.STATUS)
     try:
         got = single.go(steps, home, a.no_answer, status)
-    except gates.Refused as e:
+    except faults.Stopped as e:
         raise SystemExit("\n".join(x for x in (f"Stopped: {e}", status.fault) if x)) from e
     if isinstance(got, single.Stop):
         print(f"\nThe run waits at {gates.STOP[got.gate]}. To answer, write answer.json beside each of these questions, then start it again:")
