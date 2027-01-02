@@ -50,6 +50,7 @@ class Sheet:
         self.zoom = side / max(x1 - x0, y1 - y0)
         with pymupdf.open(pdf) as doc:
             here = pymupdf.Rect(x0, y0, x1, y1) & doc[page].rect                             # a box may go past the edge of the page
+            self.printed = [(pymupdf.Rect(w[:4]) * doc[page].rotation_matrix - (x0, y0) * 2) * self.zoom for w in doc[page].get_text("words")]
             pix = doc[page].get_pixmap(matrix=pymupdf.Matrix(self.zoom, self.zoom), clip=here)
         self.taken: list[pymupdf.Rect] = []                   # where words and marks stand already
         self.doc = pymupdf.open()
@@ -269,6 +270,9 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
             s.words(s.at(f.box_mm[2], f.box_mm[3]), "walls: " + ", ".join(f"{colour} {state}" for state, colour in COLOURS.items()), INK, 16)
         for x in seen.get("sides", ()):                       # a side that may join a neighbour's house (W1.531)
             s.beside(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), f"side {x['side']}", BLUE)
+        s.taken += s.printed if seen.get("rooms") else []     # a room's printed name stays in sight
+        for x in seen.get("rooms", ()):                       # a room that may not be their work (W1.543)
+            s.beside(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), f"room {x['room']}", GREEN)
         # last: their words give way to those that stand there
         s.marks([(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), x["words"]) for x in seen.get("in_no_room", ())])
     s.save(to)

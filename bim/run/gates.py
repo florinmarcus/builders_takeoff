@@ -139,7 +139,7 @@ def slug(name: str) -> str:
 
 def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple[tuple[Floor, ...], tuple[str, ...]]:
     """Gate 1: the floors, lowest first, and the kinds of work that are not the person's."""
-    _known(got, ("floors", "not_yours", "set_up", "by_type"), "the first stop")
+    _known(got, ("floors", "not_yours", "set_up", "by_type", "only_a_part", "not_my_floors"), "the first stop")
     _known(got.get("set_up") or {}, (), "the first stop, set_up")
     floors = tuple(_floor(x, pages) for x in _list(got.get("floors"), "the first stop, floors"))
     if not floors:
