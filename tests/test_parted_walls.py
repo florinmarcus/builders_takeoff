@@ -66,6 +66,33 @@ def test_metres_count_from_the_marked_end_and_the_door_comes_off_the_part_it_sta
     assert b - a == pytest.approx(2.0)
 
 
+def test_a_part_shorter_than_the_door_in_it_loses_its_own_piece_and_is_never_below_zero():
+    """The door is 0.9 m wide, its middle 4.5 m from the marked end: it stands from 4.05 to 4.95. S1 is 0.4 m of that, all door; S2 begins in the door."""
+    parts = {"S1": {"parts": {P: [[4.3, 4.7]]}}, "S2": {"parts": {P: [[4.7, "end"]]}}}
+    got = inside(li.lines(hh.hold([reading(types=said(parts))])))
+    gross, net = ({w: got[i, w].quantity for w in ("type S1", "type S2", "type not given")} for i in INSIDE[1:])
+    off = {w: gross[w] - net[w] for w in gross}
+    assert off == pytest.approx({"type S1": 0.4 * 2.1, "type S2": 0.25 * 2.1, "type not given": 0.25 * 2.1}) and min(net.values()) > 0
+    lines = [got[li.WALL_NET, w] for w in gross]              # each names the door that it loses a piece of, with its sheet
+    assert all("for 1 opening(s)" in x.how and len(x.doors) == 1 and x.doors[0].id in x.elements for x in lines)
+    assert all("1 opening stands across the end of a part: each part loses its own piece of it" in got[li.WALL_NET, w].how for w in gross)
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_no_area_is_below_zero_wherever_a_wall_is_cut_and_the_parts_add_up(seed):
+    """Also a door as high as its wall, and one as wide as it: what is left of a part that is all door is nothing, never less."""
+    by = random.Random(seed)
+    doors = [d.door(1, "P", (d.P + 0.05, by.uniform(1.0, 2.4)), hole_w=[by.choice([0.9, 1.6]), "schedule"], hole_h=[by.choice([2.1, 2.4]), "schedule"]),
+             d.door(2, "P", (d.P + 0.05, by.uniform(4.0, 5.0)), hole_w=[0.9, "schedule"], hole_h=[2.1, "schedule"])]
+    r = hh.Reading(G, d.ground(), d.doors(*doors), 50, "P-1", seen=(HIGH,))
+    whole_, cuts = inside(li.lines(hh.hold([r]))), [0, *sorted(by.uniform(0.01, 5.98) for _ in range(by.randint(1, 8))), "end"]
+    types = {f"S{n}": {"parts": {P: [[a, b]]}} for n, (a, b) in enumerate(pairwise(cuts)) if b == "end" or b > a}
+    got = inside(li.lines(hh.hold([replace(r, types=said(types))])))
+    for item in INSIDE:
+        assert sum(x.quantity for (i, _), x in got.items() if i == item) == pytest.approx(sum(x.quantity for (i, _), x in whole_.items() if i == item), abs=1e-6)
+    assert all(x.quantity >= 0 for x in got.values())
+
+
 def test_each_line_says_what_it_is_and_what_is_in_no_area():
     got = inside(li.lines(hh.hold([reading(types=said(PARTS))])))
     assert "2.00 m of it is a part of a wall, as you gave it" in got[li.INSIDE_WALL, "type S1"].how
@@ -173,8 +200,7 @@ def test_the_parts_make_up_every_run_with_a_part_of_the_job_and_an_old_plan_at_o
     for x in after:
         if x.item == li.INSIDE_WALL and not x.what.startswith(STANDS):
             assert x.of_it.stands + x.of_it.new + x.of_it.unclear == pytest.approx(x.quantity, abs=0.001)
-    doors = Counter(i for x in after if x.item == li.WALL_NET for i in x.elements if i in {y.id for z in before for y in z.doors})
-    assert set(doors.values()) <= {1}
+    assert not any("for 0 opening(s)" in x.how and "less 0.00 m2" not in x.how for x in after)
     # the areas: with nothing given to a word, both lists hold all of them
     words = any(x.what.startswith((SCREEN, STANDS)) for x in after)
     for item in INSIDE[1:]:

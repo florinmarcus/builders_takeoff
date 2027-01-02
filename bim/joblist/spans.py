@@ -11,6 +11,8 @@ from bim.bimmodel.elements import Pt
 Span = tuple[float, float]                # metres along a wall, from its start
 Spans = Mapping[str, tuple[Span, ...]]    # by wall
 HAIR_M = 1e-9                             # shorter than this is the noise of two sums
+POINT_M = 1e-4                            # as little of a wall as an opening can stand on
+WHOLE = 1e-6                              # a share nearer than this to none or all of it is that
 
 
 class Holds(Protocol):
@@ -75,6 +77,20 @@ def holds(w: Wall, of: Sequence[Span], o: Opening) -> bool:
     return any(a <= t < b for a, b in of)
 
 
+def along(w: Wall, o: Opening) -> Span:
+    """Where an opening of known width stands on the wall's middle line. A face may run past that line, and a door with it: then at that end."""
+    a, b = (min(max(t, 0.0), w.length) for t in (o.offset.number, o.offset.number + o.width.number))
+    return (a, b) if b - a > POINT_M else (a, a + POINT_M) if a < w.length / 2 else (b - POINT_M, b)
+
+
+def share(w: Wall, of: Sequence[Span], o: Opening) -> float:
+    """How much of an opening of known width stands in them, 0 to 1. What of it lies past an end of the wall's middle line goes with that end; the shares of
+    all the parts of a wall are 1 together."""
+    a, b = along(w, o)
+    got = long(common(of, [(a, b)])) / (b - a)
+    return 0.0 if got < WHOLE else 1.0 if got > 1.0 - WHOLE else got
+
+
 def pieces(m: BimModel, of: Spans) -> list[tuple[str, Pt, Pt]]:
     """Each as a line on the plan, along the middle of its wall."""
     def at(w: Wall, t: float) -> Pt:
@@ -82,4 +98,4 @@ def pieces(m: BimModel, of: Spans) -> list[tuple[str, Pt, Pt]]:
     return [(i, at(m.walls[i], a), at(m.walls[i], b)) for i, s in of.items() for a, b in s]
 
 
-__all__ = ["Span", "Spans", "common", "holds", "joined", "length", "long", "of_line", "parts", "pieces", "rest", "whole"]
+__all__ = ["Span", "Spans", "along", "common", "holds", "joined", "length", "long", "of_line", "parts", "pieces", "rest", "share", "whole"]

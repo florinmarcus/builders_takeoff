@@ -95,15 +95,6 @@ class Part:
     def _where(self, w: Wall, kinds: Collection[int]) -> tuple[sp.Span, ...]:
         return sp.joined((a, b) for a, b, kind in _stretches(self.h.model, w, self.others, self.nobodys) if kind in kinds)
 
-    def cuts(self, o: Opening) -> bool:
-        """Whether an opening comes off the metres of its wall that are in this list: by where it stands, whoever the door is counted for. Two walls may stand
-        back to back, and a door in the one looks through both."""
-        w = self.h.model.walls[o.wall]
-        if (here := self.wall(w)) in ((), sp.whole(w)):
-            return bool(here)
-        t = o.offset.number + (o.width.number or 0.0) / 2
-        return self.rest == any(a <= t <= b and kind == OTHER for a, b, kind in _stretches(self.h.model, w, self.others, self.nobodys))
-
     def has(self, i: str) -> bool:
         """Whether a room, a wall, a door or a window is in this list, in part or whole. Of a thing between rooms: theirs where one of them is, or where no
         room is held."""
@@ -193,10 +184,10 @@ def _walls(x: li.Line, p: Part) -> li.Line | None:
     words = f"{long:.2f} m of these {all_:.2f} m of wall"
     if x.item == li.INSIDE_WALL:
         return _with(x, p, long, tuple(here), words, told, sp.parts(m, here))
-    area = li.parts_of_walls(m, here, [i for i in x.elements if i in m.openings and p.cuts(m.openings[i])])
+    area = li.parts_of_walls(m, here)
     if x.item == li.WALL_GROSS:
         return _with(x, p, area.gross, tuple(here), words, told, sp.parts(m, here))
-    words += f", less {area.off:.2f} m2 for {len(area.doors) - len(area.left_in)} opening(s)"
+    words += f", {area.less}"
     got = _with(x, p, area.gross - area.off, (*here, *area.doors), words, told, sp.parts(m, here))
     return replace(got, doors=tuple(y for y in x.doors if y.id in area.doors))
 
