@@ -52,6 +52,8 @@ NEEDS = (
     Need("Windows: count, size, sills, lintels", "Windows are not read yet.", "The window schedule and the window tags on the plan.", li.WINDOW),
     Need("Door frames, linings, architraves, ironmongery and lintels", "Only the doors are counted.", "The door schedule and the specification."),
     Need("Finishes: floors, walls, ceilings, decoration", "No finish is read against a room.", "The finishes schedule or the specification."),
+    Need("Dry lining extras: casings round beams and columns, angles and corner beads, edge trims, free ends, special junctions",
+         "Only the plain walls are measured.", "The wall and ceiling details and the specification. NRM 2, 20, has them as items of their own."),
     Need("Insulation, screeds, membranes, boarding", "The build-up of floors, walls and roof is not read.", "The construction notes and section drawings."),
     Need("Roof: covering, timbers, gutters, downpipes", "No roof drawing was read.", "The roof plan and sections."),
     Need("Foundations, ground floor build-up, digging", "No drawing of them was read.", "The structural engineer's drawings."),

@@ -22,7 +22,9 @@ class Work:
 WORKS = (
     Work("Floors", ("Floor area",), (li.FLOOR, li.DOORWAY), ("Floor: ", li.DOORWAY)),
     Work("Ceilings", ("Ceiling area",), (li.CEILING,), ("Ceiling: ", "Walls up to a ceiling that slopes", "Roof lights")),
-    Work("Inside walls", ("Inside walls, length", "Inside walls, area"), (li.INSIDE_WALL, *AREAS), ("Inside walls that wait",)),
+    Work("Inside walls", ("Inside walls, length", "Inside walls, area",
+                          "Dry lining extras: casings round beams and columns, angles and corner beads, edge trims, free ends, special junctions"),
+         (li.INSIDE_WALL, *AREAS), ("Inside walls that wait",)),
     Work("Inside doors", ("Inside doors",), (li.INSIDE_DOOR,)),
     Work("Skirting", ("Skirting length",), (), ("Skirting: ", "Kitchen units along")),
     Work("Outside walls", ("Outside walls, length", "Outside walls, length round the outside face", "Storey heights, and the area of the outside walls (brick, block, cladding)"),
