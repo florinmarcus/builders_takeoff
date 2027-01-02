@@ -68,10 +68,10 @@ def hold(model: BimModel, storey: str, old: OldWalls | None) -> None:
             raise ValueError(f"{storey}, {w.id}: {got.message}")
 
 
-def on_lines(lines: Sequence[L], of: Mapping[str, tuple[BimModel, OldWalls | None]], part: Mapping[str, int] | None = None) -> list[L]:
+def on_lines(lines: Sequence[L], of: Mapping[str, tuple[BimModel, OldWalls | None]], part: Mapping[str, str] | None = None) -> list[L]:
     """Each length of walls with how much of it stands, is new, is not clear: of the walls that the line still names, and only where the three make up the
     length it still has. Last of all, as an answer may take walls or metres off it, or put in the second reading's number. `of`: by storey.
-    `part`: by storey, the number of a side of which a person gave only a part as shared: nobody knows which part of its walls that is."""
+    `part`: by storey, in words, a side of which a person gave only a part, as shared or as not of this home: nobody knows which part of its walls that is."""
     out = []
     for x in lines:
         model, old = of.get(x.storey, (None, None))
@@ -86,7 +86,7 @@ def on_lines(lines: Sequence[L], of: Mapping[str, tuple[BimModel, OldWalls | Non
         if by and abs(sum(by.values()) - x.quantity) < CLEAR_M:
             out.append(replace(x, of_it=OfIt(by[STANDS], by[NEW], by[UNCLEAR], old.source, old.is_same)))
         else:
-            why = f"only a part of side {part[x.storey]} is shared" if x.item != INSIDE_WALL and x.storey in (part or ()) else \
+            why = part[x.storey] if x.item != INSIDE_WALL and x.storey in (part or ()) else \
                 "this length is not made up of whole walls that the old plan was laid over"
             out.append(replace(x, how=f"{x.how}; not told apart by the old plan, as {why}"))
     return out

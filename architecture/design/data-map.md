@@ -146,4 +146,4 @@ uv run python -m evals.keep try            # one harmless file: does the storage
   folder (`<tmp>/bt-s3-*/`) on every call, so a file withdrawn in S3 is never read from an old copy; never into git.
 - **The calibrated take-offs are the default.** `evals.expected_set.require(None, ...)` and
   `python -m evals.expected_judge` without `--expected` read `calibrated/`; an unapproved or changed job is refused.
-- **Holdout never read:** F-003, F-006, F-010, B-001, B-003. The drawings of the last two are read by the sessions that measure, run and score them, and by nobody else (ADR 0269).
+- **Holdout never read:** F-003, F-006, F-010. Of B-001 and B-003 the firm's own take-offs are never read; their drawings are read by the sessions that measure, run and score them, and by everybody once that one score is told (ADR 0279).

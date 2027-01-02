@@ -78,7 +78,7 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | The nine places that catch wrongly (rules 2 to 5), and `SystemExit` below a command (rule 6), of the architect's audit on #594 | W1.574 |
 | A test that holds every `except` to a list with its reason, and one that plants an error in every layer | W1.575 |
 | A limit on memory and time, and where a step was when its time ran out | #577 |
-| A fault beside the numbers (a picture, a note) costs that alone | #585, step 3 |
+| A fault beside the numbers (a picture, a note) costs that alone. Built for the [pictures beside the workbook](draft.md#on-the-picture) (W1.587) | #585, step 3 |
 | A fault at one wall costs that wall alone | #570 |
 
 ## Tests

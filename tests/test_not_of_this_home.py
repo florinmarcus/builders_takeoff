@@ -18,13 +18,23 @@ from bim.joblist.sides import SharedSaid, sides_of
 from bim.run import listing, part, shared, theirs
 from bim.run.gates import Refused
 from bim.run.listing import Storey
+from bim.viewer.scene import About, Floor, scene
 from tests import joblist_house as d
 from tests.test_draft import HIGH
 from tests.test_joblist_answers import random_house
 from tests.test_outside_in_draft import short
 from tests.test_part_of_job import DOORS, three_on_the_right
 from tests.test_run_parts import F, Fake, G
-from tests.test_shared_sides import AT, OUT, ROUND, SHARED, SHARED_ROUND, WHEN, Job, side
+from tests.test_shared_sides import (
+    AT,
+    OUT,
+    ROUND,
+    SHARED,
+    SHARED_ROUND,
+    WHEN,
+    Job,
+    side,
+)
 
 OUTSIDE = (OUT, ROUND, SHARED, SHARED_ROUND)
 ALL = "not of this home"
@@ -85,6 +95,15 @@ def test_the_wall_behind_it_stands_on_not_measured_too():
     assert behind(drafted(terrace, {room(terrace, "Store"): ALL})) == []                            # a room alone: the lengths did not move
     of = [Storey(G, r, told={"shared": shared.taken({**AT, "shared": {e: ALL}}, G, asked_of(r))})]
     assert behind(listing.draft(of, listing.works(of, {}), ("Outside walls",))) == []
+
+
+def test_the_viewer_says_it_of_the_walls_of_that_side():
+    r, e = read(d.ground()), side(d.ground(), "E")
+    of = [Storey(G, r, told={"shared": shared.taken({**AT, "shared": {e.place: ALL}}, G, asked_of(r))})]
+    works = listing.works(of, {})
+    x = scene(About("0", "a job", "r", 1, "2027-01-02T09:00"), [Floor(G)], works, listing.draft(of, works))
+    why = {y["id"]: y["why"] for y in x["things"] if y["kind"] == "outside wall"}
+    assert {i.partition("-")[2] for i, w in why.items() if w} == set(e.walls) and {w for w in why.values() if w} == {"You said that it is not of this home."}
 
 
 def test_an_open_floor_gives_the_metres_off_its_one_length():

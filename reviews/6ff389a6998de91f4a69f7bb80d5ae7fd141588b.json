@@ -1,0 +1,150 @@
+{
+  "tree": "6ff389a6998de91f4a69f7bb80d5ae7fd141588b",
+  "head": "c2686142a1993a447c16d4291a13a85e7fb0943e",
+  "base": "6b866fd35be9b03a04cdc6fa5471447f6e4ba70c",
+  "branch": "claude/bim-w1.569-by-room",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T04:02:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.569.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/theirs.py",
+      "kind": "remark",
+      "problem": "`elsewhere` says \"all of it stays as it is, as you said\" (or \"all of it is a new finish\") whenever a floor has no plain counted room line of the item but has one that stays or is a finish. A floor where one room is listed apart, waiting for an answer, or is not their work, and the rest stay, gets the word \"all\", which is not true. `_without` leaves apart lines out of `there`, so the house total carries these words.",
+      "fix": "Say \"all of it\" only when no apart, not-yours or not-of-this-home line of that storey and item exists; otherwise say that none of it in this total is new work. Add a case with one room listed apart and the others staying."
+    },
+    {
+      "file": "bim/run/old_work.py",
+      "kind": "remark",
+      "problem": "The refusals in `_one` and `_kind` repeat the raw answer value (`{x!r}`). A room's name written where a kind belongs would go into the status file, which `part.shown` is there to prevent.",
+      "fix": "Use `part.shown(x)` for the echoed value in these refusals."
+    },
+    {
+      "file": "tests/test_old_work.py",
+      "kind": "remark",
+      "problem": "The last assertion of `test_all_lists_together_are_the_whole_with_every_reason_at_once` is `set(now) <= set(was) or len(now) <= len(was)`. It passes when a new question appears as long as the count does not grow, so it does not hold the docstring's \"no question is new\".",
+      "fix": "Assert only the subset of question texts. If some texts legitimately change, compare the questions by their key."
+    },
+    {
+      "file": "requirements/briefs/W1.569.md",
+      "kind": "remark",
+      "problem": "The hand-over contradicts the brief it points to. This page says the branch is `claude/bim-w1.569-by-room`, on top of W1.571, with no PR until the manager asks. W1.571.md says `claude/bim-w1.569`, from `main`, with a PR each. A fresh session cannot tell which holds.",
+      "fix": "Make the two briefs agree on the branch name, its base and when the PR is opened, or say in W1.569.md that its hand-over replaces the one in W1.571.md."
+    },
+    {
+      "file": "requirements/briefs/W1.571.md",
+      "kind": "remark",
+      "problem": "Under 'Design first' the brief asks for a design page, a row in flows.md and the word list. The page and the row are in this change, but architecture/design/domain-model.md has no entry for the new terms ('new work', 'a new finish on what is there', 'stays as it is').",
+      "fix": "Add the three terms to architecture/design/domain-model.md, linking to old-work.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_work.py",
+        "bim/joblist/scope.py",
+        "bim/run/floor_questions.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/old_plans.py",
+        "bim/run/old_work.py",
+        "bim/run/part.py",
+        "bim/run/question.py",
+        "bim/run/run.py",
+        "bim/run/theirs.py",
+        "bim/viewer/scene.py",
+        "tests/code_size.txt",
+        "tests/test_floor_questions.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_work.py",
+        "tests/test_run_height.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/theirs.py",
+          "kind": "remark",
+          "problem": "`elsewhere` says \"all of it stays as it is, as you said\" (or \"all of it is a new finish\") whenever a floor has no plain counted room line of the item but has one that stays or is a finish. A floor where one room is listed apart, waiting for an answer, or is not their work, and the rest stay, gets the word \"all\", which is not true. `_without` leaves apart lines out of `there`, so the house total carries these words.",
+          "fix": "Say \"all of it\" only when no apart, not-yours or not-of-this-home line of that storey and item exists; otherwise say that none of it in this total is new work. Add a case with one room listed apart and the others staying."
+        },
+        {
+          "file": "bim/run/old_work.py",
+          "kind": "remark",
+          "problem": "The refusals in `_one` and `_kind` repeat the raw answer value (`{x!r}`). A room's name written where a kind belongs would go into the status file, which `part.shown` is there to prevent.",
+          "fix": "Use `part.shown(x)` for the echoed value in these refusals."
+        },
+        {
+          "file": "tests/test_old_work.py",
+          "kind": "remark",
+          "problem": "The last assertion of `test_all_lists_together_are_the_whole_with_every_reason_at_once` is `set(now) <= set(was) or len(now) <= len(was)`. It passes when a new question appears as long as the count does not grow, so it does not hold the docstring's \"no question is new\".",
+          "fix": "Assert only the subset of question texts. If some texts legitimately change, compare the questions by their key."
+        }
+      ],
+      "seconds": 93.0,
+      "tokens": {
+        "input": 241029,
+        "output": 12983
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/old-work.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/viewer.md",
+        "architecture/flows.md",
+        "decisions/0274-a-person-says-what-the-work-is-where-the-old-house-stands.md",
+        "requirements/briefs/W1.569.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.569.md",
+          "kind": "remark",
+          "problem": "The hand-over contradicts the brief it points to. This page says the branch is `claude/bim-w1.569-by-room`, on top of W1.571, with no PR until the manager asks. W1.571.md says `claude/bim-w1.569`, from `main`, with a PR each. A fresh session cannot tell which holds.",
+          "fix": "Make the two briefs agree on the branch name, its base and when the PR is opened, or say in W1.569.md that its hand-over replaces the one in W1.571.md."
+        },
+        {
+          "file": "requirements/briefs/W1.571.md",
+          "kind": "remark",
+          "problem": "Under 'Design first' the brief asks for a design page, a row in flows.md and the word list. The page and the row are in this change, but architecture/design/domain-model.md has no entry for the new terms ('new work', 'a new finish on what is there', 'stays as it is').",
+          "fix": "Add the three terms to architecture/design/domain-model.md, linking to old-work.md."
+        }
+      ],
+      "seconds": 26.9,
+      "tokens": {
+        "input": 166225,
+        "output": 4098
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 120.0,
+  "tokens": {
+    "input": 407254,
+    "output": 17081
+  }
+}

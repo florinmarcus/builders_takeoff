@@ -1,0 +1,106 @@
+{
+  "tree": "c2750b02b3a08345bd3b56e50e3771d4da87b241",
+  "head": "bfa975fc3a3b306c08dfef4795b48def8e729d8d",
+  "base": "d2b659144369d5533b24672d03f8c048eb1436ca",
+  "branch": "claude/bim-w1.591",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:58:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/page/ui.js",
+      "kind": "remark",
+      "problem": "The brief's principle 4 says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". `sure()` still prints it. The input is a room or wall whose line is \"no doubt found\" and that a whole-floor question bears on (through `_of_the_floor`, which leaves `sure` unchanged). Its card reads \"No doubt found.\" followed by \"N questions are about the whole floor, and so about this too\". The page test only checks for the absence of that wording on a room that is in doubt.",
+      "fix": "In `sure()`, when `e.wide` holds an open question and `e.mine` is empty, do not print \"No doubt found\". Say that the whole floor's questions bear on it. Add a page test with a thing whose `sure` is \"no doubt found\" and whose floor is asked about."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "`_told_once` treats a doubt as the floor's whenever its short line is identical on 3 or more counted things of one kind, even if the defect belongs to each thing. For example, three rooms on a floor each have \"one side of the room is a line our code drew\". Each then gets `floor_only`, loses the \"?\" on its label and says \"In doubt only as its whole floor is\", although each has its own drawn side. The brief says the mark on a thing is for its own doubt.",
+      "fix": "Move to the floor only doubts that name no single thing, or keep `floor_only` false when the moved doubt names the thing itself (`id in d.about`). Add a test with three rooms that each have an assumed side."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "The brief's principle 4 says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". The new \"A card is short\" bullet promises this only for a thing that is in doubt with its whole floor. A question that names nothing held (e.g. \"no stair was found on this storey\") leaves a thing's `sure` at \"no doubt found\". `page/ui.js` (`sure()`) then prints \"No doubt found.\" above \"One question is about the whole floor, and so about this too\".",
+      "fix": "Either make the card drop \"No doubt found\" whenever the thing has floor questions (`e.wide.length`) and say only that the floor's questions bear on it. Or, if the current card is intended, correct principle 4 in `requirements/briefs/W1.591.md` and state in `viewer.md` that such a card reads \"No doubt found\" together with the floor line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/scene.py",
+        "tests/data/viewer/steps.js",
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/page/ui.js",
+          "kind": "remark",
+          "problem": "The brief's principle 4 says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". `sure()` still prints it. The input is a room or wall whose line is \"no doubt found\" and that a whole-floor question bears on (through `_of_the_floor`, which leaves `sure` unchanged). Its card reads \"No doubt found.\" followed by \"N questions are about the whole floor, and so about this too\". The page test only checks for the absence of that wording on a room that is in doubt.",
+          "fix": "In `sure()`, when `e.wide` holds an open question and `e.mine` is empty, do not print \"No doubt found\". Say that the whole floor's questions bear on it. Add a page test with a thing whose `sure` is \"no doubt found\" and whose floor is asked about."
+        },
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "`_told_once` treats a doubt as the floor's whenever its short line is identical on 3 or more counted things of one kind, even if the defect belongs to each thing. For example, three rooms on a floor each have \"one side of the room is a line our code drew\". Each then gets `floor_only`, loses the \"?\" on its label and says \"In doubt only as its whole floor is\", although each has its own drawn side. The brief says the mark on a thing is for its own doubt.",
+          "fix": "Move to the floor only doubts that name no single thing, or keep `floor_only` false when the moved doubt names the thing itself (`id in d.about`). Add a test with three rooms that each have an assumed side."
+        }
+      ],
+      "seconds": 62.9,
+      "tokens": {
+        "input": 118759,
+        "output": 8504
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "requirements/briefs/W1.591.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "The brief's principle 4 says a thing with no doubt of its own, on a floor that is asked about, never says \"no doubt found\". The new \"A card is short\" bullet promises this only for a thing that is in doubt with its whole floor. A question that names nothing held (e.g. \"no stair was found on this storey\") leaves a thing's `sure` at \"no doubt found\". `page/ui.js` (`sure()`) then prints \"No doubt found.\" above \"One question is about the whole floor, and so about this too\".",
+          "fix": "Either make the card drop \"No doubt found\" whenever the thing has floor questions (`e.wide.length`) and say only that the floor's questions bear on it. Or, if the current card is intended, correct principle 4 in `requirements/briefs/W1.591.md` and state in `viewer.md` that such a card reads \"No doubt found\" together with the floor line."
+        }
+      ],
+      "seconds": 29.0,
+      "tokens": {
+        "input": 150506,
+        "output": 4105
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 91.9,
+  "tokens": {
+    "input": 269265,
+    "output": 12609
+  }
+}
