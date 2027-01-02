@@ -62,6 +62,7 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | `code`, `mb`, `seconds` | the commit, the most memory and the processor time so far |
 
 - **The thing in hand**: `with faults.at("wall", i):`, in loops over walls, rooms and doors, not in every function. An id of ours, never a word of a sheet. It catches nothing.
+- **What was recovered** has its entry too, with `recovered`: how the run went on. So far one: the papers that could not be read, as a person then says what the job is.
 - **A step that was killed cannot write.** What it had in hand stands in a small file that outlives it, and the one who started it logs that. Where a library broke it, Python's `faulthandler` has left the line.
 - **The log never breaks the run.** Where it cannot be written, the terminal has the fault, and the draft's first sheet says so.
 - **What may be copied out of a job**: `python -m bim.faults RUN/faults.jsonl` gives kind, type, code line and how often, and no word more.
@@ -74,11 +75,27 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | What | Where |
 |---|---|
 | `faults.at` in the loops of the reader and the list | the next piece of W1.567 |
-| The nine places that catch wrongly (rules 2 to 5), and `SystemExit` below a command (rule 6), of the architect's audit on #594 | W1.574 |
 | A test that holds every `except` to a list with its reason, and one that plants an error in every layer | W1.575 |
 | A limit on memory and time, and where a step was when its time ran out | #577 |
 | A fault beside the numbers (a picture, a note) costs that alone | #585, step 3 |
 | A fault at one wall costs that wall alone | #570 |
+
+## Whose fault is it: the AI's answer, or our check
+
+The one place where types as wide as `KeyError` are caught (`ask.py: _why`, W1.574). An answer of the AI may have any shape, and our check then trips over it. Our check may also have a bug.
+
+```mermaid
+flowchart LR
+    c["our check trips<br/>over an answer"] --> s{"has the answer the shape<br/>that the check counts on?"}
+    s -- "no" --> r["refused, in the same words as ever:<br/>the AI is asked once more"]
+    s -- "yes" --> o["a fault of ours: it goes on up.<br/>The AI is not asked again"]
+```
+
+Each question hands in its shape (`fits`): a few words of data beside the check. An answer that the check takes is never held against it, so nothing that was good before is refused now.
+
+## For who starts a command by hand
+
+Below a command a stop is raised by its kind. `with faults.command():` round its work ends it with the reason in a line.
 
 ## Tests
 

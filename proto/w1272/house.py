@@ -24,9 +24,11 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
+from bim import faults
 from bim.bimmodel import Basis, Source, quantities
 from bim.bimmodel.floor_check import floor_check
 from bim.draft import takeoff as dr
+from bim.faults import Refused, Unreadable
 from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
@@ -230,14 +232,14 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         for s in house["storeys"]:
             supported(s["plan"], sheet(house, s)[1] - 1, s["box_mm"])
     except NotSupported as e:
-        raise SystemExit(f"Stopped, no list made. {e}") from e
+        raise Unreadable(f"Stopped, no list made. {e}") from e
     scales: dict[tuple, dict[str, None]] = {}                 # what a person must know of a sheet's scale (W1.310): once, with its storeys
     for s, f in ((x, Path(r[0]).with_name("found.json")) for x in house["storeys"] for r in x["readings"]):
         got = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"scale": s["scale"], "scale_how": "from HOUSE.json; the reading keeps none to check it by"}
         if not (got["scale"] and s["scale"]):
-            raise SystemExit(f"Stopped, no list made. {s['name']}: nobody knows the scale of its drawing ({got['scale_how']}), so nothing on it can be measured.")
+            raise Refused(f"Stopped, no list made. {s['name']}: nobody knows the scale of its drawing ({got['scale_how']}), so nothing on it can be measured.")
         if got["scale"] != s["scale"]:
-            raise SystemExit(f"Stopped, no list made. {s['name']}: HOUSE.json says 1:{s['scale']:g}, the reading was measured at 1:{got['scale']:g} ({got['scale_how']}). Which one is it?")
+            raise Refused(f"Stopped, no list made. {s['name']}: HOUSE.json says 1:{s['scale']:g}, the reading was measured at 1:{got['scale']:g} ({got['scale_how']}). Which one is it?")
         if "; " in got["scale_how"]:
             scales.setdefault((*sheet(house, s), got["scale_how"]), {})[s["name"]] = None
     told, dates = given(answers, house)
@@ -395,8 +397,9 @@ def _solid(walls, piers) -> float:
 if __name__ == "__main__":
     from bim.draft import workbook as take_off
     from proto.w1272 import marked, workbook
-    drafted = main(*map(Path, sys.argv[1:4]))
-    marked.main(Path(sys.argv[1]), Path(sys.argv[2]))
-    workbook.main(Path(sys.argv[2]))
-    saved = json.loads((Path(sys.argv[2]) / "list.json").read_text(encoding="utf-8"))
-    print(take_off.write(drafted, saved["job"], Path(sys.argv[2]) / f"{saved['job']} draft take-off.xlsx", saved["notes"]))
+    with faults.command():
+        drafted = main(*map(Path, sys.argv[1:4]))
+        marked.main(Path(sys.argv[1]), Path(sys.argv[2]))
+        workbook.main(Path(sys.argv[2]))
+        saved = json.loads((Path(sys.argv[2]) / "list.json").read_text(encoding="utf-8"))
+        print(take_off.write(drafted, saved["job"], Path(sys.argv[2]) / f"{saved['job']} draft take-off.xlsx", saved["notes"]))

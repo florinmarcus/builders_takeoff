@@ -737,7 +737,7 @@ def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path
     from bim.run import ask_job
     real, how = Path.write_text, {}
     monkeypatch.setattr(Path, "write_text", lambda self, words, encoding=None, **k: (how.update({self.name: encoding}), real(self, words, encoding=encoding, **k))[1])
-    monkeypatch.setattr(ask_job, "ask", lambda at, *a: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
+    monkeypatch.setattr(ask_job, "ask", lambda at, *a, **k: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
     ask_job._look(tmp_path / "look_1.json", Offer((Line("S1", "The old młyn gives way to a new house.", ((LETTER, ()),)),)), "any", tmp_path / "passing")
     assert how["lines.txt"] == "utf-8"
 

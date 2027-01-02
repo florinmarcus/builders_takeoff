@@ -17,6 +17,8 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "w1232"), str(Path(__file__).resolve().parents[1] / "w1228"), str(Path(__file__).resolve().parents[2])]
+from bim import faults
+from bim.faults import Refused
 from bim.reader.floor.ask import AI, ask, exact
 from bim.reader.floor.texts import page_texts as plan_texts
 from bim.reader.job.heights.hand_on import hand_on
@@ -197,7 +199,7 @@ def settle_all(cfg: dict, run: Path) -> None:
         looks = [json.loads((run / f"{key(s['name'])}_look{n}" / "heights.json").read_text()) for n in (1, 2)]
         for n, x in enumerate(looks, 1):
             if why := fault(x, prompt_for(listed, s["name"])[1], [r["id"] for r in listed["rooms"][s["name"]]]):
-                raise SystemExit(f"{s['name']}, look {n}, was refused, so nothing is settled: {why}")
+                raise Refused(f"{s['name']}, look {n}, was refused, so nothing is settled: {why}")
         rooms = house[s["name"]]
         done.append((settle(s["name"], rooms, looks, numbers, [r for k, v in house.items() if k != s["name"] for r in v]), rooms, s["scale"]))
     out = hand_on(done)
@@ -222,9 +224,10 @@ if __name__ == "__main__":
     config = json.loads(a.config.read_text())
     a.run.mkdir(parents=True, exist_ok=True)
     (a.run / "config.json").write_text(json.dumps(config, indent=1))
-    if a.only in (None, "list"):
-        list_all(config, a.run)
-    if a.only in (None, "ask"):
-        ask_all(config, a.run, a.model)
-    if a.only in (None, "settle"):
-        settle_all(config, a.run)
+    with faults.command():
+        if a.only in (None, "list"):
+            list_all(config, a.run)
+        if a.only in (None, "ask"):
+            ask_all(config, a.run, a.model)
+        if a.only in (None, "settle"):
+            settle_all(config, a.run)

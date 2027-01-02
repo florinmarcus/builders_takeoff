@@ -15,6 +15,7 @@ import pymupdf
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
+from bim import faults
 from bim.reader.floor import pictures
 from bim.reader.floor.ask import AI, ask, lacks
 
@@ -37,4 +38,5 @@ def main(config: Path, scale: int, out: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), int(sys.argv[2]), Path(sys.argv[3]).resolve())
+    with faults.command():
+        main(Path(sys.argv[1]), int(sys.argv[2]), Path(sys.argv[3]).resolve())

@@ -21,6 +21,7 @@ sys.path[:0] = [str(ROOT)]
 from bim.bimmodel import Source
 from bim.draft import takeoff as dr
 from bim.draft import workbook
+from bim.faults import Stopped
 from bim.joblist import old_walls
 from bim.joblist.answers import Answer
 from bim.joblist.held import Held, Reading, hold
@@ -318,7 +319,7 @@ class Scripts:
         try:
             with contextlib.redirect_stdout(said):
                 house.main(to / "house.json", to, to / "answers.json")
-        except SystemExit as e:
+        except Stopped as e:
             raise Refused(str(e)) from e
         finally:
             (to / "checks.txt").write_text(f"{ONCE}\n\n{said.getvalue()}", encoding="utf-8")

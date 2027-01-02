@@ -67,6 +67,17 @@ class at:  # noqa: N801  read as a word: `with at("wall", "T12"):`
             _show()
 
 
+class command:  # noqa: N801  read as a word: `with command():`
+    """Round a command's own work, for who starts it by hand: a stop by plan ends it with its reason in a line, and no list of lines of code."""
+
+    def __enter__(self) -> None:
+        pass
+
+    def __exit__(self, _: object, e: BaseException | None, __: object) -> None:
+        if isinstance(e, Stopped):
+            raise SystemExit(str(e)) from e
+
+
 _shown: mmap.mmap | None = None           # a small file held in memory: what is in it stays, however this process ends
 _now: list[tuple[str, str]] = []
 
@@ -161,14 +172,15 @@ def _lines(e: BaseException) -> list[str]:
 
 # ---- the log -----------------------------------------------------------------------------------------------------------------------------------------
 
-def log(e: BaseException, top: str, floor: str = "", step: str = "") -> Told:
-    """One fault into the run's log, the whole chain of its causes with it, before anything else is done about it."""
+def log(e: BaseException, top: str, floor: str = "", step: str = "", recovered: str = "") -> Told:
+    """One fault into the run's log, the whole chain of its causes with it, before anything else is done about it. `recovered`: how it goes on, of a
+    layer that has another right way."""
     got, chain, by = told(e), [], e
     while by is not None and len(chain) < 20:                 # also a cause that `from None` hides
         chain.append({"error": type(by).__name__, "text": str(by)[:MOST], "lines": _lines(by),
                       "things": [" ".join(x) for x in getattr(by, "things", ())]})
         by = by.__cause__ or by.__context__
-    log_told(got, top, floor, step, chain=chain, printed="".join(traceback.format_exception(e))[-5 * MOST:])
+    log_told(got, top, floor, step, recovered=recovered, chain=chain, printed="".join(traceback.format_exception(e))[-5 * MOST:])
     return got
 
 
@@ -214,7 +226,7 @@ def short(log_: Path) -> Counter[tuple[str, str, str]]:
 
 
 __all__ = ["FAULT", "FLOOR", "HEAVY", "LOG", "NAME", "OURS", "REFUSED", "RUN", "STEP", "TOO_MUCH", "UNREADABLE",
-           "Refused", "Stopped", "Told", "TooHeavy", "Unreadable", "at", "last_in", "line", "log", "log_told", "short", "show_in", "things", "told"]
+           "Refused", "Stopped", "Told", "TooHeavy", "Unreadable", "at", "command", "last_in", "line", "log", "log_told", "short", "show_in", "things", "told"]
 
 
 if __name__ == "__main__":

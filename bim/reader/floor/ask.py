@@ -84,7 +84,7 @@ def one_object(text: str) -> dict:
     try:
         got, end = json.JSONDecoder().raw_decode(text, start)
     except ValueError as x:
-        raise NotRead(f"no JSON object that can be read in the answer ({x})") from None
+        raise NotRead(f"no JSON object that can be read in the answer ({x})") from x
     if set("{}") & set(text[end:]):
         raise NotRead("more than one JSON object in the answer, or a brace after it: give one object, with nothing after it")
     return got
@@ -102,23 +102,47 @@ def lacks(*parts: str) -> Callable[[dict], str | None]:
     return lambda got: ", ".join(f"no {p!r}" for p in parts if p not in got) or None
 
 
+def fits(got: object, shape: object) -> bool:
+    """Whether an answer has the shape that its check counts on. `shape`: a type; a list of one shape, for each of its things; a dict of shapes by their
+    names, where "*" is every name and "K?" one that may not be there."""
+    if isinstance(shape, list):
+        return isinstance(got, list) and all(fits(x, shape[0]) for x in got)
+    if not isinstance(shape, dict):
+        return isinstance(got, shape)
+    return isinstance(got, dict) and all(
+        all(fits(x, of) for x in got.values()) if name == "*" else fits(got[name.rstrip("?")], of) if name.rstrip("?") in got else name.endswith("?")
+        for name, of in shape.items())
+
+
+def _why(got: dict, refused: Callable[[dict], str | None], shape: object) -> str | None:
+    """Why an answer is refused. A check that trips over one of another shape refuses it; one that trips over an answer as it was asked for is a fault of
+    ours, and goes on up: the AI is not to blame, and is not asked again."""
+    try:
+        return refused(got)
+    except (KeyError, TypeError, AttributeError, ValueError) as x:
+        if fits(got, shape):
+            raise
+        return f"not in the shape asked for ({type(x).__name__}: {x})"
+
+
 def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None], file: str,
-        told: Path | None = None) -> dict:
+        told: Path | None = None, shape: object = dict) -> dict:
     """An answer that is refused, or cannot be read, is asked for once more, with why; a second fault stops the step. The first stays as NAME_refused.
     `file`: the prompt's own, for the reading's record (`asked.py`); a reading begun by another version does not go on.
-    `told`: of a question in a passing folder, the name it has in the record, which stands two folders up from it."""
+    `told`: of a question in a passing folder, the name it has in the record, which stands two folders up from it.
+    `shape`: what `refused` counts on (`fits`); an answer that has it and still makes the check trip is a fault of ours."""
     folder = _reading(run)
     if others := _begun_by(folder) - {model}:
-        raise SystemExit(f"{name}: this reading was begun by {' and '.join(sorted(others))}, and {model} is asked for now: "
-                         "one reading is never by two versions of the AI. Ask for the first one, or read the floor afresh")
+        raise Refused(f"{name}: this reading was begun by {' and '.join(sorted(others))}, and {model} is asked for now: "
+                      "one reading is never by two versions of the AI. Ask for the first one, or read the floor afresh")
     mark, record, place = asked.marked(command(prompt, model), run), told.parents[1] if told else folder, told or run / name
-    if (got := _from_before(folder, run / name, mark, refused)) is not None:
+    if (got := _from_before(folder, run / name, mark, lambda x: _why(x, refused, shape))) is not None:
         return got
     kept = {run / f"{name}{end}.json": run / f"{name}_refused{end}.json" for end in ("", "_raw")}
     for old in kept.values():
         old.unlink(missing_ok=True)
     try:
-        got, why = _tried(run, prompt, model, name, refused, record, lambda: asked.put(record, place, file, model, False, mark))
+        got, why = _tried(run, prompt, model, name, lambda x: _why(x, refused, shape), record, lambda: asked.put(record, place, file, model, False, mark))
         if why:
             print(f"{name}: asked twice, the first answer is refused: {why}")
             for now, old in kept.items():
@@ -126,12 +150,13 @@ def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict],
                     now.rename(old)
             if got is None:                                     # nothing to keep but why; doors.py and openings.py count the calls by this file
                 (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1), encoding="utf-8")
-            got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused, record,
+            got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name,
+                              lambda x: _why(x, refused, shape), record,
                               lambda: asked.put(record, place, file, model, True, mark))
     except Busy as x:                                           # no answer was refused: nothing is wrong but the hour
-        raise SystemExit(f"{name}: {x}. The same start may well do later") from x
+        raise Busy(f"{name}: {x}. The same start may well do later") from x
     if why:
-        raise SystemExit(f"{name}: the answer is refused twice: {why}")
+        raise Refused(f"{name}: the answer is refused twice: {why}")
     return got
 
 
@@ -141,9 +166,9 @@ def _from_before(folder: Path, answer: Path, mark: str, refused: Callable[[dict]
         return None
     try:
         got = json.loads(answer.with_name(f"{answer.name}.json").read_text(encoding="utf-8"))
-        if refused(got):
-            return None
-    except (OSError, KeyError, TypeError, AttributeError, ValueError):
+    except (OSError, ValueError):                               # gone, or cut short: it is asked afresh
+        return None
+    if refused(got):
         return None
     asked.taken(folder, answer)
     return got
@@ -168,11 +193,7 @@ def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dic
     """One question put and recorded: the answer, where it could be read, and why it is refused."""
     told, calls, how = put(), [], asked.NOT_READ
     try:
-        got, why = once(run, prompt, model, name, calls.append), None
-        try:
-            why = refused(got)
-        except (KeyError, TypeError, AttributeError, ValueError) as x:          # the check itself stumbles over it
-            why = f"not in the shape asked for ({type(x).__name__}: {x})"
+        why = refused(got := once(run, prompt, model, name, calls.append))
         how = asked.REFUSED if why else asked.GOOD
         return got, why
     except NotRead as x:
