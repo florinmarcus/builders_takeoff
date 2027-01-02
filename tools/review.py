@@ -221,7 +221,8 @@ def file_diffs(repo: Path, base: str, files: list[str] | None = None,
     out = []
     for f in (ch if files is None else files):
         if f in (made or {}):
-            out.append((f, f"diff --git a/{f} b/{f}\n[{made[f]}]\n"))
+            gone = "".join(f"[{old} was moved to this name: the old path is gone]\n" for old in ch[f] if old != f)
+            out.append((f, f"diff --git a/{f} b/{f}\n[{made[f]}]\n{gone}"))
             continue
         d = git(repo, "diff", "-M", "--irreversible-delete", base, head, "--", *ch[f])
         out.append((f, collapse_removed(d) if f.endswith(".md") else d))

@@ -237,6 +237,18 @@ def test_any_other_byte_and_any_list_but_mains_counts_the_file_in_full(repo, mon
     assert rec["verdict"] == "too big" and "not_read" not in rec
 
 
+def test_a_file_moved_onto_a_listed_name_is_told_as_gone_from_the_old_one(repo):
+    main_with(repo, {**ENTRY, "sha256": hashlib.sha256(LIBRARY.encode()).hexdigest()})
+    commit(repo, "lib/ours.js", LIBRARY + "// and a line of ours\n")
+    base = g(repo, "rev-parse", "HEAD").strip()
+    g(repo, "mv", "lib/ours.js", "lib/a.js")
+    commit(repo, "lib/a.js", LIBRARY)
+    run = FakeRunner(answer())
+    assert review.run(repo, "claude/x", base=base, runner=run)["verdict"] == "ship"
+    seen = run.calls[0]["diff_text"]
+    assert "[lib/ours.js was moved to this name: the old path is gone]" in seen and "Its text was NOT read" in seen and "a=1;" not in seen
+
+
 def test_a_made_file_lets_nothing_beside_it_over_the_cap(repo, monkeypatch):
     monkeypatch.setattr(review, "HARD_BYTES", 3000)
     main_with(repo, {**ENTRY, "sha256": hashlib.sha256(LIBRARY.encode()).hexdigest()})
