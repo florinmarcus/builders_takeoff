@@ -1,6 +1,6 @@
 # What is your work where the old house stands (W1.569)
 
-**What this page is for:** how a person says what their work is on each floor and ceiling of an altered house, and what the draft then holds. Ticket [#586](https://github.com/florinmarcus/builders_takeoff/issues/586), its first piece, by room ([ADR 0274](../../decisions/0274-a-person-says-what-the-work-is-where-the-old-house-stands.md)).
+**What this page is for:** how a person says what their work is on each floor and ceiling of an altered house, and what the draft then holds. Ticket [#586](https://github.com/florinmarcus/builders_takeoff/issues/586), its first piece, by room ([ADR 0277](../../decisions/0277-a-person-says-what-the-work-is-where-the-old-house-stands.md)).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the single run](run.md) → [the questions of the second stop](run-questions.md) → **this page**.
 

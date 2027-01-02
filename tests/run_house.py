@@ -254,9 +254,15 @@ class Job:
         import openpyxl
         path, = (self.run / "draft").glob("*.xlsx")
         book = openpyxl.load_workbook(path)
-        rows = [[c.value for c in r] for r in book["Draft take-off"].iter_rows(min_row=4)]
+        rows = rows_of(book["Draft take-off"])
         return {"lines": [r for r in rows if r[1]], "missing": [[c.value for c in r] for r in book["Not measured"].iter_rows(min_row=4)],
                 "first": "\n".join(str(r[0].value) for r in book["Read me first"].iter_rows())}
+
+
+def rows_of(sheet) -> list[list]:
+    """The rows under the heads of a sheet of lines, without the column of the rooms' numbers, which has tests of its own (`test_on_picture.py`)."""
+    heads = [c.value for c in next(sheet.iter_rows(min_row=3, max_row=3))]
+    return [[c.value for c, name in zip(r, heads, strict=True) if name != "On the picture"] for r in sheet.iter_rows(min_row=4)]
 
 
 def main() -> None:

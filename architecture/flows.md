@@ -40,7 +40,6 @@ flowchart LR
 | `bim/reader/job/meets.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/ring.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/settle.py` | `architecture/design/reader-walls.md` |
-| `proto/w1232/trace_walls.py` | `architecture/design/reader-walls.md` |
 | `proto/w1232/look_again.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/open_lines.py` | `architecture/design/reader-rooms.md` |
 | `bim/reader/job/room_names.py` | `architecture/design/reader-rooms.md` |
@@ -49,7 +48,6 @@ flowchart LR
 | `bim/reader/job/second_space.py` | `architecture/design/reader-rooms.md` |
 | `bim/reader/job/stair*.py` | `architecture/design/reader-rooms.md` |
 | `proto/w1232/glass.py` | `architecture/design/reader-rooms.md` |
-| `proto/w1232/label.py` | `architecture/design/reader-rooms.md` |
 | `proto/w1232/stairs.py` | `architecture/design/reader-rooms.md` |
 | `bim/reader/job/level*.py` | `architecture/design/reader-heights.md` |
 | `bim/reader/job/level_finders/*` | `architecture/design/reader-heights.md` |
@@ -122,6 +120,7 @@ flowchart LR
 | `bim/run/part.py` | `architecture/design/part-of-a-job.md` |
 | `bim/run/theirs.py` | `architecture/design/part-of-a-job.md` |
 | `bim/run/old_work.py` | `architecture/design/old-work.md` |
+| `bim/run/on_picture.py` | `architecture/design/draft.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |

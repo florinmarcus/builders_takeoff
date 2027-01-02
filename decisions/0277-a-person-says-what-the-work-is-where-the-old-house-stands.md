@@ -1,4 +1,4 @@
-# 0274. A person says what their work is where the old house stands, by floor or by room
+# 0277. A person says what their work is where the old house stands, by floor or by room
 
 Date: 2027-01-02. Status: **proposed**; accepted when its pull request is merged. Brief: [W1.571 and W1.569](../requirements/briefs/W1.571.md). Design: [what is your work where the old house stands](../architecture/design/old-work.md). The shape is the architect's, 1 January 2027, 22:37 UTC; ticket 586.
 

@@ -194,7 +194,7 @@ def test_the_same_through_drawn_sheets_and_the_real_steps(tmp_path):
     got = run.draft()
     name = out["called"].split(",")[0]
     book = openpyxl.load_workbook(next((run.run / "draft").glob("*.xlsx")))
-    rest = [[c.value for c in r] for r in book["Not in this draft"].iter_rows(min_row=4) if r[2].value]
+    rest = [r for r in rh.rows_of(book["Not in this draft"]) if r[2]]
     floors = [r for r in rest if r[2].startswith("Floor, area") and name in r[2]]
     assert floors and f"{floors[0][3]:.2f} m2" in out["called"] and not any(name in str(r[2]) for r in got["lines"])
     assert f"Not your work here, as you said: {out['called']}." in got["first"] and f"amounts are not known: {F}." in got["first"] and "A check of the list did not pass" not in got["first"]

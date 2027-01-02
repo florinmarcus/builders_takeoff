@@ -13,7 +13,7 @@ pytest.importorskip("openpyxl")
 from bim.joblist import old_walls as ow
 from bim.run import gates, old_plans
 from bim.run.gates import Page, Refused
-from tests.run_house import AT, HOLE, PT, D, Job, P, T
+from tests.run_house import AT, HOLE, PT, D, Job, P, T, rows_of
 
 G, F = "Ground floor", "First floor"
 OLD = {"file": "old.pdf", "page": 1, "box_mm": [20, 20, 300, 260]}
@@ -58,7 +58,7 @@ def sheet(job):
     """`lines`: every row of the draft's sheet, those under a line too, which have no ref and no storey."""
     import openpyxl
     path, = (job.run / "draft").glob("*.xlsx")
-    return {**job.draft(), "lines": [[c.value for c in x] for x in openpyxl.load_workbook(path)["Draft take-off"].iter_rows(min_row=4)]}
+    return {**job.draft(), "lines": rows_of(openpyxl.load_workbook(path)["Draft take-off"])}
 
 
 def doubted(row):

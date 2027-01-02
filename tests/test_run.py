@@ -66,12 +66,12 @@ def by_hand(job: Job, name: str, n: int) -> dict:
     (at / "stairs.json").write_text(json.dumps({"pdf": plan, "page": 0, "scale": 50, "box": [h.BOX[0] / 420, h.BOX[1] / 297, h.BOX[2] / 420, h.BOX[3] / 297]}))
     (at / "stairs").mkdir()
     again, glass = r / "again", r / "again" / "glass"
-    for step in (f"find {c} {r}", f"trace_walls {r}", f"label {c} {r} names", f"build {c} {r}", f"label {c} {r} gaps", f"build {c} {r}", f"label {c} {r} rooms", f"build {c} {r}", f"look_again {c} {r}", f"build {c} {again}",
-                 f"label {c} {again} gaps --before {r}", f"build {c} {again}", f"label {c} {again} rooms --before {r}", f"build {c} {again}", f"glass {c} {again}", f"build {c} {glass}", f"label {c} {glass} rooms --before {again}",
+    for step in (f"find {c} {r}", f"trace_walls {r}", f"label_names {c} {r}", f"build {c} {r}", f"label_gaps {r}", f"build {c} {r}", f"label_rooms {c} {r}", f"build {c} {r}", f"look_again {c} {r}", f"build {c} {again}",
+                 f"label_gaps {again} --before {r}", f"build {c} {again}", f"label_rooms {c} {again} --before {r}", f"build {c} {again}", f"glass {c} {again}", f"build {c} {glass}", f"label_rooms {c} {glass} --before {again}",
                  f"build {c} {glass}", f"doors {c} {glass} {at / 'sheets.json'} {r / 'doors'}",
                  *(f"stairs {at / 'stairs.json'} {at / 'stairs'} {x}" for x in ("find", "ask", "measure"))):
         script, *args = step.split()
-        subprocess.run([sys.executable, *_script(script), *args], capture_output=True, check=True, env={**job.env, "PYTHONPATH": str(ROOT)})
+        subprocess.run([sys.executable, *_script(script.replace("label_", "label ")), *args], capture_output=True, check=True, env={**job.env, "PYTHONPATH": str(ROOT)})
     of = [str(glass / "answers.json"), str(r / "doors" / "doors.json")]
     return {"name": name, "plan": plan, "box_mm": h.BOX, "scale": 50, "readings": [of, of], "stairs": [str(at / "stairs" / "stairs.json")] * 2, "sheet": f"P-10{n}", "page": 1}
 

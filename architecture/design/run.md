@@ -424,6 +424,7 @@ flowchart LR
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
+| `bim/run/on_picture.py` | [the number of a room on the second stop's picture](draft.md#on-the-picture), and the pictures beside the workbook |
 | `bim/run/view.py` | [the viewer's file](viewer.md), and the draft's edition |
 | `bim/run/listing.py` | floors to the list, it to the draft, [their part](part-of-a-job.md) cut |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |

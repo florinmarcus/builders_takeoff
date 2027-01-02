@@ -36,6 +36,7 @@ class Storey:
     no_stairs: str = ""                   # read, but for its stairs: why
     note: str = ""                        # what every line of it says besides, as a scale a person gave
     told: Mapping[str, object] = field(default_factory=dict)            # what a person said of it, by the key of each question of `floor_questions`
+    marked: Mapping[str, Sequence[Mapping]] = field(default_factory=dict)          # what has a number or a letter on its picture (`on_picture.marked`)
     is_theirs: bool = True                                    # no: a person said at the first stop that it is not their work, so it was not read
 
     @property
