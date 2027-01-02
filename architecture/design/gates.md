@@ -60,7 +60,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   - **A join of `main`** (W1.590, `mains_own`): where every branch being joined is on `origin/main`, a gate file that is byte for byte the one on
     `origin/main`, staged and in the folder, is let by on any branch. Still refused: one byte other, another gate file changed beside it, the file of an
     older `main`, a gate file that `main` took away, an ordinary commit. One rule for every way to join: with a clash or without, in one step or in two. A one-step
-    `git merge` makes no `git commit`, so no gate sees it there; the push gate and CI judge it (`main_merge`). Before, they let such a join by and the commit gate did not, so after
+    `git merge` makes no `git commit`, so no gate sees it there; the push gate and CI judge it (`main_merge`), and they take the file of an older `main` too, as they did. Before, they let such a join by and the commit gate did not, so after
     #612 nobody could join `main` in two steps.
   - **Gate files, `reviews/`, where first**: the checkout the file is in, with that checkout's branch. A shell path is
     looked at from the `cwd`, the leading `cd` and both checkouts' tops; beside any other change of folder, from every

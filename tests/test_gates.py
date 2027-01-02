@@ -1687,7 +1687,20 @@ def test_the_gate_file_of_an_older_main_is_refused(repo):
     assert (repo / GATE).read_text() == "# on main\n" and all(_refused())
 
 
-def test_a_gate_file_that_main_took_away_or_a_link_in_its_place_is_refused(repo):
+def test_a_gate_file_that_main_took_away_still_blocks_a_join(repo):
+    _joining(repo, "# on main\n")
+    g(repo, "commit", "-q", "-m", "W1.5: main joined")
+    branch = g(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    g(repo, "checkout", "-q", "main")
+    g(repo, "rm", "-q", GATE)
+    g(repo, "commit", "-q", "-m", "W1.5: gone")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    g(repo, "checkout", "-q", branch)
+    g(repo, "merge", "-q", "--no-commit", "--no-ff", "main")
+    assert not (repo / GATE).exists() and all(_refused())
+
+
+def test_a_gate_file_that_is_gone_or_a_link_in_its_place_is_refused(repo):
     _joining(repo, "# on main\n")
     (repo / "same.txt").write_text("# on main\n")
     (repo / GATE).unlink()
