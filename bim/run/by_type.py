@@ -83,7 +83,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
     when = gates.when(got, f"the second stop, {floor}", "with the types")
     if not isinstance(x, Mapping) or not x:
         raise Refused(f"{at}: that is no answer. It is each type by its name, with its walls")
-    x = _others_named(x, at, runs)
+    x, no_others = _others_named(x, at, runs)
     none_of = tuple(w for w in WORDS for name, its in x.items() if its == gates.NONE and plain(name) == plain(w))
     out: list[tuple[str, str, tuple[str, ...]]] = []
     names: dict[str, int] = {}
@@ -113,11 +113,18 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
             whole |= dict.fromkeys(places, n)
     for p, of in cut.items():
         _no_two(sorted(of), f"{at}, wall {runs[p]['wall']}", whole.get(p))
+    none_of += _none_stands(no_others, cut, runs)
     return TypesSaid(when, tuple(out), tuple(y for p, of in cut.items() for y in _by_wall(runs[p], of)), none_of)
 
 
-def _others_named(x: Mapping, at: str, runs: Iterable[str]) -> Mapping:
-    """The answer with "all others" written out: every wall that no type, screen or part names. None left: none stands that had no word."""
+def _none_stands(no_others: bool, cut: Mapping[str, Sequence[tuple[float, float, str]]], runs: Mapping[str, Mapping]) -> tuple[str, ...]:
+    """All others were said to stand and every wall has a name: then none stands, unless one that was given in parts has metres left with no word."""
+    has_rest = any(sum(b - a for a, b, _ in of) < _long(runs[p]) - ROUNDED_M / 10 for p, of in cut.items())
+    return (STANDS,) if no_others and not has_rest else ()
+
+
+def _others_named(x: Mapping, at: str, runs: Iterable[str]) -> tuple[Mapping, bool]:
+    """The answer with "all others" written out: every wall that no type, screen or part names; and whether there is none such."""
     def named(its: object, k: str) -> set[str]:
         of = its.get(k) if isinstance(its, Mapping) else None
         return {p for p in of if isinstance(p, str)} if isinstance(of, list | Mapping) else set()
@@ -128,8 +135,10 @@ def _others_named(x: Mapping, at: str, runs: Iterable[str]) -> Mapping:
     for _, name, its in every:
         gone = {p for y in x.values() for k in ("walls", "parts") for p in named(y, k)}
         left = [p for p in runs if p not in gone]
-        out[name] = {**its, "walls": left} if left or its.get("parts") else gates.NONE
-    return out
+        out[name] = {**its, "walls": left}
+        if not left and not its.get("parts"):
+            del out[name]
+    return out, len(out) < len(x)
 
 
 def _one(its: object, at: str, runs: Mapping[str, Mapping], whose: dict[str, int], n: int, is_word: bool) -> tuple[str, list[str]]:

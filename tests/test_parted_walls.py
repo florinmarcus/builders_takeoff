@@ -328,7 +328,9 @@ def test_all_others_is_the_very_answer_that_naming_each_of_them_is(seed):
             was, now = (li.lines(hh.hold([replace(r, types=x)])) for x in (said({STANDS: {"walls": rest}, **types}, q), one))
             assert [(x.key, x.quantity) for x in was] == [(x.key, x.quantity) for x in now]
         else:
-            assert one == replace(said(types, q), none_of=(STANDS,))                          # nothing is left that could stand: said all the same
+            h = hh.hold([replace(r, types=one)])                                              # nothing is left that could stand, but for the rest of a parted wall
+            has_rest = any(x.item == li.INSIDE_WALL and not x.typed for x in li.lines(h))
+            assert one == replace(said(types, q), none_of=() if has_rest else (STANDS,))
 
 
 def test_what_is_left_of_a_parted_wall_is_not_among_all_others():
@@ -359,3 +361,14 @@ def test_the_first_sheet_says_what_stands_once_with_a_number():
     told = by_type.typed(said({SCREEN: {"parts": {P: [[0, 1.5]]}}, STANDS: OTHERS}), QUESTION)
     assert told == f" Wall {N}: 1.50 m glazed screen, 4.50 m with no type given. Stands already, as you said: 2 of its 3 inside walls, {sum(long.values()) - 6:.2f} m."
     assert by_type.typed(said({SCREEN: {"walls": [P]}}), QUESTION).startswith(" Glazed screen, as you said: 1 of its 3 inside walls, 6.00 m.")
+
+
+def test_all_others_stand_says_nothing_of_the_metres_that_a_parted_wall_has_left():
+    """Every wall is named, and of P 4.0 m have no word. That "all others" are none does not say that none stands: the lines stay in doubt."""
+    others = [x["place"] for x in QUESTION["inside_walls"] if x["place"] != P]
+    half = said({SCREEN: {"parts": {P: [[0, 2.0]]}}, "S1": {"walls": others}, STANDS: OTHERS})
+    assert half.none_of == () and "none of its inside walls stands" not in by_type.typed(half, QUESTION)
+    got = listing.draft(of := [listing.Storey(G, reading(types=half))], listing.works(of, {}), all_new=False)
+    assert all(any(y.kind == "some_there" for y in x.line.doubts) for x in got.lines if x.line.item == li.INSIDE_WALL and x.line.made != SCREEN)
+    whole = said({SCREEN: {"parts": {P: [[0, 2.0]]}}, "S2": {"parts": {P: [[2.0, "end"]]}}, "S1": {"walls": others}, STANDS: OTHERS})
+    assert whole.none_of == (STANDS,)
