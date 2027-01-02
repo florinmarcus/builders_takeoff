@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from bim.bimmodel import geometry as g
+from bim.faults import Refused
 from bim.reader.floor.texts import page_texts
 from bim.reader.floor.walls import FloorBuild
 from bim.reader.job import open_lines, room_names
@@ -75,7 +76,7 @@ def ai_said(run: Path, now) -> dict[Text, str] | None:
         return None
     had = {x["id"]: x for x in json.loads((run / "names.json").read_text(encoding="utf-8"))}
     if [(i, t.text, list(t.box)) for i, t in now] != [(i, x["text"], x["box"]) for i, x in had.items()]:
-        raise SystemExit("names.json is of other texts than the plan's: run look_names again")
+        raise Refused("names.json is of other texts than the plan's: run look_names again")
     return {t: had[i]["said"] for i, t in now}
 
 

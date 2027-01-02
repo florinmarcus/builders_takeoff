@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from ai import caller, slots
+from bim import faults
 from bim.reader.floor import ask as a
 from bim.reader.floor import asked
 from bim.run import run as runner
@@ -81,7 +82,7 @@ def test_when_the_ai_is_busy_the_same_is_asked_again_and_it_is_no_second_try(tmp
 
 def test_busy_to_the_end_stops_the_step_with_that_reason_and_it_goes_on_later(tmp_path, says):
     seen = says(BUSY, BUSY, BUSY)
-    with pytest.raises(SystemExit) as e:
+    with pytest.raises(faults.Refused) as e:
         a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md")
     assert str(e.value) == "trace: the AI was busy for about 1 minute. The same start may well do later" and "refused" not in str(e.value) and len(seen) == 3
     assert [x["how"] for x in asked.questions(tmp_path)] == [asked.BUSY] and not (tmp_path / "trace.json").exists()
@@ -91,7 +92,7 @@ def test_busy_to_the_end_stops_the_step_with_that_reason_and_it_goes_on_later(tm
 
 def test_busy_at_the_second_try_is_busy_too(tmp_path, says):
     says(good('{"no": 1}'), BUSY, BUSY, BUSY)
-    with pytest.raises(SystemExit, match="busy"):
+    with pytest.raises(faults.Refused, match="busy"):
         a.ask(tmp_path, "p", a.AI, "trace", a.lacks("ok"), "a.v1.md")
     assert [(x["how"], x["second"]) for x in asked.questions(tmp_path)] == [(asked.REFUSED, False), (asked.BUSY, True)]
 
@@ -264,10 +265,10 @@ def test_anything_that_differs_is_a_call(reading, says, monkeypatch, change):
 
 def test_a_refused_answer_is_asked_again_and_another_version_still_stops(reading, says):
     seen = says(good('{"no": 1}'), good('{"no": 1}'), good())
-    with pytest.raises(SystemExit, match="refused twice"):
+    with pytest.raises(faults.Refused, match="refused twice"):
         put(reading / "look1", refused=a.lacks("ok"))
     assert put(reading / "look1", refused=a.lacks("ok")) == {"ok": 1} and len(seen) == 3
-    with pytest.raises(SystemExit, match="begun by"):
+    with pytest.raises(faults.Refused, match="begun by"):
         put(reading / "look1", version="claude-made-0")
 
 
@@ -425,3 +426,33 @@ def test_a_drawn_house_whose_program_changed_in_the_middle_says_so_on_the_first_
     told = "through more than one version of the program that carries our questions: 9.9.9 and 9.9.10."
     assert kept == [["9.9.9"], ["9.9.9", "9.9.10"]] and [told in x["first"] for x in sheets] == [False, True]
     assert sorted(asked_for[0]) == sorted(asked_for[1]) and [{k: v for k, v in x.items() if k != "first"} for x in sheets][0] == {k: v for k, v in sheets[1].items() if k != "first"}
+
+
+# ---- whose fault it is (W1.574) ---------------------------------------------------------------------------------------------------------------------
+
+SHAPE = {"H": {"*": str}, "K?": {"*": {"what": str}}, "walls": [{"id": str}]}
+GOOD_ONE = {"H": {"H1": "a"}, "walls": [{"id": "T1", "more": 1}]}
+
+
+@pytest.mark.parametrize(("got", "fits"), [
+    (GOOD_ONE, True), ({**GOOD_ONE, "K": {"K1": {"what": "door"}}}, True), ({**GOOD_ONE, "H": {}, "walls": []}, True), ({"walls": []}, False), ({**GOOD_ONE, "H": ["H1"]}, False),
+    ({**GOOD_ONE, "H": {"H1": {"is": "a"}}}, False), ({**GOOD_ONE, "walls": [{}]}, False), ({**GOOD_ONE, "walls": None}, False), ({**GOOD_ONE, "K": {"K1": {}}}, False), (None, False)])
+def test_the_shape_a_check_counts_on(got, fits):
+    assert a.fits(got, SHAPE) is fits
+
+
+@pytest.mark.parametrize("bug", [KeyError("x"), TypeError("x"), AttributeError("x"), ValueError("x")])
+def test_a_bug_in_our_check_is_never_told_as_the_ais_fault_and_the_ai_is_not_asked_again(tmp_path, says, bug):
+    seen = says(good(json.dumps(GOOD_ONE)), good(json.dumps(GOOD_ONE)))
+
+    def check(_):
+        raise bug
+    with pytest.raises(type(bug)) as e:
+        a.ask(tmp_path, "p", a.AI, "trace", check, "a.v1.md", shape=SHAPE)
+    assert e.value is bug and len(seen) == 1 and faults.told(e.value).kind == faults.OURS
+
+
+def test_an_answer_of_another_shape_is_still_refused_in_the_same_words(tmp_path, says, capsys):
+    seen = says(good('{"walls": []}'), good(json.dumps(GOOD_ONE)))
+    assert a.ask(tmp_path, "p", a.AI, "trace", lambda x: a.wrong(x["H"], ["H1"]), "a.v1.md", shape=SHAPE) == GOOD_ONE
+    assert len(seen) == 2 and "refused: not in the shape asked for (KeyError: 'H')" in capsys.readouterr().out

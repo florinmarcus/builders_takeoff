@@ -25,8 +25,10 @@ sys.path[:0] = [str(HERE.parents[1])]
 from doors import held_again
 from schedules import by_hand, sheets_of
 
+from bim import faults
 from bim.bimmodel import Basis, OpeningIn, Source, Value
 from bim.bimmodel import geometry as g
+from bim.faults import Refused
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.pictures import around, tiles, units
 from bim.reader.job.door_offer import offset
@@ -85,7 +87,8 @@ def look(cfg: dict, a: dict, new: Path, model: str, k: float, at: dict, hosts: d
 
     def refused(y: dict) -> str | None:
         return wrong({i: x.get("what") for i, x in y.get("K", {}).items()}, at, K_WORDS) or wrong({i: x.get("what") for i, x in y.get("T", {}).items()}, tags, T_WORDS)
-    got = ask(new, (PROMPTS / "openings.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "openings_said", refused, "openings.v1.md")
+    got = ask(new, (PROMPTS / "openings.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "openings_said", refused, "openings.v1.md",
+              shape={"K?": {"*": {"what?": str}}, "T?": {"*": {"what?": str}}})
     (new / "openings_said.json").write_text(json.dumps(got, indent=1), encoding="utf-8")
     return 1 + (new / "openings_said_refused.json").exists()
 
@@ -121,7 +124,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     said = json.loads((new / "openings_said.json").read_text(encoding="utf-8"))
     kinds, names = ({i: x["what"] for i, x in said[n].items()} for n in ("K", "T"))
     if why := wrong(kinds, at, K_WORDS) or wrong(names, tags, T_WORDS):
-        raise SystemExit(f"the answer is refused: {why}")
+        raise Refused(f"the answer is refused: {why}")
 
     named = {i: tags[i] for i, w in names.items() if w in (OURS, "cannot tell")}
     made = joined({i: w for i, w in kinds.items() if w not in ("wall", "inside door")}, at)
@@ -257,4 +260,5 @@ if __name__ == "__main__":
     ap.add_argument("--model", type=exact, default=AI)
     ap.add_argument("--saved", action="store_true")
     z = ap.parse_args()
-    main(z.config, z.run, z.sheets, z.out, z.model, z.saved)
+    with faults.command():
+        main(z.config, z.run, z.sheets, z.out, z.model, z.saved)

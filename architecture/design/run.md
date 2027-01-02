@@ -244,7 +244,7 @@ flowchart LR
     s -- "done" --> ok["the list with its stairs,<br/>the doubt gone"]
 ```
 
-- The floor and the ceiling of each room there and those two totals say "the stairs could not be read, no stair is taken off this floor"; the house's totals say that the floor's total "is a question of its own" (W1.512): any of the rooms may hold the stair and be too big. It is one doubt, a mark: gate 3 does not ask it. Not on a space given as floor at gate 2, nor on the floor of a room where a person said how many m2 are stair; the m2 of a lift, a void or another hole say nothing of a stair, so there it stays (W1.511). A room answered "no stair here" keeps it (P1352). Walls, doors and skirting do not get it.
+- The floor and the ceiling of each room there and those two totals say "the stairs could not be read, no stair is taken off this floor"; the house's totals say that the floor's total "is a question of its own" (W1.512): any of the rooms may hold the stair and be too big. It is one doubt, a mark: gate 3 does not ask it. Not on a space given as floor at gate 2, nor on the floor of a room where a person said how many m2 are stair; the m2 of a lift, a void or another hole say nothing of a stair, so there it stays (W1.511). A room answered "no stair here" keeps it (P1352). Walls, doors and skirting do not get it. The ceilings of the floor below say that the floor above may be open, as a stair that nobody read may come up through it (W1.574).
 - `--read-again` does the stairs alone. Gate 2 is not asked again, and an answer of gate 3 counts where its question is still asked in the same words.
 
 ## The status file

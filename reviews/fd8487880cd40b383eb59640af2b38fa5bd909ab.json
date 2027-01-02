@@ -1,0 +1,159 @@
+{
+  "tree": "fd8487880cd40b383eb59640af2b38fa5bd909ab",
+  "head": "5b30f8a390d0e8c39158acff81fea918d3528cf4",
+  "base": "893d5ffe7b2bd13a3c6b22f94cb7d9ef2453487f",
+  "branch": "claude/bim-w1.574",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T06:37:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.567.md",
+    "requirements/briefs/W1.581.md",
+    "requirements/briefs/W1.579.md",
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "`_floor` calls `_stays_out(hold([steps.reading(f, at)]), ...)` before `a.said` is put on `f`. Take a \"yes\" that gives \"spaces\": {...: {\"floor\": \"all\"}} or \"none\" for each space in no room, without \"count the rest\". The floor is still refused as that much is \"in no room\", and what was typed of its spaces is not used. The 'Not measured' reason does not say so.",
+      "fix": "When a floor is refused and `a.said` is not empty, add to the reason that what was said of its spaces is not used, and that \"count the rest\" or \"outside the house\" is needed with it. Add a test in tests/test_refusals.py for a \"yes\" with \"spaces\" and no `not_supported`."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "Under \"A large part is missing\", the new first bullet says that what follows is said of a floor that a person brought back. The bullets below also cover reading the floor again (`--read-again`), which is offered to a refused floor before anyone brings it back. A fresh session could conclude that a refused floor cannot be read again.",
+      "fix": "Say that since W1.579 such a floor is not supported, and that reading it again, as described below, is open to it before and without bringing it back."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "\"A new kind is a line in that list, and no branch in the run\" leaves out the counter. `evals/refused.py` `of_run` raises `Stopped` for any refusal record without `found_m2` and `in_no_room_m2`. A second kind with other numbers would therefore stop the count over all jobs.",
+      "fix": "Add to that bullet that a new kind must also record `found_m2` and `in_no_room_m2`, or that `evals/refused.py` must be taught its numbers."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/reader/floor/lines.py",
+        "bim/reader/floor/walls.py",
+        "bim/reader/not_supported.py",
+        "bim/run/floor_questions.py",
+        "bim/run/large_gap.py",
+        "bim/run/question.py",
+        "bim/run/refusals.py",
+        "bim/run/run.py",
+        "bim/viewer/page/page.js",
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/net_gross_walls.py",
+        "evals/refused.py",
+        "tests/random_floors.py",
+        "tests/test_draft.py",
+        "tests/test_floor_questions.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_random_floors.py",
+        "tests/test_refusals.py",
+        "tests/test_refused.py",
+        "tests/test_rooms_step.py",
+        "tests/test_run.py",
+        "tests/test_run_far_off.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "`_floor` calls `_stays_out(hold([steps.reading(f, at)]), ...)` before `a.said` is put on `f`. Take a \"yes\" that gives \"spaces\": {...: {\"floor\": \"all\"}} or \"none\" for each space in no room, without \"count the rest\". The floor is still refused as that much is \"in no room\", and what was typed of its spaces is not used. The 'Not measured' reason does not say so.",
+          "fix": "When a floor is refused and `a.said` is not empty, add to the reason that what was said of its spaces is not used, and that \"count the rest\" or \"outside the house\" is needed with it. Add a test in tests/test_refusals.py for a \"yes\" with \"spaces\" and no `not_supported`."
+        }
+      ],
+      "seconds": 74.1,
+      "tokens": {
+        "input": 648567,
+        "output": 10148
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run_faults.py",
+        "tests/test_run_height.py",
+        "tests/test_run_large_gap.py",
+        "tests/test_run_parts.py",
+        "tests/test_viewer_page.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.0,
+      "tokens": {
+        "input": 21619,
+        "output": 758
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-rooms.md",
+        "architecture/design/reader-walls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "decisions/0274-a-floor-we-do-not-support-is-in-no-number.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.577.md",
+        "requirements/briefs/W1.579.md",
+        "requirements/briefs/W1.581.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "Under \"A large part is missing\", the new first bullet says that what follows is said of a floor that a person brought back. The bullets below also cover reading the floor again (`--read-again`), which is offered to a refused floor before anyone brings it back. A fresh session could conclude that a refused floor cannot be read again.",
+          "fix": "Say that since W1.579 such a floor is not supported, and that reading it again, as described below, is open to it before and without bringing it back."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "\"A new kind is a line in that list, and no branch in the run\" leaves out the counter. `evals/refused.py` `of_run` raises `Stopped` for any refusal record without `found_m2` and `in_no_room_m2`. A second kind with other numbers would therefore stop the count over all jobs.",
+          "fix": "Add to that bullet that a new kind must also record `found_m2` and `in_no_room_m2`, or that `evals/refused.py` must be taught its numbers."
+        }
+      ],
+      "seconds": 60.0,
+      "tokens": {
+        "input": 322262,
+        "output": 8972
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 141.7,
+  "tokens": {
+    "input": 992448,
+    "output": 19878
+  }
+}
