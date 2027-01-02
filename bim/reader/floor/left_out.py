@@ -104,7 +104,8 @@ def _tell(run: Path, told: dict) -> None:
     """Into the floor's answers, as walls not held, and into the record, for the next time and for the status file."""
     at = run / "answers.json"
     a = json.loads(at.read_text(encoding="utf-8"))
-    a["not_held"] += [{"id": x["id"], "what": "wall", "rule": "left out", "message": WORDS.format(x["length_m"]), "external": x["outside"], "at": x["at"]} for x in told["left_out"]]
+    a["not_held"] += [{"id": x["id"], "what": "wall", "rule": "left out", "message": WORDS.format(x["length_m"]), "external": x["outside"],
+                       "at": x["at"]} for x in told["left_out"]]
     at.write_text(json.dumps(a, indent=1), encoding="utf-8")
     (run / RECORD).write_text(json.dumps(told, indent=1), encoding="utf-8")
     print("left out, as our code could not finish with them:", ", ".join(x["id"] for x in told["left_out"]))
