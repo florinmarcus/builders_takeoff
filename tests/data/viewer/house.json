@@ -1,0 +1,355 @@
+{
+ "contract": "1.0",
+ "made_by": "0000000",
+ "job": "A made-up house",
+ "run": "a1b2",
+ "edition": {
+  "number": 3,
+  "at": "2027-01-01T14:05"
+ },
+ "floors": [
+  {
+   "id": "f0",
+   "name": "Ground",
+   "order": 0,
+   "main_line": "l2",
+   "measured": true,
+   "why_not": null,
+   "drawing": {
+    "picture": "data:image/png;base64,...",
+    "box": [
+     -1.0,
+     -1.0,
+     9.0,
+     7.0
+    ]
+   },
+   "over": null,
+   "why_beside": null
+  },
+  {
+   "id": "f1",
+   "name": "Loft",
+   "order": 1,
+   "main_line": null,
+   "measured": false,
+   "why_not": "The drawing is too faint to read.",
+   "drawing": {
+    "picture": "data:image/png;base64,...",
+    "box": [
+     -1.0,
+     -1.0,
+     9.0,
+     7.0
+    ]
+   },
+   "over": null,
+   "why_beside": "We could not tell how it stands over the floor below."
+  }
+ ],
+ "things": [
+  {
+   "id": "t1",
+   "floor": "f0",
+   "kind": "room",
+   "name": "Kitchen",
+   "use": "kitchen",
+   "main_line": "l1",
+   "held": "counted",
+   "sure": "in doubt",
+   "outline": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      0,
+      3
+     ]
+    ]
+   ],
+   "at": null,
+   "no_place": null,
+   "foot": {
+    "m": 0,
+    "from": "the floor"
+   },
+   "top": {
+    "m": 2.4,
+    "from": "you typed it"
+   },
+   "sizes": [],
+   "first_seen": null,
+   "why": null,
+   "questions": [
+    "q1"
+   ]
+  },
+  {
+   "id": "t2",
+   "floor": "f0",
+   "kind": "inside wall",
+   "name": null,
+   "use": null,
+   "held": "counted",
+   "sure": "no doubt found",
+   "outline": [
+    [
+     [
+      4,
+      0
+     ],
+     [
+      4.1,
+      0
+     ],
+     [
+      4.1,
+      3
+     ],
+     [
+      4,
+      3
+     ]
+    ]
+   ],
+   "at": null,
+   "no_place": null,
+   "middle": [
+    [
+     4.05,
+     0
+    ],
+    [
+     4.05,
+     3
+    ]
+   ],
+   "foot": {
+    "m": 0,
+    "from": "the floor"
+   },
+   "top": null,
+   "sizes": [
+    {
+     "what": "length along the middle",
+     "number": 3.0,
+     "unit": "m",
+     "from": "scaled off the drawing"
+    },
+    {
+     "what": "thickness",
+     "number": 0.1,
+     "unit": "m",
+     "from": "scaled off the drawing"
+    }
+   ],
+   "first_seen": [
+    [
+     [
+      4,
+      0
+     ],
+     [
+      4.1,
+      0
+     ],
+     [
+      4.1,
+      2.8
+     ],
+     [
+      4,
+      2.8
+     ]
+    ]
+   ],
+   "why": "Run on by 0.20 m to meet the next wall.",
+   "questions": []
+  },
+  {
+   "id": "t3",
+   "floor": "f0",
+   "kind": "inside door",
+   "name": "D2",
+   "use": null,
+   "held": "counted",
+   "sure": "no doubt found",
+   "outline": [
+    [
+     [
+      4,
+      1
+     ],
+     [
+      4.1,
+      1
+     ],
+     [
+      4.1,
+      1.8
+     ],
+     [
+      4,
+      1.8
+     ]
+    ]
+   ],
+   "at": null,
+   "no_place": null,
+   "in_wall": "t2",
+   "along": [
+    1.0,
+    1.8
+   ],
+   "foot": {
+    "m": 0,
+    "from": "the floor"
+   },
+   "top": null,
+   "sizes": [
+    {
+     "what": "width",
+     "number": 0.8,
+     "unit": "m",
+     "from": "printed in the door schedule"
+    }
+   ],
+   "first_seen": null,
+   "why": null,
+   "questions": []
+  },
+  {
+   "id": "t4",
+   "floor": "f0",
+   "kind": "inside door",
+   "name": "D3",
+   "use": null,
+   "held": "thrown out",
+   "sure": null,
+   "outline": null,
+   "at": [
+    4.05,
+    2.9
+   ],
+   "no_place": null,
+   "in_wall": null,
+   "along": null,
+   "foot": null,
+   "top": null,
+   "sizes": [],
+   "first_seen": null,
+   "why": "It runs past the end of its wall.",
+   "questions": []
+  },
+  {
+   "id": "t5",
+   "floor": "f0",
+   "kind": "space",
+   "name": null,
+   "use": null,
+   "held": "not counted",
+   "sure": null,
+   "outline": [
+    [
+     [
+      4.1,
+      0
+     ],
+     [
+      6,
+      0
+     ],
+     [
+      6,
+      2
+     ],
+     [
+      4.1,
+      2
+     ]
+    ]
+   ],
+   "at": null,
+   "no_place": null,
+   "foot": {
+    "m": 0,
+    "from": "the floor"
+   },
+   "top": null,
+   "sizes": [
+    {
+     "what": "area, not in the draft",
+     "number": 3.8,
+     "unit": "m2",
+     "from": "scaled off the drawing"
+    }
+   ],
+   "first_seen": null,
+   "why": "We could not tell what this space is.",
+   "questions": []
+  }
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "text": "One side of this room is a line our code drew. What stands there?",
+   "answer": null
+  }
+ ],
+ "gaps": null,
+ "why_no_gaps": "Not worked out yet.",
+ "lines": [
+  {
+   "id": "l1",
+   "floor": "f0",
+   "item": "Floor area",
+   "text": "Kitchen",
+   "of": "t1",
+   "number": 12.0,
+   "unit": "m2",
+   "how": "Area inside the walls, scaled.",
+   "sure": "in doubt",
+   "things": [
+    "t1"
+   ],
+   "no_place": null
+  },
+  {
+   "id": "l2",
+   "floor": "f0",
+   "item": "Floor area",
+   "text": "All rooms of the floor",
+   "of": null,
+   "number": 12.0,
+   "unit": "m2",
+   "how": "The rooms added up.",
+   "sure": "in doubt",
+   "things": [
+    "t1"
+   ],
+   "no_place": null
+  }
+ ],
+ "changed": [
+  {
+   "thing": "t1",
+   "words": "Kitchen: changed"
+  }
+ ],
+ "not_measured": [
+  {
+   "what": "Windows",
+   "why": "We do not read them yet."
+  }
+ ]
+}

@@ -16,7 +16,7 @@ flowchart TD
 ```
 
 - **What can be left out**: a strip the AI calls a wall, a wall it traced, a piece it boxed; by their ids, before the step uses any. No step inside is touched, and none knows of it: a try starts from the files and writes its answers last, so nothing of a try that tripped stays.
-- **The fewest** (`fewest.py`): first what was in hand when it tripped, where the fault says so; else all of them, then by halves. Where one of two would do, the shorter goes. With 64 walls one cause takes 10 tries on average and 13 at most. A try is the whole step, 5 to 349 s on eleven real floors. **At most 12 tries** (`MOST`, the architect's number): then the floor is lost, with its first fault.
+- **The fewest** (`fewest.py`): first what was in hand when it tripped, where the fault says so; else all of them, then by halves. Where one of two would do, the shorter goes. With 64 walls one cause takes 10 tries on average and 13 at most, two causes 17 and 23. A try is the whole step, 5 to 349 s on eleven real floors. **At most 12 tries** (`MOST`, the architect's number): then the floor is lost, with its first fault.
 - **Left out may be a neighbour of the wall at fault**, so the words never say which one is guilty.
 - **Only a fault of ours starts it**, by its kind and never by its words. What stops by plan goes through at once. So does a floor too heavy, also one that grows too heavy on the way.
 - **Too much**: no room is held; or an outside wall was left out, and the ring does not close without it. Then the first fault is told, and no record is left.

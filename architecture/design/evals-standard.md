@@ -105,6 +105,12 @@ A fix that helps no second job is never "better". Each try on the same floors is
 1. **Did it run?** Floors and houses read, of all; each that failed by name, with its m2 and why. A floor whose outline a person rightly called wrong has no draft: it stands here too.
 2. **How right is it where it ran?** Net, gross and the silent part, on the floors that gave a draft. A floor read badly has run, and stays in, however far off.
 
+**It gets two scores, and known houses beside it** ([ADR 0268](../../decisions/0268-two-scores-for-a-blind-set-and-known-houses-beside-it.md)). Each is told in both parts:
+
+- **The tool alone** is the blind score. **With a person's answers** stands beside it, with how many questions it took and how many minutes. One reading serves both: the answers are laid on the saved reading. Only a stop that asks for another reading, as a new scale does, costs one; it is counted.
+- **The answers** come from a session that has not seen our measure and did not write the code: from the sheets alone, the biggest money first, and "I do not know" where a sheet does not say. Only for blind sets and before a pilot.
+- **Known houses are read anew beside it**, the same version, the same way, the same day, so that a worse reading is not taken for a harder house.
+
 <a id="better-or-worse"></a>
 **Is a change better?** The gross of each house, old beside new, and its silent part ([ADR 0262](../../decisions/0262-scores-are-net-and-gross-alone.md)).
 
@@ -114,11 +120,15 @@ A house **moves** when its gross, or the silent part, changes by more than the n
 
 | Verdict | When |
 |---|---|
-| **worse**, any one is enough | the gross of all houses together goes up by more than the noise; the silent part of any house goes up by more than the noise, whatever its gross does |
-| **better**, all are needed | the gross together goes down by more than the noise; it goes down on two houses or more; no house goes up |
-| **not proven** | all else, with the reason: one house only, nothing moved, or some houses down and others up: each is shown, and the manager decides. A house that got worse is always named to Florin, with its m2 |
+| **worse**, any one is enough | the gross of all houses together goes up by more than the noise; the silent part of all together goes up by more than the noise; a house under 10% gross goes over 10%; a floor that ran does not run |
+| **better**, both are needed | none of the above; the gross of all together goes down by more than the noise, on two houses or more, also if some house goes up |
+| **not proven** | all else, with the reason: one house only, or nothing moved |
+
+**By the overall gain** ([ADR 0270](../../decisions/0270-a-change-is-taken-by-its-overall-gain.md)): it is told both ways, all m2 together and how many houses got better and worse; where the two disagree, the architect decides. A house that got worse is always named to Florin, with its m2 and why, as a ticket or a known limit. All this is for a change meant to move numbers: one meant to move nothing may differ nowhere. `verdict` in `evals/net_gross.py` prints it so (W1.577).
 
 **How to get the table today:** for the floor of rooms, [`evals/net_gross.py`](evals-by-house.md); for walls `evals/net_gross_walls.py`, for doors `evals/net_gross_doors.py`. The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
+
+**A change meant to refuse** ("this drawing is not supported", #597) is neither of the two: a floor that stops would always read "worse". It is told by counts: of the floors over 10% gross, how many it refuses; of those under 10%, how many it loses, each by name; and net and gross of what still runs, with the m2 left. The architect rules on it until Florin has agreed.
 
 `evals.reader_compare` still prints the two older measures below. They are no verdict any more (P1461):
 

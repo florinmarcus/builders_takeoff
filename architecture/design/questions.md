@@ -459,7 +459,7 @@ flowchart LR
 - A door that went with its wall is the one the other reading holds within 300 mm of it and half that wall's thickness: a thin true wall may stand anywhere in a thick false one. With another tag it is another door, and is asked about.
 
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
-which, but for one to [a tag that stands at two doors](#one-thing); one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
+which (`BadAnswer`, [a person's to mend](faults.md#the-kinds)), but for one to [a tag that stands at two doors](#one-thing); one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
 in the same order.
 
 ## What it changed, and stopping sooner

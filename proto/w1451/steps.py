@@ -8,6 +8,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
@@ -23,16 +24,14 @@ from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist import old_walls
 from bim.joblist.answers import Answer
-from bim.joblist.height_said import rooms_of
 from bim.joblist.held import Held, Reading, hold
-from bim.joblist.wall_types import runs_of
 from bim.joblist.not_counted import Space, asked, marks, named, not_counted
 from bim.joblist.stairs import Seen
 from bim.reader.job.plan_lines import of_sheet
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
-from bim.run import apart, ask_job, by_type, large_gap, old_plans
-from bim.run import shared as shared_sides
+from bim.run import apart, ask_job, by_type, large_gap, old_plans, whole
+from bim.run import floor_questions as fq
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
@@ -43,11 +42,12 @@ from proto.w1272 import house
 from proto.w1451 import pictures
 
 READER = ROOT / "proto" / "w1232"
-MOVED = {"find": "bim.reader.floor.find"}          # the steps that are product code by now (#335), each still a process of its own
+# the steps that are product code by now (#335): each a module of `bim/reader/floor/`, and still a process of its own
+MOVED = {"find": "find", "trace_walls": "look_walls", "label names": "look_names", "label gaps": "look_gaps", "label rooms": "look_rooms"}
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
 STAIRS = "stairs"
 SHOWN = "shown.txt"                       # beside the question of what the job is: where its pictures were put
-ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by its name
+ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by the name it has in the log
 
 
 EDGE = "beyond the edge of this picture"
@@ -170,13 +170,14 @@ class Scripts:
             steps = self._steps(f, at, plan, got["scale"])
         no_stairs = ""
         for n, (name, *args) in enumerate(steps, 1):
-            step = f"{n:02} {name}"
+            logged = name.split()[0]                          # "label" for all of its three looks, as when they were one script: a saved reading goes on
+            step = f"{n:02} {logged}"
             if step in got["done"]:
                 continue
             if not got["failed"]:
                 print(f"{f.name}: {step}", flush=True)
                 tell(step, STARTED)
-                model = ["--model", self.model] if self.model and name in ASKS else []
+                model = ["--model", self.model] if self.model and logged in ASKS else []
                 r = apart.run([*_script(name), *args, *model], at / "stopped.json", _env(), sys.executable, f.name, step)
                 (at / f"log {step}.txt").write_text(r.printed + "\n--ERR--\n" + r.wrong, encoding="utf-8")
                 if r.stopped:
@@ -200,8 +201,7 @@ class Scripts:
             self._lay_old(f, at, got["scale"])
             held = hold([r := self.reading(f, at)])
             seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
-            seen["height"] = {"rooms": rooms_of(held)}
-            seen["sides"], seen["inside_walls"] = shared_sides.seen(held.model, f.name), runs_of(held, f.name)
+            seen |= {k: v for q in fq.QUESTIONS for k, v in q.seen(held, f.name).items()}
             seen |= self._gap(f, at, held, no_stairs, not any(EDGE in x for x in seen["not_counted"]))
             seen |= {"old_walls": said, "old_plan": self._old_key(f)} if (said := old_plans.asked(r.old)) else {}             # another box: another picture
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
@@ -257,8 +257,7 @@ class Scripts:
             to.parent.mkdir(parents=True, exist_ok=True)
             with pymupdf.open(self.folder / p.file) as pdf:
                 pdf.select([p.page - 1])
-                pdf.save(new := to.with_suffix(".new"))
-            new.replace(to)                                   # whole or not at all, as `_save`
+                whole.by_way_of(to, pdf.save)
         return to
 
     def _steps(self, f: Floor, at: Path, plan: Path, scale: float) -> list[list[str]]:
@@ -283,9 +282,9 @@ class Scripts:
         again, glass = first / "again", first / "again" / "glass"
 
         def rounds(run: Path, *before: str) -> list[list[str]]:
-            return [["build", c, str(run)], ["label", c, str(run), "gaps", *before], ["build", c, str(run)], ["label", c, str(run), "rooms", *before], ["build", c, str(run)]]
-        return [["find", c, str(first)], ["trace_walls", str(first)], ["label", c, str(first), "names"], *rounds(first), ["look_again", c, str(first)], *rounds(again, "--before", str(first)),
-                ["glass", c, str(again)], ["build", c, str(glass)], ["label", c, str(glass), "rooms", "--before", str(again)], ["build", c, str(glass)],
+            return [["build", c, str(run)], ["label gaps", str(run), *before], ["build", c, str(run)], ["label rooms", c, str(run), *before], ["build", c, str(run)]]
+        return [["find", c, str(first)], ["trace_walls", str(first)], ["label names", c, str(first)], *rounds(first), ["look_again", c, str(first)], *rounds(again, "--before", str(first)),
+                ["glass", c, str(again)], ["build", c, str(glass)], ["label rooms", c, str(glass), "--before", str(again)], ["build", c, str(glass)],
                 ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")], *([STAIRS, str(of_stairs), str(of_stairs.parent), x] for x in ("find", "ask", "measure"))]
 
     # ---- the readings, the list, the draft ---------------------------------------------------------------------------------------------------
@@ -294,7 +293,7 @@ class Scripts:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
         stairs = {} if json.loads((at / "steps.json").read_text(encoding="utf-8"))["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
         return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}),
-                **{k: asdict(x) for k, x in (("height_said", f.height), ("types_said", f.types)) if x},
+                **{f"{q.key}_said": asdict(x) for q in fq.QUESTIONS if q.into_reading and (x := f.told.get(q.key))},
                 **({"old_walls": str(old)} if (old := self._old(f, at)) else {}),
                 "sheet": f.number, "page": f.plan.page}
 
@@ -305,6 +304,7 @@ class Scripts:
         pictures.floor(at / "plan.pdf", f, self.reading(f, at) if got.scale else None, got.seen, to)
         if walls := got.seen.get("inside_walls"):
             pictures.walls(at / "plan.pdf", f, self.reading(f, at), walls, to.with_name(by_type.PICTURE))
+            pictures.walls_as_drawn(at / "plan.pdf", f, self.reading(f, at), walls, to.with_name(by_type.AS_DRAWN))
 
     def show_doubt(self, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
         pictures.doubt(self.folder, x, floors, to)
@@ -330,9 +330,19 @@ class Scripts:
         job = self.folder.resolve().name
         return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes)
 
+    def names(self) -> dict[str, str]:
+        r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, encoding="utf-8", check=False)
+        return {"made_by": r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else "not known", "job": self.folder.resolve().name, "run": self.mark()}
+
+    def drawing(self, f: Floor, at: Path) -> dict | None:
+        log, plan = at / "steps.json", at / "plan.pdf"
+        scale = json.loads(log.read_text(encoding="utf-8"))["scale"] if log.exists() else None
+        with PDF:
+            return pictures.plain(plan, f.box_mm, scale) if scale and plan.exists() else None
+
 
 def _script(name: str) -> list[str]:
-    return ["-P", "-m", MOVED[name]] if name in MOVED else [str(READER / f"{name}.py")]
+    return ["-P", "-m", f"bim.reader.floor.{MOVED[name]}"] if name in MOVED else [str(READER / f"{name}.py")]
 
 
 def _env() -> dict[str, str]:
@@ -342,6 +352,4 @@ def _env() -> dict[str, str]:
 
 def _save(path: Path, what: object) -> None:
     """Whole or not at all: a run stopped halfway through writing finds the file it had."""
-    new = path.with_suffix(".new")
-    new.write_text(json.dumps(what, indent=1), encoding="utf-8")
-    new.replace(path)
+    whole.write(path, json.dumps(what, indent=1))

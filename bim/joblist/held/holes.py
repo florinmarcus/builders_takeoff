@@ -1,5 +1,5 @@
 """Stairs, lifts, voids and other holes in a floor or a ceiling
-(design: architecture/design/quantities.md, "The picture" and "Doubts"). Cut out of one file as it was (W1.550)."""
+(design: architecture/design/quantities.md, "The picture" and "Doubts")."""
 from __future__ import annotations
 
 import re
@@ -14,13 +14,13 @@ from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist import stairs as sr
-from bim.joblist.held.reading import Reading, _find, _shape, _texts
+from bim.joblist.held.reading import Reading, rooms_called, shape_of, texts_printed
 from bim.joblist.held.state import Held, is_listed
 
 WORDS = ((re.compile(r"\blift\b", re.IGNORECASE), "lift_in"), (re.compile(r"\bstair(s|case|well)?\b", re.IGNORECASE), "stair_in"), (re.compile(r"\bvoid\b", re.IGNORECASE), "void_in"))
 
 
-def _open_above(h: Held, done: Sequence[Reading]) -> None:
+def ask_open_above(h: Held, done: Sequence[Reading]) -> None:
     """What a stair, a lift or a void on one storey may take off the ceilings of the storey below."""
     for low, r in pairwise(done):
         shift = pl.shift_down(h.model, r.storey, low.storey)
@@ -29,16 +29,16 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
             h.note_below(low.storey, "open_above", below, shift is not None and (room, at) != (None, None))
 
 
-def _hole_word(t: str) -> str | None:
+def hole_word(t: str) -> str | None:
     """The doubt that a printed word raises by itself: a lift, a stair or a void."""
     return next((k for find, k in WORDS if find.search(t)), None)
 
 
-def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
+def hold_hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
     """A hole read by eye into the BIM model. What cannot be held, or not placed over the storey below, is a question on the rooms it cuts."""
     st, m = r.storey, h.model
-    here = [i for i in _find(r, x.room) if (st, i) in h.ids]
-    shape = eye.outline(x, _shape(r.answers["rooms"][here[0]])[0]) if here else None
+    here = [i for i in rooms_called(r, x.room) if (st, i) in h.ids]
+    shape = eye.outline(x, shape_of(r.answers["rooms"][here[0]])[0]) if here else None
     shift = pl.shift_down(m, st, low.storey) if low else None
     size = f"{x.source.drawing}, page {x.source.page}, prints an opening {x.sides[0] * 1000:.0f} x {x.sides[1] * 1000:.0f} mm ({x.sides[0] * x.sides[1]:.2f} m2) in the floor "
     hole = HoleIn(st, shape, x.source, Basis.BY_EYE, under=Under(low.storey, shift, Basis.CALCULATED) if shift else None) if shape else None
@@ -51,10 +51,10 @@ def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
         h.note(st, "floor_hole", f"{size}here, read by eye, and {why}", about=[h.ids[st, i] for i in here])
     if low and not (held and shift):
         h.note(low.storey, "ceiling_hole", f"{size}above this space, read by eye. The part under it has no ceiling.",
-               about=[h.ids[low.storey, i] for ref in x.below for i in _find(low, ref) if (low.storey, i) in h.ids])
+               about=[h.ids[low.storey, i] for ref in x.below for i in rooms_called(low, ref) if (low.storey, i) in h.ids])
 
 
-def _open_spaces(h: Held, r: Reading, low: Reading, top: bool, whole: Collection[str]) -> None:
+def ask_open_spaces(h: Held, r: Reading, low: Reading, top: bool, whole: Collection[str]) -> None:
     """A space with no floor is a hole over the storey below, by its own outline: a lift, a void, or a stair on the top storey, where the sheet prints that word in it. The label
     alone will not do: it calls a dead space between two walls a void too. A stair with a storey above may only go up, and a shaft may start here: those, one with no known place
     below, and one whose outline is a guess, stay a question. `whole`: said to be all floor, so no hole."""
@@ -63,14 +63,14 @@ def _open_spaces(h: Held, r: Reading, low: Reading, top: bool, whole: Collection
         room = m.rooms.get(h.ids.get((r.storey, i), ""))
         if shift is None or room is None or room.id in whole or room.ceiling != "none" or room.outline_basis is Basis.ASSUMED or (x["is"] == "stair" and not top):
             continue
-        printed = [*x["names"], *(t for t, p in _texts(r) if g.point_in(p, room.points))]
+        printed = [*x["names"], *(t for t, p in texts_printed(r) if g.point_in(p, room.points))]
         if not any(kind == f"{x['is']}_in" and find.search(t) for find, kind in WORDS for t in printed):
             continue
         if m.add_hole(HoleIn(r.storey, tuple(room.points[0]), room.source, room.outline_basis, room.outline_question, Under(low.storey, shift, Basis.CALCULATED))).accepted:
             h.open_up.remove((r.storey, room.id, None))
 
 
-def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
+def hold_stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
     """Each stair comes off the floor of the room it is drawn in, on whatever storey: a hole, assumed and asked about. One not sure takes nothing off. Rooms and stairs that touch are
     one group with one question, so no room is in two. A stair in its own walls stands in no room of the list, so nothing comes off for it."""
     st, m = r.storey, h.model

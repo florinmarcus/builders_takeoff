@@ -165,14 +165,15 @@ def _lines(e: BaseException) -> list[str]:
 
 # ---- the log -----------------------------------------------------------------------------------------------------------------------------------------
 
-def log(e: BaseException, top: str, floor: str = "", step: str = "") -> Told:
-    """One fault into the run's log, the whole chain of its causes with it, before anything else is done about it."""
+def log(e: BaseException, top: str, floor: str = "", step: str = "", recovered: str = "") -> Told:
+    """One fault into the run's log, the whole chain of its causes with it, before anything else is done about it. `recovered`: how it goes on, of a
+    layer that has another right way."""
     got, chain, by = told(e), [], e
     while by is not None and len(chain) < 20:                 # also a cause that `from None` hides
         chain.append({"error": type(by).__name__, "text": str(by)[:MOST], "lines": _lines(by),
                       "things": [" ".join(x) for x in getattr(by, "things", ())]})
         by = by.__cause__ or by.__context__
-    log_told(got, top, floor, step, chain=chain, printed="".join(traceback.format_exception(e))[-5 * MOST:])
+    log_told(got, top, floor, step, recovered=recovered, chain=chain, printed="".join(traceback.format_exception(e))[-5 * MOST:])
     return got
 
 

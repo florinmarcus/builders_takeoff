@@ -10,6 +10,7 @@ import pytest
 
 from bim.joblist import height_said
 from bim.joblist import lines as li
+from bim.joblist.held import Reading
 from bim.run import how_high
 from bim.run.gates import Refused
 from tests import joblist_house as d
@@ -186,7 +187,7 @@ def test_the_real_steps_hand_it_on_to_the_list():
     from bim.joblist.height_said import DoorSaid, HeightSaid, seen
     from proto.w1272 import house as h
     x = HeightSaid(2.4, True, "2026-01-02T03:04+00:00", (((6.5, 3.0), None),), DoorSaid(1.98, True, "Ground floor"))
-    assert h.height_of(json.loads(json.dumps(asdict(x))), "P-1", 1) == seen(x, "P-1", 1)
+    assert h.as_said(Reading(G, {}, {}, 50, "P-1"), {"height_said": json.loads(json.dumps(asdict(x)))}).seen == seen(x, "P-1", 1)
 
 
 def test_a_door_as_drawn_keeps_its_own_line_and_the_area_says_that_its_height_was_typed(tmp_path):

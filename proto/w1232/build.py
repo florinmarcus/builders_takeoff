@@ -2,7 +2,7 @@
 
     python proto/w1232/build.py CONFIG.json RUN_DIR
 
-Reads found.json, trace.json and, when it is there, words.json (label.py). Writes gaps.json (what is left to name) and
+Reads found.json, trace.json and, when it is there, words.json (look_gaps, look_rooms). Writes gaps.json (what is left to name) and
 answers.json: every wall and room one by one, each number read from the BIM model. Nothing refused is in a total.
 """
 from __future__ import annotations

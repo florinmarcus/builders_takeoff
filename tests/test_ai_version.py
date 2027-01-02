@@ -21,7 +21,7 @@ def test_no_step_holds_a_family_name_and_all_take_the_one_constant():
     files = [p for p in (*(ROOT / "bim").rglob("*.py"), *(p for of in ("w1228", "w1232", "w1268", "w1272", "w1332", "w1451") for p in (ROOT / "proto" / of).glob("*.py")))]
     assert [str(p.relative_to(ROOT)) for p in files if FAMILY.search(p.read_text(encoding="utf-8"))] == []
     takes = [p for p in files if 'add_argument("--model"' in p.read_text(encoding="utf-8")]
-    assert len(takes) == 10 and [p.name for p in takes if 'type=exact, default=AI)' not in p.read_text(encoding="utf-8")] == ["run.py"]
+    assert len(takes) == 12 and [p.name for p in takes if 'type=exact, default=AI)' not in p.read_text(encoding="utf-8")] == ["run.py"]
     assert 'add_argument("--model", type=exact, ' in (ROOT / "proto/w1451/run.py").read_text(encoding="utf-8")                              # with none given, each step asks its own: the one constant
     assert a.exact(a.AI) == a.AI and sum(a.AI in p.read_text(encoding="utf-8") for p in files) == 1
 
@@ -30,10 +30,11 @@ def test_one_file_of_the_product_starts_the_ai_and_all_that_ask_through_it_ask_t
     """A new caller fails here until somebody says how it asks. The scorers, the review and two old prototypes start it by themselves, and are none of the product.
     `evals/keep.py` asks nothing of its own: it writes each question of a run down and hands it over as it came, with the version that the run asks for.
     `evals/replay.py` asks nobody: it puts a stand-in of that name in its place, which gives the saved answers.
+    `tools/same_looks.py` asks nobody either, in the same way.
     `evals/two_runs.py` starts nothing: it reads in a kept run's record which version of the program answered."""
     code = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for of in ("ai", "bim", "evals", "proto", "takeoff", "tools") for p in (ROOT / of).rglob("*.py")}
     assert {p for p, s in code.items() if re.search(r"""["']claude(?:\.exe|\.cmd)?["']""", s)} == {
-        "ai/caller.py", "ai/llm.py", "evals/judge.py", "evals/run.py", "evals/keep.py", "evals/replay.py", "evals/two_runs.py", "tools/review.py", "proto/w1254/list_widths.py", "proto/w1294/match.py"}
+        "ai/caller.py", "ai/llm.py", "evals/judge.py", "evals/run.py", "evals/keep.py", "evals/replay.py", "evals/two_runs.py", "tools/review.py", "tools/same_looks.py", "proto/w1254/list_widths.py", "proto/w1294/match.py"}
     ask = {p for p, s in code.items() if re.search(r"^from bim\.reader\.floor(?:\.ask)? import .*\bask\b", s, re.MULTILINE)}
     assert {"bim/run/ask_job.py", "proto/w1232/doors.py", "proto/w1332/heights.py"} <= ask
     assert {p for p in ask if not re.search(r"^from bim\.reader\.floor\.ask import .*\bAI\b", code[p], re.MULTILINE)} == {"proto/w1232/near_look.py"}          # part of doors.py, which hands it its own
@@ -43,7 +44,7 @@ def test_one_file_of_the_product_starts_the_ai_and_all_that_ask_through_it_ask_t
 def test_a_family_name_given_by_hand_is_refused_with_the_reason(name):
     with pytest.raises(argparse.ArgumentTypeError, match="no full version"):
         a.exact(name)
-    r = subprocess.run([sys.executable, str(ROOT / "proto/w1232/trace_walls.py"), "nowhere", "--model", name], capture_output=True, text=True, check=False)
+    r = subprocess.run([sys.executable, "-m", "bim.reader.floor.look_walls", "nowhere", "--model", name], capture_output=True, text=True, check=False, cwd=ROOT)
     assert r.returncode and "no full version" in r.stderr.splitlines()[-1]
 
 

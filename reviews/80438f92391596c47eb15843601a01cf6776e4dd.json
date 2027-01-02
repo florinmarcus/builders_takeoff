@@ -1,0 +1,152 @@
+{
+  "tree": "80438f92391596c47eb15843601a01cf6776e4dd",
+  "head": "8d55dad07b5aa1f4a4076f9b2eebce75129eda9f",
+  "base": "9cb76032176c790052337d24aa70af4cb0f7ceed",
+  "branch": "claude/bim-w1.572",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:13:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.572.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/answers/work.py",
+      "kind": "remark",
+      "problem": "`_much` now subtracts only the metres and areas that each line holds of a wall (its spans). No test in this part covers a 'looked' answer that takes off a wall parted into several lines. If it went back to subtracting whole walls, nothing here would catch it.",
+      "fix": "Add a test: part a run, then answer a 'looked' question that takes that wall off. Check that each line (type, glazed screen, not given) loses only its own metres and areas, and that none goes negative."
+    },
+    {
+      "file": "evals/our_walls.py",
+      "kind": "remark",
+      "problem": "`walls_of` counts every wall on any 'Inside wall' line as one of our inside walls, whole. That includes the new 'glazed screen' and 'stands already' lines. So the metre-by-metre table does not move when a person parts these off, although the draft no longer counts them as partition. The brief's told B-002 mark ('up to 7.7 m can go') cannot be read from that table.",
+      "fix": "Say in the evals design page that the by-place wall table ignores these two words, and take the B-002 mark from the draft's lines by type. Alternatively, have `walls_of` leave out the spans on those lines."
+    },
+    {
+      "file": "requirements/briefs/W1.572.md",
+      "kind": "remark",
+      "problem": "The brief states two answer formats as one rule. Its \"as built\" form is `\"parts\": {\"<place>\": [[0, 4.2]]}`, where the code takes \"end\" for the far end. The \"Refused in words\" bullet and the scope diagram still use \"rest\" and type names inside `parts`, from the form only \"agreed first\". `bim/run/by_type.py` refuses \"rest\", so a fresh session following those lines would write a refused answer or test for refusals that do not exist.",
+      "fix": "Keep only the built form in the brief. Replace the \"rest\" refusals with the real ones: \"end\" as the second number; a part past the end of the wall; a part of 0 m; two parts that lie over each other; a wall given both whole and in parts."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The new text says every file the run remembers is written whole by `whole.py`. That is not so: `bim/run/run.py:298` writes the `stands.txt` note with `write_text`, and `bim/run/ask_job.py:106` writes `lines.txt` the same way.",
+      "fix": "Write those two files through `whole.write`, or narrow the sentence to name the files that go through it."
+    },
+    {
+      "file": "requirements/briefs/W1.572.md",
+      "kind": "remark",
+      "problem": "The change makes two starts of one run safe: the new `bim/run/whole.py`, its use in `proto/w1451/steps.py` and `pictures.py`, the `run.md` text and `tests/test_two_starts.py`. The brief for W1.572 does not ask for any of this.",
+      "fix": "Move it to its own item and PR, or add it to the brief's \"In scope\" with the reason it had to go with W1.572."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/sections.py",
+        "bim/joblist/answers/work.py",
+        "bim/joblist/held/state.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/old_walls.py",
+        "bim/joblist/runs.py",
+        "bim/joblist/scope.py",
+        "bim/joblist/spans.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/ask_job.py",
+        "bim/run/by_type.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/run/whole.py",
+        "tests/test_by_type.py",
+        "tests/test_part_in_draft.py",
+        "tests/test_parted_walls.py",
+        "tests/test_run_job.py",
+        "tests/test_spans.py",
+        "tests/test_two_starts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/answers/work.py",
+          "kind": "remark",
+          "problem": "`_much` now subtracts only the metres and areas that each line holds of a wall (its spans). No test in this part covers a 'looked' answer that takes off a wall parted into several lines. If it went back to subtracting whole walls, nothing here would catch it.",
+          "fix": "Add a test: part a run, then answer a 'looked' question that takes that wall off. Check that each line (type, glazed screen, not given) loses only its own metres and areas, and that none goes negative."
+        },
+        {
+          "file": "evals/our_walls.py",
+          "kind": "remark",
+          "problem": "`walls_of` counts every wall on any 'Inside wall' line as one of our inside walls, whole. That includes the new 'glazed screen' and 'stands already' lines. So the metre-by-metre table does not move when a person parts these off, although the draft no longer counts them as partition. The brief's told B-002 mark ('up to 7.7 m can go') cannot be read from that table.",
+          "fix": "Say in the evals design page that the by-place wall table ignores these two words, and take the B-002 mark from the draft's lines by type. Alternatively, have `walls_of` leave out the spans on those lines."
+        }
+      ],
+      "seconds": 110.7,
+      "tokens": {
+        "input": 408093,
+        "output": 16038
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/draft.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.572.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.572.md",
+          "kind": "remark",
+          "problem": "The brief states two answer formats as one rule. Its \"as built\" form is `\"parts\": {\"<place>\": [[0, 4.2]]}`, where the code takes \"end\" for the far end. The \"Refused in words\" bullet and the scope diagram still use \"rest\" and type names inside `parts`, from the form only \"agreed first\". `bim/run/by_type.py` refuses \"rest\", so a fresh session following those lines would write a refused answer or test for refusals that do not exist.",
+          "fix": "Keep only the built form in the brief. Replace the \"rest\" refusals with the real ones: \"end\" as the second number; a part past the end of the wall; a part of 0 m; two parts that lie over each other; a wall given both whole and in parts."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The new text says every file the run remembers is written whole by `whole.py`. That is not so: `bim/run/run.py:298` writes the `stands.txt` note with `write_text`, and `bim/run/ask_job.py:106` writes `lines.txt` the same way.",
+          "fix": "Write those two files through `whole.write`, or narrow the sentence to name the files that go through it."
+        },
+        {
+          "file": "requirements/briefs/W1.572.md",
+          "kind": "remark",
+          "problem": "The change makes two starts of one run safe: the new `bim/run/whole.py`, its use in `proto/w1451/steps.py` and `pictures.py`, the `run.md` text and `tests/test_two_starts.py`. The brief for W1.572 does not ask for any of this.",
+          "fix": "Move it to its own item and PR, or add it to the brief's \"In scope\" with the reason it had to go with W1.572."
+        }
+      ],
+      "seconds": 44.6,
+      "tokens": {
+        "input": 375125,
+        "output": 6769
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 155.5,
+  "tokens": {
+    "input": 783218,
+    "output": 22807
+  }
+}

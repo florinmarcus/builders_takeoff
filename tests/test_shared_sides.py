@@ -44,7 +44,7 @@ def said(a, *which, st=G):
 
 def drafted(ground, g=None, up=None, f=None, **more):
     up = up or d.upper()
-    of = [Storey(G, Reading(G, ground, tagged(1, 1.5), 50, "P-1"), shared=g), Storey(F, Reading(F, up, tagged(11, 1.5), 50, "P-2"), shared=f)]
+    of = [Storey(G, Reading(G, ground, tagged(1, 1.5), 50, "P-1"), told={"shared": g}), Storey(F, Reading(F, up, tagged(11, 1.5), 50, "P-2"), told={"shared": f})]
     return listing.draft(of, listing.works(of, more.pop("answers", {})), **more)
 
 
