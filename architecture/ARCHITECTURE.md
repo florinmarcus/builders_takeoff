@@ -164,6 +164,7 @@ flowchart TD
     onerun --> part["design/part-of-a-job.md<br/>only some floors or rooms<br/>are theirs"]
     onerun --> oldw["design/old-work.md<br/>new work, a new finish,<br/>or it stays"]
     bim --> disc["design/discovery.md<br/>what is in this job (designed)"]
+    disc --> ptr["design/sheet-pointers.md<br/>notes that point to another<br/>sheet (designed)"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
     reader --> rjob["design/bim-reader-job.md<br/>a whole job, and a page each for<br/>scale, walls, rooms, heights,<br/>doors and windows"]
@@ -209,6 +210,7 @@ flowchart TD
 | [design/old-work.md](design/old-work.md) | on an altered house a person says of each floor and ceiling whether it is new work, a new finish, or stays as it is (W1.569) |
 | [design/wall-types.md](design/wall-types.md) | a person gives the type of each inside wall at the stops, and the draft lists them by it, floor by floor (W1.546) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
+| [design/sheet-pointers.md](design/sheet-pointers.md) | a note such as "refer to drawing 210": the register of the sheets, how each pointer is found, tied to its sheet, followed and told (designed, not built, W1.598) |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | reading a whole job, the top page: its flow, what each step hands on, the labels, the drawing list, parts of a building; and where each part below is |
 | [design/reader-scale.md](design/reader-scale.md) | the scale of a drawing: which one, how it is proved, when it is asked about |
