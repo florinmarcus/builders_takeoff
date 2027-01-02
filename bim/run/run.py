@@ -107,6 +107,7 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
     clock.begin()
     status.tell(RUN, STARTED)
     os.environ[faults.LOG] = str(home / faults.NAME)          # for every process that this start begins too
+    faults.missed.clear()
     try:
         _aside(home)
         got = _go(steps, home, no_answer, clock, status)
@@ -192,11 +193,13 @@ def _shown(steps: Steps, storeys: Sequence[Storey], looked: Sequence[_Looked]) -
 
 
 def _log_closed(home: Path) -> list[str]:
+    why = faults.missed[-1:]                                  # it opens on a full disk too, and then holds nothing
     try:
         (home / faults.NAME).open("ab").close()
     except OSError as e:
-        return [f"The log of faults could not be written ({type(e).__name__}): what broke in this run, if anything did, stands on the terminal alone."]
-    return []
+        why = [type(e).__name__]
+    return [f"The log of faults could not be written ({x}): what broke in this run, if anything did, stands on the terminal alone."
+            for x in why]
 
 
 def _old(looked: Sequence[_Looked]) -> dict[str, OldWalls | None]:
@@ -309,16 +312,25 @@ def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
     return got
 
 
-def _top(f: Floor, do: Callable[[], T], instead: Callable[[faults.Told], T]) -> T:
+def _second(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
+    """The reading of a floor that was read whole before. What trips in it costs this reading alone: the first one stands."""
+    def failed(why: faults.Told) -> Read:
+        status.tell(READING, FAILED, f.name, at=_at(home, f, key).relative_to(home).as_posix(), why=why.shared(), fault=why.record())
+        return Read(None, "", why.shared())
+    return _top(f, lambda: _read(steps, home, f, key, status), failed, "the first of its two readings stands")
+
+
+def _top(f: Floor, do: Callable[[], T], instead: Callable[[faults.Told], T], recovered: str = "") -> T:
     """The top of a floor: what trips in all that is done for it is logged, and costs this floor alone. An answer that cannot be used is a person's to
-    mend, and stops the run."""
+    mend, and stops the run. `recovered`: what stands in its place, where the floor is not lost by it."""
     try:
         return do()
     except faults.BadAnswer:
         raise
     except Exception as e:  # noqa: BLE001  one of the three places that catch everything
-        got = faults.log(e, faults.FLOOR, f.name)
-        print(f"{f.name} is not measured: {got.whole()}{f' ({got.line})' if got.line else ''}", file=sys.stderr, flush=True)
+        got = faults.log(e, faults.FLOOR, f.name, recovered=recovered)
+        what = f", {recovered}" if recovered else " is not measured"
+        print(f"{f.name}{what}: {got.whole()}{f' ({got.line})' if got.line else ''}", file=sys.stderr, flush=True)
         return instead(got)
 
 
@@ -354,7 +366,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not
         twice = once in anew
         key = steps.key(f := replace(f, again=twice and not back))
         at, here = _at(home, f, key), f"{f.number}, page {f.plan.page} of {f.plan.file}"
-        got = _read(steps, home, f, key, status)
+        got = _second(steps, home, f, key, status) if f.again else _read(steps, home, f, key, status)
 
         def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
             return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits, asked=dict.fromkeys(asked) if waits else {})
