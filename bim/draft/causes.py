@@ -230,14 +230,16 @@ def _like(of: Sequence[Doubt], words: str) -> str:
 
 def _amounts(k: str, lines: Sequence[li.Line]) -> dict[str, tuple[str, float]]:
     """Of each item, its unit and how much of it the question can change. A total that has the question as its own stands for all its lines; any other total holds only what its lines say."""
-    out = {}
-    for item in dict.fromkeys(x.item for x in lines):
-        here = [x for x in lines if x.item == item]
-        whole = {x.storey: x for x in here if x.what == li.TOTAL and k in {key(d) for d in x.own if d.moves(item)}}
-        house = whole.get(li.HOUSE)
-        parts_ = [x for x in here if x.what != li.TOTAL and (x.apart or not (house or x.storey in whole))]
-        out[item] = here[0].unit, sum(x.quantity for x in (*([house] if house else whole.values()), *parts_))
-    return out
+    of = {item: [x for x in lines if x.item == item] for item in dict.fromkeys(x.item for x in lines)}
+    return {item: (here[0].unit, sum(_hangs(k, [x for x in here if x.is_finish is f]) for f in (False, True))) for item, here in of.items()}
+
+
+def _hangs(k: str, here: Sequence[li.Line]) -> float:
+    """How much of these lines of one item, which share their totals, the question can change."""
+    whole = {x.storey: x for x in here if x.what == li.TOTAL and k in {key(d) for d in x.own if d.moves(x.item)}}
+    house = whole.get(li.HOUSE)
+    parts_ = [x for x in here if x.what != li.TOTAL and (x.apart or not (house or x.storey in whole))]
+    return sum(x.quantity for x in (*([house] if house else whole.values()), *parts_))
 
 
 __all__ = ["EACH", "LISTED", "SHORT", "STILL_IN", "Cause", "asked_as", "causes", "key", "moving", "naming", "parts", "short", "together"]

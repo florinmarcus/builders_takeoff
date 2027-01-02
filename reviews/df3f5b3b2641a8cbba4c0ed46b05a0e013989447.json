@@ -1,0 +1,101 @@
+{
+  "tree": "df3f5b3b2641a8cbba4c0ed46b05a0e013989447",
+  "head": "8b17565761d83f0fcaad24f9e01696db460e9545",
+  "base": "47a58b498672d3a8a1ab9a8aa58c92baf5f1de1a",
+  "branch": "claude/bim-w1.569-by-room",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T04:55:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.569.md",
+    "requirements/briefs/W1.587.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "\"Where a room is\" says \"the first sheet names each file\", and W1.587 says the same of the pictures, the wall-number one included. `on_picture.copied` copies `<floor> walls.png` but returns only the main picture of each floor. `Rooms.said` in `bim/draft/workbook.py` therefore never names the wall-number file.",
+      "fix": "Either have `copied` also return the wall-number file names and have `Rooms.said` name them, or change the sentence to say that the first sheet names each floor's picture of rooms, not the one of wall numbers."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/old_walls.py",
+        "bim/run/listing.py",
+        "bim/run/old_work.py",
+        "bim/run/on_picture.py",
+        "bim/run/run.py",
+        "bim/run/theirs.py",
+        "bim/viewer/scene.py",
+        "tests/run_house.py",
+        "tests/test_not_of_this_home.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_parts_add_up.py",
+        "tests/test_old_work.py",
+        "tests/test_on_picture.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_run_parts.py",
+        "tools/same_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 67.1,
+      "tokens": {
+        "input": 389377,
+        "output": 9029
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/old-work.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0277-a-person-says-what-the-work-is-where-the-old-house-stands.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.569.md",
+        "requirements/briefs/W1.571.md",
+        "requirements/briefs/W1.587.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "\"Where a room is\" says \"the first sheet names each file\", and W1.587 says the same of the pictures, the wall-number one included. `on_picture.copied` copies `<floor> walls.png` but returns only the main picture of each floor. `Rooms.said` in `bim/draft/workbook.py` therefore never names the wall-number file.",
+          "fix": "Either have `copied` also return the wall-number file names and have `Rooms.said` name them, or change the sentence to say that the first sheet names each floor's picture of rooms, not the one of wall numbers."
+        }
+      ],
+      "seconds": 24.7,
+      "tokens": {
+        "input": 136521,
+        "output": 3483
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 92.0,
+  "tokens": {
+    "input": 525898,
+    "output": 12512
+  }
+}
