@@ -46,11 +46,15 @@ One line a page of the folder, whatever it is. It is a record that the later ste
 
 **How a title block is read.** Code reads the one that has labels, where its shape is proved whole. **Any other it does not read by its shape**: a long title cut short, or the list on a cover sheet, looked right to every rule we tried. There code lists the texts of the page with their ids, and the AI says by id which is the number, the title and the revision, or "none", in two looks that do not see each other.
 
-| The two looks | And | Then |
-|---|---|---|
-| say the same | the number stands in the file's name too, or in another sheet's list | known |
-| say the same | nothing beside it | known by the AI, and it says so |
-| differ, or find none | | "not read" |
+**Three words, the same for code and for the AI.** Reading it well is not enough: a small table of another drawing on the page reads as well as the page's own.
+
+| The number, or the revision | Word |
+|---|---|
+| read, and the file's name or another sheet bears it out | "known" |
+| read, by code from a labelled block or by two looks that agree, and nothing beside it | "read, nothing beside it" |
+| not found, or the two looks differ | "not read" |
+
+A title is never more than "read".
 
 **The AI looks only where it is needed**: a folder may have 2,000 pages. First at the pages that the run uses, many in one question. Then, where a pointer finds no sheet and some pages are still "not read", at those, **before anything is called missing**. A page that cannot be opened costs its own line, and never the register.
 
@@ -104,6 +108,8 @@ The number on the note and the one in the title block are seldom written alike. 
 | the note names C, the folder has only B | B is used, in doubt: an older one than the note asks for |
 
 A file's name is a witness beside the title block, and never stands alone against it.
+
+**The target bears out its own number.** A mark "5 over 301" leads to a sheet whose number was only read: where a drawing named 5 stands on it, the tie is good, and the number is borne out. Where none does, the tie is in doubt, and says so.
 
 ## Reach: which pointers matter
 
