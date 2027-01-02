@@ -8,7 +8,7 @@ import pytest
 from bim.joblist import lines as li
 from bim.joblist import old_walls as ow
 from bim.joblist.wall_types import SCREEN, STANDS
-from bim.run import listing, old_plans
+from bim.run import listing, money, old_plans, work
 from bim.run.job import NOT_APART
 from bim.run.listing import Storey
 from tests.test_parted_walls import P, QUESTION, reading, said
@@ -48,6 +48,17 @@ def test_some_typed_names_the_metres_that_nobody_spoke_of():
     assert "1.00 m of its inside walls stand already: that is no new work." in got
     assert ("Counted as new work: 1.50 m of glazed screen, which has no area, 2.00 m of inside walls that you gave a type, 5.60 m of inside walls that nobody "
             "spoke of and its outside walls, 29.20 m.") in got
+
+
+def test_that_a_thickness_is_taken_as_a_type_is_said_only_of_walls_with_no_type():
+    def said_of(types=None):
+        of = [Storey(G, reading(types=said(types)) if types else reading())]
+        return [x for x in money.to_confirm(listing.works(of, {}), work.kept(())) if "one type of wall" in x]
+    plain = "each thickness of inside wall is taken as one type of wall: the plan does not say it wall by wall."
+    assert said_of() == [f"To confirm: {plain}"]
+    for some in ({"S1": {"walls": [P]}}, {STANDS: {"walls": OTHERS}}, {"S1": {"walls": OTHERS, "parts": {P: [[0, 2.0]]}}}):
+        assert said_of(some) == [f"To confirm, of the inside walls that you gave no type ({G}): {plain}"]
+    assert said_of({"S1": {"walls": [P]}, STANDS: {"walls": OTHERS}}) == []
 
 
 def test_a_screen_is_new_work_and_only_has_no_area():

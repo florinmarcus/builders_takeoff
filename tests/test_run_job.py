@@ -190,15 +190,20 @@ def test_each_kind_says_the_right_thing_of_the_old_house_of_the_site_and_of_what
 def test_the_draft_says_how_far_its_kind_of_job_was_tried(kind, monkeypatch):
     def top():
         return jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
-    old = not jb.KINDS[kind].is_all_new
-    assert ("tried on drawn papers only: please check" in top()) is (kind == "new house") and "by the papers, confirmed" in top()
-    assert ("Work on an old building: we have run this on a few real jobs. No estimator has checked one yet. Look at it with more care." in top()) is old
-    monkeypatch.setattr(jb, "OLD_BUILDINGS", (9, 4))          # one line of the code, filled from the scorer's record
-    assert ("we have run this on 9 real jobs and measured 4 of them ourselves. No estimator" in top()) is old
     care = "No estimator has checked one yet. Look at it with more care."
-    assert (f"A new house on a clear plot: we have run this on a number of real jobs. {care}" in top()) is (kind == "new")
-    monkeypatch.setattr(jb, "CLEAR_PLOTS", (7, 3))
-    assert (f"A new house on a clear plot: we have run this on 7 real jobs and measured 3 of them ourselves. {care}" in top()) is (kind == "new")
+    of = {"new": "New houses", "new house": "New houses"}.get(kind, None if jb.KINDS[kind].is_all_new else "Work on an old building")
+    names = {"New houses": "NEW_HOUSES", "Work on an old building": "OLD_BUILDINGS"}
+    assert "by the papers, confirmed" in top() and ("No estimator" in top()) is bool(of)
+    for name in names.values():
+        monkeypatch.setattr(jb, name, (7, 3))                 # one line of the code each, filled from the scorer's record
+    assert (f"{of}: we have run this on 7 real jobs. On 3 of them, at least some amounts were checked against our own measure. {care}" in top()) is bool(of)
+    for name in names.values():
+        monkeypatch.setattr(jb, name, (7, 7))
+    assert ("real jobs. On each, at least some amounts" in top()) is bool(of)
+    for none in ((None, None), (0, 0), (5, 0)):               # no count behind it: no claim of real jobs
+        for name in names.values():
+            monkeypatch.setattr(jb, name, none)
+        assert "real jobs" not in top() and "No estimator" not in top() and ("tried on drawn papers only: please check" in top()) is bool(of)
 
 
 def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():

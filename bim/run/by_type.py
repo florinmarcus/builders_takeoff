@@ -176,6 +176,9 @@ def _by_wall(run: Mapping, of: Sequence[tuple[float, float, str]]) -> Iterator[t
             yield i, tuple(sorted((stop - b, stop - a, name) if is_back else (a - start, b - start, name) for a, b, name in here))
 
 
+LEFT = "with no type given"                # what a person left of a wall that is parted
+
+
 def typed(said: TypesSaid | None, question: Mapping) -> str:
     """For the draft's first sheet: what a person typed for a floor. Nothing where nothing was."""
     if said is None:
@@ -184,7 +187,8 @@ def typed(said: TypesSaid | None, question: Mapping) -> str:
     left = sum(not (given | {*parts}) & set(x["walls"]) for x in question["inside_walls"])
     of = "; ".join(f"{name}{made and f', {made}'}" for name, made, _ in said.types)
     cut = "".join(f" Wall {x['wall']}: {_told(x, parts)}." for x in question["inside_walls"] if parts.keys() & set(x["walls"]))
-    none = f" {left} of its {len(question['inside_walls'])} inside walls have no type given." * bool(left)
+    besides, at_all = ("Besides, ", " at all") if LEFT in cut else ("", "")
+    none = f" {besides}{left} of its {len(question['inside_walls'])} inside walls have no type given{at_all}." * bool(left)
     return (f" You typed the types of its inside walls: {of}." if of else "") + cut + none
 
 
@@ -194,7 +198,7 @@ def _told(run: Mapping, parts: Mapping[str, Sequence[tuple[float, float, str]]])
     for a, b, name in (y for i in run["walls"] for y in parts.get(i, ())):
         much[name] = much.get(name, 0.0) + b - a
     left = _long(run) - sum(much.values())
-    return ", ".join(f"{m:.2f} m {name}" for name, m in much.items()) + (f", {left:.2f} m with no type given" if left >= ROUNDED_M / 10 else "")
+    return ", ".join(f"{m:.2f} m {name}" for name, m in much.items()) + (f", {left:.2f} m {LEFT}" if left >= ROUNDED_M / 10 else "")
 
 
 def notes(looked: Iterable[Looked]) -> Sequence[str]:

@@ -137,7 +137,7 @@ def test_parts_that_cannot_be_are_refused_in_a_plain_sentence(bad, words):
 def test_the_first_sheet_says_the_parts():
     told = by_type.typed(said(PARTS), QUESTION)
     assert told == (f" You typed the types of its inside walls: S1, framed. Wall {N}: 1.00 m stands already, 1.50 m glazed screen, 2.00 m S1, 1.50 m with no type given."
-                    " 2 of its 3 inside walls have no type given.")
+                    " Besides, 2 of its 3 inside walls have no type given at all.")
 
 
 def test_the_answer_comes_back_out_of_the_file_as_it_was():
