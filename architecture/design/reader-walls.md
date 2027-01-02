@@ -549,6 +549,7 @@ flowchart TD
     again --> left["still open: a question"]
 ```
 
+- **A wall not held** is shown by ids the AI can answer with: of layers, its strips; a boxed piece not at all (W1.584).
 - **The rule is [look again](bim-reader-job.md#look-again-the-whole-job-is-rebuilt)'s:** the same candidates, labels changed or walls repaired, a new BIM model. It uses
   one round of the three: whoever runs it runs it once; no code counts the rounds. Round 1 stays on disk beside it, with what was shown and what was answered.
 - **What the AI is shown:** the plan, the walls held, the rooms held (shaded), the open places, and for each wall not held the rule that refused it. The

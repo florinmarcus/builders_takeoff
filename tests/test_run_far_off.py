@@ -27,6 +27,7 @@ def test_the_floor_is_not_measured_and_the_draft_of_the_other_comes(tmp_path):
     assert {x.line.storey for x in got.draft.lines} == {F}
     why, = (x.why for x in got.draft.not_measured if x.storey == G and "far off the plan" in x.why)
     assert "an inside wall by the Garage was read as 3,000 m long" in why and "--read-again 'Ground floor'" in why
+    assert "scale is right, that is a fault of ours" in why and any("a fault of ours" in x for x in next(tmp_path.rglob("status.jsonl")).read_text().splitlines())
     assert any("NOT MEASURED: Ground floor" in x for x in got.notes)
     floor, = (x.line.quantity for x in got.draft.lines if (x.line.storey, x.line.item, x.line.what) == (F, li.FLOOR, li.TOTAL))
     assert floor == pytest.approx(30.0 + 17.4)                # the landing and the bathroom
