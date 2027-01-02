@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,7 @@ READER = ROOT / "proto" / "w1232"
 MOVED = {"find": "find", "trace_walls": "look_walls", "label names": "look_names", "label gaps": "look_gaps", "label rooms": "look_rooms"}
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
 STAIRS = "stairs"
+RAISED = re.compile(r"(?:\w+\.)*(?:\w*(?:Error|Exception)|[A-Z][a-z]+[A-Z]\w*)")          # the name of an exception, as Python prints it
 SHOWN = "shown.txt"                       # beside the question of what the job is: where its pictures were put
 ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by the name it has in the log
 
@@ -344,10 +346,12 @@ class Scripts:
 
 
 def _told_before(failed: str) -> dict[str, object]:
-    """What a step that failed under a version before W1.567 saved, as one line of words, told as today: whether it is ours, and what may be passed on."""
+    """What a step that failed under a version before W1.567 saved, as one line of words, told as today: whether it is ours, and what may be passed on.
+    The oldest have Python's own line alone: that is ours too, and its words may hold a word of a sheet."""
     step, _, why = failed.partition(": ")
     error, _, words = why.removeprefix(faults.FAULT).partition(": ")
-    got = faults.Told(faults.OURS, error, words) if why.startswith(faults.FAULT) else faults.Told(faults.REFUSED, text=why)
+    ours = why.startswith(faults.FAULT) or RAISED.fullmatch(error)
+    got = faults.Told(faults.OURS, error, words) if ours else faults.Told(faults.REFUSED, text=why)
     return {"told": f"{step}: {got.shared()}", "ours": got.is_ours}
 
 
