@@ -1,0 +1,67 @@
+{
+  "tree": "e8142fb203dee985afb0ad1e0ac9d2df389fecf2",
+  "head": "d5d672b2d9889fb2cfa238a02441a86e8d7fa208",
+  "base": "f28eb1eb4223dc24f0bfb9b8d84d9e0b2fc3646d",
+  "branch": "claude/bim-w1.579",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:41:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.579.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.579.md",
+      "kind": "remark",
+      "problem": "Point 7 says a floor that ran and does not run makes a change \"worse\". Accepted ADR 0270 says more: it stops the change. The brief leaves that rule alone, yet leaves taking the change to the architect's \"word on two numbers\", with no threshold. A fresh session cannot tell whether this change may merge, or what decision rule applies. The task contract wants that rule fixed before the work.",
+      "fix": "State in point 7 that ADR 0270 stops a change where a floor that ran does not run. Then name who may accept this refusal despite it (Florin's yes, or a new ADR that excepts a deliberate \"not supported\"), and the decision rule on refused m2 and gross of the rest."
+    },
+    {
+      "file": "requirements/briefs/W1.579.md",
+      "kind": "remark",
+      "problem": "The STOPS mark \"Every other floor: 0 lines moved but the totals\" clashes with point 6. Point 6 says the ceiling below hangs on a refused floor, and run.md says a floor under one that is not measured has its ceilings \"in doubt\". On a known house where an upper floor is refused, the ceiling lines of the floor below change state, and the mark can be read as failed or passed.",
+      "fix": "Reword the mark: 0 lines moved except the house totals and the ceiling lines that become \"in doubt\" because the floor above (or beside a gap) is refused. Say whether any quantity on those lines may move."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.579.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.579.md",
+          "kind": "remark",
+          "problem": "Point 7 says a floor that ran and does not run makes a change \"worse\". Accepted ADR 0270 says more: it stops the change. The brief leaves that rule alone, yet leaves taking the change to the architect's \"word on two numbers\", with no threshold. A fresh session cannot tell whether this change may merge, or what decision rule applies. The task contract wants that rule fixed before the work.",
+          "fix": "State in point 7 that ADR 0270 stops a change where a floor that ran does not run. Then name who may accept this refusal despite it (Florin's yes, or a new ADR that excepts a deliberate \"not supported\"), and the decision rule on refused m2 and gross of the rest."
+        },
+        {
+          "file": "requirements/briefs/W1.579.md",
+          "kind": "remark",
+          "problem": "The STOPS mark \"Every other floor: 0 lines moved but the totals\" clashes with point 6. Point 6 says the ceiling below hangs on a refused floor, and run.md says a floor under one that is not measured has its ceilings \"in doubt\". On a known house where an upper floor is refused, the ceiling lines of the floor below change state, and the mark can be read as failed or passed.",
+          "fix": "Reword the mark: 0 lines moved except the house totals and the ceiling lines that become \"in doubt\" because the floor above (or beside a gap) is refused. Say whether any quantity on those lines may move."
+        }
+      ],
+      "seconds": 26.0,
+      "tokens": {
+        "input": 105658,
+        "output": 3903
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 26.0,
+  "tokens": {
+    "input": 105658,
+    "output": 3903
+  }
+}

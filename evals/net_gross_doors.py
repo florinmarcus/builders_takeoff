@@ -163,7 +163,7 @@ def _floor(house: str, f: Mapping, got: Mapping, kind: str, by_number: bool) -> 
 
 def score(measure: Mapping, ours: Mapping, kind: str = "inside", by_number: bool = False) -> list[OneFloor]:
     """The floors with a place for each true door; or, `by_number`, those where we have numbers alone: never in one sum."""
-    none = nobody_looked(measure, "doors", kind, TABLES, (EITHER,))
+    none = nobody_looked(measure, "doors", kind, TABLES, (EITHER,)) if measure.get("form") == TRUTH else set()          # another form is refused by `floors`
     return floors(measure, ours, TRUTH, lambda house, f, got: None if (house, f["floor"]) in none else _floor(house, f, got, kind, by_number))
 
 
