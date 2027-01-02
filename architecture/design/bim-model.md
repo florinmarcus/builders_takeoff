@@ -409,16 +409,16 @@ flowchart LR
 
 Not built: the drawing reader does not name parts yet (`bim/reader/offer.py` adds one storey, no part).
 
-Quantities ([what stands](bim-model-old-walls.md)), `bim/bimmodel/quantities.py`: plain code, read only, each answer a `Value`.
+`bim/bimmodel/quantities.py`: read only, each answer a `Value`, but [what stands](bim-model-old-walls.md).
 
 | Quantity | How | Basis of the answer |
 |---|---|---|
 | `wall_height(model, id)` | the wall's own height; an outside wall without one: its storey's | as given |
 | `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the face's height, foot to head (`face_height`: the wall's height plus its `foot_below`; with no foot, the wall's height), m2. A gable (`spans` `gable`) is not a rectangle: its area waits for roofs (eaves and ridge), so it raises `ValueError`, never a rectangle that overstates it | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
 | `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
-| `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; [nearly in line](#two-walls-nearly-in-line), a step), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
+| `outer_girth(model, storey)`; where it runs: `way_round` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; [nearly in line](#two-walls-nearly-in-line), a step), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
 
-`centre_line` and `outer_girth` need a closed storey (the loop); on an open one they raise `KeyError`. On a floor closed across parts, each storey answers the floor's one loop. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
+`centre_line` and `outer_girth` need a closed storey; on an open one they raise `KeyError`. On a floor closed across parts, each storey answers the floor's one loop. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
 input's that carries one.
 
 Next steps, not built: leaves and build-ups (a cavity wall's leaves and layers), gable walls under

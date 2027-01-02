@@ -95,6 +95,8 @@ flowchart LR
 | `bim/bimmodel/wall_parts.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/reader/job/old_plan.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/reader/job/plan_lines.py` | `architecture/design/bim-model-old-walls.md` |
+| `bim/joblist/old_walls.py` | `architecture/design/bim-model-old-walls.md` |
+| `bim/run/old_plans.py` | `architecture/design/bim-model-old-walls.md` |
 | `bim/bimmodel/seen_through.py` | `architecture/design/quantities.md` |
 | `bim/bimmodel/roof_*.py` | `architecture/design/bim-model-roof.md` |
 | `bim/bimmodel/ceiling_*.py` | `architecture/design/bim-model-ceiling.md` |
@@ -102,11 +104,15 @@ flowchart LR
 | `bim/bimmodel/floor_check.py` | `architecture/design/bim-model-inside.md` |
 | `bim/joblist/` | `architecture/design/quantities.md` |
 | `bim/joblist/questions.py` | `architecture/design/questions.md` |
-| `bim/joblist/answers.py` | `architecture/design/questions.md` |
+| `bim/joblist/answers/` | `architecture/design/questions.md` |
 | `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
+| `bim/joblist/scope.py` | `architecture/design/part-of-a-job.md` |
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/run/` | `architecture/design/run.md` |
+| `bim/run/apart.py` | `architecture/design/faults.md` |
+| `bim/faults.py` | `architecture/design/faults.md` |
+| `bim/step.py` | `architecture/design/faults.md` |
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
@@ -123,6 +129,11 @@ flowchart LR
 | `evals/miss_buckets.py` | `architecture/design/golden-set.md` |
 | `evals/dictionary.py` | `architecture/design/golden-set.md` |
 | `evals/nrm2.py` | `architecture/design/golden-set.md` |
+| `evals/net_gross.py` | `architecture/design/evals-by-house.md` |
+| `evals/net_gross_walls.py` | `architecture/design/evals-by-house.md` |
+| `evals/net_gross_doors.py` | `architecture/design/evals-by-house.md` |
+| `evals/our_walls.py` | `architecture/design/evals-by-house.md` |
+| `evals/our_doors.py` | `architecture/design/evals-by-house.md` |
 | `evals/` | `architecture/design/evals.md` |
 | `method/` | `architecture/design/evals.md` |
 | `tools/aws/` | `architecture/design/evals.md` |

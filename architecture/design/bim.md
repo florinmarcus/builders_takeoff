@@ -276,7 +276,7 @@ What is built, by element. "Rough": run by the rooms prototype, `proto/w1232/`, 
 | Internal wall | the same finders; the AI traces what they miss, rough | rough | built (`bim/reader/job/faces.py`) | rough | built: element checks 2, 3, 4, 6 (1 and 5 look at external walls only), and [type, status, own height](bim-model-inside.md#the-checks) | built | rough | rough: each wall's answer |
 | Inside door | built ([as built](reader-doors.md#inside-doors)) | rough | built | rough (`proto/w1232/doors.py`) | as the next row, and `leaf-size`, `status-unanswered` | built | rough | rough |
 | Window, outside door | built on held outside walls (`bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`; W1.318) | built: a closed list, by id | built | built: `add_opening` (W1.216), offered by `proto/w1232/openings.py` | built: `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap` | built | not built | not built |
-| Room | built: the space between held walls (`bim/bimmodel/regions.py`) | built: names off the sheet's text; its ceiling, rough | built | rough (`proto/w1232/build.py`) | built: the room rules | built | rough | rough |
+| Room | built: the space between held walls (`bim/bimmodel/regions.py`) | built: names off the sheet's text; its ceiling, rough | built | rough (`bim/reader/floor/rooms.py`) | built: the room rules | built | rough | rough |
 | Roof | built ([as built](reader-heights.md#roofs)); the reading [missed two of four marks](../results/roofs.md) | rough (`proto/w1330/`) | built | built: `bim/reader/job/roof_offer.py`; run by the prototype only | built: [the roof checks](bim-model-roof.md#roof-checks) | built | rough: 3 rounds, then a question | not built |
 
 ## Variation, stage by stage

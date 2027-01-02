@@ -71,6 +71,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | Ref | the section and a count: 24.1; X.1 where no section is settled. It lasts for one draft only |
 | Description, storey | the item in our words, and the room, size or thickness |
 | Quantity, unit | the list's, unrounded in the cell, shown to two decimals |
+| Under a length of walls, where the floor has an old plan (W1.529) | up to three rows "of it": stands already, new, not clear, each with its metres and the old plan's sheet. They have no ref and are in no total: the line above holds the number ([why](bim-model-old-walls.md#in-the-run-and-the-draft)) |
 | How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |
 | Sheet and page | each source once; one read by eye says what was seen |
 | How far to trust it | below |
@@ -125,7 +126,7 @@ flowchart LR
 - A door that a person said is there (W1.507) has a line of its own, "By your answer", which also says that its width was read off the drawing alone ([a door is there](questions.md#a-door-is-there)). Beside a door with no wall and the same width that is still in question, the two share a line, which stays in doubt.
 - A stair taken off as assumed (W1.372) is of the first kind: each line says its own case, "2.70 m2 is taken as stair, assumed": a small one may be left in by the standard, and the line says so (W1.452).
 - A space counted as a room though our reading took it for a stair, a void or a lift (W1.462, [which ones](quantities.md#walked-into)) is of the second kind: each of its lines says the label and the sign, "our reading took it for a stair, and it is counted as a room, as "Landing" is printed in it". It is no longer under "not measured".
-- In the single run, a job that is not all new (an extension, a refurbishment, a mix) puts its open question "all new work or not" on every line and total, so none says "No doubt found" ([which doubts](run.md#which-doubts), W1.479).
+- In the single run, a job that is not all new (an extension, a refurbishment, a mix) puts its open question "all new work or not" on every line and total, so none says "No doubt found" ([which doubts](run.md#which-doubts), W1.479), but for a length of walls that [the old plan](bim-model-old-walls.md#in-the-run-and-the-draft) parts with nothing unclear, on a floor that has a new wall.
 - What only the second reading doubts goes with the first's question, and the line or the case says so. The two readings' numbers stay on their line, under "How it was measured".
 - **The order: what hangs on it.** Of each item, the share of the whole house's amount that the question can change, added up; then how many lines. Not yet by money, as [principle 9](questions.md#biggest-money-first) wants (P340).
 - A question says who can answer it, its storeys, how many lines it can change and which, how many of those have nothing else in doubt, how much they hold by unit, and where it is only named.
@@ -150,7 +151,7 @@ flowchart LR
 
 ## The workbook
 
-Four sheets: read me first; the draft take-off; questions; not measured; and, where a person answered, [your answers](#your-answers). No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where rooms are not their work, [not your work](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
 
 **The scale, where a sheet is a little off** (W1.502, [the rule](reader-scale.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
 

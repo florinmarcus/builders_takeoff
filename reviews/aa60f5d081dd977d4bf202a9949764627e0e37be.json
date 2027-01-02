@@ -1,0 +1,148 @@
+{
+  "tree": "aa60f5d081dd977d4bf202a9949764627e0e37be",
+  "head": "52c93aa33f52593934bab8580fe5d1369544eea9",
+  "base": "1cfdbedb0b39c87e14228b97129b8bf58233bb95",
+  "branch": "claude/bim-w1.529-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T10:29:46Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.529.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/old_plans.py",
+      "kind": "wrong number",
+      "problem": "A floor with no old plan is named only if `job.is_old_said and job.old`, meaning the person replaced the old-house pages at the what-job question. Input: an extension job where the person confirms the papers' old pages with \"yes\" (or `job` is None), names `old` for the Ground floor at the first stop, and names none for the First floor. The first sheet says the Ground floor is told apart and never names the First floor. Its walls, including any that already stand, are counted as new with no floor-level warning. The brief's STOPS mark asks for every floor not told apart to be named.",
+      "fix": "In `notes`, name every floor with `x is None` when either a person named old-house pages (`job.is_old_said and job.old`, on a job that is not all new) or any floor in `floors` has an old plan (`any(floors.values())`). Add a test with one floor that has an old plan, one that has none, and `is_old_said=False`."
+    },
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "The old plan's page is not in `_beside`, so `jb.notes` does not count it as used. The first sheet can list a page that was laid over the new plan among pages that \"may show\" the old house \"and that no floor was read with\". This goes against the `notes` docstring: a page that was used is told as used.",
+      "fix": "Add each floor's `f.old.page` to `_beside` as (\"old plan\", f.name, page), and make sure `stands_on_old` does not treat that entry as a new-work page standing on an old one."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The edited 'Which doubts' bullet still says the draft's first sheet says that old and new are not told apart. In the code (`old_plans.of_job`), once any floor's old plan fits, the sheet says instead that they are told apart for the lengths of some walls alone (WALLS_APART).",
+      "fix": "Say that the first sheet says old and new are not told apart where no floor's old plan fits. Where one fits, it says they are told apart for some wall lengths alone, and every number still counts all as new."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "run.md, and the edited bullet in draft.md, say the 'some of this may be there already' doubt goes from a wall length that the old plan parts with nothing unclear. They leave out the exception in `OfIt.doubt` and bim-model-old-walls.md: where no wall of the floor has a new part of 0.3 m or more, the doubt stays even with nothing unclear.",
+      "fix": "In both run.md and draft.md, add 'and the floor has a new wall part of 0.3 m or more' to the condition for the doubt to go."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_walls.py",
+        "bim/reader/job/old_plan.py",
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/listing.py",
+        "bim/run/old_plans.py",
+        "bim/run/run.py",
+        "evals/old_new.py",
+        "evals/replay.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_new.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/old_plans.py",
+          "kind": "wrong number",
+          "problem": "A floor with no old plan is named only if `job.is_old_said and job.old`, meaning the person replaced the old-house pages at the what-job question. Input: an extension job where the person confirms the papers' old pages with \"yes\" (or `job` is None), names `old` for the Ground floor at the first stop, and names none for the First floor. The first sheet says the Ground floor is told apart and never names the First floor. Its walls, including any that already stand, are counted as new with no floor-level warning. The brief's STOPS mark asks for every floor not told apart to be named.",
+          "fix": "In `notes`, name every floor with `x is None` when either a person named old-house pages (`job.is_old_said and job.old`, on a job that is not all new) or any floor in `floors` has an old plan (`any(floors.values())`). Add a test with one floor that has an old plan, one that has none, and `is_old_said=False`."
+        },
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "The old plan's page is not in `_beside`, so `jb.notes` does not count it as used. The first sheet can list a page that was laid over the new plan among pages that \"may show\" the old house \"and that no floor was read with\". This goes against the `notes` docstring: a page that was used is told as used.",
+          "fix": "Add each floor's `f.old.page` to `_beside` as (\"old plan\", f.name, page), and make sure `stands_on_old` does not treat that entry as a new-work page standing on an old one."
+        }
+      ],
+      "seconds": 76.5,
+      "tokens": {
+        "input": 870583,
+        "output": 10518
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_old_plan.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.6,
+      "tokens": {
+        "input": 68943,
+        "output": 1821
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1272/house.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.529.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The edited 'Which doubts' bullet still says the draft's first sheet says that old and new are not told apart. In the code (`old_plans.of_job`), once any floor's old plan fits, the sheet says instead that they are told apart for the lengths of some walls alone (WALLS_APART).",
+          "fix": "Say that the first sheet says old and new are not told apart where no floor's old plan fits. Where one fits, it says they are told apart for some wall lengths alone, and every number still counts all as new."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "run.md, and the edited bullet in draft.md, say the 'some of this may be there already' doubt goes from a wall length that the old plan parts with nothing unclear. They leave out the exception in `OfIt.doubt` and bim-model-old-walls.md: where no wall of the floor has a new part of 0.3 m or more, the doubt stays even with nothing unclear.",
+          "fix": "In both run.md and draft.md, add 'and the floor has a new wall part of 0.3 m or more' to the condition for the doubt to go."
+        }
+      ],
+      "seconds": 53.5,
+      "tokens": {
+        "input": 214586,
+        "output": 7463
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 144.8,
+  "tokens": {
+    "input": 1154112,
+    "output": 19802
+  }
+}

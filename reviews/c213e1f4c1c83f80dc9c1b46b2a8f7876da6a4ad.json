@@ -1,0 +1,97 @@
+{
+  "tree": "c213e1f4c1c83f80dc9c1b46b2a8f7876da6a4ad",
+  "head": "bc78b5c10fddeac12c44c7fb6cf889c953b0c2a4",
+  "base": "b893bbce65516c29e079902fbf303bd0c43066ce",
+  "branch": "claude/evals-w1.551-g",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T20:31:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross_doors.py",
+      "kind": "remark",
+      "problem": "`main` passes `whose=\" whose doors were counted\"` on every run, so the door tables never say how many houses ran whole, even when every floor of the measure was counted. The docstring of `compared` says `whose` is for the case where some floors are not in it.",
+      "fix": "Pass `whose` only where `not_measured(measure)` is not empty, and add a test that a fully counted measure still prints the \"houses whole\" count. Or, if dropping the count for doors is meant, say so in the docstring of `compared`."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new door-count row gives only the 0.5 m limits. It leaves out the 1 m reach (`NEXT_M` in `evals/net_gross_doors.py`): a question on one of our doors, or `door_in_front` / `door_before_way`, warns of a door missed within 1 m. That threshold moves the warned and silent split, and the register does not list it.",
+      "fix": "Add to that row: \"a question on a door of ours, or on a second door at its opening, speaks of one missed within 1 m\", with its source (ticket 482, 1 Jan 2027, brief W1.551 points 6 and 8)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/net_gross_walls.py",
+        "evals/our_doors.py",
+        "evals/our_walls.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross_doors.py",
+          "kind": "remark",
+          "problem": "`main` passes `whose=\" whose doors were counted\"` on every run, so the door tables never say how many houses ran whole, even when every floor of the measure was counted. The docstring of `compared` says `whose` is for the case where some floors are not in it.",
+          "fix": "Pass `whose` only where `not_measured(measure)` is not empty, and add a test that a fully counted measure still prints the \"houses whole\" count. Or, if dropping the count for doors is meant, say so in the docstring of `compared`."
+        }
+      ],
+      "seconds": 19.9,
+      "tokens": {
+        "input": 138039,
+        "output": 2546
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new door-count row gives only the 0.5 m limits. It leaves out the 1 m reach (`NEXT_M` in `evals/net_gross_doors.py`): a question on one of our doors, or `door_in_front` / `door_before_way`, warns of a door missed within 1 m. That threshold moves the warned and silent split, and the register does not list it.",
+          "fix": "Add to that row: \"a question on a door of ours, or on a second door at its opening, speaks of one missed within 1 m\", with its source (ticket 482, 1 Jan 2027, brief W1.551 points 6 and 8)."
+        }
+      ],
+      "seconds": 32.8,
+      "tokens": {
+        "input": 295862,
+        "output": 4563
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 52.8,
+  "tokens": {
+    "input": 433901,
+    "output": 7109
+  }
+}

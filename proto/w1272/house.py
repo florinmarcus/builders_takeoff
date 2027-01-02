@@ -24,13 +24,13 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
-from bim.bimmodel import Basis, Source
+from bim.bimmodel import Basis, Source, quantities
 from bim.bimmodel.floor_check import floor_check
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
-from bim.joblist import held, needs, nrm
+from bim.joblist import held, needs, nrm, old_walls
 from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
@@ -71,6 +71,7 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
         out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text(encoding="utf-8")) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text(encoding="utf-8"))) if "stairs" in s else None,
                                 seen=(*(map(_eye, s.get("by_eye", ())) if seen else ()), *height_of(s.get("height_said"), *sheet(house, s))), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ())),
+                                old=old_walls.read(json.loads(Path(s["old_walls"]).read_text(encoding="utf-8"))) if "old_walls" in s else None,
                                 types=types_of(s.get("types_said"))))
     return out
 
@@ -227,6 +228,11 @@ def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str 
     return " ".join([*out, *(f"Not in it: {x['what'].lower()}, {x['quantity']:.1f} {t['unit']}." for x in rooms if x["apart"])])
 
 
+def _around(a) -> dict:
+    """Of each storey whose outside walls close, the way round as its length has it, and where those walls show in the rooms: wall, from, to (W1.551)."""
+    return {st: dict(zip(("outside", "inside"), way, strict=True)) for st in a.storeys if (way := quantities.way_round(a, st))}
+
+
 def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     """The list and its checks, saved; and the draft take-off made from it."""
     house = json.loads(path.read_text(encoding="utf-8"))
@@ -248,7 +254,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     open_asks, read, looked = questions(house, {}), pair(house), looks(house)
     first, steps = an.play(read, open_asks, looked, told)
     now = steps[-1].work if steps else first
-    asks, both, (lines, rows, extra) = now.asks, now.both, (now.lines, now.rows, now.extra)
+    asks, both, (lines, rows, extra) = now.asks, now.both, (_by_old_plan(now), now.rows, now.extra)
     a = both[0].model
     changes = []
     for name, was, after in (("read by eye from the other sheets", an.work(pair(house, False), open_asks, looked), first), ("your answers", first, now)):
@@ -324,7 +330,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     (out / "list.json").write_text(json.dumps({
         "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": [*house.get("notes", []), *(f"{x}, page {page} ({', '.join(on)}), scale {how}" for (x, page, how), on in scales.items())],
         "lines": [{"n": n, "storey": x.storey, "item": x.item, "what": x.what, "quantity": x.quantity, "unit": x.unit, "status": status(x), "waits": x.waits, "apart": x.apart, "basis": x.basis.value, "elements": x.elements,
-                   "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "asked": asked_on[n], "nrm1": nrm.section(x)} for n, x in enumerate(lines, 1)],
+                   "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "asked": asked_on[n], "nrm1": nrm.section(x), **_of_it(x)} for n, x in enumerate(lines, 1)],
         "asks": [{"number": x.number, "text": x.text, "says": dict(x.says), "meanwhile": x.says[x.meanwhile], "answer": x.answer, "said": x.said,
                   "date": dates.get(f"{an.ASK}{x.number}"),
                   "elements": [e for q in a.questions.values() if q.cause == x.text for e in q.elements if e in known],
@@ -333,7 +339,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         "rooms": {i: {"storey": r.storey, "name": li.called(both[0], r), "loops": r.points, "listed": li.is_listed(r), "clear": i in roomed and next(
             status(x) in ("readings agree", "said by the estimator") for x in lines if x.item == li.FLOOR and x.room == i), "eye": any(status(x) == "read by eye" for x in lines if x.item == li.FLOOR and x.room == i)} for i, r in a.rooms.items()},
         "walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in a.walls.items()},
-        "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
+        "around": _around(a), "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
         "doors": {i: {"storey": o.storey, "kind": o.kind, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()}
         | {i: {"storey": o.storey, "kind": "door", "mark": o.mark, "at": o.middle, "clear": False} for i, o in a.lone_doors.items()},
         "doubts": as_data(_every(both[0], lines)), "missed_marks": fault}, indent=1), encoding="utf-8")
@@ -346,6 +352,15 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         print("      stopped after", x.after, "|", x)
     second = [Doubt("only_second", x.storey, only_second(x)) for x in extra if any(q["id"] == only_second(x) for q in causes)]      # on no line, so said of the whole job
     return dr.draft(lines, missing, (*both[0].doubts, *second))
+
+
+def _by_old_plan(w: an.Work) -> list[li.Line]:
+    return old_walls.on_lines(w.lines, {st: (w.both[0].model, old) for st, old in w.both[0].old.items()})
+
+
+def _of_it(x: li.Line) -> dict:
+    """Of a length of walls with an old plan: how much of it stands, is new, is not clear (W1.529). No other line has a word of it."""
+    return {"of_it": {"stands": x.of_it.stands, "new": x.of_it.new, "not clear": x.of_it.unclear}} if x.of_it else {}
 
 
 def _step(x: an.Step) -> dict:

@@ -5,11 +5,12 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
+from bim import faults
 from bim.joblist.floor_said import PLACE, FloorAnswer
 from bim.joblist.height_said import HeightSaid
 from bim.joblist.sides import SharedSaid
@@ -21,10 +22,11 @@ QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
 YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
 FIRST = "the first reading"                # of a floor read twice: that one stands, with what was said of it
 PUT_RIGHT = "put right"
+ITSELF = 0.5                               # two boxes on one page that share so much of the smaller are one plan
 NONE, ALL = "none", "all"                  # how much of a space that is not counted is floor; or a number of m2
 
 
-class Refused(ValueError):
+class Refused(faults.BadAnswer):
     """An answer the run cannot use, and why."""
 
 
@@ -33,6 +35,14 @@ class Page:
     """One page of one PDF, 1 for the first."""
     file: str
     page: int
+
+
+@dataclass(frozen=True)
+class OldPlan:
+    """The plan of a floor as it is now, which a person named. `scale` None: that of the new plan."""
+    page: Page
+    box_mm: tuple[float, float, float, float]
+    scale: float | None = None
 
 
 @dataclass(frozen=True)
@@ -48,6 +58,7 @@ class Floor:
     ceilings: Page | None = None
     schedules: tuple[Page, ...] = ()
     plans: tuple[Page, ...] = ()
+    old: OldPlan | None = None            # no reading stands on it
     again: bool = False                   # its second reading, which a person asked for after it was read whole
     said: tuple[FloorAnswer, ...] = ()    # gate 2, of its spaces that are not counted; no reading stands on it
     height: HeightSaid | None = None      # gate 2: how high its ceiling is; no reading stands on it either
@@ -59,7 +70,7 @@ class Floor:
 
     @property
     def pages(self) -> tuple[Page, ...]:
-        return self.plan, *((self.ceilings,) if self.ceilings else ()), *self.schedules, *self.plans
+        return self.plan, *((self.ceilings,) if self.ceilings else ()), *self.schedules, *self.plans, *((self.old.page,) if self.old else ())
 
 
 def ask(folder: Path, question: Mapping, picture: Callable[[Path], None] | None) -> None:
@@ -143,6 +154,8 @@ def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple
     for n, f in enumerate(floors):                            # one folder would hold the readings of both
         if other := next((x.name for x in floors[:n] if slug(x.name) == slug(f.name)), None):
             raise Refused(f"the first stop: the floors {other!r} and {f.name!r} differ in signs alone: give one of them another word")
+    if why := next((why for f in floors if f.old for why in _new_work(f.old, floors)), ""):
+        raise Refused(f"the first stop, {why}. Its walls would all be said to stand. Leave it out, or give the page of the old plan alone")
     out = tuple(_list(got.get("not_yours") or [], "the first stop, not_yours"))
     if lost := [x for x in out if x not in works]:
         raise Refused(f"the first stop, not_yours: {', '.join(map(str, lost))} is no kind of work; they are {', '.join(works)}")
@@ -153,17 +166,46 @@ def _floor(x: Mapping, pages: Collection[Page]) -> Floor:
     if not isinstance(x, Mapping):
         raise Refused(f"the first stop: {x!r} is no floor")
     name = _words(x.get("name"), "the first stop: a floor's name")
-    _known(x, ("name", "file", "page", "box_mm", "number", "scale", "sure", "ceilings", "schedules", "plans"), f"the first stop, {name}", timed=False)
+    _known(x, ("name", "file", "page", "box_mm", "number", "scale", "sure", "ceilings", "schedules", "plans", "old"),
+           f"the first stop, {name}", timed=False)
 
     def page(p: object, what: str) -> Page:
         return _page(p, pages, f"the first stop, {name}", what)
+    plan, box = page({"file": x.get("file"), "page": x.get("page", 1)}, "plan"), _box(x, f"the first stop, {name}")
+    scale = _scale(x["scale"], f"the first stop, {name}") if x.get("scale") is not None else None
+    return Floor(name, plan, box, _words(x.get("number"), f"the first stop, {name}: the sheet's own number"), scale, _sure(x, f"the first stop, {name}"),
+                 1 if scale else None, page(x["ceilings"], "ceiling plan") if x.get("ceilings") else None, *(tuple(page(p, what) for p in _list(x.get(k) or [], f"the first stop, {name}, {k}"))
+                                                                                                               for k, what in (("schedules", "schedule"), ("plans", "plan"))),
+                 old=_old(x["old"], pages, f"the first stop, {name}, old") if x.get("old") is not None else None)
+
+
+def _box(x: Mapping, at: str) -> tuple[float, float, float, float]:
     box = x.get("box_mm")
     if not isinstance(box, list) or len(box) != 4 or not all(_number(v) for v in box) or not (box[0] < box[2] and box[1] < box[3]):
-        raise Refused(f"the first stop, {name}: box_mm must be the plan's left, top, right and bottom on the sheet, in mm")
-    scale = _scale(x["scale"], f"the first stop, {name}") if x.get("scale") is not None else None
-    return Floor(name, page({"file": x.get("file"), "page": x.get("page", 1)}, "plan"), tuple(box), _words(x.get("number"), f"the first stop, {name}: the sheet's own number"), scale, _sure(x, f"the first stop, {name}"),
-                 1 if scale else None, page(x["ceilings"], "ceiling plan") if x.get("ceilings") else None, *(tuple(page(p, what) for p in _list(x.get(k) or [], f"the first stop, {name}, {k}"))
-                                                                                                               for k, what in (("schedules", "schedule"), ("plans", "plan"))))
+        raise Refused(f"{at}: box_mm must be the plan's left, top, right and bottom on the sheet, in mm")
+    return tuple(box)
+
+
+def _old(x: object, pages: Collection[Page], at: str) -> OldPlan:
+    if not isinstance(x, Mapping):
+        raise Refused(f"{at}: {x!r} is no old plan")
+    _known(x, ("file", "page", "box_mm", "scale"), at, timed=False)
+    return OldPlan(_page({"file": x.get("file"), "page": x.get("page", 1)}, pages, at, "old plan"), _box(x, at), _scale(x["scale"], at) if x.get("scale") is not None else None)
+
+
+def _new_work(old: OldPlan, floors: Sequence[Floor]) -> Iterator[str]:
+    """Why the old plan that was named is a sheet of the new work, which draws the new walls too. Beside a floor's plan it may stand, in a box of its own; a
+    ceiling plan and another plan have no box in an answer, so for them the page decides."""
+    a = old.box_mm
+    for f in floors:
+        b, name = f.box_mm, f"old: {old.page.file}, page {old.page.page}"
+        both = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        if old.page == f.plan and both >= ITSELF * min((x[2] - x[0]) * (x[3] - x[1]) for x in (a, b)):
+            yield f"{name} is the new plan of {f.name}"
+        if old.page == f.ceilings:
+            yield f"{name} is given as the ceiling plan of {f.name}"
+        if old.page in f.plans:
+            yield f"{name} is given as another plan of {f.name}"
 
 
 @dataclass(frozen=True)
@@ -275,4 +317,4 @@ def _sure(x: Mapping, at: str) -> bool:
     return x.get("sure", False)
 
 
-__all__ = ["ALL", "ANSWER", "FIRST", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "STOP", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "slug", "what_job", "when"]
+__all__ = ["ALL", "ANSWER", "FIRST", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "STOP", "TIMES", "WRONG", "YES", "Floor", "Look", "OldPlan", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "slug", "what_job", "when"]

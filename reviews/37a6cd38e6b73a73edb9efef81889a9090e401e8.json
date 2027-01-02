@@ -1,0 +1,81 @@
+{
+  "tree": "37a6cd38e6b73a73edb9efef81889a9090e401e8",
+  "head": "58d901b37830ee1d37929dca72a91cc721da4f4d",
+  "base": "86f9b6ec15bfcc9d03b858d56d9a026bdfefe291",
+  "branch": "claude/bim-w1.567",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:11:16Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/faults.py",
+      "kind": "crash",
+      "problem": "The joblist's answer errors are now `faults.BadAnswer`, which `_top` in bim/run/run.py lets through. The command's handler in proto/w1451/run.py:55 still catches only `gates.Refused`, a subclass of `BadAnswer`, not the other way round. Input: a person's answer that the list cannot use while a floor is laid down, such as two heights for one room, or a room name that two rooms share. Before this change that cost one floor. Now the run ends in an uncaught Python traceback instead of `Stopped: <reason>`, and `status.fault` is not printed. The new test calls `job.go()` directly, so it does not see this.",
+      "fix": "In proto/w1451/run.py, catch `faults.BadAnswer` instead of `gates.Refused` (it covers both), so the person gets `Stopped: {e}` and `status.fault`. Add a test through `main()` with two heights for one room that expects a SystemExit carrying the reason."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/faults.py",
+        "bim/joblist/answers/steps.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/held/heights.py",
+        "bim/joblist/held/rooms.py",
+        "bim/joblist/no_floor.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "tests/test_run_faults.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/faults.py",
+          "kind": "crash",
+          "problem": "The joblist's answer errors are now `faults.BadAnswer`, which `_top` in bim/run/run.py lets through. The command's handler in proto/w1451/run.py:55 still catches only `gates.Refused`, a subclass of `BadAnswer`, not the other way round. Input: a person's answer that the list cannot use while a floor is laid down, such as two heights for one room, or a room name that two rooms share. Before this change that cost one floor. Now the run ends in an uncaught Python traceback instead of `Stopped: <reason>`, and `status.fault` is not printed. The new test calls `job.go()` directly, so it does not see this.",
+          "fix": "In proto/w1451/run.py, catch `faults.BadAnswer` instead of `gates.Refused` (it covers both), so the person gets `Stopped: {e}` and `status.fault`. Add a test through `main()` with two heights for one room that expects a SystemExit carrying the reason."
+        }
+      ],
+      "seconds": 30.9,
+      "tokens": {
+        "input": 181530,
+        "output": 4525
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/faults.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.2,
+      "tokens": {
+        "input": 183136,
+        "output": 2939
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 52.2,
+  "tokens": {
+    "input": 364666,
+    "output": 7464
+  }
+}

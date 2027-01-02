@@ -1,0 +1,151 @@
+{
+  "tree": "81ea22b007a08b40addddb25b02e5fc927f84441",
+  "head": "5e9ce1b8ed175ec7c14211bd5b351d95cb4ca82f",
+  "base": "7685ae21c0a7a146d0ec781d4afaabfc99fb62c7",
+  "branch": "claude/bim-w1.567",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:10:41Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "leak",
+      "problem": "The top of the run in `go()` still writes `why=str(e)` into status.jsonl for a fault of ours. Example: a PermissionError while the draft workbook is written (the xlsx is open in Excel), or any OSError in the sums, puts the full path, with the user's and the job's names, into the status file, which is passed on. faults.md, added by this change, says a fault of ours shows only its type and the thing in hand there, never its words, and the brief says no path goes in. The `why=str(e)` predates the change, but this rewritten line now already has the `Told` that gives the safe text.",
+      "fix": "Take `got = faults.log(e, faults.RUN)` and, when `got.is_ours`, write `why=got.shared()`. For other kinds, drop a reason that holds a path, as `steps.shared` does. Keep `str(e)` for the terminal only. Add a test that raises an OSError carrying a home path in `listing.draft` and checks that status.jsonl does not contain it."
+    },
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "The brief says the line of code goes to the status file and the record. A floor lost at `_top` is told to status.jsonl only through `why=x.storey.why`, because `_top` keeps just `.shared()` of the logged `Told`. Its kind and code line are in faults.jsonl but not in the status file, unlike a failed step, which carries `fault=record()`.",
+      "fix": "Have `_top` pass the `Told` to `instead`, keep `record()` for the lost floor, and add `fault=` to that floor's READING FAILED status line."
+    },
+    {
+      "file": "architecture/design/faults.md",
+      "kind": "leak",
+      "problem": "The page says the draft and the status file, which are passed on, give a fault of ours by its type and the thing in hand, never its words. This is false for the top of the run. `go` (bim/run/run.py:107) writes `why=str(e)` into the status file for every exception. Input: a fault of ours in the sums, or an OSError while writing the draft under a path such as /Users/<person>/job. The status file then holds the exception's words, including the path and the person's name, or a word of a drawing.",
+      "fix": "In `go`, take `why` from the logged Told: `told.shared()` for a fault of ours, and replace any text holding a path, as `shared` in proto/w1451/steps.py does. Keep the full words in faults.jsonl and on the terminal. Add a test in tests/test_run_faults.py that plants a fault with a path in the sums and checks the status file."
+    },
+    {
+      "file": "requirements/briefs/W1.567.md",
+      "kind": "remark",
+      "problem": "'Settled by the architect' point 5 says the first sheet has one line for each floor lost. faults.md says it has one line for all the floors that are lost, and `_go` in bim/run/run.py writes one 'NOT MEASURED: a, b' line.",
+      "fix": "Change point 5 to: 'The first sheet has one line for all the floors lost, no more.'"
+    },
+    {
+      "file": "requirements/briefs/W1.567.md",
+      "kind": "remark",
+      "problem": "The marks still require a test that `except Exception` stands in the catching places alone (STOPS), and point 2 says 'named in the test'. The new hand-over text and faults.md move the tests that hold the audit to W1.575. A fresh session cannot tell whether W1.567 is done without that test.",
+      "fix": "Mark that line and point 2 as moved to W1.575, or say that W1.567 must ship the test."
+    },
+    {
+      "file": "requirements/briefs/W1.567.md",
+      "kind": "remark",
+      "problem": "The brief tells the next PR to write `with faults.at(\"wall T12\"):`, but the signature is `at(what, id)`, as faults.md shows. Following the brief raises a TypeError.",
+      "fix": "Write `with faults.at(\"wall\", \"T12\"):` in the brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/faults.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/job/roof_sides.py",
+        "bim/reader/not_supported.py",
+        "bim/run/apart.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "bim/step.py",
+        "tests/code_size.txt",
+        "tests/test_ai_caller.py",
+        "tests/test_faults.py",
+        "tests/test_run.py",
+        "tests/test_run_faults.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "leak",
+          "problem": "The top of the run in `go()` still writes `why=str(e)` into status.jsonl for a fault of ours. Example: a PermissionError while the draft workbook is written (the xlsx is open in Excel), or any OSError in the sums, puts the full path, with the user's and the job's names, into the status file, which is passed on. faults.md, added by this change, says a fault of ours shows only its type and the thing in hand there, never its words, and the brief says no path goes in. The `why=str(e)` predates the change, but this rewritten line now already has the `Told` that gives the safe text.",
+          "fix": "Take `got = faults.log(e, faults.RUN)` and, when `got.is_ours`, write `why=got.shared()`. For other kinds, drop a reason that holds a path, as `steps.shared` does. Keep `str(e)` for the terminal only. Add a test that raises an OSError carrying a home path in `listing.draft` and checks that status.jsonl does not contain it."
+        },
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "The brief says the line of code goes to the status file and the record. A floor lost at `_top` is told to status.jsonl only through `why=x.storey.why`, because `_top` keeps just `.shared()` of the logged `Told`. Its kind and code line are in faults.jsonl but not in the status file, unlike a failed step, which carries `fault=record()`.",
+          "fix": "Have `_top` pass the `Told` to `instead`, keep `record()` for the lost floor, and add `fault=` to that floor's READING FAILED status line."
+        }
+      ],
+      "seconds": 62.4,
+      "tokens": {
+        "input": 185620,
+        "output": 9000
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/faults.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0267-what-stops-a-piece-of-work-is-told-by-its-type.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.567.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/faults.md",
+          "kind": "leak",
+          "problem": "The page says the draft and the status file, which are passed on, give a fault of ours by its type and the thing in hand, never its words. This is false for the top of the run. `go` (bim/run/run.py:107) writes `why=str(e)` into the status file for every exception. Input: a fault of ours in the sums, or an OSError while writing the draft under a path such as /Users/<person>/job. The status file then holds the exception's words, including the path and the person's name, or a word of a drawing.",
+          "fix": "In `go`, take `why` from the logged Told: `told.shared()` for a fault of ours, and replace any text holding a path, as `shared` in proto/w1451/steps.py does. Keep the full words in faults.jsonl and on the terminal. Add a test in tests/test_run_faults.py that plants a fault with a path in the sums and checks the status file."
+        },
+        {
+          "file": "requirements/briefs/W1.567.md",
+          "kind": "remark",
+          "problem": "'Settled by the architect' point 5 says the first sheet has one line for each floor lost. faults.md says it has one line for all the floors that are lost, and `_go` in bim/run/run.py writes one 'NOT MEASURED: a, b' line.",
+          "fix": "Change point 5 to: 'The first sheet has one line for all the floors lost, no more.'"
+        },
+        {
+          "file": "requirements/briefs/W1.567.md",
+          "kind": "remark",
+          "problem": "The marks still require a test that `except Exception` stands in the catching places alone (STOPS), and point 2 says 'named in the test'. The new hand-over text and faults.md move the tests that hold the audit to W1.575. A fresh session cannot tell whether W1.567 is done without that test.",
+          "fix": "Mark that line and point 2 as moved to W1.575, or say that W1.567 must ship the test."
+        },
+        {
+          "file": "requirements/briefs/W1.567.md",
+          "kind": "remark",
+          "problem": "The brief tells the next PR to write `with faults.at(\"wall T12\"):`, but the signature is `at(what, id)`, as faults.md shows. Following the brief raises a TypeError.",
+          "fix": "Write `with faults.at(\"wall\", \"T12\"):` in the brief."
+        }
+      ],
+      "seconds": 42.0,
+      "tokens": {
+        "input": 130620,
+        "output": 6399
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 104.5,
+  "tokens": {
+    "input": 316240,
+    "output": 15399
+  }
+}
