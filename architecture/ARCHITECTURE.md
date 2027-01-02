@@ -131,7 +131,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | The list of a whole job: floors, ceilings, skirting, doors, wall lengths; wall areas where a height was read on a sheet (W1.293); questions, answers, not measured (W1.272) | `bim/joblist/` | [quantities.md](design/quantities.md) | yes, on buildings drawn by code; run on six real jobs beside our calibrated take-offs, no answers given: [bands, house by house](results/first-lists.md#whole-houses-beside-our-calibrated-take-offs-w1294-28-dec-2026) |
 | The questions on that list: who can answer, one at a time, what each answer changed, the job as if we had stopped sooner (W1.284) | `bim/joblist/questions.py`, `answers/` | [questions.md](design/questions.md) | yes, on buildings drawn by code and one known house, where one person has answered twelve |
 | Draft take-off: the list by NRM 2 work section, each question once, what is not measured, one workbook (W1.317, W1.334) | `bim/draft/` | [draft.md](design/draft.md) | yes, for what the list holds, on buildings drawn by code; run on six real houses before and after W1.334: every quantity the same, no doubt lost but the "do not scale" one, dropped on purpose (P375) |
-| The BIM model viewer's file: what the page draws from, and the test that turns red when the BIM model changes (W1.570) | `bim/viewer/` | [viewer.md](design/viewer.md) | yes, on drawn houses; three.js, which draws, comes by itself |
+| The BIM model viewer's file: what the page draws from, and the test that turns red when the BIM model changes (W1.570) | `bim/viewer/` | [viewer.md](design/viewer.md) | yes, on drawn houses; the file also on 27 real ones |
 | The second measurement: every job measured again, as a person with a ruler would, blind to the tool; it raises doubts and changes no number | none | [measurements.md](design/measurements.md) | no: by hand, house by house |
 | The rest of the quantities | none | none: work plan W1.160 | no |
 | The review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; the draft [does not fit it yet](design/review-file.md#does-the-draft-fit) |
@@ -162,6 +162,7 @@ flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
     bim --> onerun["design/run.md<br/>the single run and its<br/>human gates"]
     onerun --> part["design/part-of-a-job.md<br/>only some floors or rooms<br/>are theirs"]
+    onerun --> oldw["design/old-work.md<br/>new work, a new finish,<br/>or it stays"]
     bim --> disc["design/discovery.md<br/>what is in this job (designed)"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
@@ -205,6 +206,7 @@ flowchart TD
 | [design/run-questions.md](design/run-questions.md) | the single run, gate 2: what a person is asked of each floor beside its scale and outline: how high the ceiling is, and which sides join a neighbour |
 | [design/run-door-height.md](design/run-door-height.md) | the single run, gate 2: one height for the inside doors, given by a person; which doors take it, and what the line says |
 | [design/part-of-a-job.md](design/part-of-a-job.md) | only some floors or rooms are their work: the one cut of the finished list, the sheet of the rest, and the questions at the stops (W1.543) |
+| [design/old-work.md](design/old-work.md) | on an altered house a person says of each floor and ceiling whether it is new work, a new finish, or stays as it is (W1.569) |
 | [design/wall-types.md](design/wall-types.md) | a person gives the type of each inside wall at the stops, and the draft lists them by it, floor by floor (W1.546) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |

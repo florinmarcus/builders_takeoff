@@ -1,0 +1,142 @@
+{
+  "tree": "02b414840f2e828759adf0239e43565de8831654",
+  "head": "1fc2e516eef267a3e05437ae4f6001ab7ca3d57e",
+  "base": "e2cb320765e3997c8d8cf0a5fd86336ce81cfe91",
+  "branch": "claude/bim-w1.587-588-569",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:10:00Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.569.md",
+    "requirements/briefs/W1.588.md",
+    "requirements/briefs/W1.582.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/old-work.md",
+      "kind": "remark",
+      "problem": "\"The general doubt\" says \"some of this may be there already\" stays on the rest, including walls and the walls to finish. That misses an exception given in draft.md and bim-model-old-walls.md: a wall length that the old plan parts with nothing unclear loses this doubt, on a floor with a new wall.",
+      "fix": "Add to that paragraph: \"except a wall length that the old plan parts with nothing unclear, on a floor that has a new wall\", and link bim-model-old-walls.md#in-the-run-and-the-draft."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/beside.py",
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/old_walls.py",
+        "bim/joblist/old_work.py",
+        "bim/joblist/scope.py",
+        "bim/run/floor_questions.py",
+        "bim/run/job.py",
+        "bim/run/job_words.json",
+        "bim/run/left_pages.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/old_plans.py",
+        "bim/run/old_work.py",
+        "bim/run/papers.py",
+        "bim/run/part.py",
+        "bim/run/question.py",
+        "bim/run/run.py",
+        "bim/run/theirs.py",
+        "bim/viewer/scene.py",
+        "tests/code_size.txt",
+        "tests/test_floor_questions.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 136.8,
+      "tokens": {
+        "input": 849928,
+        "output": 19357
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_left_pages.py",
+        "tests/test_not_of_this_home.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_old_parts_add_up.py",
+        "tests/test_old_work.py",
+        "tests/test_on_picture.py",
+        "tests/test_review_runner.py",
+        "tests/test_run_height.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.7,
+      "tokens": {
+        "input": 206447,
+        "output": 4144
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-old-walls.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/gates.md",
+        "architecture/design/old-work.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/viewer.md",
+        "architecture/flows.md",
+        "decisions/0271-a-made-file-is-known-by-its-hash.md",
+        "decisions/0277-a-person-says-what-the-work-is-where-the-old-house-stands.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.569.md",
+        "requirements/briefs/W1.571.md",
+        "requirements/briefs/W1.582.md",
+        "requirements/briefs/W1.588.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/old-work.md",
+          "kind": "remark",
+          "problem": "\"The general doubt\" says \"some of this may be there already\" stays on the rest, including walls and the walls to finish. That misses an exception given in draft.md and bim-model-old-walls.md: a wall length that the old plan parts with nothing unclear loses this doubt, on a floor with a new wall.",
+          "fix": "Add to that paragraph: \"except a wall length that the old plan parts with nothing unclear, on a floor that has a new wall\", and link bim-model-old-walls.md#in-the-run-and-the-draft."
+        }
+      ],
+      "seconds": 49.3,
+      "tokens": {
+        "input": 334185,
+        "output": 7273
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 219.3,
+  "tokens": {
+    "input": 1390560,
+    "output": 30774
+  }
+}

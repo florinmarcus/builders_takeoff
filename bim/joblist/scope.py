@@ -1,6 +1,6 @@
 """The one cut of a finished list. It asks one thing of each line: where does it go? Into the draft, or aside, and why (W1.543, W1.571; design:
-architecture/design/part-of-a-job.md). All that is worked out before it is of the whole floor and knows of no part. It reads the lines and the
-BIM model, and changes neither."""
+architecture/design/part-of-a-job.md), or into the draft as a new finish (W1.569; old-work.md). All that is worked out before it is of the whole floor
+and knows of no part. It reads the lines and the BIM model, and changes neither."""
 from __future__ import annotations
 
 from collections.abc import Collection, Iterator, Mapping, Sequence
@@ -8,13 +8,15 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property
 from itertools import pairwise
 
-from bim.bimmodel import BimModel, Room, Wall
+from bim.bimmodel import Basis, BimModel, Room, Wall
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Pt
 from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import spans as sp
 from bim.joblist.held import Held
+from bim.joblist.old_work import STAYS as AS_IT_IS
+from bim.joblist.old_work import WorkSaid
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
 WHOLE_FLOOR = "; of the whole floor, rooms that are not in this draft too"
@@ -24,6 +26,9 @@ YOURS, NOT_YOURS, NOT_HOME = ORDER = "of your part", "not yours", "not of this h
 SAID_FIRST = (NOT_HOME, NOT_YOURS)        # of a room that was given two reasons the first holds
 NOT_HERE = {NOT_YOURS: "; a wall with a room of yours on one side is not here but in your part, and another firm may count it for its own side",
             NOT_HOME: "; a wall with a room of the home on one side is not here but in the draft"}
+STAYS = "stays as it is"                  # of a floor or a ceiling alone, where its room goes into the draft
+REASONS = (NOT_YOURS, NOT_HOME, STAYS)    # why a line goes aside
+OF_OLD_WORK = (li.FLOOR, li.CEILING)
 INSIDE = (li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET)
 OUTSIDE = (li.OUTSIDE_WALL, li.ROUND, *li.PARTED.values())
 
@@ -160,24 +165,50 @@ def floors_of(of: Mapping[str, Held], said: Said) -> dict[str, Part]:
     return {st: Part(h, out) for st, h in of.items() if st in said and (out := where(st, h))}
 
 
-def are_in_theirs(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> bool:
+Of = tuple[str, str, str | None]                              # a line of a room: its storey, its item, the room
+
+
+def staying(of: Mapping[str, Held], work: Mapping[str, WorkSaid]) -> frozenset[Of]:
+    """The floors and ceilings that stay as they are, as a person said."""
+    return frozenset((st, item, r.id) for st, said in work.items() for r in of[st].model.rooms.values() if r.storey == st
+                     for item in OF_OLD_WORK if said.of(item, r) == AS_IT_IS)
+
+
+def are_in_theirs(lines: Sequence[li.Line], floors: Mapping[str, Part], stays: Collection[Of] = ()) -> bool:
     """Whether any of these lines of the whole floor has something in their list. A total says so only where no other line is among them: it has every room."""
     def is_(x: li.Line) -> bool:
+        if (x.storey, x.item, x.room) in stays:
+            return False
         p = floors.get(x.storey)
         return p is None or (not p.is_none if x.what == li.TOTAL else _cut(x, p) is not None)
-    return bool(lines) and (not floors or any(map(is_, [x for x in lines if x.what != li.TOTAL] or lines)))
+    return bool(lines) and (not (floors or stays) or any(map(is_, [x for x in lines if x.what != li.TOTAL] or lines)))
 
 
-def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Said) -> Cut:
-    """`of`: the floors as held; `said`: what a person said of them. Every line goes to one list or is cut between them; every total is added up again."""
-    marked = {why: its for why in ORDER[1:] if (its := [x for x in lines if x.aside == why])}          # said of that very line
-    lines = [x for x in lines if not x.aside]
-    if not (floors := floors_of(of, said)):
-        return Cut(lines, marked)
+def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Said, work: Mapping[str, WorkSaid] | None = None) -> Cut:
+    """`of`: the floors as held; `said`: what a person said of them, and `work`, of their work where the old house stands. Every line goes to one list or is
+    cut between them; every total is added up again."""
+    floors = floors_of(of, said)
+    lines = [_worked(x, of, floors, work) for x in lines] if work else lines
+    marked = {why: its for why in REASONS if (its := [x for x in lines if x.aside == why])}          # said of that very line
+    lines, is_worked = [x for x in lines if not x.aside], any(x.work for x in lines)
+    if STAYS in marked:
+        marked[STAYS] = li.with_totals([*marked[STAYS], *(x for x in lines if x.what == li.TOTAL)], ())
+    if not floors:
+        return Cut(_list(lines, {}) if is_worked else lines, marked)
     reasons = [why for why in ORDER[1:] if any(why in p.goes for p in floors.values())]
     aside = {why: _list(lines, {st: replace(p, to=why) for st, p in floors.items()}) for why in reasons}
-    aside = {why: [*aside.get(why, ()), *marked.get(why, ())] for why in ORDER[1:] if why in aside or why in marked}
+    aside = {why: [*aside.get(why, ()), *marked.get(why, ())] for why in REASONS if why in aside or why in marked}
     return Cut(_list(lines, floors), aside, floors)
+
+
+def _worked(x: li.Line, of: Mapping[str, Held], floors: Mapping[str, Part], work: Mapping[str, WorkSaid]) -> li.Line:
+    """A floor or a ceiling of a room that goes into the draft, with what the work on it is, as a person said: to stay there, or aside as what stays."""
+    if x.item not in OF_OLD_WORK or not x.room or x.storey not in work or (x.storey in floors and not floors[x.storey].has(x.room)):
+        return x
+    if not (kind := work[x.storey].of(x.item, of[x.storey].model.rooms[x.room])):
+        return x
+    how = f"{x.how}; {work[x.storey].words(x.item, kind)}"
+    return replace(x, work=kind, aside=STAYS * (kind == AS_IT_IS), how=how, known=x.known if x.known in li.WEAKEST else Basis.SAID)
 
 
 def _list(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> list[li.Line]:
@@ -262,5 +293,5 @@ def is_the_rests(p: Part, about: Collection[str]) -> bool:
     return bool(about) and all((i in m.rooms or i in m.walls or i in m.openings or i in m.lone_doors) and not p.has(i) for i in about)
 
 
-__all__ = ["NOT_HERE", "NOT_HOME", "NOT_YOURS", "NO_ROOM", "ORDER", "WHOLE_FLOOR", "YOURS", "Cut", "Part", "PartSaid", "are_in_theirs", "beside", "floors_of",
-           "is_the_rests", "others", "parted", "place"]
+__all__ = ["NOT_HERE", "NOT_HOME", "NOT_YOURS", "NO_ROOM", "ORDER", "STAYS", "WHOLE_FLOOR", "YOURS", "Cut", "Of", "Part", "PartSaid", "are_in_theirs",
+           "beside", "floors_of", "is_the_rests", "others", "parted", "place", "staying"]

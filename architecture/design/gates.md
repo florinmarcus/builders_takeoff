@@ -57,6 +57,11 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
     branch brings.
   - **Commit**: the `cwd`'s checkout, and also the one of a leading `cd`. A merge may bring review records in; git is asked
     for that checkout's own merge, as a worktree keeps its `MERGE_HEAD` in its own folder.
+  - **A join of `main`** (W1.590, `mains_own`): where every branch being joined is on `origin/main`, a gate file that is byte for byte the one on
+    `origin/main`, staged and in the folder, is let by on any branch. Still refused: one byte other, another gate file changed beside it, the file of an
+    older `main`, a gate file that `main` took away, an ordinary commit. One rule for every way to join: with a clash or without, in one step or in two. A one-step
+    `git merge` makes no `git commit`, so no gate sees it there; the push gate and CI judge it (`main_merge`), and they take the file of an older `main` too, as they did. Before, they let such a join by and the commit gate did not, so after
+    #612 nobody could join `main` in two steps.
   - **Gate files, `reviews/`, where first**: the checkout the file is in, with that checkout's branch. A shell path is
     looked at from the `cwd`, the leading `cd` and both checkouts' tops; beside any other change of folder, from every
     checkout's top. Code (`python -c`) that names a gate file is also judged by the main checkout's branch, as it can
@@ -88,6 +93,21 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   reviews used 3 to 10; the old 6 failed 7 of 20; the prompt names the cap, each record part logs its turns,
   [rules register](rules-register.md)); no cost cap (ADR 0035). This is the only Claude review: no GitHub review (ADR 0072). Work plan
   or parking lot only: skipped.
+- **A file that somebody else wrote** (W1.582, [ADR 0271](../../decisions/0271-a-made-file-is-known-by-its-hash.md); `MADE`, `made_on_main`, `not_read` in `tools/review.py`): a library that ships with us is too big for the cap and nobody reads it usefully. One short
+  list says path, what, version, licence, where from, recipe and sha256. Where the file's bytes give that hash, the reviewer gets those words in place of its text, and the record keeps them (`not_read`).
+
+```mermaid
+flowchart LR
+    f["a changed file"] --> l{"on the list,<br/>as main has it?"}
+    l -- no --> full["read, and counted<br/>in full: 400 KB"]
+    l -- yes --> h{"its bytes give<br/>the list's hash?"}
+    h -- "no: one byte is enough" --> full
+    h -- yes --> n["told by name, size, hash,<br/>source and recipe:<br/>its text is NOT read"]
+```
+
+  **What the gate no longer sees**: the text of a listed file. Nobody reads it at the push: what is in it rests on whoever put the hash on the list. The checks for firm files, keys and passwords still read it.
+  Only main's list counts, never the branch's own, and the list is in a gate file: so a file goes on it in a PR that Florin merges, and comes in with a later one. A test holds the list to the files that are in
+  (`test_our_own_list_is_data_says_all_that_is_asked_and_holds_the_files_that_are_there`); that the recipe gives these bytes is run by hand, as it needs the network.
 - **Briefs**: the reviewer gets every brief named by the item IDs of the commits in the push (newest first;
   review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch
   name is the fallback. A shared brief counts (`W1.13-W1.12.md`). A big diff is split by file; every part
@@ -350,11 +370,28 @@ flowchart LR
 - **Drift**: each code path in [flows.md](../flows.md) has its flow doc. Over the push (base...HEAD), a mapped path
   changed with its doc unchanged blocks, unless a commit that changes that path says, on a line of its own,
   `Docs: no change, because <reason>`. Each waiver is logged in `.git/bt-loop.log` (in CI: the job log). A row
-  naming a doc that is not there blocks. Paths not in the map are not checked.
+  naming a doc that is not there blocks. Paths not in the map are not checked. In a join of `main` a file that the branch has just as the joined `main` has it
+  is left out (`joined`, W1.590): its own pull request answered for it. A file that the branch changed is asked for as ever; a flow doc that the join brought counts as changed, as it always did.
 - One function, `sync_problems` in `tools/gates.py`, in the push gate and in `gates.py ci`, so they agree. Whether
   the code still matches the diagram is a judgement: the review rubric (doc drift), not this gate.
 - Fails closed: any git failure (an unknown base or head, a crash, a timeout) blocks with
   "sync gate could not read git". Only a map or picture that is really not in the commit counts as absent.
+
+## Which copy of the gate runs
+
+Three copies may differ. The two on a machine run **as they lie in their folder, committed or not**.
+
+```mermaid
+flowchart LR
+    c["a commit or a push<br/>by a session"] --> f["Claude's hook: gates.py of the folder<br/>the session was started in"]
+    c --> w["git's own commit hooks: gates.py of<br/>the checkout that is committed"]
+    p["the same push<br/>on GitHub"] --> g["gates.py of the pushed commit;<br/>for a pull request, of it<br/>joined with main"]
+```
+
+- A session started in the main checkout, and its helpers in worktrees, are judged by the main checkout's copy: of whatever branch is checked out there, with changes that nobody has
+  committed. So **a mend of a gate holds for a session only once that folder has it**, and a half-made change there judges every push of that session.
+- A session's own change to a gate file is let through only on a `claude/gates-*` branch. Another branch checked out, or a join of `main`, changes the file in the folder too.
+- Not mended (W1.590): to run the copy on `origin/main` in its place is more than a few lines, as a gates branch must be able to try its own.
 
 ## When a gate is broken
 

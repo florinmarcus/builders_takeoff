@@ -1,0 +1,115 @@
+{
+  "tree": "0ee961ca39b0078c753d7cb99de7972a67213718",
+  "head": "f97139b683c520f4644ab5c6f86957919f2431b2",
+  "base": "269a9dcc9299f35debe177eaaf6fe477e48ca60b",
+  "branch": "claude/bim-w1.573-three",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T06:39:37Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.573.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/page/draw.js",
+      "kind": "remark",
+      "problem": "A hole in a ceiling (for example a rooflight) comes from bim/viewer/scene.py with foot None. read.js then gives it y0 = 0 and flat, so draw.js draws it as a slab on the storey's floor. In 3D and from above it looks like a hole in the floor, though it now has its own tick and label.",
+      "fix": "Draw a 'hole in a ceiling' at ceiling height when the room's height is known, or mark it on the page as drawn on the floor only because its height is not held. Add a case for where it is drawn."
+    },
+    {
+      "file": "bim/viewer/page/draw.js",
+      "kind": "remark",
+      "problem": "Brief W1.573 takes the designer's files as they are, but for the door in read.js and one line of index.html. This change also adds a holes layer with its own tick and label (draw.js, read.js, page.js, ui.js) and changes the words of the walls-and-doors stop (page.js). The brief asks for neither.",
+      "fix": "Add these two page changes to the brief (with the manager's word), or move them to a change of their own."
+    },
+    {
+      "file": "architecture/ARCHITECTURE.md",
+      "kind": "remark",
+      "problem": "The parts table still has the W1.547 row (line 120). It says the viewer exists only as prototypes, is \"not wired to a BIM model\", and that the prototype folder goes out the day the real viewer is wired. This change wires it: the run now copies the page beside its file and names index.html at its end. The row at line 134 names only the viewer's file, not the page.",
+      "fix": "Remove the prototypes row, or reword it to say the real viewer is wired and what is left of the prototype branch. In the `bim/viewer/` row, say the run leaves the page beside the file, tried on drawn houses alone."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/view.py",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/three.js",
+        "bim/viewer/page/ui.js",
+        "tests/data/viewer/no_three.js",
+        "tests/data/viewer/steps.js",
+        "tests/test_viewer_on_disk.py",
+        "tests/test_viewer_page.py",
+        "tools/three/.gitignore",
+        "tools/three/make.mjs",
+        "tools/three/package-lock.json",
+        "tools/three/package.json"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/page/draw.js",
+          "kind": "remark",
+          "problem": "A hole in a ceiling (for example a rooflight) comes from bim/viewer/scene.py with foot None. read.js then gives it y0 = 0 and flat, so draw.js draws it as a slab on the storey's floor. In 3D and from above it looks like a hole in the floor, though it now has its own tick and label.",
+          "fix": "Draw a 'hole in a ceiling' at ceiling height when the room's height is known, or mark it on the page as drawn on the floor only because its height is not held. Add a case for where it is drawn."
+        },
+        {
+          "file": "bim/viewer/page/draw.js",
+          "kind": "remark",
+          "problem": "Brief W1.573 takes the designer's files as they are, but for the door in read.js and one line of index.html. This change also adds a holes layer with its own tick and label (draw.js, read.js, page.js, ui.js) and changes the words of the walls-and-doors stop (page.js). The brief asks for neither.",
+          "fix": "Add these two page changes to the brief (with the manager's word), or move them to a change of their own."
+        }
+      ],
+      "seconds": 31.8,
+      "tokens": {
+        "input": 274827,
+        "output": 4649
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/run.md",
+        "architecture/design/viewer.md",
+        "proto/w1451/run.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/ARCHITECTURE.md",
+          "kind": "remark",
+          "problem": "The parts table still has the W1.547 row (line 120). It says the viewer exists only as prototypes, is \"not wired to a BIM model\", and that the prototype folder goes out the day the real viewer is wired. This change wires it: the run now copies the page beside its file and names index.html at its end. The row at line 134 names only the viewer's file, not the page.",
+          "fix": "Remove the prototypes row, or reword it to say the real viewer is wired and what is left of the prototype branch. In the `bim/viewer/` row, say the run leaves the page beside the file, tried on drawn houses alone."
+        }
+      ],
+      "seconds": 18.7,
+      "tokens": {
+        "input": 88417,
+        "output": 2680
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 50.6,
+  "tokens": {
+    "input": 363244,
+    "output": 7329
+  },
+  "not_read": [
+    "bim/viewer/page/three.js: 609263 bytes, sha256 8d4def2c659f7678b0ba2f706e30d13061fb43db8dd4abe7018ea38f17d83e0e. Somebody else's file, made by a recipe: three.js, only what the viewer uses, version 0.188.0, MIT, from https://registry.npmjs.org/three/-/three-0.188.0.tgz, by tools/three/make.mjs. Its bytes are those of the list on main. Its text was NOT read."
+  ]
+}

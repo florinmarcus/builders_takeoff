@@ -16,7 +16,7 @@ flowchart LR
     c -- "the rest" --> o["old from new,<br/>totals"] --> r["the sheet<br/>'Not in this draft'"]
 ```
 
-**The cut asks one thing of each line: where does it go?** Into the draft, or aside, with its reason (`scope.ORDER`): "not yours", or ["not of this home"](run-questions.md#what-is-not-of-this-home-w1571). What stands between two rooms, a wall or a door, goes to the first of these three that one of them goes to, so the draft comes first. What stands beside no room goes with the first that the floor has. A room given two reasons is "not of this home".
+**The cut asks one thing of each line: where does it go?** Into the draft, or aside, with its reason (`scope.ORDER`): "not yours", or ["not of this home"](run-questions.md#what-is-not-of-this-home-w1571). What stands between two rooms, a wall or a door, goes to the first of these three that one of them goes to, so the draft comes first. What stands beside no room goes with the first that the floor has. A room given two reasons is "not of this home". A floor or a ceiling of a room that goes into the draft is asked one thing more: [is it new work, a new finish, or does it stay as it is](old-work.md#where-each-line-goes)? What stays goes aside, the third reason.
 
 **Everything before the cut works on the whole floor and knows nothing of a part. What comes after it may read the part** (`Cut.floors`). A first build made the list for a part from the start, and five pieces of code that read the list took their part for the whole floor; `tests/test_part_in_draft.py` has a test for each.
 
@@ -56,7 +56,7 @@ Made after the cut: a kind of work with no line in their part is named, with a w
 
 ## The sheet "Not in this draft"
 
-Only where a person said that something is not in it: a heading for each reason, "Not your work" and "Not of this home". Under each the lines of the rest, by kind of work and then by floor, with totals called "total of these rooms", each with its state and its doubts in few words, and no question's number. None of it is in the draft. A total of the whole never stands beside the part without its name.
+Only where a person said that something is not in it: a heading for each reason, "Not your work", "Not of this home" and "It stays as it is". Under each the lines of the rest, by kind of work and then by floor, with totals called "total of these rooms", each with its state and its doubts in few words, and no question's number. None of it is in the draft. A total of the whole never stands beside the part without its name.
 
 ## The questions at the stops
 

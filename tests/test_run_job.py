@@ -632,7 +632,7 @@ def test_every_page_a_floor_was_read_with_is_told_as_used_and_never_as_not_measu
     for x in asked:
         (check,) = (n for n in x.notes if n.startswith("CHECK"))
         assert check.startswith(f"CHECK: Site.pdf, page 1 {words} used") and f"as the {said} of {parts.G}" in check
-        assert not any("Site.pdf" in n for n in x.notes if n != check and "were not used" not in n)
+        assert not any("Site.pdf" in n for n in x.notes if n != check and "not used" not in n)
 
 
 def test_a_yes_all_new_of_an_older_run_gives_way_to_what_the_job_is(tmp_path):
