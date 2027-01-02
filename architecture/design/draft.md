@@ -47,6 +47,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors. Of a room with an outside wall, where nobody looked for windows: "windows are not taken off, so it is too large", in doubt; where a door is still in it: "less 1 of its 2 doors", in doubt; a house total names each floor that is not in it (W1.518, W1.537, [how high the ceiling is](run-questions.md#how-high-the-ceiling-is-w1518)) | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling. One that slopes says that the slope adds to it, and "at least this much" where no other open question may make it smaller (W1.522) |
+| A floor or a ceiling that gets [a new finish on what is there](old-work.md#where-each-line-goes), by a person's word: a name and a total of its own (W1.569) | 28; paint on the same area is 29 | |
 | Inside walls: length, both areas. Where a person gave their type (W1.546): 20 if they said "framed", 14 if "brick or block" | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
 | Of them what a person says is a [glazed screen, or stands already](wall-types.md#a-wall-that-changes-kind-on-its-way): its length alone, on a line of its own (W1.572) | not settled: a screen is 20 or 23; what stands is no new work | how the screen is made |
 | Outside walls: both lengths, of each floor by itself (W1.516: [in the draft](run.md#outside-walls-in-the-draft)) | not settled: 14 | whether they are brick or block |
@@ -127,7 +128,7 @@ flowchart LR
 - A door that a person said is there (W1.507) has a line of its own, "By your answer", which also says that its width was read off the drawing alone ([a door is there](questions.md#a-door-is-there)). Beside a door with no wall and the same width that is still in question, the two share a line, which stays in doubt.
 - A stair taken off as assumed (W1.372) is of the first kind: each line says its own case, "2.70 m2 is taken as stair, assumed": a small one may be left in by the standard, and the line says so (W1.452).
 - A space counted as a room though our reading took it for a stair, a void or a lift (W1.462, [which ones](quantities.md#walked-into)) is of the second kind: each of its lines says the label and the sign, "our reading took it for a stair, and it is counted as a room, as "Landing" is printed in it". It is no longer under "not measured".
-- In the single run, a job that is not all new (an extension, a refurbishment, a mix) puts its open question "all new work or not" on every line and total, so none says "No doubt found" ([which doubts](run.md#which-doubts), W1.479), but for a length of walls that [the old plan](bim-model-old-walls.md#in-the-run-and-the-draft) parts with nothing unclear, on a floor that has a new wall.
+- In the single run, a job that is not all new (an extension, a refurbishment, a mix) puts its open question "all new work or not" on every line and total, so none says "No doubt found" ([which doubts](run.md#which-doubts), W1.479), but for a floor or a ceiling of which [a person said what the work is](old-work.md) (W1.569), and for a length of walls that [the old plan](bim-model-old-walls.md#in-the-run-and-the-draft) parts with nothing unclear, on a floor that has a new wall.
 - What only the second reading doubts goes with the first's question, and the line or the case says so. The two readings' numbers stay on their line, under "How it was measured".
 - **The order: what hangs on it.** Of each item, the share of the whole house's amount that the question can change, added up; then how many lines. Not yet by money, as [principle 9](questions.md#biggest-money-first) wants (P340).
 - A question says who can answer it, its storeys, how many lines it can change and which, how many of those have nothing else in doubt, how much they hold by unit, and where it is only named.
@@ -152,11 +153,33 @@ flowchart LR
 
 ## The workbook
 
-Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where a person said that something is not in it, [not in this draft](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where a person said that something is not in it, [not in this draft](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question; last, where a page of the folder was not used, [pages not used](#pages-not-used). No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+
+<a id="pages-not-used"></a>
+**Pages not used** (W1.588, `bim/run/left_pages.py`): the first sheet has one line: how many pages of the folder no floor was read with. By name it gives only those with a title of a plan, a section or an elevation, 12 at most, as a person may miss one. The last sheet has them all, a row a page, those first. Which have such a title is kept, by file and page, from [the first stop's reading of every page](run.md#what-the-job-is-w1479); a run begun before that says only how many. A page left out there for a price is counted and listed, but its title is not kept, so it is not named.
 
 **The edition** (W1.570): the first sheet says which making of the draft it is, and when: "Edition 3, 1 Jan 2027, 14:05." [The viewer's file](viewer.md) says the same, so a person sees whether the two belong together. Each question and answer keeps the doubts it is made of, so that the viewer can show where.
 
 **The scale, where a sheet is a little off** (W1.502, [the rule](reader-scale.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.
+
+<a id="on-the-picture"></a>
+
+**Where a room is** (W1.587). Ten floors may all say "Room with no name read", so each line of a room has the number it has on [the second stop's picture](run.md#what-the-picture-of-gate-2-may-claim), and the picture lies beside the workbook.
+
+```mermaid
+flowchart LR
+    s["the second stop:<br/>a number for each room,<br/>a letter for a space"] -- "by its place" --> r{"which room of the<br/>draft holds it?"}
+    r -- "one" --> a["'room 3'"]
+    r -- "a room that two<br/>became" --> b["'rooms 3 and 4'"]
+    r -- "none" --> c["the cell is empty"]
+    s -- "copied as it was seen" --> p["pictures/ground-floor.png"]
+    a & b -. "a link" .-> p
+```
+
+- **One place gives the numbers**, `part.numbered`; here they are only looked up (`bim/run/on_picture.py`), never counted again. A space that a person gave as floor has its letter: "space A".
+- **The column "On the picture"** stands beside the storey, on "Draft take-off" and "Not in this draft"; the last column of "Questions" has the rooms that a question is about. With no numbers there is no such column, and the workbook is as it was.
+- **The pictures** are those a person saw and answered on, the one of the wall numbers too; of a floor that was read or answered again, those of the reading the draft stands on. A later answer may have changed an outline; the place of the number stays. The link is relative, so the two may be moved together; the first sheet names each file and says to keep the folder beside the workbook. A floor with no picture, or whose picture can not be copied, has no link, and the draft is written all the same ([faults](faults.md)).
+- **Not built**: a number for a wall or a door; the rooms of "Not measured".
 
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 
@@ -177,3 +200,4 @@ It holds the firm's job, so it is written outside git. `proto/w1272/house.py` wr
 | `bim/draft/causes.py` | each question once: its few words, its cases, its lines, its amount, the order |
 | `bim/draft/takeoff.py` | the check, the groups, the words, the order of "not measured" |
 | `bim/draft/workbook.py` | the xlsx (openpyxl) |
+| `bim/draft/beside.py` | what stands beside the draft, as one record: the pictures and the unused pages |

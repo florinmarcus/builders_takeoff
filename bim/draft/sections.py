@@ -51,12 +51,19 @@ ITEMS = {                                 # in the order they stand inside a sec
 }
 
 
+FINISHED = {                              # a new finish on a floor or a ceiling that is there, by a person's word (W1.569): there is a finish and no boards
+    li.FLOOR: Place("Floor, a new finish on what is there", 28, "By your answer. Which finish was not read."),
+    li.CEILING: Place("Ceiling, a new finish on what is there", 28, "By your answer. Which finish was not read. Paint on the same area is section 29."),
+}
 NO_TYPE = {SCREEN: "20 as a partition, 23 as a window: how the screen is made was not read.", STANDS: "It stands already, by your answer: no new work."}
 SAID = {FRAMED: 20, MASONRY: 14}          # what a person says an inside wall is made of settles its section (W1.546)
 
 
-def place_of(item: str, made: str = "") -> Place:
-    """Where an item goes. One the table does not know is never forced into a section: it says so. `made`: what its walls are made of, as a person said."""
+def place_of(item: str, made: str = "", is_finish: bool = False) -> Place:
+    """Where an item goes. One the table does not know is never forced into a section: it says so. `made`: what its walls are made of, as a person said;
+    `is_finish`: a new finish on what is there."""
+    if is_finish:
+        return FINISHED[item]
     x = ITEMS.get(item, Place(item, None, "Our table has no section for this item yet."))
     if made in NO_TYPE:
         return replace(x, note=NO_TYPE[made])

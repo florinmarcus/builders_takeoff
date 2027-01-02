@@ -79,10 +79,11 @@ class Asked:
         return self.question != ALWAYS, (BIG, MEDIUM, SMALL).index(self.size), not self.is_used, -round(self.weight, 6), RANK[self.question], self.places
 
 
-def doubts(works: Sequence[Work], items: Collection[str], floors: Mapping[str, scope.Part] | None = None) -> list[Asked]:
+def doubts(works: Sequence[Work], items: Collection[str], floors: Mapping[str, scope.Part] | None = None,
+           staying: Collection[scope.Of] = ()) -> list[Asked]:
     """The open doubts that make a number of these items a guess, the biggest money first; the small ones too, last. One that moves none is `to_confirm`;
     one that asks a fact another asks: `follow`. `works`: the list, in one part or more. `floors`: those with rooms that are not their work: a place that bears
-    on lines of those rooms alone is not put to a person (W1.543)."""
+    on lines of those rooms alone is not put to a person (W1.543); nor one that bears on nothing but floors and ceilings that stay, `staying` (W1.569)."""
     whole, count = {}, {}
     for x in (x for w in works for x in w.lines if x.what != li.TOTAL):
         whole[x.item], count[x.item] = whole.get(x.item, 0.0) + x.quantity, count.get(x.item, 0) + 1
@@ -98,7 +99,7 @@ def doubts(works: Sequence[Work], items: Collection[str], floors: Mapping[str, s
         led = {s.place for s, _ in _followers(w)}
         for q in w.open:
             for s in q.spots:
-                if s.place in led or not (q.id == ALWAYS or scope.are_in_theirs(_moved(w, s, items), floors or {})):
+                if s.place in led or not (q.id == ALWAYS or scope.are_in_theirs(_moved(w, s, items), floors or {}, staying)):
                     continue
                 floor = "" if KINDS[q.id].one_fact or q.id == ALWAYS else s.storey
                 key = (q.id, s.storey, s.place) if qs.touches(q.id) else (q.id, floor, s.text.partition(OPENS)[0], s.choices)
