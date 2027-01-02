@@ -1,0 +1,151 @@
+{
+  "tree": "473036eca2d4a16824dec521ba831ed410040133",
+  "head": "0794b034538325a44aa2370417f41b7b0de2605d",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/gates-w1.459",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T17:49:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.459.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "`started_items` never retires a log entry once its branch has shown; it only hides it while the branch is open. Input: a session for W1.1 is let through, pushes its branch, and Florin deletes the branch the same day. W1.1 then holds a place again for the rest of the 24 hours. This goes against done-means 4 (a deleted branch frees a place), and no test covers it.",
+      "fix": "When an item's branch is seen in `open_work()`, remove its entry from bt-open-work.log or mark it as shown. Add a test: start, push, delete the branch, then another measuring session gets the freed place."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "A started item is matched to its branch only through `item_id(branch)`. A measuring branch with no item ID in its name (for example claude/bim-walls) is counted once as a branch and again as the started item for a day, so a free place is refused.",
+      "fix": "For a branch with no ID in its name, take the item from its commit subjects ahead of main when matching started items, or require the ID in a measuring branch's name and say so in gates.md."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "The create_session hook has a 60 s timeout in .claude/settings.json, while each git network call in `open_work` has its own 60 s limit. If GitHub hangs, the hook can be killed before `Block` is raised, and a killed hook does not block. The session then starts, although gates.md says GitHub out of reach blocks.",
+      "fix": "Give the network calls in `open_work` and `measuring_change` one shared deadline well under 60 s on this path, raise `Block` when it runs out, and test a timeout."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "`session_problem` reads bt-open-work.log and appends to it with no lock. Several create_session calls made in parallel run their hooks at the same time and can each see the last place as free, so more than four pass. Done-means 3 (five started in one go, the fifth refused) is tested only one after another.",
+      "fix": "Hold an exclusive lock file in the git dir from the `started_items` read through the append, and add a test with concurrent calls."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "crash",
+      "problem": "The page says \"GitHub out of reach blocks\", but that does not hold for opening a session. Input: a `create_session` with `Work: measuring, W1.x` while the GitHub connection stalls, or a first fetch or unshallow is slow. The `create_session` hook in `.claude/settings.json` has `timeout: 60`, while the watchdog in `tools/gates_boot.py` fires only at 1785 s and each `_git` call in `open_work` allows 60 s or more in total. Claude Code kills the hook before the gate can block, and a killed hook lets the session through (P117). So a fifth measuring session can start.",
+      "fix": "Make the session check end with a block before 60 s. For example, give `open_work` a total deadline well under the hook limit, or raise the hook timeout and set the watchdog below it. Add a test with a fetch that hangs."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "remark",
+      "problem": "\"Started and not pushed yet ... holds a place for a day\" is true only against new sessions. `push_slot_problem` counts `open_work()` and never `started_items`. So a push from a branch that reserved nothing, such as a hand-started session, can take a reserved place. The session that was let through is then refused at its push, after the work is done.",
+      "fix": "Say on the page that a reservation holds only against new sessions, not against pushes. Or have the push check count reservations made on the same machine."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "remark",
+      "problem": "The diagram sends a measuring session through only if it \"has a brief, and a place is free?\". `session_problem` also lets a session through, with all four places taken, when its item is already open or already started. The diagram shows that route for pushes only.",
+      "fix": "Change node `b` to: has a brief, and its item is open or started already, or a place is free?"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tests/test_open_work.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "`started_items` never retires a log entry once its branch has shown; it only hides it while the branch is open. Input: a session for W1.1 is let through, pushes its branch, and Florin deletes the branch the same day. W1.1 then holds a place again for the rest of the 24 hours. This goes against done-means 4 (a deleted branch frees a place), and no test covers it.",
+          "fix": "When an item's branch is seen in `open_work()`, remove its entry from bt-open-work.log or mark it as shown. Add a test: start, push, delete the branch, then another measuring session gets the freed place."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "A started item is matched to its branch only through `item_id(branch)`. A measuring branch with no item ID in its name (for example claude/bim-walls) is counted once as a branch and again as the started item for a day, so a free place is refused.",
+          "fix": "For a branch with no ID in its name, take the item from its commit subjects ahead of main when matching started items, or require the ID in a measuring branch's name and say so in gates.md."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "The create_session hook has a 60 s timeout in .claude/settings.json, while each git network call in `open_work` has its own 60 s limit. If GitHub hangs, the hook can be killed before `Block` is raised, and a killed hook does not block. The session then starts, although gates.md says GitHub out of reach blocks.",
+          "fix": "Give the network calls in `open_work` and `measuring_change` one shared deadline well under 60 s on this path, raise `Block` when it runs out, and test a timeout."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "`session_problem` reads bt-open-work.log and appends to it with no lock. Several create_session calls made in parallel run their hooks at the same time and can each see the last place as free, so more than four pass. Done-means 3 (five started in one go, the fifth refused) is tested only one after another.",
+          "fix": "Hold an exclusive lock file in the git dir from the `started_items` read through the append, and add a test with concurrent calls."
+        }
+      ],
+      "seconds": 38.4,
+      "tokens": {
+        "input": 144346,
+        "output": 5742
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0214-at-most-four-pieces-of-measuring-work-open.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.459.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "crash",
+          "problem": "The page says \"GitHub out of reach blocks\", but that does not hold for opening a session. Input: a `create_session` with `Work: measuring, W1.x` while the GitHub connection stalls, or a first fetch or unshallow is slow. The `create_session` hook in `.claude/settings.json` has `timeout: 60`, while the watchdog in `tools/gates_boot.py` fires only at 1785 s and each `_git` call in `open_work` allows 60 s or more in total. Claude Code kills the hook before the gate can block, and a killed hook lets the session through (P117). So a fifth measuring session can start.",
+          "fix": "Make the session check end with a block before 60 s. For example, give `open_work` a total deadline well under the hook limit, or raise the hook timeout and set the watchdog below it. Add a test with a fetch that hangs."
+        },
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "remark",
+          "problem": "\"Started and not pushed yet ... holds a place for a day\" is true only against new sessions. `push_slot_problem` counts `open_work()` and never `started_items`. So a push from a branch that reserved nothing, such as a hand-started session, can take a reserved place. The session that was let through is then refused at its push, after the work is done.",
+          "fix": "Say on the page that a reservation holds only against new sessions, not against pushes. Or have the push check count reservations made on the same machine."
+        },
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "remark",
+          "problem": "The diagram sends a measuring session through only if it \"has a brief, and a place is free?\". `session_problem` also lets a session through, with all four places taken, when its item is already open or already started. The diagram shows that route for pushes only.",
+          "fix": "Change node `b` to: has a brief, and its item is open or started already, or a place is free?"
+        }
+      ],
+      "seconds": 50.1,
+      "tokens": {
+        "input": 207482,
+        "output": 7155
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 88.6,
+  "tokens": {
+    "input": 351828,
+    "output": 12897
+  }
+}

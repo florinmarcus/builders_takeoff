@@ -1,0 +1,140 @@
+{
+  "tree": "4215d15e65aa203556512b521d538250c2dc904d",
+  "head": "00535def9b1f39038d3aa0fef100e365b1d25b9c",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/gates-w1.459",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:05:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.459.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "kind": "wrong number",
+      "problem": "`started_items` keeps a log entry for 24 hours even after its branch has shown on GitHub. It drops the entry only while a matching branch exists, or once a commit with that item is on main. Input: a session is let through for W1.2, it pushes `claude/bim-w1.2`, and Florin drops it by deleting the branch the same day. W1.2 is still counted, so with three other pieces open a session for W1.5 is refused as \"4 open\" when there are 3. This breaks done-means 4 and gates.md (\"A place comes free when ... Florin deletes it\").",
+      "fix": "When `open_work()` shows an item's branch, remove its row from bt-open-work.log or mark it as shown, so the branch alone decides from then on. Do this on the push path too, so a branch that is pushed and deleted between two session starts is also freed. Add a test: start the session, push, delete the branch, and check that another measuring session gets the place."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "wrong number",
+      "problem": "`session_problem` reads bt-open-work.log, counts, and then appends, with no lock. Several create_session calls made in one response run their hooks at the same time, and each can see the last place as free. With three places taken, two or more parallel starts for different items all pass, so more than four pieces open. Done-means 3 (five started in one go, the fifth refused) is tested only with calls made one after another.",
+      "fix": "Hold an exclusive lock, for example a lock file in git_dir() created with O_EXCL and a bounded wait that raises Block, around `started_items`, `too_many` and the append. Add a test with concurrent calls."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "wrong number",
+      "problem": "A branch is matched to a started session only through `item_id(branch)`. Input: a session for W1.1 pushes a measuring branch with no item in its name, such as `claude/walls-fix`, or `claude/bim_w1.1`, which `\\b` does not match. `open_work` counts the branch, and `started_items` still counts W1.1. One piece takes two places, so a later session is refused too early, and a second session on W1.1 counts it as a new piece.",
+      "fix": "Take a branch's item from its commit subjects since main when its name has none, and use that in `pieces` and `started_items`. Alternatively, refuse to push a measuring branch whose name has no item ID, except for saves. Add a test with such a branch name."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "The diagram in gates.md says a session whose first message has no `Work:` line is refused and the refusal names the open pieces. `session_problem` returns only the required line shape for that case and names no pieces.",
+      "fix": "Change the diagram so that only the no-free-place refusal names the open pieces, or add the list to the no-line message."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "remark",
+      "problem": "The page says a hook killed for time does not block, and that gates_boot.py ends the hook first, at 1785 s. That is not true for the Agent/Task/Workflow/create_session hook. Its timeout in .claude/settings.json is now 600 s and the watchdog is still 1785 s. If that hook ran past 600 s, Claude Code would kill it and the session would be opened unchecked.",
+      "fix": "Set that matcher's timeout to 1800, or give the watchdog a deadline under 600 s for that hook. Then say in gates.md which deadline applies."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "remark",
+      "problem": "The \"Open measuring work\" diagram sends a measuring session through only if it \"has a brief, and a place is free?\". session_problem also lets a session through with all places taken when its item is already open or started. The text and test_other_work_opens_a_session_when_all_places_are_taken agree with the code; the diagram does not.",
+      "fix": "Change node b to \"has a brief, and its item is open or started already, or a place is free?\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tests/test_open_work.py",
+        "tools/gates.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "kind": "wrong number",
+          "problem": "`started_items` keeps a log entry for 24 hours even after its branch has shown on GitHub. It drops the entry only while a matching branch exists, or once a commit with that item is on main. Input: a session is let through for W1.2, it pushes `claude/bim-w1.2`, and Florin drops it by deleting the branch the same day. W1.2 is still counted, so with three other pieces open a session for W1.5 is refused as \"4 open\" when there are 3. This breaks done-means 4 and gates.md (\"A place comes free when ... Florin deletes it\").",
+          "fix": "When `open_work()` shows an item's branch, remove its row from bt-open-work.log or mark it as shown, so the branch alone decides from then on. Do this on the push path too, so a branch that is pushed and deleted between two session starts is also freed. Add a test: start the session, push, delete the branch, and check that another measuring session gets the place."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "wrong number",
+          "problem": "`session_problem` reads bt-open-work.log, counts, and then appends, with no lock. Several create_session calls made in one response run their hooks at the same time, and each can see the last place as free. With three places taken, two or more parallel starts for different items all pass, so more than four pieces open. Done-means 3 (five started in one go, the fifth refused) is tested only with calls made one after another.",
+          "fix": "Hold an exclusive lock, for example a lock file in git_dir() created with O_EXCL and a bounded wait that raises Block, around `started_items`, `too_many` and the append. Add a test with concurrent calls."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "wrong number",
+          "problem": "A branch is matched to a started session only through `item_id(branch)`. Input: a session for W1.1 pushes a measuring branch with no item in its name, such as `claude/walls-fix`, or `claude/bim_w1.1`, which `\\b` does not match. `open_work` counts the branch, and `started_items` still counts W1.1. One piece takes two places, so a later session is refused too early, and a second session on W1.1 counts it as a new piece.",
+          "fix": "Take a branch's item from its commit subjects since main when its name has none, and use that in `pieces` and `started_items`. Alternatively, refuse to push a measuring branch whose name has no item ID, except for saves. Add a test with such a branch name."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "The diagram in gates.md says a session whose first message has no `Work:` line is refused and the refusal names the open pieces. `session_problem` returns only the required line shape for that case and names no pieces.",
+          "fix": "Change the diagram so that only the no-free-place refusal names the open pieces, or add the list to the no-line message."
+        }
+      ],
+      "seconds": 36.4,
+      "tokens": {
+        "input": 95536,
+        "output": 5304
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0214-at-most-four-pieces-of-measuring-work-open.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.459.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "remark",
+          "problem": "The page says a hook killed for time does not block, and that gates_boot.py ends the hook first, at 1785 s. That is not true for the Agent/Task/Workflow/create_session hook. Its timeout in .claude/settings.json is now 600 s and the watchdog is still 1785 s. If that hook ran past 600 s, Claude Code would kill it and the session would be opened unchecked.",
+          "fix": "Set that matcher's timeout to 1800, or give the watchdog a deadline under 600 s for that hook. Then say in gates.md which deadline applies."
+        },
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "remark",
+          "problem": "The \"Open measuring work\" diagram sends a measuring session through only if it \"has a brief, and a place is free?\". session_problem also lets a session through with all places taken when its item is already open or started. The text and test_other_work_opens_a_session_when_all_places_are_taken agree with the code; the diagram does not.",
+          "fix": "Change node b to \"has a brief, and its item is open or started already, or a place is free?\"."
+        }
+      ],
+      "seconds": 35.8,
+      "tokens": {
+        "input": 155328,
+        "output": 5309
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 72.2,
+  "tokens": {
+    "input": 250864,
+    "output": 10613
+  }
+}

@@ -4,7 +4,8 @@ Copy this file to `requirements/briefs/<item ID>.md`. Keep it under a page. It i
 [the task contract](../../AGENTS.md). The developer checks every heading before any code, and asks the manager if one is missing.
 
 - **It must stand on its own.** The developer starts in a new container: no memory, no scratch files, no AWS login.
-- **The first message states the role** ("You are a developer, your job is ...") and carries this brief or names it.
+- **The first message states the role** ("You are a developer, your job is ...") and carries this brief or names it. On a line of its own it says
+  `Work: measuring, <item ID>` or `Work: other, <what it is>`: the gate reads it ([open measuring work](../../architecture/design/gates.md#open-measuring-work-w1459)).
   Private locations (test drawings, take-off outputs) go in that message, never here.
 - **Short tasks stay short.** A docs-only or gates task may answer "none, because ..." under Inputs, Method, and Marks and
   evaluation. A docs-only task may do so under Principles too; a gates task may not, because it changes code and the

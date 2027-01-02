@@ -1,0 +1,139 @@
+{
+  "tree": "de7c769c0c14ac964f4366ea1c7a469fa8e05cc7",
+  "head": "20d53074877bd26e0a9d5a56d3fba6943d391ed8",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/gates-w1.459",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T17:38:59Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.459.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "kind": "lost data",
+      "problem": "`push_slot_problem` gives a place by exact branch name, so the saved copy of a piece that already has its place counts as a new piece. Input: four branches open, one of them claude/bim-w1.4. That developer has unfinished commits that cannot pass the push tests or review, so they check out claude/saved-w1.4 and push, the documented way to keep such work (gates.md, Saved branches). The push is refused because claude/saved-w1.4 is not in `open_work()`, and the work stays only in the cloud container. With fewer than four open the save passes, but the one piece then takes two places.",
+      "fix": "Let a claude/saved-* push through when `item_id(branch)` matches the item of a branch already in `open_work()`, and count a saved branch and its working branch with the same item as one place. A fifth, different item is still refused. Add a test: four open, save claude/saved-w1.4, which passes."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "`started_items` never retires a log entry once its branch has shown; it only hides the entry while the branch is open. If a session for W1.1 pushes its branch and Florin drops that branch the same day, W1.1 still holds a place for the rest of the 24 hours and new measuring sessions are refused. This goes against done-means 4 (a deleted branch frees a place) and the docstring's 'until its branch shows'. No test covers the dropped case.",
+      "fix": "When an item's branch is seen in `open_work()`, remove its entry from bt-open-work.log (or mark it as shown). Add a test: start, push, delete the branch, then a new session is let through."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "A started item and its branch are matched only through `item_id(branch)`. A measuring branch with no item ID in its name (for example claude/bim-walls) is counted once as a branch and again as the started item for a day. `start a session` then reports more open pieces than there are and refuses early.",
+      "fix": "For a branch with no ID in its name, take the item from its commit subjects ahead of main when matching it against the started items."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "The create_session hook has a 60 s timeout in .claude/settings.json. `open_work` runs a fetch, an ls-remote and per-branch git calls, each with its own 60 s limit. If GitHub hangs rather than refuses, the hook is killed before `Block` is raised. A killed hook does not block, so the session starts, although gates.md says GitHub out of reach blocks.",
+      "fix": "Give the network calls in `open_work` one short shared deadline well under 60 s, raising `Block` when it is used up, and test a timeout."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "lost data",
+      "problem": "The new cap also refuses the saved-branch push that exists to keep unfinished work safe (ADR 0210). `push_gate` runs `push_slot_problem` before the `is_saved_branch` path. Input: four pieces are open, one being `claude/bim-w1.4`. Its session has commits the review turned down, or unfinished ones, and pushes them to `claude/saved-w1.4`. That name is not in `open_work()`, so the push is refused. The same happens to any fifth measuring piece that tries to save. In a cloud container the work then exists only there and is lost when the container goes. The page still says such work \"goes up as it is\", and AGENTS.md says unfinished work is saved on `claude/saved-*`.",
+      "fix": "In `tools/gates.py`, never let the cap block a save: skip `push_slot_problem` for `claude/saved-*`. The saved branch can still count in `open_work`, so it stops new work. If Florin wants saves of a fifth piece refused, at least let an already open piece save its own work (match on item ID). Say which in gates.md and ADR 0214, and add a test with all four places taken."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The register says a session let through holds its place \"until its branch shows or its item lands\", and gates.md says a second session on the same item takes no second place. `started_items` only recognises a branch whose name carries the item ID (`item_id`). A W1.5 session that pushes `claude/reader-doors` is counted twice for a day, once as the branch and once as the started item, so a free place is refused.",
+      "fix": "Require the item ID in a measuring branch's name, or clear the started entry by the item ID in the branch's commit subjects. State the rule in gates.md and the register."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tests/test_open_work.py",
+        "tools/gates.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "kind": "lost data",
+          "problem": "`push_slot_problem` gives a place by exact branch name, so the saved copy of a piece that already has its place counts as a new piece. Input: four branches open, one of them claude/bim-w1.4. That developer has unfinished commits that cannot pass the push tests or review, so they check out claude/saved-w1.4 and push, the documented way to keep such work (gates.md, Saved branches). The push is refused because claude/saved-w1.4 is not in `open_work()`, and the work stays only in the cloud container. With fewer than four open the save passes, but the one piece then takes two places.",
+          "fix": "Let a claude/saved-* push through when `item_id(branch)` matches the item of a branch already in `open_work()`, and count a saved branch and its working branch with the same item as one place. A fifth, different item is still refused. Add a test: four open, save claude/saved-w1.4, which passes."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "`started_items` never retires a log entry once its branch has shown; it only hides the entry while the branch is open. If a session for W1.1 pushes its branch and Florin drops that branch the same day, W1.1 still holds a place for the rest of the 24 hours and new measuring sessions are refused. This goes against done-means 4 (a deleted branch frees a place) and the docstring's 'until its branch shows'. No test covers the dropped case.",
+          "fix": "When an item's branch is seen in `open_work()`, remove its entry from bt-open-work.log (or mark it as shown). Add a test: start, push, delete the branch, then a new session is let through."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "A started item and its branch are matched only through `item_id(branch)`. A measuring branch with no item ID in its name (for example claude/bim-walls) is counted once as a branch and again as the started item for a day. `start a session` then reports more open pieces than there are and refuses early.",
+          "fix": "For a branch with no ID in its name, take the item from its commit subjects ahead of main when matching it against the started items."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "The create_session hook has a 60 s timeout in .claude/settings.json. `open_work` runs a fetch, an ls-remote and per-branch git calls, each with its own 60 s limit. If GitHub hangs rather than refuses, the hook is killed before `Block` is raised. A killed hook does not block, so the session starts, although gates.md says GitHub out of reach blocks.",
+          "fix": "Give the network calls in `open_work` one short shared deadline well under 60 s, raising `Block` when it is used up, and test a timeout."
+        }
+      ],
+      "seconds": 58.6,
+      "tokens": {
+        "input": 140367,
+        "output": 8540
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0214-at-most-four-pieces-of-measuring-work-open.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.459.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "lost data",
+          "problem": "The new cap also refuses the saved-branch push that exists to keep unfinished work safe (ADR 0210). `push_gate` runs `push_slot_problem` before the `is_saved_branch` path. Input: four pieces are open, one being `claude/bim-w1.4`. Its session has commits the review turned down, or unfinished ones, and pushes them to `claude/saved-w1.4`. That name is not in `open_work()`, so the push is refused. The same happens to any fifth measuring piece that tries to save. In a cloud container the work then exists only there and is lost when the container goes. The page still says such work \"goes up as it is\", and AGENTS.md says unfinished work is saved on `claude/saved-*`.",
+          "fix": "In `tools/gates.py`, never let the cap block a save: skip `push_slot_problem` for `claude/saved-*`. The saved branch can still count in `open_work`, so it stops new work. If Florin wants saves of a fifth piece refused, at least let an already open piece save its own work (match on item ID). Say which in gates.md and ADR 0214, and add a test with all four places taken."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The register says a session let through holds its place \"until its branch shows or its item lands\", and gates.md says a second session on the same item takes no second place. `started_items` only recognises a branch whose name carries the item ID (`item_id`). A W1.5 session that pushes `claude/reader-doors` is counted twice for a day, once as the branch and once as the started item, so a free place is refused.",
+          "fix": "Require the item ID in a measuring branch's name, or clear the started entry by the item ID in the branch's commit subjects. State the rule in gates.md and the register."
+        }
+      ],
+      "seconds": 36.2,
+      "tokens": {
+        "input": 165617,
+        "output": 5220
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 94.9,
+  "tokens": {
+    "input": 305984,
+    "output": 13760
+  }
+}
