@@ -23,6 +23,7 @@ The run writes it last, after the workbook (`bim/run/view.py`).
 | | |
 |---|---|
 | Where | `viewer/house.3.js` in the run's folder, one for each draft, never written twice. Beside `draft/` and not in it: each start of the run moves `draft/` aside, and an open page would lose its file |
+| What a person opens | `viewer/index.html`: the run copies the page beside its file |
 | What a page opens | `viewer/the-house.js`, the newest, put in place whole by a rename. `now.js` takes its place with [#552](https://github.com/florinmarcus/builders_takeoff/issues/552) |
 | Its form | JSON inside one call, `house({...})`, as a page opened from a folder may load a script and no data. Every "<" is `\u003c`, so that it may stand inside a page too |
 | Edition | one more than the drafts made before and the files there. The draft's first sheet and the file say the same |
@@ -56,10 +57,12 @@ flowchart LR
     d -- "not ours, or newer" --> no["says so, and<br/>draws nothing"]
 ```
 
-- **It works nothing out.** Each number is a line or a size of the file, with the two decimals that the draft's own cells show. Null reads "not known".
+- **It works nothing out.** Each number is a line or a size of the file, with the two decimals that the draft's own cells show. Null reads "not known". The one thing that it counts is the rooms of a floor, as a person lays them beside the drawing.
 - **Nothing of a file runs.** A room's name comes off a drawing, so it may be anything. `read.js` turns every sign that means something to a browser into plain text, once, in names of fields too; a picture passes only as a PNG inside the file. And the page's own first line lets it run its own files alone and ask the network for nothing (a content policy: it holds from a folder too, tried in Chrome).
 - **Tested in a real browser** that Python starts itself, with the page walked through as a person would. Where there is no browser the test is red.
-- **Not tested yet:** the drawing itself. three.js is one file too large for the gate, so it comes by itself and Florin merges it; a stand-in (`tests/data/viewer/no_three.js`) takes its place till then. Other browsers, Windows and a real phone were not tried.
+- **The drawing is tested too**: from above, floor by floor, each colour has as much of the picture as its rooms have of the floor; with our colours faded the sheet is under them. In the test a frame is a timer, as none comes under the browser's own clock; and the browser draws with no graphics card.
+- **three.js** 0.188.0 (MIT, its licence on top) is one file, `three.js`, with only what the page uses. It is made by a fixed recipe, `tools/three/`, from the npm registry, with the versions and hashes of its lock file; its own hash stands in the test, so nobody changes it by hand. Nothing of the recipe is needed to run or test the viewer. Made anew only when the page uses more of it, or for a newer version.
+- **Not tried:** other browsers, Windows, a real phone.
 
 ## What turns red
 
@@ -73,6 +76,6 @@ flowchart LR
 
 **What no test sees:** a field that keeps its name and changes its meaning.
 
-**Built, and run on drawn houses alone.** No real house yet.
+**Built.** The file was written on 27 real jobs (1 Jan 2027, #599); the page was tried on drawn houses alone.
 
 **Code:** `bim/viewer/`, `bim/run/view.py`; the picture of a floor: `proto/w1451/pictures.py`. **Tests:** `tests/test_viewer_fields.py`, `test_viewer_scene.py`, `test_viewer_on_disk.py`, `test_viewer_page.py`.

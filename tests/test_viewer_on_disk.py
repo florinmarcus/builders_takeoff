@@ -38,7 +38,8 @@ def test_each_draft_has_a_file_of_its_own_and_both_say_the_same_edition(tmp_path
     again = job.go()
     assert again.view.name == f"house.{n + 1}.js" and drafted(tmp_path)[-1].startswith(f"Edition {n + 1}, ") and read(again.view)["edition"]["number"] == n + 1
     assert done.view.read_bytes() == was and (tmp_path / "viewer" / view.NOW).read_bytes() == again.view.read_bytes()
-    assert sorted(p.name for p in (tmp_path / "viewer").iterdir()) == [f"house.{n}.js", f"house.{n + 1}.js", "the-house.js"]
+    page = {p.name for p in view.PAGE.iterdir()}
+    assert {p.name for p in (tmp_path / "viewer").iterdir()} == {f"house.{n}.js", f"house.{n + 1}.js", "the-house.js", *page} and "index.html" in page
     assert {"step": view.STEP, "state": "done", "at": f"viewer/house.{n + 1}.js"}.items() <= facts(tmp_path)[-3].items()
 
 
@@ -62,7 +63,7 @@ def test_a_fault_in_the_viewers_file_is_told_and_costs_no_draft(tmp_path, monkey
     assert done.view is None and done.path.exists() and done.draft.lines and (got[-1]["step"], got[-1]["state"]) == ("run", "done")
     said, = (x for x in got[-3:] if x["step"] == view.STEP)
     assert said["state"] == "failed" and said["why"].startswith("a fault in the program: ") and "somebody" not in json.dumps(got)
-    assert not list((tmp_path / "viewer").glob("*.js"))
+    assert not list((tmp_path / "viewer").glob("*house*.js"))
 
 
 def test_no_edition_is_given_twice_after_a_file_that_failed(tmp_path, monkeypatch):

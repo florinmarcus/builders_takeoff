@@ -16,6 +16,7 @@ from bim.run.status import DONE, FAILED, Status
 from bim.viewer.scene import About, Floor, scene
 
 FOLDER, NOW = "viewer", "the-house.js"
+PAGE = Path(__file__).parents[1] / "viewer" / "page"         # what a person opens: `index.html` in the run's own folder
 STEP = "the viewer's file"
 
 
@@ -41,7 +42,7 @@ Shown = tuple[Mapping[str, str], Sequence[Floor]]           # `made_by`, `job` a
 
 
 def write(home: Path, e: Edition, shown: Callable[[], Shown], works: Sequence[Work], d: Draft, status: Status) -> Path | None:
-    """The file of this edition, whole or not at all, and a copy of it under the name that a page opens.
+    """The file of this edition, whole or not at all, a copy of it under the name that the page opens, and the page beside it.
     Whatever goes wrong here is told, and the draft, which is written by now, stands."""
     try:
         its, floors = shown()
@@ -51,6 +52,8 @@ def write(home: Path, e: Edition, shown: Callable[[], Shown], works: Sequence[Wo
         new = to.with_suffix(".new")
         new.write_text(as_script(said), encoding="utf-8")
         os.replace(new, to)
+        for p in PAGE.iterdir():
+            shutil.copyfile(p, to.with_name(p.name))
         shutil.copyfile(to, new)
         os.replace(new, to.with_name(NOW))
     except Exception as x:                                    # not one of its faults may cost a draft

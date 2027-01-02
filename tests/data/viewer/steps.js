@@ -6,6 +6,8 @@ addEventListener('error', (e) => said.errors.push(e.message)); addEventListener(
 addEventListener('securitypolicyviolation', (e) => said.stopped.push(e.blockedURI));
 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); // each picture that the page sets out to show
 Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { said.pictures.push(String(v)); src.set.call(this, v); } });
+// the browser runs by a clock of its own here, and under it no frame comes: a frame is a timer, so the picture is the same each time
+window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 1);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 addEventListener('load', async () => {
   await wait(50);
@@ -19,6 +21,11 @@ addEventListener('load', async () => {
       $('#find').value = ''; $('#find').dispatchEvent(new Event('input'));
       $('[data-b=tour]').click();
       said.tour = []; for (let i = 0; i < document.querySelectorAll('#track button').length; i++) { $(`[data-k="${i}"]`).click(); said.tour.push(flat($('#tour'))); }
+      said.drawn = []; $('[data-m=top]').click(); // from above, what colours the picture has, for each floor that has its walls-and-rooms stop
+      const colours = () => { const c = $('#v canvas'), k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const x = k.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, k.width, k.height).data, n = {};
+        for (let i = 0; i < d.length; i += 4) { const q = [0, 1, 2].map((j) => Math.round(d[i + j] / 8) * 8).join(); n[q] = (n[q] || 0) + 1; } return { colours: n, of: d.length / 4 }; };
+      const settled = async () => { let was = ''; for (let n = 0; n < 60; n++) { await wait(60); const now = colours(), key = JSON.stringify(now.colours); if (key === was && n > 3) return now; was = key; } throw new Error('the picture does not come to rest'); };
+      for (let i = 0; i < said.tour.length; i++) if (/: the rooms/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); const all = await settled(); $('#draw').click(); said.drawn.push({ all, bare: await settled() }); $('#draw').click(); }
       said.tags = [...document.querySelectorAll('.tags>div')].map((d) => d.textContent);
     }
     said.asked = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => !/^(file|data):/.test(n)); said.before = said.stopped.length; said.shown = [...said.pictures];

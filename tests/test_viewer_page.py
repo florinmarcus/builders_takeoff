@@ -1,8 +1,8 @@
 """The BIM model viewer's page in a real browser, with nobody's help (W1.573; design: architecture/design/viewer.md, "The page"). Python starts the browser itself, opens the
-page from a folder as a person would, and holds what stands on it against the file. Where there is no browser this is red, never skipped.
-three.js is not in yet: a stand-in takes its place, so the drawing itself is not tested here."""
+page from a folder as a person would, and holds what stands on it, and what is drawn, against the file. Where there is no browser this is red, never skipped."""
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from bim.bimmodel.geometry import shoelace_area
 from bim.run.view import as_script
 from tests import joblist_house as d
 from tests.test_viewer_scene import F, fits, made, read
@@ -53,16 +54,20 @@ def a_run():
     return made(read(d.ground(), doors=d.doors(d.door(1, "P", (5.05, 3.0)))), read(d.upper(), F))[0]
 
 
-def opened(tmp_path, file):
+def read_file(path):
+    text = path.read_text(encoding="utf-8")
+    return json.loads(text[len("house("):-len(");\n")])
+
+
+def opened(tmp_path, file, folder=PAGE):
     """The page with this file in its folder, walked through by `steps.js`: what was read on it. `file` None: no house came with it."""
     at = tmp_path / "page"
-    shutil.copytree(PAGE, at)
+    shutil.copytree(folder, at)
     shutil.copy(DATA / "steps.js", at)
-    shutil.copy(DATA / "no_three.js", at / "three.js")
     (at / "the-house.js").write_text("" if file is None else as_script(file), encoding="utf-8")
     page = (at / "index.html").read_text(encoding="utf-8")
     (at / "index.html").write_text(page.replace('<script src="three.js">', '<script src="steps.js"></script>\n<script src="three.js">'), encoding="utf-8")
-    got = subprocess.run([browser(), "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp_path / 'profile'}", "--window-size=1366,768", "--virtual-time-budget=20000",
+    got = subprocess.run([browser(), "--headless=new", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--force-prefers-reduced-motion", "--no-first-run", f"--user-data-dir={tmp_path / 'profile'}", "--window-size=1366,768", "--virtual-time-budget=20000",
                           "--dump-dom", (at / "index.html").as_uri()], capture_output=True, encoding="utf-8", timeout=120, check=False)
     said = re.search(r'<pre id="said">(.*?)</pre>', got.stdout, re.DOTALL)
     assert said, f"the page did not come to its end: {got.stdout[-300:]} {got.stderr[-600:]}"
@@ -144,6 +149,51 @@ def test_a_wall_whose_foot_is_not_known_has_no_height(tmp_path):
     said = opened(tmp_path, file)
     tour = " ".join(said["tour"])
     assert "Inside walls: some heights are known, some not." in tour and "2.40 m high" not in tour
+
+
+def test_a_run_leaves_the_page_beside_its_house_and_it_opens(tmp_path):
+    """What a person gets: the folder `viewer/` of the run, and `index.html` in it."""
+    from tests.test_run_parts import Fake, G, Job, house
+    job = Job(tmp_path, Fake({G: house()[G]}))
+    job.look()
+    _, done = job.doubts()
+    assert {p.name for p in PAGE.iterdir()} <= {p.name for p in done.view.parent.iterdir()}
+    said = opened(tmp_path / "again", read_file(done.view), done.view.parent)
+    assert said["rows"] and "A made-up house" in said["title"]
+
+
+THREE = "8d4def2c659f7678b0ba2f706e30d13061fb43db8dd4abe7018ea38f17d83e0e"
+
+
+def test_three_js_is_the_very_file_that_its_recipe_makes_and_has_its_licence():
+    """`tools/three/`: version 0.188.0 from the npm registry. Another hash: made anew, and this line with it, or changed by hand, which nobody may."""
+    text = (PAGE / "three.js").read_bytes()
+    assert hashlib.sha256(text).hexdigest() == THREE and b"three.js 0.188.0" in text[:60] and b"The MIT License" in text[:120]
+    names = text.decode("utf-8")[:6000]                       # the file begins with the names it gives on
+    used = {n for f in ("draw.js", "page.js") for n in re.findall(r"\bT\.([A-Z]\w+)", (PAGE / f).read_text(encoding="utf-8"))}
+    assert not {n for n in used if f"{n}:()=>" not in names}, "the page uses a part of three.js that the file does not hold: make it anew, by tools/three/"
+
+
+def near(seen, colour):
+    """How much of the picture has about this colour, as a share."""
+    want = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+    return sum(n for c, n in seen["colours"].items() if all(abs(int(v) - w) <= 12 for v, w in zip(c.split(","), want, strict=True))) / seen["of"]
+
+
+def test_the_house_is_drawn_floor_by_floor_in_its_colours_and_the_drawing_under_it(tmp_path):
+    """From above, one floor at a time: each colour has its share of the picture, by the outlines of its rooms. Fade our colours, and the sheet is under them."""
+    file = example("whole")
+    said, colours = opened(tmp_path, file), {"living": "#ffd665", "kitchen": "#a6e2a4", "sleeping": "#d3c0ff", "wet": "#a3f3fb", "hall": "#fff3c6", "storage": "#c495f1"}
+    floors = [f for f in file["floors"] if f["measured"]]
+    assert len(said["drawn"]) == len(floors) == 3
+    for f, seen in zip(floors, said["drawn"], strict=True):
+        rooms = [t for t in file["things"] if t["floor"] == f["id"] and t["kind"] == "room" and t["held"] == "counted"]
+        m2 = {use: sum(abs(shoelace_area(ring)) for t in rooms if t["use"] == use for ring in t["outline"]) for use in colours}
+        drawn = {use: near(seen["all"], colour) for use, colour in colours.items()}
+        scale = sum(m2.values()) / sum(drawn.values())                                         # how large a picture's pixel is, the page's own matter
+        off = {use: (round(m2[use], 1), round(drawn[use] * scale, 1)) for use in colours if abs(drawn[use] * scale - m2[use]) > max(1.5, 0.2 * m2[use])}                # a dark edge runs round each room
+        assert not off, (f["name"], off)
+        assert near(seen["bare"], "#ffffff") > 1.5 * near(seen["all"], "#ffffff")              # our colours faded: the white sheet under them
 
 
 def test_the_examples_fit_the_contract_and_the_hard_one_fails_where_it_should():
