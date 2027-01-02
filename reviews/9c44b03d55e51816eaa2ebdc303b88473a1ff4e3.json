@@ -1,0 +1,98 @@
+{
+  "tree": "9c44b03d55e51816eaa2ebdc303b88473a1ff4e3",
+  "head": "b7ed4f972f3a5478889cfacc54f9a9bd7261c264",
+  "base": "b5144b1bae6ab379322237e041e7655af14fcc15",
+  "branch": "claude/bim-w1.591",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:29:21Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_viewer_page.py",
+      "kind": "remark",
+      "problem": "The change makes question lines in the tour's rooms stop clickable (the new `[data-q]` branch of `$('#tour').onclick` in page.js). No test clicks one: the new asserts only read the stop's text, and tests/data/viewer/steps.js clicks question lines only inside `#card`. If that branch broke, the tests would stay green.",
+      "fix": "In tests/data/viewer/steps.js, on the ground floor's rooms stop, click a `#tour [data-q]` line and record the card text. In test_viewer_page.py, assert that it holds the full question and \"Ground floor, the rooms (the same of each)\"."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "The new card bullet says only that a thing in doubt with its whole floor never says \"No doubt found\". The brief W1.591 (Principles, principle 4) says more: no thing with no doubt of its own, on a floor that is asked about, says it. In `bim/viewer/page/ui.js` `sure()`, a thing whose `sure` is \"no doubt found\" and whose `wide` is not empty shows \"No doubt found.\" above \"One question is about the whole floor, and so about this too\". A floor question makes nothing less sure, so this state can arise. The doc and the brief then differ on what the card may say.",
+      "fix": "Settle which rule holds. Either drop the \"No doubt found.\" word in `sure()` when `e.wide.length` is not 0, or write in the bullet that such a thing still says \"No doubt found\" with the floor line under it, and tell the manager that this departs from the brief."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "The bullet \"It works nothing out\" says the one thing the page counts is the rooms of a floor. The card bullet above it now has the page count too: \"how many questions are about its whole floor\" and \"And 4 more\" (and `about()` in ui.js shows \"these N\").",
+      "fix": "Reword to: \"It adds up no quantity. It counts only things to read: the rooms of a floor, the questions, and the things a question is about.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/ui.js",
+        "tests/test_viewer_page.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_viewer_page.py",
+          "kind": "remark",
+          "problem": "The change makes question lines in the tour's rooms stop clickable (the new `[data-q]` branch of `$('#tour').onclick` in page.js). No test clicks one: the new asserts only read the stop's text, and tests/data/viewer/steps.js clicks question lines only inside `#card`. If that branch broke, the tests would stay green.",
+          "fix": "In tests/data/viewer/steps.js, on the ground floor's rooms stop, click a `#tour [data-q]` line and record the card text. In test_viewer_page.py, assert that it holds the full question and \"Ground floor, the rooms (the same of each)\"."
+        }
+      ],
+      "seconds": 18.0,
+      "tokens": {
+        "input": 168139,
+        "output": 2369
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/viewer.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "The new card bullet says only that a thing in doubt with its whole floor never says \"No doubt found\". The brief W1.591 (Principles, principle 4) says more: no thing with no doubt of its own, on a floor that is asked about, says it. In `bim/viewer/page/ui.js` `sure()`, a thing whose `sure` is \"no doubt found\" and whose `wide` is not empty shows \"No doubt found.\" above \"One question is about the whole floor, and so about this too\". A floor question makes nothing less sure, so this state can arise. The doc and the brief then differ on what the card may say.",
+          "fix": "Settle which rule holds. Either drop the \"No doubt found.\" word in `sure()` when `e.wide.length` is not 0, or write in the bullet that such a thing still says \"No doubt found\" with the floor line under it, and tell the manager that this departs from the brief."
+        },
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "The bullet \"It works nothing out\" says the one thing the page counts is the rooms of a floor. The card bullet above it now has the page count too: \"how many questions are about its whole floor\" and \"And 4 more\" (and `about()` in ui.js shows \"these N\").",
+          "fix": "Reword to: \"It adds up no quantity. It counts only things to read: the rooms of a floor, the questions, and the things a question is about.\""
+        }
+      ],
+      "seconds": 24.2,
+      "tokens": {
+        "input": 116964,
+        "output": 3536
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 42.3,
+  "tokens": {
+    "input": 285103,
+    "output": 5905
+  }
+}
