@@ -167,7 +167,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     used = {p for f in floors for p in f.pages}
     some = listing.parts(storeys, works)                      # the floors with rooms that are not theirs
     read_, old = [x.floor for x in looked if x.storey.reading], _old(looked)
-    notes = [*_nothing(looked), *large_gap.notes(works, some), *part.notes(not_mine, {s.name: s.part for s in storeys if s.part}), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old)), *old_plans.notes(job, old), ONCE, *_gone(looked, d), *(x.note for x in looked if x.note), *by_type.notes(looked), *_scope(not_yours), *listing.as_drawn(works, not_yours, bool(some)), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+    notes = [*large_gap.notes(works, some), *part.notes(not_mine, {s.name: s.part for s in storeys if s.part}), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old)), *old_plans.notes(job, old), *_nothing(looked), ONCE, *_gone(looked, d), *(x.note for x in looked if x.note), *by_type.notes(looked), *_scope(not_yours), *listing.as_drawn(works, not_yours, bool(some)), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
              *_took(home, floors, clock)]
@@ -225,7 +225,8 @@ def _aside(home: Path) -> None:
 
 
 def _nothing(looked: Sequence[_Looked]) -> list[str]:
-    return [] if any(x.storey.reading for x in looked) else ["No floor is measured: this draft has no quantities."]
+    way = f" {refusals.WAY_BACK}" if any(refusals.KEY in x.told for x in looked) else ""
+    return [] if any(x.storey.reading for x in looked) else [f"No floor is measured: this draft has no quantities.{way}"]
 
 
 def _gone(looked: Sequence[_Looked], d: dr.Draft) -> list[str]:

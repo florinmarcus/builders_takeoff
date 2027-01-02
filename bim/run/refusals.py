@@ -39,6 +39,8 @@ WAYS = {
     REST: (f'Say "{REST}" if you will add what is missing yourself.', "You said to count the rest, and to add what is missing yourself"),
 }
 
+WAY_BACK = f'To have those of a floor that is not supported, say "{REST}" at the second stop, or "{OUTSIDE}" if that is so.'
+
 
 def _either() -> str:
     return " or ".join(f'"{x}"' for x in WAYS)
@@ -85,4 +87,4 @@ def why_not(x: Mapping, way_on: str) -> str:
     return f"Not supported: {x['why']}. {way_on} Or say at the second stop {_either()}, and it is counted."
 
 
-__all__ = ["KEY", "OUTSIDE", "QUESTION", "REFUSALS", "REST", "WAYS", "Refusal", "record", "seen", "why_not"]
+__all__ = ["KEY", "OUTSIDE", "QUESTION", "REFUSALS", "REST", "WAYS", "WAY_BACK", "Refusal", "record", "seen", "why_not"]
