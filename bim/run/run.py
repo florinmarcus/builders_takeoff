@@ -26,6 +26,7 @@ from bim.run import (
     height_on_walls,
     how_many,
     large_gap,
+    left_pages,
     listing,
     money,
     old_plans,
@@ -76,7 +77,7 @@ class Steps(Protocol):
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None: ...
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
-    def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
+    def write(self, d: dr.Draft, notes: Sequence[str], to: Path, unused: Sequence[tuple[str, int, str]]) -> Path: ...
     def names(self) -> Mapping[str, str]: ...                 # for the viewer: `made_by`, the version of the tool; `job`, its name; `run`, its id
     def drawing(self, f: Floor, at: Path) -> Mapping | None: ...                # a plan as it is drawn: its `picture` and `box`; None: no scale
 
@@ -163,14 +164,15 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         of = [(x.floor, x.at, x.storey.reading.scale) for x in looked if x.storey.name in names]
         faults += steps.check(of, answers[n - 1], home / "list" / str(n) if len(blocks) > 1 else home / "list")
     used = {p for f in floors for p in f.pages}
+    left = [p for p in pages if p not in used]
     some = listing.parts(storeys, works)                      # the floors with rooms that are not theirs
     read_, old = [x.floor for x in looked if x.storey.reading], _old(looked)
     notes = [*large_gap.notes(works, some), *part.notes(not_mine, {s.name: s.part for s in storeys if s.part}), *jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_), old_plans.of_job(old)), *old_plans.notes(job, old), ONCE, *_gone(looked), *(x.note for x in looked if x.note), *by_type.notes(looked), *_scope(not_yours), *listing.as_drawn(works, not_yours, bool(some)), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
-             *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
+             *left_pages.note(left, seems.drawn),
              *_took(home, floors, clock)]
     e = view.edition(home)
-    path = steps.write(d, [*notes, e.words], home / "draft")
+    path = steps.write(d, [*notes, e.words], home / "draft", left_pages.rows(left, seems.drawn))
     return Done(path, d, tuple(notes), view.write(home, e, lambda: _shown(steps, storeys, looked), works, d, status))
 
 

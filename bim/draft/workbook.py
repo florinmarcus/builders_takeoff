@@ -38,12 +38,14 @@ QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16
 REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("What we did with it", 60), ("Storey", 16), ("Which lines", 42))
 NOT_YOURS = ("The rooms you said are not yours, as measured. None of this is in the draft take-off, and nothing in doubt here is asked about. "
              "A wall between one of these rooms and a room of yours is in your part.")
+UNUSED = "No floor of this draft was read with these pages. Those with a title of a plan, a section or an elevation stand first."
 ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 
 
-def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
-    """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet."""
+def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), unused: Sequence[tuple[str, int, str]] = ()) -> Path:
+    """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet.
+    `unused`: the pages of the folder that were not used, each with its file, its number and what it shows by its title."""
     book = Workbook()
     _first(book.active, d, job, notes)
     _takeoff(book.create_sheet("Draft take-off"), d, job)
@@ -54,6 +56,8 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
         _table(book.create_sheet("Your answers"), "Your answers", ANSWERED, REPLIES, [(x.name, x.about, x.said, x.did, ", ".join(x.storeys), runs(x.refs) or "None") for x in d.replies])
     _table(book.create_sheet("Not measured"), "Not measured", "What a house needs and this draft does not hold, the kinds of work that cost most first. Nothing here is a zero: it is not known.",
            (("Ref", 8), ("What", 58), ("Storey", 16), ("Why not", 64), ("Where to look", 60)), [(x.ref, x.name, x.storey or "Whole house", "\n".join((*([x.why] if x.why else []), *x.words)), x.where) for x in d.not_measured])
+    if unused:
+        _table(book.create_sheet("Pages not used"), "Pages not used", UNUSED, (("File", 70), ("Page", 8), ("By its title", 40)), unused)
     book.save(path)
     return path
 

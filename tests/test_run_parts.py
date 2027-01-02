@@ -95,7 +95,8 @@ class Fake:
         to.mkdir(parents=True)
         return []
 
-    def write(self, d, notes, to):
+    def write(self, d, notes, to, unused=()):
+        self.unused = list(unused)
         to.mkdir(parents=True)
         (to / "draft.txt").write_text("\n".join(notes))
         return to / "draft.txt"
@@ -566,7 +567,7 @@ def test_an_answer_for_all_floors_stands_on_the_others_when_one_is_read_again(tm
     (ceiling,) = [q for q in asked if q["question"] == "ceiling"]
     assert list(ceiling["stands_on"]) == [G] and {s for q in asked for s in q["stands_on"]} == {G}
     assert all(get(got.draft, st, li.CEILING) == was[st] for st in (F, S)) and get(got.draft, G, li.CEILING) != was[G]
-    notes = [x for x in got.notes if "was not used" in x]
+    notes = [x for x in got.notes if x.startswith("An answer at the third stop was not used")]
     assert len(notes) == 3 and all("its floor was read again" in x and f"{G}. Where" in x and F not in x and S not in x for x in notes), notes
 
 
@@ -826,7 +827,7 @@ def test_no_kind_of_work_is_missing_with_no_reason(tmp_path, not_yours):
     assert {x.line.item for x in d.lines} <= {i for w in work.WORKS if w.name not in not_yours for i in w.items}
     assert ("ceiling" in [q["question"] for q in asked]) == ("Ceilings" not in not_yours)
     assert not not_yours or any(f"Ruled out at the first stop, as not your work: {', '.join(not_yours)}." == x for x in done.notes)
-    assert "Pages of the folder that were not used: Site.pdf page 1." in done.notes
+    assert "1 page of the folder was not used: see the sheet 'Pages not used'." in done.notes and job.steps.unused == [("Site.pdf", 1, "")]
 
 
 # ---- going on, and a changed answer ----------------------------------------------------------------------------------------------------------

@@ -154,6 +154,9 @@ flowchart LR
 
 Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where rooms are not their work, [not your work](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
 
+<a id="pages-not-used"></a>
+**Pages not used** (W1.588, `bim/run/left_pages.py`): the first sheet has one line: how many pages of the folder no floor was read with. By name it gives only those with a title of a plan, a section or an elevation, 12 at most, as a person may miss one. The last sheet has them all, a row a page, those first. Which have such a title is kept, by file and page, from [the first stop's reading of every page](run.md#what-the-job-is-w1479); a run begun before that says only how many.
+
 **The edition** (W1.570): the first sheet says which making of the draft it is, and when: "Edition 3, 1 Jan 2027, 14:05." [The viewer's file](viewer.md) says the same, so a person sees whether the two belong together. Each question and answer keeps the doubts it is made of, so that the viewer can show where.
 
 **The scale, where a sheet is a little off** (W1.502, [the rule](reader-scale.md#page-scale)): the first sheet says it once for a floor, in one sentence: the printed scale that was used, what is off it (the drawing's sizes, its bar, or sizes elsewhere on the sheet) and by how much, and how far the areas may be off. It says so where nothing in the drawing checks the scale, and names what else speaks against an answer. No line of the draft is in doubt for it.

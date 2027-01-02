@@ -337,10 +337,10 @@ class Scripts:
             (to / "checks.txt").write_text(f"{ONCE}\n\n{said.getvalue()}", encoding="utf-8")
         return json.loads((to / "list.json").read_text(encoding="utf-8"))["missed_marks"]
 
-    def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path:
+    def write(self, d: dr.Draft, notes: Sequence[str], to: Path, unused: Sequence[tuple[str, int, str]] = ()) -> Path:
         to.mkdir(parents=True, exist_ok=True)
         job = self.folder.resolve().name
-        return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes)
+        return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes, unused)
 
     def names(self) -> dict[str, str]:
         r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, encoding="utf-8", check=False)
