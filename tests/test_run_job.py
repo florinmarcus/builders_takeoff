@@ -191,10 +191,14 @@ def test_the_draft_says_how_far_its_kind_of_job_was_tried(kind, monkeypatch):
     def top():
         return jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
     old = not jb.KINDS[kind].is_all_new
-    assert ("tried on drawn papers only: please check" in top()) is (kind in ("new", "new house")) and "by the papers, confirmed" in top()
+    assert ("tried on drawn papers only: please check" in top()) is (kind == "new house") and "by the papers, confirmed" in top()
     assert ("Work on an old building: we have run this on a few real jobs. No estimator has checked one yet. Look at it with more care." in top()) is old
     monkeypatch.setattr(jb, "OLD_BUILDINGS", (9, 4))          # one line of the code, filled from the scorer's record
     assert ("we have run this on 9 real jobs and measured 4 of them ourselves. No estimator" in top()) is old
+    care = "No estimator has checked one yet. Look at it with more care."
+    assert (f"A new house on a clear plot: we have run this on a number of real jobs. {care}" in top()) is (kind == "new")
+    monkeypatch.setattr(jb, "CLEAR_PLOTS", (7, 3))
+    assert (f"A new house on a clear plot: we have run this on 7 real jobs and measured 3 of them ourselves. {care}" in top()) is (kind == "new")
 
 
 def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():

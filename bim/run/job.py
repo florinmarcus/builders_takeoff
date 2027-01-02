@@ -31,7 +31,7 @@ class Kind:
 
 OURS = "We measure the new house. We do not measure "
 KINDS = {
-    NEW: Kind("a new house on a clear plot", True, True, "an old house", is_tried=False, measured=f"{OURS}an old one."),
+    NEW: Kind("a new house on a clear plot", True, True, "an old house", measured=f"{OURS}an old one."),
     IN_PLACE: Kind("a new house in place of an old one", True, True, "the old house", " The old house on the plot is pulled down first.",
                    measured=f"{OURS}the old one."),
     BESIDE: Kind("a new house beside one that stays", True, False, "the house that stays", "", " The house that stays is not measured.",
@@ -53,6 +53,7 @@ HOUSE, OUTLINE, NO, UNSURE = OLD = ("the old house", "its outline", "no", "canno
 STATUS = "status"                         # the list's question "Is all of this new work?"
 # work on old buildings: on how many real jobs it was run, and how many of them we measured ourselves, by the scorer's record. None: not counted yet
 OLD_BUILDINGS: tuple[int | None, int | None] = (None, None)
+CLEAR_PLOTS: tuple[int | None, int | None] = (None, None)          # the same of a new house on a clear plot: only the jobs that the run itself calls so
 NOT_APART = "Old and new are not told apart: every number counts all of it as new work."
 BY_PAPERS, BY_PERSON = "the papers, confirmed", "a person"
 MOST_SHOWN = 6                            # sentences in one question
@@ -341,12 +342,14 @@ def _not_read(x: Found) -> list[str]:
 
 
 def _tried(x: Kind) -> str:
-    """How far this kind of job was tried. The last sentence but one goes once an estimator has checked a draft of an old building."""
-    if x.is_all_new:
+    """How far this kind of job was tried. The last sentence but one goes once an estimator has checked a draft of that kind."""
+    if x.is_all_new and x != KINDS[NEW]:
         return "" if x.is_tried else " This kind of job was tried on drawn papers only: please check."
-    run, measured = OLD_BUILDINGS
-    how = "we have run this on a few real jobs" if None in OLD_BUILDINGS else f"we have run this on {run} real jobs and measured {measured} of them ourselves"
-    return f" Work on an old building: {how}. No estimator has checked one yet. Look at it with more care."
+    what, tried, few = "Work on an old building", OLD_BUILDINGS, "a few"
+    if x.is_all_new:
+        what, tried, few = "A new house on a clear plot", CLEAR_PLOTS, "a number of"
+    how = f"{few} real jobs" if None in tried else "{} real jobs and measured {} of them ourselves".format(*tried)
+    return f" {what}: we have run this on {how}. No estimator has checked one yet. Look at it with more care."
 
 
 def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = (), not_apart: str = NOT_APART) -> list[str]:
