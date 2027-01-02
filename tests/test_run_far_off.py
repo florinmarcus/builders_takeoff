@@ -41,7 +41,7 @@ def test_the_other_floors_are_as_if_a_person_had_left_that_one_out_and_each_hous
     wide.look()
     was, now = ([(x.line.key, x.line.quantity, x.description, x.state) for x in j.doubts()[1].draft.lines] for j in (left, wide))
     assert was == now and {x[0][0] for x in now} >= {G, li.HOUSE} and F not in {x[0][0] for x in now}
-    assert all(x[2].endswith("total of the whole house, without First floor") for x in now if x[0][0] == li.HOUSE)
+    assert all(x[2].endswith("total of the floors measured, without First floor") for x in now if x[0][0] == li.HOUSE)
 
 
 def test_a_door_height_typed_on_that_floor_is_still_the_houses(tmp_path):

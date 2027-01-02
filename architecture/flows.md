@@ -111,6 +111,7 @@ flowchart LR
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/viewer/` | `architecture/design/viewer.md` |
 | `bim/run/` | `architecture/design/run.md` |
+| `bim/run/refusals.py` | `architecture/design/run.md` |
 | `bim/run/question.py` | `architecture/design/run-questions.md` |
 | `bim/run/floor_questions.py` | `architecture/design/run-questions.md` |
 | `bim/run/height_on_walls.py` | `architecture/design/run-questions.md` |
@@ -134,6 +135,7 @@ flowchart LR
 | `evals/miss_buckets.py` | `architecture/design/golden-set.md` |
 | `evals/dictionary.py` | `architecture/design/golden-set.md` |
 | `evals/nrm2.py` | `architecture/design/golden-set.md` |
+| `evals/refused.py` | `architecture/design/evals-by-house.md` |
 | `evals/net_gross.py` | `architecture/design/evals-by-house.md` |
 | `evals/net_gross_walls.py` | `architecture/design/evals-by-house.md` |
 | `evals/net_gross_doors.py` | `architecture/design/evals-by-house.md` |

@@ -178,21 +178,44 @@ A space in no room was named, but not how much it weighs, so a draft with most o
 flowchart LR
     r["a floor, read"] --> q{"in no room: over a<br/>quarter of the floor<br/>that is listed?"}
     q -- "no" --> n["nothing new is said"]
-    q -- "yes" --> s["stop 2 says both m2,<br/>and that it can be read<br/>again, once"]
-    s -- "the person goes on" --> d["the draft's first note<br/>says both m2"]
+    q -- "yes" --> s["stop 2: not supported;<br/>both m2, and that it can<br/>be read again, once"]
+    s -- "yes, and no more" --> o["the floor is in<br/>no number"]
+    s -- "the person brings<br/>it back" --> d["the draft's first note<br/>says both m2"]
     s -- "--read-again FLOOR" --> t["the floor is read anew;<br/>the first reading is kept"]
     t --> w{"stop 2 names both<br/>readings by m2:<br/>which one stands?"}
     w -- "yes" --> two["the second"]
     w -- "the first reading" --> one["the first, with all<br/>that was said of it"]
 ```
 
+- **Since W1.579 such a floor is [not supported](#not-supported)**: what follows here is said of one that a person brought back.
 - **The words**: "Ground floor: about 80.0 m2 is in no room, and the list has 9.60 m2 of floor there. It is in no number." Where the walls do not show that it is inside: "These may be rooms, or outside the house: look at the picture", and only then the way on. Where the stop's picture does not mark each of them, and on the draft, which has no picture, it says "the plan". First of all notes on the draft's first sheet. Two such spaces are named by their two sizes, never as a sum, as both are rough. No number of the draft moves. The quarter is [a guess](rules-register.md#the-single-run).
 - **It is the same space that [is named as in no room](quantities.md#spaces-left-out)**: what is not named there is not weighed here.
-- **The person decides, not the run.** Stop 2 says that the floor can be read again: "it may or may not find it". The question file says how (`read_again`).
+- **A person may bring it back or have it read again.** Stop 2 says that the floor can be read again: "it may or may not find it". The question file says how (`read_again`).
 - **Only that floor is read anew**, under a mark of its own and at the scale a person gave for the first; the other floors and their answers stay. Its stop 2 is asked again. An answer of gate 3 that stood on the first reading is not used for the second, and one given for several floors at once stands on the others; the draft names it, and says that what is still in doubt was asked again or is marked in the list.
 - **Once a reading.** Beside the folder of a floor's readings, `read again.txt` names the one that was read anew, and `stands.txt` the one that stop 2 showed last, which is the one `--read-again` takes; other papers or another scale make another reading. A second try is refused in a sentence. Where the stairs failed, `--read-again` mends them first, and nothing else is offered till then.
 - **Which one stands** is the person's word, and the draft's first sheet says that the floor was read twice and which reading it stands on. Where the second did not end, the first stands and the draft says why.
 - A space's name in the middle of a question's few words is written out on the first sheet, never as three dots.
+
+<a id="not-supported"></a>
+### Not supported (W1.579)
+
+What we do not cover is refused, not listed with a warning ([ADR 0274](../../decisions/0274-a-floor-we-do-not-support-is-in-no-number.md)). `refusals.REFUSALS` is one list, a line for each kind: its name, as [the reader's list](bim-reader.md#built-and-not-supported-w1312) has it, what it sees in a floor that was read, and why in words. One line today: a large part in no room.
+
+```mermaid
+flowchart TD
+    r["a floor, read"] --> l{"is it one of<br/>the list?"}
+    l -- no --> s["the second stop,<br/>as for any floor"]
+    l -- yes --> q["the second stop says it first:<br/>not supported, why, that it can be read<br/>again, and how to bring it back"]
+    q -- "yes, and no more" --> out["in no number; 'Not measured'<br/>says why, and what may be done"]
+    q -- "yes, and 'outside the house'<br/>or 'count the rest'" --> in["every line as before; the first<br/>sheet says who brought it back"]
+    q -- "nobody answers" --> out2["not measured,<br/>as any floor"]
+```
+
+- **"Yes" alone does not bring it back**, and the stop says so first of all: "This floor is not supported, and will be in no number, unless you say one of the two things below."
+- **Two ways**, in the answer file `"not_supported"`: "outside the house", where what is in no room is no part of it, or not of this job, as where an office floor goes on past the edge of the job; "count the rest", where the person adds what is missing. Neither makes m2 out of a rough size, and what is asked about those spaces stays as it is.
+- **The other floors** hear of it as of any floor that is not measured: a total of the house is without it, and says so.
+- **The status file** has its name in the list and its numbers (`not_supported`), and [`evals/refused.py`](evals-by-house.md#what-was-refused) counts them over many jobs.
+- A new kind is a line in that list, and no branch in the run: `tests/test_refusals.py` proves it with one that only the test knows.
 
 ### A wall far off the plan (W1.554)
 
@@ -422,7 +445,8 @@ flowchart LR
 | `bim/run/by_type.py`, `bim/joblist/wall_types.py` | gates 1 and 2: whether inside walls are priced by type, and the type of each; into the BIM model, and the lines' groups |
 | `bim/run/part.py`, `theirs.py` | gates 1 and 2: [only a part is theirs](part-of-a-job.md), asked and taken; what follows from it in the draft |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
-| `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
+| `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): its sizes, the words of the first sheet and of stop 2 |
+| `bim/run/refusals.py` | [not supported](#not-supported): the list, and the two ways to bring a floor back |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/view.py` | [the viewer's file](viewer.md), and the draft's edition |
 | `bim/run/listing.py` | floors to the list, it to the draft, [their part](part-of-a-job.md) cut |
