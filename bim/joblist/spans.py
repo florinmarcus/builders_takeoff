@@ -35,7 +35,12 @@ def of_line(m: BimModel, x: Holds) -> dict[str, tuple[Span, ...]]:
 
 def parts(m: BimModel, of: Spans) -> tuple[tuple[str, tuple[Span, ...]], ...]:
     """As a line keeps them: only of the walls that it does not hold whole."""
-    return tuple((i, s) for i, s in of.items() if s != whole(m.walls[i]))
+    return tuple((i, s) for i, s in of.items() if not is_whole(m.walls[i], s))
+
+
+def is_whole(w: Wall, of: Sequence[Span]) -> bool:
+    """Whether these are all of a wall, but for the noise of a sum."""
+    return w.length - long(of) <= HAIR_M
 
 
 def joined(of: Iterable[Span]) -> tuple[Span, ...]:
@@ -98,4 +103,4 @@ def pieces(m: BimModel, of: Spans) -> list[tuple[str, Pt, Pt]]:
     return [(i, at(m.walls[i], a), at(m.walls[i], b)) for i, s in of.items() for a, b in s]
 
 
-__all__ = ["Span", "Spans", "along", "common", "holds", "joined", "length", "long", "of_line", "parts", "pieces", "rest", "share", "whole"]
+__all__ = ["Span", "Spans", "along", "common", "holds", "is_whole", "joined", "length", "long", "of_line", "parts", "pieces", "rest", "share", "whole"]

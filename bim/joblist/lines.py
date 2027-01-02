@@ -411,7 +411,7 @@ def parts_of_walls(m: BimModel, of: sp.Spans) -> Walls:
         across += sum(0.0 < x < 1.0 for x in sized.values())
         all_ = qty.total_wall_areas(m, [i], left)
         whole = all_.gross.number, all_.gross.number - all_.deducted.number
-        part = whole if spans == sp.whole(w) else _part(m, w, spans, whole, sized)
+        part = whole if sp.is_whole(w, spans) else _part(m, w, spans, whole, sized)
         gross, net = gross + part[0], net + part[1]
     doors = tuple(i for i in m.openings if i in here)
     off = gross - net if gross - net > sp.HAIR_M else 0.0

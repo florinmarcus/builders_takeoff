@@ -22,6 +22,8 @@ from tests import joblist_house as d
 from tests.test_by_type import job, questions
 from tests.test_draft import HIGH
 from tests.test_joblist_answers import random_house
+from tests.test_joblist_heights import high
+from tests.test_part_of_job import three_on_the_right
 from tests.test_run_parts import G
 from tests.test_shared_sides import AT
 
@@ -223,6 +225,22 @@ def test_where_no_partition_is_left_the_draft_gives_that_as_the_reason_and_no_mi
     of = [listing.Storey(G, reading(types=said({word: {"walls": [x["place"] for x in QUESTION["inside_walls"]]}})))]
     why, = (x.why for x in listing.draft(of, listing.works(of, {})).not_measured if x.name == "Inside walls, area")
     assert "By your answer all of it is glazed screen, or stands already" in why and "height" not in why
+
+
+def test_only_what_is_a_partition_waits_for_a_height():
+    """A height is read for the store alone, so the walls beside other rooms wait, those of the utility among them. Of one of these 0.5 m are a screen and 0.55 m stand already."""
+    r = hh.Reading(G, three_on_the_right(), d.doors(), 50, "P-1", seen=(high(2.4, "Store"),))
+    q = asked_of(r)
+    u, v = (next(x for x in q["inside_walls"] if x["walls"] == [i]) for i in ("U", "V"))
+
+    def waits(types):
+        of = [listing.Storey(G, replace(r, types=said(types, q) if types else None))]
+        got = [x.why for x in listing.draft(of, listing.works(of, {})).not_measured if x.name.startswith("Inside walls that wait")]
+        return sum(float(x.rsplit(", ", 1)[1].removesuffix(" m")) for why in got for x in why.partition(":")[0].split("; "))
+    all_, both = waits({}), u["long_m"] + v["long_m"]
+    assert all_ >= both > 4
+    assert waits({SCREEN: {"parts": {u["place"]: [[0, 0.5]]}}, STANDS: {"parts": {u["place"]: [[1.5, "end"]]}}}) == pytest.approx(all_ - 0.5 - (u["long_m"] - 1.5), abs=0.01)
+    assert waits({STANDS: {"walls": [u["place"], v["place"]]}}) == pytest.approx(all_ - both, abs=0.01)
 
 
 def test_from_the_stop_to_the_draft(tmp_path):

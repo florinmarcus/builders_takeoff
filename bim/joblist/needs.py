@@ -11,7 +11,7 @@ from bim.joblist import floor_said as fs
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
 from bim.joblist.held import Held, is_listed
-from bim.joblist.wall_types import WORDS
+from bim.joblist.wall_types import WORDS, no_partition
 
 
 @dataclass(frozen=True)
@@ -94,6 +94,18 @@ OURS = {"slopes": ("Walls up to a ceiling that slopes, and what the slope adds t
 OURS |= {"walls_go_on": ("How high the inside walls go", SECTIONS)}
 
 
+def _waiting(h: Held) -> dict[str, Counter]:
+    """By storey: the rooms beside its inside walls with no height, and how many metres of them wait for one."""
+    m, wait = h.model, {}
+    for w in (m.walls[i] for d in h.doubts if d.kind == "wall_wait" for i in d.about if m.walls[i].height.number is None):
+        if not (long := w.length - no_partition(h, w)):       # what is a screen, or stands already, waits for none (W1.572)
+            continue
+        sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
+        by = f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"
+        wait.setdefault(w.storey, Counter())[by] += long
+    return wait
+
+
 def left_out(h: Held) -> list[NotMeasured]:
     """What is held and has no line, said by name: a space no line counts, a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, and the open ways."""
     m, gone, left = h.model, {}, nc.not_counted(h)
@@ -108,10 +120,7 @@ def left_out(h: Held) -> list[NotMeasured]:
     inside = [o for o in m.openings.values() if o.kind == "door" and not m.walls[o.wall].external]
     bare = [st for st in dict.fromkeys(o.storey for o in inside) if all(o.width.number is None for o in inside if o.storey == st)]
     ways = Counter(o.storey for o in m.openings.values() if o.kind == "opening")
-    wait: dict[str, Counter] = {}                             # by storey: the rooms beside its walls with no height, and how many metres
-    for w in (m.walls[i] for d in h.doubts if d.kind == "wall_wait" for i in d.about if m.walls[i].height.number is None):
-        sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
-        wait.setdefault(w.storey, Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
+    wait = _waiting(h)
     judged = [(m.rooms[i], x) for i, x in m.floor_said.items()]
     given = [NotMeasured(f"No floor, by your answer: {fs.called(r)}", r.storey, f"It was {x.source.how}: none of it is floor.", "Nothing to do, unless the answer changes.") for r, x in judged if not x.floor.number]
     given += [NotMeasured(f"{what}: {fs.called(m.rooms[i])}", d.storey, d.text, where) for d in h.doubts if d.kind in SAID for i in d.about for what, where in (SAID[d.kind],)]
