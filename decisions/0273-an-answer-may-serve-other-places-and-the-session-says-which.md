@@ -23,4 +23,4 @@ How it is done: [run-also.md](../architecture/design/run-also.md).
 
 ## Price
 
-A session can carry an answer to where it is not true. So a fresh one is tried twice on the saved answers of known jobs before this is merged, and a kind where it goes wrong on a thing taken off, added or changed is never carried.
+A session can carry an answer to where it is not true. So a fresh one is tried twice on the saved answers of known jobs before this is merged, and a kind where it goes wrong on a thing taken off, added or changed, or a big kind that it gets wrong, is never carried.

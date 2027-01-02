@@ -266,3 +266,29 @@ def test_a_line_keeps_the_words_of_another_doubt_that_was_answered_in_the_same_w
     w.lines, w.both[0].doubts[:] = [Line("G", ITEM, "Hall", 5.0, "m2", Basis.SCALED, (), (), line.how, doubts=(other, apart))], [other, apart]
     also.told([w], [x])
     assert w.lines[0].how == f"scaled; {new}; you said: yes, flat, but low" and w.lines[0].doubts[0] == w.both[0].doubts[0] != other
+
+
+def test_a_place_answered_in_an_earlier_file_is_refused(tmp_path):
+    _, _, q = at_the_third_stop(tmp_path)
+    one, = [x for x in everything(0)(q) if x["id"] == "a1"]
+    place, said = q["also_open"][0]["place"], dict.fromkeys(q["places"], the(0, q["choices"]))
+    assert [x.place for x in also.taken([one], q, said, {"another": "flat"})] == [place]
+    with pytest.raises(Refused, match="a1 has an answer already"):
+        also.taken([one], q, said, {place: "flat"})
+
+
+@pytest.mark.parametrize(("follows", "refused"), [("the same", False), ("another", True)])
+def test_a_place_that_the_question_itself_settles_is_not_taken_twice(tmp_path, monkeypatch, follows, refused):
+    """The same fact in other words: the code gives that place the answer of the question itself (`money.follow`)."""
+    job, folder, q = at_the_third_stop(tmp_path)
+    one, *_ = everything(0)(q)
+    of = next(x for x in q["also_open"] if x["id"] == one["id"])
+    other = next(c["key"] for c in of["choices"] if c["key"] != one["choice"])
+    monkeypatch.setattr(money, "follow", lambda works, said: [{of["place"]: other if refused else one["choice"]} if of["place"] not in said else {} for _ in works])
+    job.say(folder, choice=the(0, q["choices"]), also=[one])
+    if refused:
+        with pytest.raises(Refused, match="is the same fact as the question itself, and has another answer there"):
+            job.go()
+    else:
+        stop = job.go()
+        assert of["place"] not in question(stop)["places"] and of["place"] not in {x["place"] for x in question(stop)["also_open"]}
