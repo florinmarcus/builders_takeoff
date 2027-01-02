@@ -49,8 +49,7 @@ def main(config: Path, run: Path, model: str) -> None:
         if n not in ("names.json", RECORD) or (run / n).exists():
             shutil.copy(run / n, new)
     shutil.copytree(run / "pictures", new / "pictures")
-    waiting = words.get("apart", {}).get("G", [])             # of gaps beside a wall left out (W1.558)
-    (new / "words.json").write_text(json.dumps({"G": words["G"], "RG": {}, "apart": {"G": waiting}}, indent=1), encoding="utf-8")
+    (new / "words.json").write_text(json.dumps({"G": words["G"], "RG": {}}, indent=1), encoding="utf-8")
     got = {}
     if out:
         def down(p):

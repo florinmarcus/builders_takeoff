@@ -14,7 +14,6 @@ from pathlib import Path
 from bim import faults
 from bim.reader.floor.fewest import fewest
 from bim.reader.floor.lines import rough
-from bim.reader.floor.words import by_place
 from bim.step import OF
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -38,34 +37,29 @@ class Piece:
 
 def build(step: Step, config: Path, run: Path) -> None:
     """The step, with everything first. Where a fault of ours ends it, again without the fewest walls that it can do without. A stop by plan goes
-    through, and so does the first fault where no search helps or too much would be lost."""
-    mark, had = _mark(step, config, run), _record(run)
-    out = frozenset(x["id"] for x in had["left_out"]) if had and had["of"] == mark else frozenset()
-    told = had if out else None
+    through, and so does the first fault where no search helps or too much would be lost. Once the AI has given its words on the gaps and spaces,
+    which stand on what was held then, the same is left out every time, and nothing else is looked for."""
+    mark, had, worded = _mark(step, config, run), _record(run), (run / "words.json").exists()
+    told = had if had and (worded or had["of"] == mark) else None
+    out = frozenset(x["id"] for x in told["left_out"]) if told else frozenset()
     try:
         step(config, run, out)
     except Exception as e:
-        if faults.told(e).kind != faults.OURS:
+        if worded or faults.told(e).kind != faults.OURS:
             raise
         why = _log(e)
         pieces = {x.id: x for x in _pieces(run)}
         got, tries = _search(step, config, run, pieces, out, [i for _, i in faults.things(e)])
         if got is None or got != out and _too_much(run, any(pieces[i].outside for i in got)):
-            raise                                             # a record of before stays: the AI's words may stand on it
+            (run / RECORD).unlink(missing_ok=True)
+            raise
         if got != out:                                        # else the fault did not come back: all is as it was
             told = {"of": mark, "tries": tries, "fault": why.record(), "left_out": [
                 {"id": x.id, "outside": x.outside, "line": x.line, "length_m": x.length} for x in pieces.values() if x.id in got]}
     if told:
         _tell(run, told)
-    if told or had:                                           # the record first and off last: ended in between, the words still go by their places
-        _words(run)
-    if not told:
+    else:
         (run / RECORD).unlink(missing_ok=True)
-
-
-def is_moved(run: Path, out: frozenset[str]) -> bool:
-    """Whether the ids of gaps and spaces may be others than those the AI was asked about: a wall is left out now, or was then."""
-    return bool(out) or (run / RECORD).exists()
 
 
 def without(out: frozenset[str], found: dict, trace: dict) -> dict:
@@ -125,14 +119,6 @@ def _tell(run: Path, told: dict) -> None:
     print("left out, as our code could not finish with them:", ", ".join(x["id"] for x in told["left_out"]))
 
 
-def _words(run: Path) -> None:
-    """The AI's words as they stand on this build's gaps and spaces, for the steps that read them by their ids; none is lost."""
-    if (at := run / "words.json").exists():
-        had, now = (json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("words", "gaps"))
-        new = {of: by_place(had, of, now[x]) for of, x in (("G", "gaps"), ("RG", "regions"))}
-        at.write_text(json.dumps({**had, **{of: x for of, (x, _) in new.items()}, "apart": {of: x for of, (_, x) in new.items()}}, indent=1), encoding="utf-8")
-
-
 def _pieces(run: Path) -> list[Piece]:
     """All that may be left out, the shortest first."""
     found, trace = (json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("found", "trace"))
@@ -151,8 +137,7 @@ def _pieces(run: Path) -> list[Piece]:
 
 
 def _mark(step: Step, config: Path, run: Path) -> str:
-    """Of the walls as read, the sheet and our code: with another one of these, all is tried again. The AI's words on gaps and spaces are not in it, as
-    they come after the first build and stand on what that one held."""
+    """Of the walls as read, the sheet and our code: with another one of these, all is tried again, till the AI has given its words."""
     of = hashlib.sha256()
     code = sorted((*(ROOT / "bim").rglob("*.py"), Path(inspect.getfile(step))))
     for p in (run / "found.json", run / "trace.json", Path(json.loads(config.read_text(encoding="utf-8"))["plan"]), *code):
@@ -171,4 +156,4 @@ def _log(e: Exception) -> faults.Told:
     return faults.log(e, faults.STEP, floor, step, recovered="the step is done again without some of the walls, to find the ones it can do without")
 
 
-__all__ = ["RECORD", "WORDS", "Piece", "build", "fact", "is_moved", "without"]
+__all__ = ["RECORD", "WORDS", "Piece", "build", "fact", "without"]
