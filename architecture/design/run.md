@@ -219,7 +219,7 @@ flowchart TD
 
 ### A wall far off the plan (W1.554)
 
-One wall line read as running far away makes a floor that no check can lay out. So after a "yes" at the second stop a floor whose walls span over 10,000 m2 of ground ([why](rules-register.md#the-single-run)) is not measured. The draft says why, and names the wall: its kind, its length, the room beside it (`far_off.why_not`).
+One wall line read as running far away makes a floor that no check can lay out. So after a "yes" at the second stop a floor whose walls span over 10,000 m2 of ground ([why](rules-register.md#the-single-run)) is not measured. The draft says why, and names the wall: its kind, its length, the room beside it (`far_off.why_not`). It says that the fault is ours if the scale is right, and that the status file has it, and that another reading may come out the same (W1.584).
 
 ### The stairs step (W1.463)
 
