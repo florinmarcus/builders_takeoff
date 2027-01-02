@@ -1,6 +1,8 @@
 """W1.575: an error planted in a function of any layer is in the run's log with its very line (design: architecture/design/faults.md, "How it stays true").
 
 A lot says which functions; its number is printed. The same ones again: `BT_LOT=NUMBER`. Every one: `BT_LOT=all`, and then it takes long."""
+import functools
+import gc
 import json
 import os
 import random
@@ -41,6 +43,9 @@ def told(home):
 def in_this_process(home, at=""):
     """A job with no PDF, from its first start to the draft: the list, the questions, the draft, the BIM model and the run itself."""
     home.mkdir()
+    for x in gc.get_objects():                                # what is kept from the run before would not be called again
+        if isinstance(x, functools._lru_cache_wrapper) and (x.__module__ or "").startswith(("bim.", "proto.", "ai.")):
+            x.cache_clear()
     with broken.broken(ROOT, at) as got:
         try:
             job = Job(home, Fake(house()))
