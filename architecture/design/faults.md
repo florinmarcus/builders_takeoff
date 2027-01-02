@@ -28,7 +28,7 @@ flowchart BT
 | 5 | What was recovered is logged too, as recovered, with its cause |
 | 6 | `SystemExit` is raised by a command's own `main`, nowhere below |
 | 7 | A "no" of the BIM model's validator is an answer and no error: it is returned |
-| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered |
+| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered. (`ai/tasks.py` does so too; no run comes through it, only the scorers) |
 | 9 | Each thread and each process has a top: of two floors that break at once, both are logged |
 
 ## The kinds
