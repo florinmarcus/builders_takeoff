@@ -13,6 +13,7 @@ NOT_SUPPORTED = {                                             # name: (what, par
     "walls in a picture": ("the plan's walls are a picture", "P219"),
     "page is a picture": ("the page is a scan or a picture", "P219"),
     "no readable words": ("no words that code can read", "P271"),
+    "too much in no room": ("a floor with over a quarter as much in no room as in its rooms", "P1466"),   # after it is read: `bim/run/refusals.py`
 }
 MARK_MM = 10.0                                                # paper mm: a mark (a line, a hatch, a grey wall) is thinner, a floor colour wider
 DPI = 150

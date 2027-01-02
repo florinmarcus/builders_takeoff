@@ -192,7 +192,7 @@ def test_the_parts_make_up_every_run_with_a_part_of_the_job_and_an_old_plan_at_o
 
     def sums(storeys):
         got = listing.draft(storeys, listing.works(storeys, {}), all_new=False)
-        return [x.line for x in (*got.lines, *got.not_theirs) if x.line.item in INSIDE]
+        return [x.line for x in (*got.lines, *got.aside) if x.line.item in INSIDE]
     before, after = (sums(x) for x in zip(*of, strict=True))
     lengths = [Counter(), Counter()]
     for to, lines in zip(lengths, (before, after), strict=True):

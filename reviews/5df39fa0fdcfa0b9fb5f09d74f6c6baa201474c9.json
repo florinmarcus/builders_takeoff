@@ -1,0 +1,73 @@
+{
+  "tree": "5df39fa0fdcfa0b9fb5f09d74f6c6baa201474c9",
+  "head": "8a19c8354660add1b4696aa097569e7dec3fe55e",
+  "base": "cd5b9aa60c0de84d6fe2613b17671ee1660ebad3",
+  "branch": "claude/bim-w1.579",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T04:10:45Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0274-a-floor-we-do-not-support-is-in-no-number.md",
+      "kind": "remark",
+      "problem": "This change adds a new paragraph under \"Price\" to ADR 0274, which is marked accepted. AGENTS.md says an accepted ADR is never edited. The paragraph is about what W1.579 refuses, and the W1.577 brief (the verdict by overall gain) does not ask for it.",
+      "fix": "Take the added paragraph out of ADR 0274. If the limit must be recorded (11 of the 21 bad readings show no sign), put it in the \"Not supported\" section of architecture/design/run.md, or in a new ADR."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.6,
+      "tokens": {
+        "input": 84482,
+        "output": 1678
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-by-house.md",
+        "decisions/0274-a-floor-we-do-not-support-is-in-no-number.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0274-a-floor-we-do-not-support-is-in-no-number.md",
+          "kind": "remark",
+          "problem": "This change adds a new paragraph under \"Price\" to ADR 0274, which is marked accepted. AGENTS.md says an accepted ADR is never edited. The paragraph is about what W1.579 refuses, and the W1.577 brief (the verdict by overall gain) does not ask for it.",
+          "fix": "Take the added paragraph out of ADR 0274. If the limit must be recorded (11 of the 21 bad readings show no sign), put it in the \"Not supported\" section of architecture/design/run.md, or in a new ADR."
+        }
+      ],
+      "seconds": 17.9,
+      "tokens": {
+        "input": 89645,
+        "output": 2411
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 31.5,
+  "tokens": {
+    "input": 174127,
+    "output": 4089
+  }
+}
