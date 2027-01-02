@@ -74,7 +74,7 @@ names and page text. "Measured" counts quote rows with a number in the quantity 
 | B-001 | 1: measured; 3: one of exactly 2 eligible, no draw | holdout |
 | B-003 | 1: measured; 3: one of exactly 2 eligible, no draw | holdout |
 
-Since 1 Jan 2027: the two held out get one blind score on the frozen release, by sessions apart, and are open jobs after it ([ADR 0269](../../decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md)). After that blind run, and never before, B-001 goes to one market product too, one run; B-003 does not ([ADR 0278](../../decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md)).
+Since 2 Jan 2027: the two held out are measured by us and run now, by sessions apart, for one blind score; once it is told they are open jobs, and the firm's own take-offs of them stay shut ([ADR 0279](../../decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md)). Once our measure and run are sealed, and never before, B-001 goes to one market product too, one run; B-003 does not ([ADR 0278](../../decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md)).
 
 Rule 4: no swap. The holdout is mostly vector (B-001 all vector), and the work side has refurbishment and fit-out
 (B-002) and housing (B-004). Without 2b the seeded draw over B-001, B-002, B-003 would have held out B-002 and B-003.
