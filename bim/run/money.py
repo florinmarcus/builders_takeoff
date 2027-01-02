@@ -9,6 +9,7 @@ from bim.joblist import lines as li
 from bim.joblist import questions as qs
 from bim.joblist.answers import Spot, Work
 from bim.joblist.doubts import KINDS, LESS, Doubt, sizes
+from bim.joblist.held.state import is_thin
 from bim.joblist.looks_out import OPENS
 from bim.run import work
 
@@ -97,7 +98,7 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
             for s in q.spots:
                 if s.place in led or not (q.id == ALWAYS or any(w.lines[n - 1].item in items for n in s.moves)):
                     continue
-                key = _together(q.id, s)
+                key = _together(w, q.id, s)
                 found.setdefault(key, []).append((w, s))
                 texts[key] = TEXT.get(q.id, q.text)
     out, floors = [], [s for w in works for s in w.both[0].model.storeys]
@@ -112,10 +113,10 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
     return sorted(out, key=lambda x: x.order)
 
 
-def _together(kind: str, s: Spot) -> tuple:
+def _together(w: Work, kind: str, s: Spot) -> tuple:
     """What makes places one question. Where an answer may take a thing off, each is its own; but of the outside walls of a floor that are
     too thin to be new a person is asked once, with a number on each (W1.578)."""
-    if kind == "not_new" and f", {LESS} than" in s.text:
+    if kind == "not_new" and any(is_thin(h.model.walls[i]) for h, about in zip(w.both, s.about, strict=True) for i in about if i in h.model.walls):
         return kind, s.storey, LESS
     if qs.touches(kind):
         return kind, s.storey, s.place
