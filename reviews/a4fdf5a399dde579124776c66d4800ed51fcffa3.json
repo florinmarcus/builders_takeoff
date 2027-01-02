@@ -1,0 +1,101 @@
+{
+  "tree": "a4fdf5a399dde579124776c66d4800ed51fcffa3",
+  "head": "5e5e05d11fcf429183faca978d488a854ecac4f3",
+  "base": "15a0769fa7d82f2319955d04cd03aa0698be50e9",
+  "branch": "claude/bim-w1.570",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:40:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.570.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "remark",
+      "problem": "`_lone` calls `_said(x.storey, x.id, its)` with no `items`, so a door with no wall held never names a question about its whole floor. An example is `some_there` with `about` set to the storey name, which changes door lines. `_opening` passes the door kind, and viewer.md says each thing of the floor that the question may be about names it.",
+      "fix": "In `_lone`, pass `items=db.DOORS`, or the one door item a lone door is measured as. Add a case with a lone door and a whole-floor door question to tests/test_viewer_scene.py."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "The new line says a question about a whole floor \"makes none of them less sure\". That holds for `no_stair`, which sits on totals, but not in general. `openings_asked` and `windows_asked` are noted with no `about` (bim/joblist/openings.py:94). `_reached` in bim/joblist/lines.py then puts them on that floor's window lines, and `openings_asked` also on its outside door lines; their `named_on` puts them on the outside wall lines. In bim/viewer/scene.py `_lines_of`, a doubt that names nothing is kept for each thing on the line, so it counts toward that thing's `sure`. This also follows the rule one line above (\"for all of them where it names none\"), so the two lines contradict each other.",
+      "fix": "Say that a floor question lowers no thing's `sure` only when it is on no line of that thing, such as one that sits on the floor's total. One that is on the thing's own line and names nothing counts for it, as the line above says. If the intent really is that it never lowers `sure`, change `_lines_of` and `_said` to leave such doubts out of `states`, and add a test with `openings_asked`."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "The new line says a floor question \"is named by each thing of that floor that it may be about\". In bim/viewer/scene.py, `_lone` and `_holes` call `_said` without `items`, and refused rooms and spaces use `_about`. None of these goes through `_of_the_floor`, so a door with no wall held does not name a floor question about inside doors unless one of its own lines carries it.",
+      "fix": "Narrow the sentence to rooms, walls and openings with a wall. Or pass the matching `items` in `_lone`, e.g. `(li.INSIDE_DOOR,)`, and add a test for it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "bim/viewer/fields.py",
+        "bim/viewer/scene.py",
+        "tests/test_same_runs.py",
+        "tests/test_viewer_scene.py",
+        "tools/same_runs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "remark",
+          "problem": "`_lone` calls `_said(x.storey, x.id, its)` with no `items`, so a door with no wall held never names a question about its whole floor. An example is `some_there` with `about` set to the storey name, which changes door lines. `_opening` passes the door kind, and viewer.md says each thing of the floor that the question may be about names it.",
+          "fix": "In `_lone`, pass `items=db.DOORS`, or the one door item a lone door is measured as. Add a case with a lone door and a whole-floor door question to tests/test_viewer_scene.py."
+        }
+      ],
+      "seconds": 41.2,
+      "tokens": {
+        "input": 305199,
+        "output": 6202
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/viewer.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "The new line says a question about a whole floor \"makes none of them less sure\". That holds for `no_stair`, which sits on totals, but not in general. `openings_asked` and `windows_asked` are noted with no `about` (bim/joblist/openings.py:94). `_reached` in bim/joblist/lines.py then puts them on that floor's window lines, and `openings_asked` also on its outside door lines; their `named_on` puts them on the outside wall lines. In bim/viewer/scene.py `_lines_of`, a doubt that names nothing is kept for each thing on the line, so it counts toward that thing's `sure`. This also follows the rule one line above (\"for all of them where it names none\"), so the two lines contradict each other.",
+          "fix": "Say that a floor question lowers no thing's `sure` only when it is on no line of that thing, such as one that sits on the floor's total. One that is on the thing's own line and names nothing counts for it, as the line above says. If the intent really is that it never lowers `sure`, change `_lines_of` and `_said` to leave such doubts out of `states`, and add a test with `openings_asked`."
+        },
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "The new line says a floor question \"is named by each thing of that floor that it may be about\". In bim/viewer/scene.py, `_lone` and `_holes` call `_said` without `items`, and refused rooms and spaces use `_about`. None of these goes through `_of_the_floor`, so a door with no wall held does not name a floor question about inside doors unless one of its own lines carries it.",
+          "fix": "Narrow the sentence to rooms, walls and openings with a wall. Or pass the matching `items` in `_lone`, e.g. `(li.INSIDE_DOOR,)`, and add a test for it."
+        }
+      ],
+      "seconds": 47.0,
+      "tokens": {
+        "input": 381927,
+        "output": 6865
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 88.2,
+  "tokens": {
+    "input": 687126,
+    "output": 13067
+  }
+}

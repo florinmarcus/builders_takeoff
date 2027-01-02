@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import shutil
 import tempfile
@@ -17,6 +16,7 @@ import pymupdf
 
 from bim.reader.floor.ask import AI, NotRead, answered_by, ask, one_object, said
 from bim.reader.job import schedule_sheets as sheets
+from bim.run import whole
 from bim.run.gates import Page
 from bim.run.job import FACTS, OLD, Found, found, no_answer, refused
 from bim.run.papers import Box, Offer, Seen, Text, listed, offer
@@ -118,8 +118,7 @@ def _look(done: Path, offered: Offer, model: str, at: Path) -> dict:
 
 def _save(to: Path, what: dict) -> None:
     """Whole or not at all."""
-    (new := to.with_name(f"{to.stem} {os.getpid()}.new")).write_text(json.dumps(what, indent=1), encoding="utf-8")
-    new.replace(to)
+    whole.write(to, json.dumps(what, indent=1))
 
 
 def bare(printed: str) -> dict:

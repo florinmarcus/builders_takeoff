@@ -8,10 +8,10 @@ from itertools import pairwise
 
 from bim.bimmodel import BimModel, Opening, Room, Wall
 from bim.bimmodel import geometry as g
-from bim.bimmodel import quantities as qty
 from bim.bimmodel.elements import Pt
 from bim.joblist import lines as li
 from bim.joblist import places as pl
+from bim.joblist import spans as sp
 from bim.joblist.held import Held
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
@@ -64,13 +64,6 @@ def beside(m: BimModel, w: Wall, not_theirs: Collection[str], but: Collection[st
 
 
 @dataclass(frozen=True)
-class Stretch:
-    """Of one wall, what one of the two lists counts: `long` metres, `bare` of them with no room held on either side."""
-    long: float
-    bare: float = 0.0
-
-
-@dataclass(frozen=True)
 class Part:
     """One floor for one of the two lists: theirs, or the `rest`. `others`: its rooms that are not theirs."""
     h: Held
@@ -88,21 +81,26 @@ class Part:
         on = {m.rooms[i].storey for i in self.others}
         return not any(r.storey in on and self.h.is_listed(i) and i not in self.others for i, r in m.rooms.items())
 
-    def wall(self, w: Wall) -> Stretch:
-        """A stretch with no room beside it is theirs, unless the whole wall stands among other rooms."""
-        theirs, other, bare = beside(self.h.model, w, self.others, self.nobodys)
-        if theirs <= CRUMB_M < other:                         # no room of theirs is beside it
-            return Stretch(w.length if self.rest else 0.0)
-        other = other if other > CRUMB_M else 0.0
-        return Stretch(other) if self.rest else Stretch(w.length - other, bare if bare > CRUMB_M else 0.0)
+    def wall(self, w: Wall) -> tuple[sp.Span, ...]:
+        """What of a wall this list counts. A stretch with no room beside it is theirs, unless the whole wall stands among other rooms."""
+        theirs, other, _ = beside(self.h.model, w, self.others, self.nobodys)
+        if theirs <= CRUMB_M or other <= CRUMB_M:             # it goes whole, to one of the two
+            return sp.whole(w) if (theirs <= CRUMB_M < other) == self.rest else ()
+        return self._where(w, (OTHER,) if self.rest else (THEIRS, BARE))
+
+    def bare(self, w: Wall) -> tuple[sp.Span, ...]:
+        """What of it has no room held on either side."""
+        return self._where(w, (BARE,))
+
+    def _where(self, w: Wall, kinds: Collection[int]) -> tuple[sp.Span, ...]:
+        return sp.joined((a, b) for a, b, kind in _stretches(self.h.model, w, self.others, self.nobodys) if kind in kinds)
 
     def cuts(self, o: Opening) -> bool:
         """Whether an opening comes off the metres of its wall that are in this list: by where it stands, whoever the door is counted for. Two walls may stand
         back to back, and a door in the one looks through both."""
         w = self.h.model.walls[o.wall]
-        long = self.wall(w).long
-        if not long or w.length - long <= CRUMB_M:
-            return bool(long)
+        if (here := self.wall(w)) in ((), sp.whole(w)):
+            return bool(here)
         t = o.offset.number + (o.width.number or 0.0) / 2
         return self.rest == any(a <= t <= b and kind == OTHER for a, b, kind in _stretches(self.h.model, w, self.others, self.nobodys))
 
@@ -113,7 +111,7 @@ class Part:
         if i in m.rooms:
             return (i in self.others) == self.rest
         if i in m.walls:
-            return bool(self.wall(m.walls[i]).long) if not m.walls[i].external else not self.rest
+            return bool(self.wall(m.walls[i])) if not m.walls[i].external else not self.rest
         near = pl.doorway(m, m.openings[i]) if i in m.openings else ()
         if d := m.lone_doors.get(i):
             near = pl.rooms_near(m, d.storey, d.middle, pl.BESIDE_M)
@@ -183,34 +181,34 @@ def _tags(m: BimModel, ids: Sequence[str]) -> str:
 def _walls(x: li.Line, p: Part) -> li.Line | None:
     """The metres of inside walls, or an area of theirs, by the stretches that are of this list."""
     m = p.h.model
-    of = {i: p.wall(m.walls[i]) for i in x.elements if i in m.walls}
-    here = {i: s.long for i, s in of.items() if s.long}
+    had = sp.of_line(m, x)
+    here = {i: s for i, of in had.items() if (s := sp.common(of, p.wall(m.walls[i])))}
     if not here:
         return None
-    long, all_, bare = sum(here.values()), sum(m.walls[i].length for i in of), sum(s.bare for s in of.values())
+    long, all_ = sp.length(here), sp.length(had)
+    bare = sum(much for i, s in here.items() if (much := sp.long(sp.common(s, p.bare(m.walls[i])))) > CRUMB_M)
     told = (f"; {bare:.2f} m with no room held beside it are in it" if bare else "") if not p.rest else NOT_HERE
     if all_ - long < CRUMB_M:
         return replace(x, how=x.how + told)
     words = f"{long:.2f} m of these {all_:.2f} m of wall"
     if x.item == li.INSIDE_WALL:
-        return _with(x, p, long, tuple(here), words, told)
-    gross = sum(li.inside_walls(m, [i]).gross * s / m.walls[i].length for i, s in here.items())
+        return _with(x, p, long, tuple(here), words, told, sp.parts(m, here))
+    area = li.parts_of_walls(m, here, [i for i in x.elements if i in m.openings and p.cuts(m.openings[i])])
     if x.item == li.WALL_GROSS:
-        return _with(x, p, gross, tuple(here), words, told)
-    in_ = li.inside_walls(m, here)
-    doors = [i for i in in_.doors if p.cuts(m.openings[i])]
-    off = qty.total_wall_areas(m, here, [i for i in in_.doors if i in in_.left_in or i not in doors]).deducted.number
-    words += f", less {off:.2f} m2 for {sum(i not in in_.left_in for i in doors)} opening(s)"
-    return replace(_with(x, p, gross - off, (*here, *doors), words, told), doors=tuple(y for y in x.doors if y.id in doors))
+        return _with(x, p, area.gross, tuple(here), words, told, sp.parts(m, here))
+    words += f", less {area.off:.2f} m2 for {len(area.doors) - len(area.left_in)} opening(s)"
+    got = _with(x, p, area.gross - area.off, (*here, *area.doors), words, told, sp.parts(m, here))
+    return replace(got, doors=tuple(y for y in x.doors if y.id in area.doors))
 
 
-def _with(x: li.Line, p: Part, much: float, elements: Sequence[str], words: str, more: str = "") -> li.Line:
+def _with(x: li.Line, p: Part, much: float, elements: Sequence[str], words: str, more: str = "", spans: tuple = ()) -> li.Line:
     """A line that is cut: its doubts are those of the whole's, but for one that names things of that line and none of them here."""
     doubts = tuple(d for d in x.doubts if not set(d.about) & set(x.elements) or set(d.about) & set(elements))
     how = x.how
     for found in {d.found for d in x.doubts if d.found} - {d.found for d in doubts}:
         how = how.replace(f"; {found}", "")
-    return replace(x, quantity=much, elements=tuple(elements), doubts=doubts, how=f"{how}; {'not yours' if p.rest else 'of your part'}: {words}{more}")
+    how += f"; {'not yours' if p.rest else 'of your part'}: {words}{more}"
+    return replace(x, quantity=much, elements=tuple(elements), spans=spans, doubts=doubts, how=how)
 
 
 def is_the_rests(p: Part, about: Collection[str]) -> bool:
@@ -219,4 +217,4 @@ def is_the_rests(p: Part, about: Collection[str]) -> bool:
     return bool(about) and all((i in m.rooms or i in m.walls or i in m.openings or i in m.lone_doors) and not p.has(i) for i in about)
 
 
-__all__ = ["NOT_HERE", "WHOLE_FLOOR", "Cut", "Part", "PartSaid", "Stretch", "beside", "is_the_rests", "others", "parted", "place"]
+__all__ = ["NOT_HERE", "WHOLE_FLOOR", "Cut", "Part", "PartSaid", "beside", "is_the_rests", "others", "parted", "place"]
