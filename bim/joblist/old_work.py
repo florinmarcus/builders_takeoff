@@ -11,11 +11,8 @@ from bim.bimmodel.elements import Pt
 
 NEW, FINISH, STAYS = KINDS = "new", "finish", "stays"
 NOT_APART = "if a part of this room is new, it was not told apart"
-HOW = {                                   # on the line
-    NEW: "new work, as you said",
-    FINISH: f"a new finish on what is there, as you said: {NOT_APART}",
-    STAYS: f"it stays as it is, as you said: {NOT_APART}",
-}
+OF_ALL = " of the whole floor, a new room too if it has one"
+WHAT = {NEW: "new work", FINISH: "a new finish on what is there", STAYS: "it stays as it is"}
 
 
 @dataclass(frozen=True)
@@ -33,5 +30,11 @@ class WorkSaid:
         here = {kind for p, kind in said if g.point_in(p, r.points)}
         return here.pop() if len(here) == 1 else ""
 
+    def words(self, item: str, kind: str) -> str:
+        """On the line. One answer for the whole floor may have been meant of the old house alone, and takes new rooms with it: so the line says so."""
+        if kind == NEW:
+            return f"{WHAT[kind]}, as you said"
+        return f"{WHAT[kind]}, as you said{OF_ALL * isinstance(self.by.get(item), str)}: {NOT_APART}"
 
-__all__ = ["FINISH", "HOW", "KINDS", "NEW", "STAYS", "WorkSaid"]
+
+__all__ = ["FINISH", "KINDS", "NEW", "STAYS", "WHAT", "WorkSaid"]

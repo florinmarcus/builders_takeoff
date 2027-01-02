@@ -138,6 +138,22 @@ def test_all_new_is_by_your_answer_and_no_number_moves():
     assert set(q.refs) < set(before.refs) and len(got.causes) <= len(was.causes)
 
 
+def test_an_answer_for_the_whole_floor_says_that_it_counts_for_a_new_room_too_and_by_room_it_does_not():
+    """An extension: the Garage is new, the rest is the old house. "The ceiling stays", meant of the old house, would take the new room's ceiling off the draft
+    with no word. So the question says what one answer for all counts for, and each such line says that it was said of the whole floor."""
+    r = read()
+    words = old_work.words(asked_of(r))
+    assert "One answer for all of it counts for every room on the picture, a new room too" in words and "where any room is new, answer room by room" in words
+    assert "every room, a new one too" in old_work.HOW
+    whole = drafted(r, {"ceiling": "stays", "floor": "finish"})
+    lines = [*of(whole.aside, li.CEILING), *(x for x in whole.lines if x.line.work == FINISH and not x.is_total)]
+    assert len(lines) == 8 and all("as you said of the whole floor, a new room too if it has one" in x.how for x in lines)
+    old = {room(r, n): "stays" for n in ("Kitchen", "Utility", "Store")}
+    by_room = drafted(r, {"ceiling": {**old, room(r, "Garage"): "new"}})
+    assert [x.line.what for x in of(by_room.lines, li.CEILING)] == ["Garage"] and not any("whole floor" in x.how for x in by_room.aside)
+    assert "every room of it, a new one too" in old_work.typed(said(r, {"ceiling": "stays"}), asked_of(r)) and "new one" not in old_work.typed(said(r, {"ceiling": "new"}), asked_of(r))
+
+
 def test_a_new_finish_has_lines_and_a_total_of_its_own():
     r = read()
     was, got = drafted(r, None), drafted(r, {"ceiling": {room(r, "Store"): "finish", room(r, "Garage"): "new"}})

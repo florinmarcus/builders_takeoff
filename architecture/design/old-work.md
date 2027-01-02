@@ -25,7 +25,8 @@ One of [the list](run-questions.md#to-add-a-question) (`bim/run/old_work.py`), a
 - **Only of what is their work**: no word of the ceilings where these were ruled out at the first stop, and so for the floors. The ceiling comes first, as more hangs on it.
 - **The answer**: `"old_work": {"ceiling": "finish", "floor": {"<place>": "stays"}}`, each `new`, `finish`, `stays` or `unknown`, for the whole floor, or by room. A room goes by its place, never by its number, and has the number of [every question that speaks of rooms](part-of-a-job.md#the-questions-at-the-stops).
 - **A room that is left out** of "it differs by room" is not answered, and stays in doubt. So is one that is now made up of two rooms with two answers.
-- **An answer for the whole floor** holds for every floor and ceiling of it, also for [floor that a person gave](quantities.md#floor-that-a-person-gave) at the same stop.
+- **An answer for the whole floor counts for a new room too.** On an extension "the ceiling stays" may be meant of the old house alone, and would take the new room's ceiling off the draft. So the question says it, and asks for an answer room by room where any room is new; the first sheet and each such line say that it was said of the whole floor. Code can not tell a new room yet (the second piece).
+- It holds for every floor and ceiling of it, also for [floor that a person gave](quantities.md#floor-that-a-person-gave) at the same stop.
 
 ## Where each line goes
 
