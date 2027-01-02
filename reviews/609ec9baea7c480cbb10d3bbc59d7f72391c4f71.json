@@ -1,0 +1,69 @@
+{
+  "tree": "609ec9baea7c480cbb10d3bbc59d7f72391c4f71",
+  "head": "2c89bcf4fee0b9c99fa843b29e2a7797ffa2da0c",
+  "base": "d89a7c4d8d09ce2827515c04906bfed5404daa10",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:10:51Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.597.md",
+    "requirements/briefs/W1.598.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.597.md",
+      "kind": "remark",
+      "problem": "\"Design first\" lists design edits for the glass (A) and the typed height (B), but none for C. C splits the \"no\" answer into two, adds a plain \"no\" from older answer files, and widens \"at least\" to inside walls. The answer file and its \"walls_stop\" values are described in `architecture/design/run-questions.md`, which the brief does not name, so that page is likely to be left stale.",
+      "fix": "Add C to \"Design first\": `measuring.md` for the area and its \"at least\" or \"at most\" words, `questions.md` for the split choices of the three wall questions, and `run-questions.md` for the new `walls_stop` values and the old plain \"no\"."
+    },
+    {
+      "file": "requirements/briefs/W1.598.md",
+      "kind": "remark",
+      "problem": "The brief sends the developer to `architecture/design/sheet-pointers.md` and ADR 0280, and neither is in this tree. They are on `claude/docs-w1.598`. The developer is told to work on `main` once #647 is up, and nothing says whether that branch must be merged first or how to read the page.",
+      "fix": "In \"Role, branch and hand-over\", either say that work starts once `claude/docs-w1.598` is on `main`, or say to fetch that branch and read the page and ADR 0280 from it before any code."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.597.md",
+        "requirements/briefs/W1.598.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.597.md",
+          "kind": "remark",
+          "problem": "\"Design first\" lists design edits for the glass (A) and the typed height (B), but none for C. C splits the \"no\" answer into two, adds a plain \"no\" from older answer files, and widens \"at least\" to inside walls. The answer file and its \"walls_stop\" values are described in `architecture/design/run-questions.md`, which the brief does not name, so that page is likely to be left stale.",
+          "fix": "Add C to \"Design first\": `measuring.md` for the area and its \"at least\" or \"at most\" words, `questions.md` for the split choices of the three wall questions, and `run-questions.md` for the new `walls_stop` values and the old plain \"no\"."
+        },
+        {
+          "file": "requirements/briefs/W1.598.md",
+          "kind": "remark",
+          "problem": "The brief sends the developer to `architecture/design/sheet-pointers.md` and ADR 0280, and neither is in this tree. They are on `claude/docs-w1.598`. The developer is told to work on `main` once #647 is up, and nothing says whether that branch must be merged first or how to read the page.",
+          "fix": "In \"Role, branch and hand-over\", either say that work starts once `claude/docs-w1.598` is on `main`, or say to fetch that branch and read the page and ADR 0280 from it before any code."
+        }
+      ],
+      "seconds": 30.6,
+      "tokens": {
+        "input": 90036,
+        "output": 4371
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 30.6,
+  "tokens": {
+    "input": 90036,
+    "output": 4371
+  }
+}

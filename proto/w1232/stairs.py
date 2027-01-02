@@ -21,6 +21,7 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).parent)]
+from bim import faults
 from bim.bimmodel import geometry as g
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.job import stair_lines
@@ -141,7 +142,7 @@ def label(run: Path, model: str) -> None:
             own.mkdir(exist_ok=True)
             for f in folder.glob("*.png"):
                 shutil.copy(f, own)
-            ask(own, prompt + ", ".join(ids), model, "said", lambda x, ids=ids: wrong(x["L"], ids, set(LABELS)), f"stairs.{NOW}.md")
+            ask(own, prompt + ", ".join(ids), model, "said", lambda x, ids=ids: wrong(x["L"], ids, set(LABELS)), f"stairs.{NOW}.md", shape={"L": {"*": str}})
 
 
 def measure(config: dict, run: Path) -> list[Found]:
@@ -187,7 +188,8 @@ if __name__ == "__main__":
     ap.add_argument("--model", type=exact, default=AI)
     a = ap.parse_args()
     what = json.loads(a.config.read_text(encoding="utf-8"))
-    if a.step == "ask":
-        label(a.run, a.model)
-    else:
-        {"find": find, "measure": measure}[a.step](what, a.run)
+    with faults.command():
+        if a.step == "ask":
+            label(a.run, a.model)
+        else:
+            {"find": find, "measure": measure}[a.step](what, a.run)

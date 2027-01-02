@@ -1,0 +1,91 @@
+{
+  "tree": "5b5bb4db4c01e7e31f9abafb4006e4e5170b49bc",
+  "head": "a90f265a8bc053f7708741c3b327ff55382d7568",
+  "base": "e12bdaace9cbe128cadb377fa860fa97aca4d861",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:36:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "wrong number",
+      "problem": "The marks list B-001 \"once its drawings are there\" and count it as Fresh, with no condition about its blind score. B-001 is a locked holdout until its one blind score on the frozen release is told (ADR 0269; ADR 0278 for the market run), and developers hear nothing of it until then. A session following this brief could run the new colour grouping on B-001 first and mend the code from what it shows. The release 1 blind score of B-001 would then no longer be blind.",
+      "fix": "Take B-001 out of this brief's marks and the Fresh list. Or write: \"B-001 only after its blind score on the frozen release is told (ADR 0269, 0278); until then nobody on this brief opens or runs it, and no change in this piece rests on it.\""
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The first mark says that with types asked and no colour answered, every list, draft and number stays the same, and a miss STOPS. The principle 4 line and in-scope item 3 say a group with no answer is \"not clear\", shown on the lines and the first sheet with its metres. An answer with types and no `colours` can be read either way.",
+      "fix": "Write: \"With no `colours` in the answer, nothing changes. Only where `colours` is given is a group left out of it 'not clear'.\" If an unanswered group is meant to show even without `colours`, change the first mark to match."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "In-scope item 4 removes the long colour text from `HOW`. That text also covers floors where no colour question is asked: a picture page, or one group for the whole floor. It holds the rules \"never write it down without the yes\" and how to treat a key or sheets that disagree. This clashes with principle 8's \"is asked as today\".",
+      "fix": "Say that the colour text stays, or is kept in a short form, for floors with no `colours` in the question, including the rule that nothing is written down without the person's yes."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The STOPS mark \"Three other open altered jobs with a colour key, from the count\" does not name the jobs or say which count or where it is. A fresh developer cannot tell which jobs to have run.",
+      "fix": "Name the three job ids, or point to the file or ticket comment that holds the count and say how the three are picked from it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "wrong number",
+          "problem": "The marks list B-001 \"once its drawings are there\" and count it as Fresh, with no condition about its blind score. B-001 is a locked holdout until its one blind score on the frozen release is told (ADR 0269; ADR 0278 for the market run), and developers hear nothing of it until then. A session following this brief could run the new colour grouping on B-001 first and mend the code from what it shows. The release 1 blind score of B-001 would then no longer be blind.",
+          "fix": "Take B-001 out of this brief's marks and the Fresh list. Or write: \"B-001 only after its blind score on the frozen release is told (ADR 0269, 0278); until then nobody on this brief opens or runs it, and no change in this piece rests on it.\""
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The first mark says that with types asked and no colour answered, every list, draft and number stays the same, and a miss STOPS. The principle 4 line and in-scope item 3 say a group with no answer is \"not clear\", shown on the lines and the first sheet with its metres. An answer with types and no `colours` can be read either way.",
+          "fix": "Write: \"With no `colours` in the answer, nothing changes. Only where `colours` is given is a group left out of it 'not clear'.\" If an unanswered group is meant to show even without `colours`, change the first mark to match."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "In-scope item 4 removes the long colour text from `HOW`. That text also covers floors where no colour question is asked: a picture page, or one group for the whole floor. It holds the rules \"never write it down without the yes\" and how to treat a key or sheets that disagree. This clashes with principle 8's \"is asked as today\".",
+          "fix": "Say that the colour text stays, or is kept in a short form, for floors with no `colours` in the question, including the rule that nothing is written down without the person's yes."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The STOPS mark \"Three other open altered jobs with a colour key, from the count\" does not name the jobs or say which count or where it is. A fresh developer cannot tell which jobs to have run.",
+          "fix": "Name the three job ids, or point to the file or ticket comment that holds the count and say how the three are picked from it."
+        }
+      ],
+      "seconds": 30.0,
+      "tokens": {
+        "input": 161208,
+        "output": 4352
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 30.0,
+  "tokens": {
+    "input": 161208,
+    "output": 4352
+  }
+}

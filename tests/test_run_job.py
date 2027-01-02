@@ -724,6 +724,20 @@ def test_the_ais_raw_answers_are_kept_without_a_word_that_is_not_ours(tmp_path):
     assert b"Quillfeather" not in everything(job.run) and b"she lives" not in everything(job.run)
 
 
+@pytest.mark.parametrize("facts", [["Mrs Quillfeather"], [["Mrs Quillfeather"]], "Mrs Quillfeather"])
+def test_a_name_that_the_ai_copies_twice_into_its_answer_is_in_no_file_of_the_run_and_a_person_says_what_the_job_is(tmp_path, facts):
+    """W1.574: why it was refused quotes the answer, so the run's log has the kind and the line alone."""
+    job = drawn(tmp_path, SAYS["new"])
+    fake, both = job.ai / "claude", 'print(json.dumps({"result": json.dumps(got), "modelUsage": {said.get("version") or sys.argv[sys.argv.index("--model") + 1]: {}}}))\n    sys.exit()'
+    text = fake.read_text()
+    assert text.count(both) == 1
+    fake.write_text(text.replace(both, f"got = {{**got, 'S': {{i: {facts!r} for i in got['S']}}}}\n    " + both))
+    assert first(job)["found"]["kind"] is None
+    (one,) = [json.loads(x) for x in (job.run / "faults.jsonl").read_text().splitlines()]
+    assert (one["kind"], one["recovered"]) == ("refused", "a person says what the job is") and one["line"].startswith("bim/reader/floor/ask.py:")
+    assert b"Quillfeather" not in everything(job.run)
+
+
 def test_a_hard_space_inside_a_printed_word_stops_nothing():
     pymupdf = pytest.importorskip("pymupdf")
     from bim.run import ask_job
@@ -737,7 +751,7 @@ def test_letters_that_the_machine_does_not_write_by_itself_stop_nothing(tmp_path
     from bim.run import ask_job
     real, how = Path.write_text, {}
     monkeypatch.setattr(Path, "write_text", lambda self, words, encoding=None, **k: (how.update({self.name: encoding}), real(self, words, encoding=encoding, **k))[1])
-    monkeypatch.setattr(ask_job, "ask", lambda at, *a: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
+    monkeypatch.setattr(ask_job, "ask", lambda at, *a, **k: {"S": {"S1": [BUILT, DOWN]}, "D": {}} if "ł" in (at / "lines.txt").read_text(encoding="utf-8") else None)
     ask_job._look(tmp_path / "look_1.json", Offer((Line("S1", "The old młyn gives way to a new house.", ((LETTER, ()),)),)), "any", tmp_path / "passing")
     assert how["lines.txt"] == "utf-8"
 

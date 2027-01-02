@@ -5,6 +5,7 @@ import math
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.regions import free_ends
+from bim.faults import Refused
 
 
 def ends_of(w, at):
@@ -28,7 +29,7 @@ def word_at(words, i, at):
     """The AI's word for an id, given for this very place: ids move when the reading changes."""
     w = words.get(i, {})
     if w and math.dist(w["at"], at) > 0.05:
-        raise SystemExit(f"{i} has moved since it was labelled: label again")
+        raise Refused(f"{i} has moved since it was labelled: label again")
     return w
 
 

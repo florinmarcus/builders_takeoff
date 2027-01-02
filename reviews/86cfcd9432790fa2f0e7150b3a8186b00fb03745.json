@@ -1,0 +1,67 @@
+{
+  "tree": "86cfcd9432790fa2f0e7150b3a8186b00fb03745",
+  "head": "24b98b4412d5031d425afd555ba3230339dc9694",
+  "base": "65a61b4bf85d845bc92af2c28e78d42e83a133c1",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:31:00Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.597.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.597.md",
+      "kind": "remark",
+      "problem": "The new rows give two answers to \"only a drop?\": \"no, it slopes all over\" and \"no, only a part of it slopes\". The `drop` question offers only \"yes\" and one \"No, the ceiling slopes or steps\" (`bim/joblist/questions.py:106`). Only `ceiling` has \"only a part of it\" (`architecture/design/questions.md:305`). Section B does not say to add the choice, so a developer has to guess whether to add it or how to read a plain \"no\".",
+      "fix": "In section B, say that the `drop` question gets a third choice, \"only a part of it slopes or steps\" (`slopes in part`). Also say what a plain \"no\" in an older answer file does to the walls."
+    },
+    {
+      "file": "requirements/briefs/W1.597.md",
+      "kind": "remark",
+      "problem": "The row \"no, only a part of it slopes\" keeps the walls up to the typed height. The design still says that for both `slopes` and `slopes in part` \"the walls of that room go\" (`architecture/design/questions.md:305`). \"Design first\" asks for `questions.md` changes only for the second form of the words, so that table row would be left contradicting the brief.",
+      "fix": "In \"Design first\", add: change the `ceiling`, `drop` row of the answers table in `questions.md`, so that with a typed height `slopes in part` keeps the walls, in doubt. Say whether a printed height does the same."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.597.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.597.md",
+          "kind": "remark",
+          "problem": "The new rows give two answers to \"only a drop?\": \"no, it slopes all over\" and \"no, only a part of it slopes\". The `drop` question offers only \"yes\" and one \"No, the ceiling slopes or steps\" (`bim/joblist/questions.py:106`). Only `ceiling` has \"only a part of it\" (`architecture/design/questions.md:305`). Section B does not say to add the choice, so a developer has to guess whether to add it or how to read a plain \"no\".",
+          "fix": "In section B, say that the `drop` question gets a third choice, \"only a part of it slopes or steps\" (`slopes in part`). Also say what a plain \"no\" in an older answer file does to the walls."
+        },
+        {
+          "file": "requirements/briefs/W1.597.md",
+          "kind": "remark",
+          "problem": "The row \"no, only a part of it slopes\" keeps the walls up to the typed height. The design still says that for both `slopes` and `slopes in part` \"the walls of that room go\" (`architecture/design/questions.md:305`). \"Design first\" asks for `questions.md` changes only for the second form of the words, so that table row would be left contradicting the brief.",
+          "fix": "In \"Design first\", add: change the `ceiling`, `drop` row of the answers table in `questions.md`, so that with a typed height `slopes in part` keeps the walls, in doubt. Say whether a printed height does the same."
+        }
+      ],
+      "seconds": 19.0,
+      "tokens": {
+        "input": 72423,
+        "output": 2643
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 19.0,
+  "tokens": {
+    "input": 72423,
+    "output": 2643
+  }
+}

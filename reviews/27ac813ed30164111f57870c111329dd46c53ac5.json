@@ -1,0 +1,148 @@
+{
+  "tree": "27ac813ed30164111f57870c111329dd46c53ac5",
+  "head": "773d18d730dcc38cb5624fc25729cbf75cd196a4",
+  "base": "adfcd5df989a8b260c5c9b24681d134669a11f54",
+  "branch": "claude/bim-w1.574",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:55:32Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.574.md",
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "lost data",
+      "problem": "`_top` re-raises only `gates.Refused`, and `_look.whole()` now runs `listing.works([got.storey], {})` inside it. The job-list code says a person's unusable answer with a bare `ValueError`. One example is `bim/joblist/held/heights.py:51`, whose docstring says \"Two for one thing stop the run\": heights given at the second stop for two named rooms that resolve to one room or region. `_top` catches that as a fault of ours. The run no longer stops for the answer to be mended. If nothing else waits, the draft is written without the whole floor, and the person is told it is a program fault that doing it again will not mend. This contradicts `_top`'s own docstring and faults.md (\"An answer of a person that cannot be used stops the run\").",
+      "fix": "Raise a kind of `faults.Refused` (also a `ValueError` for existing callers) at the job-list places that refuse a person's answer, such as `heights_given`, `check_names` and the wall-type refusal. Have `_top` re-raise those as it does `gates.Refused`, without widening it to every `faults.Refused` if step or reading refusals should still cost only the floor. Add a test where a second-stop height answer names one room twice and the run stops with that reason."
+    },
+    {
+      "file": "proto/w1332/heights.py",
+      "kind": "remark",
+      "problem": "`architecture/design/faults.md` says each question hands in its shape (`fits`), but `ask(here, prompt, model, \"heights\", refused, ASKED.name)` hands in none, so the default `dict` applies. Any future trip of `labels.fault` on an oddly shaped answer would then count as our fault and would not be asked again. No answer was found that trips it today.",
+      "fix": "Pass `shape={\"heights\": dict, \"rooms\": dict, \"storey\": dict, \"rest_of_storey\": str}`, extended with the nested parts that `fault` relies on. Or say in `faults.md` that this check guards its own shape and hands in none."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/faults.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/find.py",
+        "bim/reader/floor/gaps.py",
+        "bim/reader/floor/look_gaps.py",
+        "bim/reader/floor/look_names.py",
+        "bim/reader/floor/look_rooms.py",
+        "bim/reader/floor/look_walls.py",
+        "bim/reader/floor/names.py",
+        "bim/reader/job/roof_sides.py",
+        "bim/reader/not_supported.py",
+        "bim/run/apart.py",
+        "bim/run/ask_job.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/step.py",
+        "tests/code_size.txt",
+        "tests/test_ai_caller.py",
+        "tests/test_ai_version.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_faults.py",
+        "tests/test_heights.py",
+        "tests/test_joblist.py",
+        "tests/test_not_supported.py",
+        "tests/test_run.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "lost data",
+          "problem": "`_top` re-raises only `gates.Refused`, and `_look.whole()` now runs `listing.works([got.storey], {})` inside it. The job-list code says a person's unusable answer with a bare `ValueError`. One example is `bim/joblist/held/heights.py:51`, whose docstring says \"Two for one thing stop the run\": heights given at the second stop for two named rooms that resolve to one room or region. `_top` catches that as a fault of ours. The run no longer stops for the answer to be mended. If nothing else waits, the draft is written without the whole floor, and the person is told it is a program fault that doing it again will not mend. This contradicts `_top`'s own docstring and faults.md (\"An answer of a person that cannot be used stops the run\").",
+          "fix": "Raise a kind of `faults.Refused` (also a `ValueError` for existing callers) at the job-list places that refuse a person's answer, such as `heights_given`, `check_names` and the wall-type refusal. Have `_top` re-raise those as it does `gates.Refused`, without widening it to every `faults.Refused` if step or reading refusals should still cost only the floor. Add a test where a second-stop height answer names one room twice and the run stops with that reason."
+        }
+      ],
+      "seconds": 93.0,
+      "tokens": {
+        "input": 971545,
+        "output": 13457
+      },
+      "turns": 29
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run_faults.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.9,
+      "tokens": {
+        "input": 97591,
+        "output": 1782
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/faults.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0267-what-stops-a-piece-of-work-is-told-by-its-type.md",
+        "proto/w1228/label.py",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/schedules.py",
+        "proto/w1232/stairs.py",
+        "proto/w1268/count.py",
+        "proto/w1272/house.py",
+        "proto/w1332/heights.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.567.md",
+        "requirements/briefs/W1.574.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1332/heights.py",
+          "kind": "remark",
+          "problem": "`architecture/design/faults.md` says each question hands in its shape (`fits`), but `ask(here, prompt, model, \"heights\", refused, ASKED.name)` hands in none, so the default `dict` applies. Any future trip of `labels.fault` on an oddly shaped answer would then count as our fault and would not be asked again. No answer was found that trips it today.",
+          "fix": "Pass `shape={\"heights\": dict, \"rooms\": dict, \"storey\": dict, \"rest_of_storey\": str}`, extended with the nested parts that `fault` relies on. Or say in `faults.md` that this check guards its own shape and hands in none."
+        }
+      ],
+      "seconds": 90.7,
+      "tokens": {
+        "input": 793774,
+        "output": 13187
+      },
+      "turns": 24
+    }
+  ],
+  "seconds": 198.9,
+  "tokens": {
+    "input": 1862910,
+    "output": 28426
+  }
+}

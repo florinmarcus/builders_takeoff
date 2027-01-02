@@ -16,12 +16,14 @@ from pathlib import Path
 
 import pymupdf
 
+from bim import faults
 from bim.reader.floor import words
-from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
+from bim.reader.floor.ask import AI, PROMPTS, ask, exact, fits, wrong
 from bim.reader.floor.pictures import units
 from bim.reader.floor.texts import text_lines
 
 PROMPT = PROMPTS / "rooms.v1.md"
+SHAPE = {"RG?": {"*": dict}}
 
 
 def heights(ceilings: str) -> list[dict]:
@@ -47,6 +49,8 @@ def listed(spaces: Sequence[dict], of: Sequence[dict], k: float) -> str:
 
 def refused(got: dict, spaces: Sequence[dict]) -> str | None:
     """Why the answer is refused, or None: every space asked about, and no other."""
+    if not fits(got, SHAPE):                                 # the ids alone may be right, each with a bare word
+        return "not in the shape asked for"
     return wrong(got.get("RG", {}), (x["id"] for x in spaces))
 
 
@@ -57,7 +61,7 @@ def main(config: Path, run: Path, model: str, before: Path | None) -> None:
     new = [x for x in spaces if x["id"] not in had]
     vs = heights(json.loads(config.read_text(encoding="utf-8"))["ceilings"])
     question = PROMPT.read_text(encoding="utf-8") + listed(new, vs, k)
-    got = ask(run, question, model, "room_words", lambda x: refused(x, new), PROMPT.name)["RG"] if new else {}
+    got = ask(run, question, model, "room_words", lambda x: refused(x, new), PROMPT.name, shape=SHAPE)["RG"] if new else {}
     got |= had
     words.put(run, {"RG": {x["id"]: {**got[x["id"]], "at": x["at"]} for x in spaces}, "heights_mm": {v["id"]: v["mm"] for v in vs}})
     words.tell(had, new, got)
@@ -70,4 +74,5 @@ if __name__ == "__main__":
     ap.add_argument("--model", type=exact, default=AI)
     ap.add_argument("--before", type=Path)
     a = ap.parse_args()
-    main(a.config, a.run, a.model, a.before)
+    with faults.command():
+        main(a.config, a.run, a.model, a.before)

@@ -1,0 +1,56 @@
+{
+  "tree": "3ecfb709214068b495062f37584dedb818b54468",
+  "head": "179f4a3b46ac66c2612ee2996edf920022e9b317",
+  "base": "d89a7c4d8d09ce2827515c04906bfed5404daa10",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T10:02:24Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.598.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.597.md",
+      "kind": "wrong number",
+      "problem": "Part C treats every \"no\" to \"do the inside walls stop at the ceiling?\" as walls that go on above it. The real answer is \"No, they go on above it, or stop below it\" (bim/joblist/questions.py:123, and NO in bim/joblist/height_said.py:21). Input: a person answers \"no\" because the partitions stop below the ceiling. C then gives wall area up to ceiling height, says \"at least this much\" and \"they go on above\". The area is too high and presented as a minimum.",
+      "fix": "In C, split the answer into \"goes on above the ceiling\" and \"stops below it\". Only the first gets the area up to the ceiling as \"at least this much\". \"Stops below\", or a \"no\" that does not say which, keeps no area (or asks the height) and never says \"at least\". Add both cases to the answers table and the drawn tests. Note that `Line.is_least` is true only for CEILING items today (bim/joblist/lines.py:114), so the brief should say it must be extended to these wall lines."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.597.md",
+        "requirements/briefs/W1.598.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.597.md",
+          "kind": "wrong number",
+          "problem": "Part C treats every \"no\" to \"do the inside walls stop at the ceiling?\" as walls that go on above it. The real answer is \"No, they go on above it, or stop below it\" (bim/joblist/questions.py:123, and NO in bim/joblist/height_said.py:21). Input: a person answers \"no\" because the partitions stop below the ceiling. C then gives wall area up to ceiling height, says \"at least this much\" and \"they go on above\". The area is too high and presented as a minimum.",
+          "fix": "In C, split the answer into \"goes on above the ceiling\" and \"stops below it\". Only the first gets the area up to the ceiling as \"at least this much\". \"Stops below\", or a \"no\" that does not say which, keeps no area (or asks the height) and never says \"at least\". Add both cases to the answers table and the drawn tests. Note that `Line.is_least` is true only for CEILING items today (bim/joblist/lines.py:114), so the brief should say it must be extended to these wall lines."
+        }
+      ],
+      "seconds": 25.1,
+      "tokens": {
+        "input": 88601,
+        "output": 3565
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 25.2,
+  "tokens": {
+    "input": 88601,
+    "output": 3565
+  }
+}
