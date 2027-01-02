@@ -15,15 +15,14 @@ from typing import Protocol
 
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
-from bim.joblist import questions as qs
 from bim.joblist.held import Reading, hold
 from bim.joblist.not_counted import ADD
 from bim.joblist.old_walls import OldWalls
 from bim.run import (
+    also,
     by_type,
     far_off,
     gates,
-    height_on_walls,
     how_many,
     large_gap,
     listing,
@@ -35,6 +34,7 @@ from bim.run import (
 )
 from bim.run import floor_questions as fq
 from bim.run import job as jb
+from bim.run.answers_said import Said
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused, slug
 from bim.run.listing import Storey
@@ -74,6 +74,7 @@ class Steps(Protocol):
     def reading(self, f: Floor, at: Path) -> Reading: ...
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None: ...
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
+    def show_open(self, name: str, on: Sequence[also.Beside], floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
     def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
     def names(self) -> Mapping[str, str]: ...                 # for the viewer: `made_by`, the version of the tool; `job`, its name; `run`, its id
@@ -392,71 +393,33 @@ def _how(f: Floor, got: Read) -> str:
 def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping[str, Floor], keys: Mapping[str, str], not_yours: Sequence[str], no_answer: bool,
             clock: Clock, job: jb.Job | None) -> Stop | tuple[list[an.Work], list[list[an.Answer]], list[str]]:
     """The list with every answer that still fits, or the next doubt to put to a person; and what the draft must say of them. `job`: what a person said it is, which answers whether all is new."""
-    items, first, notes, n = work.kept(not_yours), [job.as_answer] if job and job.as_answer else [], [], 0
-    given, m2 = {p: c for a in first for p, c in a.spots.items()}, {}
-    works = listing.works(storeys, given)
-    answers: list[list[an.Answer]] = [list(first) for _ in works]
-    works = height_on_walls.on_the_walls(storeys, works, answers, given, floors.values())
+    items, first, n = work.kept(not_yours), [job.as_answer] if job and job.as_answer else [], 0
     readings = {s.name: (floors[s.name], s.reading) for s in storeys if s.reading}
+    said = Said(storeys, first, {s: k for s, k in keys.items() if s in readings}, floors.values())
     for folder in sorted((home / "gate3").glob("*")):
         if (got := gates.answered(folder)) is None:
             continue
         q, n = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")), n + 1
-        choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
-        old, on, choice = _still(q, choice, {s: k for s, k in keys.items() if s in readings}, works)
-        much = how_many.taken(got.get("m2"), q["places"], on, works)
+        said.take(folder.name, q, got, job is not None)
         clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)          # last: one that is refused adds no minutes
-        if job and q["question"] == jb.STATUS:                # of a run begun before the job was asked first
-            notes.append(f"An earlier answer at the third stop to \"{q['text']}\" is not used: what was said the job is takes its place.")
-            continue
-        if old or not any(on):
-            notes.append(_not_used(q, old))
-        if not any(on):
-            continue
-        m2 |= much
-        for of, new in zip(answers, how_many.answers(q["question"], on, much), strict=True):
-            of += new
-        for of, more in zip(answers, money.follow(works, choice | given), strict=True):          # the same fact in other words
-            of += [an.Answer("reader", more)] if more else []
-            choice = choice | more
-        given |= choice
-        works = listing.works(storeys, given, m2)
+    works, notes = said.works, said.notes
     left = [x for x in money.doubts(works, items) if not (job and x.question == jb.STATUS)]                 # who said what the job is has said it: not asked again, and where it is not all new the doubt stands
-    notes += [*([] if job else money.not_all_new(works, given)), *money.to_confirm(works, items), *money.said_too(works, given)]
+    notes += [*([] if job else money.not_all_new(works, said.given)), *money.to_confirm(works, items), *money.said_too(works, said.given)]
     if (x := money.to_ask(left, n)) and not no_answer:
         folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())
+        beside = also.still_open(left, x)
+
+        def drawn(to: Path) -> None:
+            also.draw(beside, list(readings), lambda name, on, at: steps.show_open(name, on, readings, at), to.parent)
+            steps.show_doubt(x, readings, to)
         gates.ask(folder, {"gate": 3, "text": x.text + how_many.words(x), "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),
-                           "choices": how_many.choices(x), "stands_on": {s: keys[s] for s in x.storeys}, **how_many.asked(x)}, lambda to: steps.show_doubt(x, readings, to))
+                           "choices": how_many.choices(x), "stands_on": {s: keys[s] for s in x.storeys}, **how_many.asked(x), **also.asked(beside, keys)}, drawn)
         return Stop(3, (folder,))
     if more := sum(y.size != money.SMALL for y in left):
         notes.append(f"{more} big or medium doubt{'s were' if more > 1 else ' was'} not put to a person ({'the run was told not to wait' if no_answer else f'{money.MOST} a job is the most'}). They are marked on their lines.")
     if small := sum(y.size == money.SMALL for y in left):
         notes.append(f"{small} small doubt{'s are' if small > 1 else ' is'} marked, and never asked.")
-    return works, answers, notes
-
-
-def _still(q: Mapping, choice: dict[str, str], keys: Mapping[str, str], works: Sequence[an.Work]) -> tuple[set[str], list[dict[str, str]], dict[str, str]]:
-    """What of an answer of gate 3 holds: the floors whose reading it was not given on, its places that are still asked in each part of the list, and
-    all that it says from here on. Its places on the other floors stand (W1.519). `keys`: the mark of each floor that is measured."""
-    old = {s for s, k in q["stands_on"].items() if keys.get(s) != k}
-    on = [{p: c for p, c in choice.items() if _offers(w, q["question"], p, c, old)} for w in works]
-    return old, on, {p: c for a in on for p, c in a.items()} if old else choice
-
-
-def _not_used(q: Mapping, old: Collection[str]) -> str:
-    why = "its floor was read again or is not measured" if old else "nothing asks it any more"
-    floors = ", ".join(s for s in q["stands_on"] if s in old or not old)
-    return " ".join((f"An answer at the third stop was not used, as {why}:", q.get("asks", q["text"]), *([f"{floors}."] if floors else []),
-                     "Where that is still in doubt, it was asked again or the list marks it."))
-
-
-def _offers(w: an.Work, question: str, place: str, choice: str, old: Collection[str]) -> bool:
-    """Whether this list asks the question of this place, with this choice. `old`: floors whose reading it was not given on: no place there counts, nor one of no known floor."""
-    at = {s.storey for q in w.questions if q.id == question for s in q.spots if s.place == place}
-    if old and (not at or at & set(old)):
-        return False
-    of = w.offered.get(question, ("", {}))[1].get(place)
-    return of is not None and choice in (qs.UNKNOWN, *(c.key for c in of))
+    return works, said.answers, [*notes, *also.told(works, said.carried)]
 
 
 __all__ = ["AGAIN", "ONCE", "STANDS", "STATUS", "Done", "Read", "Steps", "Stop", "go", "noted", "read_anew", "slug"]

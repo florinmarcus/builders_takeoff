@@ -33,6 +33,7 @@ from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run import ask_job, by_type, large_gap, old_plans, whole
 from bim.run import floor_questions as fq
+from bim.run.also import Beside
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
 from bim.run.money import Asked
@@ -317,6 +318,9 @@ class Scripts:
 
     def show_doubt(self, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
         pictures.doubt(self.folder, x, floors, to)
+
+    def show_open(self, name: str, on: Sequence[Beside], floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
+        pictures.still_open(self.folder, name, on, *floors[name], to)
 
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[Answer], to: Path) -> list[str]:
         """The checks of `house.py` on these floors, its list and what it printed saved beside each other. Returns those that did not pass."""

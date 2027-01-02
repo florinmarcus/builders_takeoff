@@ -1,0 +1,91 @@
+{
+  "tree": "023e8d2f9c5ede3cbbedad42e2c884d074b3a869",
+  "head": "f8a97d0113294638dfb4c7ddad31fa8a252e8528",
+  "base": "0031720e8e637d291e27685a9629c516090a711d",
+  "branch": "claude/bim-w1.523",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:32:51Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.523.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "The STOPS mark 'No doubt is lost' says each open place is asked, in `also_open`, answered, or told. Point 1 puts only big or medium doubts that can be asked into `also_open`, and point 7 'told' covers only a few kinds and places off the plan. An open small doubt (a mark on its line), a 'To confirm' one or a follower of another fact fits none of the four, so a developer cannot tell whether the mark fails.",
+      "fix": "Limit the mark to big and medium places that move a number of the draft, or add 'marked on its line', 'To confirm' and 'follows another answer' to the allowed outcomes."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "The session trial says a wrongly carried answer means 'that kind is never carried'. Point 4 says no list of causes stands in the code, only the two facts that decide when a yes is needed. The developer cannot tell how a barred kind is enforced: a code refusal, a line in `how_to_answer`, or going back to the architect.",
+      "fix": "Say where the never-carried rule lives and that the code refuses an `also` for that kind. Or say that any such miss stops the work and goes back to the architect."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "The `also` answers carry an answer that takes off or changes a thing to other places, on one yes. ADR 0183 says such an answer is given for one thing, and that the page's 'same answer in the next places' does not carry it. The brief cites ADR 0183 only for point 6 and does not say that ADR 0265 changes it for `also`.",
+      "fix": "Add to 'Design first' that ADR 0265 states what it changes in ADR 0183 (points 1 and 4): an answer may be carried when each place is named, has its reason and has the person's yes."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "Point 5 prints 'as you answered at <place>: <why>' on the draft. `why` is the session's own sentence, and where no yes is needed the person never saw it. The draft would show the session's reasoning as if it were the person's answer.",
+      "fix": "Word it so the two are told apart, for example 'from your answer at <place>; carried here by the session because: <why>'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.523.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "The STOPS mark 'No doubt is lost' says each open place is asked, in `also_open`, answered, or told. Point 1 puts only big or medium doubts that can be asked into `also_open`, and point 7 'told' covers only a few kinds and places off the plan. An open small doubt (a mark on its line), a 'To confirm' one or a follower of another fact fits none of the four, so a developer cannot tell whether the mark fails.",
+          "fix": "Limit the mark to big and medium places that move a number of the draft, or add 'marked on its line', 'To confirm' and 'follows another answer' to the allowed outcomes."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "The session trial says a wrongly carried answer means 'that kind is never carried'. Point 4 says no list of causes stands in the code, only the two facts that decide when a yes is needed. The developer cannot tell how a barred kind is enforced: a code refusal, a line in `how_to_answer`, or going back to the architect.",
+          "fix": "Say where the never-carried rule lives and that the code refuses an `also` for that kind. Or say that any such miss stops the work and goes back to the architect."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "The `also` answers carry an answer that takes off or changes a thing to other places, on one yes. ADR 0183 says such an answer is given for one thing, and that the page's 'same answer in the next places' does not carry it. The brief cites ADR 0183 only for point 6 and does not say that ADR 0265 changes it for `also`.",
+          "fix": "Add to 'Design first' that ADR 0265 states what it changes in ADR 0183 (points 1 and 4): an answer may be carried when each place is named, has its reason and has the person's yes."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "Point 5 prints 'as you answered at <place>: <why>' on the draft. `why` is the session's own sentence, and where no yes is needed the person never saw it. The draft would show the session's reasoning as if it were the person's answer.",
+          "fix": "Word it so the two are told apart, for example 'from your answer at <place>; carried here by the session because: <why>'."
+        }
+      ],
+      "seconds": 43.8,
+      "tokens": {
+        "input": 144547,
+        "output": 6363
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 43.9,
+  "tokens": {
+    "input": 144547,
+    "output": 6363
+  }
+}

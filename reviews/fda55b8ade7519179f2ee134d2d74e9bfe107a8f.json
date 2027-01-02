@@ -1,0 +1,88 @@
+{
+  "tree": "fda55b8ade7519179f2ee134d2d74e9bfe107a8f",
+  "head": "691e2fa78d4ad5f9771250aeee807244ab595d52",
+  "base": "8177c8057617b9491e76e55f6eb548076f5c7758",
+  "branch": "claude/bim-w1.523",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:11:43Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.523.md",
+    "requirements/briefs/W1.542.md",
+    "requirements/briefs/W1.551.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_net_gross.py",
+      "kind": "remark",
+      "problem": "No test checks that `of_run` writes `ran: false` for a floor that is on no list, or `ran: true` for a listed one. `test_a_runs_folder_becomes_our_file_and_a_floor_that_is_on_no_list_is_told` checks only `told`, and then only that \"P-999\" is printed. If the `ran` value in `none` flipped, the unmeasured floor would count as run in a blind table and no test would fail.",
+      "fix": "In that test, assert `[x[\"ran\"] for x in floors] == [True, False, True]`, and assert that the `--new` output says `2 of 3 floors, and 0 of 1 houses whole`."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "`blind` says \"Why stands in the draft.\" for every floor that did not run. A house that is absent from our file (the case in `test_a_house_that_is_not_in_our_file_did_not_run`) may have no draft at all, as `of_run` refuses a run without one. The reader is then sent to a reason that does not exist, while ADR 0263 asks for each failure with its why.",
+      "fix": "Keep in `score` whether the floor was in our file. In `blind`, say \"Why stands in the draft\" only for floors that were in it, and name the others as \"no draft given; the reason is to be added\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_net_gross.py",
+          "kind": "remark",
+          "problem": "No test checks that `of_run` writes `ran: false` for a floor that is on no list, or `ran: true` for a listed one. `test_a_runs_folder_becomes_our_file_and_a_floor_that_is_on_no_list_is_told` checks only `told`, and then only that \"P-999\" is printed. If the `ran` value in `none` flipped, the unmeasured floor would count as run in a blind table and no test would fail.",
+          "fix": "In that test, assert `[x[\"ran\"] for x in floors] == [True, False, True]`, and assert that the `--new` output says `2 of 3 floors, and 0 of 1 houses whole`."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "`blind` says \"Why stands in the draft.\" for every floor that did not run. A house that is absent from our file (the case in `test_a_house_that_is_not_in_our_file_did_not_run`) may have no draft at all, as `of_run` refuses a run without one. The reader is then sent to a reason that does not exist, while ADR 0263 asks for each failure with its why.",
+          "fix": "Keep in `score` whether the floor was in our file. In `blind`, say \"Why stands in the draft\" only for floors that were in it, and name the others as \"no draft given; the reason is to be added\"."
+        }
+      ],
+      "seconds": 38.5,
+      "tokens": {
+        "input": 338359,
+        "output": 5200
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/results/jobs.md",
+        "requirements/briefs/W1.523.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 40.7,
+      "tokens": {
+        "input": 195559,
+        "output": 5879
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 79.3,
+  "tokens": {
+    "input": 533918,
+    "output": 11079
+  }
+}

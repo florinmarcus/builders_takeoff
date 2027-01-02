@@ -112,6 +112,7 @@ flowchart LR
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/viewer/` | `architecture/design/viewer.md` |
 | `bim/run/` | `architecture/design/run.md` |
+| `bim/run/also.py` | `architecture/design/run-also.md` |
 | `bim/run/question.py` | `architecture/design/run-questions.md` |
 | `bim/run/floor_questions.py` | `architecture/design/run-questions.md` |
 | `bim/run/height_on_walls.py` | `architecture/design/run-questions.md` |

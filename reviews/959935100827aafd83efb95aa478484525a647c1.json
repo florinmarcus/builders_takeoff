@@ -1,0 +1,79 @@
+{
+  "tree": "959935100827aafd83efb95aa478484525a647c1",
+  "head": "5c4e0c29bd08f65fce9e477d31b4738711c8bc67",
+  "base": "4f03d8bc24ab24738b27f32805d49e0b8906a552",
+  "branch": "claude/bim-w1.523",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:01:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.523.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "The new section moves point 7 (told and not asked) to after W1.560, but the marks still hold this piece to point 7's result. \"none without a place, but a whole floor's\" STOPS the merge, and \"No doubt is lost\" still counts places as \"told\". A developer building points 1 to 5 cannot tell whether a question with no place on the plan, still asked as today, fails the mark.",
+      "fix": "Say under Marks that until point 7 is built, place-less questions that are asked today stay asked and do not count as a miss. The mark then stops only new ones. Also say that \"told\" means only what today's draft already tells without asking."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "\"point 1 is built first, then the count is made with it by the runner, and the rest merges only if the count holds\" can be read two ways. Either point 1 merges on its own before the count, or nothing merges until the count is done. \"The count holds\" also has no stated test, as the table's STOPS row only drops a kind from being carried.",
+      "fix": "State whether points 1 to 5 go in one PR or point 1 goes first on its own. Define \"holds\": for example, no carried answer that takes off, adds or changes a thing, or is of a big kind, differs from the person's, and any kind that does is barred from carrying before the merge."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "The session count was moved from before the code (as ticket 501 says) to before the merge, marked \"for the architect's word\". The brief's header records an architect's yes from before this change. A fresh developer cannot tell whether this order is approved or whether to wait before coding.",
+      "fix": "Record the architect's answer with its time. Until then, say whether point 1 may be coded while that answer is awaited."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.523.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "The new section moves point 7 (told and not asked) to after W1.560, but the marks still hold this piece to point 7's result. \"none without a place, but a whole floor's\" STOPS the merge, and \"No doubt is lost\" still counts places as \"told\". A developer building points 1 to 5 cannot tell whether a question with no place on the plan, still asked as today, fails the mark.",
+          "fix": "Say under Marks that until point 7 is built, place-less questions that are asked today stay asked and do not count as a miss. The mark then stops only new ones. Also say that \"told\" means only what today's draft already tells without asking."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "\"point 1 is built first, then the count is made with it by the runner, and the rest merges only if the count holds\" can be read two ways. Either point 1 merges on its own before the count, or nothing merges until the count is done. \"The count holds\" also has no stated test, as the table's STOPS row only drops a kind from being carried.",
+          "fix": "State whether points 1 to 5 go in one PR or point 1 goes first on its own. Define \"holds\": for example, no carried answer that takes off, adds or changes a thing, or is of a big kind, differs from the person's, and any kind that does is barred from carrying before the merge."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "The session count was moved from before the code (as ticket 501 says) to before the merge, marked \"for the architect's word\". The brief's header records an architect's yes from before this change. A fresh developer cannot tell whether this order is approved or whether to wait before coding.",
+          "fix": "Record the architect's answer with its time. Until then, say whether point 1 may be coded while that answer is awaited."
+        }
+      ],
+      "seconds": 27.4,
+      "tokens": {
+        "input": 90608,
+        "output": 4022
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 27.4,
+  "tokens": {
+    "input": 90608,
+    "output": 4022
+  }
+}

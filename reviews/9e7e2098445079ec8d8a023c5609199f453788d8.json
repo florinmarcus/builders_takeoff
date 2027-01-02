@@ -1,0 +1,67 @@
+{
+  "tree": "9e7e2098445079ec8d8a023c5609199f453788d8",
+  "head": "9328b468026a4a5fa8a65d592255cd201d3ef12d",
+  "base": "387f94741bfec0cb6436b284f2bee303da7ee47f",
+  "branch": "claude/bim-w1.523",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T16:19:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.523.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "The 6-place cap can be read two ways. Rule 1 says one question for a kind on a floor, and B says what is left over is told in the draft as in doubt. The new mark on the 38 allows 'the next six of one kind' to remain, which reads as if places 7 to 12 may form a second question. With eight alike walls on one floor (P-039, a STOPS mark), a developer cannot tell whether places 7 and 8 are asked in a second question or only told.",
+      "fix": "State in B and in rule 1 which it is: a second question of up to 6 places (counting toward the ten and the 30), or no second question and places 7 onward only told. Reword the marks on the 38 and on P-039 to match."
+    },
+    {
+      "file": "requirements/briefs/W1.523.md",
+      "kind": "remark",
+      "problem": "Rule 3 and C require refusing 'one for all' for every big kind and for answers that add or change a thing, and say an unanswered place stays in doubt. The only refusal mark tests an answer that takes something off, so code that accepts one 'yes' for a big kind, or settles an unanswered neighbour, would pass every STOPS mark.",
+      "fix": "Add STOPS marks, on drawn houses: one answer for all places of a big kind is refused and nothing is kept; the same for an answer that adds or changes a thing; after a partial place-by-place answer, each unanswered place is still in doubt."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.523.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "The 6-place cap can be read two ways. Rule 1 says one question for a kind on a floor, and B says what is left over is told in the draft as in doubt. The new mark on the 38 allows 'the next six of one kind' to remain, which reads as if places 7 to 12 may form a second question. With eight alike walls on one floor (P-039, a STOPS mark), a developer cannot tell whether places 7 and 8 are asked in a second question or only told.",
+          "fix": "State in B and in rule 1 which it is: a second question of up to 6 places (counting toward the ten and the 30), or no second question and places 7 onward only told. Reword the marks on the 38 and on P-039 to match."
+        },
+        {
+          "file": "requirements/briefs/W1.523.md",
+          "kind": "remark",
+          "problem": "Rule 3 and C require refusing 'one for all' for every big kind and for answers that add or change a thing, and say an unanswered place stays in doubt. The only refusal mark tests an answer that takes something off, so code that accepts one 'yes' for a big kind, or settles an unanswered neighbour, would pass every STOPS mark.",
+          "fix": "Add STOPS marks, on drawn houses: one answer for all places of a big kind is refused and nothing is kept; the same for an answer that adds or changes a thing; after a partial place-by-place answer, each unanswered place is still in doubt."
+        }
+      ],
+      "seconds": 14.7,
+      "tokens": {
+        "input": 29253,
+        "output": 1975
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 14.7,
+  "tokens": {
+    "input": 29253,
+    "output": 1975
+  }
+}

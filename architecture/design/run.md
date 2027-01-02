@@ -331,6 +331,7 @@ flowchart TD
 - **An inside door with no printed size is no question for that alone** (W1.532): the first sheet says once how many there are, and that their widths are as drawn (`listing.as_drawn`; [the rule](questions.md#a-door-as-drawn)).
 - **One answer for all, or one a place** (W1.478). Where an answer changes a room ("it slopes", "they are one space") and more places than one are marked, the question says so on one floor too (`money.EACH_PLACE`). It stays one question.
 - **Every answer ends in the draft** (W1.478, [what each does](questions.md#what-each-answer-does)): the sheet "Your answers" lists each with what we did. A question whose places became one, as by "they are one space", is not asked again where each part was answered.
+- **One answer may serve other open questions too** (W1.523): the file lists them, and the session says which, by id ([how](run-also.md)).
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
 - **A medium doubt about cupboards alone is small**: rooms under 2 m2 (a guess, [rules register](rules-register.md#the-single-run)).
 
@@ -414,6 +415,7 @@ flowchart LR
 | `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
+| `bim/run/also.py`, `answers_said.py` | gate 3: [one answer, more places](run-also.md); each answer into the list, as far as it still holds |
 | `bim/run/question.py`, `floor_questions.py` | gate 2: what a question of a floor is, and the list of them ([to add one](run-questions.md#to-add-a-question)) |
 | `bim/run/height_on_walls.py` | gate 3: what was said of the height, as the answer to whether the inside walls stop at the ceiling |
 | `bim/run/far_off.py` | gate 2: a floor too wide to measure |

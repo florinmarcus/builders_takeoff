@@ -119,8 +119,8 @@ def test_every_question_of_the_list_has_a_word_and_names_of_its_own_and_one_way_
 
 
 def test_the_run_names_no_question_of_the_second_stop():
-    """What it still names of them is not of this stop: whether inside walls are priced by type at all, and what was said of the height as an answer to the third."""
+    """What it still names of them is not of this stop: whether inside walls are priced by type at all."""
     tree = ast.parse(Path(the_run.__file__).read_text(encoding="utf-8"))
     used = {(x.value.id, x.attr) for x in ast.walk(tree) if isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name)}
     mine = {(m, a) for m, a in used if m in ("by_type", "how_high", "shared", "height_on_walls")}
-    assert mine == {("by_type", "FIRST_ASK"), ("by_type", "FIRST_HOW"), ("by_type", "wanted"), ("by_type", "notes"), ("height_on_walls", "on_the_walls")}
+    assert mine == {("by_type", "FIRST_ASK"), ("by_type", "FIRST_HOW"), ("by_type", "wanted"), ("by_type", "notes")}
