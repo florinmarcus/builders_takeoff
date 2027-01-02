@@ -11,11 +11,20 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from bim.bimmodel import Basis
+from bim.bimmodel import Basis, Source, Value
+from bim.bimmodel.elements import (
+    CeilingHole,
+    Hole,
+    LeafSize,
+    LoneDoor,
+    Opening,
+    Room,
+)
+from bim.draft.takeoff import Group
 from bim.joblist import doubts as db
 from bim.joblist import held as hh
 from bim.joblist import lines as li
-from bim.run import listing
+from bim.run import listing, work
 from bim.viewer import words
 from bim.viewer.scene import About, Floor, scene
 from tests import joblist_house as d
@@ -115,6 +124,25 @@ def called(got, name, kind="room"):
 @pytest.mark.parametrize("seed", range(40))
 def test_on_a_house_drawn_at_random_the_file_is_the_draft_and_the_bim_model(seed):
     made(*random_house(random.Random(seed))[0][0])
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_on_a_house_that_was_read_badly_too(seed):
+    """Walls held on the wrong side, rooms that the checks refuse, that have no name or no floor; and kinds of work ruled out. One in four of these houses stopped the writer before (W1.570)."""
+    by = random.Random(seed)
+    of = random_house(by)[0][0]
+    for r in of:
+        wall, room = by.choice(list(r.answers["walls"].values())), by.choice(list(r.answers["rooms"].values()))
+        if by.random() < 0.5:
+            wall["external"] ^= True
+        what = by.choice(("none", "sloping or stepped", "no name", "another wall", "as it was"))
+        if what in ("none", "sloping or stepped"):
+            room["ceiling"] = what
+        elif what == "no name":
+            room["names"] = []
+        elif what == "another wall":
+            room["loops"][0][0]["id"] = "nowhere"
+    made(*of, not_yours=by.sample([w.name for w in work.WORKS], by.randint(0, 6)))
 
 
 @pytest.mark.parametrize("seed", range(12))
@@ -221,6 +249,64 @@ def test_a_question_about_a_whole_floor_is_named_by_the_rooms_of_that_floor_and_
     its = [x for x in got["things"] if x["kind"] == "room"]
     assert [q in x["questions"] for x in its] == [x["floor"] == "f0" for x in its]
     assert not any(q in x["questions"] for x in got["things"] if x["kind"] != "room")
+
+
+def with_every_kind(held):
+    """Of each kind of thing one that is known whole, and beside it one of which as little is known as the BIM model lets through: no size, no place, no mark, no outline.
+    Put in by hand: a drawn house has none of most of them."""
+    m, src = held.model, Source("P-1", 1, "made by the test")
+
+    def value(n, basis=Basis.SCALED):
+        return Value(n, basis if n is not None else Basis.MISSING)
+    none, wall = value(None), next(i for i, w in m.walls.items() if not w.external)
+    out = next(i for i, w in m.walls.items() if w.external)
+    for n, (on, kind) in enumerate(((out, "window"), (out, "door"), (wall, "door"), (wall, "opening"))):
+        m._openings[f"O{n}a"] = Opening(f"O{n}a", G, on, kind, value(1.0), value(0.0), value(0.9), value(2.1), src, mark=f"X{n}", leaf_size=LeafSize(value(0.8), none))
+        m._openings[f"O{n}b"] = Opening(f"O{n}b", G, on, kind, none, none, none, none, src)
+        m._openings[f"O{n}c"] = Opening(f"O{n}c", G, on, kind, value(3.0), value(0.9), none, value(2.1, Basis.ASSUMED), src)
+    m._walls["W90"] = replace(m.walls[wall], id="W90", thickness_value=None, height=none, foot_below=none)
+    m._walls["W91"] = replace(m.walls[out], id="W91", height=value(2.5), foot_below=value(0.3))
+    m._lone_doors["L1"] = LoneDoor(G, ((1, 1), (1.9, 1)), value(0.9, Basis.ASSUMED), src, id="L1")
+    m._lone_doors["L2"] = LoneDoor(G, ((1, 1), (1.9, 1)), none, src, id="L2")
+    m._holes["H1"] = Hole(G, ((1, 1), (2, 1), (2, 2), (1, 2)), src, Basis.BY_EYE, id="H1")
+    m._rooms["R90"] = Room(G, src, (), Basis.MISSING, none, ("Store",), id="R90")
+    m._rooms["R91"] = Room(G, src, (), Basis.MISSING, none, (), ((1, 1),), id="R91")
+    first = next(iter(m.rooms))
+    m._ceiling_holes["C1"] = CeilingHole(first, ((1, 1), (2, 1), (2, 2), (1, 2)), src, Basis.ASSUMED, id="C1")
+    return {"room", "space", "outside wall", "inside wall", "window", "outside door", "inside door", "open way", "door with no wall held", "hole in a floor", "hole in a ceiling"}
+
+
+@pytest.mark.parametrize("counts", ["all lines", "no line", "lines of every thing"])
+def test_a_thing_of_every_kind_whether_a_line_counts_it_or_not_and_however_little_is_known_of_it(counts):
+    """Found on real houses: the whole file failed at a wall that no line counts. `lines of every thing`: one that names them all, so each is counted."""
+    of = [listing.Storey(G, read(d.ground(), seen=(HIGH,)))]
+    works = listing.works(of, {})
+    draft, held = listing.draft(of, works), works[0].both[0]
+    kinds = with_every_kind(held)
+    m = held.model
+    if counts != "all lines":
+        lines = () if counts == "no line" else tuple(replace(x, line=replace(x.line, elements=(*x.line.elements, *m.walls, *m.openings, *m.lone_doors, *m.holes, *m.ceiling_holes))) for x in draft.lines if not x.is_total)
+        more = tuple(replace(lines[0], ref=f"Z.{n}", line=replace(lines[0].line, item=item, room=None)) for n, item in enumerate((li.INSIDE_WALL, li.OUTSIDE_WALL, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.WINDOW))) if lines else ()
+        draft = replace(draft, groups=(Group(None, (*lines, *more)),))
+    got = scene(ABOUT, [Floor(G)], works, draft)
+    fits(got)
+    as_held(got, works)
+    assert {x["kind"] for x in got["things"]} == kinds
+    state = {k: {x["held"] for x in got["things"] if x["kind"] == k} for k in kinds - {"room", "space"}}
+    assert counts == "all lines" or set(map(frozenset, state.values())) == {frozenset({"not counted" if counts == "no line" else "counted"})}, state
+    at = {x["id"]: x for x in got["things"]}
+    assert at["f0-R90"]["why"].startswith("Its name was read, and no line round it") and at["f0-R90"]["no_place"] and at["f0-R91"]["at"] == [1, 1]
+    assert at["f0-O2b"]["no_place"] and at["f0-O2c"]["at"] and at["f0-O2c"]["top"] is None and at["f0-O2a"]["top"]["m"] == 2.1
+    assert at["f0-W90"]["foot"] is at["f0-W90"]["top"] is None and at["f0-W91"]["foot"]["m"] == -0.3 and at["f0-W91"]["top"]["m"] == 2.5
+    assert [x["number"] for x in at["f0-L2"]["sizes"]] == [None] and at["f0-L2"]["sizes"][0]["from"] == "not known"
+
+
+@pytest.mark.parametrize("out", [(w.name,) for w in work.WORKS if w.items] + [tuple(w.name for w in work.WORKS)], ids=lambda x: x[0] if len(x) == 1 else "all")
+def test_a_kind_of_work_that_is_ruled_out_leaves_its_things_uncounted_and_in_the_file(out):
+    of = [read(d.ground(), doors=d.doors(d.door(1, "P", (5.05, 3.0))), seen=(HIGH,)), read(d.upper(), F)]
+    got, _, _ = made(*of, not_yours=out)
+    for name, kind in (("Inside walls", "inside wall"), ("Outside walls", "outside wall"), ("Inside doors", "inside door")):
+        assert {x["held"] for x in got["things"] if x["kind"] == kind} == {"not counted" if name in out else "counted"}
 
 
 def test_a_later_edition_says_that_its_changes_are_not_worked_out():

@@ -292,7 +292,9 @@ def test_a_status_file_that_cannot_be_written_changes_nothing_in_the_draft(tmp_p
         job = Job(home, Fake(house()))
         job.look()
         _, done = job.doubts()
-        out.append((done.draft, done.notes, done.path.read_text()))
+        *said, edition = done.path.read_text().splitlines()
+        assert edition.startswith("Edition 1, ")              # it has the minute in it, and the two are not made in the same one each time
+        out.append((done.draft, done.notes, said))
     assert out[0] == out[1]
     s = Status(tmp_path / "ill" / "status.jsonl")
     s.tell("run", "started")
