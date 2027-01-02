@@ -71,7 +71,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | Column | From |
 |---|---|
 | Ref | the section and a count: 24.1; X.1 where no section is settled. It lasts for one draft only |
-| Description, storey | the item in our words, and the room, size or thickness. A total that lacks a floor, for whatever reason, is no whole house: "total of the floors measured, without First floor", and its storey is "Floors measured" (W1.579); the list keeps its own word, "Whole house" |
+| Description, storey | the item in our words, and the room, size or thickness. A total that lacks a floor, for whatever reason, is no whole house: "total of the floors measured, without First floor", and its storey is "Floors measured" (W1.579); the list keeps its own word, "Whole house". Where a floor is counted though [a large part of it is in no room](run.md#a-large-part-is-missing-w1519), its totals and those of the house say it in their name: "total of the storey, without a large part of it" (W1.587), but not where a person said that this is no part of the house |
 | Quantity, unit | the list's, unrounded in the cell, shown to two decimals |
 | Under a length of walls, where the floor has an old plan (W1.529) | up to three rows "of it": stands already, new, not clear, each with its metres and the old plan's sheet. They have no ref and are in no total: the line above holds the number ([why](bim-model-old-walls.md#in-the-run-and-the-draft)) |
 | How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |

@@ -62,5 +62,9 @@ def test_the_first_sheet_names_what_is_out_floor_by_floor():
     assert said.startswith("ONLY YOUR PART") and "Not your work, and not read, so its amounts are not known: Loft." in said
     assert f"No room is yours on: {F}. So its outside walls are not in your part either" in said and f"Some rooms are not yours on: {G}." in said and "Second floor" not in said
     assert part.notes(None, {}) == []
+    held, = part.notes((), {F: PartSaid((a, b), ()), "Loft": PartSaid((a,), ())}, {F: "about 36.0 m2 and about 4.0 m2"})
+    assert f"No room is yours on: Loft. So its outside walls" in held and f"No room is yours on: {F}" not in held
+    assert f"On {F} none of the rooms we found is yours, but about 36.0 m2 and about 4.0 m2 there is in no room and may be yours: measure it by hand." in held
+    assert f"The outside walls of {F} are on the sheet 'Not in this draft'." in held
     for none in ({}, {G: PartSaid((), (a, b))}):                                 # nobody left anything out: no word of "your part"
         assert part.notes((), none) == [part.NONE_LEFT_OUT]

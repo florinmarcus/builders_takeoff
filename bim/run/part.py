@@ -89,19 +89,22 @@ def typed(got: Mapping, said: PartSaid | None, question: Mapping) -> str:
     return f" Not your work here, as you said: {'; '.join(r['called'] for r in question['rooms'] if r['place'] in got['not_mine'])}."
 
 
-def notes(floors: Collection[str] | None, said: Mapping[str, PartSaid]) -> list[str]:
+def notes(floors: Collection[str] | None, said: Mapping[str, PartSaid], in_no_room: Mapping[str, str] | None = None) -> list[str]:
     """Once for the job, where only a part of it is theirs. `said`: of each floor. One where no room is theirs is out whole, and is named, so that one who
-    does the outside alone sees it."""
+    does the outside alone sees it. `in_no_room`: by floor, the sizes of what is there in no room: that may be their part (W1.587)."""
     if floors is None:
         return []
     if not (parts := {st: p for st, p in said.items() if p.others}) and not floors:
         return [NONE_LEFT_OUT]
-    whole, rooms = (", ".join(st for st, p in parts.items() if bool(p.theirs) == some) for some in (False, True))
+    rough = {st: m2 for st, m2 in (in_no_room or {}).items() if st in parts and not parts[st].theirs}
+    whole, rooms = (", ".join(st for st, p in parts.items() if bool(p.theirs) == some and st not in rough) for some in (False, True))
     out = ["ONLY YOUR PART of this job is in the numbers, as you said at the stops."]
     if floors:
         out.append(f"Not your work, and not read, so its amounts are not known: {', '.join(floors)}.")
     if whole:
         out.append(f"No room is yours on: {whole}. So its outside walls are not in your part either: they are on the sheet 'Not in this draft'.")
+    out += [f"On {st} none of the rooms we found is yours, but {m2} there is in no room and may be yours: measure it by hand. "
+            f"The outside walls of {st} are on the sheet 'Not in this draft'." for st, m2 in rough.items()]
     if rooms:
         out.append(f"Some rooms are not yours on: {rooms}. Their amounts are on the sheet 'Not in this draft'.")
     return [" ".join(out)]

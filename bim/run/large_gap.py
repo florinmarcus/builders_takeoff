@@ -50,6 +50,17 @@ def notes(works: Iterable[Work], in_part: Collection[str] = ()) -> list[str]:
     return [x.replace(" floor there.", f" floor there, {WHOLE}.") if st in in_part else x for st, x in found]
 
 
+def rough(works: Iterable[Work]) -> dict[str, str]:
+    """By floor, the sizes of all that is there in no room, in words; a floor with none is not among them."""
+    of = {st: _sums(w.lines, not_counted(w.both[0]), st)[1] for w in works for st in w.both[0].model.storeys}
+    return {st: " and ".join(map(about, its)) for st, its in of.items() if its}
+
+
+def lacking(works: Iterable[Work]) -> list[str]:
+    """The floors that are counted though a large part of them is in no room."""
+    return [st for w in works for st in w.both[0].model.storeys if _is_large(*_sums(w.lines, not_counted(w.both[0]), st)[:2])]
+
+
 def _of(h: Held, floor: str) -> tuple[float, list[float], bool]:
     return _sums(li.lines(h, nrm.HOLES), not_counted(h), floor)
 
@@ -85,4 +96,4 @@ def which(f: Floor, twice: bool) -> str:
     return f" It was read twice, and the draft stands on the {'second' if f.again else 'first'} reading; the other is kept." if twice else ""
 
 
-__all__ = ["LARGE", "notes", "seen", "sizes", "which", "words"]
+__all__ = ["LARGE", "lacking", "notes", "rough", "seen", "sizes", "which", "words"]

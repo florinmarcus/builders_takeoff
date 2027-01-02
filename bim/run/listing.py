@@ -17,7 +17,7 @@ from bim.joblist.not_counted import not_counted
 from bim.joblist.old_work import WorkSaid
 from bim.joblist.wall_types import STANDS
 from bim.run import floor_questions as fq
-from bim.run import theirs, work
+from bim.run import large_gap, refusals, theirs, work
 
 NO_FLOOR = "Everything on this floor"
 NO_STAIRS = "The stairs drawn on this floor"
@@ -104,7 +104,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     def old_and_new(of: list[li.Line]) -> list[li.Line]:
         return _old_and_new(of, storeys, done, doubts, all_new)
     cut = replace(cut, theirs=old_and_new(cut.theirs), aside={why: old_and_new(of) for why, of in cut.aside.items()})
-    lines = _without(theirs.totals(cut, theirs.not_read(storeys)), out, done, cut)
+    lines = _in_no_room(_without(theirs.totals(cut, theirs.not_read(storeys)), out, done, cut), storeys, done)
     counted = [*lines, *cut.aside.get(scope.STAYS, ())]       # what stays as it is was measured: no gap
     missing = _gaps(out, unread) + behind + theirs.there_too(work.not_measured(counted, theirs.floors(names, cut), left, not_yours), cut.rest, names)
     return replace(dr.draft(lines, missing, [d for d in theirs.asked(doubts, lines, cut) if work.bears(d, items)]), aside=theirs.sheet(cut))
@@ -178,6 +178,27 @@ def _without(lines: list[li.Line], out: Sequence[Storey], done: Sequence[an.Work
         how = [x.how, *([f"without {' and '.join(gone)}, not measured"] if gone else []), *(f"the {st} is not in it: {why}" for st, why in empty.items())]
         return replace(x, how="; ".join(how), without=(*gone, *empty))
     return [said(x) if (x.storey, x.what) == (li.HOUSE, li.TOTAL) else x for x in lines]
+
+
+def may_be_theirs(storeys: Sequence[Storey], done: Sequence[an.Work]) -> dict[str, str]:
+    """By floor, the sizes of what is there in no room, but where a person said that it is no part of the house."""
+    return {st: m2 for st, m2 in large_gap.rough(done).items() if st not in _outside(storeys)}
+
+
+def _outside(storeys: Sequence[Storey]) -> set[str]:
+    return {s.name for s in storeys if s.told.get(refusals.KEY) == refusals.OUTSIDE}
+
+
+def _in_no_room(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
+    """No total passes for that of a whole floor, or of a whole house, where a large part of a floor is in no room: it says so in its name (W1.587). Not where a
+    person said that this is no part of the house."""
+    lacks = [st for st in large_gap.lacking(done) if st not in _outside(storeys)]
+
+    def said(x: li.Line) -> li.Line:
+        if x.storey == li.HOUSE:
+            return replace(x, without=(*x.without, *(f"a large part of {st}" for st in lacks)))
+        return replace(x, without=("a large part of it",)) if x.storey in lacks else x
+    return [said(x) if x.what == li.TOTAL else x for x in lines] if lacks else lines
 
 
 def _why_none(h: held.Held, st: str, item: str, part: scope.Part | None) -> str:
@@ -273,4 +294,4 @@ def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line], above: S
     return li.doubted(lines, found)
 
 
-__all__ = ["NO_FLOOR", "NO_STAIRS", "UNREAD", "Storey", "as_drawn", "blocks", "draft", "some_work", "staying", "works"]
+__all__ = ["NO_FLOOR", "NO_STAIRS", "UNREAD", "Storey", "as_drawn", "blocks", "draft", "may_be_theirs", "some_work", "staying", "works"]

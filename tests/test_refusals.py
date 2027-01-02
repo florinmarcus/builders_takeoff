@@ -52,6 +52,23 @@ def test_yes_alone_leaves_it_out_of_every_number_and_says_why_and_what_may_be_do
     assert fact[KEY] == {"name": "too much in no room", "found_m2": 29.59, "in_no_room_m2": [17.4]}
 
 
+def totals(draft, item=li.FLOOR):
+    return {x.line.storey: x.description.partition(": ")[2] for x in draft.lines if x.is_total and x.line.item == item}
+
+
+def test_a_total_that_lacks_a_large_part_of_a_floor_says_it_in_its_own_name(tmp_path):
+    """W1.587: "total of the whole house" never stands over a house that lacks most of a floor. Said to be outside the house, it lacks nothing."""
+    rest, out = (drafted(tmp_path / x.split()[0], missing(), **{KEY: x}) for x in (REST, OUTSIDE))
+    for item in (li.FLOOR, li.CEILING):
+        assert totals(rest.draft, item) == {G: "total of the storey, without a large part of it", F: "total of the storey",
+                                            "Whole house": f"total of the floors measured, without a large part of {G}"}
+        assert totals(out.draft, item) == {G: "total of the storey", F: "total of the storey", "Whole house": "total of the whole house"}
+    assert {x.storey for x in rest.draft.lines if x.is_total} == {G, F, "Floors measured"}
+    how = next(x.how for x in rest.draft.lines if x.is_total and (x.line.storey, x.line.item) == (G, li.FLOOR))
+    assert "ot in it: about 17.4 m2 between walls, in no room" in how
+    assert [(x.line.quantity, x.state) for x in rest.draft.lines] == [(x.line.quantity, x.state) for x in out.draft.lines]
+
+
 def test_the_second_stop_says_it_first_and_the_other_floor_hears_nothing_of_it(tmp_path):
     got = asked(job(tmp_path, beside()))
     text = got[G]["text"]
