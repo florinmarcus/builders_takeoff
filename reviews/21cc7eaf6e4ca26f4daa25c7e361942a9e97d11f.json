@@ -1,0 +1,53 @@
+{
+  "tree": "21cc7eaf6e4ca26f4daa25c7e361942a9e97d11f",
+  "head": "d4f70b587a7023f88b1a11d763007c42aba98fa9",
+  "base": "0c28a95b6902d5e95e0237a683e038d9f4bce1ba",
+  "branch": "claude/docs-w1.598-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:15:57Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The register row for \"number\" says that with no label the number is taken only where the file's name and the sheet agree, else \"no number\". The section below it says the AI reads an unlabelled block in two looks, and the new word table calls such a number \"read, nothing beside it\" when nothing else bears it out. For an unlabelled title block whose file name does not carry the number, a builder cannot tell which to store: \"no number\" or the AI's reading.",
+      "fix": "Change the register row to match the word table: with no label, code takes the number only where the file's name and the sheet agree; otherwise the AI picks it by id in two looks, stored as \"read, nothing beside it\", or \"not read\" if the looks differ."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/sheet-pointers.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The register row for \"number\" says that with no label the number is taken only where the file's name and the sheet agree, else \"no number\". The section below it says the AI reads an unlabelled block in two looks, and the new word table calls such a number \"read, nothing beside it\" when nothing else bears it out. For an unlabelled title block whose file name does not carry the number, a builder cannot tell which to store: \"no number\" or the AI's reading.",
+          "fix": "Change the register row to match the word table: with no label, code takes the number only where the file's name and the sheet agree; otherwise the AI picks it by id in two looks, stored as \"read, nothing beside it\", or \"not read\" if the looks differ."
+        }
+      ],
+      "seconds": 17.0,
+      "tokens": {
+        "input": 56972,
+        "output": 2253
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 17.0,
+  "tokens": {
+    "input": 56972,
+    "output": 2253
+  }
+}
