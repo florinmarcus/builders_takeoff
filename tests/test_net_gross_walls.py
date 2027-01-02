@@ -383,6 +383,32 @@ def test_a_list_that_parts_the_shared_length_off_already_has_the_same_way_round(
         assert nw.score(measure(*around(shared=[0])), {"form": ng.OURS, "houses": {"P-999": {"floors": [floor]}}}, kind)
 
 
+@pytest.mark.parametrize(("part", "ours"), [(None, 21.8), (3.0, 27.4)])
+def test_a_side_that_is_not_of_this_home_is_no_wall_of_ours_as_in_the_draft(tmp_path, part, ours):
+    """W1.571: the first side, 8.6 m outside, is a garden wall. Said so, the draft has its metres on a sheet apart, and they are neither right nor over."""
+    from bim.joblist.sides import SharedSaid
+    got = drawn_list(tmp_path)
+    of = SharedSaid("1 Jan 2027, 10:00", None, ((a_place(got, 0), 1, part),))
+    floor = ng.plain(got, {F: 50, "First floor": 50}, shared={F: of})[0]
+    assert floor["round"] == pytest.approx(ours) and "part_shared" not in floor
+    x, = nw.score(measure(*around()[1:]), {"form": ng.OURS, "houses": {"P-999": {"floors": [floor]}}}, "outside")
+    assert (x.ours, x.over) == (pytest.approx(ours), pytest.approx(ours - 21.8, abs=1e-6))
+
+
+def test_an_answer_that_names_a_room_as_not_of_this_home_can_be_read(tmp_path):
+    """Alone and with a side: the scorer reads the answer by the question's sides and its rooms."""
+    from bim.run import gates
+    for n, more in enumerate(({}, {"S": "all"})):
+        run = tmp_path / str(n)
+        at = run / "gate2" / f"{gates.slug(F)}-abc"
+        at.mkdir(parents=True)
+        (at / "question.json").write_text(json.dumps({"sides": [{"side": 1, "place": "S", "long_m": 6.0}], "rooms": [{"room": 1, "place": "R", "called": "Terrace", "at": [1, 1]}]}))
+        (at / "answer.json").write_text(json.dumps({"says": "yes", "shown": "2027-01-01T10:00:00+00:00", "answered": "2027-01-01T10:01:00+00:00", "shared": {"R": "not of this home", **more}}))
+        (run / "status.jsonl").write_text(json.dumps({"step": "reading", "floor": F, "state": "done", "at": f"floors/{gates.slug(F)}/abc"}) + "\n")
+        got = ow.said_of(run)[F]
+        assert got.rooms and got.sides == ((("S", 1, None),) if more else None)
+
+
 def test_a_side_that_is_not_held_now_counts_for_nothing_as_in_the_draft(tmp_path):
     floor = ng.plain(drawn_list(tmp_path), {F: 50, "First floor": 50}, shared={F: said(("9.99 m at 1.00;1.00", None))})[0]
     assert not [w for w in floor["walls"] if w["kind"] == "shared"] and "part_shared" not in floor
