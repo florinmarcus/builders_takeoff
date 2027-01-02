@@ -1,0 +1,10 @@
+{
+  "_doc": "What a room is used for, for its colour alone (design: architecture/design/viewer.md). Whole words of the printed name, lower case. 'says_nothing': words that may stand beside them. Any other word: the plain colour.",
+  "kitchen": ["kitchen", "kitchenette"],
+  "living": ["living", "dining", "lounge", "sitting", "family", "snug", "breakfast", "sunroom", "conservatory", "orangery", "playroom", "study", "office", "library", "day", "music", "games", "cinema"],
+  "sleeping": ["bedroom", "bed", "nursery"],
+  "wet": ["bathroom", "bath", "shower", "showerroom", "ensuite", "suite", "wc", "toilet", "cloakroom", "cloaks", "wetroom", "utility", "laundry"],
+  "hall": ["hall", "hallway", "landing", "lobby", "corridor", "passage", "porch", "entrance", "foyer"],
+  "storage": ["store", "storage", "stores", "cupboard", "cup'd", "cupd", "cpd", "wardrobe", "larder", "pantry", "linen", "boiler", "plant", "garage", "dressing"],
+  "says_nothing": ["room", "area", "space", "master", "main", "principal", "guest", "spare", "single", "double", "small", "large", "open", "plan", "and", "en", "the", "to", "walk", "in", "ground", "floor", "first", "ff", "gf", "loft"]
+}

@@ -106,6 +106,7 @@ class Reply:
     did: str
     storeys: tuple[str, ...]
     refs: tuple[str, ...]
+    doubts: tuple[Doubt, ...] = ()        # as a question's
 
 
 @dataclass(frozen=True)
@@ -161,12 +162,13 @@ def not_theirs(lines: Sequence[li.Line]) -> tuple[DraftLine, ...]:
 
 def _replies(kept: Sequence[Cause], settled: Iterable[Doubt], lines: Sequence[tuple[str, li.Line]]) -> tuple[Reply, ...]:
     """Every answer: those only written down, by the number the lines name them by; then those that closed their question. The same answer to the same question is one."""
-    out = [Reply(c.name, c.text, c.answer, c.did, c.storeys, tuple(dict.fromkeys((*c.refs, *c.named)))) for c in kept]
+    out = [Reply(c.name, c.text, c.answer, c.did, c.storeys, tuple(dict.fromkeys((*c.refs, *c.named))), c.doubts) for c in kept]
     of: dict[tuple[str, str, str], list[Doubt]] = {}
     for d in settled:
         of.setdefault((asked_as(d), d.answer, d.did), []).append(d)
     for n, ((about, said, did), here) in enumerate(of.items(), len(out) + 1):
-        out.append(Reply(f"A{n}", about, said, did, tuple(dict.fromkeys(d.storey for d in here)), tuple(ref for ref, x in lines if set(here) & {*x.doubts, *x.own} and (x.what != li.TOTAL or set(here) & {*x.own}))))
+        out.append(Reply(f"A{n}", about, said, did, tuple(dict.fromkeys(d.storey for d in here)), tuple(ref for ref, x in lines if set(here) & {*x.doubts, *x.own} and (x.what != li.TOTAL or set(here) & {*x.own})),
+                         tuple(here)))
     return tuple(out)
 
 
