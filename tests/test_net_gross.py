@@ -613,3 +613,14 @@ def test_the_command_says_it_under_the_verdict(tmp_path, capsys):
     got = capsys.readouterr().out
     assert "ran and does not run any more" in got and ": worse." in got
     assert got.index(": worse.") < got.index("One meant to refuse is judged by this") < got.index("Refused as not supported") and "P-999 floor 2" in got and "First floor" not in got
+
+
+def test_a_silent_rise_on_a_house_that_is_known_stops_also_beside_one_that_is_not():
+    """P-3's silent part is not known: it is named, and the two others are compared. What P-3 shows may not hide P-1, nor make the change worse."""
+    def side(silent, dark=5.0):
+        return {"P-1": ng.Sums(true=100, over=20, silent=silent), "P-2": ng.Sums(true=100, over=20, silent=5), "P-3": ng.Sums(true=100, over=20, silent=dark, unknown=1)}
+    got = ng.verdict([side(2)], [side(9)], saved=True)
+    assert got.word == "worse" and "what is wrong with no word went up by 7.0 m2 over all but P-3" in got.why and "the silent part of P-3 is not compared" in got.why
+    assert ng.verdict([side(2)], [side(2, dark=50)], saved=True).word == "not proven"
+    better = {h: ng.Sums(true=100, over=10, silent=1) for h in ("P-1", "P-2")} | {"P-3": ng.Sums(true=100, over=20, silent=5, unknown=1)}
+    assert ng.verdict([side(2)], [better], saved=True).word == "not proven"                    # never better while one is not known

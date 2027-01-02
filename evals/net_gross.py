@@ -304,30 +304,32 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     if unproved := unproved or ("fresh answers need two readings a side" if not saved and min(len(old), len(new)) < 2 else ""):
         return Verdict("worse" if stopped else "not proven", "; ".join([*map(NO_MORE.format, stopped), unproved]))
 
-    def of(side: Sequence[Mapping[str, Sums]], house: str | None, what: str) -> list[float]:
-        return [sum(getattr(x, what) for h, x in r.items() if house in (None, h)) for r in side]
+    def of(side: Sequence[Mapping[str, Sums]], what: str, *houses: str) -> list[float]:
+        return [sum(getattr(x, what) for h, x in r.items() if h in houses) for r in side]
 
-    def mean(side: Sequence[Mapping[str, Sums]], house: str | None, what: str) -> float:
-        return sum(x := of(side, house, what)) / len(x)
+    def mean(side: Sequence[Mapping[str, Sums]], what: str, *houses: str) -> float:
+        return sum(x := of(side, what, *houses)) / len(x)
 
-    def moved(house: str | None, what: str) -> tuple[float, float]:
-        """By how much, and how much is noise."""
-        return mean(new, house, what) - mean(old, house, what), max([STILL_M2, *([] if saved else [max(x) - min(x) for x in (of(old, house, what), of(new, house, what))])])
-    every = {h: moved(h, "gross") for h in old[0]}
+    def moved(what: str, *houses: str) -> tuple[float, float]:
+        """Of these houses together: by how much, and how much is noise."""
+        return (mean(new, what, *houses) - mean(old, what, *houses),
+                max([STILL_M2, *([] if saved else [max(x) - min(x) for x in (of(old, what, *houses), of(new, what, *houses))])]))
+    every = {h: moved("gross", h) for h in old[0]}
     noise = {h: n for h, (_, n) in every.items()}
     up, down = [h for h, (x, n) in every.items() if x > n + EPS], [h for h, (x, n) in every.items() if x < -n - EPS]
-    dark = [h for h in old[0] if any(of(side, h, "unknown") != [0] * len(side) for side in (old, new))]
-    (all_, still), (silent, quiet) = moved(None, "gross"), moved(None, "silent")
+    dark = [h for h in old[0] if any(of(side, "unknown", h) != [0] * len(side) for side in (old, new))]
+    known = [h for h in old[0] if h not in dark]              # a silent rise on these stops, whatever the others hide
+    (all_, still), (silent, quiet) = moved("gross", *old[0]), moved("silent", *known)
 
     def off(side: Sequence[Mapping[str, Sums]], h: str) -> float:
-        return _off(mean(side, h, "gross"), mean(side, h, "true"))
+        return _off(mean(side, "gross", h), mean(side, "true", h))
     spoilt = [h for h in up if off(old, h) < GOOD <= off(new, h) - EPS]
-    stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all"] if not dark and silent > quiet + EPS else []),
+    stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all{f' but {', '.join(dark)}' if dark else ''}"] if silent > quiet + EPS else []),
              *(f"{h} was under {GOOD:.0%} gross and is over it" for h in spoilt), *map(NO_MORE.format, stopped)]
     both = f"{len(down)} {'house' if len(down) == 1 else 'houses'} better and {len(up)} worse"
     apart = all_ < -still - EPS and len(up) > len(down) or all_ > still + EPS and len(down) > len(up)
     told = [both, *(["the two ways do not agree, so the architect decides"] if apart else []), *(f"{h} got worse by {every[h][0]:.1f} {unit}" for h in up),
-            *(f"on {h} more is wrong with no word, by {x:.1f} {unit}" for h in old[0] if h not in dark and (x := moved(h, "silent")[0]) > moved(h, "silent")[1] + EPS),
+            *(f"on {h} more is wrong with no word, by {x:.1f} {unit}" for h in known if (x := moved("silent", h)[0]) > moved("silent", h)[1] + EPS),
             *([f"the silent part of {', '.join(dark)} is not compared"] if dark else [])]
     if stops:
         return Verdict("worse", "; ".join([*stops, *([f"all together down by {-all_:.1f} {unit}"] if all_ < -still - EPS else []), *told]), noise)

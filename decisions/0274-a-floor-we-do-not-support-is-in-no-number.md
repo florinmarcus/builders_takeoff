@@ -17,4 +17,6 @@ Such a floor is **not supported**: in no line and no total, and the draft says w
 
 ## Price
 
+It does not catch every bad floor: 11 of the 21 bad readings show no such sign, and stand in the draft as before. So this alone is not "fail early". The next lines of the list come one at a time, each with its count of the good floors it loses.
+
 A few good floors are refused, and a person has to bring them back. A refused floor counts as missed whole in the score, so by [ADR 0270](0270-a-change-is-taken-by-its-overall-gain.md) this change reads as worse. It is judged by what it refuses: how many bad floors, how many good ones, and how right the rest is. That rule is the architect's, and holds until Florin has agreed.
