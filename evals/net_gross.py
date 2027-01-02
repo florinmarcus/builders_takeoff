@@ -318,13 +318,14 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     noise = {h: n for h, (_, n) in every.items()}
     up, down = [h for h, (x, n) in every.items() if x > n + EPS], [h for h, (x, n) in every.items() if x < -n - EPS]
     dark = [h for h in old[0] if any(of(side, "unknown", h) != [0] * len(side) for side in (old, new))]
+    but = f" but {', '.join(dark)}" if dark else ""
     known = [h for h in old[0] if h not in dark]              # a silent rise on these stops, whatever the others hide
     (all_, still), (silent, quiet) = moved("gross", *old[0]), moved("silent", *known)
 
     def off(side: Sequence[Mapping[str, Sums]], h: str) -> float:
         return _off(mean(side, "gross", h), mean(side, "true", h))
     spoilt = [h for h in up if off(old, h) < GOOD <= off(new, h) - EPS]
-    stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all{f' but {', '.join(dark)}' if dark else ''}"] if silent > quiet + EPS else []),
+    stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all{but}"] if silent > quiet + EPS else []),
              *(f"{h} was under {GOOD:.0%} gross and is over it" for h in spoilt), *map(NO_MORE.format, stopped)]
     both = f"{len(down)} {'house' if len(down) == 1 else 'houses'} better and {len(up)} worse"
     apart = all_ < -still - EPS and len(up) > len(down) or all_ > still + EPS and len(down) > len(up)
