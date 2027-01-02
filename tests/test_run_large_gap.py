@@ -9,7 +9,7 @@ import pytest
 
 from bim.joblist import not_counted as nc
 from bim.joblist.held import hold
-from bim.run import large_gap
+from bim.run import large_gap, refusals
 from tests import joblist_house as d
 from tests.test_joblist_not_counted import F, G
 from tests.test_run_parts import Fake, Job
@@ -21,7 +21,8 @@ SAYS = f"{G}: about 17.4 m2 is in no room, and the list has 29.59 m2 of floor th
 class Seen(Fake):
     def read(self, f, at, tell):
         got = super().read(f, at, tell)
-        return replace(got, seen=large_gap.seen(hold([self.reading(f, at)]), f.name))
+        h = hold([self.reading(f, at)])
+        return replace(got, seen={**large_gap.seen(h, f.name), **refusals.QUESTION.seen(h, f.name)})
 
 
 def open_ring(a):
@@ -34,7 +35,7 @@ def open_ring(a):
 def done(tmp_path, ground):
     j = Job(tmp_path, Seen({G: (ground, d.doors()), F: (d.upper(), d.doors())}))
     questions = {q["floor"]: q for q in (json.loads((x / "question.json").read_text()) for x in j.go().folders)}
-    j.look()
+    j.look(Ground={"says": "yes", refusals.KEY: refusals.REST})             # without it such a floor is in no number: `test_refusals.py`
     return questions, j.doubts()[1]
 
 
@@ -45,7 +46,7 @@ OUTSIDE, WAY = " These may be rooms, or outside the house: look at the plan.", "
 def test_it_stands_first_of_all_notes_and_at_the_second_stop_with_the_way_on(tmp_path, ground, more):
     questions, got = done(tmp_path, ground)
     assert got.notes[0] == SAYS + more and sum(SAYS in x for x in got.notes) == 1
-    assert f"{SAYS}{more} {'Only if' if more else 'If'} {WAY}" in questions[G]["text"]
+    assert f"and the rooms we found have 29.59 m2 of floor.{more} {'Only if' if more else 'If'} {WAY} Say" in questions[G]["text"]
     assert questions[G]["read_again"] == f"start the same run again with --read-again '{G}'" and not {"read_again", "large_gap"} & set(questions[F])
 
 

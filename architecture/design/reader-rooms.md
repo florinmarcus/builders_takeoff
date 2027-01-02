@@ -304,7 +304,7 @@ flowchart TD
 - **Every number is the page's own text, and carries its source:** printed at the name; from the sheet's room list; calculated from printed sizes
   (width x length, multiplied by code); or summed, naming each part.
 - **The AI says which text is a room's name; no list of words does (W1.337, [ADR 0152](../../decisions/0152-the-ai-says-by-id-which-text-names-a-room.md)).** `asked` gives every line on the plan that is words an id. Only its shape
-  leaves a line out: a tag (letters stuck to a number), a level, a measure, a load, a scale, or more than six words. `label.py names` asks once a reading, before
+  leaves a line out: a tag (letters stuck to a number), a level, a measure, a load, a scale, or more than six words. `look_names.py` asks once a reading, before
   the first build; the looks again use the same answer (`names.json`). The words are kept as printed, a slip of spelling too.
 - **Doubt is a question.** A text the AI cannot tell is asked about: where its space prints no other name it is that room's name with the question on it, else it names nothing. A text code alone reads as a name and the AI says is none is asked about too; it names no room.
 - **A second text in a named space.** Such a text, doubted or denied, inside a space that has its name may be a second room behind a missed wall. The space keeps its name and is not sure: one question a storey, as for [a second space](#second-space). A printed area that fits does not clear it.

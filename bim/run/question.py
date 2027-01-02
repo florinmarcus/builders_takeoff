@@ -37,6 +37,7 @@ class FloorQuestion:
     typed: Callable[[Mapping, Said | None, dict], str]        # for the draft's first sheet: what was typed
     into_reading: Callable[[Reading, Said], Reading] | None = None                                    # where the list stands on it, and
     read: Callable[[dict], Said] | None = None                # the answer as `house.json` has it, back into its record
+    is_first: bool = False                                    # its words come before the scale and the outline
     onto_lines: Callable[[list[Line], str, BimModel, Said], list[Line]] | None = None                 # where it only changes finished lines of that floor
 
 

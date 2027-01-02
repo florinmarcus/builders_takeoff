@@ -120,5 +120,5 @@ def _much(h: Held, y: li.Line, walls: Sequence[str]) -> float:
     of = {i: s for i, s in sp.of_line(h.model, y).items() if i in walls}
     if y.item not in AREAS or not walls:
         return sp.length(of)
-    x = li.parts_of_walls(h.model, of, y.elements)
+    x = li.parts_of_walls(h.model, of)
     return x.gross - (x.off if y.item == li.WALL_NET else 0.0)

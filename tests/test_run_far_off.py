@@ -27,6 +27,7 @@ def test_the_floor_is_not_measured_and_the_draft_of_the_other_comes(tmp_path):
     assert {x.line.storey for x in got.draft.lines} == {F}
     why, = (x.why for x in got.draft.not_measured if x.storey == G and "far off the plan" in x.why)
     assert "an inside wall by the Garage was read as 3,000 m long" in why and "--read-again 'Ground floor'" in why
+    assert "scale is right, that is a fault of ours" in why and any("a fault of ours" in x for x in next(tmp_path.rglob("status.jsonl")).read_text().splitlines())
     assert any("NOT MEASURED: Ground floor" in x for x in got.notes)
     floor, = (x.line.quantity for x in got.draft.lines if (x.line.storey, x.line.item, x.line.what) == (F, li.FLOOR, li.TOTAL))
     assert floor == pytest.approx(30.0 + 17.4)                # the landing and the bathroom
@@ -40,7 +41,7 @@ def test_the_other_floors_are_as_if_a_person_had_left_that_one_out_and_each_hous
     wide.look()
     was, now = ([(x.line.key, x.line.quantity, x.description, x.state) for x in j.doubts()[1].draft.lines] for j in (left, wide))
     assert was == now and {x[0][0] for x in now} >= {G, li.HOUSE} and F not in {x[0][0] for x in now}
-    assert all(x[2].endswith("total of the whole house, without First floor") for x in now if x[0][0] == li.HOUSE)
+    assert all(x[2].endswith("total of the floors measured, without First floor") for x in now if x[0][0] == li.HOUSE)
 
 
 def test_a_door_height_typed_on_that_floor_is_still_the_houses(tmp_path):

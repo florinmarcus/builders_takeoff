@@ -1,0 +1,89 @@
+{
+  "tree": "3776899257b67f2e9a86fdd56243588cf9c67c91",
+  "head": "52611d88e2cf9d561447b22fb1b557f44f9c13ca",
+  "base": "e56350308979cfb6f45b1581a668cee2a24c7a00",
+  "branch": "claude/bim-w1.580",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:43:18Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.580.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/by_type.py",
+      "kind": "remark",
+      "problem": "The new key wording in HOW sorts walls only whole, as new or standing, by their numbers, for one yes. It does not say what to do with a run that the key colours new along part of its length and standing along the rest. A session could propose such a wall as wholly one kind.",
+      "fix": "Add to HOW: where a run shows both colours, say so and do not include it in the one yes. Ask the person for its standing part in metres from the dot, and give it under \"stands already\" with \"parts\"."
+    },
+    {
+      "file": "proto/w1451/pictures.py",
+      "kind": "remark",
+      "problem": "`walls_as_drawn` does not always leave the walls uncovered, although its docstring, wall-types.md (\"nothing drawn over one\") and the brief's mark say it does. Only the asked inside walls are put in `taken`, and `Sheet.beside` falls back to `on(p)` when no free spot is within 240 pt. On a crowded plan, or beside long slanting walls with large bounding boxes, the white label box then lands on the wall itself and hides its colour. The leader line also starts at the wall's middle and can cross other walls. The test draws only one filled partition.",
+      "fix": "In `walls_as_drawn`, do not use the on-the-wall fallback: put a number with no free spot in a margin outside the plan, with a leader line, or widen the search until a spot is free. Test with a crowded plan. Alternatively, reword the docstring and wall-types.md to say that a thin line, and on a crowded plan a number, may cross a wall, and that the session checks such a wall on the sheet under gate1/pages."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/by_type.py",
+        "tests/test_by_type.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/by_type.py",
+          "kind": "remark",
+          "problem": "The new key wording in HOW sorts walls only whole, as new or standing, by their numbers, for one yes. It does not say what to do with a run that the key colours new along part of its length and standing along the rest. A session could propose such a wall as wholly one kind.",
+          "fix": "Add to HOW: where a run shows both colours, say so and do not include it in the one yes. Ask the person for its standing part in metres from the dot, and give it under \"stands already\" with \"parts\"."
+        }
+      ],
+      "seconds": 30.5,
+      "tokens": {
+        "input": 136607,
+        "output": 3924
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.580.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1451/pictures.py",
+          "kind": "remark",
+          "problem": "`walls_as_drawn` does not always leave the walls uncovered, although its docstring, wall-types.md (\"nothing drawn over one\") and the brief's mark say it does. Only the asked inside walls are put in `taken`, and `Sheet.beside` falls back to `on(p)` when no free spot is within 240 pt. On a crowded plan, or beside long slanting walls with large bounding boxes, the white label box then lands on the wall itself and hides its colour. The leader line also starts at the wall's middle and can cross other walls. The test draws only one filled partition.",
+          "fix": "In `walls_as_drawn`, do not use the on-the-wall fallback: put a number with no free spot in a margin outside the plan, with a leader line, or widen the search until a spot is free. Test with a crowded plan. Alternatively, reword the docstring and wall-types.md to say that a thin line, and on a crowded plan a number, may cross a wall, and that the session checks such a wall on the sheet under gate1/pages."
+        }
+      ],
+      "seconds": 27.1,
+      "tokens": {
+        "input": 154638,
+        "output": 3593
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 57.7,
+  "tokens": {
+    "input": 291245,
+    "output": 7517
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "tree": "963bbeb4b02f6a8c1cadc70deaf61c206c3d41e0",
+  "head": "19eea7c5130796079baf60d0ece1d7ea05652e83",
+  "base": "f4422132c45b7bb563e0eac86825d66a9d4619f4",
+  "branch": "claude/bim-w1.571",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T03:26:03Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.571.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/listing.py",
+        "bim/run/theirs.py",
+        "tests/test_not_of_this_home.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.2,
+      "tokens": {
+        "input": 264675,
+        "output": 4232
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/run-questions.md",
+        "decisions/0273-what-is-not-of-this-home-goes-aside-by-a-persons-word.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.8,
+      "tokens": {
+        "input": 80694,
+        "output": 1832
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 43.0,
+  "tokens": {
+    "input": 345369,
+    "output": 6064
+  }
+}

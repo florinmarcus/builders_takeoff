@@ -40,7 +40,6 @@ flowchart LR
 | `bim/reader/job/meets.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/ring.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/settle.py` | `architecture/design/reader-walls.md` |
-| `proto/w1232/trace_walls.py` | `architecture/design/reader-walls.md` |
 | `proto/w1232/look_again.py` | `architecture/design/reader-walls.md` |
 | `bim/reader/job/open_lines.py` | `architecture/design/reader-rooms.md` |
 | `bim/reader/job/room_names.py` | `architecture/design/reader-rooms.md` |
@@ -49,7 +48,6 @@ flowchart LR
 | `bim/reader/job/second_space.py` | `architecture/design/reader-rooms.md` |
 | `bim/reader/job/stair*.py` | `architecture/design/reader-rooms.md` |
 | `proto/w1232/glass.py` | `architecture/design/reader-rooms.md` |
-| `proto/w1232/label.py` | `architecture/design/reader-rooms.md` |
 | `proto/w1232/stairs.py` | `architecture/design/reader-rooms.md` |
 | `bim/reader/job/level*.py` | `architecture/design/reader-heights.md` |
 | `bim/reader/job/level_finders/*` | `architecture/design/reader-heights.md` |
@@ -112,12 +110,15 @@ flowchart LR
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/viewer/` | `architecture/design/viewer.md` |
 | `bim/run/` | `architecture/design/run.md` |
+| `bim/run/refusals.py` | `architecture/design/run.md` |
 | `bim/run/question.py` | `architecture/design/run-questions.md` |
 | `bim/run/floor_questions.py` | `architecture/design/run-questions.md` |
 | `bim/run/height_on_walls.py` | `architecture/design/run-questions.md` |
 | `bim/run/how_high.py` | `architecture/design/run-questions.md` |
 | `bim/run/shared.py` | `architecture/design/run-questions.md` |
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
+| `bim/run/part.py` | `architecture/design/part-of-a-job.md` |
+| `bim/run/theirs.py` | `architecture/design/part-of-a-job.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |
@@ -133,6 +134,7 @@ flowchart LR
 | `evals/miss_buckets.py` | `architecture/design/golden-set.md` |
 | `evals/dictionary.py` | `architecture/design/golden-set.md` |
 | `evals/nrm2.py` | `architecture/design/golden-set.md` |
+| `evals/refused.py` | `architecture/design/evals-by-house.md` |
 | `evals/net_gross.py` | `architecture/design/evals-by-house.md` |
 | `evals/net_gross_walls.py` | `architecture/design/evals-by-house.md` |
 | `evals/net_gross_doors.py` | `architecture/design/evals-by-house.md` |

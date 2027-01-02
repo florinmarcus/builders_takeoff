@@ -1,0 +1,159 @@
+{
+  "tree": "65f33bc5015696a304bd2f1a9a30649f2c3ba38e",
+  "head": "f07af0157a439438eea47addf9a2b988ba49ca4f",
+  "base": "4d8573b5b0a8526fc5586141a6e193f7dd5c1a62",
+  "branch": "claude/bim-w1.579",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T03:49:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.577.md",
+    "requirements/briefs/W1.579.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "In `verdict`, one house with an unknown silent part (`dark`) switches off the over-all silent stop for every house. Before, a silent rise on a house whose silent part was known gave \"worse\". Now, with P-3 dark and silent up by much on P-1, the verdict is \"not proven\" and only names P-1.",
+      "fix": "Sum the silent part over the houses that are not dark and stop with \"worse\" when that sum rises beyond its noise, saying which houses were left out. Add a test with one dark house and a silent rise on another. If skipping the whole check is intended, say so in evals-standard.md, \"Is a change better?\"."
+    },
+    {
+      "file": "bim/run/refusals.py",
+      "kind": "remark",
+      "problem": "`_taken` tests `x not in WAYS` against a dict. An answer file with `\"not_supported\": [\"count the rest\"]` (a list or an object) raises `TypeError: unhashable type` instead of the `Refused` sentence.",
+      "fix": "Use `if not isinstance(x, str) or x not in WAYS:` and add that case to the test."
+    },
+    {
+      "file": "evals/refused.py",
+      "kind": "remark",
+      "problem": "`of_run` reads the status record with `x.get(\"found_m2\", 0.0)` and `x.get(\"in_no_room_m2\", ())`. A second line in `REFUSALS` that records other numbers, or a damaged record, would be printed as 0.0 m2 instead of stopping (guideline: no silent default).",
+      "fix": "Read `x[\"found_m2\"]` and `x[\"in_no_room_m2\"]`, and raise `Stopped` naming the house when either is missing."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The table \"Is a change better?\" and the text under it call a floor that ran and now does not run \"worse\". They do not mention the exception this change adds. ADR 0274, evals-by-house.md (\"What was refused\") and the line `net_gross.py` prints say a change meant to refuse is judged by what it refuses, not by the verdict. A session reading only the standard would reject such a change.",
+      "fix": "Under \"By the overall gain\", add one sentence: a change meant to refuse floors is judged by the figures in evals-by-house.md#what-was-refused. Say it is the architect's rule, which Florin has not yet agreed (ADR 0274)."
+    },
+    {
+      "file": "requirements/briefs/W1.577.md",
+      "kind": "remark",
+      "problem": "\"Marks and evaluation\" says no score can change and the tables stay as they are, with only the line under them changing. The scope added on 2 Jan says the tables do change for a measure that has none of a kind on a whole house. The added scope also has no mark.",
+      "fix": "Rewrite \"Marks and evaluation\" to say that the wall and door tables change where nobody measured a kind. Add a STOPS mark for that case: such a floor is named and is in no sum, and with \"looked_for\" ours there count as too many."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/not_supported.py",
+        "bim/run/floor_questions.py",
+        "bim/run/large_gap.py",
+        "bim/run/question.py",
+        "bim/run/refusals.py",
+        "bim/run/run.py",
+        "evals/net_gross.py",
+        "evals/net_gross_doors.py",
+        "evals/net_gross_walls.py",
+        "evals/refused.py",
+        "tests/test_floor_questions.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "In `verdict`, one house with an unknown silent part (`dark`) switches off the over-all silent stop for every house. Before, a silent rise on a house whose silent part was known gave \"worse\". Now, with P-3 dark and silent up by much on P-1, the verdict is \"not proven\" and only names P-1.",
+          "fix": "Sum the silent part over the houses that are not dark and stop with \"worse\" when that sum rises beyond its noise, saying which houses were left out. Add a test with one dark house and a silent rise on another. If skipping the whole check is intended, say so in evals-standard.md, \"Is a change better?\"."
+        },
+        {
+          "file": "bim/run/refusals.py",
+          "kind": "remark",
+          "problem": "`_taken` tests `x not in WAYS` against a dict. An answer file with `\"not_supported\": [\"count the rest\"]` (a list or an object) raises `TypeError: unhashable type` instead of the `Refused` sentence.",
+          "fix": "Use `if not isinstance(x, str) or x not in WAYS:` and add that case to the test."
+        },
+        {
+          "file": "evals/refused.py",
+          "kind": "remark",
+          "problem": "`of_run` reads the status record with `x.get(\"found_m2\", 0.0)` and `x.get(\"in_no_room_m2\", ())`. A second line in `REFUSALS` that records other numbers, or a damaged record, would be printed as 0.0 m2 instead of stopping (guideline: no silent default).",
+          "fix": "Read `x[\"found_m2\"]` and `x[\"in_no_room_m2\"]`, and raise `Stopped` naming the house when either is missing."
+        }
+      ],
+      "seconds": 96.0,
+      "tokens": {
+        "input": 953797,
+        "output": 13387
+      },
+      "turns": 27
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_refusals.py",
+        "tests/test_refused.py",
+        "tests/test_run_large_gap.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.4,
+      "tokens": {
+        "input": 56088,
+        "output": 901
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0274-a-floor-we-do-not-support-is-in-no-number.md",
+        "requirements/briefs/W1.577.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The table \"Is a change better?\" and the text under it call a floor that ran and now does not run \"worse\". They do not mention the exception this change adds. ADR 0274, evals-by-house.md (\"What was refused\") and the line `net_gross.py` prints say a change meant to refuse is judged by what it refuses, not by the verdict. A session reading only the standard would reject such a change.",
+          "fix": "Under \"By the overall gain\", add one sentence: a change meant to refuse floors is judged by the figures in evals-by-house.md#what-was-refused. Say it is the architect's rule, which Florin has not yet agreed (ADR 0274)."
+        },
+        {
+          "file": "requirements/briefs/W1.577.md",
+          "kind": "remark",
+          "problem": "\"Marks and evaluation\" says no score can change and the tables stay as they are, with only the line under them changing. The scope added on 2 Jan says the tables do change for a measure that has none of a kind on a whole house. The added scope also has no mark.",
+          "fix": "Rewrite \"Marks and evaluation\" to say that the wall and door tables change where nobody measured a kind. Add a STOPS mark for that case: such a floor is named and is in no sum, and with \"looked_for\" ours there count as too many."
+        }
+      ],
+      "seconds": 42.9,
+      "tokens": {
+        "input": 334183,
+        "output": 6190
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 146.4,
+  "tokens": {
+    "input": 1344068,
+    "output": 20478
+  }
+}

@@ -150,6 +150,18 @@ def test_a_hole_is_called_a_hole_and_no_other_thing(tmp_path):
     assert {"Hole in a floor", "Hole in a ceiling rooflight"} <= set(said["tags"])
 
 
+def test_a_total_that_lacks_a_floor_is_shown_with_its_own_words_and_never_as_the_whole_house(tmp_path):
+    """Among the numbers, and where it has no place to show."""
+    file = a_run()
+    line = next(x for x in file["lines"] if x["floor"] is None)
+    line["text"], line["things"], line["no_place"] = "total of the floors measured, without Loft", [], "None of its parts has a place."
+    said = opened(tmp_path, file)
+    assert any("without Loft" in r for _, r in said["rows"])
+    stop, = (t for t in said["tour"] if t.startswith("We can not show where") or "We can not show where" in t)
+    assert "total of the floors measured, without Loft, All floors together" in stop
+    assert not any("whole house" in t.lower() for t in (stop, *(r for _, r in said["rows"] if "without Loft" in r)))
+
+
 def test_a_wall_whose_foot_is_not_known_has_no_height(tmp_path):
     """All walls inside are 2.40 m high but one, whose top is known and its foot is not."""
     file = a_run()

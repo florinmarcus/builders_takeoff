@@ -15,6 +15,7 @@ from bim.joblist import places as pl
 from bim.joblist.answers import Work
 from bim.joblist.held import SCRAP_M2, Held
 from bim.joblist.not_counted import not_counted
+from bim.joblist.scope import NOT_HOME, NOT_YOURS
 from bim.viewer import words
 
 CONTRACT = "1.0"
@@ -33,7 +34,7 @@ NOT_THERE = (
 )
 NO_LINE = "No line of the draft counts it."
 NO_OUTLINE = "Its name was read, and no line round it, so it has no area."
-NOT_THEIRS = "You said that it is not your work."
+ASIDE = {NOT_YOURS: "You said that it is not your work.", NOT_HOME: "You said that it is not of this home."}
 
 
 @dataclass(frozen=True)
@@ -268,9 +269,8 @@ class _House:
             return self._thing(st, r.id, "room", of)
         area = words.size("area, not in the draft", r.outline_area, "m2", words.FROM[r.outline_basis])
         why = (
-            NOT_THEIRS
-            if any(x.line.storey == st and x.line.room == r.id for x in self.d.not_theirs)
-            else h.no_floor.get(r.id)
+            next((ASIDE[x.reason] for x in self.d.aside if x.line.storey == st and x.line.room == r.id), "")
+            or h.no_floor.get(r.id)
             or (NO_OUTLINE if r.outline_area is None else f"It is smaller than {SCRAP_M2:g} m2." if r.outline_area < SCRAP_M2 else NO_LINE)
         )
         return self._thing(st, r.id, "room" if h.is_listed(r.id) else "space", of, {"held": NOT_COUNTED, "sure": None, "sizes": [area], "why": why})

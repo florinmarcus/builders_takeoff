@@ -21,9 +21,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1])]
-from label import units
-
-sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from near_look import look, ready
 from schedules import NEVER, besides, by_hand, closed, door_files
 
@@ -41,7 +38,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.rules import UNEVEN
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
-from bim.reader.floor.pictures import around, tiles
+from bim.reader.floor.pictures import around, tiles, units
 from bim.reader.job.door_offer import (
     DOORS,
     OPEN,

@@ -365,7 +365,7 @@ def test_a_line_says_how_where_and_what_is_in_doubt():
     walls = of[G, li.ROOM_WALLS, li.TOTAL]
     assert walls.sheets == ("P-1, page 1", "S-1, page 1 (read by eye: ceiling height 2400)") and walls.description.endswith("total of the storey")
     assert walls.state == dr.IN_DOUBT and all(x.startswith("By the lines of its rooms or storeys: Q") for x in walls.words)
-    assert of[li.HOUSE, li.FLOOR, li.TOTAL].description.endswith("total of the whole house")
+    assert of[li.HOUSE, li.FLOOR, li.TOTAL].description.endswith("total of the whole house") and of[li.HOUSE, li.FLOOR, li.TOTAL].storey == li.HOUSE
 
 
 def test_an_answered_question_keeps_no_number_of_the_draft():

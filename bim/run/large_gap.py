@@ -2,7 +2,7 @@
 architecture/design/run.md, "A large part is missing"). It names what `not_counted` has, and works out no quantity."""
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 
 from bim.joblist import lines as li
 from bim.joblist import nrm
@@ -10,6 +10,7 @@ from bim.joblist.answers import Work
 from bim.joblist.held import Held
 from bim.joblist.not_counted import Space, about, not_counted
 from bim.run.gates import Floor
+from bim.run.theirs import WHOLE
 
 LARGE = 0.25                              # of what the floor lists (a guess: rules-register.md)
 WAY_ON = " If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it."
@@ -23,19 +24,30 @@ def _sums(lines: Sequence[li.Line], spaces: Iterable[Space], st: str) -> tuple[f
     return listed, [s.m2 for s in there], all(s.is_inside for s in there)
 
 
+def _is_large(listed: float, rough: Sequence[float]) -> bool:
+    return sum(rough) > LARGE * listed
+
+
+def sizes(h: Held, floor: str) -> dict:
+    """Of a floor with a large part in no room: what its rooms have, and the rough size of each such space. Empty: it has no large one."""
+    listed, rough, _ = _of(h, floor)
+    return {"found_m2": round(listed, 2), "in_no_room_m2": rough} if _is_large(listed, rough) else {}
+
+
 def _said(listed: float, rough: Sequence[float], is_inside: bool, st: str, look_at: str = "plan") -> str:
     """The sentence on one floor; empty: what is in no room there is no large part of it. Sizes that are rough are named one by one, never as a sum.
     `look_at`: what shows where they are, for when the walls do not say that they are inside."""
-    if sum(rough) <= LARGE * listed:
+    if not _is_large(listed, rough):
         return ""
     has = f"{listed:.2f} m2 of" if listed else "no"
     outside = "" if is_inside else MAY_BE_OUT.format(look_at)
     return f"{st}: {' and '.join(map(about, rough))} is in no room, and the list has {has} floor there. It is in no number.{outside}"
 
 
-def notes(works: Iterable[Work]) -> list[str]:
-    """For the first sheet, floor by floor."""
-    return [x for w in works for st in w.both[0].model.storeys if (x := _said(*_sums(w.lines, not_counted(w.both[0]), st), st))]
+def notes(works: Iterable[Work], in_part: Collection[str] = ()) -> list[str]:
+    """For the first sheet, floor by floor. `in_part`: the floors with rooms that are not their work, as what is listed is of the whole floor."""
+    found = [(st, x) for w in works for st in w.both[0].model.storeys if (x := _said(*_sums(w.lines, not_counted(w.both[0]), st), st))]
+    return [x.replace(" floor there.", f" floor there, {WHOLE}.") if st in in_part else x for st, x in found]
 
 
 def _of(h: Held, floor: str) -> tuple[float, list[float], bool]:
@@ -59,13 +71,13 @@ def _both(first: tuple[float, list[float], bool], now: tuple[float, list[float],
     return f"The first reading: {a}. This one: {b}."
 
 
-def words(at_stop: dict) -> str:
-    """The same as the second stop says it."""
+def words(at_stop: Mapping, in_short: bool = False) -> str:
+    """The same as the second stop says it. `in_short`: the sizes are said before it."""
     gap = at_stop.get("large_gap", "")
-    to_look = gap.endswith(tuple(map(MAY_BE_OUT.format, ("picture", "plan"))))             # comes first
+    to_look = next((x for x in map(MAY_BE_OUT.format, ("picture", "plan")) if gap.endswith(x)), "")                # comes first
     way = WAY_ON.replace(" If a", " Only if a") if to_look else WAY_ON
-    said = [at_stop.get("read_twice", ""), gap + (way if "read_again" in at_stop else "")]
-    return "".join(f" {x}" for x in said if x)
+    said = [at_stop.get("read_twice", ""), (to_look.strip() if in_short else gap) + (way if "read_again" in at_stop else "")]
+    return "".join(f" {x.strip()}" for x in said if x)
 
 
 def which(f: Floor, twice: bool) -> str:
@@ -73,4 +85,4 @@ def which(f: Floor, twice: bool) -> str:
     return f" It was read twice, and the draft stands on the {'second' if f.again else 'first'} reading; the other is kept." if twice else ""
 
 
-__all__ = ["LARGE", "notes", "seen", "which", "words"]
+__all__ = ["LARGE", "notes", "seen", "sizes", "which", "words"]

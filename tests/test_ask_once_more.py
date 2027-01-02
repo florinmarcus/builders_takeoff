@@ -1,4 +1,4 @@
-"""The steps that ask the AI (proto/w1232), run whole with made-up answers: a stand-in `claude` gives them in turn. No AI is called."""
+"""The steps that ask the AI (`bim/reader/floor/` and proto/w1232), run whole with made-up answers: a stand-in `claude` gives them in turn. No AI is called."""
 import json
 import math
 import os
@@ -14,7 +14,8 @@ from tests.test_rooms_step import SIDES, WHOLE, read, schedule
 
 pymupdf = pytest.importorskip("pymupdf")          # the BIM group
 
-STEPS = Path(__file__).resolve().parents[1] / "proto" / "w1232"
+ROOT = Path(__file__).resolve().parents[1]
+STEPS = ROOT / "proto" / "w1232"
 STAND_IN = f"""#!{sys.executable}
 import json, os, sys
 from pathlib import Path
@@ -31,10 +32,10 @@ sys.exit(raw[1] if raw else 0)
 GAP, SPACE, SAW = {"what": "door", "why": ""}, {"is": "room", "ceiling": "flat", "height": "", "why": ""}, {"walls": [], "piers": [], "doubts": []}
 # step: arguments, the saved name, a right answer, wrong ones with what the refusal must name
 CASES = {
-    "gaps": (["label.py", "CONFIG", "RUN", "gaps"], "gap_words", {"G": {"G2": GAP, "G3": GAP}}, [
+    "gaps": (["look_gaps", "RUN"], "gap_words", {"G": {"G2": GAP, "G3": GAP}}, [
         ({"G": {"G1": GAP, "G2": GAP, "G3": GAP}}, "ids unknown: G1"), ({"G": {"G2": GAP}}, "ids missing: G3"), ({"G": {"G2": GAP, "G9": GAP}}, "ids missing: G3; ids unknown: G9"), ({}, "ids missing: G2, G3")]),
-    "rooms": (["label.py", "CONFIG", "RUN", "rooms"], "room_words", {"RG": {"RG2": SPACE}}, [({"RG": {"RG1": SPACE, "RG2": SPACE}}, "ids unknown: RG1")]),
-    "trace": (["trace_walls.py", "RUN"], "trace", {"H": {"H1": "inside wall"}, **SAW}, [
+    "rooms": (["look_rooms", "CONFIG", "RUN"], "room_words", {"RG": {"RG2": SPACE}}, [({"RG": {"RG1": SPACE, "RG2": SPACE}}, "ids unknown: RG1")]),
+    "trace": (["look_walls", "RUN"], "trace", {"H": {"H1": "inside wall"}, **SAW}, [
         ({"H": {"H1": "inside wall", "H7": "not a wall"}, **SAW}, "ids unknown: H7"), ({"H": {"H1": "a fence"}, **SAW}, "a word outside the set: H1 'a fence'")]),
 }
 LOOK = {"open": {"A1": {"what": "open by design"}}, "H": {}, "drop": [], **SAW}
@@ -87,8 +88,9 @@ def run(tmp_path, step, *answers, more=()):
     (here / "claude").write_text(STAND_IN)
     (here / "claude").chmod(0o755)
     args = [{"CONFIG": str(tmp_path / "config.json"), "RUN": str(folder), "SHEETS": str(tmp_path / "sheets.json"), "RUN/doors": str(folder / "doors")}.get(a, a) for a in CASES[step][0]] + [str(x) for x in more]
-    r = subprocess.run([sys.executable, str(STEPS / args[0]), *args[1:]], capture_output=True, text=True, check=False,
-                       env={**os.environ, "ANSWERS": str(here), "PATH": f"{here}{os.pathsep}{os.environ['PATH']}"})
+    code = [str(STEPS / args[0])] if args[0].endswith(".py") else ["-P", "-m", f"bim.reader.floor.{args[0]}"]
+    r = subprocess.run([sys.executable, *code, *args[1:]], capture_output=True, text=True, check=False,
+                       env={**os.environ, "PYTHONPATH": str(ROOT), "ANSWERS": str(here), "PATH": f"{here}{os.pathsep}{os.environ['PATH']}"})
     return r, [(here / f"asked_{n}").read_text() for n in range(1, len(list(here.glob("asked_*"))) + 1)], folder
 
 
@@ -190,7 +192,7 @@ def outside_the_run(tmp_path, script, args, *answers):
     (here / "answers.json").write_text(json.dumps(answers))
     (here / "claude").write_text(STAND_IN)
     (here / "claude").chmod(0o755)
-    r = subprocess.run([sys.executable, str(STEPS.parent / script), *map(str, args)], capture_output=True, text=True, check=False, env={**os.environ, "ANSWERS": str(here), "PATH": f"{here}{os.pathsep}{os.environ['PATH']}"})
+    r = subprocess.run([sys.executable, str(STEPS.parent / script), *map(str, args)], capture_output=True, text=True, check=False, env={**os.environ, "PYTHONPATH": str(ROOT), "ANSWERS": str(here), "PATH": f"{here}{os.pathsep}{os.environ['PATH']}"})
     return r, len(list(here.glob("asked_*")))
 
 

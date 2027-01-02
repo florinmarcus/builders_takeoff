@@ -200,7 +200,7 @@ def test_a_list_made_before_the_amounts_has_net_and_gross_and_no_silent_part(tmp
     got = capsys.readouterr().out
     assert got.count("| -4.0 (-27%) | 4.0 (27%) |") == 2 and got.count("| ? | ? | 0.0 | ? |") == 2 and "silent part is not comparable: the list does not hold the amounts (P-999)" in got
     assert ng.main([m, "--old", old, "--new", new, "--saved"]) == 0
-    assert "Not proven. Nothing moved; the silent part of P-999 is not compared" in capsys.readouterr().out.replace("rooms: not", "rooms: Not")
+    assert "Not proven. Nothing moved; 0 houses better and 0 worse; the silent part of P-999 is not compared" in capsys.readouterr().out.replace("rooms: not", "rooms: Not")
 
 
 # ---- a blind set: did it run, and how right is it where it ran ------------------------------------------------------------------------------
@@ -263,13 +263,34 @@ def houses(**gross_silent):
     return {h.replace("_", "-"): ng.Sums(true=100.0, over=g, warned=g - s, silent=s) for h, (g, s) in gross_silent.items()}
 
 
+# by the overall gain (ADR 0270). Told anew: "some down and others up" was "not proven", as one house up stopped it, and is better now; "the silent part of one house up"
+# stood for that house alone, and is worse now only because it is up over all
 V = {
-    "better: two houses down, none up": ((houses(P_1=(10, 5), P_2=(8, 4), P_3=(3, 1)), houses(P_1=(7, 3), P_2=(6, 4), P_3=(3, 1))), "better", ""),
-    "one house only": ((houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(8, 4))), "not proven", "one house"),
-    "nothing moved": ((houses(P_1=(10, 5)), houses(P_1=(10.05, 5))), "not proven", "nothing moved"),
-    "some down and others up": ((houses(P_1=(10, 5), P_2=(8, 4), P_3=(3, 1)), houses(P_1=(7, 3), P_2=(6, 3), P_3=(4, 1))), "not proven", "P-3"),
-    "all together up": ((houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(9, 5), P_2=(12, 4))), "worse", "P-2"),
-    "the silent part of one house up, though its gross went down": ((houses(P_1=(10, 2), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(6, 4))), "worse", "P-1"),
+    "two houses down, none up": ((houses(P_1=(10, 5), P_2=(8, 4), P_3=(3, 1)), houses(P_1=(7, 3), P_2=(6, 4), P_3=(3, 1))), "better", "all together down by 5.0 m2; 2 houses better and 0 worse"),
+    "one house only": ((houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(8, 4))), "not proven", "one house only; all together down by 3.0 m2; 1 house better and 0 worse"),
+    "nothing moved": ((houses(P_1=(10, 5)), houses(P_1=(10.05, 5))), "not proven", "nothing moved; 0 houses better and 0 worse"),
+    "some down and others up": ((houses(P_1=(10, 5), P_2=(8, 4), P_3=(3, 1)), houses(P_1=(7, 3), P_2=(6, 3), P_3=(4, 1))), "better",
+                                "all together down by 4.0 m2; 2 houses better and 1 worse; P-3 got worse by 1.0 m2"),
+    "one down by much and three up by little": ((houses(P_1=(40, 5), P_2=(5, 4), P_3=(3, 1), P_4=(3, 1)), houses(P_1=(20, 5), P_2=(6, 4), P_3=(4, 1), P_4=(4, 1))), "not proven",
+                                                "one house only; all together down by 17.0 m2; 1 house better and 3 worse; the two ways do not agree, so the architect decides; P-2 got worse by 1.0 m2"),
+    "two down by much and three up by little": ((houses(P_1=(40, 5), P_2=(40, 4), P_3=(3, 1), P_4=(3, 1), P_5=(3, 1)), houses(P_1=(20, 5), P_2=(30, 4), P_3=(4, 1), P_4=(4, 1), P_5=(4, 1))),
+                                                "better", "2 houses better and 3 worse; the two ways do not agree, so the architect decides"),
+    "down and up by the same": ((houses(P_1=(10, 5), P_2=(5, 4)), houses(P_1=(8, 5), P_2=(7, 4))), "not proven", "all together it did not go down by more than the noise; 1 house better and 1 worse"),
+    "all together up": ((houses(P_1=(10, 5), P_2=(18, 4)), houses(P_1=(9, 5), P_2=(22, 4))), "worse", "all together up by 3.0 m2; 1 house better and 1 worse; P-2 got worse by 4.0 m2"),
+    "all together up, and more houses down": ((houses(P_1=(10, 5), P_2=(8, 4), P_3=(18, 1)), houses(P_1=(9, 5), P_2=(7, 4), P_3=(25, 1))), "worse", "2 houses better and 1 worse; the two ways do not agree"),
+    "the silent part up over all, though the gross went down": ((houses(P_1=(10, 2), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(6, 4))), "worse",
+                                                                "what is wrong with no word went up by 1.0 m2 over all; all together down by 5.0 m2"),
+    "the silent part up on one house, and down over all": ((houses(P_1=(10, 2), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(6, 2))), "better",
+                                                           "2 houses better and 0 worse; on P-1 more is wrong with no word, by 1.0 m2"),
+    "a house goes over 10%": ((houses(P_1=(30, 5), P_2=(28, 4), P_3=(9, 1)), houses(P_1=(20, 5), P_2=(18, 4), P_3=(11, 1))), "worse",
+                              "P-3 was under 10% gross and is over it; all together down by 18.0 m2; 2 houses better and 1 worse; P-3 got worse by 2.0 m2"),
+    "a house that truly has none, and where some is made up now": (
+        ({**houses(P_1=(30, 5), P_2=(28, 4)), "P-3": ng.Sums()}, {**houses(P_1=(20, 5), P_2=(18, 4)), "P-3": ng.Sums(ours=12.0, over=12.0, warned=12.0)}), "worse", "P-3 was under 10% gross and is over it"),
+    "a house that truly has none, and had some made up": (
+        ({**houses(P_1=(30, 5), P_2=(28, 4)), "P-3": ng.Sums(ours=5.0, over=5.0, warned=5.0)}, {**houses(P_1=(20, 5), P_2=(18, 4)), "P-3": ng.Sums(ours=6.0, over=6.0, warned=6.0)}), "better",
+        "P-3 got worse by 1.0 m2"),
+    "a house goes to 10% and not over it": ((houses(P_1=(30, 5), P_2=(28, 4), P_3=(9, 1)), houses(P_1=(20, 5), P_2=(18, 4), P_3=(10, 1))), "better", "P-3 got worse by 1.0 m2"),
+    "over 10% by less than the noise": ((houses(P_1=(30, 5), P_2=(28, 4), P_3=(9.98, 1)), houses(P_1=(20, 5), P_2=(18, 4), P_3=(10.04, 1))), "better", "2 houses better and 0 worse"),
 }
 
 
@@ -280,13 +301,39 @@ def test_the_verdict_on_saved_answers(case):
     assert got.word == verdict and why in got.why
 
 
+def test_a_floor_that_ran_and_does_not_any_more_makes_it_worse_whatever_was_gained(tmp_path, capsys):
+    old, new = houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(6, 4))
+    got = ng.verdict([old], [new], saved=True, stopped=["P-2, floor 1,"])
+    assert got.word == "worse" and got.why.startswith("P-2, floor 1, ran and does not run any more; all together down by 5.0 m2")
+    for more in ({"saved": False}, {"saved": True, "unproved": "numbers alone"}):           # nor does it wait for a second reading, or for amounts that prove something
+        got = ng.verdict([old], [new], stopped=["P-2, floor 1,"], **more)
+        assert got.word == "worse" and got.why.startswith("P-2, floor 1, ran and does not run any more; ") and ng.verdict([old], [new], **more).word == "not proven"
+    measured, mine = two_houses()                             # by the command: floor 1 of P-998 stops, and floor 2 never ran; the other way round it is no loss
+    gone = json.loads(json.dumps(mine))
+    gone["houses"]["P-998"]["floors"][0] |= {"ran": False, "lines": [], "told": "it stopped"}
+    for name, x in (("m", measured), ("a", mine), ("b", gone)):
+        (tmp_path / name).write_text(json.dumps(x))
+    assert ng.main([str(tmp_path / "m"), "--old", str(tmp_path / "a"), "--new", str(tmp_path / "b"), "--saved"]) == 0
+    said = capsys.readouterr().out
+    assert "P-998, floor 1, ran and does not run any more" in said and "P-998, floor 2, ran" not in said and ": worse." in said and "One meant to move nothing may differ nowhere" in said
+    assert ng.main([str(tmp_path / "m"), "--old", str(tmp_path / "b"), "--new", str(tmp_path / "a"), "--saved"]) == 0
+    assert "does not run any more" not in capsys.readouterr().out
+
+
+def test_of_two_readings_a_floor_is_lost_where_one_new_one_has_it_not():
+    def side(*ran):
+        return [[ng.Floor(house="P-1", number=1, ran=x)] for x in ran]
+    assert ng.no_longer(side(True, True), side(True, False)) == ["P-1, floor 1,"]
+    assert ng.no_longer(side(True, False), side(False, False)) == [] == ng.no_longer(side(True, True), side(True, True))
+
+
 def test_it_is_never_better_where_the_silent_part_of_a_house_is_not_known():
     """Two houses down by 3 and 2; of P-1 an older list cannot say what was silent. It may have gone up, which would be worse."""
     old, new = houses(P_1=(10, 5), P_2=(8, 4)), houses(P_1=(7, 3), P_2=(6, 4))
     assert ng.verdict([old], [new], saved=True).word == "better"
     old["P-1"].unknown = 1
     got = ng.verdict([old], [new], saved=True)
-    assert got.word == "not proven" and "the silent part of P-1 is not compared" in got.why
+    assert got.word == "not proven" and got.why.startswith("what is wrong with no word may have gone up") and "the silent part of P-1 is not compared" in got.why
     assert ng.verdict([new], [old], saved=True).word == "worse"                   # that the gross alone shows
 
 
@@ -447,6 +494,7 @@ RUN = ("run", "started", "")
     ((RUN, ("reading", "failed", "First floor", "Nobody knows its scale: none is printed on a sheet of Smith House.pdf")), "no scale was found, and nobody gave one"),
     ((RUN, ("reading", "failed", "First floor", "A person said at the second stop that its outline is wrong, and nothing mends an outline yet.")), "a person said that its outline is wrong"),
     ((RUN, ("reading", "failed", "First floor", "It could not be read: no such file: '/home/them/Smith House.pdf'")), "it could not be read"),
+    ((RUN, ("reading", "failed", "First floor", "Not supported: about 17.4 m2 of it is in no room, and the rooms we found have 29.59 m2 of floor.")), "our tool does not support it"),
     ((), "not written down"),
     ((RUN, ("reading", "failed", "First floor", "Nobody knows its scale: x"), RUN), "not written down"),                            # of an earlier start
     ((RUN, ("reading", "failed", "First floor", "the line was down"), ("reading", "failed", "First floor", "A person left this floor out at the second stop.")), "a person left it out"),
@@ -460,7 +508,7 @@ def test_a_floor_that_did_not_run_says_why_and_no_word_of_the_run_is_printed(tmp
 
 def test_the_reasons_it_knows_are_those_that_the_run_writes():
     from pathlib import Path
-    words = Path("bim/run/run.py").read_text(encoding="utf-8")
+    words = "".join(Path("bim/run", x).read_text(encoding="utf-8") for x in ("run.py", "refusals.py"))
     assert all(x in words for x in ng.REASONS)
 
 
@@ -516,3 +564,63 @@ def test_the_command_prints_the_table_and_the_verdict(tmp_path, capsys):
     assert ng.main([file("m.json", measure(room)), "--old", file("o.json", old), "--new", file("n.json", new), "--saved"]) == 0
     got = capsys.readouterr().out
     assert "P-999" in got and "+5.0 (+25%)" in got and "not proven" in got and "One house only" in got
+
+
+# ---- a change that is meant to refuse (W1.579) -------------------------------------------------------------------------------------------------------
+
+def one(house, number, true_, over=0.0, missed=0.0, why=""):
+    return ng.Floor(house=house, number=number, true=true_, ours=0.0 if why else true_ + over, over=0.0 if why else over, missed=true_ if why else missed, ran=not why, why=why)
+
+
+NO = ng.REASONS["Not supported"]
+
+
+def test_what_a_change_refuses_is_told_the_bad_and_the_good_by_name_and_how_right_the_rest_is():
+    old = [one("P-1", 1, 100, over=40), one("P-1", 2, 50, over=1), one("P-2", 1, 100, missed=10), one("P-3", 1, 250, over=5), one("P-4", 1, 80, why="a person left it out")]
+    new = [one("P-1", 1, 100, why=NO), one("P-1", 2, 50, why=NO), one("P-2", 1, 100, why=NO), one("P-3", 1, 250, over=5), one("P-4", 1, 80, why=NO)]
+    assert ng.refused([old], [new]) == [
+        "Refused as not supported, of the floors that ran: 2 that had 10% gross or more: P-1 floor 1 (40%), P-2 floor 1 (10%).",
+        "Lost with them: 1 under 10% gross: P-1 floor 2 (2%).",
+        "What still runs: 1 floors, 250.0 m2, 50% of what ran before; net +5.0 (+2%), gross 5.0 (2%)."]
+    assert ng.refused([old], [old]) == [] == ng.refused([new], [new])                          # nothing new is refused
+    stopped = [*new[:0], one("P-1", 1, 100, why=ng.NOT_READ), *old[1:]]
+    assert ng.refused([old], [stopped]) == []                                                  # it stopped for another reason: that is no refusal
+
+
+def test_a_floor_that_truly_has_none_is_bad_only_where_we_made_some_up():
+    """As the outside doors of an upper floor."""
+    got = ng.refused([[one("P-1", 1, 0), one("P-1", 2, 0, over=2)]], [[one("P-1", 1, 0, why=NO), one("P-1", 2, 0, why=NO)]], "doors")
+    assert got[0].endswith("1 that had 10% gross or more: P-1 floor 2 (nothing true).") and got[1] == "Lost with them: 1 under 10% gross: P-1 floor 1 (0%)."
+
+
+def test_of_two_readings_the_mean_counts_and_one_that_refuses_is_told():
+    old = [[one("P-1", 1, 100, over=x), one("P-2", 1, 100)] for x in (4, 20)]
+    new = [[one("P-1", 1, 100, why=NO), one("P-2", 1, 100)], old[0]]
+    got = ng.refused(old, new)
+    assert "P-1 floor 1 (12%, in 1 of 2 readings)" in got[0] and got[1] == "Lost with them: 0 under 10% gross." and got[2].startswith("What still runs: 1 floors, 100.0 m2, 50%")
+
+
+def test_the_command_says_it_under_the_verdict(tmp_path, capsys):
+    """Old: all three floors ran. New: the middle one is refused. The verdict stays "worse"."""
+    status = (RUN, ("reading", "failed", "First floor", "Not supported: about 17.4 m2 of it is in no room, and the rooms we found have 29.59 m2 of floor."))
+    told_blind(tmp_path, capsys, a_run(tmp_path, status=status))
+    new = json.loads((tmp_path / "ours.json").read_text())
+    old = json.loads(json.dumps(new))
+    house = old["houses"]["P-999"]
+    house["floors"][1], house["why"] = {**json.loads(json.dumps(house["floors"][0])), "floor": "First floor"}, {}
+    (tmp_path / "old.json").write_text(json.dumps(old))
+    assert ng.main([str(tmp_path / "m.json"), "--old", str(tmp_path / "old.json"), "--new", str(tmp_path / "ours.json"), "--saved"]) == 0
+    got = capsys.readouterr().out
+    assert "ran and does not run any more" in got and ": worse." in got
+    assert got.index(": worse.") < got.index("One meant to refuse is judged by this") < got.index("Refused as not supported") and "P-999 floor 2" in got and "First floor" not in got
+
+
+def test_a_silent_rise_on_a_house_that_is_known_stops_also_beside_one_that_is_not():
+    """P-3's silent part is not known: it is named, and the two others are compared. What P-3 shows may not hide P-1, nor make the change worse."""
+    def side(silent, dark=5.0):
+        return {"P-1": ng.Sums(true=100, over=20, silent=silent), "P-2": ng.Sums(true=100, over=20, silent=5), "P-3": ng.Sums(true=100, over=20, silent=dark, unknown=1)}
+    got = ng.verdict([side(2)], [side(9)], saved=True)
+    assert got.word == "worse" and "what is wrong with no word went up by 7.0 m2 over all but P-3" in got.why and "the silent part of P-3 is not compared" in got.why
+    assert ng.verdict([side(2)], [side(2, dark=50)], saved=True).word == "not proven"
+    better = {h: ng.Sums(true=100, over=10, silent=1) for h in ("P-1", "P-2")} | {"P-3": ng.Sums(true=100, over=20, silent=5, unknown=1)}
+    assert ng.verdict([side(2)], [better], saved=True).word == "not proven"                    # never better while one is not known

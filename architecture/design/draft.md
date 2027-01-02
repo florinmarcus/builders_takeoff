@@ -70,7 +70,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | Column | From |
 |---|---|
 | Ref | the section and a count: 24.1; X.1 where no section is settled. It lasts for one draft only |
-| Description, storey | the item in our words, and the room, size or thickness |
+| Description, storey | the item in our words, and the room, size or thickness. A total that lacks a floor, for whatever reason, is no whole house: "total of the floors measured, without First floor", and its storey is "Floors measured" (W1.579); the list keeps its own word, "Whole house" |
 | Quantity, unit | the list's, unrounded in the cell, shown to two decimals |
 | Under a length of walls, where the floor has an old plan (W1.529) | up to three rows "of it": stands already, new, not clear, each with its metres and the old plan's sheet. They have no ref and are in no total: the line above holds the number ([why](bim-model-old-walls.md#in-the-run-and-the-draft)) |
 | How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |
@@ -152,7 +152,7 @@ flowchart LR
 
 ## The workbook
 
-Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where rooms are not their work, [not your work](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where a person said that something is not in it, [not in this draft](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
 
 **The edition** (W1.570): the first sheet says which making of the draft it is, and when: "Edition 3, 1 Jan 2027, 14:05." [The viewer's file](viewer.md) says the same, so a person sees whether the two belong together. Each question and answer keeps the doubts it is made of, so that the viewer can show where.
 

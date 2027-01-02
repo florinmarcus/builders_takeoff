@@ -114,13 +114,15 @@ def test_the_real_steps_hand_it_on_through_the_file_of_the_house(tmp_path, with_
 
 def test_every_question_of_the_list_has_a_word_and_names_of_its_own_and_one_way_back_from_the_file():
     keys, held = [q.key for q in fq.QUESTIONS], [x for q in fq.QUESTIONS for x in q.holds]
-    assert keys == ["height", "shared", "types"]               # the order on the screen and in the answer file
-    assert len({*keys}) == len(keys) and len({*held}) == len(held) and all(bool(q.into_reading) == bool(q.read) for q in fq.QUESTIONS)
+    assert keys == ["not_supported", "height", "shared", "types", "not_mine"]               # the order on the screen and in the answer file
+    assert len({*keys}) == len(keys) and sorted(x for x in {*held} if held.count(x) > 1) == ["rooms"] and all(bool(q.into_reading) == bool(q.read) for q in fq.QUESTIONS)
 
 
 def test_the_run_names_no_question_of_the_second_stop():
-    """What it still names of them is not of this stop: whether inside walls are priced by type at all, and what was said of the height as an answer to the third."""
+    """What it still names of them is not of this stop: what the first one asks, by type or not and a part or the whole, with the notes that follow from it once for
+    the job; and what was said of the height as an answer to the third."""
     tree = ast.parse(Path(the_run.__file__).read_text(encoding="utf-8"))
     used = {(x.value.id, x.attr) for x in ast.walk(tree) if isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name)}
-    mine = {(m, a) for m, a in used if m in ("by_type", "how_high", "shared", "height_on_walls")}
-    assert mine == {("by_type", "FIRST_ASK"), ("by_type", "FIRST_HOW"), ("by_type", "wanted"), ("by_type", "notes"), ("height_on_walls", "on_the_walls")}
+    mine = {(m, a) for m, a in used if m in ("by_type", "how_high", "shared", "part", "height_on_walls")}
+    assert mine == {("by_type", "FIRST_ASK"), ("by_type", "FIRST_HOW"), ("by_type", "wanted"), ("by_type", "notes"), ("part", "FIRST_ASK"), ("part", "FIRST_HOW"), ("part", "not_my_floors"), ("part", "NOT_THEIRS"),
+                    ("part", "notes"), ("height_on_walls", "on_the_walls")}
