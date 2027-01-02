@@ -17,6 +17,10 @@ addEventListener('load', async () => {
       $('[data-b=nums]').click();
       said.rows = [...document.querySelectorAll('#lines .l')].map((r) => [r.dataset.e || '', flat(r)]);
       said.cards = {}; for (const r of document.querySelectorAll('#lines .l')) { r.click(); if (r.dataset.e) said.cards[r.dataset.e] = $('#card').hidden ? '' : flat($('#card')); }
+      said.wide = {}; said.asks = {}; for (const id of Object.keys(said.cards)) { // from a card on to its floor, and from there to each question
+        const back = () => [...document.querySelectorAll('#lines .l')].find((r) => r.dataset.e === id).click(); back(); const f = $('#card [data-floor]'); if (!f || said.wide[f.dataset.floor]) continue;
+        const k = f.dataset.floor; f.click(); said.wide[k] = flat($('#card'));
+        for (const q of [...document.querySelectorAll('#card [data-q]')].map((b) => b.dataset.q)) { back(); $('#card [data-floor]').click(); $(`#card [data-q="${q}"]`).click(); said.asks[q] = flat($('#card')); } }
       said.found = {}; for (const q of ["children's", ' KITCHEN & d', '38', '39']) { const f = $('#find'); f.value = q; f.dispatchEvent(new Event('input')); said.found[q] = [...document.querySelectorAll('#lines [data-e]')].map((r) => r.dataset.e); }
       $('#find').value = ''; $('#find').dispatchEvent(new Event('input'));
       $('[data-b=tour]').click();

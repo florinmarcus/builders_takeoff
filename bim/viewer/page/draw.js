@@ -150,7 +150,7 @@ class House {
     this.floors.forEach((f) => { L.push({ f, p: f.tag, y: 0, cls: 'fl', html: `<b>${f.name}</b>${f.notMeasured ? ' not measured' : this.data.gaps ? `${f.beside ? ' stands beside' : ''}<br>gaps not worked out` : f.beside ? ' stands beside' : ''}`, rank: 0, floor: true }); });
     for (const e of Object.values(this.byId)) {
       const on = this.picked === e.id; let cls, html, rank;
-      if (e.kind === 'room' && (s.room || on)) { cls = e.rank ? 'rm big' : 'rm'; const n = e.main && e.main.n; html = `${e.name}<br><b>${n == null ? 'no number' : `${n.toFixed(2)} ${e.main.unit}`}</b>${CALM.includes(e.sure) ? '' : '<i>?</i>'}`; rank = 50 - (n || 0) / 10 - (e.rank ? 20 : 0); }
+      if (e.kind === 'room' && (s.room || on)) { cls = e.rank ? 'rm big' : 'rm'; const n = e.main && e.main.n; html = `${e.name}<br><b>${n == null ? 'no number' : `${n.toFixed(2)} ${e.main.unit}`}</b>${CALM.includes(e.sure) || e.alone ? '' : '<i>?</i>'}`; rank = 50 - (n || 0) / 10 - (e.rank ? 20 : 0); }
       else if (e.kind === 'nc' && (s.nc || on)) { cls = 'nc'; html = `${e.name}<br>not counted`; rank = 10; }
       else if (e.kind === 'no' && (s.no || on)) { cls = 'no'; html = `${e.name}<br>thrown out`; rank = 20; }
       else if (e.kind === 'gap' && (on || !e.thin)) { cls = 'gp'; html = 'Nothing here'; rank = 5; }

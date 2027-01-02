@@ -54,6 +54,7 @@ def made(*of, said=None, about=ABOUT, **more):
     as_the_draft(got, draft)
     as_held(got, works)
     every_question_has_its_place(got, draft, works)
+    told_once(got)
     return got, draft, works
 
 
@@ -93,6 +94,15 @@ def every_question_has_its_place(got, draft, works):
             for kind, items in (("room", db.ROOM), ("inside wall", (li.INSIDE_WALL, *db.AREAS)), ("outside wall", (li.OUTSIDE_WALL, li.ROUND))):
                 if {*k.changes, *k.adds} & set(items) and d.storey in at and (at[d.storey], kind) in there and not d.about:
                     assert (at[d.storey], kind, c.name) in named, (c.name, d.kind, kind)
+
+
+def told_once(got):
+    """Each question of a thing is its own, or stands on its floor for that kind of thing; never on neither, and no counted thing of such a floor has it as its own."""
+    whole = {(w["floor"], w["kind"], q["id"]) for q in got["questions"] for w in q["whole"]}
+    for x in got["things"]:
+        own = {a["question"] for a in x["doubts"]}
+        assert own <= set(x["questions"]) and len(own) == len(x["doubts"]) and all(a["text"] for a in x["doubts"]), x
+        assert all((x["floor"], x["kind"], q) in whole for q in set(x["questions"]) - own), x
 
 
 def as_held(got, works):
@@ -249,6 +259,22 @@ def test_a_question_about_a_whole_floor_is_named_by_the_rooms_of_that_floor_and_
     its = [x for x in got["things"] if x["kind"] == "room"]
     assert [q in x["questions"] for x in its] == [x["floor"] == "f0" for x in its]
     assert not any(q in x["questions"] for x in got["things"] if x["kind"] != "room")
+
+
+def test_what_every_room_of_a_floor_is_asked_about_stands_on_the_floor_and_not_on_each():
+    got, _, _ = made(read(d.ground()), read(d.upper(), F))
+    whole = {q["id"]: [(w["floor"], w["kind"]) for w in q["whole"]] for q in got["questions"]}
+    finish = next(q["id"] for q in got["questions"] if q["text"].startswith("What floor, wall and ceiling finish"))
+    assert whole[finish] == [("f0", "room")]                  # three rooms there; the two of the first floor are fewer than `MANY`, and keep it each
+    rooms = [x for x in got["things"] if x["kind"] == "room"]
+    assert [finish in {a["question"] for a in x["doubts"]} for x in rooms] == [x["floor"] == "f1" for x in rooms] and all(finish in x["questions"] for x in rooms)
+
+
+def test_a_doubt_about_some_rooms_of_a_floor_stays_on_each_with_its_own_case():
+    got, _, _ = made(read(d.ground()), read(d.upper(), F))
+    names = next(q["id"] for q in got["questions"] if q["text"].startswith("One open space has more than one name"))
+    assert {x["name"]: x["doubts"] for x in got["things"] if names in x["questions"]}["Kitchen + Dining Room"][-1] == {"question": names, "text": "more than one name in one open space"}
+    assert next(q["whole"] for q in got["questions"] if q["id"] == names) == []
 
 
 def with_every_kind(held):

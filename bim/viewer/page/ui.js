@@ -1,7 +1,7 @@
 // The card of one thing, the card of a floor, and the box that says what to show.
 (() => {
 'use strict';
-const { LAYERS } = window.VIEWER;
+const { LAYERS, plain, sign } = window.VIEWER;
 const $ = (s, r = document) => r.querySelector(s);
 const m = (v) => v.toFixed(2) /* as the draft's own cells show it */, row = (a, b) => `<tr><td>${a}<td>${b}`;
 const from = (x) => (x.from ? `<small>${x.from}</small>` : '');
@@ -24,11 +24,21 @@ function stair(e) { // the staircase from above: its place is all we hold
   const a = size(e, 'width'), b = size(e, 'length'); if (a == null || b == null) return ''; const k = Math.min(34, 200 / b), w = a * k, r = b * k;
   return `<figure><svg viewBox="0 0 300 ${w + 44}" role="img" aria-label="The staircase from above"><rect x="60" y="8" width="${r}" height="${w}" fill="#b18bc9" stroke="#20262a"/><text x="${60 + r / 2}" y="${w + 30}" text-anchor="middle">${m(b)} m</text><text x="54" y="${w / 2 + 13}" text-anchor="end">${m(a)} m</text></svg><figcaption>The staircase from above. We hold only its place</figcaption></figure>`;
 }
-function sure(e) { // how sure, and each question about it
-  if (!e.sure && !e.asks.length) return ''; const calm = e.sure === 'no doubt found' || e.sure === 'by your answer';
-  const qs = e.asks.map((q) => `<br>${q.text}${q.answer == null ? '' : ` <b>You said: ${q.answer}</b>`}`).join('');
-  return `<p class="sure ${calm ? 'ok' : 'q'}">${e.sure ? `<b>${e.sure.charAt(0).toUpperCase() + e.sure.slice(1)}.</b>` : '<b>We ask you:</b>'}${qs}</p>`;
+const MOST = 6, LINE = 120, cut = (s) => { const w = plain(s); if (w.length <= LINE) return s; return `${sign(w.slice(0, w.lastIndexOf(' ', LINE - 1) || LINE))} …`; };
+const row1 = (q, line) => `<button class="l" data-q="${q.id}"><span>${cut(line)}${q.answer == null ? '' : ` <b>You said: ${q.answer}</b>`}</span></button>`;
+function sure(e) { // how sure, and each doubt of its own in one line; those of the whole floor are told once, on the floor's card
+  if (!e.sure && !e.asks.length) return ''; const calm = e.sure === 'no doubt found' || e.sure === 'by your answer' || e.alone, more = e.mine.length - MOST, n = e.wide.length;
+  const word = e.alone ? 'No doubt about this one alone.' : e.sure ? `${e.sure.charAt(0).toUpperCase() + e.sure.slice(1)}.` : e.mine.length ? 'We ask you:' : '';
+  const floor = n ? `<button class="l" data-floor="${e.f ? e.f.id : ''}"><span>${n === 1 ? 'One question is' : `${n} questions are`} about the whole floor, and so about this too</span></button>` : '';
+  return `<div class="sure ${calm ? 'ok' : 'q'}">${word ? `<b>${word}</b>` : ''}${e.mine.slice(0, MOST).map((a) => row1(a.q, a.line)).join('')}${more > 0 ? `<p>And ${more} more, in the tour.</p>` : ''}${floor}</div>`;
 }
+const btn = (e, t) => `<button class="l" data-go="${e.id}"><span><b>${e.name}</b>${e.f ? `, ${e.f.name}` : ''}<small>${t}</small></span></button>`;
+function about(q, v) { // what a question is about: whole floors, once each, then the single things
+  const wide = v.data.floors.flatMap((f) => f.wide.filter((w) => w.q === q).map((w) => `<li><span><b>${f.name}</b>, the ${w.kinds.join(', ')}</span></li>`)), on = Object.values(v.data.things).filter((e) => e.mine.some((a) => a.q === q));
+  const list = on.map((e) => btn(e, e.mine.find((a) => a.q === q).line)).join('');
+  return `${wide.length ? `<p>It is about the whole floor:</p><ul>${wide.join('')}</ul>` : ''}${on.length ? `<p>It is about ${on.length === 1 ? 'this' : `these ${on.length}`}:</p>${on.length > 12 ? `<details><summary>Show all ${on.length}</summary>${list}</details>` : list}` : wide.length ? '' : '<p class="made">It points to no one thing in the house.</p>'}`;
+}
+const askCard = (q, v) => `<h2>Question ${q.rank}</h2><p class="big">${q.text}</p>${q.answer == null ? '' : `<p><b>You said: ${q.answer}</b></p>`}${about(q, v)}`;
 const SEE = '<button class="see" data-see>Show the drawing under it</button>';
 function card(e) {
   const where = `<p class="where">${e.f ? e.f.name : ''}${e.kind !== 'gap' && e.what.toLowerCase() !== e.name.toLowerCase() ? `${e.f ? ', ' : ''}${e.what.toLowerCase()}` : ''}</p><h2>${e.name}</h2>`;
@@ -54,7 +64,7 @@ function heights(f) {
 }
 const noGaps = (v) => `<p class="nogap"><b>We have not worked out what is missing.</b> So there is no red here, and no red does not mean that all is there. ${v.data.gaps}</p>`;
 function floorCard(f, v) {
-  return `<h2>${f.name}</h2>${f.notMeasured ? `<p class="why"><b>Not measured.</b> ${f.notMeasured} You see the drawing alone.</p>` : ''}${f.beside ? `<p>Stands beside the house. ${f.beside}</p>` : ''}${f.notMeasured ? '' : `${v.data.gaps ? noGaps(v) : ''}<p>${heights(f)}</p><table>${f.lines.map((l) => row(`${l.item}<small>${l.text}</small>`, num(l))).join('')}</table>`}`;
+  return `<h2>${f.name}</h2>${f.notMeasured ? `<p class="why"><b>Not measured.</b> ${f.notMeasured} You see the drawing alone.</p>` : ''}${f.beside ? `<p>Stands beside the house. ${f.beside}</p>` : ''}${f.notMeasured ? '' : `${v.data.gaps ? noGaps(v) : ''}<p>${heights(f)}</p><table>${f.lines.map((l) => row(`${l.item}<small>${l.text}</small>`, num(l))).join('')}</table>${f.wide.length ? `<div class="sure q"><b>Asked about the whole floor:</b>${f.wide.map((w) => row1(w.q, `The ${w.kinds.join(', ')}: ${w.q.text}`)).join('')}</div>` : ''}`}`;
 }
 // what to show: floors, ticks, what is not measured
 function showBox(el, v, after = () => {}) {
@@ -76,5 +86,5 @@ function showBox(el, v, after = () => {}) {
   el.addEventListener('click', (e) => { const d = e.target.dataset; if ('all' in d || 'none' in d) { for (const [k] of LAYERS) v.show[k] = 'all' in d && k !== 'ceil'; v.paint(); sync(); after(d); } });
   sync(); return sync;
 }
-Object.assign(window.VIEWER ||= {}, { $, card, floorCard, showBox, num, heights, noGaps });
+Object.assign(window.VIEWER ||= {}, { $, card, floorCard, askCard, about, btn, showBox, num, heights, noGaps });
 })();
