@@ -20,16 +20,18 @@ FIRST_ASK = " Do you price inside walls by type?"
 # for the one who writes the answer file, never read out to a person
 FIRST_HOW = '"by_type": true where inside walls are priced by type. Left out, nothing more is asked of it.'
 ASK = (" Which type is each inside wall? We do not read types. Give each with the numbers of its walls on the second picture, and whether it is framed, or "
-       "brick or block. Which are glazed screens, or none? Which stand already, or none, or all others? A wall that you leave out is listed as new, its type "
-       "not given. Of a wall that changes kind on its way give each part in metres, from the end with the dot: what you leave of it has no type, also "
-       "where all others stand.")
+       "brick or block. Which are glazed screens, or none? Which stand already, or none, or all others? With all others, name every new wall: \"new\" is for "
+       "one whose type you do not know. Else a wall that you leave out is listed as new, its type not given. Of a wall that changes kind on its way give each "
+       "part in metres, from the end with the dot: what you leave of it has no type.")
 LARGE = " There are {} inside walls on this floor, so that picture is drawn twice as large."
 HOW = ('With "yes" the answer may hold "types": by the name of each type "walls": the "place" of each of its walls in the question\'s "inside_walls", not its'
        ' number; and, if it is said, "made": "framed" or "brick or block". Of a wall that changes kind on its way "parts", in place of "walls" or beside it:'
        ' by the place of the wall a list of [from, to], in metres from the end with the dot ("from" in the question); "end" for its other end. "glazed '
        'screen" and "stands already" are given as a type is, with "walls" or "parts", and are none. Where there is no screen, or '
        'none stands, that word is "none". Where all others stand, "walls" of "stands already" is "all others": each wall that no type, screen or '
-       'part names. Look whether the sheet tells new walls from standing '
+       'part names. So ask for each new wall by its number, and give one whose type is not known under "new", with "walls" or "parts": it is listed as new, '
+       'its type not given. Before you write "all others", say back how many walls stand and how many metres, and how many are new and how many metres. '
+       'Look whether the sheet tells new walls from standing '
        'ones by colour or fill: the whole sheet, with its key, is under "gate1/pages", and "walls_as_drawn" has the numbers on the plan in its own colours. '
        'If it does, show the person that picture, say which colour you took for new and which for standing, and which walls are new by it and which stand, '
        'by their numbers, and ask if that is right: one yes for all. Go by the colours on the plan, never by the key alone. Where they are not those of the '
@@ -44,6 +46,7 @@ class Looked(Protocol):
 
 KIND, PICTURE, AS_DRAWN, MANY = "Inside walls", "walls.png", "walls as drawn.png", 40
 ALL_OTHERS = "all others"                 # which walls stand, in one word
+NEW = "new"                               # a wall named as new, its type not known: as one that is left out, but never among all others
 END, ROUNDED_M = "end", 0.01               # a length is told in centimetres
 NOTE = "Inside walls are listed by type, floor by floor: one name may mean two walls on two floors, so no type is added up over the house."
 
@@ -100,7 +103,7 @@ def taken(got: Mapping, floor: str, question: Mapping) -> TypesSaid | None:
             raise Refused(f"{at}: the names of types {other} and {n} differ in capitals or spaces alone. "
                           "Write one type in one way, or give one of them another name")
         names[plain(name)] = n
-        word = next((w for w in WORDS if plain(w) == plain(name)), "")
+        word = next((w for w in (*WORDS, NEW) if plain(w) == plain(name)), "")
         if word in none_of:
             continue
         made, places = _one(its, f"{at}, type {n}", runs, whose, n, bool(word))
@@ -149,7 +152,7 @@ def _one(its: object, at: str, runs: Mapping[str, Mapping], whose: dict[str, int
     if set(its) - {"walls", "parts", "made"}:
         raise Refused(f"{at}: it holds no more than walls, parts and made")
     if (made := its.get("made", "")) not in ("", *MADE) or made and is_word:
-        none = ". A screen, or what stands already, has none" * is_word
+        none = ". A screen, what stands already, or what is new and of no known type, has none" * is_word
         raise Refused(f"{at}: what it is made of is {' or '.join(map(repr, MADE))}, or left out{none}")
     for p in places:
         _known(p, runs, at)
@@ -203,9 +206,9 @@ def _no_two(of: Sequence[tuple[float, float, str]], at: str, whole: int | None) 
 
 
 def _by_wall(run: Mapping, of: Sequence[tuple[float, float, str]]) -> Iterator[tuple[str, tuple[tuple[float, float, str], ...]]]:
-    """The parts of a run as parts of its walls, each from that wall's own start."""
+    """The parts of a run as parts of its walls, each from that wall's own start. One said to be new has no type: as if it was left out."""
     for i, start, stop, is_back in run["along"]:
-        here = [(max(a, start), min(b, stop), name) for a, b, name in of if min(b, stop) - max(a, start) > sp.HAIR_M]
+        here = [(max(a, start), min(b, stop), name) for a, b, name in of if name != NEW and min(b, stop) - max(a, start) > sp.HAIR_M]
         if here:
             yield i, tuple(sorted((stop - b, stop - a, name) if is_back else (a - start, b - start, name) for a, b, name in here))
 
@@ -224,7 +227,23 @@ def typed(said: TypesSaid | None, question: Mapping) -> str:
                    for w, whole in of_word.items() if whole)
     none = f" {left} of its {len(question['inside_walls'])} inside walls have no type given." * bool(left)
     no = "".join(f" You said that none of its inside walls {'is a glazed screen' if w == SCREEN else w}." for w in said.none_of)
-    return (f" You typed the types of its inside walls: {of}." if of else "") + cut + no + none
+    return (f" You typed the types of its inside walls: {of}." if of else "") + cut + _new(question["inside_walls"], given, parts) + no + none
+
+
+def _new(walls: Sequence[Mapping], given: Collection[str], parts: Mapping[str, Sequence[tuple[float, float, str]]]) -> str:
+    """Beside what was said to stand, how much is new by it: so a new wall that went among all others is seen to be missing."""
+    if not any(name == STANDS for of in parts.values() for *_, name in of):
+        return ""
+    new, untyped, on = 0.0, 0.0, 0
+    for x in walls:
+        much = _much(x, parts)
+        here = _long(x) - sum(much.get(w, 0.0) for w in WORDS)
+        new, on = new + here, on + (here >= ROUNDED_M / 10)
+        untyped += 0.0 if given & {*x["walls"]} else _long(x) - sum(much.values())
+    if not on:
+        return " No inside wall is new by that."
+    none = f", {untyped:.2f} m of it with no type given" * (untyped >= ROUNDED_M / 10)
+    return f" New by that: {new:.2f} m, on {on} of its {len(walls)} inside walls{none}."
 
 
 def _much(run: Mapping, parts: Mapping[str, Sequence[tuple[float, float, str]]]) -> dict[str, float]:
