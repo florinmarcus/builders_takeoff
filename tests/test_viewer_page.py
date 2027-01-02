@@ -150,6 +150,9 @@ def test_a_card_is_short_and_what_is_asked_of_the_whole_floor_is_told_once_there
     assert "case 1 of this room alone" in said["cards"][room["id"]] and "And 5 more" in said["cards"][room["id"]] and "20 questions are about the whole floor" in said["cards"][room["id"]]
     assert "In doubt only as its whole floor is." in said["cards"][calm["id"]] and "20 questions are about the whole floor" in said["cards"][calm["id"]] and "No doubt found" not in said["cards"][calm["id"]]
     assert "your answer on this room You said: Yes, flat" in said["rest"][room["id"]] and all(f"case {n} of this room alone" in said["rest"][room["id"]] for n in (7, 10))
+    stop, = (t for t in said["tour"] if "Ground floor: the rooms" in t)
+    assert "Asked about the whole floor:" in stop and stop.count("The rooms (the same of each): Number ") == 20 and len(stop) < 5000
+    assert not any("Asked about the whole floor:" in t for t in said["tour"] if "First floor: " in t)
     floor = said["wide"]["f0"]
     assert [floor.count(f"The rooms (the same of each): Number {n}.") for n in (10, 11, 30)] == [0, 1, 1] and len(floor) < 5000
     assert set(said["asks"]) == {f"Q{n}" for n in range(11, 31)} and all(flat(LONG) in x and "Ground floor, the rooms (the same of each)" in x for x in said["asks"].values())

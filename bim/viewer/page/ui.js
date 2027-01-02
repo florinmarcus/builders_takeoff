@@ -51,6 +51,7 @@ function card(e) {
   const none = e.held === 'counted' ? '' : row('In the numbers', 'no');
   return `${where}${state}${lost}${big}${e.known === 'out' || e.known === 'in' ? front(e) : ''}${e.known === 'stairs' ? stair(e) : ''}<table>${mine}${tall}${none}</table>${sizes ? `<table class="sz"><tr><th colspan="2">Size of this one</th>${sizes}</table>` : ''}${e.held === 'counted' && e.why ? `<p>${e.why}</p>` : ''}${sure(e)}${e.held === 'thrown out' && !lost ? `<p>Were we wrong? Look at the drawing under it.</p>${SEE}` : ''}`;
 }
+const asked = (f) => (f.wide.length ? `<div class="sure q"><b>Asked about the whole floor:</b>${f.wide.map((w) => row1(w.q, `The ${w.kinds.join(', ')}: ${w.q.text}`)).join('')}</div>` : '');
 // what is known of the heights of one floor, in words
 function heights(f) {
   const say = (k, name) => {
@@ -64,7 +65,7 @@ function heights(f) {
 }
 const noGaps = (v) => `<p class="nogap"><b>We have not worked out what is missing.</b> So there is no red here, and no red does not mean that all is there. ${v.data.gaps}</p>`;
 function floorCard(f, v) {
-  return `<h2>${f.name}</h2>${f.notMeasured ? `<p class="why"><b>Not measured.</b> ${f.notMeasured} You see the drawing alone.</p>` : ''}${f.beside ? `<p>Stands beside the house. ${f.beside}</p>` : ''}${f.notMeasured ? '' : `${v.data.gaps ? noGaps(v) : ''}<p>${heights(f)}</p><table>${f.lines.map((l) => row(`${l.item}<small>${l.text}</small>`, num(l))).join('')}</table>${f.wide.length ? `<div class="sure q"><b>Asked about the whole floor:</b>${f.wide.map((w) => row1(w.q, `The ${w.kinds.join(', ')}: ${w.q.text}`)).join('')}</div>` : ''}`}`;
+  return `<h2>${f.name}</h2>${f.notMeasured ? `<p class="why"><b>Not measured.</b> ${f.notMeasured} You see the drawing alone.</p>` : ''}${f.beside ? `<p>Stands beside the house. ${f.beside}</p>` : ''}${f.notMeasured ? '' : `${v.data.gaps ? noGaps(v) : ''}<p>${heights(f)}</p><table>${f.lines.map((l) => row(`${l.item}<small>${l.text}</small>`, num(l))).join('')}</table>${asked(f)}`}`;
 }
 // what to show: floors, ticks, what is not measured
 function showBox(el, v, after = () => {}) {
@@ -86,5 +87,5 @@ function showBox(el, v, after = () => {}) {
   el.addEventListener('click', (e) => { const d = e.target.dataset; if ('all' in d || 'none' in d) { for (const [k] of LAYERS) v.show[k] = 'all' in d && k !== 'ceil'; v.paint(); sync(); after(d); } });
   sync(); return sync;
 }
-Object.assign(window.VIEWER ||= {}, { $, card, floorCard, askCard, about, btn, showBox, num, heights, noGaps });
+Object.assign(window.VIEWER ||= {}, { $, card, floorCard, askCard, asked, about, btn, showBox, num, heights, noGaps });
 })();
