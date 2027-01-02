@@ -26,7 +26,7 @@ function start(data) {
   v.setPad({ t: 60, b: (small.matches ? 110 : 66) + (data.gaps ? 36 : 0) });
   const open = (h, go) => { C.hidden = !h; C.innerHTML = h ? h + '<button class="x" aria-label="Close">×</button>' : ''; C.scrollTop = 0; if (h) { $('#pop').hidden = true; $('#more').setAttribute('aria-pressed', false); } if (!h || go || v.hitX > v.w - 330) v.setPad({ r: h && !small.matches ? 322 : 0 }); };
   const sync = showBox($('#pop'), v, (d) => { if (d.f && v.mode === '3d') v.home(); fade(); });
-  const ALL = { floor: true, room: true, out: true, in: true, door: true, stairs: true, nc: true, no: true, other: true, ceil: false }, steep = new T.Vector3(-.18, 1, .5).normalize();
+  const ALL = { floor: true, room: true, out: true, in: true, door: true, stairs: true, hole: true, nc: true, no: true, other: true, ceil: false }, steep = new T.Vector3(-.18, 1, .5).normalize();
   const only = (i) => v.floors.map((f, k) => k === i), fade = () => $('#draw').setAttribute('aria-pressed', v.ours < .5);
   const show = (e) => (e.poly || e.pin), btn = (e, t) => `<button class="l" data-go="${e.id}"><span><b>${e.name}</b>${e.f ? `, ${e.f.name}` : ''}<small>${t}</small></span></button>`;
   const no = some((e) => e.held === 'thrown out'), nc = some((e) => e.held === 'not counted' && e.kind !== 'stairs' && show(e)), lost = some((e) => !show(e)), homeless = [...data.floors.flatMap((f) => f.lines.map((l) => [l, f.name])), ...data.rest.map((l) => [l, 'Whole house'])].filter(([l]) => l.no_place);

@@ -136,6 +136,20 @@ def test_the_doors_of_a_floor_are_the_drafts_own_lines_also_one_with_no_wall(tmp
     assert "No inside door is counted on this floor." in first
 
 
+def test_a_hole_is_called_a_hole_and_no_other_thing(tmp_path):
+    """Counted, as it comes off a floor or a ceiling, and so it has its own tick and its own label; with no hole in the house there is no such tick."""
+    file = a_run()
+    assert not any("Holes" in x or "Other" in x for x in opened(tmp_path, file)["layers"])
+    shutil.rmtree(tmp_path / "page")
+    room = next(t for t in file["things"] if t["kind"] == "room" and t["floor"] == "f0")
+    for i, kind, name, y in (("f0-H1", "hole in a floor", None, 1.5), ("f0-H2", "hole in a ceiling", "rooflight", 3.0)):
+        file["things"].append({**room, "id": i, "kind": kind, "name": name, "use": None, "outline": [[[1.0, y], [2.0, y], [2.0, y + 1], [1.0, y + 1]]], "sizes": [], "main_line": None, "top": None, "questions": []})
+    fits(file)
+    said = opened(tmp_path, file)
+    assert any(x.endswith("Holes in floors and ceilings") for x in said["layers"]) and not any("Other" in x for x in said["layers"])
+    assert {"Hole in a floor", "Hole in a ceiling rooflight"} <= set(said["tags"])
+
+
 def test_a_wall_whose_foot_is_not_known_has_no_height(tmp_path):
     """All walls inside are 2.40 m high but one, whose top is known and its foot is not."""
     file = a_run()

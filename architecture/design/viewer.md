@@ -24,7 +24,7 @@ The run writes it last, after the workbook (`bim/run/view.py`).
 |---|---|
 | Where | `viewer/house.3.js` in the run's folder, one for each draft, never written twice. Beside `draft/` and not in it: each start of the run moves `draft/` aside, and an open page would lose its file |
 | What a person opens | `viewer/index.html`: the run copies the page beside its file |
-| What a page opens | `viewer/the-house.js`, the newest, put in place whole by a rename. `now.js` takes its place with [#552](https://github.com/florinmarcus/builders_takeoff/issues/552) |
+| What a page opens | `viewer/the-house.js`, the newest, put in place whole by a rename, last, when the page is there; two starts at the same moment do not meet (`bim/run/whole.py`). `now.js` takes its place with [#552](https://github.com/florinmarcus/builders_takeoff/issues/552) |
 | Its form | JSON inside one call, `house({...})`, as a page opened from a folder may load a script and no data. Every "<" is `\u003c`, so that it may stand inside a page too |
 | Edition | one more than the drafts made before and the files there. The draft's first sheet and the file say the same |
 | A fault in it | told at the terminal and in the status file, by its kind alone. The draft stands: it is written before |
@@ -62,6 +62,7 @@ flowchart LR
 - **Tested in a real browser** that Python starts itself, with the page walked through as a person would. Where there is no browser the test is red.
 - **The drawing is tested too**: from above, floor by floor, each colour has as much of the picture as its rooms have of the floor; with our colours faded the sheet is under them. In the test a frame is a timer, as none comes under the browser's own clock; and the browser draws with no graphics card.
 - **three.js** 0.188.0 (MIT, its licence on top) is one file, `three.js`, with only what the page uses. It is made by a fixed recipe, `tools/three/`, from the npm registry, with the versions and hashes of its lock file; its own hash stands in the test, so nobody changes it by hand. Nothing of the recipe is needed to run or test the viewer. Made anew only when the page uses more of it, or for a newer version.
+- **A hole in a floor or a ceiling** has a tick and a label of its own. "Other things" is for a kind that the page does not know.
 - **Not tried:** other browsers, Windows, a real phone.
 
 ## What turns red

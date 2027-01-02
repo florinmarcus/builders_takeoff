@@ -28,6 +28,7 @@ addEventListener('load', async () => {
       for (let i = 0; i < said.tour.length; i++) if (/: the rooms/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); const all = await settled(); $('#draw').click(); said.drawn.push({ all, bare: await settled() }); $('#draw').click(); }
       said.tags = [...document.querySelectorAll('.tags>div')].map((d) => d.textContent);
     }
+    said.layers = [...document.querySelectorAll('[data-l]')].map((i) => flat(i.parentElement));
     said.asked = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => !/^(file|data):/.test(n)); said.before = said.stopped.length; said.shown = [...said.pictures];
     said.key = Object.keys(VIEWER.safe({ '<u>"': 1 }))[0];
     new Image().src = 'http://example.invalid/asked.png'; await wait(50);      // the page's own line must stop this one

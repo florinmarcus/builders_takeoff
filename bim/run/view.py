@@ -3,15 +3,16 @@ A fault in it never costs the draft."""
 from __future__ import annotations
 
 import json
-import os
 import shutil
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from bim.draft.takeoff import Draft
 from bim.joblist.answers import Work
+from bim.run import whole
 from bim.run.status import DONE, FAILED, Status
 from bim.viewer.scene import About, Floor, scene
 
@@ -49,13 +50,9 @@ def write(home: Path, e: Edition, shown: Callable[[], Shown], works: Sequence[Wo
         said = scene(About(its["made_by"], its["job"], its["run"], e.number, f"{e.at:%Y-%m-%dT%H:%M}"), floors, works, d)
         to = home / FOLDER / f"house.{e.number}.js"
         to.parent.mkdir(parents=True, exist_ok=True)
-        new = to.with_suffix(".new")
-        new.write_text(as_script(said), encoding="utf-8")
-        os.replace(new, to)
-        for p in PAGE.iterdir():
-            shutil.copyfile(p, to.with_name(p.name))
-        shutil.copyfile(to, new)
-        os.replace(new, to.with_name(NOW))
+        whole.write(to, as_script(said))
+        for p, name in (*((p, p.name) for p in PAGE.iterdir()), (to, NOW)):                   # the house last, when its page is there
+            whole.by_way_of(to.with_name(name), partial(shutil.copyfile, p))
     except Exception as x:                                    # not one of its faults may cost a draft
         status.tell(STEP, FAILED, why=f"a fault in the program: {type(x).__name__}")          # its words may hold a path or a name
         return None
