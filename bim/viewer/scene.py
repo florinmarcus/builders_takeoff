@@ -15,7 +15,7 @@ from bim.joblist import places as pl
 from bim.joblist.answers import Work
 from bim.joblist.held import SCRAP_M2, Held
 from bim.joblist.not_counted import not_counted
-from bim.joblist.scope import NOT_HOME, NOT_YOURS
+from bim.joblist.scope import NOT_HOME, NOT_YOURS, STAYS
 from bim.viewer import words
 
 CONTRACT = "1.0"
@@ -34,7 +34,7 @@ NOT_THERE = (
 )
 NO_LINE = "No line of the draft counts it."
 NO_OUTLINE = "Its name was read, and no line round it, so it has no area."
-ASIDE = {NOT_YOURS: "You said that it is not your work.", NOT_HOME: "You said that it is not of this home."}
+ASIDE = {NOT_YOURS: "You said that it is not your work.", NOT_HOME: "You said that it is not of this home.", STAYS: "You said that it stays as it is."}
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ def scene(about: About, floors: Sequence[Floor], works: Sequence[Work], d: dr.Dr
     house = _House(held, ids, d)
     things = [x for st in ids if st in held for x in house.things(st)]
     lines = house.lines()
-    totals = {x.line.storey: x.ref for x in d.lines if x.is_total and x.line.item == li.FLOOR}
+    totals = {x.line.storey: x.ref for x in d.lines if x.is_total and x.line.item == li.FLOOR and not x.line.is_finish}
     return {
         "contract": CONTRACT,
         "made_by": about.made_by,
@@ -167,7 +167,8 @@ class _House:
 
     def _of_total(self, x: dr.DraftLine) -> list[str]:
         """Those of the lines it adds up."""
-        parts = [y for y in self.own if y.line.item == x.line.item and not y.line.apart and x.line.storey in (y.line.storey, li.HOUSE)]
+        mine = x.line.item, x.line.is_finish
+        parts = [y for y in self.own if (y.line.item, y.line.is_finish) == mine and not y.line.apart and x.line.storey in (y.line.storey, li.HOUSE)]
         return list(dict.fromkeys(i for y in parts for i in self._things_of(y)))
 
     def _id(self, storey: str, i: str) -> str | None:

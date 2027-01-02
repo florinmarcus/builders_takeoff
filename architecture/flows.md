@@ -109,6 +109,7 @@ flowchart LR
 | `bim/joblist/scope.py` | `architecture/design/part-of-a-job.md` |
 | `bim/joblist/spans.py` | `architecture/design/part-of-a-job.md` |
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
+| `bim/joblist/old_work.py` | `architecture/design/old-work.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/viewer/` | `architecture/design/viewer.md` |
 | `bim/run/` | `architecture/design/run.md` |
@@ -120,6 +121,7 @@ flowchart LR
 | `bim/run/by_type.py` | `architecture/design/wall-types.md` |
 | `bim/run/part.py` | `architecture/design/part-of-a-job.md` |
 | `bim/run/theirs.py` | `architecture/design/part-of-a-job.md` |
+| `bim/run/old_work.py` | `architecture/design/old-work.md` |
 | `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |

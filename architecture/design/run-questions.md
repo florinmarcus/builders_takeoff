@@ -2,7 +2,7 @@
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the single run](run.md) → **this page**.
 
-What a person is asked about a floor at [gate 2](run.md#what-each-gate-shows-and-takes), in the same question and the same answer file as its scale and outline. Three have a page of their own: [how high the inside doors are](run-door-height.md), [the type of each inside wall](wall-types.md), and [which rooms are not theirs](part-of-a-job.md#the-questions-at-the-stops).
+What a person is asked about a floor at [gate 2](run.md#what-each-gate-shows-and-takes), in the same question and the same answer file as its scale and outline. Four have a page of their own: [how high the inside doors are](run-door-height.md), [the type of each inside wall](wall-types.md), [which rooms are not theirs](part-of-a-job.md#the-questions-at-the-stops), and [what is their work where the old house stands](old-work.md).
 
 ## To add a question
 
@@ -11,7 +11,7 @@ One new file, and one line in `QUESTIONS` (`bim/run/floor_questions.py`). The ru
 ```mermaid
 flowchart LR
     subgraph own["a file each, a line in the list"]
-        q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q5["part.py"] ~~~ q4["the next one"]
+        q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q5["part.py"] ~~~ q6["old_work.py"] ~~~ q4["the next one"]
     end
     own --> list["floor_questions.py:<br/>QUESTIONS, in the<br/>order they are asked"]
     steps["steps.py: what is<br/>held of the floor"] -- "seen" --> list
@@ -35,7 +35,7 @@ A question is one record, `FloorQuestion` (`bim/run/question.py`). Its parts are
 | `onto_lines`, or none | an answer that only changes finished lines, as a shared side: last of all |
 
 - **The order of the list is the order on the screen and in the answer file.**
-- `asked`, `words` and `taken` may ask about the floor's name, whose work it is, the answer of the first stop, and what was said on the floors before (`AtFloor`). So the height of the doors is asked once for the house.
+- `asked`, `words` and `taken` may ask about the floor's name, whose work it is, whether the job is all new, the answer of the first stop, and what was said on the floors before (`AtFloor`). So the height of the doors is asked once for the house.
 - **Not in the record**: a number drawn on the picture (`proto/w1451/pictures.py`). And `run.py` still names what is not of this stop: whether inside walls are priced by type at all, and whether only a part of the job is theirs, which the first stop asks; and what was said of the height as an answer to the third (`height_on_walls.py`).
 - The scale, the outline and the spaces that are not counted are the stop itself, and stand in `gates.py`.
 - The proof is `tests/test_floor_questions.py`: a made-up question, added by its line, goes through the whole run.

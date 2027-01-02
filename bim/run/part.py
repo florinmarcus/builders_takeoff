@@ -65,15 +65,15 @@ def taken(got: Mapping, floor: str, question: Mapping) -> PartSaid | None:
                       '"only_a_part": true, and the floor has any')
     rooms = {r["place"]: tuple(r["at"]) for r in question["rooms"]}
     if x != NONE and (not isinstance(x, list) or not x):
-        raise Refused(f"{at}: {_shown(x)} is no answer. It is {NONE!r}, or a list with the place of each room that is not theirs")
+        raise Refused(f"{at}: {shown(x)} is no answer. It is {NONE!r}, or a list with the place of each room that is not theirs")
     out = [] if x == NONE else x
     if lost := [p for p in out if not isinstance(p, str) or p not in rooms]:
-        raise Refused(f"{at}: {_shown(lost[0])} is no room of this floor. A room goes by its \"place\" in the question, as {next(iter(rooms))!r}, "
+        raise Refused(f"{at}: {shown(lost[0])} is no room of this floor. A room goes by its \"place\" in the question, as {next(iter(rooms))!r}, "
                       "not by its number or name")
     return PartSaid(tuple(at_ for p, at_ in rooms.items() if p in out), tuple(at_ for p, at_ in rooms.items() if p not in out))
 
 
-def _shown(x: object) -> str:
+def shown(x: object) -> str:
     """What was written for a room, as a refusal may say it: one goes into the status file, and a room's name does not."""
     return repr(x) if isinstance(x, int) or isinstance(x, str) and (x.isdigit() or fs.PLACE.fullmatch(x)) else "what stands there"
 
@@ -111,4 +111,4 @@ QUESTION = FloorQuestion(
     "not_mine", ("rooms",), how=HOW, seen=lambda h, st: {"rooms": seen(h, st)}, asked=lambda seen_, at: asked(seen_, bool(at.first.get("only_a_part"))),
     words=lambda question, _: ASK * bool(question), taken=lambda got, question, at: taken(got, at.floor, question), typed=typed)
 
-__all__ = ["ASK", "FIRST_ASK", "FIRST_HOW", "HOW", "NOT_THEIRS", "QUESTION", "asked", "not_my_floors", "notes", "numbered", "seen", "taken", "typed"]
+__all__ = ["ASK", "FIRST_ASK", "FIRST_HOW", "HOW", "NOT_THEIRS", "QUESTION", "asked", "not_my_floors", "notes", "numbered", "seen", "shown", "taken", "typed"]
