@@ -328,6 +328,7 @@ flowchart TD
 - **One answer for all, or one a place** (W1.478). Where an answer changes a room ("it slopes", "they are one space") and more places than one are marked, the question says so on one floor too (`money.EACH_PLACE`). It stays one question.
 - **Every answer ends in the draft** (W1.478, [what each does](questions.md#what-each-answer-does)): the sheet "Your answers" lists each with what we did. A question whose places became one, as by "they are one space", is not asked again where each part was answered.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
+- **Outside walls of a floor that are too thin to be new are one question** (W1.578, `money._together`), a number on each: one answer for all, or one for each. Any other wall, door or room that an answer may take off is a question of its own.
 - **A medium doubt about cupboards alone is small**: rooms under 2 m2 (a guess, [rules register](rules-register.md#the-single-run)).
 
 ## Where the pieces do not fit by themselves

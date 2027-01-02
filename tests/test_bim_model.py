@@ -418,11 +418,11 @@ def test_check2_a_wall_whose_status_is_asked_about_may_be_as_thick_as_an_old_one
     typed_ = None if external else m.ask("no type", "00", ("00",)).id
     def offered(t, y, question=q, status=None):
         return WallIn(**{**wall((0, y), (10, y), t=t, external=external, height=high).__dict__, "status": status, "status_question": question, "type_question": typed_})
-    for n, t in enumerate((new[0], 0.700, 1.000)):
+    for n, t in enumerate((0.050, new[0], 0.700, 1.000)):
         assert isinstance(m.add_wall(offered(t, 5.0 * n)), Accepted)
-    for t in (new[0] - 0.001, 1.001):                         # no thinner than a new one: a thin strip closes rooms that are none
+    for t in (0.049, 1.001):                                  # as thin as an old one too (W1.578): the list asks about it
         r = refuse(m, add(offered(t, 30)), "thickness")
-        assert (r.numbers["min"], r.numbers["max"]) == (new[0], 1.000)
+        assert (r.numbers["min"], r.numbers["max"]) == (0.050, 1.000)
     r = refuse(m, add(offered(0.7, 30, status="new")), "thickness")                      # said to be new: a question beside it changes nothing
     assert (r.numbers["min"], r.numbers["max"]) == new
     if external:                                              # nobody asked, or a question the BIM model does not hold: as a new one, so the first reader is as it was
@@ -1977,6 +1977,16 @@ def test_thickness_an_inside_wall_asked_about_is_50_to_1000_mm():
     assert isinstance(m.add_wall(inside((2, 4), (6, 4), 0.05, status=None, status_question=q)), Accepted)
     assert isinstance(m.add_wall(inside((2, 6), (6, 6), 0.7, status=None, status_question=q)), Accepted)
     refuse(m, add(inside((2, 9), (6, 9), 1.01, status=None, status_question=q)), "thickness")
+
+
+@pytest.mark.parametrize("t, held", [(0.049, False), (0.05, True), (0.061, True), (0.093, True), (0.9, True)])
+@pytest.mark.parametrize("asked", [False, True])
+def test_thickness_what_a_floor_holds_as_existing_the_list_holds_while_it_asks(t, held, asked):
+    """W1.578: the reader offers a wall as existing, the list offers the same one with a question on its status."""
+    m = new()
+    of = {"status": None, "status_question": m.ask("status not told by the drawing", "00", ("C1",)).id} if asked else {"status": "existing"}
+    w = WallIn(**{**inside((2, 4), (6, 4), t, **of).__dict__, "external": True})
+    assert isinstance(m.add_wall(w), Accepted) is held
 
 
 @pytest.mark.parametrize("t", [0.075, 0.1, 0.125])

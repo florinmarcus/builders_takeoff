@@ -9,11 +9,11 @@ from bim.bimmodel import geometry as g
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist import wall_types as wt
-from bim.joblist.doubts import of_reader, text
+from bim.joblist.doubts import LESS, of_reader, text
 from bim.joblist.held.heights import wall_heights
 from bim.joblist.held.reading import Reading, in_names
 from bim.joblist.held.rooms import sides_of
-from bim.joblist.held.state import NEAR_M, Held
+from bim.joblist.held.state import NEAR_M, Held, is_thin
 
 Gone = tuple[str, dict, str]              # a wall that could not be held: its id in the reading, the wall, why
 
@@ -32,7 +32,7 @@ def hold_walls(h: Held, r: Reading, highs: Mapping[str, eye.Height], own: eye.He
         if not w["external"]:
             h.high[now] = high[i][1]
         if (thick := m.walls[now].thickness) > rules.new_range(w["external"])[1] + rules.EPS:
-            h.note(st, "not_new", f"{thick:.3f}", about=(now,))
+            h.note(st, "not_new", f"{thick:.3f}", "more", about=(now,))
     if inside := [w.id for w in m.walls.values() if w.storey == st and not w.external]:
         ask_of_inside(h, r, inside, head, sides)
     return gone
@@ -58,6 +58,13 @@ def ask_of_inside(h: Held, r: Reading, inside: Sequence[str], head: str, sides: 
             h.note(st, kind, words, about=on)
 
 
+def ask_of_thin(h: Held, st: str) -> None:
+    """Each wall too thin to be a new one, with the rooms beside it: where it is none, they may be none either."""
+    for w in [w for w in h.model.walls.values() if w.storey == st and is_thin(w)]:
+        beside = [x.id for x in h.model.rooms.values() if x.storey == st and any(e.id == w.id for loop in x.loops for e in loop)]
+        h.note(st, "not_new", f"{w.thickness:.3f}", LESS, about=(w.id, *beside))
+
+
 def ask_of_uneven(h: Held, st: str) -> None:
     """The walls the BIM model marked as uneven, which are assumed, and so is each room beside one (W1.346, W1.354)."""
     m = h.model
@@ -75,4 +82,4 @@ def tell_walls_lost(h: Held, r: Reading, gone: Iterable[Gone]) -> None:
         h.lost(st, "outside_wall_lost" if w["external"] else "inside_wall_lost", why, about=(*pl.rooms_near(h.model, st, middle, NEAR_M), *sides), at=middle)
 
 
-__all__ = ["ask_of_inside", "ask_of_uneven", "hold_walls", "tell_walls_lost", "wall_in"]
+__all__ = ["ask_of_inside", "ask_of_thin", "ask_of_uneven", "hold_walls", "tell_walls_lost", "wall_in"]

@@ -414,7 +414,7 @@ flowchart LR
 
 <a id="a-wall-that-is-none"></a>
 
-**A wall that is none** (W1.299, W1.319, [ADR 0142](../../decisions/0142-a-wall-said-to-be-none-is-left-out-and-the-storey-built-again.md)). "Is it a wall?" is asked of a wall thicker than a new one
+**A wall that is none** (W1.299, W1.319, [ADR 0142](../../decisions/0142-a-wall-said-to-be-none-is-left-out-and-the-storey-built-again.md)). "Is it a wall?" is asked of a thin outside wall (W1.578) and of a wall thicker than a new one
 can be. "All new" does not answer it: that question is on the house, this one on the wall. "No" takes it out. Nothing held is edited: `no_wall.without` leaves the wall out of the saved reading, and the BIM model is built again.
 
 ```mermaid

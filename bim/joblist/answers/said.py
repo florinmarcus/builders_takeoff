@@ -107,7 +107,8 @@ def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen
     where the other reading has a thick one, is not what was asked about: it stays, and the two readings differ there."""
     gone = {n[i]: c for h, n in zip(both, names, strict=True) for d in h.doubts if d.waits is None and (c := chosen.get(d.place)) and c.does in (qs.DROPS, qs.NO_WALL)
             for i in d.about if i in ({**h.model.openings, **h.model.lone_doors} if c.does == qs.DROPS else h.model.walls)}
-    shapes = [(n[i], body_of(h.model.walls[i])) for h, n in zip(both, names, strict=True) for d in h.doubts if d.kind == "not_new" for i in d.about]
+    shapes = [(n[i], body_of(h.model.walls[i])) for h, n in zip(both, names, strict=True) for d in h.doubts if d.kind == "not_new"
+              for i in d.about if i in h.model.walls]
     out = []
     for h, n in zip(both, names, strict=True):
         ids, mine = {i: k for k, i in h.ids.items()}, []

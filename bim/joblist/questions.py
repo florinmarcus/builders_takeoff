@@ -118,7 +118,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
                (C("out", "Yes, it is outside", SETTLES), C("in", "No, it is part of the house"))),
     "roof_behind": ("Do some of the side walls of this storey have the roof space behind them, not open air?", (C("no", "No, all of them are outside walls", SETTLES), C("yes", "Yes, some of them do"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
-    "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, it is a wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
+    "not_new": ("This wall is thicker or thinner than a new wall can be. Is it a wall?", (C("yes", "Yes, it is a wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
     "wall_side": ("We read a ceiling height on one side of these inside walls only. Do they stop at that ceiling?", (C("yes", "Yes, at that ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),

@@ -17,9 +17,9 @@ def wall(face_a, face_b, external=False):
     return {"id": "", "external": external, "face_a": [list(p) for p in face_a], "face_b": [list(p) for p in face_b], "source": "drawn by the test"}
 
 
-def ring(east=T):
-    """Face b is the inside. South, east, north, west. `east`: how thick the east wall is."""
-    o, i = [(-T, -T), (IN_X + east, -T), (IN_X + east, IN_Y + T), (-T, IN_Y + T)], [(0, 0), (IN_X, 0), (IN_X, IN_Y), (0, IN_Y)]
+def ring(east=T, west=T):
+    """Face b is the inside. South, east, north, west. `east`, `west`: how thick those walls are."""
+    o, i = [(-west, -T), (IN_X + east, -T), (IN_X + east, IN_Y + T), (-west, IN_Y + T)], [(0, 0), (IN_X, 0), (IN_X, IN_Y), (0, IN_Y)]
     return {n: wall((o[k], o[(k + 1) % 4]), (i[k], i[(k + 1) % 4]), True) for k, n in enumerate(("S", "E", "N", "W"))}
 
 

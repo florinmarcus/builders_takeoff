@@ -1,0 +1,20 @@
+# 0271. A wall whose status is asked about may be as thin as an old one, and is asked about by itself
+
+Date: 2027-01-02. Status: **proposed** (the architect's word on the piece, 1 Jan 2027; the count on the known houses decides, by [ADR 0270](0270-a-change-is-taken-by-its-overall-gain.md)). Takes the place of point 2 of [ADR 0135](0135-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md).
+Brief: [W1.578](../requirements/briefs/W1.578.md). Design: [check 2](../architecture/design/bim-model.md).
+
+## Context
+
+The reader offers every wall as existing, 50 mm or more: a constant, nobody reads it off a sheet. The list offers the same walls with no status, only a question, and an outside one under 100 mm is refused there. So a floor holds a wall, and the list loses it: 15 places on 5 houses.
+
+ADR 0135 tried 50 mm and left it: it let in a door's threshold, and two edges of a garage roof, and nothing said so.
+
+## Decision
+
+1. While its status is asked about, a wall may be as thin as an existing one: 50 mm, outside too.
+2. One thinner than a new wall of its kind is asked about by itself, as a thick one is: "is it a wall?". So a threshold is no longer silent, and "no" takes it out.
+3. The reader's "existing" is not carried into the list: it would say of a new house that it is there already.
+
+## Price
+
+More questions: one for each such wall. A strip that is none still stands in the numbers until a person says so.

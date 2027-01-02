@@ -32,12 +32,13 @@ from bim.joblist.held.reading import (
     shape_of,
     texts_printed,
 )
-from bim.joblist.held.state import SCRAP_M2, Held, is_listed
+from bim.joblist.held.state import SCRAP_M2, Held, is_listed, is_thin
 from bim.joblist.no_wall import without as without_walls
 from bim.reader.job.open_lines import along_walls
 
 HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
-MAY_BE_OUTSIDE = "One side of it is an outside wall that we could not hold, and no name is printed in it, so it may be outside the house."
+MAY_BE_OUTSIDE = ("One side of it is an outside wall that we could not hold or that may be none, and no name is printed in it, "
+                  "so it may be outside the house.")
 NO_FLOOR = "A space with no floor stood beside this one, and with the wall between them out they are one. Is there floor and ceiling all over it?"
 NOT_SURE = "Our reading was not sure of the size of this room. Does it look right?"
 
@@ -145,9 +146,9 @@ def hold_rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -
 
 
 def may_be_outside(h: Held, r: Reading, x: dict) -> bool:
-    """A space with no name and an outside wall at its side that is not held."""
-    walls = r.answers["walls"]
-    return not x["names"] and any(long > FIT_M and (r.storey, w) not in h.ids and walls.get(w, {}).get("external") for w, long in sides_of(x).items())
+    """A space with no name and an outside wall at its side that is not held, or is so thin that it may be none."""
+    beside = [w for w, long in sides_of(x).items() if long > FIT_M and r.answers["walls"].get(w, {}).get("external")]
+    return not x["names"] and any((now := h.ids.get((r.storey, w))) is None or is_thin(h.model.walls[now]) for w in beside)
 
 
 def hold_room(h: Held, r: Reading, of: AsRead, i: str, high: eye.Height | None, none: Value) -> None:

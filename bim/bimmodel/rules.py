@@ -45,7 +45,7 @@ UNEVEN = ("Slightly uneven walls, held at their average thickness, and walls a h
           "that all along?")
 THICK_M = (0.100, 0.600)     # rule 2: a new outside wall, or one whose status nobody has said or asked about
 THICK_INSIDE_M = (0.050, 0.600)     # rule 2: a new inside wall, or one of that kind (W1.228)
-THICK_EXISTING_M = (0.050, 1.000)   # rule 2: an existing wall, inside or outside (W1.228); its upper limit also where the status is asked about (W1.299)
+THICK_EXISTING_M = (0.050, 1.000)   # rule 2: an existing wall, inside or outside (W1.228); also where the status is asked about (W1.299, W1.578)
 GRID_MOST_M = 0.005          # rule 2: a measured thickness outside its range by one step of its sheet's grid, never more than this, is held as assumed (W1.354)
 TYPE_THICK_M = 0.025         # type-thickness: one drawn line at 1:100
 BESIDE_GAP_M = 0.150         # lining-is-wall: body to body
@@ -394,11 +394,10 @@ def new_range(external: bool) -> tuple[float, float]:
 
 def thickness_range(w: WallIn, questions: Collection[str]) -> tuple[float, float]:
     """(2) The range depends on where the wall is and on its status: thin stud partitions and thick old walls are
-    real. While its status is asked about, a wall may be as thick as an old one, but no thinner than a new one (W1.299)."""
-    if w.status == "existing":
+    real. While its status is asked about, a wall may be as thick as an old one (W1.299), and as thin (W1.578)."""
+    if w.status == "existing" or w.status is None and w.status_question in questions:
         return THICK_EXISTING_M
-    lo, hi = new_range(w.external)
-    return lo, THICK_EXISTING_M[1] if w.status is None and w.status_question in questions else hi
+    return new_range(w.external)
 
 
 def in_noise(t: float, limits: tuple[float, float], step: float | None) -> bool:
