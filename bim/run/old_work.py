@@ -97,8 +97,9 @@ def _told(said: str | tuple, rooms: Collection[Mapping]) -> str:
         return f": {WORDS[said]}{'' if said == NEW else ', every room of it, a new one too'}"
     called = {kind: [r["called"] for r, (_, x) in zip(rooms, said, strict=True) if x == kind] for kind in KINDS}
     left = [r["called"] for r, (_, x) in zip(rooms, said, strict=True) if not x]
-    return ", by room: " + "; ".join([*(f"{WORDS[kind]} in {', '.join(of)}" for kind, of in called.items() if of),
-                                      *([f"nobody said of {', '.join(left)}, counted as new work, in doubt"] if left else [])])
+    told = [f"{WORDS[kind]} in {', '.join(of)}" for kind, of in called.items() if of]
+    told += [f"nobody said of {', '.join(left)}: what this draft counts of them is counted as new work, in doubt"] if left else []
+    return f", by room: {'; '.join(told)}"
 
 
 QUESTION = FloorQuestion(

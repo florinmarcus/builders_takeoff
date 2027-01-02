@@ -92,11 +92,22 @@ def test_what_an_answer_says():
     assert "its ceiling: a new finish on what is there" in told and "its floor, by room: it stays as it is in Store" in told
     assert told.count("Garage") == 1 and told.count("Store") == 1
     left = told.partition("nobody said of ")[2]
-    assert all(n in left for n in ("Garage", "Utility", "Kitchen")) and "Store" not in left and left.endswith(", counted as new work, in doubt.")
+    assert all(n in left for n in ("Garage", "Utility", "Kitchen")) and "Store" not in left and left.endswith(": what this draft counts of them is counted as new work, in doubt.")
     full = {x["place"]: "stays" for x in asked_of(r)["rooms"]}
     assert "nobody said of" not in old_work.typed(said(r, {"floor": full}), asked_of(r))
     assert "Nobody said what your work is on its ceiling and its floor" in old_work.typed(None, asked_of(r)) and old_work.typed(None, {}) == ""
     assert "Nobody said what your work is on its floor" in old_work.typed(said(r, {"ceiling": "new"}), asked_of(r))
+
+
+def test_a_room_left_out_that_is_not_their_work_is_not_said_to_be_counted():
+    """The Garage is not theirs, and nobody spoke of it here. It is on the sheet "Not in this draft", so no word may say that the draft counts it."""
+    r = read()
+    q = asked_of(r)
+    its = said(r, {"floor": {room(r, "Store"): "stays"}})
+    got = drafted(r, {"floor": {room(r, "Store"): "stays"}}, not_mine=part.taken({**AT, "not_mine": [room(r, "Garage")]}, G, {"rooms": q["rooms"]}))
+    assert [x.reason for x in of(got.aside, li.FLOOR) if x.line.what == "Garage"] == [scope.NOT_YOURS]
+    told = old_work.typed(its, q)
+    assert "Garage" in told and ": what this draft counts of them is counted as new work, in doubt" in told
 
 
 @pytest.mark.parametrize(("bad", "words"), [
