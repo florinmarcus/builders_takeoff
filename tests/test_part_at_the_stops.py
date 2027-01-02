@@ -51,7 +51,7 @@ def test_it_is_asked_once_and_a_whole_job_is_asked_nothing_more(tmp_path):
     run.go()
     text = json.loads((tmp_path / "gate1" / "question.json").read_text())
     assert text["text"].count("Is the whole job yours, or only a part of it?") == 1 and '"only_a_part"' in text["how_to_answer"]
-    assert not any("rooms" in x or "not yours" in x["text"] for x in questions(tmp_path).values())
+    assert not any("not_mine" in x["how_to_answer"] or "not yours" in x["text"] for x in questions(tmp_path).values())
 
 
 def test_a_whole_job_has_the_draft_it_always_had(tmp_path):

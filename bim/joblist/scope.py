@@ -170,10 +170,13 @@ def are_in_theirs(lines: Sequence[li.Line], floors: Mapping[str, Part]) -> bool:
 
 def parted(lines: Sequence[li.Line], of: Mapping[str, Held], said: Said) -> Cut:
     """`of`: the floors as held; `said`: what a person said of them. Every line goes to one list or is cut between them; every total is added up again."""
+    marked = {why: its for why in ORDER[1:] if (its := [x for x in lines if x.aside == why])}          # said of that very line
+    lines = [x for x in lines if not x.aside]
     if not (floors := floors_of(of, said)):
-        return Cut(list(lines))
+        return Cut(lines, marked)
     reasons = [why for why in ORDER[1:] if any(why in p.goes for p in floors.values())]
     aside = {why: _list(lines, {st: replace(p, to=why) for st, p in floors.items()}) for why in reasons}
+    aside = {why: [*aside.get(why, ()), *marked.get(why, ())] for why in ORDER[1:] if why in aside or why in marked}
     return Cut(_list(lines, floors), aside, floors)
 
 

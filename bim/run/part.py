@@ -46,7 +46,12 @@ def seen(h: Held, st: str) -> list[dict]:
 
 def asked(seen_: Mapping, only_a_part: bool) -> dict:
     """What the question file holds for it: each room with its number. Empty: it is not asked."""
-    return {"rooms": [{"room": n, **x} for n, x in enumerate(seen_["rooms"], 1)]} if only_a_part and seen_.get("rooms") else {}
+    return numbered(seen_) if only_a_part else {}
+
+
+def numbered(seen_: Mapping) -> dict:
+    """The rooms with their numbers on the picture, for each question that speaks of rooms: the one place that gives them."""
+    return {"rooms": [{"room": n, **x} for n, x in enumerate(seen_["rooms"], 1)]} if seen_.get("rooms") else {}
 
 
 def taken(got: Mapping, floor: str, question: Mapping) -> PartSaid | None:
@@ -106,4 +111,4 @@ QUESTION = FloorQuestion(
     "not_mine", ("rooms",), how=HOW, seen=lambda h, st: {"rooms": seen(h, st)}, asked=lambda seen_, at: asked(seen_, bool(at.first.get("only_a_part"))),
     words=lambda question, _: ASK * bool(question), taken=lambda got, question, at: taken(got, at.floor, question), typed=typed)
 
-__all__ = ["ASK", "FIRST_ASK", "FIRST_HOW", "HOW", "NOT_THEIRS", "QUESTION", "asked", "not_my_floors", "notes", "seen", "taken", "typed"]
+__all__ = ["ASK", "FIRST_ASK", "FIRST_HOW", "HOW", "NOT_THEIRS", "QUESTION", "asked", "not_my_floors", "notes", "numbered", "seen", "taken", "typed"]

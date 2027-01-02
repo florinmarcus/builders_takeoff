@@ -16,7 +16,7 @@ flowchart LR
     c -- "the rest" --> o["old from new,<br/>totals"] --> r["the sheet<br/>'Not in this draft'"]
 ```
 
-**The cut asks one thing of each line: where does it go?** Into the draft, or aside, with its reason (`scope.ORDER`): "not yours", or "not of this home" (W1.571, designed: nobody can say that yet). What stands between two rooms, a wall or a door, goes to the first of these three that one of them goes to, so the draft comes first. What stands beside no room goes with the first that the floor has. A room given two reasons is "not of this home".
+**The cut asks one thing of each line: where does it go?** Into the draft, or aside, with its reason (`scope.ORDER`): "not yours", or ["not of this home"](run-questions.md#what-is-not-of-this-home-w1571). What stands between two rooms, a wall or a door, goes to the first of these three that one of them goes to, so the draft comes first. What stands beside no room goes with the first that the floor has. A room given two reasons is "not of this home".
 
 **Everything before the cut works on the whole floor and knows nothing of a part. What comes after it may read the part** (`Cut.floors`). A first build made the list for a part from the start, and five pieces of code that read the list took their part for the whole floor; `tests/test_part_in_draft.py` has a test for each.
 

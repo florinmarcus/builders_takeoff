@@ -38,10 +38,19 @@ def not_read(storeys: Iterable[Floor]) -> list[str]:
 
 
 def totals(cut: scope.Cut, left_out: Sequence[str] = ()) -> list[li.Line]:
-    """Their lines. No total of a part passes for that of the whole house, or of the whole floor. `left_out`: the floors of `not_read`."""
-    of = {*cut.floors, *([li.HOUSE] if cut.floors or left_out else [])}
-    told = "".join(f"; the {st} is not in it: it is not your work" for st in (*left_out, *(st for st, p in cut.floors.items() if p.is_none)))
-    return [replace(x, of_part=True, how=x.how + told * (x.storey == li.HOUSE)) if x.what == li.TOTAL and x.storey in of else x for x in cut.theirs]
+    """Their lines. No total of a part passes for that of the whole house, or of the whole floor; and one without what is not of this home says so.
+    `left_out`: the floors of `not_read`."""
+    part = {st for st, p in cut.floors.items() if scope.NOT_YOURS in p.goes}
+    less = {st for st, p in cut.floors.items() if scope.NOT_HOME in p.goes}
+    part |= {li.HOUSE} if part or left_out else set()
+    less |= {li.HOUSE} if less else set()
+    gone = [*((st, True) for st in left_out), *((st, scope.NOT_YOURS in p.goes) for st, p in cut.floors.items() if p.is_none)]
+    told = "".join(f"; the {st} is not in it: it is not {'your work' if is_work else 'of this home'}" for st, is_work in gone)
+
+    def said(x: li.Line) -> li.Line:
+        how = x.how + "; what is not of this home is not in it" * (x.storey in less) + told * (x.storey == li.HOUSE)
+        return replace(x, of_part=x.storey in part, how=how)
+    return [said(x) if x.what == li.TOTAL and x.storey in part | less else x for x in cut.theirs]
 
 
 def asked(doubts: Sequence[db.Doubt], lines: Sequence[li.Line], cut: scope.Cut) -> list[db.Doubt]:

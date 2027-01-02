@@ -96,6 +96,7 @@ class Line:
     of_part: bool = False                 # a total of their part of the job, as the rest is not their work (W1.543)
     of_it: ow.OfIt | None = None          # a length of walls: how much of it stands, is new, is not clear (`old_walls.on_lines`, once no length moves any more)
     made: str = ""                        # what its walls are made of, by the person who gave their type (W1.546)
+    aside: str = ""                       # why it does not go into the draft, where a person said so of this very line (`scope.ORDER`, W1.571)
     typed: bool = False                   # inside walls: a person said which type they are, or that they are none (W1.572)
     spans: tuple[tuple[str, tuple[sp.Span, ...]], ...] = ()          # of an inside wall that it does not hold whole: from where to where
 

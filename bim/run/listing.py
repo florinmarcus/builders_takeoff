@@ -42,6 +42,12 @@ class Storey:
         """Which of its rooms are not their work, as a person said (`part.QUESTION`)."""
         return self.told.get("not_mine") if self.reading else None
 
+    @property
+    def aside(self) -> dict[str, scope.PartSaid]:
+        """Which of its rooms are not in the draft, by the reason a person gave."""
+        home = self.told.get("shared") if self.reading else None
+        return {why: p for why, p in ((scope.NOT_HOME, home and home.rooms), (scope.NOT_YOURS, self.part)) if p}
+
 
 def blocks(storeys: Sequence[Storey]) -> list[list[Storey]]:
     """The floors that stand on one another with none missing between them. The list takes each floor to stand on the one before it."""
@@ -111,7 +117,7 @@ def parts(storeys: Sequence[Storey], done: Sequence[an.Work]) -> dict[str, scope
 
 
 def _whose(storeys: Sequence[Storey], done: Sequence[an.Work]) -> tuple[dict[str, held.Held], scope.Said]:
-    return {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: {scope.NOT_YOURS: s.part} for s in storeys if s.part}
+    return {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: s.aside for s in storeys if s.aside}
 
 
 def _by_what_was_said(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
@@ -131,7 +137,7 @@ def _old_and_new(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence
 
 def _by_old_plan(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
     """What of each length of walls stands by the old plan of its floor (W1.529)."""
-    part = {s.name: n for s in storeys if (x := s.told.get("shared")) for _, n, metres in x.sides if metres is not None}
+    part = {s.name: n for s in storeys if (x := s.told.get("shared")) for _, n, metres in (*(x.sides or ()), *x.not_home) if metres is not None}
     return old_walls.on_lines(lines, {st: (h.model, old) for w in done for h in w.both[:1] for st, old in h.old.items()}, part)
 
 
