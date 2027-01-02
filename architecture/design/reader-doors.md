@@ -180,7 +180,7 @@ flowchart LR
 - **The words**: `inside door`, `outside door`, `screen or shower door`, `cupboard door`, `not a door`, `cannot tell`. A cupboard's door counts, as it does in a wall: a cupboard, a store or a riser built into the house. A wardrobe and a kitchen unit are no door.
 - **What is held**: the shut leaf as drawn, `assumed`, with the question "a door is drawn here and we hold no wall: is there a wall?". No wall is made up.
 - **Its tag**: a tag no other door took, by the same rule of the nearest. Its size is the drawn one still (P760).
-- **Saved** as `alone` in `doors.json`, and the AI's words in `near.json`. A saved run with no `near.json` lists the places as "not asked", and [the list](quantities.md) asks there.
+- **Saved** as `alone` in `doors.json`, and the AI's words in `near.json`. An answer without [the shape that the check counts on](faults.md#whose-fault-is-it-the-ais-answer-or-our-check) is refused. A saved run with no `near.json` lists the places as "not asked", and [the list](quantities.md) asks there.
 - **Known fault** (P763): with no limit on how far, a real door across a narrow room lined with units is taken to be in front of the door opposite. One on F-012, 2.63 m away: asked about, not counted.
 - **Not found this way**: a door with no swing (sliding, folding, shut), and one whose leaf is not drawn.
 - [Result](../results/inside.md#result-of-a-door-with-no-wall)
