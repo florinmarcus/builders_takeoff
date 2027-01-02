@@ -115,6 +115,8 @@ flowchart LR
 | everyday | drawings (`takeoff/drawings/`), our outputs (`takeoff/bt-cloud/`, our calibrated take-offs in it), logs | the ideal set and the drawings-only set (inside `takeoff/bt-cloud/`), raw firm take-offs (`takeoff/answer-key/`), raw second-firm jobs (`jobs/`), and any other folder under `takeoff/`; one exception: the checker and the blind test read `takeoff/planning-sets/`, public drawings, by another login ([data map](data-map.md)) | AWS user `bt-session` (`tools/aws/everyday-policy.json`); `expected_judge` without `--golden` |
 | answer-key builder | the above, plus the four guarded folders | - | AWS profile `bt-answer-key` (`tools/aws/answer-key-policy.json`, only Florin's login may use it); only `python -m evals.expected_set`, `evals.answer_key`, `evals.team`, `evals.drawn_set`, `evals.drawn`, or by hand from Florin's own terminal with that profile (cleaning the ideal set; a scope check, ADR 0111) |
 
+**One exception, for B-002 alone** ([ADR 0283](../../decisions/0283-one-session-makes-a-scope-page-from-a-firms-sheet.md), not built): one session made for it reads the firm's sheet and gives back a page of kinds of work and floors, with no amount and no price.
+
 The firm's raw take-off, the ideal set and the drawings-only set all hold firm lines: they are one level. The folders
 stay where the [data map](data-map.md) has them; nothing moves. The builder keeps local copies under the same folder
 names, or in a folder named `answer-key`. Our calibrated take-offs keep firm refs, the firm's figures beside ours and,
