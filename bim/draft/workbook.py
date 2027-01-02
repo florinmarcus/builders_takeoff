@@ -161,7 +161,7 @@ def _band(ws: Worksheet, row: int, text: str, fill: PatternFill, size: int) -> N
 
 
 def _line(ws: Worksheet, row: int, x: DraftLine) -> int:
-    after = _row(ws, row, (x.ref, x.line.storey, x.description, x.line.quantity, x.line.unit, x.how, "\n".join(x.sheets), x.state, "\n".join(x.words)), COLUMNS)
+    after = _row(ws, row, (x.ref, x.storey, x.description, x.line.quantity, x.line.unit, x.how, "\n".join(x.sheets), x.state, "\n".join(x.words)), COLUMNS)
     for cell in (ws.cell(n, c) for n in range(row, after) for c in range(1, len(COLUMNS) + 1) if x.is_total):
         cell.fill, cell.font = TOTAL, Font(name=FONT, size=10, bold=cell.column < 6)
     ws.cell(row, 4).number_format = "0" if x.line.unit == "nr" else "0.00"

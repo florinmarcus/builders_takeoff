@@ -36,6 +36,9 @@ class NoSource(ValueError):
     """A line that does not say where its number comes from: it cannot be written."""
 
 
+SOME_FLOORS = "Floors measured"           # a total of the house that lacks a floor is called so, whatever the reason (W1.579)
+
+
 @dataclass(frozen=True)
 class DraftLine:
     """One line of the draft. It holds the list's own line, so its number and unit are the list's."""
@@ -44,6 +47,11 @@ class DraftLine:
     description: str
     how: str = ""                         # how it was measured, as one sentence
     words: tuple[str, ...] = ()           # what is in doubt, in few words, each with the number of its question
+
+    @property
+    def storey(self) -> str:
+        """As a person reads it: what lacks a floor is no whole house. The line itself keeps the list's word, which is its key."""
+        return SOME_FLOORS if self.line.storey == li.HOUSE and self.line.without else self.line.storey
 
     @property
     def is_total(self) -> bool:
@@ -256,8 +264,8 @@ def _description(x: li.Line) -> str:
         title = title.partition("less the ")[0] + less
     if x.what == li.TOTAL:
         less = f", without {' and '.join(x.without)}" if x.without else ""
-        whole = "whole house" if x.storey == li.HOUSE else "storey"
-        return f"{title}: total of {'your part of ' if x.of_part else ''}the {'house' if x.of_part and x.storey == li.HOUSE else whole}{less}"
+        house = SOME_FLOORS.lower() if x.without else "house" if x.of_part else "whole house"
+        return f"{title}: total of {'your part of ' if x.of_part else ''}the {house if x.storey == li.HOUSE else 'storey'}{less}"
     return f"{title}{'' if x.what == 'all' else f': {x.what}'}{' (listed apart, in no total)' if x.apart else ''}"
 
 

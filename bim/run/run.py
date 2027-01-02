@@ -226,8 +226,7 @@ def _aside(home: Path) -> None:
 def _gone(looked: Sequence[_Looked]) -> list[str]:
     """The floors that were to be measured and were not."""
     gone = [x.storey.name for x in looked if x.storey.reading is None]
-    it = "it" if len(gone) == 1 else "them"
-    return [f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {it}. Why: the sheet 'Not measured'."] if gone else []
+    return [f"NOT MEASURED: {', '.join(gone)}. So no total is of the whole house. Why: the sheet 'Not measured'."] if gone else []
 
 
 def _storeys(floors: Sequence[Floor], looked: Sequence[_Looked]) -> list[Storey]:

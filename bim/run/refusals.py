@@ -34,8 +34,8 @@ REFUSALS = (
 )
 # what a person may say to have it counted all the same: what the stop says of it, and what the draft's first sheet does
 WAYS = {
-    OUTSIDE: (f'Say "{OUTSIDE}" if what is in no room is no part of this house.',
-              "You said that what is in no room there is outside the house, so the floor is counted"),
+    OUTSIDE: (f'Say "{OUTSIDE}" if what is in no room is no part of this house, or not of this job.',
+              "You said that what is in no room there is outside the house, or not of this job, so the floor is counted"),
     REST: (f'Say "{REST}" if you will add what is missing yourself.', "You said to count the rest, and to add what is missing yourself"),
 }
 

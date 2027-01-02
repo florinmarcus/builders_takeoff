@@ -75,7 +75,7 @@ function lines(q = '') {
   q = q.trim().toLowerCase(); const hit = (...w) => !q || plain(w.join(' ')).toLowerCase().includes(q); let n = 0;
   const one = (l) => { const k = `l${n++}`; byLine[k] = l; return `<button class="l" data-l="${k}"><span>${l.item}${l.text ? `, ${l.text}` : ''}<small>${l.how || ''}</small></span><b>${num(l)}</b></button>`; };
   const thing = (e) => `<button class="l" data-e="${e.id}"><span>${e.name}${e.held === 'counted' ? '' : `<small>${e.held}</small>`}${e.main || !e.own.length ? '' : `<small>${e.own[0].item}</small>`}${show(e) ? '' : '<small>no place to show</small>'}</span><b>${e.main ? num(e.main) : e.own.length ? num(e.own[0]) : 'no number'}</b></button>`;
-  $('#lines').innerHTML = [...v.floors, { name: 'Whole house', lines: data.rest, els: [], lost: some((e) => !e.f) }].map((f) => {
+  $('#lines').innerHTML = [...v.floors, { name: 'All floors together', lines: data.rest, els: [], lost: some((e) => !e.f) }].map((f) => {
     const L = f.lines.filter((l) => hit(f.name, l.item, l.text)).map(one).join(''), R = [...f.els, ...f.lost].filter((e) => (e.known === 'room' || e.kind === 'nc' || e.own.length || !show(e)) && hit(e.name, ...e.own.map((l) => l.item))).map(thing).join('');
     return L || R ? `<h3>${f.name}</h3>${q ? R + L : L + (R ? `<h3>${f.name}, room by room</h3>${R}` : '')}` : '';
   }).join('') || '<p>Nothing with that name. It may be a room that we missed.</p>';

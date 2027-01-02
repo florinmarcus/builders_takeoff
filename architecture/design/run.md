@@ -212,7 +212,7 @@ flowchart TD
 ```
 
 - **"Yes" alone does not bring it back**, and the stop says so first of all: "This floor is not supported, and will be in no number, unless you say one of the two things below."
-- **Two ways**, in the answer file `"not_supported"`: "outside the house", where what is in no room is no part of it; "count the rest", where the person adds what is missing. Neither makes m2 out of a rough size, and what is asked about those spaces stays as it is.
+- **Two ways**, in the answer file `"not_supported"`: "outside the house", where what is in no room is no part of it, or not of this job, as where an office floor goes on past the edge of the job; "count the rest", where the person adds what is missing. Neither makes m2 out of a rough size, and what is asked about those spaces stays as it is.
 - **The other floors** hear of it as of any floor that is not measured: a total of the house is without it, and says so.
 - **The status file** has its name in the list and its numbers (`not_supported`), and [`evals/refused.py`](evals-by-house.md#what-was-refused) counts them over many jobs.
 - A new kind is a line in that list, and no branch in the run: `tests/test_refusals.py` proves it with one that only the test knows.
