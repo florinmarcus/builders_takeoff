@@ -1,0 +1,203 @@
+"""The stops ask what is theirs, and the draft holds that alone, with the rest on a sheet of its own (W1.543; design: architecture/design/part-of-a-job.md).
+The house is `joblist_house`; every name and size is invented."""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from dataclasses import replace
+
+import pytest
+
+from bim.joblist import held as hh
+from bim.joblist import lines as li
+from bim.run import listing, part
+from bim.run.run import Stop
+from tests import joblist_house as d
+from tests.test_part_of_job import three_on_the_right
+from tests.test_run_parts import F, Fake, G
+from tests.test_shared_sides import Job
+
+
+class Parts(Fake):
+    """As the real steps do: the question holds the rooms as they are held."""
+    def read(self, f, at, tell):
+        got = super().read(f, at, tell)
+        return replace(got, seen={**got.seen, "rooms": part.seen(hh.hold([super().reading(f, at)]), f.name)}) if not got.failed else got
+
+
+def job(tmp_path, ground=None, **more):
+    return Job(tmp_path, Parts({G: (ground or three_on_the_right(), d.doors(d.door(1, "P", (5.05, 1.5)), d.door(3, "V", (1.0, 3.95)))), F: (d.upper(), d.doors())}), **more)
+
+
+def questions(tmp_path):
+    return {x["floor"]: x for p in tmp_path.rglob("gate2/*/question.json") for x in [json.loads(p.read_text())]}
+
+
+def sums(lines, *, but=()):
+    """Each floor and item, without the totals."""
+    got = Counter()
+    for x in lines:
+        if x.line.what != li.TOTAL and x.line.item not in but:
+            got[x.line.storey, x.line.item] += x.line.quantity
+    return {k: round(v, 6) for k, v in got.items()}
+
+
+def places(question, *names):
+    return [r["place"] for r in question["rooms"] if r["called"].split(",")[0] in names]
+
+
+def test_it_is_asked_once_and_a_whole_job_is_asked_nothing_more(tmp_path):
+    run = job(tmp_path)
+    run.go()
+    text = json.loads((tmp_path / "gate1" / "question.json").read_text())
+    assert text["text"].count("Is the whole job yours, or only a part of it?") == 1 and '"only_a_part"' in text["how_to_answer"]
+    assert not any("rooms" in x or "not yours" in x["text"] for x in questions(tmp_path).values())
+
+
+def test_a_whole_job_has_the_draft_it_always_had(tmp_path):
+    drafts = []
+    for name, more in (("a", {}), ("b", {"only_a_part": False}), ("c", {"only_a_part": True})):
+        (tmp_path / name).mkdir()
+        run = job(tmp_path / name, **more)
+        run.look(**({} if name != "c" else {n: {"says": "yes", "not_mine": "none"} for n in ("Ground", "First")}))
+        drafts.append(run.end())
+    assert drafts[0].draft == drafts[1].draft == drafts[2].draft and not drafts[0].draft.not_theirs
+    assert "YOUR PART" not in "\n".join((*drafts[0].notes, *drafts[1].notes)) and "You said that all its rooms are yours" in "\n".join(drafts[2].notes)
+
+
+# ---- a floor that is not theirs ------------------------------------------------------------------------------------------------------------------
+
+def test_a_floor_that_is_not_theirs_is_not_read_and_never_called_not_measured(tmp_path):
+    run = job(tmp_path, only_a_part=True, not_my_floors=[F])
+    run.look(Ground={"says": "yes", "not_mine": "none"})
+    got = run.end()
+    assert {name for name, _ in run.steps.log} == {G} and list(questions(tmp_path)) == [G] and F not in (tmp_path / "status.jsonl").read_text()
+    assert {x.line.storey for x in got.draft.lines} == {G} and not any(x.storey == F or x.name == listing.NO_FLOOR for x in got.draft.not_measured)
+    shown = json.loads(got.view.read_text(encoding="utf-8").strip().removeprefix("house(").removesuffix(");"))["floors"]
+    assert [(x["name"], x["measured"]) for x in shown] == [(G, True), (F, False)] and "not your work" in shown[1]["why_not"]
+    notes = "\n".join(got.notes)
+    assert f"Not your work, and not read, so its amounts are not known: {F}." in notes and "NOT MEASURED" not in notes
+    ceilings = [x for x in got.draft.lines if x.line.item == li.CEILING and not x.is_total]
+    assert ceilings and all("the floor above is not your work, and was not read" in y.found for x in ceilings for y in x.line.doubts if y.kind == "open_above")
+    assert all(any(y.kind == "open_above" for y in x.line.doubts) for x in ceilings)
+
+
+def test_a_total_of_the_house_says_of_your_part_and_names_what_could_not_be_read_apart(tmp_path):
+    floors = {n: (d.ground() if n == G else d.upper(), d.doors()) for n in (G, F, "Second floor", "Loft")}
+    run = Job(tmp_path, Parts(floors, fails={"Loft": "no scale"}), only_a_part=True, not_my_floors=["Second floor"])
+    run.look(Ground={"says": "yes", "not_mine": "none"}, First={"says": "yes", "not_mine": "none"})
+    got = run.end()
+    x, = (x for x in got.draft.lines if x.line.storey == li.HOUSE and x.line.item == li.FLOOR)
+    assert x.description == "Floor, area to finish: total of your part of the house, without Loft" and "the Second floor is not in it: it is not your work" in x.how
+    assert "NOT MEASURED: Loft. " in "\n".join(got.notes)
+
+
+def test_from_the_first_stop_to_the_sheet_of_the_rest(tmp_path):
+    """The store and the garage are not theirs. The two sheets add up to the draft of the whole house, item by item."""
+    (tmp_path / "whole").mkdir(), (tmp_path / "part").mkdir()
+    whole = job(tmp_path / "whole")
+    whole.look()
+    all_, run = whole.end(), job(tmp_path / "part", only_a_part=True)
+    run.go()
+    asked = questions(tmp_path / "part")
+    assert all("Which rooms on this floor are not yours?" in x["text"] and '"not_mine"' in x["how_to_answer"] for x in asked.values())
+    run.look(Ground={"says": "yes", "not_mine": places(asked[G], "Store", "Garage")}, First={"says": "yes", "not_mine": "none"})
+    got = run.end()
+    mine, rest = sums(got.draft.lines, but=(li.OUTSIDE_WALL, li.ROUND)), sums(got.draft.not_theirs)
+    assert {k: round(mine.get(k, 0) + rest.get(k, 0), 4) for k in mine | rest} == {k: round(v, 4) for k, v in sums(all_.draft.lines, but=(li.OUTSIDE_WALL, li.ROUND)).items()}
+    assert {x.line.what for x in got.draft.not_theirs if x.line.item == li.FLOOR} == {"Store", "Garage", li.TOTAL} and {x.line.storey for x in got.draft.not_theirs} == {G}
+    assert not {"Store", "Garage"} & {x.line.what for x in got.draft.lines}
+    notes, totals = "\n".join(got.notes), {x.line.storey: x.description for x in got.draft.lines if x.is_total and x.line.item == li.FLOOR}
+    assert got.notes[0].startswith("ONLY YOUR PART") and {x.description for x in got.draft.not_theirs if x.is_total} == {
+        "Floor, area to finish: total of these rooms", "Ceiling, area: total of these rooms"}
+    assert notes.count("ONLY YOUR PART") == 1 and "Not your work here, as you said: " in notes and "Store, " in notes and "Garage, " in notes and f"Some rooms are not yours on: {G}." in notes
+    assert totals == {G: "Floor, area to finish: total of your part of the storey", F: "Floor, area to finish: total of the storey", li.HOUSE: "Floor, area to finish: total of your part of the house"}
+    assert "Store" not in (tmp_path / "part" / "status.jsonl").read_text()
+
+
+def test_no_doubt_of_the_whole_is_lost_between_the_draft_and_the_sheet(tmp_path):
+    """The ceiling of the store is in doubt: its own sheet says so, and nobody is asked about it."""
+    (tmp_path / "whole").mkdir(), (tmp_path / "part").mkdir()
+    whole = job(tmp_path / "whole")
+    whole.look()
+    all_, run = whole.end().draft, job(tmp_path / "part", only_a_part=True)
+    run.go()
+    run.look(Ground={"says": "yes", "not_mine": places(questions(tmp_path / "part")[G], "Store")}, First={"says": "yes", "not_mine": "none"})
+    got = run.end().draft
+
+    def on(lines):
+        return {(y.kind, y.storey, y.text, y.about) for x in lines for y in (*x.line.doubts, *x.line.own)}
+    assert on(all_.lines) == on(got.lines) | on(got.not_theirs) and on(got.not_theirs) - on(got.lines)
+    ceiling, = (x for x in got.not_theirs if x.line.item == li.CEILING and x.line.what == "Store")
+    assert (ceiling.state, ceiling.words) == ("In doubt", ("The ceiling is taken as flat.",))
+    assert not any(y.answer for x in got.not_theirs for y in x.line.doubts if y.kind == "ceiling") and len(got.causes) == len(all_.causes)
+
+
+def test_two_rooms_of_one_name_and_one_with_none_are_left_out_each_by_itself(tmp_path):
+    a = three_on_the_right()
+    a["names_read"] = [{**x, "name": "Store"} if x["name"] == "Garage" else x for x in a["names_read"] if x["name"] != "Utility"]
+    a["rooms"]["R4"]["names"], a["rooms"]["R2"]["names"] = ["Store"], []
+    asked = part.seen(hh.hold([hh.Reading(G, a, d.doors(), 50, "P-1")]), G)
+    stores, bare = [x for x in asked if x["called"].startswith("Store")], [x for x in asked if "no name" in x["called"]]
+    assert len(stores) == 2 and len(bare) == 1 and len({x["place"] for x in asked}) == len(asked) == 4
+    for n, x in enumerate([*stores, *bare]):
+        (to := tmp_path / str(n)).mkdir()
+        run = job(to, a, only_a_part=True)
+        run.look(Ground={"says": "yes", "not_mine": [x["place"]]}, First={"says": "yes", "not_mine": "none"})
+        rest = [y.line.quantity for y in run.end().draft.not_theirs if y.line.item == li.FLOOR and not y.is_total]
+        assert len(rest) == 1 and x["called"].endswith(f"{rest[0]:.2f} m2")
+
+
+def test_a_floor_where_no_room_is_theirs_is_no_gap_of_the_draft(tmp_path):
+    run = job(tmp_path, only_a_part=True)
+    run.go()
+    run.look(Ground={"says": "yes", "not_mine": "none"}, First={"says": "yes", "not_mine": [x["place"] for x in questions(tmp_path)[F]["rooms"]]})
+    got = run.end()
+    assert not any(x.storey == F and x.why.startswith("No ") for x in got.draft.not_measured)
+    assert {x.line.storey for x in got.draft.lines if x.line.room} == {G} and {x.line.storey for x in got.draft.not_theirs} == {F}
+
+
+def test_an_answer_at_the_third_stop_holds_on_both_sheets(tmp_path):
+    """One that nothing of theirs hangs on is not asked; one that is asked, on the ceilings of both lists, is taken in the one where it was asked."""
+    run = job(tmp_path, only_a_part=True)
+    run.go()
+    run.look(Ground={"says": "yes", "not_mine": places(questions(tmp_path)[G], "Store")}, First={"says": "yes", "not_mine": "none"})
+    put = []
+    while isinstance(got := run.go(), Stop):
+        q = json.loads((got.folders[0] / "question.json").read_text())
+        put.append(q)
+        run.say(got.folders[0], choice="flat" if q["question"] == "ceiling" else "unknown")
+    assert put and not any("Store" in x for q in put for x in q["says"] if q["question"] != "ceiling")
+    ceilings = {x.line.what: (x.state, bool(x.words)) for x in (*got.draft.lines, *got.draft.not_theirs) if x.line.item == li.CEILING and x.line.storey == G and not x.is_total}
+    assert ceilings["Garage"] == ("By your answer", False) and ceilings["Store"] == ("In doubt", True)
+    assert f"ceiling|{G}|R4" in put[0]["places"] and not any(f"ceiling|{G}|R3" in q["places"] for q in put)
+
+
+def test_the_same_through_drawn_sheets_and_the_real_steps(tmp_path):
+    """On a job of PDFs: the numbers on the picture, the floor that is not read, the saved list with its own checks, and the sheet in the workbook."""
+    pytest.importorskip("pymupdf", reason="needs the PDF tools")
+    import openpyxl
+
+    from tests import run_house as rh
+    run = rh.Job(tmp_path, (G, F))
+    run.sheets()
+    first = run.run / "gate1" / "answer.json"
+    first.write_text(json.dumps({**json.loads(first.read_text()), "only_a_part": True, "not_my_floors": [F]}))
+    run.go()
+    assert {floor for floor, step in run.asked if step != "job"} == {G} and list(run.open(2)) == [G]
+    folder, = run.open(2).values()
+    asked = json.loads((folder / "question.json").read_text())
+    assert [x["room"] for x in asked["rooms"]] == list(range(1, len(asked["rooms"]) + 1)) and len(asked["rooms"]) > 1
+    out = asked["rooms"][0]
+    run.answer(folder, says="yes", not_mine=[out["place"]])
+    run.doubts()
+    got = run.draft()
+    name = out["called"].split(",")[0]
+    book = openpyxl.load_workbook(next((run.run / "draft").glob("*.xlsx")))
+    rest = [[c.value for c in r] for r in book["Not your work"].iter_rows(min_row=4)]
+    floors = [r for r in rest if r[2].startswith("Floor, area") and name in r[2]]
+    assert floors and f"{floors[0][3]:.2f} m2" in out["called"] and not any(name in str(r[2]) for r in got["lines"])
+    assert f"Not your work here, as you said: {out['called']}." in got["first"] and f"amounts are not known: {F}." in got["first"] and "A check of the list did not pass" not in got["first"]
+    assert name not in (run.run / "status.jsonl").read_text() and not any(F in str(r[2]) for r in got["missing"])
+    saved, = run.run.rglob("list/list.json")
+    assert any(x["what"] == name for x in json.loads(saved.read_text())["lines"])          # the saved list is of the whole floor
