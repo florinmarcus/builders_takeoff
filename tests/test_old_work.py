@@ -170,7 +170,7 @@ def test_the_total_of_the_house_names_the_floor_it_has_nothing_of():
     def got(answer):
         two = [Storey(G, g, told={"old_work": said(g, {"floor": answer})}), Storey(F, f)]
         return next(x for x in listing.draft(two, listing.works(two, {}), all_new=False).lines if x.line.storey == li.HOUSE and x.line.item == li.FLOOR and x.line.work != FINISH)
-    assert got("stays").description.endswith("total of the whole house, without Ground floor") and "the Ground floor is not in it: all of it stays as it is, as you said" in got("stays").how
+    assert got("stays").description.endswith(", without Ground floor") and "the Ground floor is not in it: all of it stays as it is, as you said" in got("stays").how
     assert "the Ground floor is not in it: all of it is a new finish, in a total of its own" in got("finish").how
     assert "without" not in got("new").description
 

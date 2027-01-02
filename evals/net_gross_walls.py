@@ -373,7 +373,7 @@ def _pieces(walls: Sequence[_Wall], parts: Mapping[str, Sequence[Part]]) -> list
 # ---- all floors, and what is printed -----------------------------------------------------------------------------------------------------------------
 
 def score(measure: Mapping, ours: Mapping, kind: str = "inside") -> list[Walls]:
-    none = _nobody(measure, kind)
+    none = _nobody(measure, kind) if measure.get("form") == TRUTH else set()               # another form is refused by `floors`
     return floors(measure, ours, TRUTH, lambda house, f, got: None if (house, f["floor"]) in none else _floor(house, f, got, kind))
 
 

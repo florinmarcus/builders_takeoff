@@ -11,7 +11,7 @@ One new file, and one line in `QUESTIONS` (`bim/run/floor_questions.py`). The ru
 ```mermaid
 flowchart LR
     subgraph own["a file each, a line in the list"]
-        q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q5["part.py"] ~~~ q6["old_work.py"] ~~~ q4["the next one"]
+        q0["refusals.py"] ~~~ q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q5["part.py"] ~~~ q6["old_work.py"] ~~~ q4["the next one"]
     end
     own --> list["floor_questions.py:<br/>QUESTIONS, in the<br/>order they are asked"]
     steps["steps.py: what is<br/>held of the floor"] -- "seen" --> list
@@ -31,10 +31,11 @@ A question is one record, `FloorQuestion` (`bim/run/question.py`). Its parts are
 | `words`, `how` | the sentence for the person; and for the one who writes the answer file |
 | `taken` | the answer, read. One that cannot be is refused with the reason |
 | `typed` | what the draft's first sheet says of it |
+| `is_first` | its words come before the scale and the outline: only of [a floor we do not support](run.md#not-supported) |
 | `into_reading` with `read`, or none | an answer that changes what is worked out, as a height: into the reading, before the list is made. `read` takes it back out of `house.json`, where it stands as `<key>_said` |
 | `onto_lines`, or none | an answer that only changes finished lines, as a shared side: last of all |
 
-- **The order of the list is the order on the screen and in the answer file.**
+- **The order of the list is the order on the screen and in the answer file**; what `is_first` comes before the rest of the stop.
 - `asked`, `words` and `taken` may ask about the floor's name, whose work it is, whether the job is all new, the answer of the first stop, and what was said on the floors before (`AtFloor`). So the height of the doors is asked once for the house.
 - **Not in the record**: a number drawn on the picture (`proto/w1451/pictures.py`). And `run.py` still names what is not of this stop: whether inside walls are priced by type at all, and whether only a part of the job is theirs, which the first stop asks; and what was said of the height as an answer to the third (`height_on_walls.py`).
 - The scale, the outline and the spaces that are not counted are the stop itself, and stand in `gates.py`.
@@ -68,7 +69,7 @@ flowchart TD
 - **Nobody is asked twice**: the question on a storey's heights leaves the sheet "Questions" for each floor whose height was given. It stays for a room that was named with none.
 - **No area that still holds a door stands without a word.** A door whose height is not known, by a sheet or [by a person](run-door-height.md), stays in: its line and its total are called "less 1 of its 2 doors", or "with its 2 doors still in it", say "the height of 1 door is not known, so it is still in it: too large", and stand "In doubt" by a
   doubt of their own, whatever else is known of that door (`listing._doors_left_in`). "Less its doors" stands only where all are off. The area with the openings left in is right as it is, and gets none.
-- **A house total that lacks a whole floor names it** (W1.537, `listing._without`): "total of the whole house, without First floor", with the reason: "the First floor is not in it: no ceiling height". So for any total of the house: of a floor that was not measured, and of one with no line of that kind in it.
+- **A house total that lacks a whole floor names it** (W1.537, `listing._without`): "total of the floors measured, without First floor", and "Floors measured" stands in its column for the storey, as what lacks a floor is no whole house (W1.579, `takeoff.SOME_FLOORS`); with the reason: "the First floor is not in it: no ceiling height". So for any total of the house: of a floor that was not measured, and of one with no line of that kind in it.
 - **The first sheet** says by floor what was typed ("You typed its ceiling height: 2.4 m; Garage 3 m. The inside walls stop there."), and among what most hangs on always the doors of no known size and the windows that nobody looked for, which are still in the walls.
 - It is not asked where neither the inside walls nor the wall finishes are the person's work. It reads no floor again, and goes with the answer it stands in.
 

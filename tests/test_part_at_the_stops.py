@@ -88,7 +88,7 @@ def test_a_total_of_the_house_says_of_your_part_and_names_what_could_not_be_read
     run.look(Ground={"says": "yes", "not_mine": "none"}, First={"says": "yes", "not_mine": "none"})
     got = run.end()
     x, = (x for x in got.draft.lines if x.line.storey == li.HOUSE and x.line.item == li.FLOOR)
-    assert x.description == "Floor, area to finish: total of your part of the house, without Loft" and "the Second floor is not in it: it is not your work" in x.how
+    assert x.description == "Floor, area to finish: total of your part of the floors measured, without Loft" and "the Second floor is not in it: it is not your work" in x.how
     assert "NOT MEASURED: Loft. " in "\n".join(got.notes)
 
 

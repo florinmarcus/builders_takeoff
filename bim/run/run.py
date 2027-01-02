@@ -16,7 +16,7 @@ from typing import Protocol
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
-from bim.joblist.held import Reading, hold
+from bim.joblist.held import Held, Reading, hold
 from bim.joblist.not_counted import ADD
 from bim.joblist.old_walls import OldWalls
 from bim.run import (
@@ -31,6 +31,7 @@ from bim.run import (
     old_plans,
     on_picture,
     part,
+    refusals,
     view,
     work,
     worked,
@@ -149,7 +150,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     looked = _look(steps, home, mine, clock, status, AtFloor("", not_yours, got, all_new=all_new))
     for x in looked:
         if x.storey.reading is None and (no_answer or not x.waits):          # whatever its reading came to, the draft has no number of it
-            status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why)
+            status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why, **x.told)
     if (wait := tuple(x.waits for x in looked if x.waits)) and not no_answer:
         return Stop(2, wait)
     storeys = _storeys(floors, looked)
@@ -232,8 +233,7 @@ def _aside(home: Path) -> None:
 def _gone(looked: Sequence[_Looked]) -> list[str]:
     """The floors that were to be measured and were not."""
     gone = [x.storey.name for x in looked if x.storey.reading is None]
-    it = "it" if len(gone) == 1 else "them"
-    return [f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {it}. Why: the sheet 'Not measured'."] if gone else []
+    return [f"NOT MEASURED: {', '.join(gone)}. So no total is of the whole house. Why: the sheet 'Not measured'."] if gone else []
 
 
 def _storeys(floors: Sequence[Floor], looked: Sequence[_Looked]) -> list[Storey]:
@@ -259,6 +259,7 @@ class _Looked:
     waits: Path | None = None
     stop: Path | None = None              # of one that is measured: the folder of the question it was answered on
     asked: Mapping[str, object] = field(default_factory=dict)            # what was said there, by the key of each question that was asked, or None
+    told: Mapping[str, object] = field(default_factory=dict)             # what the status file says of it besides
 
 
 def _took(home: Path, floors: Sequence[Floor], clock: Clock) -> list[str]:
@@ -345,11 +346,11 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
         if a.says == gates.WRONG:
             return out("A person said at the second stop that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
         if a.says == gates.YES:
-            if why := far_off.why_not(hold([steps.reading(f, at)]), f.name):
-                # what was typed here for the whole house stands
-                return replace(out(f"{why}. {_once_more(f, twice, got.no_stairs)}"), asked={k: told[k] for k in asked})
             by = f"scale 1:{f.scale:g} typed by you at {gates.STOP[f.scale_gate]}" if f.scale else ""
             short += _besides(got, a)
+            why, its = _stays_out(hold([steps.reading(f, at)]), f.name, told, _once_more(f, twice, got.no_stairs))
+            if why:                                           # what was typed here for the whole house stands
+                return replace(out(why), asked={k: told[k] for k in asked}, told=its)
             f = replace(f, said=a.said, told=told)
             note = f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at the second stop that its scale and its outline are right.{large_gap.which(f, twice)}{fq.typed(said_, told, asked)}{short}"
             floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told, marked=on_picture.marked(asked, got.seen))
@@ -359,6 +360,14 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
         if (f.scale, f.sure) in tried:
             raise Refused(f"the second stop, {f.name}: 1:{f.scale:g} was given before, and another scale after it. "
                           f"Change one of the answers in {home / 'gate2'}")
+
+
+def _stays_out(h: Held, floor: str, told: Mapping[str, object], way_on: str) -> tuple[str, dict]:
+    """Why a floor that a person said yes to is in no number after all, and what the status file says of it; empty: it is counted."""
+    if why := far_off.why_not(h, floor):
+        return f"{why}. {way_on}", {}
+    no = {} if told[refusals.KEY] else refusals.seen(h, floor)
+    return (refusals.why_not(no, way_on), refusals.record(no)) if no else ("", {})
 
 
 def _besides(got: Read, a: gates.Look) -> str:
@@ -380,9 +389,11 @@ def _question(f: Floor, got: Read, says: Sequence[str], asked: Mapping[str, dict
     """The question of the second stop, for its file. `asked`: what it holds for each of `floor_questions` that is asked here, by its key."""
     mine = [(q, asked[q.key]) for q in fq.QUESTIONS if q.key in asked]
     known, seen = got.scale is not None, fq.rest_of(got.seen)
-    text = _right(seen.get("not_counted", ()), seen.get("spaces", ())) + large_gap.words(seen) if known else f"What is the scale of this drawing? {got.how}"
+    first = fq.words(asked, at, first=True)
+    gap = "" if first else large_gap.words(seen)
+    text = f"{first} {_right(seen.get('not_counted', ()), seen.get('spaces', ()))}{gap}".lstrip() if known else f"What is the scale of this drawing? {got.how}"
     how = [*([SPACES] if known and seen.get("spaces") else []), *(q.how for q, _ in mine)]
-    return {"gate": 2, "floor": f.name, "text": text + seen.get("old_walls", "") + "".join(q.words(its, at) for q, its in mine),
+    return {"gate": 2, "floor": f.name, "text": text + seen.get("old_walls", "") + fq.words(asked, at, first=False),
             "scale": got.scale, "scale_how": _how(f, got), **seen, **{k: v for _, its in mine for k, v in its.items()},
             "says": list(says), **({"how_to_answer": " ".join(how)} if how else {})}
 

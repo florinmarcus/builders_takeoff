@@ -1,0 +1,82 @@
+{
+  "tree": "18cea801bf49a4c220fa4d6e52cc0f197605b523",
+  "head": "4fbf9c512b687b614aaeb71fe789a56782a8bc8a",
+  "base": "1fe84f29a2162f2d808809450e0c686e20b69902",
+  "branch": "claude/bim-w1.579",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T04:20:45Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.579.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/page/page.js",
+      "kind": "wrong number",
+      "problem": "The change stops calling a total that lacks a floor a whole house, and renames the viewer's list heading, but line 32 still tags every `data.rest` line as 'Whole house'. Input: a run with a floor not measured, and a house total with `no_place` (none of its lines maps to a thing). The tour stop 'We can not show where' then lists that part-total as '<item>, Whole house' with its number. It shows only the item and that tag, so nothing says a floor is missing.",
+      "fix": "On line 32, use the same label as line 78: `data.rest.map((l) => [l, 'All floors together'])`. Better still, carry the line's `text` into that list so 'without <floor>' is shown. Add a check that the page no longer labels a rest line 'Whole house'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/run/refusals.py",
+        "bim/run/run.py",
+        "bim/viewer/page/page.js",
+        "tests/test_draft.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_run_far_off.py",
+        "tests/test_run_height.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/viewer/page/page.js",
+          "kind": "wrong number",
+          "problem": "The change stops calling a total that lacks a floor a whole house, and renames the viewer's list heading, but line 32 still tags every `data.rest` line as 'Whole house'. Input: a run with a floor not measured, and a house total with `no_place` (none of its lines maps to a thing). The tour stop 'We can not show where' then lists that part-total as '<item>, Whole house' with its number. It shows only the item and that tag, so nothing says a floor is missing.",
+          "fix": "On line 32, use the same label as line 78: `data.rest.map((l) => [l, 'All floors together'])`. Better still, carry the line's `text` into that list so 'without <floor>' is shown. Add a check that the page no longer labels a rest line 'Whole house'."
+        }
+      ],
+      "seconds": 35.2,
+      "tokens": {
+        "input": 203007,
+        "output": 4969
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.6,
+      "tokens": {
+        "input": 86831,
+        "output": 1873
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 48.9,
+  "tokens": {
+    "input": 289838,
+    "output": 6842
+  }
+}

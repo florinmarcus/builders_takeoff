@@ -106,7 +106,7 @@ def test_a_house_total_without_a_floor_names_it_and_says_why(tmp_path):
     got = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
     totals = {x.line.item: x for x in got.draft.lines if (x.line.storey, x.line.what) == (li.HOUSE, li.TOTAL)}
     walls = totals[li.ROOM_WALLS]
-    assert walls.description.endswith("total of the whole house, without First floor") and "the First floor is not in it: no ceiling height" in walls.how
+    assert walls.description.endswith("total of the floors measured, without First floor") and "the First floor is not in it: no ceiling height" in walls.how
     assert not any("without" in x.description or "is not in it" in x.how for i, x in totals.items() if i != li.ROOM_WALLS)
     (two := tmp_path / "two").mkdir()
     both = job(two).height(Ground={"ceiling_m": 2.4}, First={"ceiling_m": 2.4}).end()
@@ -129,8 +129,13 @@ def test_a_floor_that_is_not_measured_is_in_the_name_of_each_house_total(tmp_pat
     from tests.test_run_parts import house
     j = Base(tmp_path, Fake(house()))
     j.look(First={"says": "leave it out"})
-    names = [x.description for x in j.doubts()[1].draft.lines if x.line.storey == li.HOUSE]
-    assert names and all(x.endswith("total of the whole house, without First floor") for x in names)
+    done = j.doubts()[1]
+    names = [x.description for x in done.draft.lines if x.line.storey == li.HOUSE]
+    assert names and all(x.endswith("total of the floors measured, without First floor") for x in names)
+    openpyxl = pytest.importorskip("openpyxl")                # the column beside it says the same, and no line of the sheet speaks of a whole house
+    from bim.draft import workbook
+    rows = [r for r in openpyxl.load_workbook(workbook.write(done.draft, "Drawn", tmp_path / "x.xlsx", done.notes))["Draft take-off"].iter_rows(values_only=True) if r[3] is not None]
+    assert sum(r[1] == "Floors measured" for r in rows) == len(names) and not any("whole house" in f"{r[1]} {r[2]}".lower() for r in rows)
 
 
 def test_the_first_sheet_names_the_heights_that_were_typed(tmp_path):
