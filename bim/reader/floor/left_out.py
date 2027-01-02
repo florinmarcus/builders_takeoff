@@ -19,6 +19,7 @@ from bim.step import OF
 
 ROOT = Path(__file__).resolve().parents[3]
 RECORD = "left_out.json"                  # in the floor's run folder, and only where something is left out
+RULE = "left out"                         # in the answers, of such a wall not held
 WORDS = ("Our code could not finish the walls here, so it is read without this one, {:.2f} m long as read. "
          "Left out may be a neighbour of the one at fault.")
 HALF_M = 0.3                              # half of the thickest new outside wall (`rules.THICK_M`)
@@ -114,7 +115,7 @@ def _tell(run: Path, told: dict) -> None:
     """Into the floor's answers, as walls not held, and into the record, for the next time and for the status file."""
     at = run / "answers.json"
     a = json.loads(at.read_text(encoding="utf-8"))
-    a["not_held"] += [{"id": x["id"], "what": "wall", "rule": "left out", "message": WORDS.format(x["length_m"]), "external": x["outside"],
+    a["not_held"] += [{"id": x["id"], "what": "wall", "rule": RULE, "message": WORDS.format(x["length_m"]), "external": x["outside"],
                        "at": [sum(v) / 2 for v in zip(*x["line"], strict=True)], "line": x["line"], "length_m": x["length_m"]} for x in told["left_out"]]
     at.write_text(json.dumps(a, indent=1), encoding="utf-8")
     (run / RECORD).write_text(json.dumps(told, indent=1), encoding="utf-8")
@@ -161,4 +162,4 @@ def _log(e: Exception) -> faults.Told:
     return faults.log(e, faults.STEP, floor, step, recovered="the step is done again without some of the walls, to find the ones it can do without")
 
 
-__all__ = ["RECORD", "WORDS", "Piece", "build", "fact", "without"]
+__all__ = ["RECORD", "RULE", "WORDS", "Piece", "build", "fact", "without"]

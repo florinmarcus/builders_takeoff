@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
+from bim.reader.floor.left_out import RULE
 from bim.reader.floor.lines import stem
 from bim.reader.floor.look_walls import LABELS
 from bim.reader.floor.pictures import around, tiles
@@ -131,6 +132,7 @@ def main(config: Path, run: Path, model: str) -> None:
     answers, gaps, words, trace, found = [json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in (
         "answers", "gaps", "words", "trace", "found")]
     k = found["scale"] / 1000
+    answers["not_held"] = [x for x in answers["not_held"] if x["rule"] != RULE]          # W1.558: the fault is ours, so the AI is not asked if it is a wall
     places = still_open(answers, gaps["regions"], words["G"])
     new = run / "again"
     shutil.rmtree(new, ignore_errors=True)

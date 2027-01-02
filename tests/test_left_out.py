@@ -217,6 +217,26 @@ def test_a_fault_that_first_comes_after_the_ai_gave_its_words_ends_the_step_as_e
     assert len(step.tries) == 1 and left_out.fact(run) == had and bool(had) is before
 
 
+def test_the_second_look_does_not_ask_about_a_wall_that_our_code_could_not_finish(tmp_path, step, monkeypatch):
+    """An answer "drop" would take it away with no word said: the fault is ours, and no sign that it is no wall."""
+    from proto.w1232 import look_again
+    step.trips = {("H9",): ("found", ValueError("x"))}
+    got, run = read(tmp_path, "a", room.SIDES | room.WHOLE | MORE)
+    worded(run)
+    (run / "pictures").mkdir(exist_ok=True)
+    shown, asked = [], []
+    monkeypatch.setattr(look_again, "tiles", lambda *a, **_: shown.extend(i for _, i in a[2]))
+
+    def ask(_, prompt, *__):
+        asked.append(prompt.partition("Walls not held, and the reason")[2])
+        return {"open": {}, "H": {}, "drop": [], "walls": [], "piers": [], "doubts": []}
+    monkeypatch.setattr(look_again, "ask", ask)
+    look_again.main(run.parent / "config.json", run, "none")
+    assert "H9" in {x["id"] for x in got["not_held"]} and "H9" not in shown and "H5" in shown and not any("H9" in x for x in asked)
+    left_out.build(step.build.main, run.parent / "config.json", run / "again")
+    assert left_out.fact(run / "again")["left_out"] == ["H9"]                     # found again there, on that round's own walls
+
+
 def test_a_fault_that_does_not_come_back_costs_no_wall(tmp_path, step):
     """As where a file could not be written once. First with every wall in; then on a floor that does without one already."""
     once = iter([None])

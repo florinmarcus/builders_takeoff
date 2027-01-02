@@ -10,7 +10,7 @@ Two unseen jobs lost whole floors because one wall of them tripped our code: a w
 
 - Where a fault of ours ends step 04, the whole step is done again from its files without some of the walls, by halves, till the fewest are found that it can do without.
 - At most 12 tries; then the floor is lost, with its first fault.
-- Only before the AI has labelled the floor's gaps and spaces. After that the same walls are left out in every later build, and a new fault costs the floor (the manager and the architect, 2 Jan 2027).
+- Only before the AI has labelled the floor's gaps and spaces, in each of its two looks. After that the same walls are left out in every later build of that look, and a new fault costs the floor (the manager and the architect, 2 Jan 2027).
 - Those are told as walls not held, each at its place; the floor stands on the others.
 - Not where a stop was by plan, or a floor was too heavy; nor where no room is left, or the outside ring stays open without a wall that was left out.
 

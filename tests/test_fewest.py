@@ -32,6 +32,11 @@ def test_what_the_fault_had_in_hand_is_tried_first():
     assert fewest(NAMES, step, first=["R1", "T7"]) == {"T40"}
 
 
+def test_of_two_that_trip_only_together_the_one_in_hand_goes_before_a_shorter_one():
+    step = Step(["T3", "T40"])
+    assert fewest(NAMES, step) == {"T3"} and fewest(NAMES, step, first=["T40"]) == {"T40"}
+
+
 def test_two_causes_in_different_halves_are_both_left_out_and_nothing_else():
     assert fewest(NAMES, Step(["T3"], ["T60"])) == {"T3", "T60"}
 
