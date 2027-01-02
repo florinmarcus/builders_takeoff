@@ -32,7 +32,7 @@ flowchart LR
 | **Red** `#e0122f` | a gap: we have nothing there. **Used for nothing else.** So no room is pink, peach or salmon |
 | **Yellow and black stripes** `#ffd21f` `#1b1b1b` | we saw it, and did not count it; the reason is on its card |
 | **Small crosses on white**, dashed label | we read it, and our own checks threw it out; the reason is on its card |
-| **Small "?"** | in doubt by a question of its own; one about the whole floor is told on the floor's card. A black "?" is one of the biggest doubts |
+| **Small "?"** | in doubt by a question of its own; one about the whole floor stands on the floor's label, and is told on its card. A black "?" is one of the biggest doubts |
 | **Dashed box: "We have not worked out what is missing"** | the gaps were not worked out, so no red does not mean that all is there |
 | **Low wall, 1 m** | its height is not known |
 | **Pale house, a few things in colour** | the things that one number is made of |
@@ -62,7 +62,7 @@ foundations, kitchen and bathroom fittings, as they are not measured.
 | Nothing here | missing, error |
 | Not counted, and why | excluded |
 | Thrown out by our checks, and why | rejected, invalid |
-| In doubt; No doubt about this one alone; No doubt found; By your answer; Read by eye | confidence, status |
+| In doubt; In doubt only as its whole floor is; No doubt found; By your answer; Read by eye | confidence, status |
 | not known; not measured | 0, or an empty place |
 | stands beside | not aligned |
 | What we read; The drawing | model, source |

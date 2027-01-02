@@ -26,7 +26,7 @@ from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.run import listing, work
 from bim.viewer import words
-from bim.viewer.scene import About, Floor, scene
+from bim.viewer.scene import About, Floor, _told_once, scene
 from tests import joblist_house as d
 from tests.test_draft import HIGH
 from tests.test_joblist_answers import random_house
@@ -275,6 +275,16 @@ def test_a_doubt_about_some_rooms_of_a_floor_stays_on_each_with_its_own_case():
     names = next(q["id"] for q in got["questions"] if q["text"].startswith("One open space has more than one name"))
     assert {x["name"]: x["doubts"] for x in got["things"] if names in x["questions"]}["Kitchen + Dining Room"][-1] == {"question": names, "text": "more than one name in one open space"}
     assert next(q["whole"] for q in got["questions"] if q["id"] == names) == []
+
+
+def test_where_each_of_them_has_a_case_of_its_own_each_keeps_its_line():
+    """Three things that one question is about: with one and the same words it stands on the floor, with other words on each."""
+    def things(*texts):
+        return [{"floor": "f0", "kind": "inside door", "held": "counted", "questions": ["Q1"], "doubts": [{"question": "Q1", "text": x}]} for x in texts]
+    same, other = things("a door to check: no swing", *["a door to check: no swing"] * 2), things("a door to check: no swing", "a door to check: two tags", "a door to check: no swing")
+    assert _told_once(same) == {"Q1": [{"floor": "f0", "kind": "inside door", "text": "a door to check: no swing"}]} and not any(x["doubts"] for x in same)
+    assert _told_once(other) == {} and all(x["doubts"] for x in other)
+    assert _told_once(things("the same", "the same")) == {}
 
 
 def with_every_kind(held):

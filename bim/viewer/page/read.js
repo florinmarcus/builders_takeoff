@@ -54,7 +54,7 @@ function read(file) {
     e.rank = e.mine.some((a) => big.has(a.q.id));
     if (f) { e.f = f; (e.poly || e.pin ? f.els : f.lost).push(e); } else { e.poly = e.pin = null; e.no_place ||= 'The file does not say on which floor it is.'; } // on no floor: no place to show
   }
-  for (const f of floors) f.wide = questions.map((q) => ({ q, kinds: list(q.whole).filter((w) => w.floor === f.id).map((w) => many(w.kind)) })).filter((w) => w.kinds.length);
+  for (const f of floors) f.wide = questions.map((q) => ({ q, kinds: list(q.whole).filter((w) => w.floor === f.id).map((w) => `${many(w.kind)}${w.text ? ` (${w.text})` : ''}`) })).filter((w) => w.kinds.length);
   for (const e of Object.values(things)) if (e.in_wall && things[e.in_wall]) (things[e.in_wall].doors ||= []).push(e);
   const rest = []; // the draft's lines of no one floor
   for (const l of list(d.lines)) {

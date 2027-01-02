@@ -105,18 +105,19 @@ def scene(about: About, floors: Sequence[Floor], works: Sequence[Work], d: dr.Dr
 
 def _told_once(things: Sequence[dict]) -> dict[str, list[dict]]:
     """Each question that stands on a whole floor, with the kinds of thing there that it is about; and takes it off the doubts of the single things.
-    One stands on all of a kind where it names none of them, or every one that is counted, of `MANY` or more. Nothing else of a thing changes."""
+    One stands on all of a kind where it names none of them, or says the very same of every one that is counted, of `MANY` or more; what it says goes
+    along. Where any of them has a case of its own, each keeps its line. Nothing else of a thing changes."""
     of: dict[tuple[str, str], list[dict]] = {}
     for x in things:
         of.setdefault((x["floor"], x["kind"]), []).append(x)
     out: dict[str, list[dict]] = {}
     for (floor, kind), its in of.items():
-        each = [{a["question"] for a in x["doubts"]} for x in its if x["held"] == COUNTED]
-        every = set.intersection(*each) if len(each) >= MANY else set()
+        each = [{a["question"]: a["text"] for a in x["doubts"]} for x in its if x["held"] == COUNTED]
+        every = dict(set.intersection(*(set(a.items()) for a in each))) if len(each) >= MANY else {}
         for x in (x for x in its if x["held"] == COUNTED):
             x["doubts"] = [a for a in x["doubts"] if a["question"] not in every]
         for q in dict.fromkeys(q for x in its for q in x["questions"] if q not in {a["question"] for a in x["doubts"]}):
-            out.setdefault(q, []).append({"floor": floor, "kind": kind})
+            out.setdefault(q, []).append({"floor": floor, "kind": kind, "text": every.get(q)})
     return out
 
 

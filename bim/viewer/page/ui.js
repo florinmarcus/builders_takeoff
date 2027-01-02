@@ -27,10 +27,10 @@ function stair(e) { // the staircase from above: its place is all we hold
 const MOST = 6, LINE = 120, cut = (s) => { const w = plain(s); if (w.length <= LINE) return s; return `${sign(w.slice(0, w.lastIndexOf(' ', LINE - 1) || LINE))} …`; };
 const row1 = (q, line) => `<button class="l" data-q="${q.id}"><span>${cut(line)}${q.answer == null ? '' : ` <b>You said: ${q.answer}</b>`}</span></button>`;
 function sure(e) { // how sure, and each doubt of its own in one line; those of the whole floor are told once, on the floor's card
-  if (!e.sure && !e.asks.length) return ''; const calm = e.sure === 'no doubt found' || e.sure === 'by your answer' || e.alone, more = e.mine.length - MOST, n = e.wide.length;
-  const word = e.alone ? 'No doubt about this one alone.' : e.sure ? `${e.sure.charAt(0).toUpperCase() + e.sure.slice(1)}.` : e.mine.length ? 'We ask you:' : '';
+  if (!e.sure && !e.asks.length) return ''; const calm = e.sure === 'no doubt found' || e.sure === 'by your answer', more = e.mine.length - MOST, n = e.wide.length;
+  const word = e.alone ? 'In doubt only as its whole floor is.' : e.sure ? `${e.sure.charAt(0).toUpperCase() + e.sure.slice(1)}.` : e.mine.length ? 'We ask you:' : '';
   const floor = n ? `<button class="l" data-floor="${e.f ? e.f.id : ''}"><span>${n === 1 ? 'One question is' : `${n} questions are`} about the whole floor, and so about this too</span></button>` : '';
-  return `<div class="sure ${calm ? 'ok' : 'q'}">${word ? `<b>${word}</b>` : ''}${e.mine.slice(0, MOST).map((a) => row1(a.q, a.line)).join('')}${more > 0 ? `<p>And ${more} more, in the tour.</p>` : ''}${floor}</div>`;
+  return `<div class="sure ${calm ? 'ok' : 'q'}">${word ? `<b>${word}</b>` : ''}${e.mine.slice(0, MOST).map((a) => row1(a.q, a.line)).join('')}${more > 0 ? `<details><summary>And ${more} more</summary>${e.mine.slice(MOST).map((a) => row1(a.q, a.line)).join('')}</details>` : ''}${floor}</div>`;
 }
 const btn = (e, t) => `<button class="l" data-go="${e.id}"><span><b>${e.name}</b>${e.f ? `, ${e.f.name}` : ''}<small>${t}</small></span></button>`;
 function about(q, v) { // what a question is about: whole floors, once each, then the single things

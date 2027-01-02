@@ -528,7 +528,8 @@
        "additionalProperties": false,
        "required": [
         "floor",
-        "kind"
+        "kind",
+        "text"
        ],
        "properties": {
         "floor": {
@@ -538,6 +539,13 @@
         "kind": {
          "type": "string",
          "description": "As the `kind` of those things."
+        },
+        "text": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "What the draft says of each of them, the same for all. null: it names none of them."
         }
        }
       }
