@@ -339,6 +339,16 @@ class Scripts:
         job = self.folder.resolve().name
         return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes)
 
+    def names(self) -> dict[str, str]:
+        r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, encoding="utf-8", check=False)
+        return {"made_by": r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else "not known", "job": self.folder.resolve().name, "run": self.mark()}
+
+    def drawing(self, f: Floor, at: Path) -> dict | None:
+        log, plan = at / "steps.json", at / "plan.pdf"
+        scale = json.loads(log.read_text(encoding="utf-8"))["scale"] if log.exists() else None
+        with PDF:
+            return pictures.plain(plan, f.box_mm, scale) if scale and plan.exists() else None
+
 
 def _script(name: str) -> list[str]:
     return ["-P", "-m", MOVED[name]] if name in MOVED else [str(READER / f"{name}.py")]

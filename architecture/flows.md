@@ -110,6 +110,7 @@ flowchart LR
 | `bim/joblist/spans.py` | `architecture/design/part-of-a-job.md` |
 | `bim/joblist/wall_types.py` | `architecture/design/wall-types.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
+| `bim/viewer/` | `architecture/design/viewer.md` |
 | `bim/run/` | `architecture/design/run.md` |
 | `bim/run/question.py` | `architecture/design/run-questions.md` |
 | `bim/run/floor_questions.py` | `architecture/design/run-questions.md` |

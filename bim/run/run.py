@@ -28,6 +28,7 @@ from bim.run import (
     listing,
     money,
     old_plans,
+    view,
     work,
     worked,
 )
@@ -74,6 +75,8 @@ class Steps(Protocol):
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
     def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
+    def names(self) -> Mapping[str, str]: ...                 # for the viewer: `made_by`, the version of the tool; `job`, its name; `run`, its id
+    def drawing(self, f: Floor, at: Path) -> Mapping | None: ...                # a plan as it is drawn: its `picture` and `box`; None: no scale
 
 
 @dataclass(frozen=True)
@@ -89,6 +92,7 @@ class Done:
     path: Path
     draft: dr.Draft
     notes: tuple[str, ...]
+    view: Path | None = None              # the viewer's file; None: it could not be written, and the status file says why
 
 
 def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None = None) -> Stop | Done:
@@ -161,7 +165,14 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
              *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else []),
              *_took(home, floors, clock)]
-    return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+    e = view.edition(home)
+    path = steps.write(d, [*notes, e.words], home / "draft")
+    return Done(path, d, tuple(notes), view.write(home, e, lambda: _shown(steps, looked), works, d, status))
+
+
+def _shown(steps: Steps, looked: Sequence[_Looked]) -> tuple[Mapping[str, str], list[view.Floor]]:
+    """What the viewer's file says of the run, and its floors with their drawings."""
+    return steps.names(), [view.Floor(x.storey.name, x.storey.why, steps.drawing(x.floor, x.at)) for x in looked]
 
 
 def _old(looked: Sequence[_Looked]) -> dict[str, OldWalls | None]:
