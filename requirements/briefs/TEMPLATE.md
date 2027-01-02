@@ -49,6 +49,7 @@ flow; data; states; rules and tolerances; tests that prove each rule; code map.
 ## What the person sees
 Only for a piece that changes a question, an answer or the first sheet; else "nothing". The commonest cause of work done twice was a wrong guess of what an answer means for what nobody spoke of (#630). So, before any code:
 - A table: each answer that can be given, and none at all; what it does; **what it means for everything not spoken of**.
+- Of each answer: does a fuller one give less than "I don't know"? Then it is wrong (P1481).
 - The page of one real house, before and after, in words: the manager or the runner gives the "before". Nothing of a firm's in git: then it goes in a message.
 - Before the merge somebody who did not write it reads one real draft whole, and says which sentence is not true there.
 
