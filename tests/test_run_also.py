@@ -100,7 +100,23 @@ def made(home, n, carry):
 
 
 def everything(n):
-    return lambda q: [{"id": x["id"], "choice": the(n, x["choices"]), "why": "the same is true there.", "person_said_yes": True} for x in q.get("also_open", ())]
+    """All that can take it: the same answer as `the` gives where the place is asked itself, if it is among those that can be carried."""
+    def carry(q):
+        of = [(x, the(n, [{"key": c.key} for c in qs.ASKED[x["question"]][1]])) for x in q.get("also_open", ())]
+        return [{"id": x["id"], "choice": key, "why": "the same is true there.", "person_said_yes": True} for x, key in of if key in {c["key"] for c in x["choices"]}]
+    return carry
+
+
+def test_an_answer_that_asks_how_many_m2_next_is_not_carried_and_the_place_is_asked_itself(tmp_path):
+    job, folder, q = at_the_third_stop(tmp_path)
+    x = next(x for x in q["also_open"] if x["question"] == "stair_in")
+    assert [c["key"] for c in x["choices"]] == ["none", "unknown"]
+    job.say(folder, choice=the(0, q["choices"]), also=[{"id": x["id"], "choice": "some", "why": "the same"}])
+    with pytest.raises(Refused, match="'some' is no answer that can be carried"):
+        job.go()
+    job.say(folder, choice=the(0, q["choices"]))
+    asked = question(job.go())
+    assert asked["question"] == "stair_in" and "some" in [c["key"] for c in asked["choices"]] and asked["m2"]
 
 
 @pytest.mark.parametrize("n", [0, 1, 2])

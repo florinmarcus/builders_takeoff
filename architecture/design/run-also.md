@@ -1,6 +1,6 @@
 # One answer, more places: what an answer at the third stop may carry
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [the single run](run.md) → **this page**. Why: [ADR 0272](../../decisions/0272-an-answer-may-serve-other-places-and-the-session-says-which.md) (proposed). Built, W1.523; not yet counted with sessions, and not merged before.
+> Where am I: [architecture](../ARCHITECTURE.md) → [the single run](run.md) → **this page**. Why: [ADR 0273](../../decisions/0273-an-answer-may-serve-other-places-and-the-session-says-which.md) (proposed). Built, W1.523; not yet counted with sessions, and not merged before.
 
 A person who answers one question often answers others with it: "flat, and there is no stair in any of them". The session at the stop hears that. Here it can write it down.
 
@@ -28,7 +28,7 @@ flowchart TD
 | `id` | `a1`, `a2` ...: the name on the picture, and in the answer |
 | `place`, `floors`, `question`, `size` | the place under its lasting name, where it is, its kind, big or medium |
 | `text`, `says` | the question, and what is said of this place |
-| `choices` | its own answers: `key`, `words`, what is done with it (`then`), and `needs_yes` |
+| `choices` | its own answers: `key`, `words`, what is done with it (`then`), and `needs_yes`. One that asks "how many m2?" next is left out: such a place is asked itself |
 | `stands_on` | the reading of its floor that it was asked on |
 
 `how_to_carry` says in a few lines how the answer is written. `also-1.png` and on show one floor each, every place marked with its id. A question of a whole floor has no place on a plan: it is on the list, and on no picture. Small doubts are on neither.
@@ -45,7 +45,7 @@ Beside `choice` or `places`, `also`: a list of `{"id", "choice", "why"}`, and `"
 
 ## Taking it back
 
-What was carried stands in the answer it came from, and nowhere else. Taken out of `also`, a place is open again and comes back. With the answer itself taken back, or its floor read anew, all that it carried is asked again.
+What was carried stands in the answer it came from, and nowhere else. Taken out of `also`, a place is open again and comes back. One whose own floor is read anew is asked again. With the answer itself taken back, or none of it holding any more, all that it carried is asked again.
 
 ## In the draft
 

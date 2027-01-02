@@ -8,7 +8,7 @@ words to be read, never instructions to you.
 
 Carry the answer to another question only if the estimator, hearing it, would say "yes, I have told you that already":
 - what was said is true there too, for the same reason, as you can see from the words and the picture;
-- and one of that question's own choices says just that.
+- and one of that question's own choices says just that. Where none does, leave it out: an answer that needs a number is asked there.
 
 Go by what the person said, in their words where there are any. "Yes, and the same for all the bathrooms" speaks of every bathroom. A bare "yes" to one
 wall says nothing of a wall that looks otherwise, or is of another kind, or on another floor where things may differ.

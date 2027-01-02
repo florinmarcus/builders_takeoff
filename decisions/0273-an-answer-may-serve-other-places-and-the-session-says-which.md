@@ -1,4 +1,4 @@
-# 0272. An answer may serve other places, and the session says which
+# 0273. An answer may serve other places, and the session says which
 
 Date: 2027-01-02. Status: **proposed** (the architect's shape, 1 Jan 2027, on #501, after Florin's two words there; accepted once the count with sessions holds). Item W1.523.
 
@@ -10,7 +10,7 @@ The third stop asks ten questions a job at most. On one house eight of the ten s
 
 - Beside the question, the file lists every other big and medium one that is open, each with an id and its own answers.
 - The session that talks with the person names, by id, those that the same answer serves, each with a reason in one sentence.
-- Where such an answer takes off, adds or changes a thing, or the question is a big one, the person says yes first, with all of them on a picture.
+- Where such an answer takes off, adds or changes a thing, or the question is a big one, the person says yes first, with all of them shown: on a picture a floor where they have a place on the plan, in words where they do not.
 - Code checks each and refuses in words what does not fit; nothing of such an answer is kept. It carries nothing by itself.
 - The draft says at every such place where its answer came from, and why.
 

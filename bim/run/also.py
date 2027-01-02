@@ -39,13 +39,15 @@ def needs_yes(x: Asked, choice: qs.Choice) -> bool:
 
 
 def asked(beside: Sequence[Beside], keys: Mapping[str, str]) -> dict:
-    """What the question's file says of them. `keys`: the mark of each floor's reading."""
+    """What the question's file says of them. `keys`: the mark of each floor's reading. An answer that asks "how many m2?" next is not
+    among those a place can take from another: that place is asked itself."""
     def one(b: Beside) -> dict:
         spots = [s for s in b.of.spots if s.place == b.place]
         floors = list(dict.fromkeys(s.storey for s in spots))
         return {"id": b.id, "place": b.place, "question": b.of.question, "size": b.of.size, "floors": floors, "text": b.of.text,
                 "says": list(dict.fromkeys(s.text for s in spots)),
-                "choices": [{"key": c.key, "words": c.words, "then": qs.THEN[c.does], "needs_yes": needs_yes(b.of, c)} for c in b.of.choices],
+                "choices": [{"key": c.key, "words": c.words, "then": qs.THEN[c.does], "needs_yes": needs_yes(b.of, c)}
+                            for c in b.of.choices if not (c.takes_m2 and any(s.most_m2 is not None or s.rooms_m2 for s in spots))],
                 "stands_on": {s: keys[s] for s in b.of.storeys if s in floors}}
     return {"also_open": [one(b) for b in beside], "how_to_carry": HOW} if beside else {}
 
