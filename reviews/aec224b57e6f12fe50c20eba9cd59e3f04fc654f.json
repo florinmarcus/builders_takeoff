@@ -1,0 +1,95 @@
+{
+  "tree": "aec224b57e6f12fe50c20eba9cd59e3f04fc654f",
+  "head": "9f900e875b684f941745d2c3d8101614074f2934",
+  "base": "e56350308979cfb6f45b1581a668cee2a24c7a00",
+  "branch": "claude/bim-w1.580",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:20:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.580.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "wrong number",
+      "problem": "In `parts_of_walls`, each part's gross and its share of an opening are measured along the wall's middle line. The whole wall's gross and deduction come from its faces, which `wall_areas` says can be shorter than that line (mitred at a corner). A part that is all door can then get `less > much`. `off += min(less, much)` drops the excess and no other part takes it, so net area is overstated and the parts no longer add up to the wall. Example: middle line 1.2 m, both faces 1.0 m, wall 2.4 m high, door 0.9 x 2.1 m, wall cut at the door's edges. The whole wall's net is 2.40 - 1.89 = 0.51 m2. The door part gets gross 1.80 and deduction 1.89, clipped to 1.80, so net 0. The other part gets net 0.60. The parts total 0.60 m2, not 0.51 m2. The same happens between the type lines and between the two lists of a part job.",
+      "fix": "Split the areas so that no deduction is lost and no part goes below zero. For example, share the wall's net (`all_.gross - all_.deducted`) among the parts in proportion to each part's solid length x height on the middle line (part gross minus its opening pieces), then take off = part gross - part net. Alternatively, hand the clipped excess to the parts that still have room. Add a test with faces shorter than the middle line, a door nearly as high as the wall and cuts at the door's edges, asserting that the parts' nets add up to the whole wall's net and none is below zero."
+    },
+    {
+      "file": "proto/w1451/pictures.py",
+      "kind": "remark",
+      "problem": "`walls_as_drawn` can draw over a wall, although wall-types.md, the docstring and the brief's STOPS mark say the sheet's colours stand whole. Each leader line starts at the wall's middle point `x[\"at\"]`, so it crosses the wall and possibly others. `beside` also falls back to `on(p)` and puts the white number box on the wall when no spot is free. Each wall is reserved as its bounding rectangle, so a long slanted wall blocks a large square and makes that fallback reachable on a rotated plan.",
+      "fix": "Reserve each wall's real polygon, or small rectangles along it, and keep searching further out instead of falling back onto the wall. End each leader line at the wall's face, not its middle. Add a case with a slanted wall that checks no wall pixel changes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers/work.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "bim/joblist/spans.py",
+        "bim/run/by_type.py",
+        "tests/test_by_type.py",
+        "tests/test_parted_walls.py",
+        "tests/test_spans.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "wrong number",
+          "problem": "In `parts_of_walls`, each part's gross and its share of an opening are measured along the wall's middle line. The whole wall's gross and deduction come from its faces, which `wall_areas` says can be shorter than that line (mitred at a corner). A part that is all door can then get `less > much`. `off += min(less, much)` drops the excess and no other part takes it, so net area is overstated and the parts no longer add up to the wall. Example: middle line 1.2 m, both faces 1.0 m, wall 2.4 m high, door 0.9 x 2.1 m, wall cut at the door's edges. The whole wall's net is 2.40 - 1.89 = 0.51 m2. The door part gets gross 1.80 and deduction 1.89, clipped to 1.80, so net 0. The other part gets net 0.60. The parts total 0.60 m2, not 0.51 m2. The same happens between the type lines and between the two lists of a part job.",
+          "fix": "Split the areas so that no deduction is lost and no part goes below zero. For example, share the wall's net (`all_.gross - all_.deducted`) among the parts in proportion to each part's solid length x height on the middle line (part gross minus its opening pieces), then take off = part gross - part net. Alternatively, hand the clipped excess to the parts that still have room. Add a test with faces shorter than the middle line, a door nearly as high as the wall and cuts at the door's edges, asserting that the parts' nets add up to the whole wall's net and none is below zero."
+        }
+      ],
+      "seconds": 53.2,
+      "tokens": {
+        "input": 298161,
+        "output": 7359
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/wall-types.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.580.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1451/pictures.py",
+          "kind": "remark",
+          "problem": "`walls_as_drawn` can draw over a wall, although wall-types.md, the docstring and the brief's STOPS mark say the sheet's colours stand whole. Each leader line starts at the wall's middle point `x[\"at\"]`, so it crosses the wall and possibly others. `beside` also falls back to `on(p)` and puts the white number box on the wall when no spot is free. Each wall is reserved as its bounding rectangle, so a long slanted wall blocks a large square and makes that fallback reachable on a rotated plan.",
+          "fix": "Reserve each wall's real polygon, or small rectangles along it, and keep searching further out instead of falling back onto the wall. End each leader line at the wall's face, not its middle. Add a case with a slanted wall that checks no wall pixel changes."
+        }
+      ],
+      "seconds": 36.0,
+      "tokens": {
+        "input": 115484,
+        "output": 4984
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 89.2,
+  "tokens": {
+    "input": 413645,
+    "output": 12343
+  }
+}
