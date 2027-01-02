@@ -9,7 +9,7 @@ from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import doubts as db
-from bim.joblist import held, needs, old_walls, scope
+from bim.joblist import held, needs, new_walls, old_walls, scope
 from bim.joblist import lines as li
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
@@ -104,6 +104,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     def old_and_new(of: list[li.Line]) -> list[li.Line]:
         return _old_and_new(of, storeys, done, doubts, all_new)
     cut = replace(cut, theirs=old_and_new(cut.theirs), aside={why: old_and_new(of) for why, of in cut.aside.items()})
+    cut = replace(cut, theirs=new_walls.added(cut.theirs, _held(done)))
     lines = _without(theirs.totals(cut, theirs.not_read(storeys)), out, done, cut)
     counted = [*lines, *cut.aside.get(scope.STAYS, ())]       # what stays as it is was measured: no gap
     missing = _gaps(out, unread) + behind + theirs.there_too(work.not_measured(counted, theirs.floors(names, cut), left, not_yours), cut.rest, names)
@@ -139,8 +140,12 @@ def parts(storeys: Sequence[Storey], done: Sequence[an.Work]) -> dict[str, scope
     return scope.floors_of(*_whose(storeys, done))
 
 
+def _held(done: Sequence[an.Work]) -> dict[str, held.Held]:
+    return {st: w.both[0] for w in done for st in w.both[0].model.storeys}
+
+
 def _whose(storeys: Sequence[Storey], done: Sequence[an.Work]) -> tuple[dict[str, held.Held], scope.Said]:
-    return {st: w.both[0] for w in done for st in w.both[0].model.storeys}, {s.name: s.aside for s in storeys if s.aside}
+    return _held(done), {s.name: s.aside for s in storeys if s.aside}
 
 
 def _by_what_was_said(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
@@ -155,7 +160,7 @@ def _by_what_was_said(lines: list[li.Line], storeys: Sequence[Storey], done: Seq
 def _old_and_new(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work], doubts: Sequence[db.Doubt], all_new: bool) -> list[li.Line]:
     """One of the two lists, once no length moves any more."""
     lines = _by_old_plan(lines, storeys, done)
-    return lines if all_new else _some_stays(lines, doubts)
+    return lines if all_new else _some_stays(lines, doubts, _held(done))
 
 
 def _by_old_plan(lines: list[li.Line], storeys: Sequence[Storey], done: Sequence[an.Work]) -> list[li.Line]:
@@ -174,7 +179,8 @@ def _without(lines: list[li.Line], out: Sequence[Storey], done: Sequence[an.Work
     there = {(x.storey, x.item) for x in lines if x.room and not x.apart and not x.is_finish}
 
     def said(x: li.Line) -> li.Line:
-        empty = {st: elsewhere.get((st, x.item)) or _why_none(h, st, x.item, parts.get(st)) for st, h in held_ if (st, x.item) not in there and not x.is_finish}
+        empty = (new_walls.lacking(lines, _held(done), x.item) if x.item in db.NEW_WALLS.values() else {
+            st: elsewhere.get((st, x.item)) or _why_none(h, st, x.item, parts.get(st)) for st, h in held_ if (st, x.item) not in there and not x.is_finish})
         how = [x.how, *([f"without {' and '.join(gone)}, not measured"] if gone else []), *(f"the {st} is not in it: {why}" for st, why in empty.items())]
         return replace(x, how="; ".join(how), without=(*gone, *empty))
     return [said(x) if (x.storey, x.what) == (li.HOUSE, li.TOTAL) else x for x in lines]
@@ -240,15 +246,17 @@ def _stairs_unread(lines: list[li.Line], of: Collection[str], done: Sequence[an.
                       if x.storey in of and x.item in (li.FLOOR, li.CEILING) and (x.storey, x.room, x.item) not in but else [])
 
 
-def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt]) -> list[li.Line]:
+def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt], of: Mapping[str, held.Held]) -> list[li.Line]:
     """A job that is not all new, and nothing tells the old from the new: every line and every total says so. It is the open question "Is all of this new work?" itself, now on what it bears on, so it stands on "Questions" once.
     A length of walls that the old plan parts says how much of it is not clear; where nothing of it is, and the floor has a new wall,
     this one doubt does not reach it (W1.529)."""
     new = [replace(d, kind="some_there", of=d.asks, found=SOME_STAYS) for d in doubts if d.asks == "status"][:1]
     of_rooms = {(x.storey, x.item) for x in lines if x.what != li.TOTAL and not x.work}
+    settled = new_walls.settled(lines, of)
 
     def found(x: li.Line) -> list[db.Doubt]:
-        if x.made == STANDS or x.work:                        # a person said so of this very wall (W1.572), or what the work is (W1.569)
+        # a person said so of this very wall (W1.572), or of all that stands on its floor (W1.589), or what the work is (W1.569)
+        if x.made == STANDS or x.work or x.storey in settled and x.item in (li.INSIDE_WALL, *db.AREAS):
             return []
         if x.what == li.TOTAL and not any(x.storey in (st, li.HOUSE) and item == x.item for st, item in of_rooms):
             return []
