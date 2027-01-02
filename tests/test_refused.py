@@ -37,3 +37,27 @@ def test_the_largest_comes_first_and_what_cannot_be_used_is_said(tmp_path):
     for argv in ([], ["Smith House=x"], ["P-901=x", "P-901=y"], [f"P-901={tmp_path}"]):
         with pytest.raises(SystemExit, match="Stopped"):
             refused.main(argv)
+
+
+def test_a_run_with_no_draft_is_never_told_as_one_that_refused_nothing(tmp_path, monkeypatch):
+    """One that waits at the second stop, one that broke off on its last start, and one whose status file is gone."""
+    from bim.run import listing
+    from tests.test_refusals import job
+    waits = job(tmp_path / "waits", missing())
+    waits.go()
+    drafted(tmp_path / "gone", missing())
+    (tmp_path / "gone" / "status.jsonl").unlink()
+    drafted(tmp_path / "broke", missing())
+    assert len(refused.of_run("P-900", tmp_path / "broke")) == 1
+
+    def breaks(*_, **__):
+        raise OSError("no space left")
+    monkeypatch.setattr(listing, "draft", breaks)
+    from bim.run.run import go
+    from tests.test_run_large_gap import Seen
+    from tests.test_run_parts import F, G
+    with pytest.raises(OSError, match="no space"):
+        go(Seen({G: (missing(), d.doors()), F: (d.upper(), d.doors())}), tmp_path / "broke")
+    for x in ("waits", "gone", "broke"):
+        with pytest.raises(SystemExit, match="Stopped: P-900: its folder has no run that came to a draft"):
+            refused.main([f"P-900={tmp_path / x}"])

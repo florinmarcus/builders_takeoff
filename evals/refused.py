@@ -25,14 +25,14 @@ class Floor:
 
 
 def of_run(house: str, run: Path) -> list[Floor]:
-    """The floors of a run that its last start refused."""
+    """The floors of a run that its last start refused. One with no draft, as it waits at a stop or broke off, tells nothing: it is never "none refused"."""
     from bim.run.refusals import KEY
     from bim.run.run import READING
-    first = run / "gate1" / "answer.json"
-    if not first.exists():
-        raise Stopped(f"{house}: there is no run in its folder, as its first stop has no answer")
+    first, facts = run / "gate1" / "answer.json", last_facts(run)
+    if not first.exists() or ("draft", "") not in facts:      # told last of all, when the draft is there
+        raise Stopped(f"{house}: its folder has no run that came to a draft: it waits at a stop, broke off, or is none")
     order = [f["name"].strip() for f in json.loads(first.read_text(encoding="utf-8"))["floors"]]
-    no = {st: x[KEY] for (step, st), x in last_facts(run).items() if step == READING and KEY in x}
+    no = {st: x[KEY] for (step, st), x in facts.items() if step == READING and KEY in x}
     return [Floor(house, n, x["name"], x.get("found_m2", 0.0), sum(x.get("in_no_room_m2", ()))) for n, st in enumerate(order, 1) if (x := no.get(st))]
 
 

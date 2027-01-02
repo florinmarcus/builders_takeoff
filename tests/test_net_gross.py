@@ -587,6 +587,12 @@ def test_what_a_change_refuses_is_told_the_bad_and_the_good_by_name_and_how_righ
     assert ng.refused([old], [stopped]) == []                                                  # it stopped for another reason: that is no refusal
 
 
+def test_a_floor_that_truly_has_none_is_bad_only_where_we_made_some_up():
+    """As the outside doors of an upper floor."""
+    got = ng.refused([[one("P-1", 1, 0), one("P-1", 2, 0, over=2)]], [[one("P-1", 1, 0, why=NO), one("P-1", 2, 0, why=NO)]], "doors")
+    assert got[0].endswith("1 that had 10% gross or more: P-1 floor 2 (nothing true).") and got[1] == "Lost with them: 1 under 10% gross: P-1 floor 1 (0%)."
+
+
 def test_of_two_readings_the_mean_counts_and_one_that_refuses_is_told():
     old = [[one("P-1", 1, 100, over=x), one("P-2", 1, 100)] for x in (4, 20)]
     new = [[one("P-1", 1, 100, why=NO), one("P-2", 1, 100)], old[0]]

@@ -298,11 +298,9 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     dark = [h for h in old[0] if any(of(side, h, "unknown") != [0] * len(side) for side in (old, new))]
     (all_, still), (silent, quiet) = moved(None, "gross"), moved(None, "silent")
 
-    def share(side: Sequence[Mapping[str, Sums]], h: str) -> float:
-        """Of a house that truly has none: nothing, or wrong whole where we made some up."""
-        gross, true = mean(side, h, "gross"), mean(side, h, "true")
-        return gross / true if true > EPS else math.inf if gross > EPS else 0.0
-    spoilt = [h for h in up if share(old, h) < GOOD <= share(new, h) - EPS]
+    def off(side: Sequence[Mapping[str, Sums]], h: str) -> float:
+        return _off(mean(side, h, "gross"), mean(side, h, "true"))
+    spoilt = [h for h in up if off(old, h) < GOOD <= off(new, h) - EPS]
     stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all"] if not dark and silent > quiet + EPS else []),
              *(f"{h} was under {GOOD:.0%} gross and is over it" for h in spoilt), *map(NO_MORE.format, stopped)]
     both = f"{len(down)} {'house' if len(down) == 1 else 'houses'} better and {len(up)} worse"
@@ -318,6 +316,11 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     why = ("nothing moved" if not up and not down else "all together it did not go down by more than the noise" if all_ >= -still - EPS else
            "one house only" if len(down) < 2 else "what is wrong with no word may have gone up")
     return Verdict("not proven", "; ".join([why, *([gain] if all_ < -still - EPS else []), *told]), noise)
+
+
+def _off(gross: float, true: float) -> float:
+    """What part of the true amount is wrong. Where there truly is none: nothing, or wrong whole where we made some up."""
+    return gross / true if true > EPS else math.inf if gross > EPS else 0.0
 
 
 def everywhere(measure: Mapping, ours: Mapping) -> list[Floor]:
@@ -345,7 +348,7 @@ def refused(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]], unit
     no = {at: n for at in ran(sides[0]) if (n := sum(at in r and r[at].why == REFUSED for r in sides[1]))}
     if not no:
         return []
-    off = {at: mean(sides[0], at, "gross") / true if (true := mean(sides[0], at, "true")) > EPS else math.inf for at in no}
+    off = {at: _off(mean(sides[0], at, "gross"), mean(sides[0], at, "true")) for at in no}
 
     def named(of: Sequence[tuple[str, int]]) -> str:
         return ": " * bool(of) + ", ".join(f"{h} floor {n} ({f'{off[h, n]:.0%}' if off[h, n] < math.inf else 'nothing true'}"
