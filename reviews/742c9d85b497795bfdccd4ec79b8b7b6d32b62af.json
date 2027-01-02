@@ -1,0 +1,83 @@
+{
+  "tree": "742c9d85b497795bfdccd4ec79b8b7b6d32b62af",
+  "head": "5b67de2f8e38416c7e0ba1ae68553b7c7c591070",
+  "base": "6665e36a447b1c475b1efa335601cda1215b7577",
+  "branch": "claude/bim-w1.567",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T04:07:59Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/wall_types.py",
+      "kind": "remark",
+      "problem": "The refusal of a wall type now raises `BadAnswer`, so it stops the run instead of costing the floor, and I found no test in tests/ that makes this refusal. Going back to `ValueError` would turn a person's refused answer into a floor marked as 'a fault of ours', with no test failing.",
+      "fix": "Add a test in tests/test_run_faults.py, or beside the wall-type tests, in which `say_type` refuses a typed wall type during `hold`, and assert that `faults.BadAnswer` is raised."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/faults.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/run.py",
+        "bim/run/view.py",
+        "tests/test_faults.py",
+        "tests/test_viewer_on_disk.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/wall_types.py",
+          "kind": "remark",
+          "problem": "The refusal of a wall type now raises `BadAnswer`, so it stops the run instead of costing the floor, and I found no test in tests/ that makes this refusal. Going back to `ValueError` would turn a person's refused answer into a floor marked as 'a fault of ours', with no test failing.",
+          "fix": "Add a test in tests/test_run_faults.py, or beside the wall-type tests, in which `say_type` refuses a typed wall type during `hold`, and assert that `faults.BadAnswer` is raised."
+        }
+      ],
+      "seconds": 70.3,
+      "tokens": {
+        "input": 424677,
+        "output": 9724
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim.md",
+        "architecture/design/faults.md",
+        "architecture/design/questions.md",
+        "architecture/design/reader-heights.md",
+        "architecture/flows.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.567.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 37.0,
+      "tokens": {
+        "input": 142878,
+        "output": 5453
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 107.5,
+  "tokens": {
+    "input": 567555,
+    "output": 15177
+  }
+}

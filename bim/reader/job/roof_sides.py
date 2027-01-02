@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.roof_elements import ROOF_PARTS, SIDE_KINDS
+from bim.faults import Refused
 from bim.reader.job.roof_lines import RoofLine
 from bim.reader.tolerances import TOL
 
@@ -59,7 +60,7 @@ class RoofPicks:
     outline_short: bool = False      # a loop of the outline could not be made
 
 
-class Bad(ValueError):
+class Bad(Refused, ValueError):
     """What is wrong with an answer, in words the AI can act on."""
 
 

@@ -1,0 +1,67 @@
+{
+  "tree": "b024b3f95e8ca9545a654ff75ba87edf8205bae5",
+  "head": "6b31b748bb062249aadf195813dea0a6bad22203",
+  "base": "5876775d9eaa885c3160687a711c185e36fe68d3",
+  "branch": "claude/bim-w1.567",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:25:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.567.md",
+      "kind": "remark",
+      "problem": "The floor's guard catches all that trips in `_floor` and `_read`, and only 'stopped by hand' and a fault in the sums go through. `_floor` also raises `Refused` when a person's answer is bad: `gates.look`, or a second scale given after the same one (`bim/run/run.py`, 'Change one of the answers in ...'). Today that stops the job and says what to change. Under the brief it could become a floor not measured and a finished draft, and the brief does not say which is meant.",
+      "fix": "Say in part B whether a refusal of a person's answer at a stop still stops the job, as today, or costs the floor. If it stops the job, list it with 'stopped by hand' and the sums, and add a planted case for it."
+    },
+    {
+      "file": "requirements/briefs/W1.567.md",
+      "kind": "remark",
+      "problem": "P-049's step-04 floor is named as a floor with the problem, and may be 'refused in words or read' (TOLD). Another mark says no floor of a known house is refused by a limit (STOPS), and 'Known' is 'all of it'. A developer cannot tell whether a `TooHeavy` refusal of that floor is allowed or stops the merge. Nor can they tell whether that floor's memory counts towards the 'largest seen' used for the four-times limit.",
+      "fix": "Say whether P-049's step-04 floor is excepted from the 'no known floor refused by a limit' mark, and whether its figures are left out of the largest seen."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.567.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.567.md",
+          "kind": "remark",
+          "problem": "The floor's guard catches all that trips in `_floor` and `_read`, and only 'stopped by hand' and a fault in the sums go through. `_floor` also raises `Refused` when a person's answer is bad: `gates.look`, or a second scale given after the same one (`bim/run/run.py`, 'Change one of the answers in ...'). Today that stops the job and says what to change. Under the brief it could become a floor not measured and a finished draft, and the brief does not say which is meant.",
+          "fix": "Say in part B whether a refusal of a person's answer at a stop still stops the job, as today, or costs the floor. If it stops the job, list it with 'stopped by hand' and the sums, and add a planted case for it."
+        },
+        {
+          "file": "requirements/briefs/W1.567.md",
+          "kind": "remark",
+          "problem": "P-049's step-04 floor is named as a floor with the problem, and may be 'refused in words or read' (TOLD). Another mark says no floor of a known house is refused by a limit (STOPS), and 'Known' is 'all of it'. A developer cannot tell whether a `TooHeavy` refusal of that floor is allowed or stops the merge. Nor can they tell whether that floor's memory counts towards the 'largest seen' used for the four-times limit.",
+          "fix": "Say whether P-049's step-04 floor is excepted from the 'no known floor refused by a limit' mark, and whether its figures are left out of the largest seen."
+        }
+      ],
+      "seconds": 29.5,
+      "tokens": {
+        "input": 167489,
+        "output": 4481
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 29.5,
+  "tokens": {
+    "input": 167489,
+    "output": 4481
+  }
+}

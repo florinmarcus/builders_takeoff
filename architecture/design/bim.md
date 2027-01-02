@@ -74,7 +74,7 @@ flowchart LR
 - **The BIM model lane.** One interface: `add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_room`, `add_dimensions`,
   `close_storey`. Every call is checked; the
   answer is **Accepted** (an id) or **Refused** (rule, numbers, nearby ids, hint), and a refusal leaves the BIM model
-  unchanged. Built: the contract and the checks on each of these ([bim model](bim-model.md)).
+  unchanged. It is returned, never raised: what is raised, and what each kind costs, is [when something breaks](faults.md#the-kinds). Built: the contract and the checks on each of these ([bim model](bim-model.md)).
 - **The AI lane, as designed.** Three jobs: title blocks code cannot read (not built), labels (stage 2 below: built, run by a Claude
   session, never by our server), and the optional reviewer, who raises questions and changes no number (not built).
   Today there is a fourth: the rough rooms reading (`proto/w1232/`) also asks the AI to trace walls and piers no finder gives whole.

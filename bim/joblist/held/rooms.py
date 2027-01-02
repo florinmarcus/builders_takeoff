@@ -7,6 +7,7 @@ import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
+from bim.faults import BadAnswer
 from bim.bimmodel import Basis, Edge, Room, RoomIn, Source, Told, Value
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
@@ -75,7 +76,7 @@ def check_names(r: Reading, asks: Sequence[ak.Ask]) -> None:
                 *(ref for x in asks for st, ref in (*x.rooms, *x.units) if st == r.storey)):
         if len(both := rooms_called(r, ref)) > 1:
             where = " or ".join("({:.1f}, {:.1f})".format(*r.up(n["at"])) for n in r.answers["names_read"] if n["name"] == ref)
-            raise ValueError(f"{r.storey}: {len(both)} rooms go by the name {ref!r}. Say which by a place in it: {where}")
+            raise BadAnswer(f"{r.storey}: {len(both)} rooms go by the name {ref!r}. Say which by a place in it: {where}")
 
 
 def as_changed(r: Reading, h: Held) -> tuple[dict, list[tuple[str, str]], dict[str, tuple[str, ...]]]:

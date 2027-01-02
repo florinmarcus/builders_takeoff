@@ -221,7 +221,7 @@ def _band(ws: Worksheet, row: int, text: str, fill: PatternFill, size: int, colu
 def _line(ws: Worksheet, row: int, x: DraftLine, rooms: Rooms) -> int:
     at = {name: c for c, (name, _) in enumerate(rooms.columns, 1)}
     words, trust = at["Description"], at["How far to trust it"]
-    its = (x.ref, x.line.storey, x.description, x.line.quantity, x.line.unit, x.how, "\n".join(x.sheets), x.state, "\n".join(x.words))
+    its = (x.ref, x.storey, x.description, x.line.quantity, x.line.unit, x.how, "\n".join(x.sheets), x.state, "\n".join(x.words))
     after = _row(ws, row, rooms.beside(x, its), rooms.columns)
     for cell in (ws.cell(n, c) for n in range(row, after) for c in range(1, len(rooms.columns) + 1) if x.is_total):
         cell.fill, cell.font = TOTAL, Font(name=FONT, size=10, bold=cell.column <= at["Unit"])

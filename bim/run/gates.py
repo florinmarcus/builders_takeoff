@@ -10,6 +10,7 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 
+from bim import faults
 from bim.joblist.floor_said import PLACE, FloorAnswer
 from bim.run import whole
 from bim.run.clock import TIMES
@@ -23,7 +24,7 @@ ITSELF = 0.5                               # two boxes on one page that share so
 NONE, ALL = "none", "all"                  # how much of a space that is not counted is floor; or a number of m2
 
 
-class Refused(ValueError):
+class Refused(faults.BadAnswer):
     """An answer the run cannot use, and why."""
 
 

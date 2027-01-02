@@ -1,0 +1,72 @@
+{
+  "tree": "4d8782bde7174ecca735943072dbd3d7a5005598",
+  "head": "388213709e85a7ad4dc59f6ae05f16db60260480",
+  "base": "808bf229236f29872fe5bb46f1e4142389c2875c",
+  "branch": "claude/bim-w1.567",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:04:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.567.md",
+      "kind": "remark",
+      "problem": "Under Marks, the brief makes a STOPS mark of a test that `except Exception` stands only in the three tops and the log. Line 14 and `architecture/design/faults.md` give that test to W1.575, and I found no such test in `tests/`. The mark also reads as false today: `ai/tasks.py:95` has an `except Exception` (Settled 2 says it stays), and so do `evals/keep.py` and several files in `tools/`. A fresh session cannot tell whether W1.567 must write this test to be done.",
+      "fix": "Reword the mark to say that the test and the list of every `except` with its reason are W1.575, so neither stops W1.567. State its scope: the run's code under `bim/`, with `ai/tasks.py` as a named exception. In Settled 2, say \"named in W1.575's test\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/test_run_faults.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.9,
+      "tokens": {
+        "input": 265795,
+        "output": 3557
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.567.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.567.md",
+          "kind": "remark",
+          "problem": "Under Marks, the brief makes a STOPS mark of a test that `except Exception` stands only in the three tops and the log. Line 14 and `architecture/design/faults.md` give that test to W1.575, and I found no such test in `tests/`. The mark also reads as false today: `ai/tasks.py:95` has an `except Exception` (Settled 2 says it stays), and so do `evals/keep.py` and several files in `tools/`. A fresh session cannot tell whether W1.567 must write this test to be done.",
+          "fix": "Reword the mark to say that the test and the list of every `except` with its reason are W1.575, so neither stops W1.567. State its scope: the run's code under `bim/`, with `ai/tasks.py` as a named exception. In Settled 2, say \"named in W1.575's test\"."
+        }
+      ],
+      "seconds": 14.9,
+      "tokens": {
+        "input": 88737,
+        "output": 2102
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 42.8,
+  "tokens": {
+    "input": 354532,
+    "output": 5659
+  }
+}

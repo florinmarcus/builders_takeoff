@@ -1,0 +1,74 @@
+{
+  "tree": "fe83f97f03b32f524bb760a1563f71502891d32c",
+  "head": "91525eddcbd9b0ec3f48bf6206bc0dcc13e53201",
+  "base": "3dc1655b0c7fa4e0376ab865a979493ff08327ef",
+  "branch": "claude/bim-w1.567",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T05:52:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.567.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_run_faults.py",
+      "kind": "remark",
+      "problem": "The new test calls only `_told_before`. I found no test that puts an old-format steps.json (`failed` set, no `told` or `ours`) through `Proto.read`. If the merge `_told_before(got[\"failed\"]) | got` in proto/w1451/steps.py were dropped or its order reversed, a saved run from older code could break or lose its newer `told` words with this test still passing.",
+      "fix": "Add a test that saves such a steps.json for a floor, calls `read`, and asserts that it returns the expected `failed` words without raising. Add a second case where saved `told` and `ours` take precedence over the derived ones."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/test_run_faults.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_run_faults.py",
+          "kind": "remark",
+          "problem": "The new test calls only `_told_before`. I found no test that puts an old-format steps.json (`failed` set, no `told` or `ours`) through `Proto.read`. If the merge `_told_before(got[\"failed\"]) | got` in proto/w1451/steps.py were dropped or its order reversed, a saved run from older code could break or lose its newer `told` words with this test still passing.",
+          "fix": "Add a test that saves such a steps.json for a floor, calls `read`, and asserts that it returns the expected `failed` words without raising. Add a second case where saved `told` and `ours` take precedence over the derived ones."
+        }
+      ],
+      "seconds": 26.4,
+      "tokens": {
+        "input": 228686,
+        "output": 3456
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.3,
+      "tokens": {
+        "input": 91908,
+        "output": 3350
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 49.8,
+  "tokens": {
+    "input": 320594,
+    "output": 6806
+  }
+}
