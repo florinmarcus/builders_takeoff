@@ -1,0 +1,155 @@
+{
+  "tree": "282e1c02aaf873c85b3920f3a810aed5d001445b",
+  "head": "a55cd97b55edf0c601108198fd9d39b0fd30a74e",
+  "base": "5495322499583eab9e20b3c4e3ce68d6b2a61651",
+  "branch": "claude/bim-w1.579",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T03:17:16Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.579.md",
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`refused()` sets `off` to inf for every refused floor whose true amount is 0, even when its gross is also 0. Such a floor is then counted and named under \"had 10% gross or more\". `compared` calls `refused` for walls and doors too, where this input is ordinary: an upper floor has no outside doors and we said none. If that floor is refused, the count of bad floors goes up and the count of good floors lost goes down. `verdict`'s own `share()` treats the same case as 0.0.",
+      "fix": "Use the same rule as `share()`: off = gross/true if true > EPS, else inf if the mean gross > EPS, else 0.0. Add a test of a refused floor with true 0 and gross 0, which must appear under \"Lost with them\"."
+    },
+    {
+      "file": "evals/refused.py",
+      "kind": "wrong number",
+      "problem": "`of_run` checks only that `gate1/answer.json` exists, not that the run is done. Take a run that broke off on its last start, or has not reached the second stop, or has no status file. `last_facts` then gives no READING entry with `not_supported`. The house is counted among the houses with 0 refused floors (\"0 floors refused, on 0 of 1 houses\"), although nobody knows what it would refuse. `net_gross.of_run` stops on such a run.",
+      "fix": "Raise `Stopped` for a house whose run has no draft (`run/draft/*.xlsx`) or no status file, as `net_gross.of_run` does. Add a test with a run that waits at the second stop and one that broke off."
+    },
+    {
+      "file": "evals/refused.py",
+      "kind": "remark",
+      "problem": "`no_room_m2` adds up the rough sizes of the spaces in no room, then prints and sorts by that sum. `large_gap` says rough sizes are named one by one and never summed, and the brief says no number is made out of a rough size. Also, `x.get(\"found_m2\", 0.0)` and `x.get(\"in_no_room_m2\", ())` print 0.0 m2 for any other line of the refusal list that does not record these, such as the one in `test_a_new_line_of_the_list_is_refused_with_no_change_of_the_run`.",
+      "fix": "Print the rough sizes one by one, or record in the design page that this sum is only for ordering. Print \"-\" where a refusal records no m2."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "remark",
+      "problem": "The verdict rule does not mention the exception that this change adds. It says a floor that ran and does not run makes a change 'worse'. evals-by-house.md, ADR 0274 and the print in `net_gross.py` say that a change meant to refuse is judged by what it refuses, not by the verdict. That is the architect's rule until Florin agrees.",
+      "fix": "Under 'By the overall gain', add one sentence: a change meant to refuse floors is judged by the figures in evals-by-house.md#what-was-refused. Say that this is the architect's rule and that Florin has not yet agreed (ADR 0274)."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The new bullet under 'A large part is missing' says that what follows is said only of a floor that a person brought back. The bullets that follow include reading the floor again, which is offered at stop 2 on a refused floor before anyone brings it back.",
+      "fix": "Change the bullet to: 'Since W1.579 such a floor is not supported. The words on the first sheet are said of one that a person brought back; reading it again is offered either way.'"
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The doc says the verdict always says 'all together in m2'. `verdict` in `evals/net_gross.py` gives no total when all houses together moved no more than the noise ('nothing moved', 'all together it did not go down by more than the noise'). It gives none either when the amounts prove nothing.",
+      "fix": "Write: 'It says all together in m2 where that moved by more than the noise', or have `verdict` always print the total."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/not_supported.py",
+        "bim/run/floor_questions.py",
+        "bim/run/large_gap.py",
+        "bim/run/question.py",
+        "bim/run/refusals.py",
+        "bim/run/run.py",
+        "evals/net_gross.py",
+        "evals/refused.py",
+        "tests/test_floor_questions.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py",
+        "tests/test_refusals.py",
+        "tests/test_refused.py",
+        "tests/test_run_large_gap.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`refused()` sets `off` to inf for every refused floor whose true amount is 0, even when its gross is also 0. Such a floor is then counted and named under \"had 10% gross or more\". `compared` calls `refused` for walls and doors too, where this input is ordinary: an upper floor has no outside doors and we said none. If that floor is refused, the count of bad floors goes up and the count of good floors lost goes down. `verdict`'s own `share()` treats the same case as 0.0.",
+          "fix": "Use the same rule as `share()`: off = gross/true if true > EPS, else inf if the mean gross > EPS, else 0.0. Add a test of a refused floor with true 0 and gross 0, which must appear under \"Lost with them\"."
+        },
+        {
+          "file": "evals/refused.py",
+          "kind": "wrong number",
+          "problem": "`of_run` checks only that `gate1/answer.json` exists, not that the run is done. Take a run that broke off on its last start, or has not reached the second stop, or has no status file. `last_facts` then gives no READING entry with `not_supported`. The house is counted among the houses with 0 refused floors (\"0 floors refused, on 0 of 1 houses\"), although nobody knows what it would refuse. `net_gross.of_run` stops on such a run.",
+          "fix": "Raise `Stopped` for a house whose run has no draft (`run/draft/*.xlsx`) or no status file, as `net_gross.of_run` does. Add a test with a run that waits at the second stop and one that broke off."
+        },
+        {
+          "file": "evals/refused.py",
+          "kind": "remark",
+          "problem": "`no_room_m2` adds up the rough sizes of the spaces in no room, then prints and sorts by that sum. `large_gap` says rough sizes are named one by one and never summed, and the brief says no number is made out of a rough size. Also, `x.get(\"found_m2\", 0.0)` and `x.get(\"in_no_room_m2\", ())` print 0.0 m2 for any other line of the refusal list that does not record these, such as the one in `test_a_new_line_of_the_list_is_refused_with_no_change_of_the_run`.",
+          "fix": "Print the rough sizes one by one, or record in the design page that this sum is only for ordering. Print \"-\" where a refusal records no m2."
+        }
+      ],
+      "seconds": 61.8,
+      "tokens": {
+        "input": 202360,
+        "output": 8541
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "decisions/0274-a-floor-we-do-not-support-is-in-no-number.md",
+        "requirements/briefs/W1.577.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "remark",
+          "problem": "The verdict rule does not mention the exception that this change adds. It says a floor that ran and does not run makes a change 'worse'. evals-by-house.md, ADR 0274 and the print in `net_gross.py` say that a change meant to refuse is judged by what it refuses, not by the verdict. That is the architect's rule until Florin agrees.",
+          "fix": "Under 'By the overall gain', add one sentence: a change meant to refuse floors is judged by the figures in evals-by-house.md#what-was-refused. Say that this is the architect's rule and that Florin has not yet agreed (ADR 0274)."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The new bullet under 'A large part is missing' says that what follows is said only of a floor that a person brought back. The bullets that follow include reading the floor again, which is offered at stop 2 on a refused floor before anyone brings it back.",
+          "fix": "Change the bullet to: 'Since W1.579 such a floor is not supported. The words on the first sheet are said of one that a person brought back; reading it again is offered either way.'"
+        },
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The doc says the verdict always says 'all together in m2'. `verdict` in `evals/net_gross.py` gives no total when all houses together moved no more than the noise ('nothing moved', 'all together it did not go down by more than the noise'). It gives none either when the amounts prove nothing.",
+          "fix": "Write: 'It says all together in m2 where that moved by more than the noise', or have `verdict` always print the total."
+        }
+      ],
+      "seconds": 40.7,
+      "tokens": {
+        "input": 329443,
+        "output": 5976
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 102.6,
+  "tokens": {
+    "input": 531803,
+    "output": 14517
+  }
+}

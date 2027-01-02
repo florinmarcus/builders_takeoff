@@ -38,7 +38,8 @@ SAYS_NOTHING = ("level", "status", "some_there", "finish", "type", "units", "cei
 TOTAL = "All rooms listed"
 # Why a floor did not run, by how the run's own reason begins (`bim/run/run.py`). Never its words: they may hold the name of a file, and so of a client
 REASONS = {"Nobody knows its scale": "no scale was found, and nobody gave one", "Nobody answered": "nobody answered whether its scale and outline are right",
-           "A person left this floor out": "a person left it out", "A person said at the second stop that its outline is wrong": "a person said that its outline is wrong"}
+           "A person left this floor out": "a person left it out", "A person said at the second stop that its outline is wrong": "a person said that its outline is wrong",
+           "Not supported": (REFUSED := "our tool does not support it")}
 NOT_READ, BROKE_OFF = "it could not be read", "the run broke off"
 
 
@@ -303,32 +304,33 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     if unproved := unproved or ("fresh answers need two readings a side" if not saved and min(len(old), len(new)) < 2 else ""):
         return Verdict("worse" if stopped else "not proven", "; ".join([*map(NO_MORE.format, stopped), unproved]))
 
-    def of(side: Sequence[Mapping[str, Sums]], house: str | None, what: str) -> list[float]:
-        return [sum(getattr(x, what) for h, x in r.items() if house in (None, h)) for r in side]
+    def of(side: Sequence[Mapping[str, Sums]], what: str, *houses: str) -> list[float]:
+        return [sum(getattr(x, what) for h, x in r.items() if h in houses) for r in side]
 
-    def mean(side: Sequence[Mapping[str, Sums]], house: str | None, what: str) -> float:
-        return sum(x := of(side, house, what)) / len(x)
+    def mean(side: Sequence[Mapping[str, Sums]], what: str, *houses: str) -> float:
+        return sum(x := of(side, what, *houses)) / len(x)
 
-    def moved(house: str | None, what: str) -> tuple[float, float]:
-        """By how much, and how much is noise."""
-        return mean(new, house, what) - mean(old, house, what), max([STILL_M2, *([] if saved else [max(x) - min(x) for x in (of(old, house, what), of(new, house, what))])])
-    every = {h: moved(h, "gross") for h in old[0]}
+    def moved(what: str, *houses: str) -> tuple[float, float]:
+        """Of these houses together: by how much, and how much is noise."""
+        return (mean(new, what, *houses) - mean(old, what, *houses),
+                max([STILL_M2, *([] if saved else [max(x) - min(x) for x in (of(old, what, *houses), of(new, what, *houses))])]))
+    every = {h: moved("gross", h) for h in old[0]}
     noise = {h: n for h, (_, n) in every.items()}
     up, down = [h for h, (x, n) in every.items() if x > n + EPS], [h for h, (x, n) in every.items() if x < -n - EPS]
-    dark = [h for h in old[0] if any(of(side, h, "unknown") != [0] * len(side) for side in (old, new))]
-    (all_, still), (silent, quiet) = moved(None, "gross"), moved(None, "silent")
+    dark = [h for h in old[0] if any(of(side, "unknown", h) != [0] * len(side) for side in (old, new))]
+    but = f" but {', '.join(dark)}" if dark else ""
+    known = [h for h in old[0] if h not in dark]              # a silent rise on these stops, whatever the others hide
+    (all_, still), (silent, quiet) = moved("gross", *old[0]), moved("silent", *known)
 
-    def share(side: Sequence[Mapping[str, Sums]], h: str) -> float:
-        """Of a house that truly has none: nothing, or wrong whole where we made some up."""
-        gross, true = mean(side, h, "gross"), mean(side, h, "true")
-        return gross / true if true > EPS else math.inf if gross > EPS else 0.0
-    spoilt = [h for h in up if share(old, h) < GOOD <= share(new, h) - EPS]
-    stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all"] if not dark and silent > quiet + EPS else []),
+    def off(side: Sequence[Mapping[str, Sums]], h: str) -> float:
+        return _off(mean(side, "gross", h), mean(side, "true", h))
+    spoilt = [h for h in up if off(old, h) < GOOD <= off(new, h) - EPS]
+    stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all{but}"] if silent > quiet + EPS else []),
              *(f"{h} was under {GOOD:.0%} gross and is over it" for h in spoilt), *map(NO_MORE.format, stopped)]
     both = f"{len(down)} {'house' if len(down) == 1 else 'houses'} better and {len(up)} worse"
     apart = all_ < -still - EPS and len(up) > len(down) or all_ > still + EPS and len(down) > len(up)
     told = [both, *(["the two ways do not agree, so the architect decides"] if apart else []), *(f"{h} got worse by {every[h][0]:.1f} {unit}" for h in up),
-            *(f"on {h} more is wrong with no word, by {x:.1f} {unit}" for h in old[0] if h not in dark and (x := moved(h, "silent")[0]) > moved(h, "silent")[1] + EPS),
+            *(f"on {h} more is wrong with no word, by {x:.1f} {unit}" for h in known if (x := moved("silent", h)[0]) > moved("silent", h)[1] + EPS),
             *([f"the silent part of {', '.join(dark)} is not compared"] if dark else [])]
     if stops:
         return Verdict("worse", "; ".join([*stops, *([f"all together down by {-all_:.1f} {unit}"] if all_ < -still - EPS else []), *told]), noise)
@@ -338,6 +340,11 @@ def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]]
     why = ("nothing moved" if not up and not down else "all together it did not go down by more than the noise" if all_ >= -still - EPS else
            "one house only" if len(down) < 2 else "what is wrong with no word may have gone up")
     return Verdict("not proven", "; ".join([why, *([gain] if all_ < -still - EPS else []), *told]), noise)
+
+
+def _off(gross: float, true: float) -> float:
+    """What part of the true amount is wrong. Where there truly is none: nothing, or wrong whole where we made some up."""
+    return gross / true if true > EPS else math.inf if gross > EPS else 0.0
 
 
 def everywhere(measure: Mapping, ours: Mapping) -> list[Floor]:
@@ -350,6 +357,33 @@ def no_longer(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]]) ->
     def ran(side: Sequence[Sequence[Floor]]) -> set[tuple[str, int]]:
         return set.intersection(*({(x.house, x.number) for x in r if x.ran} for r in side))
     return [f"{h}, floor {n}," for h, n in sorted(ran(old) - ran(new))]
+
+
+def refused(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]], unit: str = "m2") -> list[str]:
+    """Of a change that is meant to refuse (W1.579): which floors that ran before it refuses, the bad and the good by name, and how right the rest is. Empty: it refuses
+    none. Of two readings the mean counts; a floor that one of the new ones refuses is refused, and that is told."""
+    sides = [[{(x.house, x.number): x for x in r} for r in side] for side in (old, new)]
+
+    def mean(side: Sequence[Mapping[tuple[str, int], Floor]], at: tuple[str, int], what: str) -> float:
+        return sum(getattr(r[at], what) for r in side) / len(side)
+
+    def ran(side: Sequence[Mapping[tuple[str, int], Floor]]) -> list[tuple[str, int]]:
+        return [at for at in side[0] if all(at in r and r[at].ran for r in side)]
+    no = {at: n for at in ran(sides[0]) if (n := sum(at in r and r[at].why == REFUSED for r in sides[1]))}
+    if not no:
+        return []
+    off = {at: _off(mean(sides[0], at, "gross"), mean(sides[0], at, "true")) for at in no}
+
+    def named(of: Sequence[tuple[str, int]]) -> str:
+        return ": " * bool(of) + ", ".join(f"{h} floor {n} ({f'{off[h, n]:.0%}' if off[h, n] < math.inf else 'nothing true'}"
+                                           f"{f', in {no[h, n]} of {len(new)} readings' if no[h, n] < len(new) else ''})" for h, n in of)
+    bad, good = [at for at in no if off[at] >= GOOD], [at for at in no if off[at] < GOOD]
+    left = ran(sides[1])
+    true, was = sum(mean(sides[1], at, "true") for at in left), sum(mean(sides[0], at, "true") for at in ran(sides[0]))
+    return [f"Refused as not supported, of the floors that ran: {len(bad)} that had {GOOD:.0%} gross or more{named(bad)}.",
+            f"Lost with them: {len(good)} under {GOOD:.0%} gross{named(good)}.",
+            f"What still runs: {len(left)} floors, {true:.1f} {unit}{f', {true / was:.0%} of what ran before' if was > EPS else ''}; "
+            f"net {share(sum(mean(sides[1], at, 'net') for at in left), true, '+')}, gross {share(sum(mean(sides[1], at, 'gross') for at in left), true)}."]
 
 
 # ---- out of our own list -----------------------------------------------------------------------------------------------------------------------------
@@ -398,10 +432,10 @@ def _plain(got: Mapping, st: str, scale: float, told: str, shared: object) -> di
             **({"no_amounts": True} if any(d["kind"] == "space" and d["m2"] is None for d in missing) else {})}
 
 
-def _whys(run: Path) -> dict[str, str]:
-    """Why a floor was not read, and under "" that the run broke off, by the last facts of its status file (run.md, "The status file")."""
-    from bim.run.run import READING, RUN, STATUS
-    from bim.run.status import FAILED, STARTED
+def last_facts(run: Path) -> dict[tuple[str, str], Mapping]:
+    """What the last start of a run said last of each step and floor, out of its status file (run.md, "The status file")."""
+    from bim.run.run import RUN, STATUS
+    from bim.run.status import STARTED
     last: dict[tuple[str, str], Mapping] = {}
     for line in (run / STATUS).read_text(encoding="utf-8").splitlines() if (run / STATUS).exists() else ():
         try:
@@ -411,8 +445,15 @@ def _whys(run: Path) -> dict[str, str]:
         if (x["step"], x["state"]) == (RUN, STARTED):         # what an earlier start said counts no more
             last = {}
         last[x["step"], x["floor"]] = x
+    return last
+
+
+def _whys(run: Path) -> dict[str, str]:
+    """Why a floor was not read, and under "" that the run broke off."""
+    from bim.run.run import READING, RUN
+    from bim.run.status import FAILED
     return {st: BROKE_OFF if step == RUN else next((r for of, r in REASONS.items() if x.get("why", "").startswith(of)), NOT_READ)
-            for (step, st), x in last.items() if step in (RUN, READING) and x["state"] == FAILED}
+            for (step, st), x in last_facts(run).items() if step in (RUN, READING) and x["state"] == FAILED}
 
 
 def of_run(run: Path) -> dict:
@@ -538,6 +579,8 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     got = verdict(old, new, a.saved, unit, stopped, unproved)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     print("That is for a change meant to move numbers. One meant to move nothing may differ nowhere: the replay says it.")
+    if no := refused([floors[p] for p in a.old], [floors[p] for p in a.new], unit):
+        print("\n".join(["One meant to refuse is judged by this, and not by the verdict:", *no]))
     return 0
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,7 +18,8 @@ def walls_of(got: Mapping, st: str, asked: Sequence[Mapping], said: object = Non
     """What our file holds of the walls of a floor. `asked`: its open questions; `said`: which of its sides a person said are shared (`bim.run.shared.taken`)."""
     on_line = {e for x in got["lines"] if (x["storey"], x["item"]) == (st, INSIDE_WALL) for e in x["elements"]}      # a wall that an answer took off is held still, and on no line
     held = {i: w for i, w in got.get("walls", {}).items() if w["storey"] == st and (w["external"] or i in on_line)}
-    shared, parts = _shared(held, said)
+    shared, parts = _sides(held, said and said.sides)
+    away, some = _sides(held, said and said.not_home)         # not of this home: the draft has them on a sheet apart (W1.571)
     way, out, by_wall = got.get("around", {}).get(st), [], {}
     for i, w in held.items():
         x = {"id": i, "kind": "inside" if not w["external"] else "shared" if i in shared else "outside", "line": [w["start"], w["end"]],
@@ -32,13 +33,35 @@ def walls_of(got: Mapping, st: str, asked: Sequence[Mapping], said: object = Non
         mine = [{**x, **f, **({"id": f"{i}/{n}", "line": f["outer"]} if n > 1 else {})} for n, f in enumerate(faces, 1)]
         out, by_wall[i] = [*out, *mine], [y["id"] for y in mine]
     parts = [{**p, "walls": [y for i in p["walls"] for y in by_wall[i]]} for p in parts]
-    around = {"round": sum(x["quantity"] for x in lines)} if (lines := [x for x in got["lines"] if x["storey"] == st and x["item"] in (ROUND, SHARED_ROUND)]) else {}
+    out, less = _without(out, {y for i in away for y in by_wall[i]}, [([y for i in p["walls"] for y in by_wall[i]], p["m"]) for p in some])
+    around = {"round": sum(x["quantity"] for x in lines) - less} if (lines := [x for x in got["lines"] if x["storey"] == st and x["item"] in (ROUND, SHARED_ROUND)]) else {}
     if any(w["external"] for w in held.values()) and not lines:
         around = {"ring_open": True}
     if any(w["external"] for w in held.values()) and "around" not in got:                  # made before W1.551
         around["no_way_round"] = True
     return {"walls": out, "lost_walls": [{"kind": d["kind"], "at": d["at"]} for d in asked if d["kind"] in LOST_WALLS],
             **({"ring_ends": ends} if (ends := [d["at"] for d in asked if d["kind"] in AT_ENDS and d["at"]]) else {}), **({"part_shared": parts} if parts else {}), **around}
+
+
+def _without(walls: Sequence[Mapping], away: Collection[str], parts: Sequence[tuple[Sequence[str], float]]) -> tuple[list[dict], float]:
+    """The walls with those that are not of this home in no length, and how many metres of the way round that is. Where a person gave only some metres of a
+    side, and not which, they are taken where it begins: a guess that may count against us, never for us."""
+    out, less = [dict(x) for x in walls], 0.0
+    for x in (x for x in out if x["id"] in away and not x.get("in_no_length")):
+        x["in_no_length"], less = True, less + math.dist(*x.get("outer", x["line"]))
+    for ids, m in parts:
+        for x in (x for x in out if x["id"] in ids and not x.get("in_no_length")):
+            long = math.dist(*x.get("outer", x["line"]))
+            take = min(m, long)
+            m, less = m - take, less + take
+            if long - take < 0.001:
+                x["in_no_length"] = True
+                continue
+            for k in (k for k in ("line", "outer", "near") if k in x):
+                (a, b), its = x[k], math.dist(*x[k])
+                by = min(take / its, 1.0) if its else 0.0
+                x[k] = [[p + (q - p) * by for p, q in zip(a, b, strict=True)], b]
+    return out, less
 
 
 def _edges(got: Mapping, st: str) -> list[tuple]:
@@ -93,17 +116,17 @@ class _Wall:
     thickness: float
 
 
-def _shared(held: Mapping[str, Mapping], said: object) -> tuple[set[str], list[dict]]:
-    """The walls of each side that a person said is shared, by the product's own names of sides; and of a side that is so in part, its walls and the metres. A side that
+def _sides(held: Mapping[str, Mapping], given: Sequence[tuple[str, int, float | None]] | None) -> tuple[set[str], list[dict]]:
+    """The walls of each side that a person gave whole, by the product's own names of sides; and of a side given in part, its walls and the metres. A side that
     is not held now counts for nothing, as in the draft (`bim.joblist.sides.parted`)."""
-    if said is None or not said.sides:
+    if not given:
         return set(), []
     from bim.bimmodel import geometry as g
     from bim.joblist.runs import named, straight
     walls = [_Wall(id=i, start=tuple(w["start"]), end=tuple(w["end"]), length=math.dist(w["start"], w["end"]),
                              thickness=g.distance_to_line(g.midpoint(*map(tuple, w["faces"][0])), tuple(map(tuple, w["faces"][1])))) for i, w in held.items() if w["external"]]
     runs, whole, parts = {named(run)[0]: [w.id for w in run] for run in straight(walls)}, set(), []
-    for place, _, part in said.sides:
+    for place, _, part in given:
         ids = runs.get(place, [])
         if part is None:
             whole |= set(ids)
@@ -129,7 +152,7 @@ def said_of(run: Path) -> dict[str, object]:
     for st, at in last.items():
         answer = gates.answered(at)
         if answer and (at / gates.QUESTION).exists():
-            out[st] = taken(answer, st, {k: v for k, v in json.loads((at / gates.QUESTION).read_text(encoding="utf-8")).items() if k == "sides"})
+            out[st] = taken(answer, st, {k: v for k, v in json.loads((at / gates.QUESTION).read_text(encoding="utf-8")).items() if k in ("sides", "rooms")})
     return out
 
 

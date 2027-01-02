@@ -13,8 +13,10 @@ flowchart LR
     p["what a person said<br/>of each floor<br/>(PartSaid)"] --> c
     s --> c{"scope.parted:<br/>the one cut"}
     c -- theirs --> t["old from new, totals,<br/>'without', 'not measured'"] --> d["the draft"]
-    c -- "the rest" --> o["old from new,<br/>totals"] --> r["the sheet<br/>'Not your work'"]
+    c -- "the rest" --> o["old from new,<br/>totals"] --> r["the sheet<br/>'Not in this draft'"]
 ```
+
+**The cut asks one thing of each line: where does it go?** Into the draft, or aside, with its reason (`scope.ORDER`): "not yours", or ["not of this home"](run-questions.md#what-is-not-of-this-home-w1571). What stands between two rooms, a wall or a door, goes to the first of these three that one of them goes to, so the draft comes first. What stands beside no room goes with the first that the floor has. A room given two reasons is "not of this home".
 
 **Everything before the cut works on the whole floor and knows nothing of a part. What comes after it may read the part** (`Cut.floors`). A first build made the list for a part from the start, and five pieces of code that read the list took their part for the whole floor; `tests/test_part_in_draft.py` has a test for each.
 
@@ -52,9 +54,9 @@ Made after the cut: a kind of work with no line in their part is named, with a w
 
 <a id="the-sheet"></a>
 
-## The sheet "Not your work"
+## The sheet "Not in this draft"
 
-Only where a room is not theirs: the lines of the rest, by kind of work and then by floor, with totals called "total of these rooms", each with its state and its doubts in few words, and no question's number. None of it is in the draft. A total of the whole never stands beside the part without its name.
+Only where a person said that something is not in it: a heading for each reason, "Not your work" and "Not of this home". Under each the lines of the rest, by kind of work and then by floor, with totals called "total of these rooms", each with its state and its doubts in few words, and no question's number. None of it is in the draft. A total of the whole never stands beside the part without its name.
 
 ## The questions at the stops
 
@@ -77,13 +79,13 @@ flowchart TD
 
 | File | What |
 |---|---|
-| `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, whose a room, a door or a stretch of wall is |
+| `bim/joblist/scope.py` | `PartSaid`, what a person said; `parted`, the cut; `Part`, where a room, a door or a stretch of wall goes |
 | `bim/joblist/spans.py` | [which metres of a wall a line holds](#a-part-of-a-wall), and their sums |
 | `bim/run/listing.py` | `Storey.part`, out of what was said at the second stop; `_cut` in `draft`, and what follows it |
-| `bim/run/theirs.py` | what follows the cut: the words of the totals, what is asked, what is not measured |
+| `bim/run/theirs.py` | what follows the cut: the words of the totals, what is asked, what is not measured, and the wall behind what is not of this home |
 | `bim/run/part.py` | what the two stops ask of a part, and what they take |
 | `bim/run/money.py` | `doubts`: no place that bears on lines of the rest alone |
-| `bim/draft/takeoff.py`, `workbook.py` | `not_theirs`, and its sheet |
+| `bim/draft/takeoff.py`, `workbook.py` | `aside`, and its sheet |
 
 ## Tests
 

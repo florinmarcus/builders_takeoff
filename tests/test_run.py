@@ -408,7 +408,8 @@ def test_gate_2_says_in_its_question_and_on_its_picture_that_nothing_checks_the_
     monkeypatch.setattr(pictures.Sheet, "shape", lambda self, loops, colour, *a, **k: colours.append(colour))
     pictures.floor(tmp_path / "in" / "ground.pdf", Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), Reading("Ground floor", up, j.doors(), 50, "P"), q, tmp_path / "p.png")
     assert [x["side"] for x in q["sides"]] == [1, 2, 3, 4] and "Does a side of this house join a neighbour's?" in q["text"]          # W1.531
-    assert sorted(words) == ["No printed size checks this scale.", "not counted", *(f"side {n}" for n in range(1, 5))] and colours.count(pictures.GREY) == 1 and pictures.GREEN in colours
+    assert [x["room"] for x in q["rooms"]] == [1, 2] and "or a room, not of this home" in q["text"]          # W1.571: each room of the list has its number too
+    assert sorted(words) == ["No printed size checks this scale.", "not counted", "room 1", "room 2", *(f"side {n}" for n in range(1, 5))] and colours.count(pictures.GREY) == 1 and pictures.GREEN in colours
 
 
 def test_the_letter_of_a_grey_space_stands_where_it_is_widest_and_lets_the_print_through(tmp_path):
