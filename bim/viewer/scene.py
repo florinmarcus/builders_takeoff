@@ -167,10 +167,11 @@ class _House:
         return list(dict.fromkeys(i for e in x.line.elements if (i := self._id(x.line.storey, e))))
 
     def _of_total(self, x: dr.DraftLine) -> list[str]:
-        """Those of the lines it adds up. One of new walls has no wall that a person said is none of them."""
+        """Those of the lines it adds up. One of new walls has no wall that a person said is none of them, and none of a floor that it lacks."""
         item = db.PART_OF.get(x.line.item, x.line.item)
         less = () if item == x.line.item else WORDS
-        parts = [y for y in self.own if y.line.item == item and not y.line.apart and y.line.made not in less and x.line.storey in (y.line.storey, li.HOUSE)]
+        here = [y for y in self.own if x.line.storey in (y.line.storey, li.HOUSE) and y.line.storey not in x.line.without]
+        parts = [y for y in here if y.line.item == item and not y.line.apart and y.line.made not in less]
         return list(dict.fromkeys(i for y in parts for i in self._things_of(y)))
 
     def _id(self, storey: str, i: str) -> str | None:

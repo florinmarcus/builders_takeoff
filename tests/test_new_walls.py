@@ -154,3 +154,30 @@ def test_the_viewers_file_lights_the_new_walls_for_it_and_none_that_stands():
     of = {x["id"]: set(x["things"]) for x in file["lines"]}
     stands = next(set(x["things"]) for x in file["lines"] if STANDS in x["text"])
     assert of["T.1"] and stands and not of["T.1"] & stands and "every type" in next(x["how"] for x in file["lines"] if x["id"] == "T.1")
+
+
+def two_floors(high_up=True, types_up=True):
+    """A type on each floor; upstairs there may be no height, or no word."""
+    up = floor(st=F, ground=d.upper())
+    q = asked_of(up.reading)
+    types = by_type.taken({**AT, "types": {"S1": {"walls": [x["place"] for x in q["inside_walls"]]}}}, F, q) if types_up else None
+    return floor(said({"S1": {"walls": [QUESTION["inside_walls"][0]["place"]]}})), replace(up, reading=replace(up.reading, types=types, seen=(HIGH,) if high_up else ()))
+
+
+def test_an_area_of_the_house_names_the_floor_that_has_no_height():
+    """Its length is whole, and its areas are the ground floor's alone."""
+    got = together(drafted(*two_floors(high_up=False)))
+    assert not got[li.HOUSE, li.INSIDE_WALL].line.without
+    for item in INSIDE[1:]:
+        x = got[li.HOUSE, item]
+        assert x.line.without == (F,) and x.description.endswith("without First floor") and "the First floor is not in it: no new wall there has a height" in x.how
+    assert not any(x.line.without for x in together(drafted(*two_floors())).values())
+
+
+def test_the_viewer_lights_no_wall_of_a_floor_that_the_total_lacks():
+    from tests.test_viewer_scene import made
+    for types_up in (False, True):
+        file, got, _ = made(*two_floors(types_up=types_up))
+        house = {x.ref for x in got.lines if x.line.item in NEW and x.line.storey == li.HOUSE}
+        on = {t["floor"] for x in file["lines"] if x["id"] in house for t in file["things"] if t["id"] in x["things"]}
+        assert len(house) == 3 and len(on) == 1 + types_up

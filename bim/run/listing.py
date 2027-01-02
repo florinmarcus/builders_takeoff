@@ -153,10 +153,9 @@ def _without(lines: list[li.Line], out: Sequence[Storey], done: Sequence[an.Work
     gone, on = tuple(s.name for s in out), [(st, w.both[0]) for w in done for st in w.both[0].model.storeys]
     held_ = [(st, h) for st, h in on if st not in parts or not parts[st].is_none]
     there = {(x.storey, x.item) for x in lines if x.room and not x.apart}
-    silent = new_walls.silent(lines, _held(done))
 
     def said(x: li.Line) -> li.Line:
-        empty = ({st: new_walls.NOBODY for st, _ in held_ if st in silent} if x.item in db.NEW_WALLS.values() else
+        empty = (new_walls.lacking(lines, _held(done), x.item) if x.item in db.NEW_WALLS.values() else
                  {st: _why_none(h, st, x.item, parts.get(st)) for st, h in held_ if (st, x.item) not in there})
         how = [x.how, *([f"without {' and '.join(gone)}, not measured"] if gone else []), *(f"the {st} is not in it: {why}" for st, why in empty.items())]
         return replace(x, how="; ".join(how), without=(*gone, *empty))

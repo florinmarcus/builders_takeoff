@@ -7,13 +7,14 @@ from collections.abc import Iterable, Mapping, Sequence
 from bim.joblist import doubts as db
 from bim.joblist import lines as li
 from bim.joblist import spans as sp
-from bim.joblist.doubts import NEW_WALLS
+from bim.joblist.doubts import NEW_WALLS, PART_OF
 from bim.joblist.held import Held
 from bim.joblist.old_walls import CLEAR_M
 from bim.joblist.wall_types import SCREEN, STANDS, WORDS
 
 ASIDE = ((SCREEN, "of glazed screen"), (STANDS, "that stand already"))
 NOBODY = "nobody said there which walls are new"
+NO_HEIGHT = "no new wall there has a height"
 
 
 def spoken(lines: Iterable[li.Line], of: Mapping[str, Held]) -> set[str]:
@@ -24,6 +25,13 @@ def spoken(lines: Iterable[li.Line], of: Mapping[str, Held]) -> set[str]:
 def silent(lines: Iterable[li.Line], of: Mapping[str, Held]) -> set[str]:
     """Those of which nobody said so much."""
     return {x.storey for x in lines if x.item == li.INSIDE_WALL} - spoken(lines, of)
+
+
+def lacking(lines: Sequence[li.Line], of: Mapping[str, Held], item: str) -> dict[str, str]:
+    """The floors that the house's total of this item has nothing of, and why: nobody said what is new there, or no new wall there has a height."""
+    quiet, new = silent(lines, of), [x for x in lines if x.made not in WORDS]
+    has, long = ({x.storey for x in new if x.item == y} for y in (PART_OF[item], li.INSIDE_WALL))
+    return {st: NOBODY if st in quiet else NO_HEIGHT for st in of if st in quiet or st in long - has}
 
 
 def settled(lines: Iterable[li.Line], of: Mapping[str, Held]) -> set[str]:
@@ -96,4 +104,4 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["NOBODY", "added", "settled", "silent", "spoken"]
+__all__ = ["NOBODY", "NO_HEIGHT", "added", "lacking", "settled", "silent", "spoken"]
