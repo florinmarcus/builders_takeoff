@@ -1,0 +1,58 @@
+{
+  "tree": "0433ada82a732ae4a541f21ef2d5075e9a16cea4",
+  "head": "7df50adc7f43660fbaa66bf46a6debbf594a7faa",
+  "base": "5b3f0904df57332d9c9fb37a4e1c7401c80c43c6",
+  "branch": "claude/bim-w1.558-c",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:08:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/left_out.py",
+        "tests/test_left_out.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.4,
+      "tokens": {
+        "input": 93559,
+        "output": 2384
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-left-out.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.0,
+      "tokens": {
+        "input": 428112,
+        "output": 4701
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 55.5,
+  "tokens": {
+    "input": 521671,
+    "output": 7085
+  }
+}

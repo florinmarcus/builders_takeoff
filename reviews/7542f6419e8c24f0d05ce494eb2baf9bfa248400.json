@@ -1,0 +1,109 @@
+{
+  "tree": "7542f6419e8c24f0d05ce494eb2baf9bfa248400",
+  "head": "3be3a5ad902884f1dc6e66d2efc15e4005a71f0a",
+  "base": "c23fbb5f789dc7cbbca270bd76fe12edaa8e964c",
+  "branch": "claude/bim-w1.558",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:10:07Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/fewest.py",
+      "kind": "remark",
+      "problem": "The docstring says `fewest` returns \"the smallest set\", and reader-walls.md says \"the fewest that must go\". The halving only gives a set from which nothing can be put back, not the one with the fewest names. With faults {T1,T33} and {T2,T33}, leaving out T33 alone is enough, but the search returns {T1,T2}. A caller would then set aside two walls where one would do. Nothing calls it yet. The random test checks only that no single name can be put back.",
+      "fix": "Say \"a set from which no piece can be put back\" in the docstring and in reader-walls.md, and tell the architect the brief's \"smallest set\" is met only in that sense. Or add a search for a single-name answer before accepting a set of two or more, if the time limit allows. Add the {T1,T33}, {T2,T33} case as a test that pins the chosen behaviour."
+    },
+    {
+      "file": "bim/reader/floor/fewest.py",
+      "kind": "remark",
+      "problem": "`first` is typed as `Collection[str]` and the first name in it that works alone is returned. If a caller passes a set, the iteration order changes with string hashing. When two names each work alone, the same files could then leave out a different wall on each run, and the dearer one could be chosen over the cheaper one.",
+      "fix": "Iterate in the order of `names` (`for name in [n for n in names if n in first]`), so the cheapest is tried first whatever type `first` is. Add a test that passes two names that each work alone."
+    },
+    {
+      "file": "tests/test_fewest.py",
+      "kind": "remark",
+      "problem": "`test_a_fault_that_comes_back_with_less_left_out_is_no_answer` does not reach the case it names. It accepts `got is None or ends(got)`, and in the halving as written each returned union has already been shown to end for a deterministic `ends`. So the `else None` branch in `fewest` is never taken, and removing it would not fail any test.",
+      "fix": "Remove the unreachable check and its comment and test. If it is kept as a guard against an `ends` that answers differently on a repeat, note that `once` is memoised, so it cannot catch that either."
+    },
+    {
+      "file": "architecture/design/reader-walls.md",
+      "kind": "remark",
+      "problem": "The text and chart say the search finds \"the fewest\" walls that have to go. `fewest()` in bim/reader/floor/fewest.py only finds a set from which no single wall can be put back, which is not always the smallest in number. For example, the step trips while {A,B} or {A,C} are both left in, and the names are ordered B, C, A (cheapest first). The search leaves out B and C, although leaving out A alone would do.",
+      "fix": "In reader-walls.md, replace \"till the fewest are found that have to go\" with \"till a set is found from which no wall can be put back\". Change the chart node to \"a set with none to spare: not held, as read, and told\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/fewest.py",
+        "tests/test_fewest.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/floor/fewest.py",
+          "kind": "remark",
+          "problem": "The docstring says `fewest` returns \"the smallest set\", and reader-walls.md says \"the fewest that must go\". The halving only gives a set from which nothing can be put back, not the one with the fewest names. With faults {T1,T33} and {T2,T33}, leaving out T33 alone is enough, but the search returns {T1,T2}. A caller would then set aside two walls where one would do. Nothing calls it yet. The random test checks only that no single name can be put back.",
+          "fix": "Say \"a set from which no piece can be put back\" in the docstring and in reader-walls.md, and tell the architect the brief's \"smallest set\" is met only in that sense. Or add a search for a single-name answer before accepting a set of two or more, if the time limit allows. Add the {T1,T33}, {T2,T33} case as a test that pins the chosen behaviour."
+        },
+        {
+          "file": "bim/reader/floor/fewest.py",
+          "kind": "remark",
+          "problem": "`first` is typed as `Collection[str]` and the first name in it that works alone is returned. If a caller passes a set, the iteration order changes with string hashing. When two names each work alone, the same files could then leave out a different wall on each run, and the dearer one could be chosen over the cheaper one.",
+          "fix": "Iterate in the order of `names` (`for name in [n for n in names if n in first]`), so the cheapest is tried first whatever type `first` is. Add a test that passes two names that each work alone."
+        },
+        {
+          "file": "tests/test_fewest.py",
+          "kind": "remark",
+          "problem": "`test_a_fault_that_comes_back_with_less_left_out_is_no_answer` does not reach the case it names. It accepts `got is None or ends(got)`, and in the halving as written each returned union has already been shown to end for a deterministic `ends`. So the `else None` branch in `fewest` is never taken, and removing it would not fail any test.",
+          "fix": "Remove the unreachable check and its comment and test. If it is kept as a guard against an `ends` that answers differently on a repeat, note that `once` is memoised, so it cannot catch that either."
+        }
+      ],
+      "seconds": 40.2,
+      "tokens": {
+        "input": 77937,
+        "output": 5373
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/reader-walls.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/reader-walls.md",
+          "kind": "remark",
+          "problem": "The text and chart say the search finds \"the fewest\" walls that have to go. `fewest()` in bim/reader/floor/fewest.py only finds a set from which no single wall can be put back, which is not always the smallest in number. For example, the step trips while {A,B} or {A,C} are both left in, and the names are ordered B, C, A (cheapest first). The search leaves out B and C, although leaving out A alone would do.",
+          "fix": "In reader-walls.md, replace \"till the fewest are found that have to go\" with \"till a set is found from which no wall can be put back\". Change the chart node to \"a set with none to spare: not held, as read, and told\"."
+        }
+      ],
+      "seconds": 14.5,
+      "tokens": {
+        "input": 50728,
+        "output": 1868
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 54.7,
+  "tokens": {
+    "input": 128665,
+    "output": 7241
+  }
+}

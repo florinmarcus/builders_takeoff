@@ -1,0 +1,91 @@
+{
+  "tree": "7d58aed10f3f7d2471b0b27a70f313f417c046b6",
+  "head": "67d4eb89837d9e67ceaf5b1a8fb12d1138b82571",
+  "base": "a76031f86d5057ed5e44b8918ecd56a85f60bc1f",
+  "branch": "claude/bim-w1.558",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:44:57Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "'How much is too much' refuses the floor when an outside wall is set aside and the ring does not close, and calls this 'the rule of today'. It is not. Today an open ring keeps the floor: `_open_ring` (bim/joblist/held.py:408) adds the `no_ring` and `unfilled` doubts, and no floor check runs. A developer would take a new refusal for existing behaviour.",
+      "fix": "Remove 'This is the rule of today: ...'. Then either call the refusal a new rule for the architect to confirm, or let the floor stand with the `no_ring` and `outside_wall_lost` doubts."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "Point 2 names only `from_strips`, `from_traces`, `round_ones` and `bowed` as steps that write as they go. The settling step `joined` also writes as it goes: it calls `b.ask` for `layers.unclear` (bim/reader/floor/walls.py:313). A retry of that step with one wall less could leave a question from the failed try.",
+      "fix": "Add `joined` to the list in point 2, so its questions are handed back and written once the step has ended."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "'Read first' and two marks rely on `tests/random_floors.py` and 'the code before W1.553'. The file is not in the repo. The brief does not say to wait for W1.553, which commit is meant, or which seed draws the same 3,000 floors. A fresh session could not run those marks.",
+      "fix": "Say that the branch starts only after W1.553 is merged. Name the commit that stands for 'the code before W1.553' and the seed of the 3,000 floors."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "The template's 'Eval', 'Compared on' and 'Known'/'Fresh' headings are not answered, and there is no 'No score can change, because ...' line. AGENTS.md says the developer asks before any code when a heading is missing.",
+      "fix": "Under 'Marks and evaluation', add 'No score can change, because ...' with the reason, or give the eval steps and command, the floors compared, and which are known or fresh."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.558.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "'How much is too much' refuses the floor when an outside wall is set aside and the ring does not close, and calls this 'the rule of today'. It is not. Today an open ring keeps the floor: `_open_ring` (bim/joblist/held.py:408) adds the `no_ring` and `unfilled` doubts, and no floor check runs. A developer would take a new refusal for existing behaviour.",
+          "fix": "Remove 'This is the rule of today: ...'. Then either call the refusal a new rule for the architect to confirm, or let the floor stand with the `no_ring` and `outside_wall_lost` doubts."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "Point 2 names only `from_strips`, `from_traces`, `round_ones` and `bowed` as steps that write as they go. The settling step `joined` also writes as it goes: it calls `b.ask` for `layers.unclear` (bim/reader/floor/walls.py:313). A retry of that step with one wall less could leave a question from the failed try.",
+          "fix": "Add `joined` to the list in point 2, so its questions are handed back and written once the step has ended."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "'Read first' and two marks rely on `tests/random_floors.py` and 'the code before W1.553'. The file is not in the repo. The brief does not say to wait for W1.553, which commit is meant, or which seed draws the same 3,000 floors. A fresh session could not run those marks.",
+          "fix": "Say that the branch starts only after W1.553 is merged. Name the commit that stands for 'the code before W1.553' and the seed of the 3,000 floors."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "The template's 'Eval', 'Compared on' and 'Known'/'Fresh' headings are not answered, and there is no 'No score can change, because ...' line. AGENTS.md says the developer asks before any code when a heading is missing.",
+          "fix": "Under 'Marks and evaluation', add 'No score can change, because ...' with the reason, or give the eval steps and command, the floors compared, and which are known or fresh."
+        }
+      ],
+      "seconds": 43.1,
+      "tokens": {
+        "input": 251697,
+        "output": 6258
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 43.2,
+  "tokens": {
+    "input": 251697,
+    "output": 6258
+  }
+}

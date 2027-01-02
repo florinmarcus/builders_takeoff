@@ -1,0 +1,67 @@
+{
+  "tree": "0db881bf29dfe1d7edbea69bcea5b1936aa73e28",
+  "head": "ccd9427ed8c495f7c55538c45e84f92bfe3a44ce",
+  "base": "0650dd2a99db2b7fc3d8a665ebb06059db4e3f69",
+  "branch": "claude/bim-w1.558",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T21:41:14Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.558.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "The closing line \"Order: point 3 (`held.py`) after the split W1.550\" uses the old numbering. In the rewritten In scope, point 3 is the `left_out.json` record. The entry under \"not held\", which is the `held.py` work, is point 4.",
+      "fix": "Change it to \"point 4 (`held.py`)\", or drop the line, since W1.550 is already on `main`."
+    },
+    {
+      "file": "requirements/briefs/W1.558.md",
+      "kind": "remark",
+      "problem": "The brief takes the kinds of fault (`bim/faults.py`) and \"the step's time limit\" from W1.567. `bim/faults.py` is not in the repo, and I found no W1.567 brief, so a fresh developer has neither. \"Out of scope\" also says nothing stops a never-ending step by the clock, while \"How much is too much\" refuses the floor at the time limit. Only the merge is ordered after W1.567, not the start of the work.",
+      "fix": "State that work starts once W1.567 is on `main`, or link its brief and give the limit. Say whether the limit is only checked between tries and does not interrupt a running step."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.558.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "The closing line \"Order: point 3 (`held.py`) after the split W1.550\" uses the old numbering. In the rewritten In scope, point 3 is the `left_out.json` record. The entry under \"not held\", which is the `held.py` work, is point 4.",
+          "fix": "Change it to \"point 4 (`held.py`)\", or drop the line, since W1.550 is already on `main`."
+        },
+        {
+          "file": "requirements/briefs/W1.558.md",
+          "kind": "remark",
+          "problem": "The brief takes the kinds of fault (`bim/faults.py`) and \"the step's time limit\" from W1.567. `bim/faults.py` is not in the repo, and I found no W1.567 brief, so a fresh developer has neither. \"Out of scope\" also says nothing stops a never-ending step by the clock, while \"How much is too much\" refuses the floor at the time limit. Only the merge is ordered after W1.567, not the start of the work.",
+          "fix": "State that work starts once W1.567 is on `main`, or link its brief and give the limit. Say whether the limit is only checked between tries and does not interrupt a running step."
+        }
+      ],
+      "seconds": 17.5,
+      "tokens": {
+        "input": 52932,
+        "output": 2520
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 17.5,
+  "tokens": {
+    "input": 52932,
+    "output": 2520
+  }
+}

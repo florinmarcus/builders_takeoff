@@ -22,6 +22,17 @@ WHY = {                                   # why a room is not held, in plain wor
     "rooms-overlap": "It lies over another room we hold."}
 
 
+@dataclass(frozen=True)
+class NotFinished:
+    """A wall our code could not finish with, left out of its floor (W1.558): its metres and its place as read, and the rooms held beside it."""
+    storey: str
+    outside: bool
+    length: float
+    at: tuple[float, float]
+    line: tuple[tuple[float, float], tuple[float, float]]
+    beside: tuple[str, ...]
+
+
 @dataclass
 class Held:
     model: BimModel = field(default_factory=BimModel)
@@ -53,6 +64,7 @@ class Held:
     roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
     other_openings: dict[str, int] = field(default_factory=dict)                     # by storey: the outside doors and open ways that look found
     lost_rooms: dict[tuple[str, str], tuple[str, float | None]] = field(default_factory=dict)             # (storey, the doubt's words) of each room found and not held: what it is called, with its m2, and that m2
+    not_finished: list[NotFinished] = field(default_factory=list)
     no_floor: dict[str, str] = field(default_factory=dict)    # a space held with no floor: why we took it for that
     walked: dict[str, set[str]] = field(default_factory=dict)                        # a room held that the AI labelled a stair, a void or a lift: the word kinds its one question stands for (W1.462)
     old: dict[str, ow.OldWalls | None] = field(default_factory=dict)                 # by storey, what its old plan says of its walls

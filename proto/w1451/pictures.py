@@ -256,7 +256,8 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
     """The outline over the plan, and the longest printed size beside what we measure. No reading: the plan alone, for its scale."""
     s = Sheet(plan, 0, f.box_mm)
     if reading:
-        _outline(s, held.hold([reading]).model, f.name, reading.scale, fill=True, letters={x["space"]: x["letter"] for x in seen.get("spaces", ())})
+        h = held.hold([reading])
+        _outline(s, h.model, f.name, reading.scale, fill=True, letters={x["space"]: x["letter"] for x in seen.get("spaces", ())})
         if seen.get("spaces"):
             s.words(s.at(f.box_mm[0], f.box_mm[3]), "grey with a letter: not counted", GREY, 16)
         if seen.get("line_mm"):
@@ -273,6 +274,10 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
         s.taken += s.printed if seen.get("rooms") else []     # a room's printed name stays in sight
         for x in seen.get("rooms", ()):                       # a room that may not be their work (W1.543)
             s.beside(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), f"room {x['room']}", GREEN)
+        for x in h.not_finished:                              # a wall our code could not finish, in the colour of a wall in doubt (W1.558)
+            a, b = (s.at(x[0] * 1000 / reading.scale, -x[1] * 1000 / reading.scale) for x in x.line)
+            s.on.draw_line(a, b, color=ORANGE, width=7, stroke_opacity=0.7)
+            s.beside((a + b) / 2, "wall not held", ORANGE)
         # last: their words give way to those that stand there
         s.marks([(s.at(x["at"][0] * 1000 / reading.scale, -x["at"][1] * 1000 / reading.scale), x["words"]) for x in seen.get("in_no_room", ())])
     s.save(to)

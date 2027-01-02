@@ -121,9 +121,10 @@ def test_the_thing_in_hand_costs_next_to_nothing(tmp_path):
 
 def test_a_fault_is_caught_whole_in_few_places():
     """The three tops: of a step, `bim/step.py`; of a floor and of the run, `bim/run/run.py`. `bim/faults.py`: the log itself, which never stops a run.
-    `bim/run/view.py`: the viewer's file never costs the draft, and is logged first. `ai/tasks.py` is the scorers', none of the run's."""
+    `bim/run/view.py`: the viewer's file never costs the draft, and is logged first. `ai/tasks.py` is the scorers', none of the run's.
+    `bim/reader/floor/left_out.py`: a wall our code trips over costs that wall, and is logged first."""
     def whole(h):
         return h.type is None or any(isinstance(n, ast.Name) and n.id in ("Exception", "BaseException") for n in ast.walk(h.type))
     found = {p.relative_to(ROOT).as_posix() for of in ("ai", "bim", "proto/w1232", "proto/w1272", "proto/w1451") for p in (ROOT / of).rglob("*.py")
              if any(isinstance(h, ast.ExceptHandler) and whole(h) for h in ast.walk(ast.parse(p.read_text(encoding="utf-8"))))}
-    assert found == {"ai/tasks.py", "bim/faults.py", "bim/run/run.py", "bim/run/view.py", "bim/step.py"}
+    assert found == {"ai/tasks.py", "bim/faults.py", "bim/reader/floor/left_out.py", "bim/run/run.py", "bim/run/view.py", "bim/step.py"}
