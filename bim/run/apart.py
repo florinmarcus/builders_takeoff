@@ -47,6 +47,7 @@ def _stopped(ended: int, to: Path, wrong: str, floor: str, name: str) -> Told:
         stack = to.with_suffix(STACK)
         faults.log_told(got, faults.STEP, floor, name, printed=stack.read_text(encoding="utf-8", errors="replace") if stack.exists() else "")
         return got
+    faults.missed.extend(of.pop("missed"))                    # what that process could not write into the log: the draft says so
     got = Told(**{**of, "things": tuple(map(tuple, of["things"]))})
     if got.text or got.is_ours:
         return got

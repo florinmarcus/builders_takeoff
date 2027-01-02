@@ -2,7 +2,9 @@
 (design: architecture/design/model-calls.md, "To add a look"). The looks run whole: `test_ask_once_more.py`."""
 import hashlib
 import json
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -77,3 +79,13 @@ def test_the_words_of_one_look_leave_those_of_the_other(tmp_path):
     words.put(tmp_path, {"G": {"G1": "a"}})
     words.put(tmp_path, {"RG": {"RG1": "c"}, "heights_mm": {"V1": 2400}})
     assert json.loads((tmp_path / "words.json").read_text()) == {"G": {"G1": "a"}, "RG": {"RG1": "c"}, "heights_mm": {"V1": 2400}}
+
+
+def test_the_tool_that_holds_looks_side_by_side_does_not_start_on_windows(tmp_path, monkeypatch):
+    """Its stand-in would not be found there, and the real AI be asked."""
+    from tools import same_looks
+    monkeypatch.setattr(same_looks, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(sys, "argv", ["same_looks.py", str(tmp_path / "old"), str(tmp_path / "new"), str(tmp_path / "out")])
+    with pytest.raises(SystemExit, match="Not on Windows"):
+        same_looks.main()
+    assert not (tmp_path / "out").exists()

@@ -38,7 +38,8 @@ def main(argv: list[str]) -> None:
         except (Exception, SystemExit) as e:                  # one stopped by hand is no fault
             if not isinstance(e, SystemExit) or e.code not in (None, 0):
                 floor, _, step = os.environ.get(OF, "").partition("\t")
-                to.write_text(json.dumps(asdict(faults.log(e, faults.STEP, floor, step))), encoding="utf-8")
+                got = asdict(faults.log(e, faults.STEP, floor, step))
+                to.write_text(json.dumps({**got, "missed": faults.missed}), encoding="utf-8")
             raise
         finally:
             faulthandler.disable()                            # its file is closed next
