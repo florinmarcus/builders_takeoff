@@ -364,6 +364,19 @@ def test_the_first_sheet_says_what_stands_once_with_a_number():
     assert by_type.typed(said({SCREEN: {"walls": [P]}}), QUESTION).startswith(" Glazed screen, as you said: 1 of its 3 inside walls, 6.00 m.")
 
 
+def test_what_stands_has_one_figure_with_the_parts_of_walls_in_it():
+    """W1.592: the lines of the draft had 5.18 m more than the sentence, as parts of two walls."""
+    others = {x["place"]: x["long_m"] for x in QUESTION["inside_walls"] if x["place"] != P}
+    (one, long), (two, _) = others.items()
+    both = {STANDS: {"walls": [one], "parts": {P: [[5.0, "end"]], two: [[0, 1.0]]}}}
+    assert f" Stands already, as you said: 1 of its 3 inside walls and parts of 2 more, {long + 2:.2f} m." in by_type.typed(said(both), QUESTION)
+    parts = {STANDS: {"parts": {P: [[5.0, "end"]], two: [[0, 1.0]]}}}
+    assert " Stands already, as you said: parts of 2 of its 3 inside walls, 2.00 m." in by_type.typed(said(parts), QUESTION)
+    lines = [x for x in listing.works([listing.Storey(G, reading(types=said(both)))], {})[0].lines
+             if x.item == li.INSIDE_WALL and x.made == STANDS]
+    assert sum(x.quantity for x in lines) == pytest.approx(long + 2, abs=0.01)
+
+
 def test_all_others_stand_says_nothing_of_the_metres_that_a_parted_wall_has_left():
     """Every wall is named, and of P 4.0 m have no word. That "all others" are none does not say that none stands: the lines stay in doubt."""
     others = [x["place"] for x in QUESTION["inside_walls"] if x["place"] != P]

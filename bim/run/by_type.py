@@ -226,12 +226,21 @@ def typed(said: TypesSaid | None, question: Mapping) -> str:
     runs = [(x, _much(x, parts)) for x in question["inside_walls"] if parts.keys() & set(x["walls"])]
     of_word = {w: [x for x, much in runs if much.get(w, 0.0) > _long(x) - ROUNDED_M / 10] for w in WORDS}            # of a whole wall, said once for all
     cut = "".join(f" Wall {x['wall']}: {_told(x, much)}." for x, much in runs if not any(x in whole for whole in of_word.values()))
-    cut += "".join(f" {w[0].upper()}{w[1:]}, as you said: {len(whole)} of its {len(question['inside_walls'])} inside walls, {sum(map(_long, whole)):.2f} m."
-                   for w, whole in of_word.items() if whole)
+    cut += "".join(_in_all(w, whole, [much for x, much in runs if x not in whole and w in much], len(question["inside_walls"])) for w, whole in of_word.items())
     at_all = " at all" if LEFT in cut else ""                 # beside what was left of a wall that is parted
     none = f" {left} of its {len(question['inside_walls'])} inside walls have no type given{at_all}." * bool(left)
     no = "".join(f" You said that none of its inside walls {'is a glazed screen' if w == SCREEN else w}." for w in said.none_of)
     return (f" You typed the types of its inside walls: {of}." if of else "") + cut + _new(question["inside_walls"], given, parts) + no + none
+
+
+def _in_all(word: str, whole: Sequence[Mapping], parted: Sequence[Mapping[str, float]], n: int) -> str:
+    """Of one word, as what stands already: how many walls and parts of walls have it, and their metres together: the one place that says them (W1.592)."""
+    if not whole and len(parted) < 2:                         # one part alone: its wall says it
+        return ""
+    on = f"parts of {len(parted)} of its {n} inside walls"
+    if whole:
+        on = f"{len(whole)} of its {n} inside walls" + f" and parts of {len(parted)} more" * bool(parted)
+    return f" {word[0].upper()}{word[1:]}, as you said: {on}, {sum(map(_long, whole)) + sum(x[word] for x in parted):.2f} m."
 
 
 def _new(walls: Sequence[Mapping], given: Collection[str], parts: Mapping[str, Sequence[tuple[float, float, str]]]) -> str:

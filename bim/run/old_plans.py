@@ -52,7 +52,7 @@ def _counted(w: Walls) -> str:
         return f"{ALL_NEW} {screen.format('them is ')}." if w.screen else ALL_NEW
     new = [*([screen.format("")] if w.screen else []), *([f"{w.typed:.2f} m of inside walls that you gave a type"] if w.typed else []),
            *([f"{w.open:.2f} m of inside walls that nobody spoke of"] if w.open else []), *([f"its outside walls, {w.outside:.2f} m"] if w.outside else [])]
-    return (f"By your answer {w.stands:.2f} m of its inside walls stand already: that is no new work. "
+    return ("What you said stands already of its inside walls is no new work. "
             f"{f'Counted as new work: {_and(new)}.' if new else 'No other wall is in this draft.'}")
 
 

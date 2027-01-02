@@ -24,14 +24,14 @@ class Kind:
     old: str                              # what the drawings of the old house show
     more: str = ""                        # a second sentence, in the question
     not_measured: str = ""                # what else is not in the draft
-    is_tried: bool = True                 # else the draft says on how many real jobs, and asks to look with care
+    is_tried: bool = True                 # whether a real run was ever called so
     measured: str = "We measure the plans of the new work. We do not measure a plan of the house as it stands today."
     not_known: str = ""                   # said with the kind, in the question and in the draft
 
 
 OURS = "We measure the new house. We do not measure "
 KINDS = {
-    NEW: Kind("a new house on a clear plot", True, True, "an old house", is_tried=False, measured=f"{OURS}an old one."),
+    NEW: Kind("a new house on a clear plot", True, True, "an old house", measured=f"{OURS}an old one."),
     IN_PLACE: Kind("a new house in place of an old one", True, True, "the old house", " The old house on the plot is pulled down first.",
                    measured=f"{OURS}the old one."),
     BESIDE: Kind("a new house beside one that stays", True, False, "the house that stays", "", " The house that stays is not measured.",
@@ -344,10 +344,8 @@ def _not_read(x: Found) -> list[str]:
 
 def _tried(x: Kind) -> str:
     """How far this kind of job was tried. The last sentence but one goes once an estimator has checked a draft of that kind."""
-    if x.is_all_new and x.is_tried:
-        return ""
     what, (run, scored) = ("New houses", NEW_HOUSES) if x.is_all_new else ("Work on an old building", OLD_BUILDINGS)
-    if not run or not scored or x == KINDS[SOME_NEW]:         # no real run was ever called "a new house", with the rest not known
+    if not run or not scored or not x.is_tried:
         return " This kind of job was tried on drawn papers only: please check."
     of = "each" if scored == run else f"{scored} of them"
     return (f" {what}: we have run this on {run} real jobs. On {of}, at least some amounts were checked against our own measure. "

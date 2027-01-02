@@ -191,7 +191,7 @@ def test_the_draft_says_how_far_its_kind_of_job_was_tried(kind, monkeypatch):
     def top():
         return jb.notes(jb.Job(kind, (Said(LETTER),), (), jb.BY_PAPERS, WHEN), Found(kind), {})[0]
     care = "No estimator has checked one yet. Look at it with more care."
-    of = "New houses" if kind == "new" else None if jb.KINDS[kind].is_all_new else "Work on an old building"
+    of = None if kind == "new house" else "New houses" if jb.KINDS[kind].is_all_new else "Work on an old building"
     papers = "tried on drawn papers only: please check"
     assert (papers in top()) is (kind == "new house")         # no real run was ever called that
     names = {"New houses": "NEW_HOUSES", "Work on an old building": "OLD_BUILDINGS"}
@@ -375,7 +375,8 @@ def test_a_yes_stands_first_on_the_first_sheet_with_its_source_and_the_papers_ar
     n, job.steps.seems = job.steps.looked, Found("extension")
     got = job.end()
     assert isinstance(got, Done) and job.steps.looked == n                      # what was shown is what was answered
-    assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: letter.pdf, page 1.",
+    assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: letter.pdf, page 1."
+                             f"{jb._tried(jb.KINDS['in place of old'])}",
                              "Not in the draft: demolition. The site is taken as cleared.", "Pages that by their titles show the old house, only to compare, not measured: Site.pdf, page 1.")
     rows = json.loads((tmp_path / "clock.json").read_text())["answers"]
     assert [x["gate"] for x in rows if x["at"] == "job/all"] == ["gate 1, sheets and scope"]
