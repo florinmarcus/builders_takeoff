@@ -366,6 +366,14 @@ class Walls:
     doors: tuple[str, ...]
     left_in: tuple[str, ...]
     high: float | None = None             # a room's ceiling: a door comes off up to it
+    across: int = 0                       # of parts of walls: how many openings stand across the end of one
+
+    @property
+    def straddle(self) -> str:
+        """Said of those."""
+        many = self.across > 1
+        what, them = f"{self.across} opening{'s stand' if many else ' stands'}", "them" if many else "it"
+        return f"; {what} across the end of a part: each part loses its own piece of {them}" if self.across else ""
 
 
 def room_walls(h: Held, room: str) -> Walls | None:
@@ -389,12 +397,22 @@ def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
 
 
 def parts_of_walls(m: BimModel, of: sp.Spans, doors: Collection[str]) -> Walls:
-    """The same of only so much of each wall. `doors`: the openings that come off, or are still in it."""
-    here = tuple(i for i in m.openings if i in doors)
-    left, others = _unsized(m, here), [i for i, o in m.openings.items() if o.wall in of and i not in here]
-    got = {i: qty.total_wall_areas(m, [i], (*left, *others)) for i in of}
-    gross = sum(x.gross.number * sp.long(of[i]) / m.walls[i].length for i, x in got.items())
-    return Walls(gross, sum(x.deducted.number for x in got.values()), here, left)
+    """The same of only so much of each wall. `doors`: the openings that are told of here, or are still in it. Of one that stands across the end of a part
+    each part loses its own piece, so none is below zero and together they are the wall."""
+    here, gross, off, across = tuple(i for i in m.openings if i in doors), 0.0, 0.0, 0
+    for i, spans in of.items():
+        w, its = m.walls[i], [o for o in m.openings.values() if o.wall == i]
+        left = _unsized(m, [o.id for o in its])
+        all_, each = qty.total_wall_areas(m, [i], left), []
+        for o in (o for o in its if o.id not in left):
+            share = min(sp.long(sp.common(spans, [(o.offset.number, o.offset.number + o.width.number)])) / o.width.number, 1.0)
+            each.append((qty.total_wall_areas(m, [i], [x.id for x in its if x is not o]).deducted.number, share))
+            across += 0.001 < share < 0.999
+        much, one = all_.gross.number * sp.long(spans) / w.length, sum(x for x, _ in each)
+        gross += much
+        less = all_.deducted.number * sum(x * share for x, share in each) / one if one else 0.0          # of all, as two that meet share a strip
+        off += min(less, much)
+    return Walls(gross, off, here, _unsized(m, here), across=across)
 
 
 def _unsized(m: BimModel, doors: Iterable[str]) -> tuple[str, ...]:
@@ -418,7 +436,7 @@ def _less(h: Held, x: Walls) -> str:
     counts = {name: sum(y.count for y in left if y.is_way == is_way) for name, is_way in (("door", False), ("open way", True))}
     kinds = [f"{n} {name}{'s' if n > 1 else ''}" for name, n in counts.items() if n]
     still = f"; the {what} of {' and '.join(kinds)} is not known, so {'it is' if sum(y.count for y in left) == 1 else 'they are'} still in it: too large" if left else ""
-    return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s){_by_answer(h, x)}{still}"
+    return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s){x.straddle}{_by_answer(h, x)}{still}"
 
 
 def _by_answer(h: Held, x: Walls) -> str:

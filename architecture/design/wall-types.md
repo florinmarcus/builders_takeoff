@@ -33,16 +33,17 @@ flowchart LR
     a["wall 3, from the end<br/>with the dot: 0 to 4.2 m S1,<br/>4.2 to 6.3 m glazed screen"] --> c{"do they<br/>fit?"}
     c -- "past its end, or<br/>over each other" --> r["refused in a<br/>plain sentence"]
     c -- yes --> s["of each wall: from where<br/>to where, which type"]
-    s --> l["lines by type: metres,<br/>both areas; a door with the<br/>part its middle stands in"]
+    s --> l["lines by type: metres,<br/>both areas; a door comes off<br/>where it stands"]
     s --> w["glazed screen, stands<br/>already: metres alone,<br/>in no area"]
     s -- "nobody gave it" --> n["'type not given'"]
 ```
 
-- **The answer**: beside `walls` a type may have `"parts": {"<place>": [[0, 4.2], [6.3, "end"]]}`, metres from the end with the dot on the picture: the left one, or the upper one of a run that stands more than it lies (`runs.from_end`; the question's `from`). "From where to where" and not only how many metres, as a door comes off the part it stands in.
+- **The answer**: beside `walls` a type may have `"parts": {"<place>": [[0, 4.2], [6.3, "end"]]}`, metres from the end with the dot on the picture: the left one, or the upper one of a run that stands more than it lies (`runs.from_end`; the question's `from`). "From where to where" and not only how many metres, as a door comes off the part it stands in. One that stands across the end of a part is told of in the part its middle is in, and each part loses its own piece of it: so no area is ever below zero, however short a part is, and the line says so (W1.580).
 - **"Glazed screen" and "stands already"** are given as a type is, with `walls` or `parts`, and are none. Each has a line for its metres and no area, as nobody gave a screen's height, and what stands is no work; the area lines say how many metres are not in them. The walls of the rooms beside a screen stay as they are, and its line says so.
 - **"Stands already" is the person's word**: where the old plan says that it is new the word holds, and the line says both. It is not asked any more whether that line may be there already.
 - **Refused**: a part past the end of the wall, two that lie over each other, a wall under `walls` and under `parts`. A centimetre past the end is the end, as lengths are told so.
 - **A line that rests on such metres** is "By your answer" at best. The parts and what is left make up the run to the millimetre, with a part of the job and an old plan at once (`tests/test_parted_walls.py`).
 - **Said without being asked**: at the stop, and on each line of a wall typed as a whole: "a wall may change kind on its way: part it by metres".
 - **No wall of the BIM model is cut**: a line [says which metres of a wall it holds](part-of-a-job.md#a-part-of-a-wall). `say_type` holds the walls typed as a whole; the parts stand beside the model (`Held.typed`).
+- **A key of new and standing walls** (W1.580): the session looks for one on the sheet, tells the person which walls are new by it and which stand, by their numbers, and asks for one yes for all. Those that stand go under "stands already". The picture `walls as drawn.png` is for that: the plan in the sheet's own colours, with each number beside its wall and nothing drawn over one. No key, or a colour that is not plain: it says so and asks wall by wall. Our code reads no key (#603), and what is kept is the person's answer.
 - **Not built**: the tool finds no such place by itself. At doorways and by thickness alone a cut would be wrong; where fill or colour changes it would have been right each time (#399).

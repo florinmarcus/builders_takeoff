@@ -196,7 +196,7 @@ def _walls(x: li.Line, p: Part) -> li.Line | None:
     area = li.parts_of_walls(m, here, [i for i in x.elements if i in m.openings and p.cuts(m.openings[i])])
     if x.item == li.WALL_GROSS:
         return _with(x, p, area.gross, tuple(here), words, told, sp.parts(m, here))
-    words += f", less {area.off:.2f} m2 for {len(area.doors) - len(area.left_in)} opening(s)"
+    words += f", less {area.off:.2f} m2 for {len(area.doors) - len(area.left_in)} opening(s){area.straddle}"
     got = _with(x, p, area.gross - area.off, (*here, *area.doors), words, told, sp.parts(m, here))
     return replace(got, doors=tuple(y for y in x.doors if y.id in area.doors))
 
