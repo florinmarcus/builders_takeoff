@@ -49,6 +49,7 @@ bim/run/clock.py _time: ValueError | goes on: round the reading of a time that a
 bim/run/gates.py answered: Refused | adds: nothing: a refusal is a ValueError too, and is not told as bad JSON
 bim/run/gates.py answered: ValueError | adds: round the reading of a person's answer: which file is no JSON
 bim/run/gates.py when: (KeyError, TypeError, ValueError) | adds: round the reading of the time in a person's answer: what is missing in it
+bim/run/on_picture.py copied: OSError | goes on: a floor whose picture can not be copied has none beside the draft; logged as recovered
 bim/run/run.py go: BaseException | top: of the run
 bim/run/run.py _aside: suppress(FileNotFoundError) | goes on: another start of the same run, at the same moment, moved the old draft aside
 bim/run/run.py _log_closed: OSError | goes on: the draft says that the log could not be written
@@ -67,4 +68,3 @@ proto/w1451/run.py main: SystemExit x2 | ends a command: a folder that is not th
 proto/w1451/run.py _run: faults.Stopped | ends a command: the stop's reason in a line, with its cause
 proto/w1451/steps.py Scripts.drop_job: (OSError, ValueError) | goes on: round the reading of a list of passing folders, which another start may have taken away
 proto/w1451/steps.py Scripts.read: NotSupported | goes on: the floor has no scale, and the reason goes to a person
-proto/w1451/steps.py Scripts.check: Stopped | adds: nothing but its kind: the check of the list said no
