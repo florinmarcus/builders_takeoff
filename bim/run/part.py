@@ -96,9 +96,9 @@ def notes(floors: Collection[str] | None, said: Mapping[str, PartSaid]) -> list[
     if floors:
         out.append(f"Not your work, and not read, so its amounts are not known: {', '.join(floors)}.")
     if whole:
-        out.append(f"No room is yours on: {whole}. So its outside walls are not in your part either: they are on the sheet 'Not your work'.")
+        out.append(f"No room is yours on: {whole}. So its outside walls are not in your part either: they are on the sheet 'Not in this draft'.")
     if rooms:
-        out.append(f"Some rooms are not yours on: {rooms}. Their amounts are on the sheet 'Not your work'.")
+        out.append(f"Some rooms are not yours on: {rooms}. Their amounts are on the sheet 'Not in this draft'.")
     return [" ".join(out)]
 
 

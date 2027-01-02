@@ -92,7 +92,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     cut = replace(cut, theirs=old_and_new(cut.theirs), aside={why: old_and_new(of) for why, of in cut.aside.items()})
     lines = _without(theirs.totals(cut, theirs.not_read(storeys)), out, done, cut.floors)
     missing = _gaps(out, unread) + theirs.there_too(work.not_measured(lines, theirs.floors(names, cut), left, not_yours), cut.rest, names)
-    return replace(dr.draft(lines, missing, [d for d in theirs.asked(doubts, lines, cut) if work.bears(d, items)]), not_theirs=theirs.sheet(cut))
+    return replace(dr.draft(lines, missing, [d for d in theirs.asked(doubts, lines, cut) if work.bears(d, items)]), aside=theirs.sheet(cut))
 
 
 def _gaps(out: Sequence[Storey], unread: Sequence[Storey]) -> list[NotMeasured]:

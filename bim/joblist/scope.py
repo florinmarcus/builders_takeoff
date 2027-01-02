@@ -17,12 +17,13 @@ from bim.joblist import spans as sp
 from bim.joblist.held import Held
 
 CRUMB_M = 0.005                           # m: a shorter stretch is a hair between two drawn lines
-WHOLE_FLOOR = "; of the whole floor, rooms that are not yours too"
-NO_ROOM = "; no room of this floor is yours, so its outside walls are here"
+WHOLE_FLOOR = "; of the whole floor, rooms that are not in this draft too"
+NO_ROOM = "; no room of this floor is in the draft, so its outside walls are here"
 YOURS, NOT_YOURS, NOT_HOME = ORDER = "of your part", "not yours", "not of this home"
 # where a thing goes; one between two rooms goes to the first of theirs here, and so does one beside none
 SAID_FIRST = (NOT_HOME, NOT_YOURS)        # of a room that was given two reasons the first holds
-NOT_HERE = "; a wall with a room of yours on one side is not here but in your part, and another firm may count it for its own side"
+NOT_HERE = {NOT_YOURS: "; a wall with a room of yours on one side is not here but in your part, and another firm may count it for its own side",
+            NOT_HOME: "; a wall with a room of the home on one side is not here but in the draft"}
 INSIDE = (li.INSIDE_WALL, li.WALL_GROSS, li.WALL_NET)
 OUTSIDE = (li.OUTSIDE_WALL, li.ROUND, *li.PARTED.values())
 
@@ -228,7 +229,7 @@ def _walls(x: li.Line, p: Part) -> li.Line | None:
         return None
     long, all_ = sp.length(here), sp.length(had)
     bare = sum(much for i, s in here.items() if (much := sp.long(sp.common(s, p.bare(m.walls[i])))) > CRUMB_M)
-    told = (f"; {bare:.2f} m with no room held beside it are in it" if bare else "") if not p.rest else NOT_HERE
+    told = (f"; {bare:.2f} m with no room held beside it are in it" if bare else "") if not p.rest else NOT_HERE[p.to]
     if all_ - long < CRUMB_M:
         return replace(x, how=x.how + told)
     words = f"{long:.2f} m of these {all_:.2f} m of wall"

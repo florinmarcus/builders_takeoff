@@ -201,7 +201,7 @@ def test_a_stretch_with_no_room_held_beside_it_stays_in_their_part_alone_and_is_
 def test_the_lengths_of_the_outside_walls_are_of_the_whole_floor_and_say_so():
     whole, got = three(three_on_the_right(), "Store")
     its = [x for x in got.theirs if x.item in OF_THE_FLOOR]
-    assert len(its) == 2 and all(x.how.endswith("of the whole floor, rooms that are not yours too") for x in its) and not any(x.item in OF_THE_FLOOR for x in got.rest)
+    assert len(its) == 2 and all(x.how.endswith("of the whole floor, rooms that are not in this draft too") for x in its) and not any(x.item in OF_THE_FLOOR for x in got.rest)
     assert [x.quantity for x in its] == [x.quantity for x in whole if x.item in OF_THE_FLOOR]
 
 

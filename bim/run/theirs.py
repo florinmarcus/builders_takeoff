@@ -12,13 +12,13 @@ from bim.joblist import lines as li
 from bim.joblist import needs, scope
 from bim.joblist.needs import NotMeasured
 
-SOME_THERE = "That is of your part: rooms that are not yours have some, on the sheet 'Not your work'."
-WHOLE = "of the whole floor, rooms that are not yours too"
+SOME_THERE = "That is of this draft: what is not in it has some, on the sheet 'Not in this draft'."
+WHOLE = "of the whole floor, rooms that are not in this draft too"
 
 
 def sheet(cut: scope.Cut) -> tuple[dr.DraftLine, ...]:
-    """The sheet "Not your work"."""
-    return dr.not_theirs([x for x in cut.rest if x.storey != li.HOUSE])
+    """The sheet "Not in this draft"."""
+    return dr.aside({why: [x for x in of if x.storey != li.HOUSE] for why, of in cut.aside.items()})
 
 
 def floors(storeys: Sequence[str], cut: scope.Cut) -> list[str]:
