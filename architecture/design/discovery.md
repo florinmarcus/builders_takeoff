@@ -55,4 +55,4 @@ outside works; alterations; stairs, steel and trims. A thing on the drawings tha
 - Not built at all: the scope, the question to the uploader and its saved answer, choosing the stages. They come with the first piece of the [work plan](../../requirements/workplan.md#next) (P244).
 - The test: the ten job cards already say what is in each practice job. A kind of work in a card but ruled out here is a fault, however small; one kept for nothing is
   only counted.
-- Later: missing drawings and the full drawing register (ADR 0109).
+- The register of the drawings, those that are missing, and what each note that points to another sheet leads to: [designed](sheet-pointers.md).

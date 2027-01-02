@@ -37,6 +37,9 @@ from bim.joblist.doubts import (
     DOORS,
     DOORWAY,
     KINDS,
+    NEW_GROSS,
+    NEW_LENGTH,
+    NEW_NET,
     ROOM,
     SHARED_ROUND,
     SHARED_WALL,
@@ -621,6 +624,7 @@ def _length(st: str, item: str, what: str, of: Sequence[Wall], number: float, ho
 
 
 MAY_CHANGE = "; a wall may change kind on its way: part it by metres"
+MAY_BE_GLASS = "; glass may be in it: nobody said whether one of these walls is a glazed screen"
 NO_AREA = {SCREEN: "; a glazed screen, by your answer: no area, as nobody gave its height, and the walls of the rooms beside it still hold it",
            STANDS: "; it stands already, by your answer: no work of yours, so it is in no area"}
 
@@ -633,12 +637,13 @@ def _aside(groups: Sequence[Group]) -> str:
 
 
 def _by_word(h: Held, x: Group) -> str:
-    """What a person said of these walls."""
+    """What a person said of these walls, and that nobody spoke of glass in those that are new."""
+    glass = MAY_BE_GLASS * (x.name not in WORDS and any(SCREEN not in h.spoken_of.get(h.model.walls[i].storey, {SCREEN}) for i in x.of))
     much = f"; {sum(sp.long(s) for _, s in parts):.2f} m of it is " if (parts := sp.parts(h.model, x.of)) else ""
     if not x.name:
-        return much and f"{much}what you left of walls that you parted"
+        return (much and f"{much}what you left of walls that you parted") + glass
     whole = any(i in h.model.types_said for i in x.of)
-    return NO_AREA.get(x.name, "; its type by your answer") + (much and f"{much}a part of a wall, as you gave it") + MAY_CHANGE * whole
+    return NO_AREA.get(x.name, "; its type by your answer") + (much and f"{much}a part of a wall, as you gave it") + MAY_CHANGE * whole + glass
 
 
 def _inside(h: Held, st: str, x: Group, aside: str) -> list[Line]:
@@ -700,5 +705,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "DoorIn", "HoleRule", "Line", "Walls", "ALL_MORE", "AT_LEAST", "PART_MORE", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "NEW_GROSS", "NEW_LENGTH", "NEW_NET", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "DoorIn", "HoleRule", "Line", "Walls", "ALL_MORE", "AT_LEAST", "PART_MORE", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]

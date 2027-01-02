@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from ai import slots
+from bim import faults
 from bim.reader.floor import ask as a
 from bim.reader.floor import asked
 
@@ -84,7 +85,7 @@ def test_a_question_put_when_the_run_was_stopped_is_counted_and_its_line_cut_sho
 @pytest.mark.parametrize(("by", "why"), [(OTHER, OTHER), (f"{a.AI}+{OTHER}", OTHER), (None, "does not say which version")])
 def test_an_answer_by_another_version_or_by_none_named_is_refused_and_nothing_is_recorded(tmp_path, monkeypatch, by, why):
     answers(monkeypatch, by, by)
-    with pytest.raises(SystemExit) as e:
+    with pytest.raises(faults.Refused) as e:
         a.ask(tmp_path, "p", a.AI, "trace", lambda _: None, "a.v1.md")
     assert why in str(e.value) and a.AI in str(e.value) and asked.begun_by(tmp_path) == set() and not (tmp_path / "trace.json").exists()
     assert [(x["how"], x["second"]) for x in asked.questions(tmp_path)] == [(asked.NOT_READ, False), (asked.NOT_READ, True)]
@@ -101,7 +102,7 @@ def test_a_reading_begun_by_one_version_does_not_go_on_by_another(tmp_path, monk
     if recorded == "up to W1.514":
         (tmp_path / "trace_raw.json").unlink()
         (tmp_path / asked.BEFORE).write_text(json.dumps({"asked_for": OTHER, "answered_by": {"trace": OTHER}}))
-    with pytest.raises(SystemExit, match="begun by claude-made-up") as e:
+    with pytest.raises(faults.Refused, match="begun by claude-made-up") as e:
         a.ask(tmp_path, "p", a.AI, "names", lambda _: None, "a.v1.md")
     assert a.AI in str(e.value) and len(left) == 1                               # nothing was asked
 
@@ -110,9 +111,9 @@ def test_a_reading_of_before_keeps_its_version_when_the_first_question_since_cam
     answers(monkeypatch, OTHER, None, None)
     a.ask(tmp_path, "p", OTHER, "trace", lambda _: None, "a.v1.md")
     (tmp_path / asked.NAME).unlink()
-    with pytest.raises(SystemExit, match="refused twice"):
+    with pytest.raises(faults.Refused, match="refused twice"):
         a.ask(tmp_path, "p", OTHER, "names", lambda _: None, "a.v1.md")
-    with pytest.raises(SystemExit, match="begun by claude-made-up"):
+    with pytest.raises(faults.Refused, match="begun by claude-made-up"):
         a.ask(tmp_path, "p", a.AI, "names", lambda _: None, "a.v1.md")
 
 

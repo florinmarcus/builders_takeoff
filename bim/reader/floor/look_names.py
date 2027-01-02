@@ -12,6 +12,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from bim import faults
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
 from bim.reader.floor.pictures import tiles
 from bim.reader.floor.texts import page_texts
@@ -39,7 +40,7 @@ def main(config: Path, run: Path, model: str) -> None:
     tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], run / "pictures0")
     texts = asked(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
     question = PROMPT.read_text(encoding="utf-8") + listed(texts)
-    got = ask(run, question, model, "name_words", lambda x: refused(x, texts), PROMPT.name)["T"] if texts else {}
+    got = ask(run, question, model, "name_words", lambda x: refused(x, texts), PROMPT.name, shape={"T?": {"*": str}})["T"] if texts else {}
     names = [{"id": i, "text": t.text, "box": t.box, "said": got[i]} for i, t in texts]
     (run / "names.json").write_text(json.dumps(names, indent=1), encoding="utf-8")
     print(f"{len(texts)} texts asked about: { {w: list(got.values()).count(w) for w in SAYS} }")
@@ -51,4 +52,5 @@ if __name__ == "__main__":
     ap.add_argument("run", type=Path)
     ap.add_argument("--model", type=exact, default=AI)
     a = ap.parse_args()
-    main(a.config, a.run, a.model)
+    with faults.command():
+        main(a.config, a.run, a.model)

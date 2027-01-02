@@ -1,0 +1,130 @@
+{
+  "tree": "26250f5ae630bddfd737adbdb35987cf89c35de0",
+  "head": "34222f916da4fdade3a8ccc27fbb314b7e2af37c",
+  "base": "269a9dcc9299f35debe177eaaf6fe477e48ca60b",
+  "branch": "claude/bim-w1.589",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T06:11:09Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.589.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/listing.py",
+      "kind": "wrong number",
+      "problem": "The house totals of new wall area can pass for the whole house when a floor is wholly missing from them. Input: two floors with types given on both, and the walls of one floor have no height, so that floor has no WALL_GROSS or WALL_NET line. `_without` names only the `silent` floors for NEW_WALLS items. The house's T.2 and T.3 are then headed 'total of the whole house' but hold one floor. Only the text says some metres are in no area, and it does not name the floor. This goes against W1.537, which `_without` states: each floor not in a total is in its name.",
+      "fix": "For NEW_GROSS and NEW_NET, also name in `empty`, and so in `without`, each floor that has new inside wall length but no area line of that item, with the reason (no height). Add a drawn two-floor case where one floor has no wall heights."
+    },
+    {
+      "file": "bim/viewer/scene.py",
+      "kind": "wrong number",
+      "problem": "In the viewer the house total of new walls lights walls that are not in its number. Input: a two-floor house where types are given on the ground floor only. The house total excludes the first floor and says so, but `_of_total` takes every line of the item, of any storey, whose `made` is not a screen or standing. The first floor's inside walls are therefore shown as what the total adds up.",
+      "fix": "In `_of_total`, for a NEW_WALLS item keep only lines whose storey is among those added up: skip `y.line.storey in x.line.without`. Add a two-floor viewer case with one silent floor."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "The change to `refused()` (the new `is_known` argument) and its test in tests/test_net_gross_doors.py are not in brief W1.589, which covers the new walls and says no score can change. This is a change to how scores are reported, mixed into this change.",
+      "fix": "Move it to its own item and brief, or have the W1.589 brief name it."
+    },
+    {
+      "file": "architecture/design/wall-types.md",
+      "kind": "remark",
+      "problem": "The two statements of when 'some of this may be there already' is dropped do not match the code (`new_walls.settled`). First, the bullet on inside walls names only an old plan that 'is not clear' as the exception. The code also keeps a floor unsettled where the old plan says some of it stands (`of_it.stands + of_it.unclear`), and the brief says 'the old plan says nothing else'. Second, 'The new walls together' says the total is in doubt until a person said what stands and left no metre without a word. It omits that saying none stands settles the floor even with untyped metres.",
+      "fix": "State the rule once, as the code has it: settled where a person said that none stands, or said what stands and left no metre without a word, and in both cases the old plan of that floor shows nothing standing or unclear. In 'The new walls together', point to that bullet."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held/state.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/new_walls.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/by_type.py",
+        "bim/run/listing.py",
+        "bim/viewer/scene.py",
+        "evals/net_gross.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_new_walls.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_parted_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/listing.py",
+          "kind": "wrong number",
+          "problem": "The house totals of new wall area can pass for the whole house when a floor is wholly missing from them. Input: two floors with types given on both, and the walls of one floor have no height, so that floor has no WALL_GROSS or WALL_NET line. `_without` names only the `silent` floors for NEW_WALLS items. The house's T.2 and T.3 are then headed 'total of the whole house' but hold one floor. Only the text says some metres are in no area, and it does not name the floor. This goes against W1.537, which `_without` states: each floor not in a total is in its name.",
+          "fix": "For NEW_GROSS and NEW_NET, also name in `empty`, and so in `without`, each floor that has new inside wall length but no area line of that item, with the reason (no height). Add a drawn two-floor case where one floor has no wall heights."
+        },
+        {
+          "file": "bim/viewer/scene.py",
+          "kind": "wrong number",
+          "problem": "In the viewer the house total of new walls lights walls that are not in its number. Input: a two-floor house where types are given on the ground floor only. The house total excludes the first floor and says so, but `_of_total` takes every line of the item, of any storey, whose `made` is not a screen or standing. The first floor's inside walls are therefore shown as what the total adds up.",
+          "fix": "In `_of_total`, for a NEW_WALLS item keep only lines whose storey is among those added up: skip `y.line.storey in x.line.without`. Add a two-floor viewer case with one silent floor."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "The change to `refused()` (the new `is_known` argument) and its test in tests/test_net_gross_doors.py are not in brief W1.589, which covers the new walls and says no score can change. This is a change to how scores are reported, mixed into this change.",
+          "fix": "Move it to its own item and brief, or have the W1.589 brief name it."
+        }
+      ],
+      "seconds": 104.5,
+      "tokens": {
+        "input": 816656,
+        "output": 14487
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/measurements.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.589.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/wall-types.md",
+          "kind": "remark",
+          "problem": "The two statements of when 'some of this may be there already' is dropped do not match the code (`new_walls.settled`). First, the bullet on inside walls names only an old plan that 'is not clear' as the exception. The code also keeps a floor unsettled where the old plan says some of it stands (`of_it.stands + of_it.unclear`), and the brief says 'the old plan says nothing else'. Second, 'The new walls together' says the total is in doubt until a person said what stands and left no metre without a word. It omits that saying none stands settles the floor even with untyped metres.",
+          "fix": "State the rule once, as the code has it: settled where a person said that none stands, or said what stands and left no metre without a word, and in both cases the old plan of that floor shows nothing standing or unclear. In 'The new walls together', point to that bullet."
+        }
+      ],
+      "seconds": 28.7,
+      "tokens": {
+        "input": 141027,
+        "output": 4127
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 133.3,
+  "tokens": {
+    "input": 957683,
+    "output": 18614
+  }
+}

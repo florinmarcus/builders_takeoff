@@ -1,0 +1,106 @@
+{
+  "tree": "6d407668249f702461116c792b813affb37c729a",
+  "head": "05bed439812e46cf464ba3874d6ce9f934fba655",
+  "base": "8ee01b9c2e078c7c820f459f49337f7345464afc",
+  "branch": "claude/bim-w1.589-joined",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:31:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.589.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "Out of scope: the change to `refused(..., is_known)` and its test in `tests/test_net_gross_doors.py` change how a refusal is reported for doors counted by number alone. The only brief for this work, W1.589, does not ask for it and says no score can change.",
+      "fix": "Move the `is_known` change and its test to their own change under their own item ID and brief, or have the manager add it to W1.589's scope."
+    },
+    {
+      "file": "architecture/design/evals-by-house.md",
+      "kind": "remark",
+      "problem": "The new \"Old beside new\" paragraph, with its `refused` report in evals/net_gross.py, is about judging a change that is meant to refuse. Brief W1.589 covers only the new inside walls (glass, one total, \"all others\", said once) and does not ask for it. It is mixed into this change, and the only item ID and brief given for the commits is W1.589.",
+      "fix": "Move the net_gross `refused` change and this paragraph to a commit and PR under their own item ID and brief (the refusal work, W1.579), or add it to the W1.589 brief's In scope."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held/state.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/new_walls.py",
+        "bim/joblist/wall_types.py",
+        "bim/run/by_type.py",
+        "bim/run/listing.py",
+        "bim/viewer/scene.py",
+        "evals/net_gross.py",
+        "tests/code_size.txt",
+        "tests/test_joblist_doubts.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_new_walls.py",
+        "tests/test_old_in_draft.py",
+        "tests/test_parted_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "Out of scope: the change to `refused(..., is_known)` and its test in `tests/test_net_gross_doors.py` change how a refusal is reported for doors counted by number alone. The only brief for this work, W1.589, does not ask for it and says no score can change.",
+          "fix": "Move the `is_known` change and its test to their own change under their own item ID and brief, or have the manager add it to W1.589's scope."
+        }
+      ],
+      "seconds": 101.8,
+      "tokens": {
+        "input": 461123,
+        "output": 14227
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/measurements.md",
+        "architecture/design/wall-types.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.589.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/evals-by-house.md",
+          "kind": "remark",
+          "problem": "The new \"Old beside new\" paragraph, with its `refused` report in evals/net_gross.py, is about judging a change that is meant to refuse. Brief W1.589 covers only the new inside walls (glass, one total, \"all others\", said once) and does not ask for it. It is mixed into this change, and the only item ID and brief given for the commits is W1.589.",
+          "fix": "Move the net_gross `refused` change and this paragraph to a commit and PR under their own item ID and brief (the refusal work, W1.579), or add it to the W1.589 brief's In scope."
+        }
+      ],
+      "seconds": 34.6,
+      "tokens": {
+        "input": 415494,
+        "output": 5125
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 136.5,
+  "tokens": {
+    "input": 876617,
+    "output": 19352
+  }
+}

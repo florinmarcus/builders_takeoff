@@ -1,0 +1,92 @@
+{
+  "tree": "e4b0ad67dc4198131372f44600a9e9c531a3c420",
+  "head": "dcd5dd3aee5930c17f3f66376d6139e1f4fa270b",
+  "base": "8997f3d88455b7ce1b5660b2be271a3695938cae",
+  "branch": "claude/docs-w1.598",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:39:19Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "wrong number",
+      "problem": "Tie rule 2 accepts a sheet whose number merely ends with the note's number, and rule 1 has already removed dashes and spaces. A note says \"see 210\", sheet 210 is not in the folder, and the only sheet ending so is \"1234-AR-1210\". The note is tied to 1210 with no word, and its types, heights or sizes come from the wrong sheet instead of being reported missing.",
+      "fix": "Say that the note's number must equal one or more whole trailing parts of the sheet number, split at dashes, spaces or the letter prefix, never a run of trailing characters. So \"210\" matches \"1234-AR-210\" and \"A-210\", and never \"A-1210\". Add that case to the drawn tests."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The page says that where two sheets disagree, the sheet the note points to holds, in doubt, as a settled rule. ADR 0280 point 5 marks this \"Proposed: how we measure is Florin's word\". A builder reads the design page and not the ADR, so would build an unapproved measuring rule.",
+      "fix": "Mark the rule on the design page as proposed and waiting for Florin, and say what holds until Florin answers."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The Following table marks the door and window size readers \"Built: yes\", and build step 3 follows \"with the readers that are there\". In bim/, nothing outside schedule_sheets.py calls door_schedule.read_pages, and no run calls read_doors; the callers are in proto/ and tests. The heights row says this about its reader, but these rows do not. ADR 0280's context also says the tool follows door and window tags where a person named the schedule.",
+      "fix": "In those two rows, say \"yes, and no run calls it yet\", or name the run code that calls them. Make the ADR's context sentence match."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "A pointer the person calls \"not my work\", or answers \"I do not have it\", has no end of its own in the state diagram. Yet the page says every pointer has one end and that `found` equals the sum of all the ends, which a test must hold.",
+      "fix": "Add a \"not their work, counted\" end to the state diagram, and say that \"I do not have it\" stays in `missing`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/discovery.md",
+        "architecture/design/sheet-pointers.md",
+        "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "wrong number",
+          "problem": "Tie rule 2 accepts a sheet whose number merely ends with the note's number, and rule 1 has already removed dashes and spaces. A note says \"see 210\", sheet 210 is not in the folder, and the only sheet ending so is \"1234-AR-1210\". The note is tied to 1210 with no word, and its types, heights or sizes come from the wrong sheet instead of being reported missing.",
+          "fix": "Say that the note's number must equal one or more whole trailing parts of the sheet number, split at dashes, spaces or the letter prefix, never a run of trailing characters. So \"210\" matches \"1234-AR-210\" and \"A-210\", and never \"A-1210\". Add that case to the drawn tests."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The page says that where two sheets disagree, the sheet the note points to holds, in doubt, as a settled rule. ADR 0280 point 5 marks this \"Proposed: how we measure is Florin's word\". A builder reads the design page and not the ADR, so would build an unapproved measuring rule.",
+          "fix": "Mark the rule on the design page as proposed and waiting for Florin, and say what holds until Florin answers."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The Following table marks the door and window size readers \"Built: yes\", and build step 3 follows \"with the readers that are there\". In bim/, nothing outside schedule_sheets.py calls door_schedule.read_pages, and no run calls read_doors; the callers are in proto/ and tests. The heights row says this about its reader, but these rows do not. ADR 0280's context also says the tool follows door and window tags where a person named the schedule.",
+          "fix": "In those two rows, say \"yes, and no run calls it yet\", or name the run code that calls them. Make the ADR's context sentence match."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "A pointer the person calls \"not my work\", or answers \"I do not have it\", has no end of its own in the state diagram. Yet the page says every pointer has one end and that `found` equals the sum of all the ends, which a test must hold.",
+          "fix": "Add a \"not their work, counted\" end to the state diagram, and say that \"I do not have it\" stays in `missing`."
+        }
+      ],
+      "seconds": 32.4,
+      "tokens": {
+        "input": 177997,
+        "output": 4563
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 32.4,
+  "tokens": {
+    "input": 177997,
+    "output": 4563
+  }
+}

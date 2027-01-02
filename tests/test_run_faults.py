@@ -11,7 +11,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist.held import Reading
 from bim.run import gates, listing
 from bim.run.run import Done
-from tests.test_run_parts import F, Fake, G, Job, house
+from tests.test_run_parts import Anew, F, Fake, G, Job, house, read_again
 
 HERE, WHERE = Path(__file__).name, Source("P-9", 1, "a section")
 
@@ -202,6 +202,31 @@ def test_a_log_that_cannot_be_written_stops_nothing_and_the_draft_and_the_termin
     assert "IndexError" in (err := capfd.readouterr().err) and f"{HERE}:" in err
 
 
+def test_a_full_disk_lets_the_log_open_and_not_be_written_and_the_draft_says_so(tmp_path, monkeypatch, capfd):
+    def full(_):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(faults.os, "fsync", full)
+    got = ended(tmp_path, Trips(house(), "reading"))
+    assert lines(got.draft, G) and any("The log of faults could not be written (OSError)" in x for x in got.notes) and "IndexError" in capfd.readouterr().err
+    monkeypatch.undo()
+    (tmp_path / "next").mkdir()
+    assert not any("The log of faults" in x for x in ended(tmp_path / "next", Fake(house())).notes)            # it is of that start alone
+
+
+def test_a_fault_in_a_second_reading_leaves_the_first_one_standing(tmp_path, capfd):
+    class Second(Anew):
+        def read(self, f, at, tell):
+            return [][1] if f.again else super().read(f, at, tell)
+    job = Job(tmp_path, Second(house()))
+    first = job.look() or job.doubts()[1]
+    read_again(tmp_path)
+    got = job.doubts()[1]
+    assert lines(got.draft, G) == lines(first.draft, G) != [] and any("The second reading did not end: " in x and "IndexError" in x for x in got.notes)
+    its = logged(tmp_path)
+    assert its and all((x["floor"], x["error"], bool(x["recovered"])) == (G, "IndexError", True) for x in its)
+    assert f"{G}, the first of its two readings stands: " in capfd.readouterr().err
+
+
 def test_what_may_be_copied_out_holds_no_word_of_the_job(tmp_path):
     job = Job(tmp_path, Trips(house(), "read"))
     job.go()
@@ -259,7 +284,7 @@ def test_a_fault_in_each_step_of_one_floor_leaves_the_other_as_it_is_and_is_in_t
     stairs = "stairs" in log[0]["step"]
     _, without = draft("b", 0 if stairs else 1)               # with no fault at all, or with the floor lost at its first step
 
-    def ground(of):                                           # a stair not read upstairs is said on this floor's totals too (and P1466), so there the numbers alone
+    def ground(of):                                           # a stair not read upstairs is said on this floor's totals too, so there the numbers alone
         return [r[:5] if stairs else r for r in of["lines"] if r[1] == G]
     assert ground(got) == ground(without) and len(ground(got)) > 5
     if stairs:                                                # the floor is listed without its stair

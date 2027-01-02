@@ -1,0 +1,80 @@
+{
+  "tree": "d6b9a672f1feb4fbabcc43ff0fb707fe26c1d79b",
+  "head": "83ad0d629eacdc349b616b686b0cd8498fa561e8",
+  "base": "8101be5823526b0976dcd1a4f5adc02a7d10f355",
+  "branch": "claude/w1.542-jobs-page-5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:41:11Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.542.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The by-kind row for known first-firm new houses says F-005, F-007, F-009, F-011 and F-012 were scored from saved readings of an older version and are \"not scored on today's\". The big-picture table says F-007 was read afresh and scored on 2 Jan 2027, version 48fc199d.",
+      "fix": "In that row, say that F-007 was scored again on 48fc199d (tool alone: +6%, 6%, both readings) and that the other four were not."
+    },
+    {
+      "file": "architecture/results/jobs.md",
+      "kind": "remark",
+      "problem": "The new walls paragraph states 394.7 m2 and 31.2 m for B-002, a firm's job. Brief W1.542's \"Done means\" says \"no name, address or quantity of a firm\", and the page header lists only \"Ids, kinds, counts and shares\". AGENTS.md rule 1 does allow eval quantities.",
+      "fix": "Drop the two quantities and keep the shares, or change the brief and the page header to say eval quantities are allowed."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The change to the label table (`proved on a real job`, `no house in it`) is outside brief W1.542, whose scope is the jobs page, one row in ARCHITECTURE.md and one sentence in evals.md.",
+      "fix": "Move the epics.md change to its own item with its own brief, or add it to W1.542's \"In scope\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/jobs.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The by-kind row for known first-firm new houses says F-005, F-007, F-009, F-011 and F-012 were scored from saved readings of an older version and are \"not scored on today's\". The big-picture table says F-007 was read afresh and scored on 2 Jan 2027, version 48fc199d.",
+          "fix": "In that row, say that F-007 was scored again on 48fc199d (tool alone: +6%, 6%, both readings) and that the other four were not."
+        },
+        {
+          "file": "architecture/results/jobs.md",
+          "kind": "remark",
+          "problem": "The new walls paragraph states 394.7 m2 and 31.2 m for B-002, a firm's job. Brief W1.542's \"Done means\" says \"no name, address or quantity of a firm\", and the page header lists only \"Ids, kinds, counts and shares\". AGENTS.md rule 1 does allow eval quantities.",
+          "fix": "Drop the two quantities and keep the shares, or change the brief and the page header to say eval quantities are allowed."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The change to the label table (`proved on a real job`, `no house in it`) is outside brief W1.542, whose scope is the jobs page, one row in ARCHITECTURE.md and one sentence in evals.md.",
+          "fix": "Move the epics.md change to its own item with its own brief, or add it to W1.542's \"In scope\"."
+        }
+      ],
+      "seconds": 21.6,
+      "tokens": {
+        "input": 88825,
+        "output": 3206
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 21.6,
+  "tokens": {
+    "input": 88825,
+    "output": 3206
+  }
+}

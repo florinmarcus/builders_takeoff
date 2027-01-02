@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pymupdf
 
+from bim import faults
+from bim.faults import Refused, Unreadable
 from bim.reader.candidates import Drawing, WallCandidate, style_profile
 from bim.reader.finders import FINDERS
 from bim.reader.floor.pictures import around, tiles
@@ -38,13 +40,13 @@ def main(config: Path, out: Path) -> None:
     try:                                                      # W1.312: before anything is written, measured or asked of the AI
         check(plan, 0, box)
     except NotSupported as e:
-        raise SystemExit(f"Stopped, nothing measured. {e}") from e
+        raise Unreadable(f"Stopped, nothing measured. {e}") from e
     out.mkdir(parents=True, exist_ok=True)
     page = pymupdf.open(plan)[0]
     vec = read_vectors(plan, 0)
     got = drawing_scale(plan, 0, tuple(box), cfg.get("scale"), cfg.get("scale_id"), sure=cfg.get("scale_sure") is True)
     if got.scale is None:
-        raise SystemExit(f"Stopped, nothing measured. {got.how}")
+        raise Refused(f"Stopped, nothing measured. {got.how}")
     found = candidates(plan, vec, got.scale)
     strips = long_strips(found, displayed(page), box, got.scale / 1000)
     new = json.loads(Path(cfg["new_walls"]).read_text(encoding="utf-8"))["walls"]
@@ -101,4 +103,5 @@ def pictures(plan: Path, box: Sequence[float], strips: Sequence[dict], out: Path
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    with faults.command():
+        main(Path(sys.argv[1]), Path(sys.argv[2]))

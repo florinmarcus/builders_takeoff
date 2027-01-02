@@ -1,0 +1,72 @@
+{
+  "tree": "919966ca8d8eb48407ad388875312b0967a1163a",
+  "head": "d2f08ab4063895b179c848bb1dc6bc084c11ef8d",
+  "base": "98fd2fd06d3c4831868399aa71ed5e3b0b810e19",
+  "branch": "claude/bim-w1.589-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:03:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.589.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/by_type.py",
+      "kind": "remark",
+      "problem": "Take a floor where every inside wall is named by a type or a screen, and one wall is parted with some metres left over (e.g. 0 to 2 m glazed screen). The person answers \"stands already\": {\"walls\": \"all others\"}. `_others_named` turns this into \"none\", so the first sheet says \"You said that none of its inside walls stands already.\" next to \"... m with no type given\". The person did not say that none stand. No test covers this case.",
+      "fix": "In `_others_named`, do not write gates.NONE when a run named only in parts still has metres with no word. Leave \"stands already\" unsaid there, so no none_of claim is printed, and add a test for this case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/by_type.py",
+        "tests/test_parted_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/by_type.py",
+          "kind": "remark",
+          "problem": "Take a floor where every inside wall is named by a type or a screen, and one wall is parted with some metres left over (e.g. 0 to 2 m glazed screen). The person answers \"stands already\": {\"walls\": \"all others\"}. `_others_named` turns this into \"none\", so the first sheet says \"You said that none of its inside walls stands already.\" next to \"... m with no type given\". The person did not say that none stand. No test covers this case.",
+          "fix": "In `_others_named`, do not write gates.NONE when a run named only in parts still has metres with no word. Leave \"stands already\" unsaid there, so no none_of claim is printed, and add a test for this case."
+        }
+      ],
+      "seconds": 34.7,
+      "tokens": {
+        "input": 96992,
+        "output": 4580
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/wall-types.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.2,
+      "tokens": {
+        "input": 63821,
+        "output": 2721
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 54.9,
+  "tokens": {
+    "input": 160813,
+    "output": 7301
+  }
+}

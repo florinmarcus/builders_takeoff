@@ -17,7 +17,7 @@ from bim.draft.causes import (
     short,
     together,
 )
-from bim.draft.sections import ITEMS, NAMES, Place, place_of
+from bim.draft.sections import ITEMS, NAMES, TOGETHER, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
 from bim.joblist.needs import NotMeasured
@@ -88,6 +88,9 @@ class Gap(NotMeasured):
     words: tuple[str, ...] = ()           # as a line's
 
 
+REF = {None: "X", TOGETHER: "T"}          # how a ref begins where there is no section
+
+
 @dataclass(frozen=True)
 class Group:
     """The lines of one work section, or of the items with none settled."""
@@ -96,6 +99,8 @@ class Group:
 
     @property
     def title(self) -> str:
+        if self.section == TOGETHER:
+            return NAMES[TOGETHER]
         return "Section not settled" if self.section is None else f"NRM 2 section {self.section}: {NAMES[self.section]}"
 
     @property
@@ -143,7 +148,7 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     by: dict[int | None, list[li.Line]] = {}
     for x in kept:
         by.setdefault(place_of(x.item, x.made, x.is_finish).section, []).append(x)
-    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate(by[n], 1)] for n in sorted(by, key=lambda n: (n is None, n))}
+    of = {n: [DraftLine(f"{REF.get(n, n)}.{k}", x, _description(x)) for k, x in enumerate(by[n], 1)] for n in sorted(by, key=lambda n: (n is None, n))}
     all_ = list(dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))))
     every = [d for d in all_ if not d.settled]
     missing = list(not_measured)
@@ -262,7 +267,7 @@ def _how(x: li.Line, asks: Mapping[int, str]) -> str:
 def _description(x: li.Line) -> str:
     """What the line is called. Of walls it says how many of their doors are off: never "less its doors" where one is still in it (W1.518)."""
     title = place_of(x.item, is_finish=x.is_finish).title
-    if x.item in (li.ROOM_WALLS, li.WALL_NET):
+    if x.item in (li.ROOM_WALLS, li.WALL_NET, li.NEW_NET):
         its, all_ = ("its", "doors") if x.item == li.ROOM_WALLS else ("their", "openings")
         of, off = sum(y.count for y in x.doors), sum(y.count for y in x.doors if y.is_off)
         doors = f"{of} {'opening' if any(y.is_way for y in x.doors) else 'door'}{'s' if of > 1 else ''}"
