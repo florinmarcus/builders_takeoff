@@ -30,7 +30,8 @@ def why_not(h: Held, floor: str) -> str:
     middle = tuple(median(p[k] for w in walls for p in (w.start, w.end)) for k in (0, 1))
     far = max(walls, key=lambda w: max(math.dist(middle, p) for p in (w.start, w.end)))
     return (f"One of its walls runs far off the plan: an {'outside' if far.external else 'inside'} wall{_by(h, far, middle)} was read as "
-            f"{g.length((far.start, far.end)):,.0f} m long. No floor can be measured with it, and nothing was cut off")
+            f"{g.length((far.start, far.end)):,.0f} m long. No floor can be measured with it, and nothing was cut off. "
+            "If this floor's scale is right, that is a fault of ours, and this run's status file has it. Another reading may come out the same")
 
 
 def _by(h: Held, w: Wall, middle: Pt) -> str:
