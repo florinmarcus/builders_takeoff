@@ -12,8 +12,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from bim.run.refusals import KEY
-from bim.run.run import READING
 from evals.net_gross import Stopped, last_facts
 
 
@@ -28,6 +26,8 @@ class Floor:
 
 def of_run(house: str, run: Path) -> list[Floor]:
     """The floors of a run that its last start refused."""
+    from bim.run.refusals import KEY
+    from bim.run.run import READING
     first = run / "gate1" / "answer.json"
     if not first.exists():
         raise Stopped(f"{house}: there is no run in its folder, as its first stop has no answer")

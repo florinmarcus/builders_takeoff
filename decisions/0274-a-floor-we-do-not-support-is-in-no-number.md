@@ -1,4 +1,4 @@
-# 0272. A floor that we do not support is in no number, unless a person brings it back
+# 0274. A floor that we do not support is in no number, unless a person brings it back
 
 Date: 2027-01-02. Status: **accepted** (Florin, 1 Jan 2027, ticket #597: "if we don't cover, we rather throw ... not supported"; the line and the points of the brief: the architect, 1 and 2 Jan 2027). Item W1.579.
 

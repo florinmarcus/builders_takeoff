@@ -190,7 +190,7 @@ flowchart LR
 - **Since W1.579 such a floor is [not supported](#not-supported)**: what follows here is said of one that a person brought back.
 - **The words**: "Ground floor: about 80.0 m2 is in no room, and the list has 9.60 m2 of floor there. It is in no number." Where the walls do not show that it is inside: "These may be rooms, or outside the house: look at the picture", and only then the way on. Where the stop's picture does not mark each of them, and on the draft, which has no picture, it says "the plan". First of all notes on the draft's first sheet. Two such spaces are named by their two sizes, never as a sum, as both are rough. No number of the draft moves. The quarter is [a guess](rules-register.md#the-single-run).
 - **It is the same space that [is named as in no room](quantities.md#spaces-left-out)**: what is not named there is not weighed here.
-- **The person decides, not the run.** Stop 2 says that the floor can be read again: "it may or may not find it". The question file says how (`read_again`).
+- **A person may bring it back or have it read again.** Stop 2 says that the floor can be read again: "it may or may not find it". The question file says how (`read_again`).
 - **Only that floor is read anew**, under a mark of its own and at the scale a person gave for the first; the other floors and their answers stay. Its stop 2 is asked again. An answer of gate 3 that stood on the first reading is not used for the second, and one given for several floors at once stands on the others; the draft names it, and says that what is still in doubt was asked again or is marked in the list.
 - **Once a reading.** Beside the folder of a floor's readings, `read again.txt` names the one that was read anew, and `stands.txt` the one that stop 2 showed last, which is the one `--read-again` takes; other papers or another scale make another reading. A second try is refused in a sentence. Where the stairs failed, `--read-again` mends them first, and nothing else is offered till then.
 - **Which one stands** is the person's word, and the draft's first sheet says that the floor was read twice and which reading it stands on. Where the second did not end, the first stands and the draft says why.
@@ -199,7 +199,7 @@ flowchart LR
 <a id="not-supported"></a>
 ### Not supported (W1.579)
 
-What we do not cover is refused, not listed with a warning ([ADR 0272](../../decisions/0272-a-floor-we-do-not-support-is-in-no-number.md)). `refusals.REFUSALS` is one list, a line for each kind: its name, as [the reader's list](bim-reader.md#built-and-not-supported-w1312) has it, what it sees in a floor that was read, and why in words. One line today: a large part in no room.
+What we do not cover is refused, not listed with a warning ([ADR 0274](../../decisions/0274-a-floor-we-do-not-support-is-in-no-number.md)). `refusals.REFUSALS` is one list, a line for each kind: its name, as [the reader's list](bim-reader.md#built-and-not-supported-w1312) has it, what it sees in a floor that was read, and why in words. One line today: a large part in no room.
 
 ```mermaid
 flowchart TD
