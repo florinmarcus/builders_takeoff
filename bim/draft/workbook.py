@@ -15,6 +15,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
+from bim.draft.beside import NOTHING, Beside
 from bim.draft.causes import STILL_IN, Cause
 from bim.draft.takeoff import BY_EYE, IN_DOUBT, NO_DOUBT, SAID, WAITS, Draft, DraftLine, runs
 from bim.joblist.doubts import ESTIMATOR, PLAN, US
@@ -43,6 +44,7 @@ REPLIES = (("No.", 7), ("What you were asked", 70), ("What you said", 40), ("Wha
 ASIDE = "What you said is not in this draft, as measured, by your reason. Nothing in doubt here is asked about."
 WHY = {NOT_HOME: ("Not of this home", "As a porch, a terrace or a garden wall. A wall between it and a room of the home is in the draft."),
        NOT_YOURS: ("Not your work", "A wall between one of these rooms and a room of yours is in your part.")}
+UNUSED = "No floor of this draft was read with these pages. Those with a title of a plan, a section or an elevation stand first."
 ANSWERED = "Each answer stands here once. None of these is asked again."
 HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 
@@ -93,11 +95,10 @@ class Rooms:
             cell.font = Font(name=FONT, size=10, color="0563C1", underline="single")
 
 
-def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), pictures: Mapping[str, Sequence[str]] | None = None) -> Path:
-    """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet. `pictures`: of each floor those
-    of the second stop, that with its rooms' numbers first, as names from the folder of the workbook."""
+def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), beside: Beside = NOTHING) -> Path:
+    """`notes`: what a person must know of this one job, such as a scale nobody could check. They stand on the first sheet."""
     book = Workbook()
-    rooms = Rooms(d.on_picture, pictures or {})
+    rooms = Rooms(d.on_picture, beside.pictures)
     _first(book.active, d, job, [*notes, *rooms.said])
     _takeoff(book.create_sheet("Draft take-off"), d, job, rooms)
     if d.aside:
@@ -107,6 +108,8 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = (), pictures: M
         _table(book.create_sheet("Your answers"), "Your answers", ANSWERED, REPLIES, [(x.name, x.about, x.said, x.did, ", ".join(x.storeys), runs(x.refs) or "None") for x in d.replies])
     _table(book.create_sheet("Not measured"), "Not measured", "What a house needs and this draft does not hold, the kinds of work that cost most first. Nothing here is a zero: it is not known.",
            (("Ref", 8), ("What", 58), ("Storey", 16), ("Why not", 64), ("Where to look", 60)), [(x.ref, x.name, x.storey or "Whole house", "\n".join((*([x.why] if x.why else []), *x.words)), x.where) for x in d.not_measured])
+    if beside.unused:
+        _table(book.create_sheet("Pages not used"), "Pages not used", UNUSED, (("File", 70), ("Page", 8), ("By its title", 40)), beside.unused)
     book.save(path)
     return path
 

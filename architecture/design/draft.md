@@ -152,7 +152,10 @@ flowchart LR
 
 ## The workbook
 
-Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where a person said that something is not in it, [not in this draft](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+Four sheets: read me first; the draft take-off; questions; not measured; where a person answered, [your answers](#your-answers); and where a person said that something is not in it, [not in this draft](part-of-a-job.md#the-sheet), whose lines are in no number of the draft and name no question; last, where a page of the folder was not used, [pages not used](#pages-not-used). No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
+
+<a id="pages-not-used"></a>
+**Pages not used** (W1.588, `bim/run/left_pages.py`): the first sheet has one line: how many pages of the folder no floor was read with. By name it gives only those with a title of a plan, a section or an elevation, 12 at most, as a person may miss one. The last sheet has them all, a row a page, those first. Which have such a title is kept, by file and page, from [the first stop's reading of every page](run.md#what-the-job-is-w1479); a run begun before that says only how many. A page left out there for a price is counted and listed, but its title is not kept, so it is not named.
 
 **The edition** (W1.570): the first sheet says which making of the draft it is, and when: "Edition 3, 1 Jan 2027, 14:05." [The viewer's file](viewer.md) says the same, so a person sees whether the two belong together. Each question and answer keeps the doubts it is made of, so that the viewer can show where.
 
@@ -196,3 +199,4 @@ It holds the firm's job, so it is written outside git. `proto/w1272/house.py` wr
 | `bim/draft/causes.py` | each question once: its few words, its cases, its lines, its amount, the order |
 | `bim/draft/takeoff.py` | the check, the groups, the words, the order of "not measured" |
 | `bim/draft/workbook.py` | the xlsx (openpyxl) |
+| `bim/draft/beside.py` | what stands beside the draft, as one record: the pictures and the unused pages |

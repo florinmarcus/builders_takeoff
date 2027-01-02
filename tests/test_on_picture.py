@@ -11,6 +11,7 @@ import pytest
 from bim import faults
 from bim.bimmodel import geometry as g
 from bim.draft import workbook
+from bim.draft.beside import Beside
 from bim.joblist import held as hh
 from bim.joblist import lines as li
 from bim.joblist.floor_said import place_of
@@ -75,7 +76,7 @@ def rows(book, name):
 def test_the_workbook_has_the_number_beside_the_storey_with_a_link_and_names_each_picture(tmp_path):
     r = read(three_on_the_right())
     got, _ = drafted(r)
-    book = openpyxl.load_workbook(workbook.write(got, "a job", tmp_path / "a.xlsx", pictures={G: ("pictures/ground-floor.png", "pictures/ground-floor walls.png")}))
+    book = openpyxl.load_workbook(workbook.write(got, "a job", tmp_path / "a.xlsx", beside=Beside(pictures={G: ("pictures/ground-floor.png", "pictures/ground-floor walls.png")})))
     heads, lines = rows(book, "Draft take-off")
     assert heads[:4] == ["Ref", "Storey", COLUMN, "Description"] and heads[4:6] == ["Quantity", "Unit"]
     store = next(x for x in lines if x[3].value == "Floor, area to finish: Store")
@@ -127,7 +128,7 @@ def test_what_lays_two_runs_side_by_side_sees_every_cell_but_the_new_column(tmp_
     other = replace(got, groups=(replace(got.groups[0], lines=(moved, *got.groups[0].lines[1:])), *got.groups[1:]))
     for name, x, pictures in (("old", replace(got, on_picture={}), {}), ("new", got, {G: ("pictures/ground-floor.png",)}), ("moved", other, {G: ("pictures/ground-floor.png",)})):
         (at := tmp_path / name / "P-901" / "draft").mkdir(parents=True)
-        workbook.write(x, "a job", at / "x.xlsx", ["One note."], pictures)
+        workbook.write(x, "a job", at / "x.xlsx", ["One note."], Beside(pictures=pictures))
     assert same_runs.main(tmp_path / "old", tmp_path / "new") == 0 and "read over, as the draft before had none: the column 'On the picture'" in capsys.readouterr().out
     assert same_runs.main(tmp_path / "new", tmp_path / "new") == 0 and "read over" not in capsys.readouterr().out
     assert same_runs.main(tmp_path / "old", tmp_path / "moved") == 1
