@@ -9,7 +9,6 @@ from dataclasses import dataclass, replace
 
 from bim.bimmodel.type_said import FRAMED, MASONRY
 from bim.joblist import lines as li
-from bim.joblist.doubts import NEW_WALLS
 from bim.joblist.wall_types import SCREEN, STANDS
 
 TOGETHER = 0                              # no section: what a total adds up stands in several
@@ -35,9 +34,9 @@ BOARDS = ("For finishes, such as skim, paint or tiles. By the standard (NRM 2, 2
           "do not count them here again.")
 OF_ALL = "Every type together. Its lines stand below, each in its own section or with none settled: do not add it to them."
 ITEMS = {                                 # in the order they stand inside a section
-    NEW_WALLS[li.INSIDE_WALL]: Place("New inside walls, length", TOGETHER, OF_ALL),
-    NEW_WALLS[li.WALL_GROSS]: Place("New inside walls, area of one side, openings left in", TOGETHER, OF_ALL + SAME_WALLS),
-    NEW_WALLS[li.WALL_NET]: Place("New inside walls, area of one side, less the openings whose size was read", TOGETHER, OF_ALL + SAME_WALLS),
+    li.NEW_LENGTH: Place("New inside walls, length", TOGETHER, OF_ALL),
+    li.NEW_GROSS: Place("New inside walls, area of one side, openings left in", TOGETHER, OF_ALL + SAME_WALLS),
+    li.NEW_NET: Place("New inside walls, area of one side, less the openings whose size was read", TOGETHER, OF_ALL + SAME_WALLS),
     li.WINDOW: Place("Window", 23, "Looked for once. Sills and lintels are not read."),
     li.INSIDE_DOOR: Place("Inside door", 24),
     li.OUTSIDE_DOOR: Place("Outside door", 24),

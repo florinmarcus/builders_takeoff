@@ -18,7 +18,7 @@ from bim.draft.causes import (
 )
 from bim.draft.sections import ITEMS, NAMES, TOGETHER, Place, place_of
 from bim.joblist import lines as li
-from bim.joblist.doubts import NEW_WALLS, Doubt
+from bim.joblist.doubts import Doubt
 from bim.joblist.needs import NotMeasured
 from bim.joblist.old_walls import CLEAR_M
 
@@ -265,7 +265,7 @@ def _how(x: li.Line, asks: Mapping[int, str]) -> str:
 def _description(x: li.Line) -> str:
     """What the line is called. Of walls it says how many of their doors are off: never "less its doors" where one is still in it (W1.518)."""
     title = place_of(x.item).title
-    if x.item in (li.ROOM_WALLS, li.WALL_NET, NEW_WALLS[li.WALL_NET]):
+    if x.item in (li.ROOM_WALLS, li.WALL_NET, li.NEW_NET):
         its, all_ = ("its", "doors") if x.item == li.ROOM_WALLS else ("their", "openings")
         of, off = sum(y.count for y in x.doors), sum(y.count for y in x.doors if y.is_off)
         doors = f"{of} {'opening' if any(y.is_way for y in x.doors) else 'door'}{'s' if of > 1 else ''}"
