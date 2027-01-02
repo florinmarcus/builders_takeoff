@@ -304,6 +304,21 @@ def walls(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: P
     s.save(to)
 
 
+def walls_as_drawn(plan: Path, f: Floor, reading: Reading, runs: Sequence[Mapping], to: Path) -> None:
+    """The plan in the sheet's own colours, for its key of new and standing walls: no wall is drawn over, each number stands beside its run with a line to
+    it (W1.580)."""
+    s, h = Sheet(plan, 0, f.box_mm, SIDE * (1 + (len(runs) > MANY))), held.hold([reading])
+
+    def at(p: Sequence[float]) -> pymupdf.Point:
+        return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
+    for w in (h.model.walls[h.ids[f.name, i]] for x in runs for i in x["walls"]):
+        on = [at(p) for p in body_of(w)]
+        s.taken.append(pymupdf.Rect(min(p.x for p in on), min(p.y for p in on), max(p.x for p in on), max(p.y for p in on)) + (-2, -2, 2, 2))
+    for x in runs:
+        s.beside(at(x["at"]), str(x["wall"]), INK)
+    s.save(to)
+
+
 def _outline(s: Sheet, model, storey: str, scale: float, fill: bool, letters: Mapping[str, str] | None = None) -> None:
     """`letters`: by place, of each space a person may say more of."""
     def at(p: Sequence[float]) -> pymupdf.Point:

@@ -422,4 +422,4 @@ flowchart LR
 | `bim/run/view.py` | [the viewer's file](viewer.md), and the draft's edition |
 | `bim/run/listing.py` | floors to the list, it to the draft, [their part](part-of-a-job.md) cut |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
-| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates |
+| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates. Where inside walls are priced by type the second stop has two more: `walls.png`, their numbers, and [`walls as drawn.png`](wall-types.md#a-wall-that-changes-kind-on-its-way), the same in the sheet's own colours |

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property
 from itertools import pairwise
 
-from bim.bimmodel import BimModel, Opening, Room, Wall
+from bim.bimmodel import BimModel, Room, Wall
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Pt
 from bim.joblist import lines as li
@@ -118,12 +118,6 @@ class Part:
 
     def _along(self, w: Wall) -> Iterator[tuple[float, float, str]]:
         return _stretches(self.h.model, w, self.where, self.nobodys)
-
-    def cuts(self, o: Opening) -> bool:
-        """Whether an opening comes off the metres of its wall that are in this list: by where it stands, whoever the door is counted for. Two walls may stand
-        back to back, and a door in the one looks through both."""
-        w = self.h.model.walls[o.wall]
-        return sp.holds(w, self.wall(w), o)
 
     def has(self, i: str) -> bool:
         """Whether a room, a wall, a door or a window is in this list, in part or whole. Of a thing between rooms: the first of where they go; where no room
@@ -240,10 +234,10 @@ def _walls(x: li.Line, p: Part) -> li.Line | None:
     words = f"{long:.2f} m of these {all_:.2f} m of wall"
     if x.item == li.INSIDE_WALL:
         return _with(x, p, long, tuple(here), words, told, sp.parts(m, here))
-    area = li.parts_of_walls(m, here, [i for i in x.elements if i in m.openings and p.cuts(m.openings[i])])
+    area = li.parts_of_walls(m, here)
     if x.item == li.WALL_GROSS:
         return _with(x, p, area.gross, tuple(here), words, told, sp.parts(m, here))
-    words += f", less {area.off:.2f} m2 for {len(area.doors) - len(area.left_in)} opening(s)"
+    words += f", {area.less}"
     got = _with(x, p, area.gross - area.off, (*here, *area.doors), words, told, sp.parts(m, here))
     return replace(got, doors=tuple(y for y in x.doors if y.id in area.doors))
 

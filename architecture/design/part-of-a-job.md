@@ -39,7 +39,7 @@ flowchart LR
 
 ### A part of a wall
 
-A line of inside walls may hold only some metres of a wall. Then it says which, from where to where along it (`Line.spans`); with none, its walls are whole. Who cuts a line sets them, and who comes after reads them, never the whole wall: the cut of a part, the old plan, an answer that takes a wall out. All sums over them stand in one place, `bim/joblist/spans.py`: how long, which opening stands in them (by its middle), and where they lie on the plan (W1.572).
+A line of inside walls may hold only some metres of a wall. Then it says which, from where to where along it (`Line.spans`); with none, its walls are whole. Who cuts a line sets them, and who comes after reads them, never the whole wall: the cut of a part, the old plan, an answer that takes a wall out. All sums over them stand in one place, `bim/joblist/spans.py`: how long, how much of an opening stands in them (`share`), and where they lie on the plan (W1.572). Of an opening across the end of a part each part loses its own piece and names it (`lines.parts_of_walls`); one with no size is still in the part that its middle stands in.
 
 ## The doubts
 

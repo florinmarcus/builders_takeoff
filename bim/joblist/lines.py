@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
+from itertools import pairwise
 
 from bim.bimmodel import (
     Basis,
@@ -366,6 +367,16 @@ class Walls:
     doors: tuple[str, ...]
     left_in: tuple[str, ...]
     high: float | None = None             # a room's ceiling: a door comes off up to it
+    across: int = 0                       # of parts of walls: how many openings stand across the end of one
+
+    @property
+    def less(self) -> str:
+        """What comes off, in words. Of a part with no opening in it, a hair may."""
+        n, many = len(self.doors) - len(self.left_in), self.across > 1
+        whose = "its share of the openings in this wall" if not n and self.off >= 0.01 else f"{n} opening(s)"
+        what, them = f"{self.across} opening{'s stand' if many else ' stands'}", "them" if many else "it"
+        across = f"; {what} across the end of a part: each part loses its own piece of {them}" if self.across else ""
+        return f"less {self.off:.2f} m2 for {whose}{across}"
 
 
 def room_walls(h: Held, room: str) -> Walls | None:
@@ -388,13 +399,40 @@ def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
     return Walls(got.gross.number, got.deducted.number, doors, left)
 
 
-def parts_of_walls(m: BimModel, of: sp.Spans, doors: Collection[str]) -> Walls:
-    """The same of only so much of each wall. `doors`: the openings that come off, or are still in it."""
-    here = tuple(i for i in m.openings if i in doors)
-    left, others = _unsized(m, here), [i for i, o in m.openings.items() if o.wall in of and i not in here]
-    got = {i: qty.total_wall_areas(m, [i], (*left, *others)) for i in of}
-    gross = sum(x.gross.number * sp.long(of[i]) / m.walls[i].length for i, x in got.items())
-    return Walls(gross, sum(x.deducted.number for x in got.values()), here, left)
+def parts_of_walls(m: BimModel, of: sp.Spans) -> Walls:
+    """The same of only so much of each wall. Of an opening that stands across the end of a part each part loses its own piece, and names it. The parts of a
+    wall make up its gross and its net, and none is below zero. One with no size is still in the part that its middle stands in."""
+    here, gross, net, across = set(), 0.0, 0.0, 0
+    for i, spans in of.items():
+        w, its = m.walls[i], [o for o in m.openings.values() if o.wall == i]
+        left = _unsized(m, [o.id for o in its])
+        sized = {o.id: sp.share(w, spans, o) for o in its if o.id not in left}
+        here |= {o.id for o in its if (sp.holds(w, spans, o) if o.id in left else sized[o.id])}
+        across += sum(0.0 < x < 1.0 for x in sized.values())
+        all_ = qty.total_wall_areas(m, [i], left)
+        whole = all_.gross.number, all_.gross.number - all_.deducted.number
+        part = whole if spans == sp.whole(w) else _part(m, w, spans, whole, sized)
+        gross, net = gross + part[0], net + part[1]
+    doors = tuple(i for i in m.openings if i in here)
+    off = gross - net if gross - net > sp.HAIR_M else 0.0
+    return Walls(gross, off, doors, _unsized(m, doors), across=across)
+
+
+def _part(m: BimModel, w: Wall, spans: Sequence[sp.Span], whole: tuple[float, float], sized: Collection[str]) -> tuple[float, float]:
+    """The gross and the net of a part of a wall: of its gross as much as of its length, of its net as much as of its solid wall. So the parts make up both,
+    whatever they are, and none is below zero. Solid is what the openings leave of the gross where they stand; a door may leave less than none there, as the
+    faces of a wall may be shorter than its middle line, and then all the rest gives a hair (W1.580)."""
+    (gross, net), long = whole, sp.long(spans) / w.length
+    off = {i: qty.total_wall_areas(m, [w.id], [o.id for o in m.openings.values() if o.id != i]).deducted.number for i in sized}
+    shared = (gross - net) / sum(off.values()) if sum(off.values()) else 0.0                # two that meet share a strip, which comes off once
+    at = {i: sp.along(w, m.openings[i]) for i in sized}
+    ends = sorted({0.0, w.length, *(t for s in (*spans, *at.values()) for t in s)})
+
+    def solid(a: float, b: float) -> float:
+        return max(0.0, (b - a) * (gross / w.length - sum(shared * off[i] / (d - c) for i, (c, d) in at.items() if c < (a + b) / 2 < d)))
+    each = [(a, b, solid(a, b)) for a, b in pairwise(ends)]
+    all_, mine = sum(x for *_, x in each), sum(x for a, b, x in each if any(c < (a + b) / 2 < d for c, d in spans))
+    return gross * long, net * (mine / all_ if all_ > sp.HAIR_M else long)
 
 
 def _unsized(m: BimModel, doors: Iterable[str]) -> tuple[str, ...]:
@@ -418,7 +456,7 @@ def _less(h: Held, x: Walls) -> str:
     counts = {name: sum(y.count for y in left if y.is_way == is_way) for name, is_way in (("door", False), ("open way", True))}
     kinds = [f"{n} {name}{'s' if n > 1 else ''}" for name, n in counts.items() if n]
     still = f"; the {what} of {' and '.join(kinds)} is not known, so {'it is' if sum(y.count for y in left) == 1 else 'they are'} still in it: too large" if left else ""
-    return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s){_by_answer(h, x)}{still}"
+    return f"{x.less}{_by_answer(h, x)}{still}"
 
 
 def _by_answer(h: Held, x: Walls) -> str:
@@ -592,9 +630,8 @@ def _inside(h: Held, st: str, x: Group, aside: str) -> list[Line]:
     out = [_length(st, INSIDE_WALL, what, band, sp.length(x.of), f"each wall along its middle, added up{by_answer}", known, spans=parts, **more)]
     if x.name not in WORDS and (high := [w for w in band if w.height.number is not None]):
         ids, late = [w.id for w in high], [sp.long(x.of[w.id]) for w in band if w not in high]
-        here = [o.id for o in m.openings.values() if o.wall in ids and sp.holds(m.walls[o.wall], x.of[o.wall], o)]
         parts = sp.parts(m, of := {i: x.of[i] for i in ids})
-        area = parts_of_walls(m, of, here) if parts else inside_walls(m, ids)
+        area = parts_of_walls(m, of) if parts else inside_walls(m, ids)
         basis, by = hs.known(h, ids)
         basis = Basis.SAID if parts and basis not in WEAKEST else basis
         how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high{_taken(h, high)}, {by}{by_answer}{aside}; one side; "
