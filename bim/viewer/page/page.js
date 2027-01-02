@@ -1,7 +1,7 @@
 // The page: the tour, the numbers, the handle to drag. It waits for one call, house({...}), and nothing else brings a house in.
 (() => {
 'use strict';
-const T = window.THREE, { House, read, plain, $, card, floorCard, askCard, asked, about, btn, showBox, num, heights, noGaps, PALETTES, KINDS } = window.VIEWER;
+const T = window.THREE, { House, read, plain, $, card, floorCard, askCard, asked, about, btn, showBox, num, heights, noGaps, PALETTES, KINDS, WALLS } = window.VIEWER;
 
 // The file calls this, and nothing else brings a house in: house({...})
 let here = false;
@@ -92,7 +92,7 @@ function tab(b) { document.querySelectorAll('[data-b]').forEach((x) => x.setAttr
 const paints = (n) => {
   const P = PALETTES[n]; v.setPalette(P); document.body.style.setProperty('--door', P.door); sync();
   $('#pals').innerHTML = PALETTES.map((p, i) => `<button data-p="${i}" aria-pressed="${i === n}"><i>${['living', 'kitchen', 'sleeping', 'wet'].map((k) => `<b style="background:${p[k]}"></b>`).join('')}</i>${p.name}</button>`).join('');
-  $('#kinds').innerHTML = [...KINDS, ...(all.some((e) => e.kind === 'room' && !KINDS.some(([k]) => k === e.use)) ? [['plain', 'Kind not known']] : [])].map(([k, t]) => `<span><span class="sw" style="background:${P[k]}"></span>${t}</span>`).join('');
+  $('#kinds').innerHTML = [...KINDS, ...(all.some((e) => e.kind === 'room' && !KINDS.some(([k]) => k === e.use)) ? [['plain', 'Kind not known']] : [])].map(([k, t]) => `<span><span class="sw" style="background:${P[k]}"></span>${t}</span>`).join('') + (data.tells ? Object.keys(WALLS).filter((s) => data.states.has(s)).map((s) => `<span><span class="sw" style="background:${WALLS[s]}"></span>Wall: ${s}</span>`).join('') : '');
 };
 $('#pals').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) paints(+b.dataset.p); };
 lines(); tab('tour'); paints(0);

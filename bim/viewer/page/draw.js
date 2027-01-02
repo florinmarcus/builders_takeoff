@@ -1,7 +1,7 @@
 // The house on the screen. It only draws what the data says, and works nothing out.
 (() => {
 'use strict';
-const T = window.THREE;
+const T = window.THREE, { WALLS } = window.VIEWER;
 
 const COL = { foot: '#c9cccb', gap: '#e0122f', pick: '#16191b', ceil: '#fff6d8', other: '#a9a9a4', hole: '#7d8890' };
 // what can be shown: layer, words, and where its colour comes from
@@ -96,7 +96,7 @@ class House {
     }
     const add = (e, layer, geo, o = {}) => {
       const m = new T.Mesh(geo, new T.MeshLambertMaterial({ map: o.map || null, transparent: true, polygonOffset: !!o.front, polygonOffsetFactor: o.front ? -2 : 0, polygonOffsetUnits: o.front ? -2 : 0 }));
-      m.userData = { e, layer, op: o.op ?? 1, map: o.map }; m.layers.set(1);
+      m.userData = { e, layer, op: o.op ?? 1, map: o.map, state: o.state }; m.layers.set(1);
       const l = new T.LineSegments(new T.EdgesGeometry(geo, 30), new T.LineBasicMaterial({ transparent: true })); l.layers.set(1); m.add(l); m.userData.line = l;
       g.add(m); this.meshes.push(m);
     };
@@ -109,12 +109,13 @@ class House {
       for (const p of e.poly) {
         if (k === 'room') { add(e, 'room', solid(p, y, y + .06)); add(e, 'floor', solid(p, y, y + .06)); if (e.h != null) add(e, 'ceil', solid(p, e.h, e.h + .03), { op: .5 }); }
         else if (k === 'gap') add(e, 'gap', solid(p, 0, .09));
-        else if (k === 'out' || k === 'in') { add(e, 'foot', solid(p, y, y + .05)); add(e, k, solid(p, y + .05, top)); }
+        else if (k === 'out' || k === 'in') { add(e, 'foot', solid(p, y, y + .05)); if (!this.data.tells || !e.parts.length) add(e, k, solid(p, y + .05, top)); }
         else if (k === 'door') add(e, 'door', solid(p, y + .04, top + .03), { front: true });
         else if (k === 'no') add(e, k, solid(p, y + .07, e.flat ? y + .16 : top + .02), { map, front: true });
         else add(e, k, solid(p, y, e.flat ? y + .07 : top), { map }); // stairs, holes, not counted, and a kind we do not know
       }
     }
+    if (this.data.tells) for (const e of f.els) if (e.kind === 'out' || e.kind === 'in') for (const s of e.parts) for (const p of s.poly) add(e, e.kind, solid(p, e.y0 + .05, e.h ?? e.y0 + LOW), { state: s.state });
     f.tag = [x0 + .2, y1]; // where the floor's own name stands
   }
   place() { // the house, and beside it what could not be laid over it; on a tall screen, in front
@@ -142,7 +143,7 @@ class House {
   }
   setPalette(p) { this.pal = p; this.r.setClearColor(p.back); this.paint(); }
   tone(u) { // the colour of a thing, by the palette
-    const p = this.pal, e = u.e, l = u.layer; if (u.map) return '#ffffff';
+    const p = this.pal, e = u.e, l = u.layer; if (u.map) return '#ffffff'; if (u.state) return WALLS[u.state] || COL.other;
     return l === 'nc' ? '#ffd21f' : l === 'room' ? p[e.type] || p.plain : l === 'floor' ? p.floors[e.f.i % p.floors.length] : l === 'out' || l === 'in' ? (e.h != null ? p[l] : pale(p[l])) : l === 'door' || l === 'stairs' ? p[l] : COL[l] || COL.other;
   }
   label() {

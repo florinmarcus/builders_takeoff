@@ -51,6 +51,7 @@ function read(file) {
     // its own doubts, each with its one line; and the questions of its whole floor. A file of contract 1.0 does not part them
     e.mine = t.doubts ? t.doubts.map((a) => asked[a.question] && { q: asked[a.question], line: a.text }).filter(Boolean) : e.asks.map((q) => ({ q, line: q.text }));
     e.wide = e.asks.filter((q) => !e.mine.some((a) => a.q === q)); e.alone = t.floor_only === true;
+    e.parts = list(t.parts).map((p) => ({ ...p, poly: pieces(p.outline) }));
     e.rank = e.mine.some((a) => big.has(a.q.id));
     if (f) { e.f = f; (e.poly || e.pin ? f.els : f.lost).push(e); } else { e.poly = e.pin = null; e.no_place ||= 'The file does not say on which floor it is.'; } // on no floor: no place to show
   }
@@ -67,7 +68,8 @@ function read(file) {
   // the number that stands on a room: the line that the file names
   for (const e of Object.values(things)) e.main = (e.main_line && e.own.find((l) => l.id === e.main_line)) || null;
   if (d.gaps) d.gaps.forEach((g, i) => { const f = at[g.floor]; if (f) { const e = { id: `gap ${i}`, kind: 'gap', name: 'Nothing here', poly: pieces(g.outline), f, asks: [], mine: [], wide: [], own: [], sizes: [] }; f.els.push(e); things[e.id] = e; } });
-  return { floors, piles: [main, ...piles.filter((p) => p !== main).reverse()], things, questions, open, rest, gaps: d.gaps ? null : d.why_no_gaps || 'No reason is given.', job: d.job, notMeasured: list(d.not_measured).map((x) => [x.what, x.why]), edition: d.edition };
+  const states = new Set(Object.values(things).flatMap((e) => e.parts || []).map((p) => p.state)), tells = [...states].some((s) => s !== 'not known'); // does the house say of any wall whether it is new?
+  return { states, tells, floors, piles: [main, ...piles.filter((p) => p !== main).reverse()], things, questions, open, rest, gaps: d.gaps ? null : d.why_no_gaps || 'No reason is given.', job: d.job, notMeasured: list(d.not_measured).map((x) => [x.what, x.why]), edition: d.edition };
 }
 Object.assign(window.VIEWER ||= {}, { read, safe, plain, sign });
 })();

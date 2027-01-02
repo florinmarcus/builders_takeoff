@@ -17,9 +17,9 @@ from bim.joblist.held import SCRAP_M2, Held
 from bim.joblist.not_counted import not_counted
 from bim.joblist.scope import NOT_HOME, NOT_YOURS, STAYS
 from bim.joblist.wall_types import WORDS
-from bim.viewer import words
+from bim.viewer import states, words
 
-CONTRACT = "1.1"
+CONTRACT = "1.2"
 COUNTED, NOT_COUNTED, THROWN_OUT = "counted", "not counted", "thrown out"
 WORST = (dr.IN_DOUBT, dr.WAITS, dr.BY_EYE, dr.SAID, dr.NO_DOUBT)  # the draft's own five words, the one to look at first
 OF_WALLS = (*db.ANY_WALL, *li.PARTED.values())
@@ -146,6 +146,7 @@ class _House:
     def __init__(self, held: Mapping[str, Held], floors: Mapping[str, str], d: dr.Draft) -> None:
         self.held, self.floors, self.d = held, floors, d
         self.own = [x for x in d.lines if not x.is_total]
+        self.states = states.States(held, d)
         self.asked = {key(y): c.name for c in d.causes for y in c.doubts}
         self.told = {y: r.name for r in d.replies for y in r.doubts}
         self.state: dict[str, Callable[[Collection[str]], str | None]] = {}          # by its name in the file: how sure a thing is without some questions
@@ -330,6 +331,10 @@ class _House:
             _place([_ring([*w.face_a, *reversed(w.face_b)])]),
             {
                 "middle": [_mm(w.start), _mm(w.end)],
+                "parts": [
+                    {"from": round(a, 3), "to": round(b, 3), "state": state, "by": by or None, "outline": [_ring(states.cut(w, a, b))]}
+                    for (a, b), state, by in self.states.of(w)
+                ],
                 "foot": words.level(0, "the floor") if foot is None else words.level(-foot.number, words.FROM[foot.basis]) if words.is_known(foot) else None,
                 "top": words.level(high.number, whence) if words.is_known(high) else None,
                 "sizes": [words.size("length along the middle", w.length, "m", words.FROM[w.basis]), words.size_of("thickness", w.thickness_value)],

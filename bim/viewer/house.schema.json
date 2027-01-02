@@ -493,6 +493,66 @@
      "floor_only": {
       "type": "boolean",
       "description": "Since 1.1. True: it is in doubt by questions of its whole floor alone, and by nothing of its own."
+     },
+     "parts": {
+      "type": "array",
+      "description": "Since 1.2. Of a wall only: whether it is new, from its start to its end along its middle, with no gap. As the draft has it.",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "from",
+        "to",
+        "state",
+        "by",
+        "outline"
+       ],
+       "properties": {
+        "from": {
+         "type": "number",
+         "description": "Metres along the wall's middle."
+        },
+        "to": {
+         "type": "number",
+         "description": "The same: the next part starts there."
+        },
+        "state": {
+         "description": "not clear: the old plan does not tell. not known: nobody and nothing says it.",
+         "enum": [
+          "new",
+          "stands already",
+          "screen",
+          "not clear",
+          "not known"
+         ]
+        },
+        "by": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "Who says so, in words. null: not known."
+        },
+        "outline": {
+         "type": "array",
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "number"
+           },
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "minItems": 2
+         },
+         "minItems": 1,
+         "description": "The wall's own outline, cut there."
+        }
+       }
+      }
      }
     }
    },

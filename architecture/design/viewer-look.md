@@ -21,6 +21,8 @@ flowchart LR
 | Wet | `#a3f3fb` | bath, shower, utility |
 | Halls | `#fff3c6` | hall, landing, porch, boot room |
 | Storage | `#c495f1` | cupboard, pantry, dressing room |
+| A wall that is new; stands already; a screen | `#ea8a18`; `#34251a`; `#2982e9` | where the house says so of any wall: then these take the place of the two browns below |
+| A wall not clear by the old plan, or of which nobody said it | `#929292` | its card says which of the two |
 | Outside walls | `#6c3f1c` | a tenth lighter when the height is not known |
 | Inside walls | `#c8935a` | the same |
 | Doors | `#2f7d74` | an inside door |

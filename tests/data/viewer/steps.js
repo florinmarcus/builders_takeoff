@@ -31,7 +31,11 @@ addEventListener('load', async () => {
       const settled = async () => { let was = ''; for (let n = 0; n < 60; n++) { await wait(60); const now = colours(), key = JSON.stringify(now.colours); if (key === was && n > 3) return now; was = key; } throw new Error('the picture does not come to rest'); };
       for (let i = 0; i < said.tour.length; i++) if (/: the rooms/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); const all = await settled(); $('#draw').click(); said.drawn.push({ all, bare: await settled() }); $('#draw').click(); }
       said.tags = [...document.querySelectorAll('.tags>div')].map((d) => d.textContent);
+      said.walled = []; for (let i = 0; i < said.tour.length; i++) if (/: walls and doors/.test(said.tour[i])) { $(`[data-k="${i}"]`).click(); said.walled.push(await settled()); }
     }
+    if (window.FILE && $('#lines')) { const d = VIEWER.read(window.FILE), box = document.createElement('div'); document.body.append(box); said.walls = {}; // the card of each wall, which no list leads to
+      for (const e of Object.values(d.things)) if (e.parts.length) { box.innerHTML = VIEWER.card(e); said.walls[e.id] = flat(box); } box.remove(); }
+    said.kinds = $('#kinds') ? flat($('#kinds')) : '';
     said.layers = [...document.querySelectorAll('[data-l]')].map((i) => flat(i.parentElement));
     said.asked = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => !/^(file|data):/.test(n)); said.before = said.stopped.length; said.shown = [...said.pictures];
     said.key = Object.keys(VIEWER.safe({ '<u>"': 1 }))[0];

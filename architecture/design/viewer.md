@@ -48,6 +48,28 @@ Each field and its meaning: `bim/viewer/house.schema.json`. What the page cannot
 - **The colour of a room** by whole words of its name (`bim/viewer/use.json`). No number hangs on it.
 - **Not worked out yet, and it says so**: the gaps, what changed since the edition before, where a thing was first seen.
 
+### New, or there already
+
+Each metre of a wall has one word (`states.py`, W1.591), and the page one colour for it. It is read from the finished draft's own lines, so the two never say two things of one wall. The first of these that speaks counts:
+
+```mermaid
+flowchart LR
+    w["a metre of wall"] --> a{"did a person call it<br/>a screen, or standing?"}
+    a -- yes --> s["screen,<br/>stands already"]
+    a -- no --> b{"is it in the draft's total<br/>of new inside walls?"}
+    b -- yes --> n["new"]
+    b -- no --> c{"did a person say<br/>that all is new?"}
+    c -- yes --> n
+    c -- no --> d{"does an old plan<br/>fit on this floor?"}
+    d -- yes --> o["new, stands already,<br/>or not clear"]
+    d -- no --> k["not known"]
+```
+
+- Each part says who says so, as "by the old plan". Where the draft counts a wall as new and the old plan says that it stands, the part is new and says both.
+- So the new metres in colour are the draft's own total, floor by floor; the standing and the glazed ones are its lines of each.
+- Of an outside wall a person is not asked, so only the old plan or "all is new" tells. Most jobs have neither today.
+- **A glass screen that the AI found** and that is no wall has no colour yet.
+
 ## The page
 
 `bim/viewer/page/`, made by the designer: plain files, no build, no server. A person opens `index.html`; it loads its scripts and then `the-house.js`, all from its own folder. How it looks and what it says: [the look](viewer-look.md).
@@ -59,6 +81,7 @@ flowchart LR
 ```
 
 - **A card is short** (W1.591): a thing's own doubts, one line each, six in sight, the rest behind "And 4 more", and 120 letters a line; then how many questions are about its whole floor. A click on a line opens the question in full, with all that it is about; a click on the last one opens the floor's card, where the floor's questions stand once; they stand at the floor's first stop of the walk too. Only a thing with a doubt of its own has the "?"; a floor that is asked about has it on its own label. A thing that is in doubt with its whole floor says so, "In doubt only as its whole floor is", and never "No doubt found".
+- **A wall has the colour of its word, part by part**: new, stands already, screen, and one grey for not clear and not known, which its card tells apart. The key names those that the house has. A house that says nothing of new or old keeps the two browns.
 - **It works nothing out.** Each number is a line or a size of the file, with the two decimals that the draft's own cells show. Null reads "not known". The one thing that it counts is the rooms of a floor, as a person lays them beside the drawing.
 - **Nothing of a file runs.** A room's name comes off a drawing, so it may be anything. `read.js` turns every sign that means something to a browser into plain text, once, in names of fields too; a picture passes only as a PNG inside the file. And the page's own first line lets it run its own files alone and ask the network for nothing (a content policy: it holds from a folder too, tried in Chrome).
 - **Tested in a real browser** that Python starts itself, with the page walked through as a person would. Where there is no browser the test is red.

@@ -64,7 +64,7 @@ def opened(tmp_path, file, folder=PAGE):
     at = tmp_path / "page"
     shutil.copytree(folder, at)
     shutil.copy(DATA / "steps.js", at)
-    (at / "the-house.js").write_text("" if file is None else as_script(file), encoding="utf-8")
+    (at / "the-house.js").write_text("" if file is None else as_script(file) + as_script(file).replace("house(", "window.FILE = (", 1), encoding="utf-8")
     page = (at / "index.html").read_text(encoding="utf-8")
     (at / "index.html").write_text(page.replace('<script src="three.js">', '<script src="steps.js"></script>\n<script src="three.js">'), encoding="utf-8")
     got = subprocess.run([browser(), "--headless=new", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--force-prefers-reduced-motion", "--no-first-run", f"--user-data-dir={tmp_path / 'profile'}", "--window-size=1366,768", "--virtual-time-budget=20000",
@@ -168,6 +168,46 @@ def test_a_room_in_doubt_with_no_question_to_tell_keeps_its_mark(tmp_path):
     said = opened(tmp_path, file)
     assert "In doubt." in said["cards"][room["id"]] and "only as its whole floor" not in said["cards"][room["id"]]
     assert any(room["name"] in t and t.endswith("?") for t in said["tags"])
+
+
+WALL_COLOURS = {"new": "#ea8a18", "stands already": "#34251a", "screen": "#2982e9", "not known": "#929292"}
+
+
+def coloured():
+    """On the ground floor one wall is new for its first two metres, then a screen; the others of the floor stand. Of the first floor nobody said a word."""
+    file = a_run()
+    walls = [t for t in file["things"] if "parts" in t and t["floor"] == "f0"]
+    for t in walls:
+        t["parts"][0] |= {"state": "stands already", "by": "by your answer"}
+    one = next(t for t in walls if t["kind"] == "inside wall" and t["parts"][0]["to"] == 6.0)
+    (x0, y0), (x1, _) = one["middle"][0], one["middle"][1]
+    assert x0 == x1
+    half = one["sizes"][1]["number"] / 2
+
+    def part(a, b, state):
+        return {"from": a, "to": b, "state": state, "by": "by your answer", "outline": [[[x0 - half, y0 + a], [x0 + half, y0 + a], [x0 + half, y0 + b], [x0 - half, y0 + b]]]}
+    one["parts"] = [part(0, 2.0, "new"), part(2.0, 6.0, "screen")]
+    fits(file)
+    return file, one
+
+
+def test_a_wall_has_the_colour_of_what_is_said_of_it_part_by_part_and_its_card_says_it_in_words(tmp_path):
+    file, one = coloured()
+    said = opened(tmp_path, file)
+    ground, first = ({s: near(seen, c) for s, c in WALL_COLOURS.items()} for seen in said["walled"])
+    assert ground["new"] > 0 and ground["screen"] > 1.1 * ground["new"] and ground["stands already"] > ground["screen"]
+    assert first["not known"] > 4 * ground["not known"] and first["new"] == 0 and first["screen"] == 0          # a line's soft edge is as grey
+    assert "New, or there already 0.00 to 2.00 m: new by your answer 2.00 to 6.00 m: screen by your answer" in said["walls"][one["id"]]
+    assert all("New, or there already" in x for x in said["walls"].values()) and sum("Not known" in x for x in said["walls"].values()) == 5
+    assert all(f"Wall: {s}" in said["kinds"] for s in WALL_COLOURS) and "not clear" not in said["kinds"]
+
+
+def test_a_house_that_says_nothing_of_new_or_old_keeps_its_two_browns(tmp_path):
+    """A whole house in grey would look broken; the card says it all the same."""
+    said = opened(tmp_path, a_run())
+    assert "Wall:" not in said["kinds"] and all("New, or there already Not known" in x for x in said["walls"].values())
+    for seen in said["walled"]:                               # as the browns look from above, in the page's light
+        assert near(seen, "#886f5f") > 0.01 and not any(near(seen, WALL_COLOURS[s]) for s in ("new", "screen")) and near(seen, WALL_COLOURS["not known"]) < 0.005
 
 
 def test_every_question_stands_in_full_in_the_tour_with_all_that_it_is_about(tmp_path):
