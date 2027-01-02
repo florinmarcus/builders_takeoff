@@ -1,0 +1,92 @@
+{
+  "tree": "87ed30c723d7ea26a99f92cd87c83a87bec6d9d7",
+  "head": "62212558d579064480f4d9773eb633bcfd0676c0",
+  "base": "51806164305f736c0be4e4901ed202471cdfefee",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:35:06Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md",
+      "kind": "remark",
+      "problem": "This change rewrites the title, status line and decision table of an existing ADR 0269. An earlier version was already reviewed in reviews/1d47a317b214380519686145340e9d26b4c15720.json. If that version was accepted and merged, this breaks the rule that an accepted ADR is never edited.",
+      "fix": "If the earlier 0269 is on main, restore it and record the new decision in a new ADR that supersedes it. Then point the links to the new number. If it never reached main, no change is needed."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "The diagram still says all 5 locked holdout jobs are \"never opened while building\" and are scored against the firm's own take-off. The table row also says the holdout gives a take-off \"beside the firm's own\". ADR 0269 says B-001 and B-003 get one blind score against our own measure, the firm's take-offs stay shut, and the jobs then open.",
+      "fix": "In the diagram and the table row, limit \"beside the firm's own\" and \"never opened\" to F-003, F-006 and F-010. Show B-001 and B-003 as: one blind score against our own measure by sessions apart, then open jobs."
+    },
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "The handover, which the manager reads first, still says B-001 and B-003 are \"never tuned on or read\". ADR 0269 has sessions apart measure, run and score them, and then opens them.",
+      "fix": "Change the line to: F-003, F-006 and F-010 are never tuned on or read. B-001 and B-003 are read only by the sessions apart until their one blind score is told, then they are open (ADR 0269)."
+    },
+    {
+      "file": "decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md",
+      "kind": "remark",
+      "problem": "It says B-003 \"has 334 pages\". The split page gives B-003 829 PDF pages, of which 334 are drawing pages. A session picking floors could take 334 as the whole pack.",
+      "fix": "Write \"334 drawing pages\", in a new ADR if this one is already on main."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/second-firm-split.md",
+        "decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md",
+          "kind": "remark",
+          "problem": "This change rewrites the title, status line and decision table of an existing ADR 0269. An earlier version was already reviewed in reviews/1d47a317b214380519686145340e9d26b4c15720.json. If that version was accepted and merged, this breaks the rule that an accepted ADR is never edited.",
+          "fix": "If the earlier 0269 is on main, restore it and record the new decision in a new ADR that supersedes it. Then point the links to the new number. If it never reached main, no change is needed."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "The diagram still says all 5 locked holdout jobs are \"never opened while building\" and are scored against the firm's own take-off. The table row also says the holdout gives a take-off \"beside the firm's own\". ADR 0269 says B-001 and B-003 get one blind score against our own measure, the firm's take-offs stay shut, and the jobs then open.",
+          "fix": "In the diagram and the table row, limit \"beside the firm's own\" and \"never opened\" to F-003, F-006 and F-010. Show B-001 and B-003 as: one blind score against our own measure by sessions apart, then open jobs."
+        },
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "The handover, which the manager reads first, still says B-001 and B-003 are \"never tuned on or read\". ADR 0269 has sessions apart measure, run and score them, and then opens them.",
+          "fix": "Change the line to: F-003, F-006 and F-010 are never tuned on or read. B-001 and B-003 are read only by the sessions apart until their one blind score is told, then they are open (ADR 0269)."
+        },
+        {
+          "file": "decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md",
+          "kind": "remark",
+          "problem": "It says B-003 \"has 334 pages\". The split page gives B-003 829 PDF pages, of which 334 are drawing pages. A session picking floors could take 334 as the whole pack.",
+          "fix": "Write \"334 drawing pages\", in a new ADR if this one is already on main."
+        }
+      ],
+      "seconds": 29.7,
+      "tokens": {
+        "input": 115172,
+        "output": 4594
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 29.7,
+  "tokens": {
+    "input": 115172,
+    "output": 4594
+  }
+}
