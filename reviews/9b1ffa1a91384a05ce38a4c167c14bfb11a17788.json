@@ -1,0 +1,137 @@
+{
+  "tree": "9b1ffa1a91384a05ce38a4c167c14bfb11a17788",
+  "head": "c8c5bf4dd512a842156405fb5d748ec4594d4acc",
+  "base": "35ab9347afbc5ed88f95030ae2418e5d4267c375",
+  "branch": "claude/bim-w1.596-a",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:36:40Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/wall_colour.py",
+      "kind": "wrong number",
+      "problem": "The walls are looked at in the wrong frame on a turned sheet. Held walls come from sheet_vectors / get_drawings(), which give the page unturned (see sheet_pixels.py:52 and expert.py:90). parts() renders doc[page].get_displaylist() and clips to doc[page].rect, both in the turned, as-shown frame. Input: any plan with /Rotate 90, 180 or 270, and bim-reader.md says 4 of the 8 real plans are turned. Each wall is sampled somewhere else on the sheet, so a grey wall comes out \"no fill\" or takes another object's colour, with its metres in the wrong group. If the wall's box falls wholly off the turned page, the empty clip can make parts() fail. test_a_sheet_that_is_turned does not catch this: it draws the wall through derotation_matrix, so its Strip is in the as-shown frame, not the reader's.",
+      "fix": "Render in the reader's frame: call page.set_rotation(0) before get_displaylist() and take the sheet rect after that, as sheet_pixels.read_pixels does. Change the turned-sheet test to draw in the page's unturned coordinates, with no derotation_matrix, then set_rotation(90, 180, 270) and expect the same parts. Include a wall whose coordinates fall outside the turned page rect."
+    },
+    {
+      "file": "bim/reader/job/wall_colour.py",
+      "kind": "remark",
+      "problem": "The brief says the drawing is made under the PDF lock. parts() changes MuPDF's process-wide anti-aliasing and minimum line width and renders with no lock. Nothing calls it yet. Once floors are read side by side, another thread's rendering can get these settings, or restore the defaults in the middle of this read and blend the colours.",
+      "fix": "Before wiring the step in, hold a shared PDF lock around the whole of parts(), from show_aa_level() to the restore, and take the same lock in the other PyMuPDF renderers that can run beside it."
+    },
+    {
+      "file": "architecture/design/wall-colours.md",
+      "kind": "remark",
+      "problem": "The page says 'A hatch is never \"no fill\"'. The new row in rules-register.md says a sparse hatch with no clip passes for \"no fill\". `_only_cross` accepts straight lines that run past both faces and stand more than a wall's thickness apart, so the promise is false for that input.",
+      "fix": "State the exception on the design page: a sparse hatch with no clip, its strokes running past both faces and further apart than the wall is thick, reads as \"no fill\"."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The `_only_cross` row gives '4,000 random hatches drawn: none passed for white' as its evidence. I found no script or test in tests/test_wall_colour.py that draws them, so a later session cannot repeat or check the count.",
+      "fix": "Name the script or seeded test that produced the count, or replace the count with the hatch tests that are in tests/test_wall_colour.py."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The brief's 'Design first' asks for a section with a diagram in wall-types.md. The change puts the design in a new page, wall-colours.md. wall-types.md does not mention W1.596 or link to it, although the new page's 'Where am I' line places it under wall-types.md.",
+      "fix": "Add a short section to wall-types.md that links to wall-colours.md and says the question to the person is not built yet."
+    },
+    {
+      "file": "architecture/ARCHITECTURE.md",
+      "kind": "remark",
+      "problem": "The new doc-map row says our code finds the colours 'so that a person says once of each colour: new, or standing already'. Nothing calls the step yet and no such question exists; wall-colours.md says so under 'Not built'.",
+      "fix": "Add to the row: 'the question to the person is not built yet'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/wall_colour.py",
+        "tests/test_wall_colour.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/wall_colour.py",
+          "kind": "wrong number",
+          "problem": "The walls are looked at in the wrong frame on a turned sheet. Held walls come from sheet_vectors / get_drawings(), which give the page unturned (see sheet_pixels.py:52 and expert.py:90). parts() renders doc[page].get_displaylist() and clips to doc[page].rect, both in the turned, as-shown frame. Input: any plan with /Rotate 90, 180 or 270, and bim-reader.md says 4 of the 8 real plans are turned. Each wall is sampled somewhere else on the sheet, so a grey wall comes out \"no fill\" or takes another object's colour, with its metres in the wrong group. If the wall's box falls wholly off the turned page, the empty clip can make parts() fail. test_a_sheet_that_is_turned does not catch this: it draws the wall through derotation_matrix, so its Strip is in the as-shown frame, not the reader's.",
+          "fix": "Render in the reader's frame: call page.set_rotation(0) before get_displaylist() and take the sheet rect after that, as sheet_pixels.read_pixels does. Change the turned-sheet test to draw in the page's unturned coordinates, with no derotation_matrix, then set_rotation(90, 180, 270) and expect the same parts. Include a wall whose coordinates fall outside the turned page rect."
+        },
+        {
+          "file": "bim/reader/job/wall_colour.py",
+          "kind": "remark",
+          "problem": "The brief says the drawing is made under the PDF lock. parts() changes MuPDF's process-wide anti-aliasing and minimum line width and renders with no lock. Nothing calls it yet. Once floors are read side by side, another thread's rendering can get these settings, or restore the defaults in the middle of this read and blend the colours.",
+          "fix": "Before wiring the step in, hold a shared PDF lock around the whole of parts(), from show_aa_level() to the restore, and take the same lock in the other PyMuPDF renderers that can run beside it."
+        }
+      ],
+      "seconds": 53.7,
+      "tokens": {
+        "input": 288660,
+        "output": 7623
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/wall-colours.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/wall-colours.md",
+          "kind": "remark",
+          "problem": "The page says 'A hatch is never \"no fill\"'. The new row in rules-register.md says a sparse hatch with no clip passes for \"no fill\". `_only_cross` accepts straight lines that run past both faces and stand more than a wall's thickness apart, so the promise is false for that input.",
+          "fix": "State the exception on the design page: a sparse hatch with no clip, its strokes running past both faces and further apart than the wall is thick, reads as \"no fill\"."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The `_only_cross` row gives '4,000 random hatches drawn: none passed for white' as its evidence. I found no script or test in tests/test_wall_colour.py that draws them, so a later session cannot repeat or check the count.",
+          "fix": "Name the script or seeded test that produced the count, or replace the count with the hatch tests that are in tests/test_wall_colour.py."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The brief's 'Design first' asks for a section with a diagram in wall-types.md. The change puts the design in a new page, wall-colours.md. wall-types.md does not mention W1.596 or link to it, although the new page's 'Where am I' line places it under wall-types.md.",
+          "fix": "Add a short section to wall-types.md that links to wall-colours.md and says the question to the person is not built yet."
+        },
+        {
+          "file": "architecture/ARCHITECTURE.md",
+          "kind": "remark",
+          "problem": "The new doc-map row says our code finds the colours 'so that a person says once of each colour: new, or standing already'. Nothing calls the step yet and no such question exists; wall-colours.md says so under 'Not built'.",
+          "fix": "Add to the row: 'the question to the person is not built yet'."
+        }
+      ],
+      "seconds": 27.8,
+      "tokens": {
+        "input": 72110,
+        "output": 4056
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 81.6,
+  "tokens": {
+    "input": 360770,
+    "output": 11679
+  }
+}
