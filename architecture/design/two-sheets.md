@@ -44,7 +44,9 @@ Where code cannot tell which measure a printed number is, the AI picks it from t
 
 ## 2. Can both be?
 
-Each value is offered in turn to a copy of the BIM model. Its validator refuses what cannot stand, as it does for every other thing ([bim-model.md](bim-model.md)): a door higher than its wall, a ceiling above the floor over it, a wall thicker than the gap between two rooms, a stair whose steps do not add up to the height of the storey. One refused and one not: that is a **proof**, and the refusal's words are the reason. Both refused: something else is wrong, and it is asked.
+Each value is offered in turn to a copy of the BIM model. Its validator refuses what cannot stand, as it does for every other thing ([bim-model.md](bim-model.md)): a door higher than its wall, a ceiling above the floor over it, a wall thicker than the gap between two rooms, a stair whose steps do not add up to the height of the storey. One refused and one not: that is a **proof** only where all else that the refusal stands on is sure: printed, or said by a person, and itself in no doubt and in no dispute. The refusal's words are then the reason.
+
+Where it stands on something unsure, **that may be the wrong one**: a storey read as 2.4 m refuses a wall of 2.7 m, and it is the storey that is misread. Then it is no proof and no witness: it is asked, and the value that the refusal rests on is shown beside the two. Both refused: the same.
 
 No new rule of what a building can be stands here. A rule that is missing goes into the validator, and everybody has it.
 
@@ -121,7 +123,7 @@ The code: `bim/reader/pointers/` gives the statements; a module of its own, `bim
 - **A count first**, on the open jobs: how often two sheets of one job disagree on something we measure, on what, how many m or m2 hang on it, how many were only alike, and what would have settled each. It sets the order of the witnesses, and says whether "two families" is right.
 - **The truth** of each found: by a person who sees both sheets, without knowing what the tool says.
 - **Marks**, fixed before the code: settled wrongly, not one by a proof, and no more than one in twenty by witnesses; the share that is asked, told; only alike and called a disagreement, told. Gross of the quantities that hang on it, before and after, by house.
-- **Drawn cases**: every row of every table on this page; twelve rooms with one cause; a copy that plays the third sheet; the same answer in any order of sheets and witnesses.
+- **Drawn cases**: every row of every table on this page; a storey height misread, that refuses the right wall; twelve rooms with one cause; a copy that plays the third sheet; the same answer in any order of sheets and witnesses.
 - Jobs of more than one architect, and the rates told for known and fresh jobs apart.
 
 ## Limits we know
