@@ -98,7 +98,7 @@ def test_the_thing_in_hand_is_tried_first(tmp_path, step):
     error.things = (("wall", "H9"), ("floor", "G"))
     step.trips = {("H9",): ("found", error)}
     _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | INNER)
-    assert left_out.fact(run)["tries"] == 1
+    assert left_out.fact(run)["tries"] == 2                       # once more as it was, then without that one
 
 
 def test_a_second_build_leaves_the_same_out_and_looks_for_nothing(tmp_path, step):
@@ -201,6 +201,38 @@ def test_a_fault_after_the_ai_gave_its_words_costs_only_its_wall_and_each_word_k
     step.tries.clear()
     left_out.build(step.build.main, run.parent / "config.json", run)           # and the next build reads them as they stand
     assert step.tries == [frozenset({wall})] and json.loads((run / "words.json").read_text()) == words
+
+
+def test_a_fault_that_does_not_come_back_costs_no_wall(tmp_path, step):
+    """As where a file could not be written once. First with every wall in; then on a floor that does without one already."""
+    once = iter([None])
+
+    def tiles(*_, **__):
+        for _ in once:
+            raise PermissionError("busy")
+    step.build.tiles = tiles
+    got, run = read(tmp_path, "a", room.SIDES | room.WHOLE | INNER)
+    assert step.tries == [frozenset()] * 2 and left_out.fact(run) == {} and not [x for x in got["not_held"] if x["rule"] == "left out"]
+    step.trips = {("H9",): ("found", ValueError("x"))}
+    left_out.build(step.build.main, run.parent / "config.json", run)
+    had, once = left_out.fact(run), iter([None])
+    step.tries.clear()
+    left_out.build(step.build.main, run.parent / "config.json", run)
+    assert step.tries == [frozenset({"H9"})] * 2 and left_out.fact(run) == had and had["left_out"] == ["H9"]
+
+
+def test_the_gap_words_that_wait_go_into_the_glass_folder_too(tmp_path, step):
+    _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | MORE)
+    _, said = worded(run)
+    config = run.parent / "config.json"
+    step.trips = {("H5",): ("found", ValueError("x"))}
+    left_out.build(step.build.main, config, run)
+    (run / "pictures").mkdir(exist_ok=True)
+    glass.main(config, run, "none")
+    step.trips, trace = {}, run / "glass" / "trace.json"
+    trace.write_text(json.dumps({**json.loads(trace.read_text()), "doubts": ["as of other code"]}))
+    left_out.build(step.build.main, config, run / "glass")
+    assert json.loads((run / "glass" / "words.json").read_text())["G"] == said["G"]
 
 
 @pytest.mark.parametrize("at", ["closing", "found", "read_rooms"])

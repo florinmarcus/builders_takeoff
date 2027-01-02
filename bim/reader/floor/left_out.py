@@ -49,11 +49,12 @@ def build(step: Step, config: Path, run: Path) -> None:
             raise
         why = _log(e)
         pieces = {x.id: x for x in _pieces(run)}
-        got, tries = _search(step, config, run, pieces, [i for _, i in faults.things(e)])
-        if not got or _too_much(run, any(pieces[i].outside for i in got)):
+        got, tries = _search(step, config, run, pieces, out, [i for _, i in faults.things(e)])
+        if got is None or got != out and _too_much(run, any(pieces[i].outside for i in got)):
             raise                                             # a record of before stays: the AI's words may stand on it
-        told = {"of": mark, "tries": tries, "fault": why.record(), "left_out": [
-            {"id": x.id, "outside": x.outside, "line": x.line, "length_m": x.length} for x in pieces.values() if x.id in got]}
+        if got != out:                                        # else the fault did not come back: all is as it was
+            told = {"of": mark, "tries": tries, "fault": why.record(), "left_out": [
+                {"id": x.id, "outside": x.outside, "line": x.line, "length_m": x.length} for x in pieces.values() if x.id in got]}
     if told:
         _tell(run, told)
     if told or had:                                           # the record first and off last: ended in between, the words still go by their places
@@ -81,8 +82,10 @@ def fact(run: Path) -> dict:
     return {"left_out": [x["id"] for x in had["left_out"]], "tries": had["tries"], "fault": had["fault"]} if had else {}
 
 
-def _search(step: Step, config: Path, run: Path, pieces: dict[str, Piece], in_hand: list[str]) -> tuple[frozenset[str] | None, int]:
-    """The fewest to leave out, and how many times the step was done for it. The last time is with just these, so that what it wrote is the answer."""
+def _search(step: Step, config: Path, run: Path, pieces: dict[str, Piece], as_was: frozenset[str],
+            in_hand: list[str]) -> tuple[frozenset[str] | None, int]:
+    """The fewest to leave out, and how many times the step was done for it. First `as_was` once more, as a fault may not come back. The last time
+    is with just these, so that what it wrote is the answer."""
     tried: list[frozenset[str]] = []
 
     def ends(out: frozenset[str]) -> bool:
@@ -97,6 +100,8 @@ def _search(step: Step, config: Path, run: Path, pieces: dict[str, Piece], in_ha
             return False
         return True
     try:
+        if ends(as_was):
+            return as_was, 1
         got = fewest(list(pieces), ends, in_hand)
         return got if got and (tried[-1] == got or ends(got)) else None, len(tried)
     except (MemoryError, faults.TooHeavy, TimeoutError):      # the first fault is the one that is told
