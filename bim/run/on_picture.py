@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
 
+from bim import faults
 from bim.bimmodel import Room
 from bim.bimmodel import geometry as g
 from bim.joblist.answers import Work
@@ -43,17 +44,26 @@ def _said(r: Room, of: Mapping[str, Sequence[Mapping]]) -> str:
 
 def copied(seen: Mapping[str, Path], to: Path) -> dict[str, tuple[str, ...]]:
     """The pictures of the second stop, copied beside the workbook as a person saw them: of each floor their names from the workbook's folder, that of its
-    rooms first. `seen`: by floor, the folder of its question. A floor with no picture of its rooms has none."""
-    out: dict[str, tuple[str, ...]] = {}
+    rooms first. `seen`: by floor, the folder of its question. A floor with no picture of its rooms, or whose picture can not be copied, has none."""
+    out = {}
     for floor, folder in seen.items():
-        if not (first := folder / PICTURE).exists():
-            continue
-        (to / FOLDER).mkdir(exist_ok=True)
-        for p in (first, *sorted(x for x in folder.glob("*.png") if x != first)):
-            name = f"{slug(floor)}{'' if p == first else f' {p.stem}'}.png"
-            shutil.copyfile(p, to / FOLDER / name)
-            out[floor] = (*out.get(floor, ()), f"{FOLDER}/{name}")
+        try:
+            if names := _copied(floor, folder, to):
+                out[floor] = names
+        except OSError as e:                                  # the draft is worth more than a picture beside it
+            faults.log(e, faults.RUN, floor, "the pictures beside the draft", "this floor has no picture beside the draft")
     return out
+
+
+def _copied(floor: str, folder: Path, to: Path) -> tuple[str, ...]:
+    if not (first := folder / PICTURE).exists():
+        return ()
+    (to / FOLDER).mkdir(exist_ok=True)
+    names = []
+    for p in (first, *sorted(x for x in folder.glob("*.png") if x != first)):
+        names.append(f"{FOLDER}/{slug(floor)}{'' if p == first else f' {p.stem}'}.png")
+        shutil.copyfile(p, to / names[-1])
+    return tuple(names)
 
 
 __all__ = ["FOLDER", "copied", "marked", "rooms"]

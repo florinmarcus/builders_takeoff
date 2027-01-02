@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 
+from bim import faults
 from bim.bimmodel import geometry as g
 from bim.draft import workbook
 from bim.joblist import held as hh
@@ -144,6 +145,23 @@ def test_the_pictures_are_copied_by_names_that_hold_no_words_of_the_sheet(tmp_pa
     assert on_picture.copied({G: a, F: b}, to) == {G: ("pictures/ground-floor.png", "pictures/ground-floor walls.png")}
     assert {p.name: p.read_bytes() for p in (to / "pictures").iterdir()} == {"ground-floor.png": b"picture.png", "ground-floor walls.png": b"walls.png"}
     assert on_picture.copied({}, tmp_path) == {} and not (tmp_path / "pictures").exists()
+
+
+def test_a_picture_that_can_not_be_copied_costs_its_floor_the_link_and_never_the_draft(tmp_path, monkeypatch):
+    for name in "ab":
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "picture.png").write_bytes(b"seen")
+    real = on_picture.shutil.copyfile
+
+    def copy(a, b):
+        if a.parent.name == "a":
+            raise PermissionError("no")
+        return real(a, b)
+    monkeypatch.setattr(on_picture.shutil, "copyfile", copy)
+    monkeypatch.setenv(faults.LOG, str(tmp_path / "log"))
+    assert on_picture.copied({G: tmp_path / "a", F: tmp_path / "b"}, tmp_path) == {F: ("pictures/first-floor.png",)}
+    (said,) = map(json.loads, (tmp_path / "log").read_text().splitlines())
+    assert (said["floor"], said["recovered"]) == (G, "this floor has no picture beside the draft") and "PermissionError" in said["error"]
 
 
 def test_from_drawn_sheets_to_the_workbook_and_its_pictures(tmp_path):
