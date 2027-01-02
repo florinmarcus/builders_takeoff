@@ -15,7 +15,7 @@ import math
 import re
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
@@ -258,6 +258,27 @@ def floors(measure: Mapping, ours: Mapping, truth: str, one: Callable[[str, Mapp
                 x.ran, x.number, x.why = got["ran"], n, why.get(f["floor"]) or why.get("", "")
                 out.append(x)
     return out
+
+
+def nobody_looked(measure: Mapping, what: str, kind: str, kinds: Collection[str], vague: Collection[str]) -> set[tuple[str, str]]:
+    """The floors, by house and name, where nobody measured the walls or doors (`what`) of this kind, though others there are in the measure. A floor says it,
+    `"not_measured": [kind]`, and that wins over what stands there, as it is not whole; or no floor of the house has one, and none says `"looked_for": [kind]`.
+    `kinds`: those that can be measured; `vague`: what nobody can tell, as "either way": it does not show that somebody looked."""
+    out = set()
+    for house, h in measure["houses"].items():
+        of = {f["floor"]: f for f in h["floors"] if f[what] is not None}
+        for st, f in of.items():
+            if lost := [x for k in ("not_measured", "looked_for") for x in f.get(k, ()) if x not in kinds]:
+                raise Stopped(f"{house}, {st}: {lost[0]!r} is no kind of {what} that can be measured or not: {', '.join(kinds)}")
+            if lost := [x["kind"] for x in f[what] if x["kind"] not in (*kinds, *vague)] if isinstance(f[what], list) else []:
+                raise Stopped(f"{house}, {st}: {lost[0]!r} is a kind of {what} that is not known here")
+        has = any(kind in f.get("looked_for", ()) or _has(f[what], kind) for f in of.values())
+        out |= {(house, st) for st, f in of.items() if kind in f.get("not_measured", ()) or not has and isinstance(f[what], list)}
+    return out
+
+
+def _has(of: object, kind: str) -> bool:
+    return of.get(kind) is not None if isinstance(of, Mapping) else isinstance(of, list) and any(x["kind"] == kind for x in of)
 
 
 def by_house(floors: Sequence[Floor]) -> dict[str, Sums]:
