@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pymupdf
 
+from bim.faults import Refused
 from bim.reader.floor.ask import PROMPTS, ask, wrong
 from bim.reader.job.lone_doors import WORDS, Drawn
 
@@ -43,12 +44,13 @@ def look(new: Path, plan: Path, k: float, doors: dict[str, Drawn], model: str, s
         for i in fresh:
             _picture(plan, k, i, doors[i], new / "near" / f"{i}.png")
         got |= ask(new, (PROMPTS / "door_alone.v1.md").read_text(encoding="utf-8") + "\n".join(f"- {i}" for i in fresh), model, "near",
-                   lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, fresh, WORDS), "door_alone.v1.md")["S"]
+                   lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, fresh, WORDS), "door_alone.v1.md",
+                   shape={"S?": {"*": {"what": str}}})["S"]
         calls = 1 + (new / "near_refused.json").exists()
     if not saved and doors:
         (new / "near.json").write_text(json.dumps({"S": got}, indent=1), encoding="utf-8")
     if why := wrong({i: x["what"] for i, x in got.items()}, list(got) if saved else list(doors), WORDS):
-        raise SystemExit(f"the answer on the doors with no wall is refused: {why}")
+        raise Refused(f"the answer on the doors with no wall is refused: {why}")
     return {i: x["what"] for i, x in got.items() if i in doors}, calls
 
 

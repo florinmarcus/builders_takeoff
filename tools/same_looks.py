@@ -110,6 +110,8 @@ def one(n: int, trees: tuple[Path, Path], look: str, floor: Path, run: str, out:
 
 
 def main() -> None:
+    if os.name == "nt":                                       # the stand-in would not be found there, and the real AI would be asked
+        sys.exit("Not on Windows: its stand-in for the AI starts only where a script is started by its first line")
     old, new, out, *folders = (Path(x).resolve() for x in sys.argv[1:])
     if out.exists() or any(out.is_relative_to(t) for t in (old, new)):
         sys.exit("OUT must be a new folder, outside both checkouts")

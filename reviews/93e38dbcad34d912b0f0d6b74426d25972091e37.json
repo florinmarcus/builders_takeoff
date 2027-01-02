@@ -1,0 +1,80 @@
+{
+  "tree": "93e38dbcad34d912b0f0d6b74426d25972091e37",
+  "head": "6b8f62f9b0c1cb5fa7890743a1c54bd400408629",
+  "base": "8997f3d88455b7ce1b5660b2be271a3695938cae",
+  "branch": "claude/docs-w1.598",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:53:42Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md",
+      "kind": "remark",
+      "problem": "The Context says the tool follows a door or window tag \"only where a person named the schedule\". This is false. reader-windows.md, \"Which sheets print the sizes\" (built, W1.415, W1.446), and bim/reader/job/schedule_sheets.py find the pages that print sizes for the plans' tags, with no person naming them.",
+      "fix": "Say that the tool follows one kind of pointer, the tag of a door or a window, and finds its schedule sheet by that tag or takes the one a person named. Say that written notes pointing elsewhere are neither followed nor told."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The \"Proposed, waits for Florin\" box (line 200) can be read two ways. It says the pointed-to sheet holds \"until it is answered\", then that this is not to be built and \"the number stays as it is today\". It is not clear which question \"answered\" means. \"As it is today, in doubt\" also does not fit heights: heights.md gives no number when two sheets disagree.",
+      "fix": "Write two separate sentences. Today: each reader keeps its own rule for two sheets that disagree (for heights, no number and a question). Proposed, not to be built before Florin's word: the pointed-to sheet's value holds, in doubt, until the person using the tool picks one. Make ADR 0280 point 5 say the same, and say that Florin's answer will be recorded in a new ADR."
+    },
+    {
+      "file": "architecture/design/sheet-pointers.md",
+      "kind": "remark",
+      "problem": "The life-of-a-pointer diagram has no end for a pointer that is not followed because the person said \"not my work\". The Reach section and the answers table say such a pointer is counted. The rule \"found = the sum of all the ends\" cannot hold as drawn.",
+      "fix": "Add an end to the state diagram, such as `notTheirs: the person said it is not their work`, reached from found or tied."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/discovery.md",
+        "architecture/design/sheet-pointers.md",
+        "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0280-a-note-that-points-to-another-sheet-is-followed-to-its-end.md",
+          "kind": "remark",
+          "problem": "The Context says the tool follows a door or window tag \"only where a person named the schedule\". This is false. reader-windows.md, \"Which sheets print the sizes\" (built, W1.415, W1.446), and bim/reader/job/schedule_sheets.py find the pages that print sizes for the plans' tags, with no person naming them.",
+          "fix": "Say that the tool follows one kind of pointer, the tag of a door or a window, and finds its schedule sheet by that tag or takes the one a person named. Say that written notes pointing elsewhere are neither followed nor told."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The \"Proposed, waits for Florin\" box (line 200) can be read two ways. It says the pointed-to sheet holds \"until it is answered\", then that this is not to be built and \"the number stays as it is today\". It is not clear which question \"answered\" means. \"As it is today, in doubt\" also does not fit heights: heights.md gives no number when two sheets disagree.",
+          "fix": "Write two separate sentences. Today: each reader keeps its own rule for two sheets that disagree (for heights, no number and a question). Proposed, not to be built before Florin's word: the pointed-to sheet's value holds, in doubt, until the person using the tool picks one. Make ADR 0280 point 5 say the same, and say that Florin's answer will be recorded in a new ADR."
+        },
+        {
+          "file": "architecture/design/sheet-pointers.md",
+          "kind": "remark",
+          "problem": "The life-of-a-pointer diagram has no end for a pointer that is not followed because the person said \"not my work\". The Reach section and the answers table say such a pointer is counted. The rule \"found = the sum of all the ends\" cannot hold as drawn.",
+          "fix": "Add an end to the state diagram, such as `notTheirs: the person said it is not their work`, reached from found or tied."
+        }
+      ],
+      "seconds": 29.3,
+      "tokens": {
+        "input": 131846,
+        "output": 4169
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 29.4,
+  "tokens": {
+    "input": 131846,
+    "output": 4169
+  }
+}

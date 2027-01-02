@@ -1,0 +1,103 @@
+{
+  "tree": "17e3b29e1f80bdb4420c79e0bb7fa09f50036a8d",
+  "head": "2c9978cfe41c2ae594900450369d1647be122740",
+  "base": "e12bdaace9cbe128cadb377fa860fa97aca4d861",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:52:18Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.596.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "wrong number",
+      "problem": "In scope 4 says a floor where one group holds all walls gets no colour question, \"as it tells nothing\". It also removes the long colour text in `HOW`, which today makes the session ask which walls stand. Input: a floor whose inside walls are all one grey that means they already stand. Nobody is asked about that colour, so standing walls can stay listed as new work with their metres. The brief also does not say what word those walls get: \"not clear\" (principle 4) or as today.",
+      "fix": "Ask the colour question for a single group too: \"all walls on this floor are this colour: new, standing or not clear?\". Until it is answered, the metres are \"not clear\". Add a drawn test of a floor with one colour that means standing."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "Principle 8 says a picture page \"is asked as today\". Today's way of asking about colour is the text in `HOW` (`bim/run/by_type.py`), which In scope 4 removes. A developer cannot do both, and picture pages could lose the old-or-new question.",
+      "fix": "Say that the colour text in `HOW` stays for picture pages (and for any floor with no `colours` list), and goes only where code gives the groups."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The B-001 mark cites ADR 0279 for when B-001 may be opened. `decisions/` has no ADR 0279 at this commit (the latest is 0278), so the developer cannot check the condition that guards a holdout job.",
+      "fix": "Cite ADR 0269 and ADR 0278, or merge ADR 0279 with or before this brief."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "The B-002 mark limits only new wall called standing (3 m in 100). Standing wall called new has no limit or decision rule, although the row says old and new are reported apart.",
+      "fix": "Give standing-called-new its own figure, marked STOPS or TOLD."
+    },
+    {
+      "file": "requirements/briefs/W1.596.md",
+      "kind": "remark",
+      "problem": "\"Read first\" names `_lay_old` with no file. It is in `proto/w1451/steps.py`, which a fresh session would not guess from the `bim/` paths listed beside it.",
+      "fix": "Write `_lay_old` in `proto/w1451/steps.py`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.596.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "wrong number",
+          "problem": "In scope 4 says a floor where one group holds all walls gets no colour question, \"as it tells nothing\". It also removes the long colour text in `HOW`, which today makes the session ask which walls stand. Input: a floor whose inside walls are all one grey that means they already stand. Nobody is asked about that colour, so standing walls can stay listed as new work with their metres. The brief also does not say what word those walls get: \"not clear\" (principle 4) or as today.",
+          "fix": "Ask the colour question for a single group too: \"all walls on this floor are this colour: new, standing or not clear?\". Until it is answered, the metres are \"not clear\". Add a drawn test of a floor with one colour that means standing."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "Principle 8 says a picture page \"is asked as today\". Today's way of asking about colour is the text in `HOW` (`bim/run/by_type.py`), which In scope 4 removes. A developer cannot do both, and picture pages could lose the old-or-new question.",
+          "fix": "Say that the colour text in `HOW` stays for picture pages (and for any floor with no `colours` list), and goes only where code gives the groups."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The B-001 mark cites ADR 0279 for when B-001 may be opened. `decisions/` has no ADR 0279 at this commit (the latest is 0278), so the developer cannot check the condition that guards a holdout job.",
+          "fix": "Cite ADR 0269 and ADR 0278, or merge ADR 0279 with or before this brief."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "The B-002 mark limits only new wall called standing (3 m in 100). Standing wall called new has no limit or decision rule, although the row says old and new are reported apart.",
+          "fix": "Give standing-called-new its own figure, marked STOPS or TOLD."
+        },
+        {
+          "file": "requirements/briefs/W1.596.md",
+          "kind": "remark",
+          "problem": "\"Read first\" names `_lay_old` with no file. It is in `proto/w1451/steps.py`, which a fresh session would not guess from the `bim/` paths listed beside it.",
+          "fix": "Write `_lay_old` in `proto/w1451/steps.py`."
+        }
+      ],
+      "seconds": 38.9,
+      "tokens": {
+        "input": 132201,
+        "output": 5791
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 39.0,
+  "tokens": {
+    "input": 132201,
+    "output": 5791
+  }
+}

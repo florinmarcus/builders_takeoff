@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
 
 from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
@@ -97,7 +98,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         own[x.item] = replace(x, own=tuple(dict.fromkeys((*own[x.item].own, *x.own)))) if x.item in own else x
     lines = li.with_totals([*lines, *own.values()], [s for w in done for s in not_counted(w.both[0])])
     if unread := [s for s in storeys if s.no_stairs]:
-        lines = _stairs_unread(lines, {s.name for s in unread}, done)
+        lines = _under_unread_stairs(_stairs_unread(lines, {s.name for s in unread}, done), storeys)
     lines = _by_what_was_said(lines, storeys, done)           # each part of a line takes every doubt and word of the whole
     behind = theirs.behind(lines)
     cut = _cut(lines, storeys, done)                          # the one place that knows of a part: all before it is of the whole floor
@@ -256,6 +257,14 @@ def _stairs_unread(lines: list[li.Line], of: Collection[str], done: Sequence[an.
     asks = f"{UNREAD[0].upper()}{UNREAD[1:]}, so its floor and ceiling may be too big. Is a stair drawn in one of its rooms?"
     return li.doubted(lines, lambda x: [db.Doubt("reader", x.storey, asks, (x.storey,), found=UNREAD)]
                       if x.storey in of and x.item in (li.FLOOR, li.CEILING) and (x.storey, x.room, x.item) not in but else [])
+
+
+def _under_unread_stairs(lines: list[li.Line], storeys: Sequence[Storey]) -> list[li.Line]:
+    """A stair that nobody read may open the floor it comes up through: the ceilings of the floor below are as open to doubt as with one that was."""
+    below = {low.name for low, s in pairwise(storeys) if s.no_stairs}
+    why = "the stairs of the floor above could not be read"
+    return li.doubted(lines, lambda x: [db.Doubt("open_above", x.storey, db.text("open_above"), (x.room,), found=why)]
+                      if x.storey in below and x.item == li.CEILING and x.what != li.TOTAL and not any(d.kind == "open_above" for d in x.doubts) else [])
 
 
 def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt], of: Mapping[str, held.Held]) -> list[li.Line]:

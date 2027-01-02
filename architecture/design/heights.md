@@ -193,7 +193,7 @@ table of two looks; a ceiling's level by its words; one storey's level on two sh
 |---|---|
 | `bim/reader/job/heights/sheets.py` | which sheets, which left out |
 | `bim/reader/job/heights/printed.py` | L, V, T, N with ids, the words beside them and the room they stand in |
-| `bim/reader/job/heights/labels.py` | the shape of an answer, and why one is refused |
+| `bim/reader/job/heights/labels.py` | why an answer is refused; [the shape that the check counts on](faults.md#whose-fault-is-it-the-ais-answer-or-our-check) is `SHAPE` in `proto/w1332/heights.py` |
 | `bim/reader/job/heights/own_words.py` | what the printed words say about one number: a limit, another thing, a ceiling; is a level a ceiling's |
 | `bim/reader/job/heights/sums.py`, `settle.py` | a sum from ids; two looks into heights, ceilings, levels and questions |
 | `bim/reader/job/heights/floor_levels.py` | one storey's floor level, said on two sheets |

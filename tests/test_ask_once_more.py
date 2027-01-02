@@ -219,7 +219,7 @@ def test_the_older_steps_that_ask_the_ai_go_the_same_way(tmp_path, script, name,
 
 def test_a_call_that_does_not_start_or_does_not_end_is_a_failed_call(tmp_path):
     code = ("import subprocess, sys; from pathlib import Path; import bim.reader.floor.ask as t; from ai import slots; e = getattr(subprocess, 'TimeoutExpired')('c', 1) if sys.argv[1] == 'slow' else FileNotFoundError('claude')\n"
-            "def no(*a, **k): raise e\nslots.subprocess.run = no; t.ask(Path(sys.argv[2]), 'p', 'm', 'x', lambda y: None, 'f')")
+            "def no(*a, **k): raise e\nslots.subprocess.run = no\nfrom bim import faults\nwith faults.command(): t.ask(Path(sys.argv[2]), 'p', 'm', 'x', lambda y: None, 'f')")
     for how, why in (("slow", "no answer in 1700 seconds"), ("none", "it did not start")):
         r = subprocess.run([sys.executable, "-c", code, how, str(tmp_path)], cwd=STEPS.parents[1], capture_output=True, text=True, check=False)
         assert r.returncode and "Traceback" not in r.stderr and "x: the answer is refused twice: the call failed" in r.stderr and why in r.stderr
@@ -293,3 +293,20 @@ def test_look_again_names_the_ids_it_refuses(change, why):
     code = "import json, sys; from look_again import checked; print(checked(json.loads(sys.argv[1]), {'A1'}, {'H1'}, {'T1'}))"
     r = subprocess.run([sys.executable, "-c", code, json.dumps(said)], cwd=STEPS, capture_output=True, text=True, check=True)
     assert r.stdout.strip() == why
+
+
+ODD = {                                                       # answers of another shape, over which the check of that step trips (W1.574): each is refused, and asked for once more
+    "trace": [{"H": ["H1"], **SAW}, {"H": {"H1": ["inside wall"]}, **SAW}, {"H": {"H1": {"is": "inside wall"}}, **SAW}],
+    "look": [{**LOOK, "walls": [{"id": "L1", "replaces": ["T1", "T2"]}]}, {**LOOK, "drop": [["T1"]]}, {**LOOK, "drop": None}, {**LOOK, "open": {"A1": "open by design"}}, {**LOOK, "walls": [{"side": "inside"}]},
+             {**LOOK, "piers": [{"id": 1}]}, {**LOOK, "H": None}, {**LOOK, "open": {"A1": {"what": ["no wall"]}}}],
+    "glass": [{"S": {"S1": "glass screen"}}, {"S": {"S1": {}}}, {"S": ["S1"]}, {"S": {"S1": {"what": ["glass screen"]}}}],
+    "doors": [{"K": {"K1": "single door"}}, {"K": {"K1": {}}}, {"K": None}, {"K": {"K1": {"what": {"is": "single door"}}}}],
+    "gaps": [{"G": 3}, {"G": None}, {"G": {"G2": "door", "G3": "door"}}, {"G": ["G2", "G3"]}],
+    "rooms": [{"RG": 3}, {"RG": None}, {"RG": {"RG2": "room"}}, {"RG": ["RG2"]}],
+}
+
+
+@pytest.mark.parametrize(("step", "odd"), [(step, x) for step, of in ODD.items() for x in of])
+def test_an_answer_of_another_shape_is_the_ais_fault_and_never_ours(tmp_path, step, odd):
+    r, asked, _ = run(tmp_path, step, odd, CASES[step][2])
+    assert r.returncode == 0 and len(asked) == 2 and "the first answer is refused: " in r.stdout, r.stderr
