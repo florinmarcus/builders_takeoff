@@ -1,6 +1,7 @@
 """W1.575: an error planted in a function of any layer is in the run's log with its very line (design: architecture/design/faults.md, "How it stays true").
 
-A lot says which functions; its number is printed. The same ones again: `BT_LOT=NUMBER`. Every one: `BT_LOT=all`, and then it takes long."""
+A lot says which functions; its number is printed. In the ordinary run it is the commit's, with `-m bim` a new one each time. The same ones again: `BT_LOT=NUMBER`.
+Every one: `BT_LOT=all`, and then it takes long. What runs while the program is being loaded is in no lot (`broken._is_loading`)."""
 import ast
 import functools
 import gc
@@ -25,9 +26,14 @@ ROOT = Path(__file__).resolve().parents[1]
 TOPS = {("bim/run/run.py", "go"), ("bim/faults.py", "log_to"), ("proto/w1451/run.py", "main")}               # the tops themselves: till they have begun the terminal alone has it
 
 
-def drawn_by_lot(called, each):
-    """Of each folder so many; and the lot's number."""
-    lot = os.environ.get("BT_LOT") or str(random.randrange(10**6))            # noqa: S311  a lot, no secret
+def of_the_commit():
+    """The same lot for the same commit, so that a check on GitHub gives the same answer twice."""
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, encoding="utf-8", check=False).stdout.strip()[:12] or "no commit"
+
+
+def drawn_by_lot(called, each, lot):
+    """Of each folder so many; and the lot's number: `lot`, unless the one who starts it gives another."""
+    lot = os.environ.get("BT_LOT") or lot
     by = defaultdict(list)
     for x in sorted(called):
         by[x.rpartition("/")[0]].append(x)
@@ -64,7 +70,7 @@ def in_this_process(home, at=""):
 def test_an_error_in_any_function_of_the_run_the_list_and_the_bim_model_is_in_the_log_with_its_line(tmp_path, capfd):
     called, _ = in_this_process(tmp_path / "right")
     assert {x.rpartition("/")[0] for x in called} >= {"bim/bimmodel", "bim/draft", "bim/joblist", "bim/joblist/answers", "bim/joblist/held", "bim/run"}
-    lot, its = drawn_by_lot([x for x in called if (x.partition(":")[0], x.split()[1]) not in TOPS], 3)
+    lot, its = drawn_by_lot([x for x in called if (x.partition(":")[0], x.split()[1]) not in TOPS], 3, of_the_commit())
     print(f"the lot: {lot}")
     for n, at in enumerate(its):
         _, hit = in_this_process(tmp_path / str(n), at)
@@ -125,7 +131,7 @@ def test_an_error_in_any_function_of_the_reader_is_in_the_log_with_its_line(tmp_
     drawn(tmp_path / "right", seen=str(tmp_path / "seen"))
     called = set((tmp_path / "seen").read_text(encoding="utf-8").splitlines())
     here, _ = in_this_process(tmp_path / "parts")             # those have a test of their own, and it is quicker
-    lot, its = drawn_by_lot([x for x in called - here if (x.partition(":")[0], x.split()[1]) not in TOPS], 1)
+    lot, its = drawn_by_lot([x for x in called - here if (x.partition(":")[0], x.split()[1]) not in TOPS], 1, str(random.randrange(10**6)))  # noqa: S311  a lot, no secret
     print(f"the lot: {lot}")
     assert {x.rpartition("/")[0] for x in its} >= {"ai", "bim/reader", "bim/reader/floor", "bim/reader/job", "proto/w1232", "proto/w1272", "proto/w1451"}
     for n, at in enumerate(its):

@@ -102,7 +102,7 @@ Two tests (W1.575).
 
 - **A list of every place that catches**, `tests/caught.txt`: the file, the function, what it catches, and why: it goes on another way, it adds what it knows, it is a top, it ends a command, or no run comes through it. `tests/test_caught.py` reads the code of the run
   and is red at a place that is not on the list, at a bare `except` and at `from None`. What catches everything must be a top. What catches types as wide as `ValueError` must say round what: data from outside, and never our own code but for the one place [below](#whose-fault-is-it-the-ais-answer-or-our-check). A command's own exit (rule 6) is on the same list.
-- **An error planted in any function**, `tests/test_broken.py`: it breaks as the function begins, and the log must have its very line. A lot picks the functions, some of each folder, and its number is printed: `BT_LOT=NUMBER` gives the same ones again, `BT_LOT=all` takes every one.
+- **An error planted in any function**, `tests/test_broken.py`: it breaks as the function begins, and the log must have its very line. A lot picks the functions, some of each folder, and its number is printed: `BT_LOT=NUMBER` gives the same ones again, `BT_LOT=all` takes every one. In the ordinary run and on GitHub the commit is the lot, so the same commit gives the same answer twice; with `-m bim` it is a new one each time.
   In CI a whole run with made-up steps: the list, the draft, the BIM model, the run. With `-m bim` the reader too, on two drawn floors.
 
 The command itself is under the log too (`faults.log_to`, round all that `proto/w1451/run.py` does once the run has its folder). What no log can have: an error while the program is still being loaded, or before the run has a folder. There the terminal has it.
