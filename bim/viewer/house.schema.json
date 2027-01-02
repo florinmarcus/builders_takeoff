@@ -467,6 +467,32 @@
        "type": "string"
       },
       "description": "The ids of the questions about it, in the order of `questions`."
+     },
+     "doubts": {
+      "type": "array",
+      "description": "Since 1.1. Its own doubts, the dearest first: of each question that is about this thing and not about its whole floor, this thing's own case in one line. Every question here is among `questions`.",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "question",
+        "text"
+       ],
+       "properties": {
+        "question": {
+         "type": "string",
+         "description": "The id of the question."
+        },
+        "text": {
+         "type": "string",
+         "description": "A few words, as the draft's own line says it."
+        }
+       }
+      }
+     },
+     "floor_only": {
+      "type": "boolean",
+      "description": "Since 1.1. True: it is in doubt by questions of its whole floor alone, and by nothing of its own."
      }
     }
    },
@@ -497,6 +523,36 @@
        "null"
       ],
       "description": "What a person said. null: it is open."
+     },
+     "whole": {
+      "type": "array",
+      "description": "Since 1.1. The floors that it stands on as a whole, each with the kind of thing there that it is about: no single one of them has it among its doubts. Empty: it stands on single things, or points to nothing held.",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "floor",
+        "kind",
+        "text"
+       ],
+       "properties": {
+        "floor": {
+         "type": "string",
+         "description": "The id of the floor."
+        },
+        "kind": {
+         "type": "string",
+         "description": "As the `kind` of those things."
+        },
+        "text": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "What the draft says of each of them, the same for all. null: it names none of them."
+        }
+       }
+      }
      }
     }
    },
