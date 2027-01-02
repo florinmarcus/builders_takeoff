@@ -26,6 +26,7 @@ class TypesSaid:
     when: str
     types: tuple[tuple[str, str, tuple[str, ...]], ...]
     parts: tuple[tuple[str, tuple[tuple[float, float, str], ...]], ...] = ()
+    no_glass: bool = False                # they said that there is no glazed screen
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,8 @@ def hold(h: Held, r: Reading, inside: Sequence[str]) -> None:
     """Puts the types into the BIM model, once the walls of the floor are held; of a wall that is parted they stand beside it. A wall that an answer took out
     since has none. The question which type each wall is stays for those that nobody gave one, or not for all of it."""
     made_of = dict.fromkeys(WORDS, "")
+    if r.types and (r.types.types or r.types.parts) and not (r.types.no_glass or any(name == SCREEN for _, its in r.types.parts for *_, name in its)):
+        h.glass_unsaid.add(r.storey)
     for name, made, walls in r.types.types if r.types else ():
         made_of[name] = made
         by = Source(r.sheet, r.page, f"typed by you at the second stop, {r.types.when}")

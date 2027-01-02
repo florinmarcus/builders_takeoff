@@ -26,7 +26,11 @@ PLAN, ESTIMATOR, US = "plan", "estimator", "us"      # a look at the plan settle
 # the wall shared with a neighbour, taken out of a length of the outside walls by a person's word: a doubt of the whole is one of its part (W1.531)
 SHARED_WALL = "Wall shared with a neighbour, length along the middle"
 SHARED_ROUND = "Wall shared with a neighbour, length round the outside"
-PART_OF = {SHARED_WALL: OUTSIDE_WALL, SHARED_ROUND: ROUND}
+# the inside walls that a person did not say stand or are screens, of every type together: a doubt of a line is one of this total (W1.589)
+NEW_WALLS = {INSIDE_WALL: "New inside walls, length along the middle, every type together",
+             WALL_GROSS: "New inside walls, area of one side, openings left in, every type together",
+             WALL_NET: "New inside walls, area of one side, less their openings, every type together"}
+PART_OF = {SHARED_WALL: OUTSIDE_WALL, SHARED_ROUND: ROUND, **{new: item for item, new in NEW_WALLS.items()}}
 
 
 @dataclass(frozen=True)
@@ -48,6 +52,9 @@ KINDS = {
     "level": K("What heights does this storey have? None is given up to the next floor, for its outside walls or for the rooms named here, so those walls have no area. The section drawings may print them.", adds=(ROOM_WALLS,), who=US),
     "status": K("Is all of this new work? The plan does not say of each wall and door.", who=ESTIMATOR),
     "some_there": K("Some of this may be there already, and all of it is counted as new work. Which part it is we do not know.", changes=(*ROOM, *A_DOOR, WINDOW, *ANY_WALL), who=US),          # of a job that is not all new (W1.479)
+    # on the total of the new walls alone (W1.589)
+    "new_by_you": K("By the old plan some of the inside walls that are counted as new stand already. Which holds? What stands can be given at the second "
+                    "stop.", (INSIDE_WALL, *AREAS), who=ESTIMATOR),
     "finish": K("What floor, wall and ceiling finish goes in each room? No finish was read against a room.", who=ESTIMATOR),
     "type": K("Which wall type is each inside wall? The plan does not say it wall by wall; here they are grouped by drawn thickness.", named_on=(INSIDE_WALL, *AREAS), who=ESTIMATOR),
     "stair": K("We took a space for a stair, a lift, a void or a shaft, so it is in no floor and no ceiling total. Each such space is named under 'Not measured', with its m2, our reason, and what to do if it should count.", adds=(FLOOR, CEILING, ROOM_WALLS), who=US),

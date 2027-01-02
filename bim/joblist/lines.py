@@ -603,6 +603,7 @@ def _length(st: str, item: str, what: str, of: Sequence[Wall], number: float, ho
 
 
 MAY_CHANGE = "; a wall may change kind on its way: part it by metres"
+MAY_BE_GLASS = "; glass may be in it: nobody said whether one of these walls is a glazed screen"
 NO_AREA = {SCREEN: "; a glazed screen, by your answer: no area, as nobody gave its height, and the walls of the rooms beside it still hold it",
            STANDS: "; it stands already, by your answer: no work of yours, so it is in no area"}
 
@@ -615,12 +616,13 @@ def _aside(groups: Sequence[Group]) -> str:
 
 
 def _by_word(h: Held, x: Group) -> str:
-    """What a person said of these walls."""
+    """What a person said of these walls, and that nobody spoke of glass in those that are new."""
+    glass = MAY_BE_GLASS * (x.name not in WORDS and any(h.model.walls[i].storey in h.glass_unsaid for i in x.of))
     much = f"; {sum(sp.long(s) for _, s in parts):.2f} m of it is " if (parts := sp.parts(h.model, x.of)) else ""
     if not x.name:
-        return much and f"{much}what you left of walls that you parted"
+        return (much and f"{much}what you left of walls that you parted") + glass
     whole = any(i in h.model.types_said for i in x.of)
-    return NO_AREA.get(x.name, "; its type by your answer") + (much and f"{much}a part of a wall, as you gave it") + MAY_CHANGE * whole
+    return NO_AREA.get(x.name, "; its type by your answer") + (much and f"{much}a part of a wall, as you gave it") + MAY_CHANGE * whole + glass
 
 
 def _inside(h: Held, st: str, x: Group, aside: str) -> list[Line]:

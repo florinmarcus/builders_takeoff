@@ -260,9 +260,48 @@ def test_from_the_stop_to_the_draft(tmp_path):
     run = job(tmp_path, by_type=True)
     run.go()
     asked = questions(tmp_path)[G]
-    assert "then give each part in metres, from the end with the dot" in asked["text"] and '"parts"' in asked["how_to_answer"]
+    assert "give each part in metres, from the end with the dot" in asked["text"] and '"parts"' in asked["how_to_answer"]
     run.look(Ground={"says": "yes", "types": PARTS})
     done = run.end()
     on = {x.line.what.partition(",")[0]: (g.section, x) for g in done.draft.groups for x in g.lines if x.line.storey == G and x.line.item == li.INSIDE_WALL}
     assert {k: (n, round(x.line.quantity, 2)) for k, (n, x) in on.items()} == {"type S1": (20, 2.0), "type not given": (None, 5.6), SCREEN: (None, 1.5), STANDS: (None, 1.0)}
     assert f"Wall {N}: 1.00 m stands already" in "\n".join(done.notes)
+
+
+# ---- glass that nobody spoke of (W1.589) --------------------------------------------------------------------------------------------------------------
+
+GLASS = "glass may be in it: nobody said whether one of these walls is a glazed screen"
+
+
+def has_glass(types):
+    """The groups whose lines say it, for each of the three lines alike."""
+    got = inside(li.lines(hh.hold([reading(types=types)])))
+    out = {i: {w for (item, w), x in got.items() if item == i and GLASS in x.how} for i in INSIDE}
+    assert out[li.WALL_GROSS] == out[li.WALL_NET] == out[li.INSIDE_WALL]
+    return out[li.INSIDE_WALL]
+
+
+def test_each_line_of_new_walls_says_that_glass_may_be_in_it_until_somebody_spoke_of_glass():
+    assert has_glass(said({"S1": {"walls": [P]}})) == {"type S1", "type not given"}
+    assert has_glass(said({STANDS: {"walls": [P]}})) == {"type not given"}                     # what stands is no new wall
+    for spoken in ("none", {"parts": {P: [[0, 1.5]]}}):
+        assert has_glass(said({"S1": {"parts": {P: [[2.0, 3.0]]}}, SCREEN: spoken})) == set()
+
+
+def test_no_word_of_glass_where_no_type_was_given_or_asked_for():
+    assert has_glass(None) == set()
+
+
+def test_that_there_is_no_glass_is_an_answer_by_itself_and_moves_no_line():
+    """It comes back out of the file of the house, and the first sheet says it."""
+    only = said({SCREEN: "none"})
+    assert only.no_glass and not only.types and not only.parts and by_type.QUESTION.read(json.loads(json.dumps(asdict(only)))) == only
+    was, now = (li.lines(hh.hold([reading(types=x)])) for x in (None, only))
+    assert was == now and by_type.typed(only, QUESTION) == " You said that none of its inside walls is a glazed screen. 3 of its 3 inside walls have no type given."
+
+
+def test_no_other_type_can_be_none_and_the_stop_asks_for_glass_in_the_sentence_on_types():
+    for bad in ({"S1": "none"}, {STANDS: "none"}, {SCREEN: "no"}):
+        with pytest.raises(Refused, match="it has no walls"):
+            said(bad)
+    assert "Which are glazed screens, or is there none?" in by_type.words(QUESTION) and '"glazed screen" is "none"' in by_type.HOW and len(by_type.ASK) < 500
