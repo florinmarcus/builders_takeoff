@@ -1,0 +1,154 @@
+{
+  "tree": "ae73876db7aa4adc3b014cdee74e34ea782378da",
+  "head": "109ccdeeca3c9d2045e188cc5e0a8ef64a1d5f92",
+  "base": "47f4a3e9459350b16702b093856b91578b91103d",
+  "branch": "claude/bim-w1.586",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:32:46Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.586.md",
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/linings.py",
+      "kind": "remark",
+      "problem": "`_one` copies every doubt of the room's walls line onto the lining line. Take a room where only an inside door has no height: the lining line still carries `doors_in` (\"still in the area of these walls: it is too large\"), although no door is in the lining area. The line is then marked in doubt for nothing.",
+      "fix": "Drop `doors_in` from the lining line's doubts when none of its own (outside-wall) doors is still in. Add a test with one unsized inside door."
+    },
+    {
+      "file": "bim/joblist/linings.py",
+      "kind": "remark",
+      "problem": "The lining line's `how` is rebuilt and drops two notes of the walls line: `_names` (which windows are not taken off for lack of a height) and `_by_answer` (doors taken off at a height a person gave). Windows sit only in outside walls, so the lining is the line they affect most, and its measurement text does not name them or say where a door height came from.",
+      "fix": "Keep on `Walls` or `Line` what is needed to add those two notes, limited to outside-wall openings, and append them in `_one`."
+    },
+    {
+      "file": "bim/draft/sections.py",
+      "kind": "remark",
+      "problem": "When \"Wall finishes\" is ruled out, the lining lines stay but the walls-to-finish lines are removed. The note `PART` still says the line is a part of \"walls of the room, area to finish\", \"and in that area too\", which points to a line that is not in this draft.",
+      "fix": "Show `PART` only when the walls-to-finish lines are in the draft, or word it so that it holds without them."
+    },
+    {
+      "file": "tests/test_viewer_scene.py",
+      "kind": "remark",
+      "problem": "`test_a_wall_in_doubt_by_how_its_line_was_measured_is_not_laid_on_the_floor` only asserts inside a loop over inside walls that are in doubt. It never checks that such a wall exists, or that one of them has no doubt of its own, which is the case its docstring describes. With no such wall in the drawn house, the test passes and guards nothing.",
+      "fix": "Collect the in-doubt inside walls into a list. Assert that the list is not empty and that at least one wall in it has `doubts == []`, then assert that `floor_only` is False for each. If the drawn house gives no such wall, add the assumed line with two walls to it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/linings.py",
+        "bim/run/listing.py",
+        "bim/run/work.py",
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/scene.py",
+        "tests/data/viewer/steps.js",
+        "tests/test_joblist_doubts.py",
+        "tests/test_linings.py",
+        "tests/test_not_of_this_home.py",
+        "tests/test_old_work.py",
+        "tests/test_run_height.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/linings.py",
+          "kind": "remark",
+          "problem": "`_one` copies every doubt of the room's walls line onto the lining line. Take a room where only an inside door has no height: the lining line still carries `doors_in` (\"still in the area of these walls: it is too large\"), although no door is in the lining area. The line is then marked in doubt for nothing.",
+          "fix": "Drop `doors_in` from the lining line's doubts when none of its own (outside-wall) doors is still in. Add a test with one unsized inside door."
+        },
+        {
+          "file": "bim/joblist/linings.py",
+          "kind": "remark",
+          "problem": "The lining line's `how` is rebuilt and drops two notes of the walls line: `_names` (which windows are not taken off for lack of a height) and `_by_answer` (doors taken off at a height a person gave). Windows sit only in outside walls, so the lining is the line they affect most, and its measurement text does not name them or say where a door height came from.",
+          "fix": "Keep on `Walls` or `Line` what is needed to add those two notes, limited to outside-wall openings, and append them in `_one`."
+        },
+        {
+          "file": "bim/draft/sections.py",
+          "kind": "remark",
+          "problem": "When \"Wall finishes\" is ruled out, the lining lines stay but the walls-to-finish lines are removed. The note `PART` still says the line is a part of \"walls of the room, area to finish\", \"and in that area too\", which points to a line that is not in this draft.",
+          "fix": "Show `PART` only when the walls-to-finish lines are in the draft, or word it so that it holds without them."
+        }
+      ],
+      "seconds": 127.3,
+      "tokens": {
+        "input": 950245,
+        "output": 17772
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_viewer_scene.py",
+          "kind": "remark",
+          "problem": "`test_a_wall_in_doubt_by_how_its_line_was_measured_is_not_laid_on_the_floor` only asserts inside a loop over inside walls that are in doubt. It never checks that such a wall exists, or that one of them has no doubt of its own, which is the case its docstring describes. With no such wall in the drawn house, the test passes and guards nothing.",
+          "fix": "Collect the in-doubt inside walls into a list. Assert that the list is not empty and that at least one wall in it has `doubts == []`, then assert that `floor_only` is False for each. If the drawn house gives no such wall, add the assumed line with two walls to it."
+        }
+      ],
+      "seconds": 12.6,
+      "tokens": {
+        "input": 53434,
+        "output": 1556
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/linings.md",
+        "architecture/design/measurements.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run.md",
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.586.md",
+        "requirements/briefs/W1.591.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 300420,
+        "output": 5594
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 178.6,
+  "tokens": {
+    "input": 1304099,
+    "output": 24922
+  }
+}
