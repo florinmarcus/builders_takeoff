@@ -37,6 +37,7 @@ def run(tmp_path):
                "GITHUB_REPOSITORY": "o/r", "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"url.{far}.insteadOf",
                "GIT_CONFIG_VALUE_0": "https://x-access-token:none@github.com/o/r.wiki.git"}
         return subprocess.run(["bash", "-c", JOB["steps"][0]["run"]], cwd=here, env=env, capture_output=True, text=True)
+    call.far = far
     call.pages = lambda: git("ls-tree", "--name-only", "HEAD", cwd=far).split()
     call.read = lambda page: git("show", f"HEAD:{page}", cwd=far)
     call.count = lambda: int(git("rev-list", "--count", "HEAD", cwd=far))
@@ -59,6 +60,28 @@ def test_the_same_text_again_writes_nothing(run):
 @pytest.mark.parametrize("title", ["A page", "Wiki: ../x", "Wiki: _Sidebar", "Wiki: a/b", "Wiki: a;b", "Wiki: a\nb"])
 def test_another_title_writes_nothing(run, title):
     assert run(title, "text").returncode == 1 and run.count() == 1
+
+
+def test_a_page_that_goes_in_at_the_same_moment_is_kept(run, tmp_path):
+    other = tmp_path / "other"
+    git("clone", "-q", str(run.far), str(other), cwd=tmp_path)
+    (other / "Other.md").write_text("other\n")
+    git("add", "-A", cwd=other)
+    git("-c", "user.name=b", "-c", "user.email=b@example.com", "commit", "-qm", "other", cwd=other)
+    sha = git("rev-parse", "HEAD", cwd=other).strip()
+    git("push", "-q", "origin", "HEAD:refs/heads/aside", cwd=other)
+    hook = run.far / "hooks/update"           # the first push finds the other page already in, and is refused
+    hook.write_text(f"#!/bin/sh\nrm -f hooks/update\ngit update-ref refs/heads/master {sha}\nexit 1\n")
+    hook.chmod(0o755)
+    done = run("Wiki: A page", "one")
+    assert done.returncode == 0, done.stderr
+    assert run.pages() == ["A-page.md", "Home.md", "Other.md"]
+
+
+def test_a_run_waits_only_for_its_own_ticket():
+    flow = yaml.safe_load(FLOW.read_text())
+    assert "concurrency" not in flow                       # or any label on any ticket would push a waiting page out
+    assert JOB["concurrency"] == {"group": "wiki-${{ github.event.issue.number }}", "cancel-in-progress": False}
 
 
 def test_only_the_owners_ticket_with_the_label_and_no_text_of_it_in_the_script():

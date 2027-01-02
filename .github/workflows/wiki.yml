@@ -8,15 +8,15 @@ on:
 permissions:
   contents: write            # the wiki counts as the repo's contents; the repo itself is never checked out here
   issues: read
-concurrency:
-  group: wiki
-  cancel-in-progress: false
 jobs:
   page:
     if: >-
       contains(github.event.issue.labels.*.name, 'wiki')
       && github.event.issue.author_association == 'OWNER'
       && github.actor == github.repository_owner
+    concurrency:            # of this job, so that a run of another ticket, which skips it, never pushes a waiting one out
+      group: wiki-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -40,5 +40,9 @@ jobs:
           if git diff --cached --quiet; then echo "The page is as it was."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "From ticket $NUMBER"
-          git push -q origin HEAD
-          echo "Written: $page"
+          for try in 1 2 3; do       # another ticket's page may go in at the same moment
+            if git push -q origin HEAD; then echo "Written: $page"; exit 0; fi
+            git -c user.name=wiki -c user.email=wiki@example.com pull -q --rebase
+          done
+          echo "::error::The wiki refused the page $try times."
+          exit 1
