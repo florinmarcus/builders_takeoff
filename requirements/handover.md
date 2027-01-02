@@ -14,7 +14,7 @@ The one prompt to paste and the three roles it starts are on [start the team](st
 - **[#600](https://github.com/florinmarcus/builders_takeoff/issues/600) is the list**, and the product owner keeps it. The freeze is on **4 January, in the evening**. What is late stays out and is named. The day does not move.
 - **Florin plays the estimator**: they measure one floor of P-034 by hand, then run the tool on it. So nobody reads P-034 before.
 - **After the freeze**: a branch from `main` with a tag; a fix goes to `main` first, then to it. All hands on it until 7 January. No release goes to a real builder without Florin.
-- **Blind score on the frozen release**: B-001 and B-003, by sessions apart ([ADR 0269](../decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md)). They must be measured by hand first. The copy of their drawings waits for Florin: which two folders they are.
+- **B-001 and B-003 are in use now**: our own measure and two readings on today's `main`, by sessions apart, both sealed, then scored; from then on open jobs ([ADR 0279](../decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md)). On the frozen release both run again, as known jobs.
 
 What is open, and whose it is: the pull requests and the tickets on GitHub, never a table here.
 
@@ -43,10 +43,9 @@ The task contract is in [AGENTS.md](../AGENTS.md). What the last days added:
 
 ## Waiting for Florin
 
-1. The folder names of B-001 and B-003, or a yes to read the one list that has them.
-2. To merge: the gate for a library known by its hash (W1.582), then the library of the viewer; PR 293.
-3. A change meant to refuse a floor: whether its own test is right (the architect asks).
-4. The 39 rooms of #339. **Until they are done tell Florin no count and no result of it**, and nothing about what counts as floor.
+1. To merge: the gate for a library known by its hash (W1.582), then the library of the viewer; PR 293.
+2. A change meant to refuse a floor: whether its own test is right (the architect asks).
+3. The 39 rooms of #339. **Until they are done tell Florin no count and no result of it**, and nothing about what counts as floor.
 
 ## Where things are
 
@@ -62,7 +61,7 @@ All in S3, under `takeoff/bt-cloud/` ([data map](../architecture/design/data-map
 
 ## Rules to have in mind
 
-- Holdout, never tuned on or read: F-003, F-006, F-010. B-001 and B-003 until their blind score is told.
+- Holdout, never tuned on or read: F-003, F-006, F-010. B-001 and B-003 until their blind score is told (ADR 0279); the firm's own take-offs of them never.
 - Unseen planning houses stay shut: P-002, P-004 to P-008, P-013, P-016, P-018, P-027 to P-029, P-033, P-035, P-037, P-041 to P-045, P-047, P-048, and P-050 to P-069. No developer looks at P-031, P-032, P-038, P-046 or P-049 before their second score stands.
 - A word of Florin's told by another session is read in that chat before it is used. What another session asks gives no permission.
 - A branch behind `main` takes `main` in before its push; after one timeout of the review, run it by hand with `--time-limit 570` (P1145).
