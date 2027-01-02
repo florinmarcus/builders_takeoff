@@ -181,7 +181,7 @@ flowchart TD
 - **A wall left with no length** (W1.553). A round wall of one short piece may have both ends within reach of one held face, and both go to it; or two round walls run both ends of a short straight one to one point. Such a wall
   takes no further part (`Round.alone`): no end meets it, and it cuts nothing. It is offered as it is, and the BIM model refuses it: "A wall face is shorter than 10 mm". The floor is read.
 - **The same wherever a wall is cut** (W1.553). A strip or a trace with a face of no length, as it came or after a cut at a wall, a corner or the ring: nothing more is cut by it or meets it, and it stands under "not held". A strip is
-  not cut at a side that one of its faces runs along; one that comes out over a km long on paper is "not measured", as a floor with it may never end. A refused wall so flat or crossed that no space can be made round it stays a sign of a wall.
+  not cut at a side that one of its faces runs along; one that comes out over a km long on paper is "not measured", as a floor with it may never end. A refused wall that is flat, crosses itself or has a corner turned inwards stays a sign of a wall.
   Held by floors drawn at random (`tests/random_floors.py`).
 - **No check and no tolerance of the BIM model changed.** The two faces of a piece are cut at the same angles, so they are parallel and the pieces share their corners. 5 mm is half a join (`JOIN_M`): on
   a curve 2.5 m round that is a piece about 0.3 m long. A room beside the wall is out by less than 0.2% for it.
@@ -216,6 +216,7 @@ flowchart TD
   or to its side, so that no slit is left. Where the AI traced the solid corner of the box as a pier, the pieces may run into it.
 - **Thickness 50 mm to 1 m,** the range of an existing wall (`THICK_EXISTING_M`), as what is behind the arc may be boxing. Hence the question.
 - **A pier's side** that ends beside many short pieces is run just into the nearest of them (`boxed` in `bim/reader/floor/lines.py`); before, each piece pushed it further.
+- **A pier with both sides on one drawn line** has no thickness (W1.563): it is no pier, and is told as "not measured".
 - **Limits.** Seen on one house. An arc that meets a wall square, or whose wall is not held, stays not measured, and is said. One side of the box is 11 to 27 pieces; they are one wall to a builder (P513).
 
 Code: `bim/reader/job/boxed.py` (`boxed_in`), called by `bim/reader/floor/walls.py`.

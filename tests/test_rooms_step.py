@@ -630,6 +630,15 @@ def test_a_trace_with_a_face_of_no_length_is_named_as_not_measured_and_the_room_
     assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
 
 
+@pytest.mark.parametrize("box, line", [((1, 2, 1.4, 2.05), ((1, 2.02), (1.4, 2.02))), ((-0.1, 2, 5.1, 2.05), ((-0.1, 2.02), (5.1, 2.02)))])
+def test_a_boxed_piece_with_both_sides_on_one_drawn_line_is_told_and_the_room_is_read(tmp_path, box, line):
+    """W1.563: 5 cm thick as the AI boxed it, and nothing drawn but one line. The first stopped the floor; the second, across the room, made it spaces of 20 and 5 m2."""
+    got = read(tmp_path, SIDES | WHOLE, piers=[box], drawn=[line])
+    assert got["piers"] == [] and [(x["id"], x["rule"], x["message"]) for x in got["not_held"]] == [
+        ("M1", "not measured", "boxed as a solid piece: it has no thickness on the lines drawn there")]
+    assert [round(r["outline_m2"], 2) for r in got["rooms"].values()] == [20.0]
+
+
 def two_pages(path, second=("Ref", "Structural opening size")):
     """A door schedule over two pages: only the first says "door". D7 stands on the second, its size in doubt."""
     pdf = pymupdf.open()

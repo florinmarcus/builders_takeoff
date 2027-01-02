@@ -1,0 +1,91 @@
+{
+  "tree": "9628f101574acc94839d4a42ad9799ed1174440b",
+  "head": "25dc554154070e8237c36bc0b9721814f81e0ea0",
+  "base": "19f43c25726133b2baf186f9f2104be8b7de6ade",
+  "branch": "claude/bim-w1.563",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T22:36:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.554.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/far_off.py",
+      "kind": "remark",
+      "problem": "`why_not` is triggered by the ground spanned by all the walls, but its message always says that one wall line ran far off and was read as that long. Take a floor with a short stray wall 500 m away: the draft says a wall \"runs far off the plan\" and \"was read as 2 m long\". A floor that really is over 10,000 m2 is told the same about a wall that is correct.",
+      "fix": "Say what was measured: the walls span N m2 of ground, over the 10,000 m2 limit, and name the furthest wall as the one furthest from the rest. Use the \"was read as N m long\" cause only where that wall's own length accounts for the span. Add a case with a short stray wall."
+    },
+    {
+      "file": "tests/test_run_far_off.py",
+      "kind": "remark",
+      "problem": "Brief scope item 2 (the check comes only after \"yes\", so a wrong scale can still be corrected at the second stop) has no test. Moving `far_off.why_not` ahead of the answer handling in `_floor` would go unnoticed.",
+      "fix": "Add a run where a floor too wide at the read scale is answered with another scale, and assert that it is read again at that scale and measured."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/far_off.py",
+        "bim/run/run.py",
+        "tests/code_size.txt",
+        "tests/test_run_far_off.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/far_off.py",
+          "kind": "remark",
+          "problem": "`why_not` is triggered by the ground spanned by all the walls, but its message always says that one wall line ran far off and was read as that long. Take a floor with a short stray wall 500 m away: the draft says a wall \"runs far off the plan\" and \"was read as 2 m long\". A floor that really is over 10,000 m2 is told the same about a wall that is correct.",
+          "fix": "Say what was measured: the walls span N m2 of ground, over the 10,000 m2 limit, and name the furthest wall as the one furthest from the rest. Use the \"was read as N m long\" cause only where that wall's own length accounts for the span. Add a case with a short stray wall."
+        },
+        {
+          "file": "tests/test_run_far_off.py",
+          "kind": "remark",
+          "problem": "Brief scope item 2 (the check comes only after \"yes\", so a wrong scale can still be corrected at the second stop) has no test. Moving `far_off.why_not` ahead of the answer handling in `_floor` would go unnoticed.",
+          "fix": "Add a run where a floor too wide at the read scale is answered with another scale, and assert that it is read again at that scale and measured."
+        }
+      ],
+      "seconds": 47.2,
+      "tokens": {
+        "input": 304434,
+        "output": 6577
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.554.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.5,
+      "tokens": {
+        "input": 255028,
+        "output": 3845
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 73.7,
+  "tokens": {
+    "input": 559462,
+    "output": 10422
+  }
+}
