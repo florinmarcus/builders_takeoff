@@ -13,6 +13,7 @@ import pytest
 from bim.bimmodel import Basis, WallPart
 from bim.joblist import held as hh
 from bim.joblist import lines as li
+from bim.joblist import needs
 from bim.joblist import old_walls as ow
 from bim.joblist.scope import PartSaid, place
 from bim.joblist.wall_types import SCREEN, STANDS, runs_of
@@ -241,6 +242,18 @@ def test_only_what_is_a_partition_waits_for_a_height():
     assert all_ >= both > 4
     assert waits({SCREEN: {"parts": {u["place"]: [[0, 0.5]]}}, STANDS: {"parts": {u["place"]: [[1.5, "end"]]}}}) == pytest.approx(all_ - 0.5 - (u["long_m"] - 1.5), abs=0.01)
     assert waits({STANDS: {"walls": [u["place"], v["place"]]}}) == pytest.approx(all_ - both, abs=0.01)
+
+
+@pytest.mark.parametrize("name", [SCREEN, STANDS])
+def test_the_last_decimal_of_a_run_waits_for_no_height(name):
+    """A wall in a run is given by two sums, so its part can end a hair before the wall does, or after it."""
+    h = hh.hold([hh.Reading(G, three_on_the_right(), d.doors(), 50, "P-1", seen=(high(2.4, "Store"),))])
+    wait = [i for x in h.doubts if x.kind == "wall_wait" for i in x.about if h.model.walls[i].height.number is None]
+    assert wait and needs._waiting(h)
+    for hair in (1e-12, -1e-12):
+        long = {i: h.model.walls[i].length for i in wait}
+        assert all(x - hair != x for x in long.values())
+        assert needs._waiting(replace(h, typed={i: ((0.0, x - hair, name, ""),) for i, x in long.items()})) == {}
 
 
 def test_from_the_stop_to_the_draft(tmp_path):

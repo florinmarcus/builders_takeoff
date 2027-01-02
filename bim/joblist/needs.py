@@ -10,6 +10,7 @@ from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.joblist import floor_said as fs
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
+from bim.joblist import spans as sp
 from bim.joblist.held import Held, is_listed
 from bim.joblist.wall_types import WORDS, no_partition
 
@@ -98,7 +99,7 @@ def _waiting(h: Held) -> dict[str, Counter]:
     """By storey: the rooms beside its inside walls with no height, and how many metres of them wait for one."""
     m, wait = h.model, {}
     for w in (m.walls[i] for d in h.doubts if d.kind == "wall_wait" for i in d.about if m.walls[i].height.number is None):
-        if not (long := w.length - no_partition(h, w)):       # what is a screen, or stands already, waits for none (W1.572)
+        if (long := w.length - no_partition(h, w)) <= sp.HAIR_M:       # what is a screen, or stands already, waits for none (W1.572)
             continue
         sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
         by = f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"
