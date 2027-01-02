@@ -683,7 +683,7 @@ reason at a time, D9).
 | `room-assumed`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`, `rooms-overlap`, `room-area`, `room-height` | - | add room; `room-edge` (for edges that name no wall), `room-hides-wall`, `room-label`, `rooms-overlap` also at the close of a floor in parts | [inside the building](bim-model-inside.md#the-checks) (W1.232) | there | there |
 | `hole-in-storey`, `holes-overlap`, `hole-under` | - | add hole | [inside the building](bim-model-inside.md#a-hole-in-a-floor) (W1.272) | there | there |
 | `room-unknown`, `ceiling-hole-slope`, `ceiling-hole-in-room`, `ceiling-holes-overlap` | - | add ceiling hole | [inside the building](bim-model-inside.md#a-hole-in-a-ceiling) (W1.419) | there | there |
-| `thickness` | 2 | add wall | thickness within the range for the wall, ends included: new outside 100 to 600 mm; new inside 50 to 600; existing 50 to 1000 (W1.228). Status not said: as new; but when a question held asks it (`status_question`), as existing ([ADR 0271](../../decisions/0271-a-wall-asked-about-may-be-as-thin-as-an-old-one.md)); the list asks about one no new wall could be | a measured one: one step of its sheet's grid, at most 5 mm: held as assumed, with a question ([below](#inside-the-drawings-own-noise), W1.354); no step given: none | `thickness`, `min`, `max` |
+| `thickness` | 2 | add wall | thickness within the range for the wall, ends included: new outside 100 to 600 mm; new inside 50 to 600; existing 50 to 1000 (W1.228), to 1500 where its basis is `scaled` (W1.578). Status not said: as new; but when a question held asks it (`status_question`), as existing ([ADR 0271](../../decisions/0271-a-wall-asked-about-may-be-as-thin-as-an-old-one.md)); the list asks about one no new wall could be | a measured one: one step of its sheet's grid, at most 5 mm: held as assumed, with a question ([below](#inside-the-drawings-own-noise), W1.354); no step given: none | `thickness`, `min`, `max` |
 | `printed-length` | 3 | add wall, when `printed_length` is given | the axis length matches the printed dimension | 1% of the printed length | `measured`, `printed`, `diff_pct` |
 | `no-crossing` | 4 | add wall | the new wall's axis crosses no other wall's axis on the storey, and the new wall does not lie on another (parallel, their bodies overlap) | a point within 10 mm of a wall's end is a join, not a crossing (corner and T joins pass); parallel is within 0.5 degrees; bodies overlap when the axes are closer than half the two thicknesses added, less 1 mm, along more than 10 mm | `x`, `y` (the crossing), or `gap`, `overlap` |
 | `wall-height` | - | add wall, when its `height` has a number | above 0 and at most 15 m | - | `height`, `min`, `max` |
@@ -748,7 +748,7 @@ flowchart LR
   0.53 mm, 49.74 and 50.27 mm can be one wall type, drawn twice.
 - **The limits do not move.** The wall keeps the thickness measured, not the limit's.
 - **The caller gives the step** (`WallIn.grid_step`, metres); the wall keeps it, so it can be offered again. The cap (`GRID_MOST_M`) is the validator's.
-- **Only what is measured.** A thickness given apart from the faces gets no such room, nor does any other check.
+- **Only what is measured**: a thickness given apart from the faces gets no such room.
 
 Why checks 1 and 5 wait for `close_storey`: one wall cannot close a loop, and the walls arrive one by one. The drawing
 reader adds every external wall of a storey, then closes it. A refused close leaves the storey open and unchanged,

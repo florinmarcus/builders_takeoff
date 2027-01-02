@@ -13,7 +13,8 @@ ADR 0135 tried 50 mm and left it: it let in a door's threshold, and two edges of
 
 1. While its status is asked about, a wall may be as thin as an existing one: 50 mm, outside too.
 2. One thinner than a new wall of its kind is asked about by itself, as a thick one is: "is it a wall?". So a threshold is no longer silent, and "no" takes it out.
-3. The reader's "existing" is not carried into the list: it would say of a new house that it is there already.
+3. A wall of 1.0 to 1.5 m, existing or asked about, is held where both its faces are measured on drawn lines, and is asked about too. By its hatch alone, or thicker, it is refused and its thickness told. 1.5 m is a guess.
+4. The reader's "existing" is not carried into the list: it would say of a new house that it is there already.
 
 ## Price
 

@@ -136,7 +136,7 @@ def test_a_stair_a_scrap_and_a_refused_wall_are_questions_never_lines():
     assert text("stair") in causes and any("could not be held" in c for c in causes)
 
 
-@pytest.mark.parametrize("thick, than", [(0.7, "more"), (0.061, "less")])
+@pytest.mark.parametrize("thick, than", [(0.7, "more"), (1.34, "more"), (0.061, "less")])
 def test_a_wall_too_thick_or_too_thin_to_be_new_is_held_and_asked_about_with_the_room_beside_it(thick, than):
     a = d.thick_east(thick)                                   # the plan does not say new or existing: it may be either (W1.299, W1.578)
     held = h.hold(readings(ground=a))
