@@ -2,6 +2,7 @@
 design: architecture/design/run-also.md). The session says by id which; code only lists them, and takes nothing by itself."""
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import NamedTuple
 from bim.joblist import questions as qs
 from bim.joblist.answers import Work
 from bim.joblist.doubts import Doubt
+from bim.joblist.lines import TOTAL, Line
 from bim.run.gates import Refused
 from bim.run.money import BIG, SMALL, Asked
 
@@ -92,16 +94,32 @@ def taken(also: object, q: Mapping, given: Mapping[str, str]) -> list[Carried]:
 
 
 def told(works: Sequence[Work], carried: Sequence[Carried]) -> list[str]:
-    """Writes on each doubt that was answered through another where the answer came from, and why; what the draft's first sheet says of them."""
-    of = {x.place: f", as you answered {x.at}: {x.why}" for x in carried}
+    """Writes on each doubt that was answered through another, and on each line it reaches, where the answer came from and why; what the draft's first
+    sheet says of them."""
+    of = {x.place: x for x in carried}
 
     def more(d: Doubt) -> Doubt:
-        return replace(d, answer=d.answer + of[d.place], found=d.found + of[d.place] if d.found else "") if d.answer and d.place in of else d
+        if not d.answer or not (x := of.get(d.place)):
+            return d
+        return replace(d, answer=f"{d.answer}, as you answered {x.at}: {x.why}", found=d.found and f"by your answer to {x.at}, as {x.why}: {d.found}")
     for w in works:
         w.both[0].doubts[:] = map(more, w.both[0].doubts)
-        w.lines[:] = [replace(x, doubts=tuple(map(more, x.doubts)), own=tuple(map(more, x.own))) for x in w.lines]
+        w.lines[:] = [_line(x, more) for x in w.lines]
     n = len(of)
     return [f"{n} place{' was' if n == 1 else 's were'} answered through another: see 'Your answers'."] if n else []
+
+
+def _line(x: Line, more: Callable[[Doubt], Doubt]) -> Line:
+    """A line with that on its doubts and in its own words. What another doubt on it says in the same words stays. A total's words name its own doubts
+    alone, never its rooms'."""
+    now, how = {d: more(d) for d in (*x.doubts, *x.own)}, x.how
+    its = {d: now[d] for d in (x.own if x.what == TOTAL else now)}
+    same = {d.found for d, new in its.items() if d == new}
+    for found in dict.fromkeys(d.found for d, new in its.items() if d != new and d.found):
+        said = "; ".join(dict.fromkeys(new.found for d, new in its.items() if d != new and d.found == found))
+        at = re.search(rf"; {re.escape(found)}(?=;|$)", how)
+        how = f"{how}; {said}" if found in same or not at else f"{how[:at.start()]}; {said}{how[at.end():]}"
+    return replace(x, doubts=tuple(now[d] for d in x.doubts), own=tuple(now[d] for d in x.own), how=how)
 
 
 def picture(floor: int | str) -> str:
@@ -112,7 +130,7 @@ def picture(floor: int | str) -> str:
 def draw(beside: Sequence[Beside], floors: Sequence[str], show: Callable[[str, list[Beside], Path], None], folder: Path) -> None:
     """A picture for each floor that has one of them, each place marked with its id."""
     for old in folder.glob(picture("*")):
-        old.unlink()
+        old.unlink(missing_ok=True)                           # another start of the same run may have been here at the same moment
     for n, name in enumerate(floors, 1):
         if on := [b for b in beside if any(s.place == b.place and s.storey == name for s in b.of.spots)]:
             show(name, on, folder / picture(n))

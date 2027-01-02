@@ -49,7 +49,7 @@ What was carried stands in the answer it came from, and nowhere else. Taken out 
 
 ## In the draft
 
-- On the lines and on "Your answers": "No stair here, as you answered "Is the ceiling flat here?" (Ground floor): the person said there is none in any bedroom".
+- On "Your answers": "No stair here, as you answered "Is the ceiling flat here?" (Ground floor): the person said there is none in any bedroom". On each line it reaches: "by your answer to ..., as ...: you said: no stair here".
 - On the first sheet: "N places were answered through another: see 'Your answers'". None of them is one of the ten.
 
 ## Not built

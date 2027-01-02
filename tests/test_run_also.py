@@ -5,6 +5,7 @@ import pytest
 
 from bim.joblist import questions as qs
 from bim.joblist.answers import Spot
+from bim.joblist.lines import TOTAL
 from bim.run import also, money
 from bim.run.gates import Refused
 from bim.run.run import Stop
@@ -128,6 +129,10 @@ def test_answers_carried_give_the_draft_that_the_same_answers_give_one_by_one(tm
     from_another = [r.said for r in more.draft.replies if 'as you answered "' in r.said]
     assert from_another and all(x.endswith("?\" (Ground floor, First floor, Second floor): the same is true there") or "(First floor): the same" in x for x in from_another)
     assert {r.said.partition(", as you answered")[0] for r in more.draft.replies} == {r.said for r in one.draft.replies}
+    for a, b in zip(one.draft.lines, more.draft.lines, strict=True):          # each line says it too, in place of the same words
+        carried = {d.found for d in (b.line.own if b.line.what == TOTAL else b.line.doubts) if d.found.startswith('by your answer to "')}
+        assert (a.line.how == b.line.how) is (not carried) and all(f"; {x}" in b.line.how for x in carried)
+    assert any("by your answer to" in x.line.how for x in more.draft.lines)
     left = {x for x in more.notes if "answered through another" in x}
     assert len(left) == 1 and set(more.notes) - left == set(one.notes)
 
@@ -224,3 +229,23 @@ def test_an_answer_that_holds_no_more_carries_nothing(tmp_path):
     job.say(folder, choice=the(0, q["choices"]), also=everything(0)(q))
     got = question(job.go())
     assert got["places"] == q["places"] and {x["place"] for x in got["also_open"]} == {x["place"] for x in q["also_open"]}
+
+
+def test_a_line_keeps_the_words_of_another_doubt_that_was_answered_in_the_same_words():
+    """Two doubts on one line, both "yes, flat": one by the person, one carried."""
+    from types import SimpleNamespace
+
+    from bim.bimmodel import Basis
+    from bim.joblist.doubts import Doubt, told
+    from bim.joblist.lines import CEILING as ITEM
+    from bim.joblist.lines import Line
+    mine, other, apart = (told(Doubt("ceiling", "G", f"about {p}", place=p), words, True) for p, words in (("p1", "Yes, flat"), ("p2", "Yes, flat"), ("p3", "Yes, flat, but low")))
+    line = Line("G", ITEM, "Hall", 5.0, "m2", Basis.SCALED, (), (), "scaled; you said: yes, flat; you said: yes, flat, but low", doubts=(mine, other, apart))
+    w = SimpleNamespace(both=(SimpleNamespace(doubts=[mine, other, apart]),), lines=[line])
+    x = also.Carried({"place": "p2"}, "flat", "one ceiling", '"Is it flat?" (G)')
+    assert also.told([w], [x]) == ["1 place was answered through another: see 'Your answers'."]
+    new = 'by your answer to "Is it flat?" (G), as one ceiling: you said: yes, flat'
+    assert w.lines[0].how == f"scaled; you said: yes, flat; you said: yes, flat, but low; {new}"
+    w.lines, w.both[0].doubts[:] = [Line("G", ITEM, "Hall", 5.0, "m2", Basis.SCALED, (), (), line.how, doubts=(other, apart))], [other, apart]
+    also.told([w], [x])
+    assert w.lines[0].how == f"scaled; {new}; you said: yes, flat, but low" and w.lines[0].doubts[0] == w.both[0].doubts[0] != other

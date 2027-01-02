@@ -19,6 +19,7 @@ from bim.joblist.held import Reading
 from bim.reader.job import scale_check as finder
 from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
+from bim.run import whole
 from bim.run.also import Beside
 from bim.run.by_type import MANY
 from bim.run.gates import Floor, Page
@@ -365,7 +366,7 @@ def still_open(folder: Path, name: str, on: Sequence[Beside], f: Floor, reading:
         return
     for m, of in ids.items():                                 # several questions on one room: their ids side by side
         s.words(pymupdf.Point(m) + (0, 34), " ".join(of), ORANGE, 24)
-    s.save(to)
+    whole.by_way_of(to, s.save)
 
 
 def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> Sheet:
