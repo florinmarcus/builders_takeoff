@@ -127,6 +127,24 @@ def test_floors_with_numbers_alone_are_a_sum_of_their_own_at_least_and_prove_not
     assert "Verdict on the number of inside doors, where we have numbers alone: not proven" in got and ": better" not in got and ": worse" not in got
 
 
+def test_a_floor_with_numbers_alone_that_stops_running_is_worse_though_its_numbers_prove_nothing(tmp_path, capsys):
+    def put(name, ran):
+        measured, mine = files([A], [door("D1", 0)])
+        measured["houses"]["P-999"]["floors"].append({"floor": "First floor", "doors": {"inside": 2, "outside": 0}})
+        mine["houses"]["P-999"]["floors"].append({"floor": "First floor", "ran": ran, "doors": [{"asks": [], **door("D8", 1)}] if ran else [], "lost_doors": [], **({} if ran else {"told": "x"})})
+        (tmp_path / "m").write_text(json.dumps(measured))
+        (tmp_path / name).write_text(json.dumps(mine))
+    put("o", True)
+    put("n", False)
+    assert nd.main([str(tmp_path / "m"), "--old", str(tmp_path / "o"), "--new", str(tmp_path / "n"), "--saved"]) == 0
+    got = capsys.readouterr().out
+    assert "where we have numbers alone: worse. P-999, floor 2, ran and does not run any more; " in got
+    # and of the doors by place, though that floor has none of them: whoever reads this table alone is told too
+    assert "Verdict on the number of inside doors: worse. P-999, floor 2, ran and does not run any more" in got
+    assert nd.main([str(tmp_path / "m"), "--old", str(tmp_path / "n"), "--new", str(tmp_path / "o"), "--saved"]) == 0
+    assert "where we have numbers alone: not proven" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("wrong", [{"inside": 5, "outside": 1, "either way": 1}, {"inside": 5}, {"inside": 5, "outside": None}, {"inside": 5, "outside": -1}])
 def test_numbers_that_are_not_one_for_each_kind_stop_the_count(wrong):
     with pytest.raises(ng.Stopped, match="a number for inside and for outside"):

@@ -124,7 +124,7 @@ A house **moves** when its gross, or the silent part, changes by more than the n
 | **better**, both are needed | none of the above; the gross of all together goes down by more than the noise, on two houses or more, also if some house goes up |
 | **not proven** | all else, with the reason: one house only, or nothing moved |
 
-**By the overall gain** ([ADR 0270](../../decisions/0270-a-change-is-taken-by-its-overall-gain.md)): it is told both ways, all m2 together and how many houses got better and worse; where the two disagree, the architect decides. A house that got worse is always named to Florin, with its m2 and why, as a ticket or a known limit. All this is for a change meant to move numbers: one meant to move nothing may differ nowhere. `verdict` in `evals/net_gross.py` still prints the older, stricter verdict, until W1.577.
+**By the overall gain** ([ADR 0270](../../decisions/0270-a-change-is-taken-by-its-overall-gain.md)): it is told both ways, all m2 together and how many houses got better and worse; where the two disagree, the architect decides. A house that got worse is always named to Florin, with its m2 and why, as a ticket or a known limit. All this is for a change meant to move numbers: one meant to move nothing may differ nowhere. `verdict` in `evals/net_gross.py` prints it so (W1.577).
 
 **How to get the table today:** for the floor of rooms, [`evals/net_gross.py`](evals-by-house.md); for walls `evals/net_gross_walls.py`, for doors `evals/net_gross_doors.py`. The [replay](evals.md#replay) names what moved; the scoring session, which writes no code, lays it beside our own measure and makes the table by house.
 

@@ -1,0 +1,88 @@
+{
+  "tree": "1bf66c371c956dc3458695a033f8d7c2400c0d1e",
+  "head": "4cf91daacb46bbae9927639acfb7a56b6b4e22a3",
+  "base": "f28eb1eb4223dc24f0bfb9b8d84d9e0b2fc3646d",
+  "branch": "claude/bim-w1.577",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:34:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "If any one house is dark (its silent part is unknown), `stops` drops the all-together silent check for every house. Example: P-1 is dark, P-2's silent part goes from 4 to 50 m2 and the gross is the same. The verdict is \"not proven\", where the old per-house check said \"worse\". The rise on P-2 is still told. `evals-by-house.md` says the verdict is silent about the dark house only, and no test covers a rise on another house beside a dark one.",
+      "fix": "Either sum the silent part over the houses that are not dark and stop as \"worse\" when that sum rises above its noise, or say in `evals-by-house.md` that one dark house switches off the all-together silent stop. Add a test with a dark house and a silent rise on another house."
+    },
+    {
+      "file": "evals/net_gross.py",
+      "kind": "remark",
+      "problem": "When no house moves beyond its own noise but the total does, the reason contradicts itself. Example with saved answers: several houses each go down by 0.09 m2, so the output reads \"not proven. Nothing moved; all together down by 0.4 m2\".",
+      "fix": "Choose \"nothing moved\" only when `all_` is also within `still`. Otherwise fall through to \"one house only\" or a reason such as \"no house moved by more than its noise\". Add that case to `V` in `tests/test_net_gross.py`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_doors.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "If any one house is dark (its silent part is unknown), `stops` drops the all-together silent check for every house. Example: P-1 is dark, P-2's silent part goes from 4 to 50 m2 and the gross is the same. The verdict is \"not proven\", where the old per-house check said \"worse\". The rise on P-2 is still told. `evals-by-house.md` says the verdict is silent about the dark house only, and no test covers a rise on another house beside a dark one.",
+          "fix": "Either sum the silent part over the houses that are not dark and stop as \"worse\" when that sum rises above its noise, or say in `evals-by-house.md` that one dark house switches off the all-together silent stop. Add a test with a dark house and a silent rise on another house."
+        },
+        {
+          "file": "evals/net_gross.py",
+          "kind": "remark",
+          "problem": "When no house moves beyond its own noise but the total does, the reason contradicts itself. Example with saved answers: several houses each go down by 0.09 m2, so the output reads \"not proven. Nothing moved; all together down by 0.4 m2\".",
+          "fix": "Choose \"nothing moved\" only when `all_` is also within `still`. Otherwise fall through to \"one house only\" or a reason such as \"no house moved by more than its noise\". Add that case to `V` in `tests/test_net_gross.py`."
+        }
+      ],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 129541,
+        "output": 5293
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-by-house.md",
+        "architecture/design/evals-standard.md",
+        "requirements/briefs/W1.577.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.1,
+      "tokens": {
+        "input": 159180,
+        "output": 1766
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 52.8,
+  "tokens": {
+    "input": 288721,
+    "output": 7059
+  }
+}

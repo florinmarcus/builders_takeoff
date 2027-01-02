@@ -28,6 +28,8 @@ TRUTH, OURS = "w1475-truth-1", "w1551-ours-3"
 TOUCHES, COVERS = 0.10, 0.50              # less of a space of ours on a room than this only touches it; a room covered by this much is in that space's row
 SMALL, SMALL_M2 = 0.05, 1.0               # a row off by no more than this share, and by less than this, is small: not silent, and not warned of
 STILL_M2 = 0.1                            # of saved answers, less than this on a house is no move
+NO_MORE = "{} ran and does not run any more"
+GOOD = 0.10                               # a house under this gross may not go over it by a change (ADR 0270)
 EPS = 1e-6
 NEAR_M = 0.5                              # a question at a place no further than this from a missed room is about that room
 # Questions that would stand there even if our number were right (the architect, ticket 482): put on every job or floor, or about scope and taste. Every kind that
@@ -274,32 +276,60 @@ class Verdict:
     noise: dict[str, float] = field(default_factory=dict)
 
 
-def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]], saved: bool, unit: str = "m2") -> Verdict:
-    """By the table "Is a change better?" of architecture/design/evals-standard.md. A side is its readings, each by house; of two the mean counts, and the larger
-    difference between two of one side is the noise."""
-    if not saved and min(len(old), len(new)) < 2:
-        return Verdict("not proven", "fresh answers need two readings a side")
+def verdict(old: Sequence[Mapping[str, Sums]], new: Sequence[Mapping[str, Sums]], saved: bool, unit: str = "m2", stopped: Sequence[str] = (), unproved: str = "") -> Verdict:
+    """Of a change that is meant to move numbers, by the table "Is a change better?" of architecture/design/evals-standard.md: by the gain of all houses together, also if
+    one of them loses (ADR 0270). A side is its readings, each by house; of two the mean counts, and the larger difference between two of one side is the noise.
+    `stopped`: the floors that ran and do not run any more, in words: the one thing that is told whatever the amounts can prove. `unproved`: why they prove nothing."""
+    if unproved := unproved or ("fresh answers need two readings a side" if not saved and min(len(old), len(new)) < 2 else ""):
+        return Verdict("worse" if stopped else "not proven", "; ".join([*map(NO_MORE.format, stopped), unproved]))
 
     def of(side: Sequence[Mapping[str, Sums]], house: str | None, what: str) -> list[float]:
         return [sum(getattr(x, what) for h, x in r.items() if house in (None, h)) for r in side]
 
+    def mean(side: Sequence[Mapping[str, Sums]], house: str | None, what: str) -> float:
+        return sum(x := of(side, house, what)) / len(x)
+
     def moved(house: str | None, what: str) -> tuple[float, float]:
-        a, b = of(old, house, what), of(new, house, what)
-        return sum(b) / len(b) - sum(a) / len(a), max([STILL_M2, *([] if saved else [max(x) - min(x) for x in (a, b)])])
+        """By how much, and how much is noise."""
+        return mean(new, house, what) - mean(old, house, what), max([STILL_M2, *([] if saved else [max(x) - min(x) for x in (of(old, house, what), of(new, house, what))])])
     every = {h: moved(h, "gross") for h in old[0]}
     noise = {h: n for h, (_, n) in every.items()}
     up, down = [h for h, (x, n) in every.items() if x > n + EPS], [h for h, (x, n) in every.items() if x < -n - EPS]
     dark = [h for h in old[0] if any(of(side, h, "unknown") != [0] * len(side) for side in (old, new))]
-    quiet = [h for h in old[0] if h not in dark and (x := moved(h, "silent"))[0] > x[1] + EPS]
-    all_, still = moved(None, "gross")
-    named = "".join(f"; {h} got worse by {every[h][0]:.1f} {unit}" for h in up) + (f"; the silent part of {', '.join(dark)} is not compared" if dark else "")
-    if all_ > still + EPS or quiet:
-        silent = f"the silent part went up on {', '.join(quiet)}" if quiet else ""
-        return Verdict("worse", "; ".join(x for x in (f"all together up by {all_:.1f} {unit}" if all_ > still + EPS else "", silent) if x) + named, noise)
-    if all_ < -still - EPS and len(down) >= 2 and not up and not dark:
-        return Verdict("better", f"all together down by {-all_:.1f} {unit}, on {len(down)} houses", noise)
-    why = "the gross went down" if dark and down and not up else "nothing moved" if not up and not down else "some houses down and others up" if up and down else "one house only" if len(down) == 1 else "all together it did not go down by more than the noise"
-    return Verdict("not proven", why + named, noise)
+    (all_, still), (silent, quiet) = moved(None, "gross"), moved(None, "silent")
+
+    def share(side: Sequence[Mapping[str, Sums]], h: str) -> float:
+        """Of a house that truly has none: nothing, or wrong whole where we made some up."""
+        gross, true = mean(side, h, "gross"), mean(side, h, "true")
+        return gross / true if true > EPS else math.inf if gross > EPS else 0.0
+    spoilt = [h for h in up if share(old, h) < GOOD <= share(new, h) - EPS]
+    stops = [*([f"all together up by {all_:.1f} {unit}"] if all_ > still + EPS else []), *([f"what is wrong with no word went up by {silent:.1f} {unit} over all"] if not dark and silent > quiet + EPS else []),
+             *(f"{h} was under {GOOD:.0%} gross and is over it" for h in spoilt), *map(NO_MORE.format, stopped)]
+    both = f"{len(down)} {'house' if len(down) == 1 else 'houses'} better and {len(up)} worse"
+    apart = all_ < -still - EPS and len(up) > len(down) or all_ > still + EPS and len(down) > len(up)
+    told = [both, *(["the two ways do not agree, so the architect decides"] if apart else []), *(f"{h} got worse by {every[h][0]:.1f} {unit}" for h in up),
+            *(f"on {h} more is wrong with no word, by {x:.1f} {unit}" for h in old[0] if h not in dark and (x := moved(h, "silent")[0]) > moved(h, "silent")[1] + EPS),
+            *([f"the silent part of {', '.join(dark)} is not compared"] if dark else [])]
+    if stops:
+        return Verdict("worse", "; ".join([*stops, *([f"all together down by {-all_:.1f} {unit}"] if all_ < -still - EPS else []), *told]), noise)
+    gain = f"all together down by {-all_:.1f} {unit}"
+    if all_ < -still - EPS and len(down) >= 2 and not dark:
+        return Verdict("better", "; ".join([gain, *told]), noise)
+    why = ("nothing moved" if not up and not down else "all together it did not go down by more than the noise" if all_ >= -still - EPS else
+           "one house only" if len(down) < 2 else "what is wrong with no word may have gone up")
+    return Verdict("not proven", "; ".join([why, *([gain] if all_ < -still - EPS else []), *told]), noise)
+
+
+def everywhere(measure: Mapping, ours: Mapping) -> list[Floor]:
+    """Every floor of a measure, and whether we gave a draft for it. Nothing is counted."""
+    return floors(measure, ours, measure.get("form", ""), lambda house, f, _: Floor(house=house, name=f["floor"]))
+
+
+def no_longer(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]]) -> list[str]:
+    """The floors that ran in every old reading, and not in every new one."""
+    def ran(side: Sequence[Sequence[Floor]]) -> set[tuple[str, int]]:
+        return set.intersection(*({(x.house, x.number) for x in r if x.ran} for r in side))
+    return [f"{h}, floor {n}," for h, n in sorted(ran(old) - ran(new))]
 
 
 # ---- out of our own list -----------------------------------------------------------------------------------------------------------------------------
@@ -457,7 +487,7 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
              unmeasured: Callable[[Mapping], list[str]] = lambda _: [], unproved: str = "",
              every: Callable[[Mapping, Mapping], list[Floor]] | None = None, whose: str = "") -> int:
     """New files alone, each as a blind set; or old beside new, with the verdict. `count`: a measure and a file of ours to floors; `printed`: their table; `unmeasured`:
-    the floors with no such measure, which are named; `unproved`: why no verdict can be given at all; `every`: all the
+    the floors with no such measure, which are named; `unproved`: why the amounts give no verdict: then only a floor that stopped running does; `every`: all the
     floors, where `count` gives a part of them: whether a house ran is told of all; `whose`: which
     floors those are, where some are not in it: then no house is called whole."""
     ap = argparse.ArgumentParser(description=f"Net and gross of {what} by house, and what of it the draft warned of.")
@@ -489,8 +519,12 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     old, new = ([by_house(floors[p]) for p in side] for side in (a.old, a.new))         # two versions: a floor that did not run is missed (ADR 0262)
     for title, side in (("Old", old), ("New", new)):
         print("\n".join(printed(title + (f", the mean of {len(side)} readings" if len(side) > 1 else ""), _mean(side))) + "\n")
-    got = Verdict("not proven", unproved) if unproved else verdict(old, new, a.saved, unit)
+    # of every floor of the measure, whatever was measured on it: one that is in no table of this quantity would else stop unseen
+    all_ = {p: everywhere(measure, x) for p, x in ours.items()}
+    stopped = no_longer([all_[p] for p in a.old], [all_[p] for p in a.new])
+    got = verdict(old, new, a.saved, unit, stopped, unproved)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
+    print("That is for a change meant to move numbers. One meant to move nothing may differ nowhere: the replay says it.")
     return 0
 
 
