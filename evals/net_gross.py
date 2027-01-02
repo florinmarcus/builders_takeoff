@@ -39,7 +39,7 @@ TOTAL = "All rooms listed"
 # Why a floor did not run, by how the run's own reason begins (`bim/run/run.py`). Never its words: they may hold the name of a file, and so of a client
 REASONS = {"Nobody knows its scale": "no scale was found, and nobody gave one", "Nobody answered": "nobody answered whether its scale and outline are right",
            "A person left this floor out": "a person left it out", "A person said at the second stop that its outline is wrong": "a person said that its outline is wrong",
-           "Not supported": "our tool does not support it"}
+           "Not supported": (REFUSED := "our tool does not support it")}
 NOT_READ, BROKE_OFF = "it could not be read", "the run broke off"
 
 
@@ -332,6 +332,33 @@ def no_longer(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]]) ->
     return [f"{h}, floor {n}," for h, n in sorted(ran(old) - ran(new))]
 
 
+def refused(old: Sequence[Sequence[Floor]], new: Sequence[Sequence[Floor]], unit: str = "m2") -> list[str]:
+    """Of a change that is meant to refuse (W1.579): which floors that ran before it refuses, the bad and the good by name, and how right the rest is. Empty: it refuses
+    none. Of two readings the mean counts; a floor that one of the new ones refuses is refused, and that is told."""
+    sides = [[{(x.house, x.number): x for x in r} for r in side] for side in (old, new)]
+
+    def mean(side: Sequence[Mapping[tuple[str, int], Floor]], at: tuple[str, int], what: str) -> float:
+        return sum(getattr(r[at], what) for r in side) / len(side)
+
+    def ran(side: Sequence[Mapping[tuple[str, int], Floor]]) -> list[tuple[str, int]]:
+        return [at for at in side[0] if all(at in r and r[at].ran for r in side)]
+    no = {at: n for at in ran(sides[0]) if (n := sum(at in r and r[at].why == REFUSED for r in sides[1]))}
+    if not no:
+        return []
+    off = {at: mean(sides[0], at, "gross") / true if (true := mean(sides[0], at, "true")) > EPS else math.inf for at in no}
+
+    def named(of: Sequence[tuple[str, int]]) -> str:
+        return ": " * bool(of) + ", ".join(f"{h} floor {n} ({f'{off[h, n]:.0%}' if off[h, n] < math.inf else 'nothing true'}"
+                                           f"{f', in {no[h, n]} of {len(new)} readings' if no[h, n] < len(new) else ''})" for h, n in of)
+    bad, good = [at for at in no if off[at] >= GOOD], [at for at in no if off[at] < GOOD]
+    left = ran(sides[1])
+    true, was = sum(mean(sides[1], at, "true") for at in left), sum(mean(sides[0], at, "true") for at in ran(sides[0]))
+    return [f"Refused as not supported, of the floors that ran: {len(bad)} that had {GOOD:.0%} gross or more{named(bad)}.",
+            f"Lost with them: {len(good)} under {GOOD:.0%} gross{named(good)}.",
+            f"What still runs: {len(left)} floors, {true:.1f} {unit}{f', {true / was:.0%} of what ran before' if was > EPS else ''}; "
+            f"net {share(sum(mean(sides[1], at, 'net') for at in left), true, '+')}, gross {share(sum(mean(sides[1], at, 'gross') for at in left), true)}."]
+
+
 # ---- out of our own list -----------------------------------------------------------------------------------------------------------------------------
 
 def plain(got: Mapping, scales: Mapping[str, float], told: Mapping[str, str] | None = None, shared: Mapping[str, object] | None = None) -> list[dict]:
@@ -525,6 +552,8 @@ def compared(argv: Sequence[str], count: Callable[[Mapping, Mapping], list[Floor
     got = verdict(old, new, a.saved, unit, stopped, unproved)
     print(f"Verdict on {what}: {got.word}. {got.why[0].upper()}{got.why[1:]}.")
     print("That is for a change meant to move numbers. One meant to move nothing may differ nowhere: the replay says it.")
+    if no := refused([floors[p] for p in a.old], [floors[p] for p in a.new], unit):
+        print("\n".join(["One meant to refuse is judged by this, and not by the verdict:", *no]))
     return 0
 
 

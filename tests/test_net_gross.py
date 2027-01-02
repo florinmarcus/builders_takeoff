@@ -564,3 +564,46 @@ def test_the_command_prints_the_table_and_the_verdict(tmp_path, capsys):
     assert ng.main([file("m.json", measure(room)), "--old", file("o.json", old), "--new", file("n.json", new), "--saved"]) == 0
     got = capsys.readouterr().out
     assert "P-999" in got and "+5.0 (+25%)" in got and "not proven" in got and "One house only" in got
+
+
+# ---- a change that is meant to refuse (W1.579) -------------------------------------------------------------------------------------------------------
+
+def one(house, number, true_, over=0.0, missed=0.0, why=""):
+    return ng.Floor(house=house, number=number, true=true_, ours=0.0 if why else true_ + over, over=0.0 if why else over, missed=true_ if why else missed, ran=not why, why=why)
+
+
+NO = ng.REASONS["Not supported"]
+
+
+def test_what_a_change_refuses_is_told_the_bad_and_the_good_by_name_and_how_right_the_rest_is():
+    old = [one("P-1", 1, 100, over=40), one("P-1", 2, 50, over=1), one("P-2", 1, 100, missed=10), one("P-3", 1, 250, over=5), one("P-4", 1, 80, why="a person left it out")]
+    new = [one("P-1", 1, 100, why=NO), one("P-1", 2, 50, why=NO), one("P-2", 1, 100, why=NO), one("P-3", 1, 250, over=5), one("P-4", 1, 80, why=NO)]
+    assert ng.refused([old], [new]) == [
+        "Refused as not supported, of the floors that ran: 2 that had 10% gross or more: P-1 floor 1 (40%), P-2 floor 1 (10%).",
+        "Lost with them: 1 under 10% gross: P-1 floor 2 (2%).",
+        "What still runs: 1 floors, 250.0 m2, 50% of what ran before; net +5.0 (+2%), gross 5.0 (2%)."]
+    assert ng.refused([old], [old]) == [] == ng.refused([new], [new])                          # nothing new is refused
+    stopped = [*new[:0], one("P-1", 1, 100, why=ng.NOT_READ), *old[1:]]
+    assert ng.refused([old], [stopped]) == []                                                  # it stopped for another reason: that is no refusal
+
+
+def test_of_two_readings_the_mean_counts_and_one_that_refuses_is_told():
+    old = [[one("P-1", 1, 100, over=x), one("P-2", 1, 100)] for x in (4, 20)]
+    new = [[one("P-1", 1, 100, why=NO), one("P-2", 1, 100)], old[0]]
+    got = ng.refused(old, new)
+    assert "P-1 floor 1 (12%, in 1 of 2 readings)" in got[0] and got[1] == "Lost with them: 0 under 10% gross." and got[2].startswith("What still runs: 1 floors, 100.0 m2, 50%")
+
+
+def test_the_command_says_it_under_the_verdict(tmp_path, capsys):
+    """Old: all three floors ran. New: the middle one is refused. The verdict stays "worse"."""
+    status = (RUN, ("reading", "failed", "First floor", "Not supported: about 17.4 m2 of it is in no room, and the rooms we found have 29.59 m2 of floor."))
+    told_blind(tmp_path, capsys, a_run(tmp_path, status=status))
+    new = json.loads((tmp_path / "ours.json").read_text())
+    old = json.loads(json.dumps(new))
+    house = old["houses"]["P-999"]
+    house["floors"][1], house["why"] = {**json.loads(json.dumps(house["floors"][0])), "floor": "First floor"}, {}
+    (tmp_path / "old.json").write_text(json.dumps(old))
+    assert ng.main([str(tmp_path / "m.json"), "--old", str(tmp_path / "old.json"), "--new", str(tmp_path / "ours.json"), "--saved"]) == 0
+    got = capsys.readouterr().out
+    assert "ran and does not run any more" in got and ": worse." in got
+    assert got.index(": worse.") < got.index("One meant to refuse is judged by this") < got.index("Refused as not supported") and "P-999 floor 2" in got and "First floor" not in got
