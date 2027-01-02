@@ -89,6 +89,17 @@ def test_the_question_says_what_each_answer_does_and_how_much_floor_goes(tmp_pat
         assert '"Outline wrong" or "leave it out": this floor, 58.20 m2 of floor as read, is in no number' in q["text"]
 
 
+@pytest.mark.parametrize("says", [{"says": "outline wrong", "where": WHERE}, {"says": "leave it out"}])
+def test_the_first_sheet_says_how_much_floor_was_left_out_with_a_floor(tmp_path, says):
+    steps = Steps(house())
+    was = steps.read
+    steps.read = lambda f, at, tell: _with(was(f, at, tell), floor_m2=58.2 if f.name == G else 0.0)
+    job = Job(tmp_path, steps)
+    job.look(Ground=says, First={"says": "leave it out"})
+    notes = job.doubts()[1].notes
+    assert sum(x.startswith(f"NOT MEASURED: {G} (58.20 m2 of floor as read), {F}.") for x in notes) == 1
+
+
 def _with(got, **seen):
     return replace(got, seen={**got.seen, **seen})
 

@@ -140,7 +140,7 @@ flowchart LR
 - **"Nearly" holds all that a "yes" may**, and `where`: what is wrong, and about how much if the person knows. Without it, it is refused.
 - **No number of ours is made from it.** One doubt (`nearly`, in `doubts.KINDS`) is held with the floor's others: its rooms, its walls, the floor in its doorways and every total they stand in are "In doubt". Doors and windows are counted each by itself, and are not. No stop asks it again.
 - **The first sheet** says it with the person's words, and so does "Questions".
-- **The question says what each answer does** (`run._answers`): for the floor left out, with the m2 of floor as read (`floor_m2`), so that nobody loses a floor by one word unawares. Of a floor that is [not supported](#not-supported) it says only that, as a "yes" measures nothing there.
+- **The question says what each answer does** (`run._answers`): for the floor left out, with the m2 of floor as read (`floor_m2`), so that nobody loses a floor by one word unawares. The first sheet has them too, beside "NOT MEASURED". Of a floor that is [not supported](#not-supported) it says only that, as a "yes" measures nothing there.
 
 The estimator's check of the draft is not a gate of the run: the draft is the end of it, always a draft.
 

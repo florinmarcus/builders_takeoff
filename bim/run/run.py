@@ -262,7 +262,7 @@ def _nothing(looked: Sequence[_Looked]) -> list[str]:
 
 def _gone(looked: Sequence[_Looked], d: dr.Draft) -> list[str]:
     """The floors that were to be measured and were not."""
-    gone = [x.storey.name for x in looked if x.storey.reading is None]
+    gone = [x.storey.name + (f" ({x.left_m2:.2f} m2 of floor as read)" if x.left_m2 else "") for x in looked if x.storey.reading is None]
     total = " So no total is of the whole house." if any(x.line.storey == HOUSE for x in d.lines) else ""
     return [f"NOT MEASURED: {', '.join(gone)}.{total} Why: the sheet 'Not measured'."] if gone else []
 
@@ -291,6 +291,7 @@ class _Looked:
     stop: Path | None = None              # of one that is measured: the folder of the question it was answered on
     asked: Mapping[str, object] = field(default_factory=dict)            # what was said there, by the key of each question that was asked, or None
     told: Mapping[str, object] = field(default_factory=dict)             # what the status file says of it besides
+    left_m2: float | None = None                                         # of one that is not measured, its floor as read
 
 
 def _took(home: Path, floors: Sequence[Floor], clock: Clock) -> list[str]:
@@ -374,7 +375,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
         got = _read(steps, home, f, key, status)
 
         def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
-            return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits, asked=dict.fromkeys(asked) if waits else {})
+            return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits, asked=dict.fromkeys(asked) if waits else {},
+                           left_m2=got.seen.get("floor_m2"))
         if got.failed and f.again:                            # the first reading stands till the second is read whole
             back, short = True, f" The second reading did not end: {got.failed.rstrip('.')}."
             continue
@@ -406,7 +408,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, her
             short += _besides(got, a)
             why, its = _stays_out(hold([steps.reading(f, at)]), f.name, told, _once_more(f, twice, got.no_stairs))
             if why:                                           # what was typed here for the whole house stands
-                return replace(out(why), asked={k: told[k] for k in asked}, told=its)
+                return replace(out(why), asked={k: told[k] for k in asked}, told=its, **({} if its else {"left_m2": None}))
             f = replace(f, said=a.said, told=told, nearly=a.where)
             note = f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. {_agreed(a)}{large_gap.which(f, twice)}{fq.typed(said_, told, asked)}{short}"
             floor = Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by, told=told, marked=on_picture.marked(asked, got.seen))
