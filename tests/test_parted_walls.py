@@ -125,7 +125,7 @@ def test_a_whole_wall_may_be_a_screen_or_stand_already():
     ({"S1": {"parts": {P: [[0, 3.0]], }, "walls": [P]}}, "it has type 1 as a whole, and a part of it is given too"),
     ({"S1": {"walls": [P]}, STANDS: {"parts": {P: [[0, "end"]]}}}, "it has type 1 as a whole"),
     ({SCREEN: {"walls": [P]}, "S1": {"parts": {P: [[0, 1.0]]}}}, "two of its parts lie over each other"),
-    ({SCREEN: {"walls": [P]}, "S1": {"walls": [P]}}, "has type 1 already"), ({SCREEN: {"walls": [P], "made": "framed"}}, "A screen, or what stands already, has none"),
+    ({SCREEN: {"walls": [P]}, "S1": {"walls": [P]}}, "has type 1 already"), ({SCREEN: {"walls": [P], "made": "framed"}}, "or what is new and of no known type, has none"),
     ({"S1": {"parts": {"3": [[0, 1.0]]}}}, "not by its number"), ({"S1": {"parts": {P: []}}}, "that is no answer"), ({"S1": {"parts": [P]}}, "that is no answer"),
     *(({"S1": {"parts": {P: [x]}}}, "two numbers of metres") for x in (3.0, [0], [0, "rest"], ["0", 1.0], [0, True], [0, float("nan")]))])
 def test_parts_that_cannot_be_are_refused_in_a_plain_sentence(bad, words):
@@ -137,7 +137,7 @@ def test_parts_that_cannot_be_are_refused_in_a_plain_sentence(bad, words):
 def test_the_first_sheet_says_the_parts():
     told = by_type.typed(said(PARTS), QUESTION)
     assert told == (f" You typed the types of its inside walls: S1, framed. Wall {N}: 1.00 m stands already, 1.50 m glazed screen, 2.00 m S1, 1.50 m with no type given."
-                    " 2 of its 3 inside walls have no type given.")
+                    " New by that: 7.60 m, on 3 of its 3 inside walls, 5.60 m of it with no type given. 2 of its 3 inside walls have no type given.")
 
 
 def test_the_answer_comes_back_out_of_the_file_as_it_was():
@@ -304,7 +304,7 @@ def test_no_other_type_can_be_none_and_the_stop_asks_for_glass_in_the_sentence_o
     for bad in ({"S1": "none"}, {STANDS: "no"}, {SCREEN: "no"}):
         with pytest.raises(Refused, match="it has no walls"):
             said(bad)
-    assert "Which are glazed screens, or none? Which stand already, or none, or all others?" in by_type.words(QUESTION) and 'that word is "none"' in by_type.HOW and len(by_type.ASK) < 500
+    assert "Which are glazed screens, or none? Which stand already, or none, or all others?" in by_type.words(QUESTION) and 'that word is "none"' in by_type.HOW and len(by_type.ASK) < 560
 
 
 # ---- all others stand, as one answer (W1.589) ---------------------------------------------------------------------------------------------------------
@@ -357,9 +357,10 @@ def test_the_first_sheet_says_what_stands_once_with_a_number():
     """Whole walls together; one that is truly parted by itself."""
     long = {x["place"]: x["long_m"] for x in QUESTION["inside_walls"]}
     told = by_type.typed(said({STANDS: OTHERS}), QUESTION)
-    assert told == f" Stands already, as you said: 3 of its 3 inside walls, {sum(long.values()):.2f} m."
+    assert told == f" Stands already, as you said: 3 of its 3 inside walls, {sum(long.values()):.2f} m. No inside wall is new by that."
     told = by_type.typed(said({SCREEN: {"parts": {P: [[0, 1.5]]}}, STANDS: OTHERS}), QUESTION)
-    assert told == f" Wall {N}: 1.50 m glazed screen, 4.50 m with no type given. Stands already, as you said: 2 of its 3 inside walls, {sum(long.values()) - 6:.2f} m."
+    assert told == f" Wall {N}: 1.50 m glazed screen, 4.50 m with no type given. Stands already, as you said: 2 of its 3 inside walls, {sum(long.values()) - 6:.2f} m." \
+        " New by that: 4.50 m, on 1 of its 3 inside walls, 4.50 m of it with no type given."
     assert by_type.typed(said({SCREEN: {"walls": [P]}}), QUESTION).startswith(" Glazed screen, as you said: 1 of its 3 inside walls, 6.00 m.")
 
 
@@ -372,3 +373,49 @@ def test_all_others_stand_says_nothing_of_the_metres_that_a_parted_wall_has_left
     assert all(any(y.kind == "some_there" for y in x.line.doubts) for x in got.lines if x.line.item == li.INSIDE_WALL and x.line.made != SCREEN)
     whole = said({SCREEN: {"parts": {P: [[0, 2.0]]}}, "S2": {"parts": {P: [[2.0, "end"]]}}, "S1": {"walls": others}, STANDS: OTHERS})
     assert whole.none_of == (STANDS,)
+
+
+# ---- "new", for a wall whose type is not known (W1.589) ------------------------------------------------------------------------------------------------
+
+def test_a_new_wall_of_no_known_type_is_not_lost_among_all_others():
+    """The case of the play: a type on one wall, a second new wall whose type the person does not know, and all others stand."""
+    q = {x["place"]: x["long_m"] for x in QUESTION["inside_walls"]}
+    other = next(p for p in q if p != P)
+    lost, kept = (said({"S1": {"walls": [P]}, **more, STANDS: OTHERS}) for more in ({}, {"New": {"walls": [other]}}))
+    for got, new in ((lost, 6.0), (kept, 6.0 + q[other])):
+        of = [listing.Storey(G, reading(types=got))]
+        total = next(x for x in listing.draft(of, listing.works(of, {})).lines if x.line.item == li.NEW_LENGTH)
+        assert total.line.quantity == pytest.approx(new, abs=0.01)
+        assert (f"{q[other]:.2f} m of it have no type given" in total.how) is (got is kept)
+        stand = sum(q.values()) - new
+        assert f"{stand:.2f} m." in by_type.typed(got, QUESTION) and f"New by that: {new:.2f} m, on {1 + (got is kept)} of its 3 inside walls" in by_type.typed(got, QUESTION)
+    assert f"{q[other]:.2f} m of it with no type given" in by_type.typed(kept, QUESTION) and "no type given" not in by_type.typed(lost, QUESTION)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_new_is_the_very_answer_that_leaving_it_out_is(seed):
+    """Random answers, with what stands named wall by wall: a wall or a part said to be new changes no line, and none of what stands."""
+    by = random.Random(seed)
+    (readings, _), _ = random_house(by)
+    for r in readings:
+        q = asked_of(r)
+        types = some_types(by, q)
+        named = {p for x in types.values() for k in ("walls", "parts") for p in x.get(k, ())}
+        rest = [x for x in q["inside_walls"] if x["place"] not in named]
+        new = {"walls": [x["place"] for x in rest[::2]], "parts": {x["place"]: [[0, round(x["long_m"] / 2, 2)]] for x in rest[1::2]}}
+        if rest:
+            assert said({**types, "new": {k: v for k, v in new.items() if v}}, q) == (said(types, q) if types else replace(said({"S": {"walls": [rest[0]["place"]]}}, q), types=()))
+
+
+def test_new_is_refused_as_every_type_is_and_has_no_make():
+    for bad, why in (({"S1": {"walls": [P]}, "new": {"walls": [P]}}, "has type 1 already"), ({"new": {"walls": [P], "made": "framed"}}, "has none"),
+                     ({"new": OTHERS}, 'only what stands already can be "all others"'), ({"new": "none"}, "it has no walls"),
+                     ({STANDS: {"parts": {P: [[0, 3]]}}, "new": {"parts": {P: [[2, 4]]}}}, "lie over each other")):
+        with pytest.raises(Refused, match=why):
+            said(bad)
+
+
+def test_every_wall_named_and_some_as_new_says_that_none_stands():
+    q = [x["place"] for x in QUESTION["inside_walls"]]
+    assert said({"S1": {"walls": q[:1]}, "new": {"walls": q[1:]}, STANDS: OTHERS}).none_of == (STANDS,)
+    assert "With all others, name every new wall" in by_type.words(QUESTION) and 'under "new"' in by_type.HOW and "say back how many walls stand" in by_type.HOW

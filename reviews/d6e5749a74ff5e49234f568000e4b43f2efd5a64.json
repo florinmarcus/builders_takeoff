@@ -1,0 +1,143 @@
+{
+  "tree": "d6e5749a74ff5e49234f568000e4b43f2efd5a64",
+  "head": "3a6c516480e879051e786c066872188cc8ed65e5",
+  "base": "55127726dba08960263e1f38540704e79037c62a",
+  "branch": "claude/bim-w1.589-joined",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T09:00:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.589.md",
+    "requirements/briefs/W1.594.md",
+    "requirements/briefs/W1.590.md",
+    "requirements/briefs/W1.576.md",
+    "requirements/briefs/W1.573.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/second-firm-split.md",
+      "kind": "remark",
+      "problem": "The rule section (lines 45-46) still says the split is never tuned on and never uploaded to a market product. Line 77 says B-001 and B-003 become open jobs after their one score, and B-001 goes to one market product. A session that reads only the rule gets the old answer.",
+      "fix": "At lines 45-46, add: \"Since 2 Jan 2027 B-001 and B-003 open after their one blind score (ADR 0279), and B-001 alone goes to one market product, once (ADR 0278); see below.\""
+    },
+    {
+      "file": "decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md",
+      "kind": "remark",
+      "problem": "ADR 0278 step 5 says B-001's drawings are uploaded \"on the product owner's word\". ADR 0279 lists \"Florin's go\" among what stands of ADR 0278. A session cannot tell whether Florin's recorded yes is enough, or whether Florin must say go again before the firm's drawings leave.",
+      "fix": "While both ADRs are still new in this change, state one rule in both places: either Florin's recorded yes is the go and the product owner names the moment, or Florin must say go again before the upload."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/by_type.py",
+        "bim/run/view.py",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/three.js",
+        "bim/viewer/page/ui.js",
+        "evals/keep.py",
+        "tests/data/viewer/no_three.js",
+        "tests/data/viewer/steps.js",
+        "tests/test_gates.py",
+        "tests/test_keep.py",
+        "tests/test_parted_walls.py",
+        "tests/test_sync.py",
+        "tests/test_viewer_on_disk.py",
+        "tests/test_viewer_page.py",
+        "tests/test_wiki.py",
+        "tools/gates.py",
+        "tools/three/.gitignore",
+        "tools/three/make.mjs"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 45.6,
+      "tokens": {
+        "input": 383521,
+        "output": 6171
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/three/package-lock.json",
+        "tools/three/package.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.8,
+      "tokens": {
+        "input": 60049,
+        "output": 612
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/wiki.yml",
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/design/second-firm-split.md",
+        "architecture/design/viewer.md",
+        "architecture/design/wall-types.md",
+        "decisions/0278-b-001-goes-to-a-market-product-after-our-blind-run.md",
+        "decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md",
+        "proto/w1451/run.py",
+        "requirements/briefs/W1.576.md",
+        "requirements/briefs/W1.590.md",
+        "requirements/briefs/W1.594.md",
+        "requirements/epics.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/second-firm-split.md",
+          "kind": "remark",
+          "problem": "The rule section (lines 45-46) still says the split is never tuned on and never uploaded to a market product. Line 77 says B-001 and B-003 become open jobs after their one score, and B-001 goes to one market product. A session that reads only the rule gets the old answer.",
+          "fix": "At lines 45-46, add: \"Since 2 Jan 2027 B-001 and B-003 open after their one blind score (ADR 0279), and B-001 alone goes to one market product, once (ADR 0278); see below.\""
+        },
+        {
+          "file": "decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md",
+          "kind": "remark",
+          "problem": "ADR 0278 step 5 says B-001's drawings are uploaded \"on the product owner's word\". ADR 0279 lists \"Florin's go\" among what stands of ADR 0278. A session cannot tell whether Florin's recorded yes is enough, or whether Florin must say go again before the firm's drawings leave.",
+          "fix": "While both ADRs are still new in this change, state one rule in both places: either Florin's recorded yes is the go and the product owner names the moment, or Florin must say go again before the upload."
+        }
+      ],
+      "seconds": 37.7,
+      "tokens": {
+        "input": 135976,
+        "output": 5352
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 89.4,
+  "tokens": {
+    "input": 579546,
+    "output": 12135
+  },
+  "not_read": [
+    "bim/viewer/page/three.js: 609263 bytes, sha256 8d4def2c659f7678b0ba2f706e30d13061fb43db8dd4abe7018ea38f17d83e0e. Somebody else's file, made by a recipe: three.js, only what the viewer uses, version 0.188.0, MIT, from https://registry.npmjs.org/three/-/three-0.188.0.tgz, by tools/three/make.mjs. Its bytes are those of the list on main. Its text was NOT read."
+  ]
+}
