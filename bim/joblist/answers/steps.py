@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 
+from bim.faults import BadAnswer
 from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
 from bim.joblist import lines as li
@@ -47,9 +48,9 @@ def play(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask], seen: Sequen
         words = in_words(a, works, n)
         at = {s.place: s for w in works for q in w.questions if q.id == a.question for s in q.spots} if a.m2 else {}
         if other := sorted(set(a.m2) - set(a.spots)):
-            raise ValueError(f"answer {n}: m2 for a place it gives no answer at: {', '.join(other)}")
+            raise BadAnswer(f"answer {n}: m2 for a place it gives no answer at: {', '.join(other)}")
         if why := next((y for p, x in a.m2.items() if p in at and (y := nf.refused(at[p], a.spots[p], x))), ""):
-            raise ValueError(f"answer {n}: {why}")
+            raise BadAnswer(f"answer {n}: {why}")
         said, m2 = said | dict(a.spots), {p: x for p, x in m2.items() if p not in a.spots} | dict(a.m2)
         was, now = works[-1], work(pair, asks, seen, said, m2)
         steps.append(Step(a, now, changed(was.lines, now.lines, _rooms(was, now), clear=True), *words))
@@ -63,9 +64,9 @@ def in_words(a: Answer, works: Sequence[Work], n: int = 1) -> tuple[str, tuple[s
     asked = [w.offered[a.question] for w in reversed(works) if a.question in w.offered]
     known = {p for p in a.spots if _outlined(works[-1], a.question, p)}
     if not asked and not (known and known == set(a.spots)):
-        raise ValueError(f"answer {n}: there is no question {a.question!r}")
+        raise BadAnswer(f"answer {n}: there is no question {a.question!r}")
     if not a.spots:
-        raise ValueError(f"answer {n}, to {a.question!r}, names no place")
+        raise BadAnswer(f"answer {n}, to {a.question!r}, names no place")
     out = []
     for place, key in a.spots.items():
         choices = next((of[place] for _, of in asked if place in of), None)
@@ -76,7 +77,7 @@ def in_words(a: Answer, works: Sequence[Work], n: int = 1) -> tuple[str, tuple[s
             out.append(qs.pick(qs.ASKED[a.question][1], key).words + " (not used: that tag stands at two doors, so each is asked about)")
             continue
         if choices is None:
-            raise ValueError(f"answer {n}: question {a.question!r} has no place {place!r}")
+            raise BadAnswer(f"answer {n}: question {a.question!r} has no place {place!r}")
         out.append(qs.pick(choices, key).words)
     return asked[0][0] if asked else qs.ASKED[a.question][0], tuple(dict.fromkeys(out))
 

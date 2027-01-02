@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
+from bim.faults import BadAnswer
 from bim.bimmodel import Basis, FloorSaidIn, Room, Value
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_said import ROUND_M2, has_own_floor, holes_off, most_floor
@@ -101,7 +102,7 @@ def by_room(h: Held, names: Mapping[str, Name], about: Collection[Name], m2: M2)
     if not isinstance(m2, Mapping):
         return (part(about, m2),)
     if other := set(m2) - {k for _, k in about}:
-        raise ValueError(f"m2 for {sorted(other)}: no room of that question")
+        raise BadAnswer(f"m2 for {sorted(other)}: no room of that question")
     return tuple(part((k,), m2.get(k[1])) for k in sorted(about))
 
 

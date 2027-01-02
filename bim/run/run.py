@@ -282,7 +282,7 @@ def _top(f: Floor, do: Callable[[], T], instead: Callable[[faults.Told], T]) -> 
     mend, and stops the run."""
     try:
         return do()
-    except Refused:
+    except faults.BadAnswer:
         raise
     except Exception as e:  # noqa: BLE001  one of the three places that catch everything
         got = faults.log(e, faults.FLOOR, f.name)

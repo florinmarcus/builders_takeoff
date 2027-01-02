@@ -26,7 +26,7 @@ ITSELF = 0.5                               # two boxes on one page that share so
 NONE, ALL = "none", "all"                  # how much of a space that is not counted is floor; or a number of m2
 
 
-class Refused(faults.Refused, ValueError):
+class Refused(faults.BadAnswer):
     """An answer the run cannot use, and why."""
 
 
