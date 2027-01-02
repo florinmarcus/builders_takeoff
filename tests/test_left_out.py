@@ -12,6 +12,7 @@ pytest.importorskip("pymupdf")
 
 from bim import faults
 from bim.reader.floor import left_out
+from bim.reader.floor.words import by_place
 from tests import test_rooms_step as room
 
 INNER = {"H8": room.level(2, 2.1, 0, 5), "H9": room.level(3, 3.1, 0, 2)}          # one that parts the room, and one that ends free in it
@@ -53,7 +54,7 @@ def step(monkeypatch):
 
 def read(tmp_path, name, strips, **more):
     (at := tmp_path / name).mkdir()
-    return room.read(at, strips, inside=[i for i in strips if i in INNER], **more), at / "run"
+    return room.read(at, strips, inside=[i for i in strips if i in MORE], **more), at / "run"
 
 
 def numbers(got):
@@ -161,3 +162,58 @@ def test_the_first_fault_is_in_the_log_before_the_search(tmp_path, step, monkeyp
     read(tmp_path, "a", room.SIDES | room.WHOLE | INNER)
     x, = map(json.loads, (tmp_path / "faults.jsonl").read_text().splitlines())
     assert (x["floor"], x["step"], x["error"]) == ("Ground floor", "04 build", "ValueError")
+
+
+MORE = {"H5": room.level(1, 1.1, 0, 2), "H7": room.level(3.2, 3.3, 0, 5), "H8": INNER["H8"], "H9": room.level(2.6, 2.7, 0, 2)}         # two that end free and two that part the floor
+
+
+def worded(run):
+    """The AI's words, each gap and each space its own, on what the last build held: by place, so that a test can tell whose each is."""
+    now = json.loads((run / "gaps.json").read_text())
+    said = {"G": {x["id"]: {"what": "open between rooms", "why": f"gap {n}", "at": x["start"]} for n, x in enumerate(now["gaps"])},
+            "RG": {x["id"]: {"is": ("room", "stair", "void")[n], "at": x["at"]} for n, x in enumerate(now["regions"])}}
+    (run / "words.json").write_text(json.dumps(said))
+    return now, said
+
+
+def places(of, key):
+    return {tuple(round(v, 3) for v in x[key]): x["id"] for x in of}
+
+
+@pytest.mark.parametrize("wall", ["H9", "H8", "H5"])
+@pytest.mark.parametrize("at", ["closing", "found", "doubts", "read_rooms"])
+def test_a_fault_after_the_ai_gave_its_words_costs_only_its_wall_and_each_word_keeps_its_place(tmp_path, step, wall, at):
+    """The ids of gaps and spaces move when a wall goes. Right before, "has moved since it was labelled" ended each such try."""
+    _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | MORE)
+    was, said = worded(run)
+    assert len(was["gaps"]) == 2 and len(was["regions"]) == 3
+    step.trips = {(wall,): (at, ZeroDivisionError("x"))}
+    left_out.build(step.build.main, run.parent / "config.json", run)
+    assert left_out.fact(run)["left_out"] == [wall]
+    now, words = (json.loads((run / f"{n}.json").read_text()) for n in ("gaps", "words"))
+    for of, key, name in (("gaps", "start", "G"), ("regions", "at", "RG")):
+        before, after = places(was[of], key), places(now[of], key)
+        stayed = before.keys() & after.keys()
+        assert stayed and {p: words[name][after[p]] for p in stayed} == {p: said[name][before[p]] for p in stayed}
+        assert len(words[name]) == len(stayed)
+    step.tries.clear()
+    left_out.build(step.build.main, run.parent / "config.json", run)           # and the next build reads them as they stand
+    assert step.tries == [frozenset({wall})] and json.loads((run / "words.json").read_text()) == words
+
+
+def test_where_the_fault_is_mended_the_words_go_back_to_the_places_they_were_given_for(tmp_path, step):
+    step.trips = {("H9",): ("found", ValueError("x"))}
+    _, run = read(tmp_path, "a", room.SIDES | room.WHOLE | MORE)
+    was, said = worded(run)
+    step.trips, trace = {}, run / "trace.json"
+    trace.write_text(json.dumps({**json.loads(trace.read_text()), "doubts": ["another reading"]}))
+    left_out.build(step.build.main, run.parent / "config.json", run)
+    now, words = (json.loads((run / f"{n}.json").read_text()) for n in ("gaps", "words"))
+    gaps = places(now["gaps"], "start")
+    assert len(gaps) == len(was["gaps"]) + 1
+    assert {words["G"][gaps[p]]["why"] for p in places(was["gaps"], "start")} == {x["why"] for x in said["G"].values()}
+
+
+def test_two_different_words_at_one_place_give_none():
+    a, b = {"what": "door", "at": [1, 1]}, {"what": "window", "at": [1, 1.01]}
+    assert by_place({"G1": a, "G2": b}, [("G7", (1, 1))]) == {} and by_place({"G1": a, "G2": {**a, "at": [1, 1.01]}}, [("G7", (1, 1))]) == {"G7": a}

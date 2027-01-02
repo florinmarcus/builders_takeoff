@@ -24,6 +24,7 @@ from bim.reader.floor.lines import (
     traced,
 )
 from bim.reader.floor.wall_ends import as_cut, over_openings, piers_and_ends, what_moved
+from bim.reader.floor.words import by_place
 from bim.reader.job.boxed import boxed_in
 from bim.reader.job.curved import curved, run_together
 from bim.reader.job.door_sheet import DoorSheet, read_door_sheet
@@ -55,16 +56,23 @@ class FloorBuild:
     not_held: list = field(default_factory=list)
     refused: list = field(default_factory=list)
     log: list = field(default_factory=list)
+    moved: bool = False                                       # W1.558: a wall is left out, or was when the AI was asked: its words go by their places
 
     @classmethod
-    def open(cls, config: Path, run: Path) -> FloorBuild:
+    def open(cls, config: Path, run: Path, moved: bool = False) -> FloorBuild:
         cfg = json.loads(config.read_text(encoding="utf-8"))
         found = json.loads((run / "found.json").read_text(encoding="utf-8"))
         words = json.loads((run / "words.json").read_text(encoding="utf-8")) if (run / "words.json").exists() else {"G": {}, "RG": {}}
-        b = cls(cfg, found, words, found["scale"] / 1000, cfg["plan_number"], cfg["storey"], Lines(Path(cfg["plan"])), read_door_sheet(Path(cfg["plan"])))
+        b = cls(cfg, found, words, found["scale"] / 1000, cfg["plan_number"], cfg["storey"], Lines(Path(cfg["plan"])), read_door_sheet(Path(cfg["plan"])),
+                moved=moved)
         q = b.ask("storey height and floor level not printed on the plan", b.st)
         b.model.add_storey(StoreyIn(b.st, Value(None, Basis.MISSING, q), Value(None, Basis.MISSING, q), Source(b.src, 1, "the plan's title")))
         return b
+
+    def place_words(self, of: str, places) -> None:
+        """Each word of the AI to the id that stands at its place now, where ids may have moved."""
+        if self.moved:
+            self.words[of] = by_place(self.words[of], places)
 
     def ask(self, cause, *ids):
         return self.model.ask(cause, self.st, ids).id
@@ -341,6 +349,7 @@ def ends_and_gaps(b: FloorBuild, settled: list, how: dict[str, How], step: float
         if (r := tried(b, first, s, how[stem(s.id)].outside, step)).accepted:
             own[r.id] = s.id
     gaps, gap_of = gaps_of(first.walls)
+    b.place_words("G", ((x["id"], x["start"]) for x in gaps))
     said_of, leads = {}, {}
     for (w, at), i in gap_of.items():
         gap = gaps[int(i[1:]) - 1]

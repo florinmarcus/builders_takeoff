@@ -156,8 +156,8 @@ def tell_not_held(h: Held, r: Reading, lost: Iterable[tuple[str, str]]) -> None:
         else:
             near, at = (), tuple(d["at"]) if d.get("at") else None
             if "length_m" in d:                               # one our code could not finish: only that says where it stands, and whether it is outside
-                near = pl.rooms_near(h.model, st, at, NEAR_M)
-                h.not_finished.append(NotFinished(st, d["external"], d["length_m"], at, near))
+                near = pl.rooms_along(h.model, st, *d["line"], NEAR_M)
+                h.not_finished.append(NotFinished(st, d["external"], d["length_m"], at, d["line"], near))
             h.lost(st, "outside_wall_lost" if d.get("external") else "inside_wall_lost", d.get("message") or d.get("rule"), about=near, at=at)
     for what, said in lost:
         h.lost(st, what, said)

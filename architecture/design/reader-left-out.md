@@ -8,9 +8,12 @@ One wall that our code trips over costs that wall, and not its floor (W1.558). I
 flowchart TD
     s["step 04, from its files"] -->|"it ends"| ok["as ever"]
     s -->|"refused, unreadable,<br/>too heavy"| stop["the floor is not measured,<br/>as ever"]
-    s -->|"a fault of ours"| l["into the log first"] --> h["the whole step again from the same files,<br/>with half of the walls and pieces left out:<br/>the longer ones stay in first"]
-    h --> n["by halves, till the fewest are found<br/>that the step can do without"]
-    n -->|"nothing helps,<br/>or too much goes"| first["the first fault:<br/>the floor is not measured"]
+    s -->|"a fault of ours"| l["into the log first"] --> i["the whole step again, from the same files,<br/>without what was in hand,<br/>where the fault says it"]
+    i -->|"it ends"| a
+    i -->|"no help, or nothing in hand"| h["without all walls and pieces"]
+    h -->|"it ends"| n["by halves, till the fewest are found that<br/>the step can do without: the longer half<br/>goes back in first"]
+    h -->|"nothing helps"| first
+    n -->|"12 tries done,<br/>or too much goes"| first["the first fault:<br/>the floor is not measured"]
     n --> a["those are told as not held;<br/>the rest is as if they<br/>had never been read"]
     a --> r["left_out.json: the next build<br/>of this floor leaves out the same"]
 ```
@@ -21,12 +24,13 @@ flowchart TD
 - **Only a fault of ours starts it**, by its kind and never by its words. What stops by plan goes through at once. So does a floor too heavy, also one that grows too heavy on the way.
 - **Too much**: no room is held; or an outside wall was left out, and the ring does not close without it. Then the first fault is told, and no record is left.
 - **The record** `left_out.json`, beside the floor's answers: the ids, the fault, how many tries, and a mark of the walls as read, the sheet and our code. With the same mark the next build leaves out the same at once, as the AI's words on gaps and spaces stand on what that build held. With another one, as after a second look or a mend, everything is tried again.
+- **The AI's words go by their places** where a wall is left out, or was when the AI was asked (`words.by_place`): a gap or a space has another id once a wall is gone, and its word is found by where it stands, within 5 cm. A place that nobody was asked about has no word, and neither has one where two different words were given. `words.json` is then written anew, with the ids of today, for the steps that read it by id.
 - **The status file** has the ids, the tries and the kind and line of the fault, beside "done". No word of the sheet.
 - **A limit on time**: none of its own but the 12 tries. A step that is ended from outside (#577) has its first fault in the log already.
 
 ## In the draft
 
-"Our code could not finish the walls here, so it is read without this one, 3.20 m long as read." An outside wall is an outside wall not held, an inside one an inside one ([doubts](quantities.md#doubts)), at its place, with the rooms near it. Where an outside wall is left out and the ring closes without it, the house may have closed on less than there is, a bay gone: so that floor's whole area is in doubt too.
+"Our code could not finish the walls here, so it is read without this one, 3.20 m long as read." An outside wall is an outside wall not held, an inside one an inside one ([doubts](quantities.md#doubts)), at its place, with each room that stands within 0.4 m of any part of it. On the second stop's picture it is drawn along its middle in orange, the colour of a thing in doubt, with the words "wall not held". Where an outside wall is left out and the ring closes without it, the house may have closed on less than there is, a bay gone: so that floor's whole area is in doubt too.
 
 "Not measured" names each: "An inside wall our code could not finish: 1.20 m as read, by the Kitchen", or its place in metres where no room held is near (`needs.left_out`).
 
@@ -34,4 +38,4 @@ flowchart TD
 
 - Floors drawn at random, on the code before W1.553: 149 of 2,473 tripped. In all but 2 the search found what to leave out, one piece in nearly all; 12 of those are not measured all the same, as too much would go. Every floor that did not trip gives the same answers, byte for byte.
 - On today's code, where no random floor trips by itself: 400 floors are the same with and without the search. With one wall at random that trips, 179 of the 193 floors where it is no wall of the outside ring are read without just that wall, in 5 tries on average and 9 at most; where it is one of the ring, 12 of 207, as the ring stays open.
-- `tests/test_left_out.py`: a fault planted in each part of the step in turn; two causes; two walls that trip only together; each stop by plan; each "too much". `tests/test_fewest.py`: the search. `tests/test_left_out_run.py`: a drawn house through the whole run, with a wall that trips the step in its own process.
+- `tests/test_left_out.py`: a fault planted in each part of the step in turn; two causes; two walls that trip only together; a fault that first comes after the AI gave its words; each stop by plan; each "too much". `tests/test_fewest.py`: the search. `tests/test_left_out_run.py`: a drawn house through the whole run, with a wall that trips the step in its own process.

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 SAME_M = 0.05
@@ -28,6 +28,17 @@ def kept(run: Path | None, now: Sequence[dict], what: str) -> dict:
     return {x["id"]: said[y["id"]] for x in now for y in old[what] if same(x, y) and y["id"] in said}
 
 
+def by_place(said: dict, now: Iterable[tuple[str, Sequence[float]]]) -> dict:
+    """The words under the ids that stand at their places now (W1.558). `now`: each id and where it is. What nobody was asked about has no word, and
+    neither has a place where two different words were given."""
+    out = {}
+    for i, at in now:
+        here = [w for w in said.values() if math.dist(w["at"], at) <= SAME_M]
+        if here and all({**w, "at": 0} == {**here[0], "at": 0} for w in here):
+            out[i] = here[0]
+    return out
+
+
 def put(run: Path, new: dict) -> None:
     """These in the run's words.json, in the place of the same of before; the others stay."""
     path = run / "words.json"
@@ -40,4 +51,4 @@ def tell(had: dict, asked: Sequence[dict], got: dict) -> None:
     print(json.dumps(got, indent=0))
 
 
-__all__ = ["SAME_M", "kept", "put", "tell"]
+__all__ = ["SAME_M", "by_place", "kept", "put", "tell"]

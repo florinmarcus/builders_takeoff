@@ -29,6 +29,7 @@ class NotFinished:
     outside: bool
     length: float
     at: tuple[float, float]
+    line: tuple[tuple[float, float], tuple[float, float]]
     beside: tuple[str, ...]
 
 

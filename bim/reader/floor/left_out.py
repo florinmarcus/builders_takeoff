@@ -3,6 +3,7 @@ The whole step is done again from the same files with fewer walls, till the few 
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -13,6 +14,7 @@ from pathlib import Path
 from bim import faults
 from bim.reader.floor.fewest import fewest
 from bim.reader.floor.lines import rough
+from bim.reader.floor.words import by_place
 from bim.step import OF
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -31,15 +33,15 @@ class Piece:
     id: str
     length: float                         # metres, as read
     outside: bool
-    at: tuple[float, float]               # its middle, metres, y up
+    line: tuple[tuple[float, float], tuple[float, float]]     # along its middle, metres, y up
 
 
 def build(step: Step, config: Path, run: Path) -> None:
     """The step, with everything first. Where a fault of ours ends it, again without the fewest walls that it can do without. A stop by plan goes
     through, and so does the first fault where no search helps or too much would be lost."""
-    mark, had = _mark(config, run), _record(run)
+    mark, had = _mark(step, config, run), _record(run)
     out = frozenset(x["id"] for x in had["left_out"]) if had and had["of"] == mark else frozenset()
-    (run / RECORD).unlink(missing_ok=True)
+    told = had if out else None
     try:
         step(config, run, out)
     except Exception as e:
@@ -49,13 +51,20 @@ def build(step: Step, config: Path, run: Path) -> None:
         pieces = {x.id: x for x in _pieces(run)}
         got, tries = _search(step, config, run, pieces, [i for _, i in faults.things(e)])
         if not got or _too_much(run, any(pieces[i].outside for i in got)):
+            (run / RECORD).unlink(missing_ok=True)
             raise
         told = {"of": mark, "tries": tries, "fault": why.record(), "left_out": [
-            {"id": x.id, "outside": x.outside, "at": x.at, "length_m": x.length} for x in pieces.values() if x.id in got]}
-    else:
-        told = had if out else None
+            {"id": x.id, "outside": x.outside, "line": x.line, "length_m": x.length} for x in pieces.values() if x.id in got]}
+    if told or had:
+        _words(run)
+    (run / RECORD).unlink(missing_ok=True)
     if told:
         _tell(run, told)
+
+
+def is_moved(run: Path, out: frozenset[str]) -> bool:
+    """Whether the ids of gaps and spaces may be others than those the AI was asked about: a wall is left out now, or was then."""
+    return bool(out) or (run / RECORD).exists()
 
 
 def without(out: frozenset[str], found: dict, trace: dict) -> dict:
@@ -105,10 +114,18 @@ def _tell(run: Path, told: dict) -> None:
     at = run / "answers.json"
     a = json.loads(at.read_text(encoding="utf-8"))
     a["not_held"] += [{"id": x["id"], "what": "wall", "rule": "left out", "message": WORDS.format(x["length_m"]), "external": x["outside"],
-                       "at": x["at"], "length_m": x["length_m"]} for x in told["left_out"]]
+                       "at": [sum(v) / 2 for v in zip(*x["line"], strict=True)], "line": x["line"], "length_m": x["length_m"]} for x in told["left_out"]]
     at.write_text(json.dumps(a, indent=1), encoding="utf-8")
     (run / RECORD).write_text(json.dumps(told, indent=1), encoding="utf-8")
     print("left out, as our code could not finish with them:", ", ".join(x["id"] for x in told["left_out"]))
+
+
+def _words(run: Path) -> None:
+    """The AI's words as they stand on this build's gaps and spaces, for the steps that read them by their ids."""
+    if (at := run / "words.json").exists():
+        had, now = (json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("words", "gaps"))
+        places = {"G": [(x["id"], x["start"]) for x in now["gaps"]], "RG": [(x["id"], x["at"]) for x in now["regions"]]}
+        at.write_text(json.dumps({**had, **{of: by_place(had[of], x) for of, x in places.items()}}, indent=1), encoding="utf-8")
 
 
 def _pieces(run: Path) -> list[Piece]:
@@ -116,23 +133,23 @@ def _pieces(run: Path) -> list[Piece]:
     found, trace = (json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("found", "trace"))
     k = found["scale"] / 1000
 
-    def piece(i: str, outside: bool, *faces: tuple) -> Piece:
-        ends = [p for f in faces for p in f]
-        x, y = (sum(p[n] for p in ends) / len(ends) for n in (0, 1))
-        return Piece(i, max(math.dist(*f) for f in faces) * k, outside, (x * k, -y * k))
+    def piece(i: str, outside: bool, a: tuple, b: tuple) -> Piece:
+        line = tuple(tuple((p[n] + q[n]) / 2 * v for n, v in ((0, k), (1, -k))) for p, q in zip(a, b, strict=True))
+        return Piece(i, max(math.dist(*a), math.dist(*b)) * k, outside, line)
     out = [piece(s["id"], WALLS[word], s["face_a"], s["face_b"]) for s in found["strips"] if (word := trace["H"].get(s["id"])) in WALLS]
     out += [piece(t["id"], t.get("side") == "outside", *rough(t)) for t in trace["walls"]]
-    for p in trace["piers"]:
+    for p in trace["piers"]:                                  # along its longer side
         x0, y0, x1, y1 = (v / 10 for v in p["box"])
-        out.append(piece(p["id"], False, ((x0, y0), (x1, y0)), ((x0, y1), (x1, y1)), ((x0, y0), (x0, y1))))
+        flat = abs(x1 - x0) >= abs(y1 - y0)
+        out.append(piece(p["id"], False, ((x0, y0), (x1, y0)) if flat else ((x0, y0), (x0, y1)), ((x0, y1), (x1, y1)) if flat else ((x1, y0), (x1, y1))))
     return sorted(out, key=lambda x: x.length)
 
 
-def _mark(config: Path, run: Path) -> str:
+def _mark(step: Step, config: Path, run: Path) -> str:
     """Of the walls as read, the sheet and our code: with another one of these, all is tried again. The AI's words on gaps and spaces are not in it, as
     they come after the first build and stand on what that one held."""
     of = hashlib.sha256()
-    code = sorted((*(ROOT / "bim").rglob("*.py"), ROOT / "proto" / "w1232" / "build.py"))
+    code = sorted((*(ROOT / "bim").rglob("*.py"), Path(inspect.getfile(step))))
     for p in (run / "found.json", run / "trace.json", Path(json.loads(config.read_text(encoding="utf-8"))["plan"]), *code):
         of.update(hashlib.sha256(p.read_bytes()).digest())
     return of.hexdigest()
@@ -149,4 +166,4 @@ def _log(e: Exception) -> faults.Told:
     return faults.log(e, faults.STEP, floor, step, recovered="the step is done again without some of the walls, to find the ones it can do without")
 
 
-__all__ = ["RECORD", "WORDS", "Piece", "build", "fact", "without"]
+__all__ = ["RECORD", "WORDS", "Piece", "build", "fact", "is_moved", "without"]

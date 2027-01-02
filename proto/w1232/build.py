@@ -31,7 +31,7 @@ from bim.reader.job.open_lines import (
 
 
 def main(config: Path, run: Path, out: frozenset[str] = frozenset()) -> None:          # `out`: the walls our code cannot finish with (`left_out.build`)
-    b = FloorBuild.open(config, run)
+    b = FloorBuild.open(config, run, left_out.is_moved(run, out))
     trace = left_out.without(out, b.found, json.loads((run / "trace.json").read_text(encoding="utf-8")))
     cfg, found, words, k, src = b.cfg, b.found, b.words, b.k, b.src
     # W1.354: how far off a length measured on this drawing may be; the walls handed on (`new_walls`) were measured on another sheet, so they carry none

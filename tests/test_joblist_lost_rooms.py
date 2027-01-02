@@ -111,10 +111,11 @@ def test_a_room_the_estimator_says_is_none_is_no_longer_named_as_not_measured(sa
         assert any(called in x for x in rooms) is still and any(other in x for x in rooms)                  # an answer on one says nothing of the other
 
 
-def left_out(external, *at):
+def left_out(external, *at, line=None):
     """What step 04 says of a wall our code could not finish with (W1.558)."""
     a = numbered(d.ground())
-    a["not_held"] = [*a["not_held"], {"id": "T9", "what": "wall", "rule": "left out", "message": "Our code could not finish the walls here.", "external": external, "at": list(at), "length_m": 3.2}]
+    a["not_held"] = [*a["not_held"], {"id": "T9", "what": "wall", "rule": "left out", "message": "Our code could not finish the walls here.", "external": external, "at": list(at),
+                                      "line": line or [at, at], "length_m": 3.2}]
     return h.hold(readings(ground=a))
 
 
@@ -129,6 +130,12 @@ def test_a_wall_our_code_left_out_is_asked_about_at_its_place_with_the_rooms_bes
     assert one in total.doubts and one in garage.doubts and one not in other.doubts
     told, = (x for x in needs.left_out(held) if "could not finish" in x.name)
     assert told.name == f"An {'outside' if external else 'inside'} wall our code could not finish: 3.20 m as read, by the Garage" and told.storey == G
+
+
+def test_every_room_along_a_long_wall_left_out_is_named_and_not_only_those_at_its_middle():
+    """It ends beside the garage; its middle is three metres from there."""
+    held = left_out(False, 2.0, 2.0, line=[[-1.0, 2.0], [5.0, 2.0]])
+    assert {r for x in held.doubts if x.kind == "inside_wall_lost" for r in x.about} == {held.ids[G, r] for r in ("R1", "R3")} == set(held.not_finished[0].beside)
 
 
 def test_an_outside_wall_left_out_with_no_room_near_puts_the_whole_floor_area_in_doubt():

@@ -83,3 +83,17 @@ def test_marks_close_together_and_on_other_words_can_all_be_read():
     boxes = s.taken
     assert len(boxes) == 9 and all((a & b).is_empty for n, a in enumerate(boxes) for b in boxes[n + 1:] if a.width > 60 or b.width > 60)
     assert all(b in s.on.rect for b in boxes if b.width > 60)
+
+
+def test_a_wall_our_code_left_out_is_on_the_picture_where_it_was_read(plan, tmp_path):
+    """W1.558: in the colour of a wall in doubt, with its words."""
+    a = d.ground()
+    a["not_held"] = [*a["not_held"], {"id": "T9", "what": "wall", "rule": "left out", "message": "Our code could not finish.", "external": False, "at": [6.5, 3.0],
+                                      "line": [[6.0, 3.0], [7.0, 3.0]], "length_m": 1.0}]
+    was, now = (pymupdf.Pixmap(str(shown(plan, tmp_path, x, [], n))) for x, n in ((d.ground(), "was.png"), (a, "now.png")))
+    zoom = pictures.SIDE / 200
+    x0, x1, y = (6.0 * 20 + 10) * zoom, (7.0 * 20 + 10) * zoom, (-60 + 130) * zoom
+    for x in (x0 + 3, x1 - 3):                                # its two ends, either side of the words
+        r, _, b = now.pixel(int(x), int(y))
+        assert was.pixel(int(x), int(y)) != (r, _, b) and r > 200 > 120 > b
+    assert was.pixel(int(x0) - 12, int(y)) == now.pixel(int(x0) - 12, int(y))
