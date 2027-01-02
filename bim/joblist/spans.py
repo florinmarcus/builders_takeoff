@@ -11,6 +11,7 @@ from bim.bimmodel.elements import Pt
 Span = tuple[float, float]                # metres along a wall, from its start
 Spans = Mapping[str, tuple[Span, ...]]    # by wall
 HAIR_M = 1e-9                             # shorter than this is the noise of two sums
+WHOLE = 1e-6                              # a share nearer than this to none or all of it is that
 
 
 class Holds(Protocol):
@@ -75,6 +76,16 @@ def holds(w: Wall, of: Sequence[Span], o: Opening) -> bool:
     return any(a <= t < b for a, b in of)
 
 
+def share(w: Wall, of: Sequence[Span], o: Opening) -> float:
+    """How much of an opening of known width stands in them, 0 to 1. What of it lies past an end of the wall's middle line goes with that end; the shares of
+    all the parts of a wall are 1 together."""
+    a, b = (min(max(t, 0.0), w.length) for t in (o.offset.number, o.offset.number + o.width.number))
+    if b - a <= HAIR_M:
+        return float(holds(w, of, o))
+    got = long(common(of, [(a, b)])) / (b - a)
+    return 0.0 if got < WHOLE else 1.0 if got > 1.0 - WHOLE else got
+
+
 def pieces(m: BimModel, of: Spans) -> list[tuple[str, Pt, Pt]]:
     """Each as a line on the plan, along the middle of its wall."""
     def at(w: Wall, t: float) -> Pt:
@@ -82,4 +93,4 @@ def pieces(m: BimModel, of: Spans) -> list[tuple[str, Pt, Pt]]:
     return [(i, at(m.walls[i], a), at(m.walls[i], b)) for i, s in of.items() for a, b in s]
 
 
-__all__ = ["Span", "Spans", "common", "holds", "joined", "length", "long", "of_line", "parts", "pieces", "rest", "whole"]
+__all__ = ["Span", "Spans", "common", "holds", "joined", "length", "long", "of_line", "parts", "pieces", "rest", "share", "whole"]

@@ -73,6 +73,8 @@ def test_a_part_shorter_than_the_door_in_it_loses_its_own_piece_and_is_never_bel
     gross, net = ({w: got[i, w].quantity for w in ("type S1", "type S2", "type not given")} for i in INSIDE[1:])
     off = {w: gross[w] - net[w] for w in gross}
     assert off == pytest.approx({"type S1": 0.4 * 2.1, "type S2": 0.25 * 2.1, "type not given": 0.25 * 2.1}) and min(net.values()) > 0
+    lines = [got[li.WALL_NET, w] for w in gross]              # each names the door that it loses a piece of, with its sheet
+    assert all("for 1 opening(s)" in x.how and len(x.doors) == 1 and x.doors[0].id in x.elements for x in lines)
     assert all("1 opening stands across the end of a part: each part loses its own piece of it" in got[li.WALL_NET, w].how for w in gross)
 
 
@@ -198,8 +200,7 @@ def test_the_parts_make_up_every_run_with_a_part_of_the_job_and_an_old_plan_at_o
     for x in after:
         if x.item == li.INSIDE_WALL and not x.what.startswith(STANDS):
             assert x.of_it.stands + x.of_it.new + x.of_it.unclear == pytest.approx(x.quantity, abs=0.001)
-    doors = Counter(i for x in after if x.item == li.WALL_NET for i in x.elements if i in {y.id for z in before for y in z.doors})
-    assert set(doors.values()) <= {1}
+    assert not any("for 0 opening(s)" in x.how and "less 0.00 m2" not in x.how for x in after)
     # the areas: with nothing given to a word, both lists hold all of them
     words = any(x.what.startswith((SCREEN, STANDS)) for x in after)
     for item in INSIDE[1:]:

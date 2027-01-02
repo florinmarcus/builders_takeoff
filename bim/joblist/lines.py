@@ -396,23 +396,26 @@ def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
     return Walls(got.gross.number, got.deducted.number, doors, left)
 
 
-def parts_of_walls(m: BimModel, of: sp.Spans, doors: Collection[str]) -> Walls:
-    """The same of only so much of each wall. `doors`: the openings that are told of here, or are still in it. Of one that stands across the end of a part
-    each part loses its own piece, so none is below zero and together they are the wall."""
-    here, gross, off, across = tuple(i for i in m.openings if i in doors), 0.0, 0.0, 0
+def parts_of_walls(m: BimModel, of: sp.Spans) -> Walls:
+    """The same of only so much of each wall. Of an opening that stands across the end of a part each part loses its own piece, and names it: so none is below
+    zero, and together they are the wall. One with no size is still in the part that its middle stands in."""
+    here, gross, off, across = set(), 0.0, 0.0, 0
     for i, spans in of.items():
         w, its = m.walls[i], [o for o in m.openings.values() if o.wall == i]
         left = _unsized(m, [o.id for o in its])
+        here |= {o.id for o in its if o.id in left and sp.holds(w, spans, o)}
         all_, each = qty.total_wall_areas(m, [i], left), []
         for o in (o for o in its if o.id not in left):
-            share = min(sp.long(sp.common(spans, [(o.offset.number, o.offset.number + o.width.number)])) / o.width.number, 1.0)
+            share = sp.share(w, spans, o)
             each.append((qty.total_wall_areas(m, [i], [x.id for x in its if x is not o]).deducted.number, share))
-            across += 0.001 < share < 0.999
+            here |= {o.id} if share else set()
+            across += 0.0 < share < 1.0
         much, one = all_.gross.number * sp.long(spans) / w.length, sum(x for x, _ in each)
         gross += much
         less = all_.deducted.number * sum(x * share for x, share in each) / one if one else 0.0          # of all, as two that meet share a strip
         off += min(less, much)
-    return Walls(gross, off, here, _unsized(m, here), across=across)
+    doors = tuple(i for i in m.openings if i in here)
+    return Walls(gross, off, doors, _unsized(m, doors), across=across)
 
 
 def _unsized(m: BimModel, doors: Iterable[str]) -> tuple[str, ...]:
@@ -610,9 +613,8 @@ def _inside(h: Held, st: str, x: Group, aside: str) -> list[Line]:
     out = [_length(st, INSIDE_WALL, what, band, sp.length(x.of), f"each wall along its middle, added up{by_answer}", known, spans=parts, **more)]
     if x.name not in WORDS and (high := [w for w in band if w.height.number is not None]):
         ids, late = [w.id for w in high], [sp.long(x.of[w.id]) for w in band if w not in high]
-        here = [o.id for o in m.openings.values() if o.wall in ids and sp.holds(m.walls[o.wall], x.of[o.wall], o)]
         parts = sp.parts(m, of := {i: x.of[i] for i in ids})
-        area = parts_of_walls(m, of, here) if parts else inside_walls(m, ids)
+        area = parts_of_walls(m, of) if parts else inside_walls(m, ids)
         basis, by = hs.known(h, ids)
         basis = Basis.SAID if parts and basis not in WEAKEST else basis
         how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high{_taken(h, high)}, {by}{by_answer}{aside}; one side; "
