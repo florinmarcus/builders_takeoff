@@ -6,6 +6,7 @@
 const READS = 1; // the first number of the contract that this page can read
 
 const sign = (s) => s.replace(/[&<>"'`]/g, (c) => `&#${c.charCodeAt(0)};`);
+const plain = (s) => (s || '').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)); // and back, for the tab's title and to find a name by what a person types
 const PNG = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/; // the one value that is not made safe to show, so it is this or nothing
 const safe = (x) => (typeof x === 'string' ? sign(x) : Array.isArray(x) ? x.map(safe) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [sign(k), k === 'picture' ? (PNG.test(v) ? v : null) : safe(v)])) : x);
 const turn = ([x, y]) => [x, -y];
@@ -61,5 +62,5 @@ function read(file) {
   if (d.gaps) d.gaps.forEach((g, i) => { const f = at[g.floor]; if (f) { const e = { id: `gap ${i}`, kind: 'gap', name: 'Nothing here', poly: pieces(g.outline), f, asks: [], own: [], sizes: [] }; f.els.push(e); things[e.id] = e; } });
   return { floors, piles: [main, ...piles.filter((p) => p !== main).reverse()], things, questions, open, rest, gaps: d.gaps ? null : d.why_no_gaps || 'No reason is given.', job: d.job, notMeasured: list(d.not_measured).map((x) => [x.what, x.why]), edition: d.edition };
 }
-Object.assign(window.VIEWER ||= {}, { read, safe });
+Object.assign(window.VIEWER ||= {}, { read, safe, plain });
 })();

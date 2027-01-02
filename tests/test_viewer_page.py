@@ -77,10 +77,10 @@ def flat(words):
 
 
 def number(x):
-    """A line's number as a person reads it: one decimal, and a count whole."""
+    """A line's number as the draft's own cell shows it: two decimals, and a count whole."""
     unit, n = x["unit"], x["number"]
     whole = float(n).is_integer() and not unit.startswith("m")
-    return f"{int(n) if whole else Decimal(n).quantize(Decimal('0.1'), ROUND_HALF_UP)} {unit.replace('m2', 'm²')}"
+    return f"{int(n) if whole else Decimal(n).quantize(Decimal('0.01'), ROUND_HALF_UP)} {unit.replace('m2', 'm²')}"
 
 
 HOUSES = {"whole": lambda: example("whole"), "hard": lambda: example("hard"), "a run": a_run}
@@ -103,6 +103,18 @@ def test_the_page_says_what_the_file_says_and_every_number_is_the_files_own(tmp_
     assert all(flat(q["text"]) in tour for q in file["questions"] if q["answer"] is None)
     assert all(f["name"] in said["tour"][0] for f in file["floors"]) and file["job"] in said["title"] and f"Edition {file['edition']['number']}" in said["body"]
     assert ("We have not worked out what is missing" in said["tour"][0]) == (file["gaps"] is None)
+
+
+def test_a_small_number_is_no_nought_and_a_room_is_found_by_what_a_person_types(tmp_path):
+    """0.04 m2 is not "0.0". And a name with an apostrophe or an "and" sign is found; the numbers by which a browser knows those signs find nothing."""
+    file = a_run()
+    rooms = [t for t in file["things"] if t["kind"] == "room"]
+    rooms[0]["name"], rooms[1]["name"] = "Children's room", "Kitchen & dining"
+    line = next(x for x in file["lines"] if x["id"] == rooms[0]["main_line"])
+    line["number"] = 0.04
+    said = opened(tmp_path, file)
+    assert "0.04 m²" in said["cards"][rooms[0]["id"]] and any("0.04 m²" in t for t in said["tags"])
+    assert {k: v for k, v in said["found"].items()} == {"children's": [rooms[0]["id"]], " KITCHEN & d": [rooms[1]["id"]], "38": [], "39": []}
 
 
 def test_the_examples_fit_the_contract_and_the_hard_one_fails_where_it_should():

@@ -15,6 +15,8 @@ addEventListener('load', async () => {
       $('[data-b=nums]').click();
       said.rows = [...document.querySelectorAll('#lines .l')].map((r) => [r.dataset.e || '', flat(r)]);
       said.cards = {}; for (const r of document.querySelectorAll('#lines .l')) { r.click(); if (r.dataset.e) said.cards[r.dataset.e] = $('#card').hidden ? '' : flat($('#card')); }
+      said.found = {}; for (const q of ["children's", ' KITCHEN & d', '38', '39']) { const f = $('#find'); f.value = q; f.dispatchEvent(new Event('input')); said.found[q] = [...document.querySelectorAll('#lines [data-e]')].map((r) => r.dataset.e); }
+      $('#find').value = ''; $('#find').dispatchEvent(new Event('input'));
       $('[data-b=tour]').click();
       said.tour = []; for (let i = 0; i < document.querySelectorAll('#track button').length; i++) { $(`[data-k="${i}"]`).click(); said.tour.push(flat($('#tour'))); }
       said.tags = [...document.querySelectorAll('.tags>div')].map((d) => d.textContent);

@@ -1,7 +1,7 @@
 // The page: the tour, the numbers, the handle to drag. It waits for one call, house({...}), and nothing else brings a house in.
 (() => {
 'use strict';
-const T = window.THREE, { House, read, $, card, floorCard, showBox, num, heights, noGaps, PALETTES, KINDS } = window.VIEWER;
+const T = window.THREE, { House, read, plain, $, card, floorCard, showBox, num, heights, noGaps, PALETTES, KINDS } = window.VIEWER;
 
 // The file calls this, and nothing else brings a house in: house({...})
 let here = false;
@@ -19,7 +19,7 @@ function nope(x) { // never a half house: the page says what is wrong, in plain 
 function start(data) {
   const C = $('#card'), small = matchMedia('(max-width:760px)'), all = Object.values(data.things), some = (f) => all.filter(f);
   document.body.classList.toggle('gapless', !!data.gaps);
-  const plain = (s) => { const t = document.createElement('textarea'); t.innerHTML = s || ''; return t.value; }; if (data.job) document.title = `${plain(data.job)}, BIM model viewer`;
+  if (data.job) document.title = `${plain(data.job)}, BIM model viewer`;
   const when = data.edition && /^(\d+)-(\d+)-(\d+)T(\d+:\d+)/.exec(data.edition.at || ''), MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
   $('#made').textContent = ['BIM model viewer', plain(data.job), data.edition && `Edition ${data.edition.number}${when ? `, ${+when[3]} ${MON[when[2] - 1]}, ${when[4]}` : ''}`].filter(Boolean).join('. ') + '.';
   const v = new House($('#v'), data, { palette: PALETTES[0], onPick(e, f) { v.pick(e ? e.id : null); open(e ? card(e) : f ? floorCard(f, v) : ''); } });
@@ -36,7 +36,7 @@ function start(data) {
     ...v.floors.flatMap((f, i) => { if (f.notMeasured) return []; const count = (k, one, many) => { const a = [...f.els, ...f.lost].filter((e) => e.known === k && e.held === 'counted').length, b = f.lost.filter((e) => e.known === k && e.held === 'counted').length; return `${a} ${a === 1 ? one : many}${b ? `, ${b} of them with no place to show` : ''}`; }; return [
       { t: `${f.name}: the rooms`, floor: i, go() { v.on = only(i); }, show: { in: false, out: false, door: false, no: false }, h: `<p class="big">Is every room here, with the right name and about the right size?</p>${data.gaps ? noGaps(v) : ''}<ul>${data.gaps ? '' : '<li><b>Red</b><span>we have nothing there</span></li>'}<li><b>Black lines outside the colours</b><span>on the drawing, missed by us</span></li></ul><p>${count('room', 'room', 'rooms')}${f.main && f.main.n != null ? `; ${num(f.main)} of floor` : ''}.</p>` },
       { t: `${f.name}: walls and doors`, floor: i, go() { v.on = only(i); }, show: { room: false, floor: false, nc: false, stairs: false, no: false }, h: `<p class="big">Can you walk into every room? Is there a wall between all of them? Does anything look odd?</p><p>You see it just as we read it. We tidied nothing.</p><p>The drawing lies under it. This colour is a door that we counted: <span class="sw" style="background:var(--door);vertical-align:-3px"></span> ${count('door', 'door', 'doors')} on this floor.</p><p>${heights(f)}</p>` }]; }),
-    ...nc.map((e) => ({ t: `Not counted: ${e.name}`, e, h: `<p class="why">${e.why || 'No reason is given.'}</p><p class="big">It is in none of the numbers.</p>${e.sizes.filter((s) => s.n != null).map((s) => `<p>${s.what.charAt(0).toUpperCase() + s.what.slice(1)}: <b>${s.n.toFixed(/²/.test(s.unit) ? 1 : 2)} ${s.unit}</b></p>`).join('')}<p>${e.f ? e.f.name : ''}</p>` })),
+    ...nc.map((e) => ({ t: `Not counted: ${e.name}`, e, h: `<p class="why">${e.why || 'No reason is given.'}</p><p class="big">It is in none of the numbers.</p>${e.sizes.filter((s) => s.n != null).map((s) => `<p>${s.what.charAt(0).toUpperCase() + s.what.slice(1)}: <b>${s.n.toFixed(2)} ${s.unit}</b></p>`).join('')}<p>${e.f ? e.f.name : ''}</p>` })),
     ...(no.length ? [{ t: 'Thrown out by our checks', go() { v.on.fill(true); }, lit: no.map((e) => e.id), h: `<p class="big">We read these on the drawings, then our own checks threw them out. Were we wrong?</p>${no.map((e) => btn(e, e.why || 'No reason is given.')).join('')}` }] : []),
     ...(lost.length || homeless.length ? [{ t: 'We can not show where', go() { v.on.fill(true); }, h: `<p class="big">These have no place in the house on this page. Please look for them on the drawings.</p>${lost.map((e) => btn(e, e.no_place || 'No reason is given.')).join('')}${homeless.length ? `<ul>${homeless.map(([l, f]) => `<li><span><b>${l.item}</b>, ${f}<small>${l.no_place}</small></span><b>${num(l)}</b></li>`).join('')}</ul>` : ''}` }] : []),
     ...data.open.slice(0, 3).map((q, i) => { const on = all.filter((e) => e.asks.includes(q)), e = on.length === 1 && show(on[0]) ? on[0] : null; return { t: `${RANK[i]}${on.length === 1 ? `: ${on[0].name}` : ''}`, e, go() { v.on.fill(true); }, lit: e ? null : on.filter(show).map((x) => x.id), h: `<p class="big">${q.text}</p>${e && e.main ? `<p>We counted <b>${num(e.main)}</b> of floor. ${e.f ? e.f.name : ''}.</p>` : on.length ? `<p>It is about ${on.length === 1 ? 'this' : `these ${on.length}`}:</p>${on.map((x) => btn(x, x.what)).join('')}` : '<p>It points to no one thing in the house.</p>'}` }; }),
@@ -72,7 +72,7 @@ $('#more').onclick = () => { const p = $('#pop'); p.hidden = !p.hidden; $('#more
 C.onclick = (e) => { if (e.target.closest('.x')) { v.pick(null); open(''); } if ('see' in e.target.dataset) $('#draw').click(); };
 const byLine = {};
 function lines(q = '') {
-  q = q.trim().toLowerCase(); const hit = (...w) => !q || w.join(' ').toLowerCase().includes(q); let n = 0;
+  q = q.trim().toLowerCase(); const hit = (...w) => !q || plain(w.join(' ')).toLowerCase().includes(q); let n = 0;
   const one = (l) => { const k = `l${n++}`; byLine[k] = l; return `<button class="l" data-l="${k}"><span>${l.item}${l.text ? `, ${l.text}` : ''}<small>${l.how || ''}</small></span><b>${num(l)}</b></button>`; };
   const thing = (e) => `<button class="l" data-e="${e.id}"><span>${e.name}${e.held === 'counted' ? '' : `<small>${e.held}</small>`}${e.main || !e.own.length ? '' : `<small>${e.own[0].item}</small>`}${show(e) ? '' : '<small>no place to show</small>'}</span><b>${e.main ? num(e.main) : e.own.length ? num(e.own[0]) : 'no number'}</b></button>`;
   $('#lines').innerHTML = [...v.floors, { name: 'Whole house', lines: data.rest, els: [], lost: some((e) => !e.f) }].map((f) => {

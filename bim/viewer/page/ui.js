@@ -3,11 +3,11 @@
 'use strict';
 const { LAYERS } = window.VIEWER;
 const $ = (s, r = document) => r.querySelector(s);
-const m = (v, d = 1) => v.toFixed(d), row = (a, b) => `<tr><td>${a}<td>${b}`;
+const m = (v) => v.toFixed(2) /* as the draft's own cells show it */, row = (a, b) => `<tr><td>${a}<td>${b}`;
 const from = (x) => (x.from ? `<small>${x.from}</small>` : '');
 const num = (l) => (l.n == null ? 'not known' : `${Number.isInteger(l.n) && !/^m[²\d]?$/.test(l.unit) ? l.n : m(l.n)} ${l.unit}`.trim());
 const size = (e, what) => { const s = e.sizes.find((q) => q.what.includes(what) && q.unit === 'm'); return s ? s.n : null; };
-const height = (e) => (e.top ? `${m(e.top.m - (e.foot ? e.foot.m : 0), 2)} m${from(e.top)}` : 'not known');
+const height = (e) => (e.top ? `${m(e.top.m - (e.foot ? e.foot.m : 0))} m${from(e.top)}` : 'not known');
 
 function front(e) { // one wall, seen from the front: its middle line rolled out flat, and its doors where they stand along it
   const len = size(e, 'length'); if (len == null) return '';
@@ -17,11 +17,11 @@ function front(e) { // one wall, seen from the front: its middle line rolled out
   return `<figure><svg viewBox="0 0 ${W} ${H + 42}" role="img" aria-label="This wall from the front">${known
     ? `<rect x="10" y="${Y(h)}" width="${len * k}" height="${h * ky}" fill="#cdbba6" stroke="#20262a"/>`
     : `<rect x="10" y="${Y(1)}" width="${len * k}" height="${ky}" fill="#e6ddd0"/><path d="M10 ${Y(1)}V${Y(0)}H${x(len)}V${Y(1)}" fill="none" stroke="#20262a"/><path d="M10 ${Y(1)}V${Y(2.1)}H${x(len)}V${Y(1)}" fill="none" stroke="#20262a" stroke-dasharray="5 5"/><text x="${wide ? x(len / 2) : x(len) + 8}" y="${Y(1.5)}" text-anchor="${wide ? 'middle' : 'start'}">height not known</text>`}
-    ${doors}<path d="M10 ${H + 24}H${x(len)}M10 ${H + 20}v8M${x(len)} ${H + 20}v8" stroke="#20262a"/><text x="${x(len / 2)}" y="${H + 39}" text-anchor="middle">${m(len, 2)} m</text></svg><figcaption>${e.line && e.line.length > 2 ? 'This wall from the front, rolled out flat' : 'This wall from the front'}${ds.length ? `. Coloured: ${ds.length === 1 ? 'its door' : 'its doors'}${ds.some((d) => d.h == null) ? '; drawn low, the height is not known' : ''}` : ''}${e.kind === 'out' ? '. Windows and outside doors are not measured' : ''}</figcaption></figure>`;
+    ${doors}<path d="M10 ${H + 24}H${x(len)}M10 ${H + 20}v8M${x(len)} ${H + 20}v8" stroke="#20262a"/><text x="${x(len / 2)}" y="${H + 39}" text-anchor="middle">${m(len)} m</text></svg><figcaption>${e.line && e.line.length > 2 ? 'This wall from the front, rolled out flat' : 'This wall from the front'}${ds.length ? `. Coloured: ${ds.length === 1 ? 'its door' : 'its doors'}${ds.some((d) => d.h == null) ? '; drawn low, the height is not known' : ''}` : ''}${e.kind === 'out' ? '. Windows and outside doors are not measured' : ''}</figcaption></figure>`;
 }
 function stair(e) { // the staircase from above: its place is all we hold
   const a = size(e, 'width'), b = size(e, 'length'); if (a == null || b == null) return ''; const k = Math.min(34, 200 / b), w = a * k, r = b * k;
-  return `<figure><svg viewBox="0 0 300 ${w + 44}" role="img" aria-label="The staircase from above"><rect x="60" y="8" width="${r}" height="${w}" fill="#b18bc9" stroke="#20262a"/><text x="${60 + r / 2}" y="${w + 30}" text-anchor="middle">${m(b, 2)} m</text><text x="54" y="${w / 2 + 13}" text-anchor="end">${m(a, 2)} m</text></svg><figcaption>The staircase from above. We hold only its place</figcaption></figure>`;
+  return `<figure><svg viewBox="0 0 300 ${w + 44}" role="img" aria-label="The staircase from above"><rect x="60" y="8" width="${r}" height="${w}" fill="#b18bc9" stroke="#20262a"/><text x="${60 + r / 2}" y="${w + 30}" text-anchor="middle">${m(b)} m</text><text x="54" y="${w / 2 + 13}" text-anchor="end">${m(a)} m</text></svg><figcaption>The staircase from above. We hold only its place</figcaption></figure>`;
 }
 function sure(e) { // how sure, and each question about it
   if (!e.sure && !e.asks.length) return ''; const calm = e.sure === 'no doubt found' || e.sure === 'by your answer';
@@ -32,8 +32,8 @@ const SEE = '<button class="see" data-see>Show the drawing under it</button>';
 function card(e) {
   const where = `<p class="where">${e.f ? e.f.name : ''}${e.kind !== 'gap' && e.what.toLowerCase() !== e.name.toLowerCase() ? `${e.f ? ', ' : ''}${e.what.toLowerCase()}` : ''}</p><h2>${e.name}</h2>`;
   if (e.kind === 'gap') return `${where}<p class="gone">We have no room, no wall and no stairs at this spot. It is in none of the numbers.</p><p>Look at the drawing under it: what should be here?</p>${SEE}`;
-  const big = e.main ? `<p class="num">${e.main.n == null ? 'not known' : m(e.main.n)} <small>${e.main.n == null ? '' : e.main.unit} floor</small></p>` : e.known === 'door' && size(e, 'width') != null ? `<p class="num">${m(size(e, 'width'), 2)} <small>m wide</small></p>` : '';
-  const mine = e.own.filter((l) => l !== e.main).map((l) => row(l.item, num(l))).join(''), sizes = e.sizes.map((s) => row(`${s.what.charAt(0).toUpperCase() + s.what.slice(1)}`, s.n == null ? `not known${from(s)}` : `${m(s.n, /2|²/.test(s.unit) ? 1 : 2)} ${s.unit}${from(s)}`)).join('');
+  const big = e.main ? `<p class="num">${e.main.n == null ? 'not known' : m(e.main.n)} <small>${e.main.n == null ? '' : e.main.unit} floor</small></p>` : e.known === 'door' && size(e, 'width') != null ? `<p class="num">${m(size(e, 'width'))} <small>m wide</small></p>` : '';
+  const mine = e.own.filter((l) => l !== e.main).map((l) => row(l.item, num(l))).join(''), sizes = e.sizes.map((s) => row(`${s.what.charAt(0).toUpperCase() + s.what.slice(1)}`, s.n == null ? `not known${from(s)}` : `${m(s.n)} ${s.unit}${from(s)}`)).join('');
   const tall = size(e, 'height') != null ? '' : e.known === 'room' ? row('Ceiling height', height(e)) : e.held === 'thrown out' || e.kind === 'nc' ? '' : row('Height', e.top ? height(e) : e.known === 'out' || e.known === 'in' ? 'not known, so drawn 1 m high' : 'not known');
   const lost = e.poly || e.pin ? '' : `<p class="why"><b>No place to show.</b> ${e.no_place || 'No reason is given.'}</p>`;
   const state = e.held === 'not counted' ? `<p class="why"><b>Not counted.</b> ${e.why || 'No reason is given.'}</p>` : e.held === 'thrown out' ? `<p class="why"><b>Thrown out by our checks.</b> ${e.why || 'No reason is given.'}</p>` : '';
@@ -43,7 +43,7 @@ function card(e) {
 // what is known of the heights of one floor, in words
 function heights(f) {
   const say = (k, name) => {
-    const w = f.els.filter((e) => e.kind === k); if (!w.length) return ''; const known = w.filter((e) => e.top), tall = (e) => m(e.top.m - (e.foot ? e.foot.m : 0), 2), one = new Set(known.map(tall)), src = [...new Set(known.map((e) => e.top.from).filter(Boolean))].join('; ');
+    const w = f.els.filter((e) => e.kind === k); if (!w.length) return ''; const known = w.filter((e) => e.top), tall = (e) => m(e.top.m - (e.foot ? e.foot.m : 0)), one = new Set(known.map(tall)), src = [...new Set(known.map((e) => e.top.from).filter(Boolean))].join('; ');
     if (!known.length) return `${name}: height not known, so drawn 1 m high.`;
     if (known.length === w.length && one.size === 1) return `${name}: ${tall(known[0])} m high${src ? ` (${src})` : ''}.`;
     if (known.length === w.length) return `${name}: each height is known, and they are not all the same. Click a wall to see its own.`;
