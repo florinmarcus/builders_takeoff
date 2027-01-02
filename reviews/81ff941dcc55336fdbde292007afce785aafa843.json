@@ -1,0 +1,88 @@
+{
+  "tree": "81ff941dcc55336fdbde292007afce785aafa843",
+  "head": "900099bfadeb780156b9c66c7e2af98214c75ef4",
+  "base": "b58307ffd2b99eb6bd6b32044ca7d13b85809de0",
+  "branch": "claude/gates-w1.590",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T07:08:30Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.590.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_gates.py",
+      "kind": "remark",
+      "problem": "Two refusals in the new `mains_own` have no test. gates.md says a join is still refused for a gate file that `main` took away, and the code also refuses a symlink in the folder (`(ROOT / f).is_symlink()`). The brief's principle 8 asks for a test of each thing that must stay refused.",
+      "fix": "Add two tests to the W1.590 block, each asserting `all(_refused())`: one where `main` deletes a gate file that the branch had and the branch joins it with `--no-commit`, and one where the working-folder gate file is replaced by a symlink to a file with `main`'s bytes (skipped where symlinks cannot be made)."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "remark",
+      "problem": "Under \"Which copy of the gate runs\", the text says all three copies run \"as it lies in its folder, committed or not\". That is false for the GitHub copy: the diagram just below says GitHub runs gates.py of the pushed commit, or of that commit joined with main, so uncommitted changes never run there.",
+      "fix": "Limit the sentence to the two local copies, for example: \"The two local copies run as they lie in their folder, committed or not; GitHub runs only what was pushed.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_sync.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_gates.py",
+          "kind": "remark",
+          "problem": "Two refusals in the new `mains_own` have no test. gates.md says a join is still refused for a gate file that `main` took away, and the code also refuses a symlink in the folder (`(ROOT / f).is_symlink()`). The brief's principle 8 asks for a test of each thing that must stay refused.",
+          "fix": "Add two tests to the W1.590 block, each asserting `all(_refused())`: one where `main` deletes a gate file that the branch had and the branch joins it with `--no-commit`, and one where the working-folder gate file is replaced by a symlink to a file with `main`'s bytes (skipped where symlinks cannot be made)."
+        }
+      ],
+      "seconds": 34.6,
+      "tokens": {
+        "input": 68578,
+        "output": 4689
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.590.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "remark",
+          "problem": "Under \"Which copy of the gate runs\", the text says all three copies run \"as it lies in its folder, committed or not\". That is false for the GitHub copy: the diagram just below says GitHub runs gates.py of the pushed commit, or of that commit joined with main, so uncommitted changes never run there.",
+          "fix": "Limit the sentence to the two local copies, for example: \"The two local copies run as they lie in their folder, committed or not; GitHub runs only what was pushed.\""
+        }
+      ],
+      "seconds": 32.3,
+      "tokens": {
+        "input": 204147,
+        "output": 4679
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 71.0,
+  "tokens": {
+    "input": 272725,
+    "output": 9368
+  }
+}

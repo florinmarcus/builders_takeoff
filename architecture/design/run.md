@@ -452,7 +452,7 @@ flowchart LR
 | `bim/run/refusals.py` | [not supported](#not-supported): the list, and the two ways to bring a floor back |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/on_picture.py` | [the number of a room on the second stop's picture](draft.md#on-the-picture), and the pictures beside the workbook |
-| `bim/run/view.py` | [the viewer's file](viewer.md), and the draft's edition |
+| `bim/run/view.py` | [the viewer's file](viewer.md) with its page beside it, and the draft's edition; the command names the page at its end |
 | `bim/run/listing.py` | floors to the list, it to the draft, [their part](part-of-a-job.md) cut |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
 | `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates. Where inside walls are priced by type the second stop has two more: `walls.png`, their numbers, and [`walls as drawn.png`](wall-types.md#a-wall-that-changes-kind-on-its-way), the same in the sheet's own colours |
