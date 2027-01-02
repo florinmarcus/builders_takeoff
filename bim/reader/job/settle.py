@@ -16,6 +16,7 @@ from bim.bimmodel.rules import (
     OVERLAP_M,
     TYPE_THICK_M,
 )
+from bim.reader.job.meets import is_none
 
 SHARE = 0.5                   # one wall: the two share more than this part of the thinner one's thickness
 
@@ -48,7 +49,8 @@ class _Seen:
 
 
 def settle(pieces: Sequence[Strip], traces: Sequence[Strip]) -> Settled:
-    """Traces in the order given; a settled trace stands as a piece for the next one."""
+    """Traces in the order given; a settled trace stands as a piece for the next one. One left with a face of no length meets nothing more: it is
+    handed on as it is, and the BIM model refuses it (W1.553)."""
     left, out, gave = list(pieces), [], []
     for t in traces:
         mine = [(p, seen) for p in (*left, *out) if (seen := _on(t, p))]
@@ -80,7 +82,7 @@ def settle(pieces: Sequence[Strip], traces: Sequence[Strip]) -> Settled:
 
 def _on(t: Strip, p: Strip) -> _Seen | None:
     """How the piece lies on the trace; None when they are two walls: side by side, end to end, or at an angle."""
-    if g.angle_between_deg(t.face_a, p.face_a) > BESIDE_DEG:
+    if _none(t, p) or g.angle_between_deg(t.face_a, p.face_a) > BESIDE_DEG:
         return None
     s, n = _seen(p, t), g.length(t.face_a)
     lo, hi = sorted((0.0, _thick(t)))
@@ -92,11 +94,13 @@ def _on(t: Strip, p: Strip) -> _Seen | None:
 def _stopped(t: Strip, o: Strip) -> Strip:
     """The trace, its end moved back to the near face of the wall it runs into. An end that comes out on the other side by
     more than a join is left: the BIM model refuses the crossing."""
-    if g.angle_between_deg(t.face_a, o.face_a) <= BESIDE_DEG:
+    if _none(t, o) or g.angle_between_deg(t.face_a, o.face_a) <= BESIDE_DEG:
         return t
     _, u, _ = _frame(t)
     a, b = _same_way(t, u)
     for back in (False, True):
+        if is_none((a, b)):                                      # its first end was moved as far as the second
+            break
         far, near = (0, 1) if back else (1, 0)
         end, start = g.midpoint(a[far], b[far]), g.midpoint(a[near], b[near])
         wall, side = sorted((o.face_a, o.face_b), key=lambda f: g.distance_to_line(start, f)), []
@@ -112,11 +116,15 @@ def _stopped(t: Strip, o: Strip) -> Strip:
 
 def _stands_in(p: Strip, t: Strip) -> bool:
     """All of the piece is in the thickness of a longer trace that runs another way, but for a join."""
-    if g.length(p.face_a) >= g.length(t.face_a) or g.angle_between_deg(p.face_a, t.face_a) <= BESIDE_DEG:
+    if _none(t, p) or g.length(p.face_a) >= g.length(t.face_a) or g.angle_between_deg(p.face_a, t.face_a) <= BESIDE_DEG:
         return False
     body = [*t.face_a, *reversed(_same_way(t, _frame(t)[1])[1])]
     return all(g.point_in(q, [body]) or min(g.distance_to_segment(q, (a, body[(i + 1) % 4])) for i, a in enumerate(body)) <= JOIN_M
                for q in (*p.face_a, *p.face_b))
+
+
+def _none(*strips: Strip) -> bool:
+    return any(is_none((s.face_a, s.face_b)) for s in strips)
 
 
 def _meet(f: Line, h: Line) -> Pt:

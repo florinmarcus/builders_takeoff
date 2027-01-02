@@ -15,6 +15,7 @@ from bim.bimmodel.regions import (
     Pier,
     Region,
     empty_regions,
+    no_body,
     region_at,
 )
 from bim.bimmodel.room_rules import AREA_PCT, FIT_M, TOUCH_M
@@ -171,7 +172,10 @@ def _is_door(d: Swing, walls: Sequence[tuple[Line, Line]]) -> bool:
 
 
 def _parts(pair: tuple[int, int], regions: Sequence[Region], body: tuple[Pt, ...], near: float, without: Callable[[Sequence[Pier]], list[Region]]) -> bool:
-    """Does the space these two make fall apart, if this wall stood in it? What is thinner than `near` is a slit beside a wall, no space."""
+    """Does the space these two make fall apart, if this wall stood in it? What is thinner than `near` is a slit beside a wall, no space.
+    Beside a wall whose faces lie on one line or cross, no space can be told: it stays a sign (W1.553, W1.563)."""
+    if no_body(body):
+        return True
     inside = _middle(regions[pair[0]])
     whole = next((r for r in without(()) if g.point_in(inside, r.points)), None)
     if whole is None:

@@ -1,0 +1,88 @@
+{
+  "tree": "fd4c05d4ffb4c6e7570ddc7c27957cdb0695ec3c",
+  "head": "547b9317c107e64f21466f006b42bab3f6cb25b8",
+  "base": "7c8c4e2e112275944000dd3b7f0f5e1364e86bba",
+  "branch": "claude/bim-w1.553",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:22:45Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.553.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/parking-lot.md",
+      "kind": "remark",
+      "problem": "The brief leaves the better cut to P617, but the P617 row only records spoiled strips that the BIM model refuses or that are cut short. It says nothing of the case this change found: on P-011, first floor, a 31 mm strip is cut to 5,002 mm and stands (at step 04 one wall more is held). With the limit now 1 km, that strip is offered again, as on main.",
+      "fix": "Add to the P617 row that a spoiled cut can also come out long and be held (P-011, first floor: 31 mm cut to 5,002 mm), so the fix must cover strips that are lengthened as well as ones refused or shortened."
+    },
+    {
+      "file": "architecture/design/model-calls.md",
+      "kind": "remark",
+      "problem": "The `lines.py` row says a strip that comes out over a km long on paper is told, not offered. `lines.py` has no such check. It is `FAR_MM` in `from_strips` in `bim/reader/floor/walls.py`, so a session changing the limit would look in the wrong file.",
+      "fix": "Move the km clause to the `walls.py`, `wall_ends.py` row, for example \"`from_strips` tells a strip cut to over a km on paper as not measured (W1.553)\". Keep only the \"not at a side it runs along\" clause in the `lines.py` row."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/walls.py",
+        "tests/test_random_floors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/parking-lot.md",
+          "kind": "remark",
+          "problem": "The brief leaves the better cut to P617, but the P617 row only records spoiled strips that the BIM model refuses or that are cut short. It says nothing of the case this change found: on P-011, first floor, a 31 mm strip is cut to 5,002 mm and stands (at step 04 one wall more is held). With the limit now 1 km, that strip is offered again, as on main.",
+          "fix": "Add to the P617 row that a spoiled cut can also come out long and be held (P-011, first floor: 31 mm cut to 5,002 mm), so the fix must cover strips that are lengthened as well as ones refused or shortened."
+        }
+      ],
+      "seconds": 26.3,
+      "tokens": {
+        "input": 154646,
+        "output": 3449
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-walls.md",
+        "requirements/briefs/W1.553.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/model-calls.md",
+          "kind": "remark",
+          "problem": "The `lines.py` row says a strip that comes out over a km long on paper is told, not offered. `lines.py` has no such check. It is `FAR_MM` in `from_strips` in `bim/reader/floor/walls.py`, so a session changing the limit would look in the wrong file.",
+          "fix": "Move the km clause to the `walls.py`, `wall_ends.py` row, for example \"`from_strips` tells a strip cut to over a km on paper as not measured (W1.553)\". Keep only the \"not at a side it runs along\" clause in the `lines.py` row."
+        }
+      ],
+      "seconds": 16.7,
+      "tokens": {
+        "input": 72147,
+        "output": 2536
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 43.1,
+  "tokens": {
+    "input": 226793,
+    "output": 5985
+  }
+}

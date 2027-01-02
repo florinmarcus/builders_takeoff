@@ -22,6 +22,8 @@ from bim.bimmodel.rules import JOIN_M
 
 GRID = 10_000                # points are snapped to 1 / GRID m
 REACH_M = 0.0003             # an end run on to the body beside it goes this far in, more than the grid
+HAIR = Fraction(1, 1_000_000)
+FLAT = "it has no thickness"
 AHEAD_M = 50.0               # free_ends looks this far ahead for the next wall
 
 ROUND = "round"              # open_spaces: the id of the line pulled round everything held
@@ -75,6 +77,25 @@ def body_of(w: Wall) -> list[Pt]:
     return [w.face_a[0], w.face_a[1], w.face_b[1], w.face_b[0]]
 
 
+class NoBody(ValueError):
+    """A shape offered as a pier that no space can be told beside. `id`: which, for whoever can go on without it."""
+
+    def __init__(self, i: str, why: str):
+        super().__init__(f"{i} is no body beside which a space can be told: {why}.")
+        self.id = i
+
+
+def no_body(corners: Sequence[Pt]) -> str | None:
+    """Why these corners in order are no body that stands on a floor: no area on the grid, or a corner turned inwards by more than the grid may do (W1.563)."""
+    pts, _ = _turned([_snap(p) for p in corners], [("other", None, None)] * len(corners))
+    for k, p in enumerate(pts):
+        before, after = pts[k - 1], pts[(k + 1) % len(pts)]
+        d, by = _sub(after, before), _cross(_sub(p, before), _sub(after, p))
+        if by < 0 and by * by > _dot(d, d) * Fraction(REACH_M) ** 2:
+            return "its sides cross, or a corner of it is turned inwards"
+    return FLAT if sum(_cross(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)) == 0 else None
+
+
 def region_at(regions: Iterable[Region], p: Pt) -> Region | None:
     return next((r for r in regions if g.point_in(p, r.points)), None)
 
@@ -121,8 +142,15 @@ def open_spaces(walls: Iterable[Wall], piers: Sequence[Pier] = ()) -> list[Regio
 
 
 def _bodies(walls: Sequence[Wall], piers: Sequence[Pier]) -> list[tuple[list[XPt], list[Tag]]]:
-    return [_body(w, walls) for w in walls] + [
-        _turned([_snap(p) for p in x.corners], [("other", x.id, None)] * len(x.corners)) for x in piers]
+    """A pier with no thickness takes no space, and is none; any other shape that is no body is refused (W1.563)."""
+    out = [_body(w, walls) for w in walls]
+    for x in piers:
+        why = no_body(x.corners)
+        if why and why != FLAT:
+            raise NoBody(x.id, why)
+        if not why:
+            out.append(_proper(*_turned([_snap(p) for p in x.corners], [("other", x.id, None)] * len(x.corners))))
+    return out
 
 
 def _pulled_round(points: Iterable[XPt]) -> list[XPt]:
@@ -244,9 +272,37 @@ def _body(w: Wall, walls: Sequence[Wall]) -> tuple[list[XPt], list[Tag]]:
         if d <= JOIN_M:
             a[at] = _on(w.face_a[back], w.face_a[at], d + REACH_M)
             b[at] = _on(w.face_b[back], w.face_b[at], d + REACH_M)
+    if _turns_inwards([a[0], a[1], b[1], b[0]]):
+        a, b = (a, _level(b, a)) if math.dist(*a) >= math.dist(*b) else (_level(a, b), b)
     pts = [_snap(p) for p in (a[0], a[1], b[1], b[0])]
     tags: list[Tag] = [("wall", w.id, "a"), ("end", w.id, None), ("wall", w.id, "b"), ("end", w.id, None)]
-    return _turned(pts, tags)
+    return _proper(*_turned(pts, tags))
+
+
+def _turns_inwards(body: Sequence[Pt]) -> bool:
+    turns = [g.cross(g.sub(body[(i + 1) % 4], p), g.sub(body[(i + 2) % 4], body[(i + 1) % 4])) for i, p in enumerate(body)]
+    return min(turns) < 0 < max(turns)
+
+
+def _level(short: Sequence[Pt], sound: Sequence[Pt]) -> list[Pt]:
+    """A short face that leans as little as the BIM model lets it may still cross the long one where it is run on, and no space can be told beside such a
+    body (W1.563). So for the body alone it runs the way the long one runs, at its own average distance."""
+    d, at = g.sub(sound[1], sound[0]), sound[0]
+    n2 = g.dot(d, d)
+    off = sum(g.cross(d, g.sub(p, at)) for p in short) / 2 / n2
+    return [(at[0] + d[0] * s - d[1] * off, at[1] + d[1] * s + d[0] * off) for s in (g.dot(g.sub(p, at), d) / n2 for p in short)]
+
+
+def _proper(pts: list[XPt], tags: list[Tag]) -> tuple[list[XPt], list[Tag]]:
+    """A corner that the run on, or the grid, turned inwards by a hair is set on the line between its neighbours, and a
+    millionth of that line outwards (W1.563): `_sides` needs bodies with no corner turned inwards."""
+    for k, p in enumerate(pts):
+        before, after = pts[k - 1], pts[(k + 1) % len(pts)]
+        d = _sub(after, before)
+        if _cross(_sub(p, before), _sub(after, p)) < 0:
+            f = _dot(_sub(p, before), d) / _dot(d, d)
+            pts[k] = before[0] + d[0] * f + d[1] * HAIR, before[1] + d[1] * f - d[0] * HAIR
+    return pts, tags
 
 
 def _turned(pts: list[XPt], tags: list[Tag]) -> tuple[list[XPt], list[Tag]]:
@@ -419,5 +475,5 @@ def _runs_on(before, piece) -> bool:
     return before[2] == piece[2] and _cross(_sub(before[1], before[0]), _sub(piece[1], piece[0])) == 0
 
 
-__all__ = ["ClosingLine", "FreeEnd", "Pier", "Region", "body_of", "empty_regions", "free_ends", "open_spaces",
+__all__ = ["FLAT", "ClosingLine", "FreeEnd", "NoBody", "Pier", "Region", "body_of", "empty_regions", "free_ends", "no_body", "open_spaces",
            "outside_edges", "region_at"]
