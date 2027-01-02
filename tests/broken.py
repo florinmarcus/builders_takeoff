@@ -10,6 +10,7 @@ import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import FrameType
 
 ENV, TOOL = "BT_BROKEN", 4
 OURS = ("ai/", "bim/", "proto/")
@@ -21,6 +22,15 @@ class Planted(Exception):
     """Of no kind that our code knows, so only what catches everything can catch it."""
 
 
+def _is_loading(f: FrameType | None, base: str) -> bool:
+    """Whether a file of ours is being imported above this call."""
+    while f is not None:
+        if f.f_code.co_name == "<module>" and f.f_globals.get("__name__") != "__main__" and f.f_code.co_filename.startswith(tuple(base + x for x in OURS)):
+            return True
+        f = f.f_back
+    return False
+
+
 def watch(root: Path, at: str, seen: Callable[[str], None], hit: Callable[[str], None]) -> None:
     """From now on, in every thread: each function of ours that begins is `seen`, by "FILE:LINE NAME" of where it stands; the one that is `at` breaks."""
     m, base = sys.monitoring, f"{root}/"
@@ -28,6 +38,8 @@ def watch(root: Path, at: str, seen: Callable[[str], None], hit: Callable[[str],
     def begins(code, _):
         if not code.co_filename.startswith(base) or not code.co_flags & CO_OPTIMIZED or code.co_name.startswith(NO_NAME):
             return m.DISABLE
+        if _is_loading(sys._getframe(1), base):               # no log can be open yet: it is looked at when it begins again
+            return None
         its = f"{code.co_filename[len(base):]}:{code.co_firstlineno} {code.co_name}"
         if its != at:
             if its.startswith(OURS):

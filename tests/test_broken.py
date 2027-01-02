@@ -1,11 +1,13 @@
 """W1.575: an error planted in a function of any layer is in the run's log with its very line (design: architecture/design/faults.md, "How it stays true").
 
 A lot says which functions; its number is printed. The same ones again: `BT_LOT=NUMBER`. Every one: `BT_LOT=all`, and then it takes long."""
+import ast
 import functools
 import gc
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -34,10 +36,12 @@ def drawn_by_lot(called, each):
 
 
 def told(home):
-    """The line of each planted error that the log holds: the last of ours that it went through."""
+    """The line of each planted error that the log holds: the last of ours that it went through; of a step that broke before its top had begun, as Python printed it."""
     log = home / faults.NAME
     entries = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
-    return {[x for x in c["lines"] if not x.startswith(("/", "tests/broken.py"))][-1] for e in entries for c in e.get("chain", ()) if c["error"] == "Planted"}
+    chains = {[x for x in c["lines"] if not x.startswith(("/", "tests/broken.py"))][-1] for e in entries for c in e.get("chain", ()) if c["error"] == "Planted"}
+    printed = re.findall(rf'File "{re.escape(str(ROOT))}/(\S+)", line (\d+), in (\S+)', "\n".join(e.get("printed", "") for e in entries if "chain" not in e))
+    return chains | {f"{file}:{line} {name}" for file, line, name in printed}
 
 
 def in_this_process(home, at=""):
@@ -102,6 +106,17 @@ def drawn(home, at="", seen=""):
         job.answer(folder.parent, says="yes")
     go("--no-answer")
     return job.run
+
+
+@pytest.mark.bim
+@pytest.mark.parametrize("of", ["bim/step.py main", "bim/faults.py show_in"])
+def test_what_breaks_a_step_before_its_top_has_begun_is_in_the_log_too(tmp_path, of):
+    pytest.importorskip("pymupdf")
+    file, name = of.split()
+    n, = (n.lineno for n in ast.walk(ast.parse((ROOT / file).read_text(encoding="utf-8"))) if isinstance(n, ast.FunctionDef) and n.name == name)
+    home = drawn(tmp_path / "broken", f"{file}:{n} {name}")
+    hit = set((home.parent / "hit").read_text(encoding="utf-8").splitlines())
+    assert hit and hit <= told(home)
 
 
 @pytest.mark.bim

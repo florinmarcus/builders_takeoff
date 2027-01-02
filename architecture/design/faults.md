@@ -28,7 +28,7 @@ flowchart BT
 | 5 | What was recovered is logged too, as recovered, with its cause |
 | 6 | `SystemExit` is raised by a command's own `main`, nowhere below |
 | 7 | A "no" of the BIM model's validator is an answer and no error: it is returned |
-| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered. (`ai/tasks.py` does so too; no run comes through it, only the scorers) |
+| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered. `faults.log_to`, round the whole command, logs what trips before or after the run, and lets it go on. (`ai/tasks.py` catches everything too; no run comes through it, only the scorers) |
 | 9 | Each thread and each process has a top: of two floors that break at once, both are logged |
 
 ## The kinds
@@ -101,7 +101,7 @@ Below a command a stop is raised by its kind. `with faults.command():` round its
 Two tests (W1.575).
 
 - **A list of every place that catches**, `tests/caught.txt`: the file, the function, what it catches, and why: it goes on another way, it adds what it knows, it is a top, it ends a command, or no run comes through it. `tests/test_caught.py` reads the code of the run
-  and is red at a place that is not on the list, at a bare `except` and at `from None`. What catches everything must be a top. What catches types as wide as `ValueError` must say round what: data from outside, never our own code. A command's own exit (rule 6) is on the same list.
+  and is red at a place that is not on the list, at a bare `except` and at `from None`. What catches everything must be a top. What catches types as wide as `ValueError` must say round what: data from outside, and never our own code but for the one place [below](#whose-fault-is-it-the-ais-answer-or-our-check). A command's own exit (rule 6) is on the same list.
 - **An error planted in any function**, `tests/test_broken.py`: it breaks as the function begins, and the log must have its very line. A lot picks the functions, some of each folder, and its number is printed: `BT_LOT=NUMBER` gives the same ones again, `BT_LOT=all` takes every one.
   In CI a whole run with made-up steps: the list, the draft, the BIM model, the run. With `-m bim` the reader too, on two drawn floors.
 
