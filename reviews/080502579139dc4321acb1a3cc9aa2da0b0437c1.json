@@ -1,0 +1,101 @@
+{
+  "tree": "080502579139dc4321acb1a3cc9aa2da0b0437c1",
+  "head": "9e669b77237f83df7e560a0ad6aab0e075ebfbf6",
+  "base": "9541f18daded3d6d6feb03cd462256d8ed6f09bc",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:49:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.600.md",
+    "requirements/briefs/W1.591.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/viewer/page/ui.js",
+      "kind": "remark",
+      "problem": "In sure(), take a thing with no `sure` word whose own questions are all answered (for example a glass screen, which has sure null, once its screen question is answered). `word` is still 'We ask you:' because `e.mine.length` is set. `open` is empty, so the card reads 'We ask you:' with nothing under it, followed by 'By your answer:'.",
+      "fix": "Use 'We ask you:' only when at least one of `e.mine` is unanswered (compute `open` before `word`), and add a card test for a thing with sure null whose question is answered."
+    },
+    {
+      "file": "architecture/design/viewer.md",
+      "kind": "remark",
+      "problem": "Under \"New, or there already\", the doc says \"So the new metres in colour are the draft's own total, floor by floor\". That holds only for inside walls on a floor the draft totals. By the same section and `states.py`, an outside wall is coloured new by the old plan or by \"all is new\". With \"all is new\", any wall stretch left over is also coloured new, including walls that are not in that total.",
+      "fix": "Narrow the sentence to what is true, for example: \"So on inside walls, the metres that the draft adds up as new are new in colour. Outside walls, and under 'all is new' walls the draft does not count, can be new in colour and are in no total of new inside walls.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held/state.py",
+        "bim/joblist/held/storey.py",
+        "bim/viewer/house.schema.json",
+        "bim/viewer/page/draw.js",
+        "bim/viewer/page/page.js",
+        "bim/viewer/page/palettes.js",
+        "bim/viewer/page/read.js",
+        "bim/viewer/page/ui.js",
+        "bim/viewer/page/viewer.css",
+        "bim/viewer/scene.py",
+        "bim/viewer/states.py",
+        "tests/data/viewer/steps.js",
+        "tests/test_viewer_page.py",
+        "tests/test_viewer_scene.py",
+        "tests/test_viewer_states.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/viewer/page/ui.js",
+          "kind": "remark",
+          "problem": "In sure(), take a thing with no `sure` word whose own questions are all answered (for example a glass screen, which has sure null, once its screen question is answered). `word` is still 'We ask you:' because `e.mine.length` is set. `open` is empty, so the card reads 'We ask you:' with nothing under it, followed by 'By your answer:'.",
+          "fix": "Use 'We ask you:' only when at least one of `e.mine` is unanswered (compute `open` before `word`), and add a card test for a thing with sure null whose question is answered."
+        }
+      ],
+      "seconds": 73.6,
+      "tokens": {
+        "input": 216602,
+        "output": 9683
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/viewer-look.md",
+        "architecture/design/viewer.md",
+        "requirements/briefs/W1.600.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/viewer.md",
+          "kind": "remark",
+          "problem": "Under \"New, or there already\", the doc says \"So the new metres in colour are the draft's own total, floor by floor\". That holds only for inside walls on a floor the draft totals. By the same section and `states.py`, an outside wall is coloured new by the old plan or by \"all is new\". With \"all is new\", any wall stretch left over is also coloured new, including walls that are not in that total.",
+          "fix": "Narrow the sentence to what is true, for example: \"So on inside walls, the metres that the draft adds up as new are new in colour. Outside walls, and under 'all is new' walls the draft does not count, can be new in colour and are in no total of new inside walls.\""
+        }
+      ],
+      "seconds": 40.8,
+      "tokens": {
+        "input": 311216,
+        "output": 5970
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 114.6,
+  "tokens": {
+    "input": 527818,
+    "output": 15653
+  }
+}
