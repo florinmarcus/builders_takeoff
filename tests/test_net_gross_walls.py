@@ -595,3 +595,15 @@ def test_the_command_names_such_a_house_and_the_others_have_their_sums(tmp_path,
     nw.main([str(tmp_path / "m"), "--old", str(tmp_path / "n"), "--new", str(tmp_path / "n"), "--saved"])
     got = capsys.readouterr().out.split("Verdict on")[0]
     assert "Not measured by us, so with no score: P-999, floor 1." in got and "| all | 6.0 | 6.0 | +0.0 (+0%) | 0.0 (0%) |" in got and "| P-999 |" not in got
+
+
+def test_a_blind_set_calls_no_house_whole_by_the_floors_that_were_measured_alone(tmp_path, capsys):
+    """The ground floor did not run, and nobody measured its inside walls: "1 of 1 floors, and 1 of 1 houses whole" would hide it."""
+    measured, mine = houses({"walls": [OUTER, IN], "not_measured": ["inside"]}, {"walls": [OUTER, IN]})
+    mine["houses"]["P-999"]["floors"][0] |= {"ran": False, "walls": [], "told": "x"}
+    for name, x in (("m", measured), ("n", mine)):
+        (tmp_path / name).write_text(json.dumps(x))
+    nw.main([str(tmp_path / "m"), "--new", str(tmp_path / "n")])
+    got = capsys.readouterr().out
+    assert "1. Did it run? 1 of 1 floors whose inside walls were measured." in got and "1. Did it run? 1 of 2 floors whose outside walls were measured. Not: P-999, floor 1: 6.0 m" in got
+    assert "with no score: P-999, floor 1." in got and "houses whole" not in got

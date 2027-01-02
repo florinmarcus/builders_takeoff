@@ -410,7 +410,7 @@ def table(title: str, houses: Mapping[str, Metres], kind: str = "inside") -> lis
 def main(argv: Sequence[str] | None = None) -> int:
     for kind, (what, _) in TABLES.items():
         compared(sys.argv[1:] if argv is None else argv, lambda m, o, k=kind: score(m, o, k), lambda t, h, k=kind: table(t, h, k), f"the length of {what}", "m",
-                 lambda m, k=kind: not_measured(m, k))
+                 lambda m, k=kind: not_measured(m, k), whose=f" whose {what} were measured")
         print()
     return 0
 
