@@ -19,6 +19,7 @@ import pymupdf
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
+from bim import faults
 from bim.bimmodel import Source
 from bim.draft import takeoff as dr
 from bim.draft import workbook
@@ -190,9 +191,10 @@ class Scripts:
                 else:
                     tell(step, DONE)
             if got["failed"]:
-                on = f". {'Once that is mended, to' if got.get('ours') else 'To'} go on from that step, "
+                got = _told_before(got["failed"]) | got
+                on = f". {'Once that is mended, to' if got['ours'] else 'To'} go on from that step, "
                 self.failed[f"The stairs of {f.name} are" if name == STAIRS else f"{f.name} is"] = f"{got['failed'].rstrip('.')}{on}type: {self.command(f.name)}"
-                why = f"{got.get('told', 'the terminal says why').rstrip('.')}{on}start the same run again with --read-again '{f.name}'"
+                why = f"{got['told'].rstrip('.')}{on}start the same run again with --read-again '{f.name}'"
                 if name != STAIRS:
                     return Read(got["scale"], plain(got["how"]), why)
                 no_stairs = why                               # the last steps, and no other stands on them: the floor is listed without
@@ -339,6 +341,14 @@ class Scripts:
         scale = json.loads(log.read_text(encoding="utf-8"))["scale"] if log.exists() else None
         with PDF:
             return pictures.plain(plan, f.box_mm, scale) if scale and plan.exists() else None
+
+
+def _told_before(failed: str) -> dict[str, object]:
+    """What a step that failed under a version before W1.567 saved, as one line of words, told as today: whether it is ours, and what may be passed on."""
+    step, _, why = failed.partition(": ")
+    error, _, words = why.removeprefix(faults.FAULT).partition(": ")
+    got = faults.Told(faults.OURS, error, words) if why.startswith(faults.FAULT) else faults.Told(faults.REFUSED, text=why)
+    return {"told": f"{step}: {got.shared()}", "ours": got.is_ours}
 
 
 def _script(name: str) -> list[str]:
