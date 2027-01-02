@@ -32,6 +32,7 @@ NOT_THERE = (
     ("Glass screens", "They are no thing of the BIM model yet."),
 )
 NO_LINE = "No line of the draft counts it."
+NO_OUTLINE = "Its name was read, and no line round it, so it has no area."
 NOT_THEIRS = "You said that it is not your work."
 
 
@@ -171,6 +172,8 @@ class _House:
     def _id(self, storey: str, i: str) -> str | None:
         """The name in the file of a thing held. Two parts of the list may each have an R1, and the floor tells them apart;
         a line may name a hole of the floor above."""
+        if storey not in self.held:
+            return None
         m = self.held[storey].model
         x = next((of[i] for of in (m.rooms, m.walls, m.openings, m.lone_doors, m.holes) if i in of), None)
         st = m.rooms[m.ceiling_holes[i].room].storey if i in m.ceiling_holes else x.storey if x else None
@@ -210,7 +213,7 @@ class _House:
     def _is_used(self, st: str, i: str) -> bool:
         """Whether any line of the draft has it: an open way is no item of its own, and comes off the walls."""
         m = self.held[st].model
-        return any(i in x.line.elements for x in self.own if self.held[x.line.storey].model is m)
+        return any(i in x.line.elements for x in self.own if x.line.storey in self.held and self.held[x.line.storey].model is m)
 
     # ---- the things -----------------------------------------------------------------------------------------------------------------------------
 
@@ -225,8 +228,9 @@ class _House:
             *self._not_held(h, st),
         ]
 
-    def _thing(self, st: str, i: str, kind: str, **more: object) -> dict:
-        """Everything a thing has, null where nothing is known."""
+    def _thing(self, st: str, i: str, kind: str, *parts: Mapping[str, object]) -> dict:
+        """Everything a thing has, null where nothing is known. `parts`: what is known of it, and where two speak of the same field the later one counts:
+        so a thing that is not counted keeps nothing of how sure we would be."""
         return {
             "id": f"{self.floors[st]}-{i}",
             "floor": self.floors[st],
@@ -244,7 +248,7 @@ class _House:
             "first_seen": None,
             "why": None,
             "questions": [],
-            **more,
+            **{k: v for part in parts for k, v in part.items()},
         }
 
     def _room(self, h: Held, r: Room) -> dict:
@@ -261,14 +265,15 @@ class _House:
         if r.ceiling in ("flat", "not said") and words.is_known(r.height):
             of["top"] = words.level(r.height.number, words.height_from(h, r.id, r.height))
         if its:
-            return self._thing(st, r.id, "room", **of)
+            return self._thing(st, r.id, "room", of)
         area = words.size("area, not in the draft", r.outline_area, "m2", words.FROM[r.outline_basis])
         why = (
             NOT_THEIRS
             if any(x.line.storey == st and x.line.room == r.id for x in self.d.not_theirs)
-            else h.no_floor.get(r.id) or (f"It is smaller than {SCRAP_M2:g} m2." if (r.outline_area or 0) < SCRAP_M2 else NO_LINE)
+            else h.no_floor.get(r.id)
+            or (NO_OUTLINE if r.outline_area is None else f"It is smaller than {SCRAP_M2:g} m2." if r.outline_area < SCRAP_M2 else NO_LINE)
         )
-        return self._thing(st, r.id, "room" if h.is_listed(r.id) else "space", **{**of, "held": NOT_COUNTED, "sure": None, "sizes": [area], "why": why})
+        return self._thing(st, r.id, "room" if h.is_listed(r.id) else "space", of, {"held": NOT_COUNTED, "sure": None, "sizes": [area], "why": why})
 
     def _wall(self, h: Held, w: Wall) -> dict:
         its = self._lines_of(w.storey, w.id, OF_WALLS)
@@ -278,16 +283,15 @@ class _House:
             w.storey,
             w.id,
             "outside wall" if w.external else "inside wall",
-            **self._said(w.storey, w.id, its, items=(li.OUTSIDE_WALL, li.ROUND) if w.external else (li.INSIDE_WALL, *db.AREAS)),
-            **self._held(its),
-            **_place([_ring([*w.face_a, *reversed(w.face_b)])]),
-            middle=[_mm(w.start), _mm(w.end)],
-            foot=words.level(0, "the floor") if foot is None else words.level(-foot.number, words.FROM[foot.basis]) if words.is_known(foot) else None,
-            top=words.level(high.number, whence) if words.is_known(high) else None,
-            sizes=[
-                words.size("length along the middle", w.length, "m", words.FROM[w.basis]),
-                words.size_of("thickness", w.thickness_value),
-            ],
+            self._said(w.storey, w.id, its, items=(li.OUTSIDE_WALL, li.ROUND) if w.external else (li.INSIDE_WALL, *db.AREAS)),
+            self._held(its),
+            _place([_ring([*w.face_a, *reversed(w.face_b)])]),
+            {
+                "middle": [_mm(w.start), _mm(w.end)],
+                "foot": words.level(0, "the floor") if foot is None else words.level(-foot.number, words.FROM[foot.basis]) if words.is_known(foot) else None,
+                "top": words.level(high.number, whence) if words.is_known(high) else None,
+                "sizes": [words.size("length along the middle", w.length, "m", words.FROM[w.basis]), words.size_of("thickness", w.thickness_value)],
+            },
         )
 
     def _held(self, its: Sequence) -> dict:
@@ -303,7 +307,7 @@ class _House:
             o.storey,
             o.id,
             kind,
-            **{
+            {
                 "name": o.mark,
                 **self._said(o.storey, o.id, its, o.width.basis if way else None, () if way else (KINDS[kind],)),
                 **self._held(its or way and self._is_used(o.storey, o.id)),
@@ -322,7 +326,7 @@ class _House:
             x.storey,
             x.id,
             "door with no wall held",
-            **{
+            {
                 "name": x.mark,
                 **self._said(x.storey, x.id, its),
                 **self._held(its),
@@ -343,7 +347,7 @@ class _House:
                     st,
                     x.id,
                     kind,
-                    **{"name": name, **self._said(st, x.id, [], x.basis), **self._held(self._is_used(st, x.id)), **_place([_ring(x.outline)]), "foot": foot},
+                    {"name": name, **self._said(st, x.id, [], x.basis), **self._held(self._is_used(st, x.id)), **_place([_ring(x.outline)]), "foot": foot},
                 )
             )
         return out
@@ -357,7 +361,7 @@ class _House:
                     st,
                     f"lost{n}",
                     "room",
-                    **{
+                    {
                         "name": called.rpartition(", ")[0] if m2 else called,
                         "held": THROWN_OUT,
                         "why": said,
@@ -374,7 +378,7 @@ class _House:
                     st,
                     f"space{n}",
                     "space",
-                    **{
+                    {
                         "held": NOT_COUNTED,
                         "why": s.why,
                         **_place([], s.at),
@@ -389,14 +393,16 @@ class _House:
                     st,
                     f"out{n}",
                     "door",
-                    name=x.tag,
-                    held=THROWN_OUT,
-                    at=_mm(x.at),
-                    why="It went with its wall: you said that no wall stands there." if x.wall_m else "You said that there is no door here.",
+                    {
+                        "name": x.tag,
+                        "held": THROWN_OUT,
+                        "at": _mm(x.at),
+                        "why": "It went with its wall: you said that no wall stands there." if x.wall_m else "You said that there is no door here.",
+                    },
                 )
             )
         for n, x in enumerate(dict.fromkeys((d.place, d.text, d.answer) for d in h.doubts if d.kind == "wall_out" and d.storey == st), 1):
-            out.append(self._thing(st, f"nowall{n}", "inside wall", held=THROWN_OUT, no_place="We did not keep where it stood.", why=x[1]))
+            out.append(self._thing(st, f"nowall{n}", "inside wall", {"held": THROWN_OUT, "no_place": "We did not keep where it stood.", "why": x[1]}))
         return out
 
     def _about(self, of: Iterable[db.Doubt]) -> list[str]:
