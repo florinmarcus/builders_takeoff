@@ -1,0 +1,111 @@
+{
+  "tree": "ee648aedc86a1152fe5ce89973a6765fa3eaf831",
+  "head": "0af73120e41ab0a6e0f6698cb7192ed2c5bf987e",
+  "base": "5b31caf4f2e389c5e5690c2608bd2e4ca329f963",
+  "branch": "claude/bim-w1.592",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T08:44:11Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.592.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_run_parts.py",
+      "kind": "remark",
+      "problem": "The new test was inserted into the middle of `test_every_need_of_a_house_is_in_one_kind_of_work_and_every_doubt_has_a_size`. The two lines that check every asked doubt has a size (`asked = ...` and `assert sorted(money.SIZE) ...`) now end `test_the_extras_of_dry_lining_are_said_once_to_be_not_measured`. They run three times there under an unrelated name, and the original test no longer checks what its name says.",
+      "fix": "Move those two lines back under `test_every_need_of_a_house_is_in_one_kind_of_work_and_every_doubt_has_a_size`, directly after its `sorted(n for w in work.WORKS ...)` assert. Put the parametrised dry lining test after it."
+    },
+    {
+      "file": "bim/joblist/needs.py",
+      "kind": "remark",
+      "problem": "The dry lining extras entry under \"Not measured\" (in needs.py, work.py, takeoff.py and its test) is committed as W1.592. The W1.592 brief covers only the first sheet's words on old and new walls, and says nothing of dry lining extras.",
+      "fix": "Add this item to the \"In scope\" section of requirements/briefs/W1.592.md, or give it its own brief and item ID."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The line says \"Not measured\" goes by money, biggest first, from results/money.md, and now names the dry lining extras. money.md has no row for these extras. The nearest is \"the rest: stairs, steel, trims\" at 6%. Yet `takeoff.MONEY` puts the extras above foundations, windows, outside doors and outside walls, and windows and outside doors (8%) and outside wall areas (7%) rank higher in money.md. So the extras' place has no source, and the sentence reads as if it had one.",
+      "fix": "Either move the extras entry in `takeoff.MONEY` down beside stairs, balustrades and lift (the \"trims\" row), or say on this page that money.md does not rank the extras and give the reason for their place."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The change records a new \"Not measured\" entry for dry lining extras under W1.592. The brief requirements/briefs/W1.592.md puts only the first sheet's words on old and new walls in scope, and does not ask for this entry.",
+      "fix": "Add the dry lining extras entry to the scope of the W1.592 brief, with the request it comes from, or move it to its own item ID with its own brief."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/joblist/needs.py",
+        "bim/run/work.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_run_parts.py",
+          "kind": "remark",
+          "problem": "The new test was inserted into the middle of `test_every_need_of_a_house_is_in_one_kind_of_work_and_every_doubt_has_a_size`. The two lines that check every asked doubt has a size (`asked = ...` and `assert sorted(money.SIZE) ...`) now end `test_the_extras_of_dry_lining_are_said_once_to_be_not_measured`. They run three times there under an unrelated name, and the original test no longer checks what its name says.",
+          "fix": "Move those two lines back under `test_every_need_of_a_house_is_in_one_kind_of_work_and_every_doubt_has_a_size`, directly after its `sorted(n for w in work.WORKS ...)` assert. Put the parametrised dry lining test after it."
+        },
+        {
+          "file": "bim/joblist/needs.py",
+          "kind": "remark",
+          "problem": "The dry lining extras entry under \"Not measured\" (in needs.py, work.py, takeoff.py and its test) is committed as W1.592. The W1.592 brief covers only the first sheet's words on old and new walls, and says nothing of dry lining extras.",
+          "fix": "Add this item to the \"In scope\" section of requirements/briefs/W1.592.md, or give it its own brief and item ID."
+        }
+      ],
+      "seconds": 21.9,
+      "tokens": {
+        "input": 93586,
+        "output": 3147
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The line says \"Not measured\" goes by money, biggest first, from results/money.md, and now names the dry lining extras. money.md has no row for these extras. The nearest is \"the rest: stairs, steel, trims\" at 6%. Yet `takeoff.MONEY` puts the extras above foundations, windows, outside doors and outside walls, and windows and outside doors (8%) and outside wall areas (7%) rank higher in money.md. So the extras' place has no source, and the sentence reads as if it had one.",
+          "fix": "Either move the extras entry in `takeoff.MONEY` down beside stairs, balustrades and lift (the \"trims\" row), or say on this page that money.md does not rank the extras and give the reason for their place."
+        },
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The change records a new \"Not measured\" entry for dry lining extras under W1.592. The brief requirements/briefs/W1.592.md puts only the first sheet's words on old and new walls in scope, and does not ask for this entry.",
+          "fix": "Add the dry lining extras entry to the scope of the W1.592 brief, with the request it comes from, or move it to its own item ID with its own brief."
+        }
+      ],
+      "seconds": 17.7,
+      "tokens": {
+        "input": 111864,
+        "output": 2491
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 39.7,
+  "tokens": {
+    "input": 205450,
+    "output": 5638
+  }
+}
