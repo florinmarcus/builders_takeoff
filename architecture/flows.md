@@ -73,6 +73,8 @@ flowchart LR
 | `proto/w1232/openings.py` | `architecture/design/reader-windows.md` |
 | `proto/w1232/schedules.py` | `architecture/design/reader-windows.md` |
 | `bim/reader/floor/` | `architecture/design/model-calls.md` |
+| `bim/reader/floor/left_out.py` | `architecture/design/reader-left-out.md` |
+| `bim/reader/floor/fewest.py` | `architecture/design/reader-left-out.md` |
 | `proto/w1232/` | `architecture/design/bim-reader-job.md` |
 | `bim/reader/job/heights/` | `architecture/design/heights.md` |
 | `bim/reader/job/opening_heights.py` | `architecture/design/heights-off-elevations.md` |

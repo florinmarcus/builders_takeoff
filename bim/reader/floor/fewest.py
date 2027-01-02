@@ -1,5 +1,5 @@
-"""Which few walls a floor has to do without, so that our code gets to its end (W1.558; design: architecture/design/reader-walls.md,
-"A wall our code cannot finish"). Plain code: it knows no wall and no file, only names and whether a try ended."""
+"""Which few walls a floor has to do without, so that our code gets to its end (W1.558; design: architecture/design/reader-left-out.md).
+Plain code: it knows no wall and no file, only names and whether a try ended."""
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
