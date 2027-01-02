@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-    w["whole house"] --> f["each floor:<br/>rooms, then walls and doors"] --> n["each space<br/>not counted"] --> t["thrown out<br/>by our checks"] --> d["the three<br/>biggest doubts"] --> e["what is not<br/>in here"]
+    w["whole house"] --> f["each floor:<br/>rooms, then walls and doors"] --> n["floor by floor,<br/>what is not counted"] --> t["thrown out<br/>by our checks"] --> d["the three<br/>biggest doubts"] --> e["what is not<br/>in here"]
     f -. "one button" .-> o["the drawing laid over,<br/>with a handle to drag"]
 ```
 

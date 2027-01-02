@@ -42,3 +42,5 @@ td small,#side li small{display:block;font-weight:400;color:var(--soft)}th{text-
 .ask{border-top:2px solid var(--ink);padding:8px 0 4px}.ask p{margin:0 0 4px}
 .l b,#tour li>b:last-child{flex:none}#tour li>b:first-child{flex:0 1 44%}#tour li>span{flex:0 1 auto}
 #lines .l:not(.on) small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} /* a long note shows whole once its line is picked */
+.tags .fl i{display:inline-block;width:17px;height:17px;line-height:17px;margin-left:6px;border-radius:50%;background:#fff;color:var(--ink);font-style:normal;font-weight:700;font-size:12px}
+#card [data-q]::after,#card [data-floor].l::after,#tour [data-q]::after{content:"\203A";font-weight:700;font-size:18px;line-height:1}.back{margin:0 34px 8px 0}

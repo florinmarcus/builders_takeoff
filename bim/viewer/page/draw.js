@@ -18,7 +18,7 @@ function solid(poly, y0, y1) {
   const rings = poly;
   const sh = new T.Shape(rings[0].map((p) => new T.Vector2(...p)));
   rings.slice(1).forEach((h) => sh.holes.push(new T.Path(h.map((p) => new T.Vector2(...p)))));
-  const g = new T.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }).toNonIndexed();
+  const made = new T.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }), g = made.index ? made.toNonIndexed() : made;
   const p = g.attributes.position, uv = g.attributes.uv, a = p.array, u = uv.array;
   for (let i = 0; i < p.count; i++) { const y = a[i * 3 + 1]; a[i * 3 + 1] = y0 + a[i * 3 + 2]; a[i * 3 + 2] = y; }
   for (let i = 0; i < p.count; i += 3) {
