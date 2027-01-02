@@ -12,13 +12,14 @@ from bim.joblist import lines as li
 from bim.joblist import needs, scope
 from bim.joblist.needs import NotMeasured
 
-SOME_THERE = "That is of your part: rooms that are not yours have some, on the sheet 'Not your work'."
-WHOLE = "of the whole floor, rooms that are not yours too"
+SOME_THERE = "That is of this draft: what is not in it has some, on the sheet 'Not in this draft'."
+BEHIND = "Outside walls behind what is not of this home"
+WHOLE = "of the whole floor, rooms that are not in this draft too"
 
 
 def sheet(cut: scope.Cut) -> tuple[dr.DraftLine, ...]:
-    """The sheet "Not your work"."""
-    return dr.not_theirs([x for x in cut.rest if x.storey != li.HOUSE])
+    """The sheet "Not in this draft"."""
+    return dr.aside({why: [x for x in of if x.storey != li.HOUSE] for why, of in cut.aside.items()})
 
 
 def floors(storeys: Sequence[str], cut: scope.Cut) -> list[str]:
@@ -38,10 +39,19 @@ def not_read(storeys: Iterable[Floor]) -> list[str]:
 
 
 def totals(cut: scope.Cut, left_out: Sequence[str] = ()) -> list[li.Line]:
-    """Their lines. No total of a part passes for that of the whole house, or of the whole floor. `left_out`: the floors of `not_read`."""
-    of = {*cut.floors, *([li.HOUSE] if cut.floors or left_out else [])}
-    told = "".join(f"; the {st} is not in it: it is not your work" for st in (*left_out, *(st for st, p in cut.floors.items() if p.is_none)))
-    return [replace(x, of_part=True, how=x.how + told * (x.storey == li.HOUSE)) if x.what == li.TOTAL and x.storey in of else x for x in cut.theirs]
+    """Their lines. No total of a part passes for that of the whole house, or of the whole floor; and one without what is not of this home says so.
+    `left_out`: the floors of `not_read`."""
+    part = {st for st, p in cut.floors.items() if scope.NOT_YOURS in p.goes}
+    less = {st for st, p in cut.floors.items() if scope.NOT_HOME in p.goes}
+    part |= {li.HOUSE} if part or left_out else set()
+    less |= {li.HOUSE} if less else set()
+    gone = [*((st, True) for st in left_out), *((st, scope.NOT_YOURS in p.goes) for st, p in cut.floors.items() if p.is_none)]
+    told = "".join(f"; the {st} is not in it: it is not {'your work' if is_work else 'of this home'}" for st, is_work in gone)
+
+    def said(x: li.Line) -> li.Line:
+        how = x.how + "; what is not of this home is not in it" * (x.storey in less) + told * (x.storey == li.HOUSE)
+        return replace(x, of_part=x.storey in part, how=how)
+    return [said(x) if x.what == li.TOTAL and x.storey in part | less else x for x in cut.theirs]
 
 
 def asked(doubts: Sequence[db.Doubt], lines: Sequence[li.Line], cut: scope.Cut) -> list[db.Doubt]:
@@ -57,4 +67,13 @@ def there_too(missing: Sequence[NotMeasured], rest: Sequence[li.Line], storeys: 
     return [replace(x, why=f"{x.why} {SOME_THERE}") if any((x.name, st) in has for st in ([x.storey] if x.storey else storeys)) else x for x in missing]
 
 
-__all__ = ["SOME_THERE", "WHOLE", "asked", "floors", "not_read", "sheet", "there_too", "totals"]
+def behind(lines: Iterable[li.Line]) -> list[NotMeasured]:
+    """Where a side is not of this home, the house's own wall may stand behind it, and nobody looked: that is missing, floor by floor (W1.571). `lines`: before
+    the cut, where such metres are already marked."""
+    why = ("You said that {:.2f} m of the outside walls are not of this home. The house's own wall may stand behind them. It was not looked for, so it is "
+           "in no number.")
+    return [NotMeasured(BEHIND, x.storey, why.format(x.quantity), needs.PLAN)
+            for x in lines if x.aside == scope.NOT_HOME and x.item == li.OUTSIDE_WALL]
+
+
+__all__ = ["BEHIND", "SOME_THERE", "WHOLE", "asked", "behind", "floors", "not_read", "sheet", "there_too", "totals"]
