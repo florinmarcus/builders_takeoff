@@ -64,6 +64,19 @@ flowchart LR
 
 - **An archived card** is left alone. **A card moved by hand** goes back at the next change of any ticket. To move one, change its label.
 
+## The wiki
+
+Pages for reading, which would overload the repo, stand in the [wiki](https://github.com/florinmarcus/builders_takeoff/wiki) (Florin, 2 Jan 2027). Our cloud sessions cannot write there: they may push only to the repositories that they were given, and a wiki cannot be one. So a ticket holds the text, and a job of GitHub's carries it over (W1.594).
+
+```mermaid
+flowchart LR
+    s["a session edits the ticket<br/>'Wiki: name of the page'"] --> j{"ours, and with<br/>the label wiki?"}
+    j -- yes --> w["the page is written anew<br/>(.github/workflows/wiki.yml)"]
+    j -- no --> n["nothing"]
+```
+
+The ticket is the one source: what is typed into that page by hand goes at the next edit. The wiki is public, as the repo is, and the same rules hold: no firm, no job's name, no price.
+
 ## The epics
 
 ```mermaid

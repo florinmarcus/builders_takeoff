@@ -43,7 +43,7 @@ list, `evals/run.py` `HOLDOUT` (F-003, F-006, F-010, B-001, B-003): the tagger r
 the work set and marks its rows holdout even when a golden folder's `holdout.json` lists only the first firm.
 `split` places the second firm's jobs by its fixed split (`SECOND_FIRM`: B-001, B-003 holdout; B-002, B-004 work),
 in a new draw and over a saved `holdout.json`, also when the file lists only the first firm; the seeded draw
-covers only the other jobs.
+covers only the other jobs. This guards the firm's own take-offs, which stay shut for good: the drawings of B-001 and B-003 are another matter, [below](#which-jobs-may-we-tune-on).
 
 | Set | Jobs | Use |
 |---|---|---|
@@ -62,16 +62,18 @@ flowchart LR
     work["TUNING: 10 work jobs<br/>look, build, tune"] --> seen["score: 'known'"]
     fresh["BLIND: P-0xx, public planning drawings<br/>opened once, the code frozen"] --> once["score: 'unseen', once"]
     once -. "from then on known:<br/>the next test needs new ones" .-> seen
-    hold["LOCKED HOLDOUT: 5 jobs<br/>never opened while building"] -. "a milestone only" .-> mile["take-off score<br/>against the firm's own"]
+    two["B-001, B-003<br/>measured and run now,<br/>by sessions apart"] --> once
+    hold["LOCKED HOLDOUT: 3 jobs<br/>never opened while building"] -. "a milestone only" .-> mile["take-off score<br/>against the firm's own"]
 ```
 
 | Kind | Jobs | What it can tell | What it cannot |
 |---|---|---|---|
 | tuning (work) | F-002, F-005, F-007, F-008, F-009, F-011, F-012, F-013, B-002, B-004 | that a change works, and harms nothing | that it works on a new job: we built on these |
-| locked holdout | F-003, F-006, F-010, B-001, B-003 | the whole take-off beside the firm's own, on jobs no rule was made on | anything, once it is looked at to mend something . B-001 and B-003 get one blind score by sessions apart, on the frozen release, against our own measure; then they are open jobs ([ADR 0269](../../decisions/0269-b-001-and-b-003-are-scored-by-sessions-apart.md)) |
+| locked holdout | F-003, F-006, F-010 | the whole take-off beside the firm's own, on jobs no rule was made on | anything, once it is looked at to mend something |
+| blind now, then tuning | B-001, B-003 | one blind score against our own measure, by sessions apart; once it is told they are open jobs, as B-002 is ([ADR 0279](../../decisions/0279-b-001-and-b-003-are-measured-and-run-now-then-open.md)) | the firm's own take-off of them stays shut |
 | blind (W1.321: [38% against 68%](../results/blind-test.md); W1.475: [not decided](../results/blind-test-2.md)) | `P-0xx`, as they come. Spent, so known now: P-001 (the rehearsal), P-003, P-009 to P-012, P-014, P-015, P-017, P-019 to P-026. Next: P-027 to P-029, and the shut half of the new jobs below | whether the drawing reader is fitted to the jobs we know: rooms and floor areas | a whole take-off: there is no firm's take-off, and a planning drawing holds about a third of the detail of a building drawing |
 
-**Shut today:** F-003, F-006, F-010, B-001, B-003, P-002, P-004, P-005, P-006, P-007, P-008, P-013, P-016, P-018, P-027, P-028, P-029, P-033, P-035, P-037, P-041, P-042, P-043, P-044, P-045, P-047, P-048, P-050, P-051, P-052, P-053, P-054, P-055, P-056, P-057, P-058, P-059, P-060, P-061, P-062, P-063, P-064, P-065, P-066, P-067, P-068, P-069.
+**Shut today:** F-003, F-006, F-010, P-002, P-004, P-005, P-006, P-007, P-008, P-013, P-016, P-018, P-027, P-028, P-029, P-033, P-035, P-037, P-041, P-042, P-043, P-044, P-045, P-047, P-048, P-050, P-051, P-052, P-053, P-054, P-055, P-056, P-057, P-058, P-059, P-060, P-061, P-062, P-063, P-064, P-065, P-066, P-067, P-068, P-069.
 The list is `SHUT` in `evals/keep.py`, which refuses to run one; a test holds this line and that list together. A blind test opens a house by a commit that takes it off both. Nothing is stored under P-016 and P-018 (looked up 1 Jan 2027); they stay on the list. P-050 to P-069 are a new set: all of it is shut until it is shared out by lot (W1.565), and some of its numbers may stay empty. How many jobs we have, by kind, and how right we are on each: [our jobs](../results/jobs.md).
 
 **New jobs** ([ADR 0231](../../decisions/0231-half-of-each-new-batch-is-shut.md)): of each new batch, half is for practice and half stays shut. The draw is by a fixed seed, by kind of job, and stands on its ticket
