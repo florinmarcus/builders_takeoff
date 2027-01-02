@@ -19,4 +19,4 @@ ADR 0135 tried 50 mm and left it: it let in a door's threshold, and two edges of
 
 ## Price
 
-More questions: one for each such wall. A strip that is none still stands in the numbers until a person says so.
+More questions: one for each thick wall, and one for each floor with thin outside walls. A strip that is none still stands in the numbers until a person says so.
