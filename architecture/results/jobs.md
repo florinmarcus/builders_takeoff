@@ -38,8 +38,10 @@ kind of job. Ids, kinds, counts and shares: no name, no address, no drawing.
 | Blind set 3, reading 2 | +2%, 61%; **22%** | +4%, 8%; 3% | +1 and 1 wrong, of 55; 1 |
 | B-002, 1 Jan, reading 1 | +1%, 11%; 2% | +23%, 27%; 9%; without what lies past the edge of the job +7%, 11% | +9 and 9 wrong, of 41; 9. 8 lie past the edge |
 | B-002, 1 Jan, reading 2 | +1%, 11%; 2% | +21%, 26%; 6%; without what lies past the edge of the job +5%, 10% | +8 and 8 wrong, of 41; 8. All lie past the edge |
-| B-002, 2 Jan, version 48fc199d, gross alone; reading 1, reading 2 | 11%; 11% | 21%; 20%; without what lies past the edge of the job 5%; 5% | 8 and 9 wrong, of 43 |
-| F-007, 2 Jan, version 48fc199d, the tool alone; reading 1, reading 2 | net -1%; -2% | gross 5%; 2% | 1 and 1 wrong, of 25 |
+| B-002, 2 Jan, version 48fc199d, reading 1 | net not told, 11% | net not told, 21%; without what lies past the edge of the job 5% | 8 wrong, of 43 |
+| B-002, 2 Jan, version 48fc199d, reading 2 | net not told, 11% | net not told, 20%; without what lies past the edge of the job 5% | 9 wrong, of 43 |
+| F-007, 2 Jan, version 48fc199d, the tool alone, reading 1 | -1%, gross not told | net not told, 5% | 1 wrong, of 25 |
+| F-007, 2 Jan, version 48fc199d, the tool alone, reading 2 | -2%, gross not told | net not told, 2% | 1 wrong, of 25 |
 | Known new houses, first firm | +2.1%, 4.2%; 0.6% | -2.4%, 3.1%, 27 Dec 2026, the five new houses and F-008, flats with a workshop | not scored by net and gross |
 
 **Nothing is right yet where walls are asked in m2:** on B-002 the walls of the rooms, 394.7 m2 where a sheet prints a height, are at gross 45% and 39%, with heights given by an AI. The cause is being looked for (2 Jan 2027). New inside walls, told apart by the person's answers: 31.2 m, gross 2% and 18%. We count no windows.
