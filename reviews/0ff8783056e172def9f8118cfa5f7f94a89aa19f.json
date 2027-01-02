@@ -1,0 +1,80 @@
+{
+  "tree": "0ff8783056e172def9f8118cfa5f7f94a89aa19f",
+  "head": "f213d4814cf08d7e1b134309d871a1604219d743",
+  "base": "61bbd13cad9d0051500a2904a4ac95122360d041",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T11:59:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.601.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.598.md",
+      "kind": "remark",
+      "problem": "In scope 2 says the AI picks the number, title and revision of a block with no labels, in two looks. The design page in this tree, architecture/design/sheet-pointers.md, still says otherwise. Its register table says a number with no label is taken only where the file's name and the sheet agree. Its \"Who does what\" table gives the AI only kind and storey. Designs are the source of truth, so a developer gets two different rules.",
+      "fix": "Update the register table and the \"Who does what\" row in sheet-pointers.md with the two looks and the three words (\"known\", \"read, nothing beside it\", \"not read\"). Or name that edit under the brief's \"Design first\"."
+    },
+    {
+      "file": "requirements/briefs/W1.598.md",
+      "kind": "remark",
+      "problem": "\"Known, where the file's name bears the number or the revision out\" can be read two ways. Either each field is known only when that same field is borne out, or a matching revision alone, such as \"C\", also makes the number known. The second reading could call a wrong number \"known\", which the marks table stops on.",
+      "fix": "Say it field by field: the number is \"known\" only where the file's name or another sheet's list bears out the number, and the revision only where the revision itself is borne out."
+    },
+    {
+      "file": "requirements/briefs/W1.601.md",
+      "kind": "remark",
+      "problem": "In scope 3 sends the timed traceback to \"the step's own log\". The only such file in the code is the .stack file that bim/step.py opens. bim/run/apart.py deletes it after every step, and copies it to the run's log only when the step ended badly and wrote no fault. If the whole run is ended by hand, nothing copies it, and the next run of that step deletes it. A developer could meet the brief and still leave no trace of where a step hung.",
+      "fix": "Name the file the dumps go to, and say it must survive a run ended by hand. For example, write them to a file that bim/run/apart.py does not delete until the step has ended well."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.598.md",
+        "requirements/briefs/W1.601.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.598.md",
+          "kind": "remark",
+          "problem": "In scope 2 says the AI picks the number, title and revision of a block with no labels, in two looks. The design page in this tree, architecture/design/sheet-pointers.md, still says otherwise. Its register table says a number with no label is taken only where the file's name and the sheet agree. Its \"Who does what\" table gives the AI only kind and storey. Designs are the source of truth, so a developer gets two different rules.",
+          "fix": "Update the register table and the \"Who does what\" row in sheet-pointers.md with the two looks and the three words (\"known\", \"read, nothing beside it\", \"not read\"). Or name that edit under the brief's \"Design first\"."
+        },
+        {
+          "file": "requirements/briefs/W1.598.md",
+          "kind": "remark",
+          "problem": "\"Known, where the file's name bears the number or the revision out\" can be read two ways. Either each field is known only when that same field is borne out, or a matching revision alone, such as \"C\", also makes the number known. The second reading could call a wrong number \"known\", which the marks table stops on.",
+          "fix": "Say it field by field: the number is \"known\" only where the file's name or another sheet's list bears out the number, and the revision only where the revision itself is borne out."
+        },
+        {
+          "file": "requirements/briefs/W1.601.md",
+          "kind": "remark",
+          "problem": "In scope 3 sends the timed traceback to \"the step's own log\". The only such file in the code is the .stack file that bim/step.py opens. bim/run/apart.py deletes it after every step, and copies it to the run's log only when the step ended badly and wrote no fault. If the whole run is ended by hand, nothing copies it, and the next run of that step deletes it. A developer could meet the brief and still leave no trace of where a step hung.",
+          "fix": "Name the file the dumps go to, and say it must survive a run ended by hand. For example, write them to a file that bim/run/apart.py does not delete until the step has ended well."
+        }
+      ],
+      "seconds": 35.3,
+      "tokens": {
+        "input": 219176,
+        "output": 4883
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 35.4,
+  "tokens": {
+    "input": 219176,
+    "output": 4883
+  }
+}
