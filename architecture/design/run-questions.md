@@ -2,7 +2,7 @@
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the single run](run.md) → **this page**.
 
-What a person is asked about a floor at [gate 2](run.md#what-each-gate-shows-and-takes), in the same question and the same answer file as its scale and outline. Two have a page of their own: [how high the inside doors are](run-door-height.md), and [the type of each inside wall](wall-types.md).
+What a person is asked about a floor at [gate 2](run.md#what-each-gate-shows-and-takes), in the same question and the same answer file as its scale and outline. Three have a page of their own: [how high the inside doors are](run-door-height.md), [the type of each inside wall](wall-types.md), and [which rooms are not theirs](part-of-a-job.md#the-questions-at-the-stops).
 
 ## To add a question
 
@@ -11,7 +11,7 @@ One new file, and one line in `QUESTIONS` (`bim/run/floor_questions.py`). The ru
 ```mermaid
 flowchart LR
     subgraph own["a file each, a line in the list"]
-        q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q4["the next one"]
+        q1["how_high.py"] ~~~ q2["shared.py"] ~~~ q3["by_type.py"] ~~~ q5["part.py"] ~~~ q4["the next one"]
     end
     own --> list["floor_questions.py:<br/>QUESTIONS, in the<br/>order they are asked"]
     steps["steps.py: what is<br/>held of the floor"] -- "seen" --> list
@@ -36,7 +36,7 @@ A question is one record, `FloorQuestion` (`bim/run/question.py`). Its parts are
 
 - **The order of the list is the order on the screen and in the answer file.**
 - `asked`, `words` and `taken` may ask about the floor's name, whose work it is, the answer of the first stop, and what was said on the floors before (`AtFloor`). So the height of the doors is asked once for the house.
-- **Not in the record**: a number drawn on the picture (`proto/w1451/pictures.py`). And `run.py` still names two things that are not of this stop: whether inside walls are priced by type at all, which the first stop asks; and what was said of the height as an answer to the third (`height_on_walls.py`).
+- **Not in the record**: a number drawn on the picture (`proto/w1451/pictures.py`). And `run.py` still names what is not of this stop: whether inside walls are priced by type at all, and whether only a part of the job is theirs, which the first stop asks; and what was said of the height as an answer to the third (`height_on_walls.py`).
 - The scale, the outline and the spaces that are not counted are the stop itself, and stand in `gates.py`.
 - The proof is `tests/test_floor_questions.py`: a made-up question, added by its line, goes through the whole run.
 
@@ -92,4 +92,25 @@ flowchart TD
 - **On each floor by itself**: nothing is carried to another floor, as an extension may join on the ground floor only.
 - **A side that is not held any more**, as after an answer that a wall is none, moves nothing, and the line says that the answer is not used.
 - It is not asked where the outside walls are not the person's work, and then the picture has no such numbers.
-- **Not built**: the wall between two houses of one job, which still stands among the inside walls; a wall that is none of the house (both #515); the words of the papers beside the question (P1451).
+- **Not built**: the wall between two houses of one job, which still stands among the inside walls (#515); the words of the papers beside the question (P1451).
+
+## What is not of this home (W1.571)
+
+A porch, a garden wall or a terrace edge may be held as outside wall, and a terrace as a room. On 25 known houses 45.7 m of 2,876 stand outside the house. No drawing says it in a way that we read, so a person does, in the same answer as [the shared sides](#a-wall-shared-with-a-neighbour-w1531): "Is one of these sides, or a room, not of this home, as a porch, a terrace or a garden wall?" ([ADR 0273](../../decisions/0273-what-is-not-of-this-home-goes-aside-by-a-persons-word.md))
+
+```mermaid
+flowchart LR
+    p["the picture: each side<br/>and each room<br/>has a number"] --> q{"not of<br/>this home?"}
+    q -- "a side, or 3.5 m of it" --> s["its metres come off<br/>both outside lengths"]
+    q -- "a room" --> r["all its lines,<br/>by the one cut"]
+    s & r --> a["the sheet 'Not in this draft',<br/>'Not of this home'"]
+    q -- "nothing said" --> n["all as before"]
+```
+
+- **The answer** (`shared.HOW`): in `"shared"`, by the place of a side, `"not of this home"` or `{"not of this home": 3.5}`; by the place of a room, `"not of this home"`. Where no side joins a neighbour's, `"joins": "none"` inside `"shared"` too, beside the places, or the line goes on saying that a shared wall may be counted in.
+- **Metres only.** The outline is not looked for again: the line says that the house's own wall may stand behind it and was not looked for, and "Not measured" has it too, floor by floor with its metres (`theirs.behind`), as a wall that is missing is money.
+- **A porch that stands outside the way round** (as on F-011) has no number on its walls: they are in no outside length, so there is nothing to take off. It is said of the porch as a room.
+- **A room takes its walls along only where no room of the home is on the other side** ([the cut](part-of-a-job.md#one-cut-at-the-end)). The outside walls round it stay in the lengths till their sides are named too.
+- **A total that lacks it says so**: "what is not of this home is not in it". It is the home's own total, and never called "your part".
+- **The rooms have their numbers** on the picture of every floor for it, from one place (`part.numbered`).
+- **Where the outside walls are not the person's work** it is asked of rooms alone.

@@ -45,6 +45,7 @@ class DraftLine:
     description: str
     how: str = ""                         # how it was measured, as one sentence
     words: tuple[str, ...] = ()           # what is in doubt, in few words, each with the number of its question
+    reason: str = ""                      # of `Draft.aside`: why it is not in the draft
 
     @property
     def is_total(self) -> bool:
@@ -107,6 +108,7 @@ class Reply:
     did: str
     storeys: tuple[str, ...]
     refs: tuple[str, ...]
+    doubts: tuple[Doubt, ...] = ()        # as a question's
 
 
 @dataclass(frozen=True)
@@ -115,7 +117,7 @@ class Draft:
     not_measured: tuple[Gap, ...]
     causes: tuple[Cause, ...]             # every open question once, the one with most hanging on it first
     replies: tuple[Reply, ...] = ()       # every answer once: first those only written down, whose lines stay in doubt
-    not_theirs: tuple[DraftLine, ...] = ()                    # of the rooms that are not their work: on a sheet of their own, in no number of the draft
+    aside: tuple[DraftLine, ...] = ()                         # what a person said is not in it, each with its reason: on a sheet of its own
 
     @property
     def lines(self) -> tuple[DraftLine, ...]:
@@ -149,25 +151,29 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
                  _replies([c for c in found.values() if c.answer], [d for d in all_ if d.settled and d.did], drawn))
 
 
-def not_theirs(lines: Sequence[li.Line]) -> tuple[DraftLine, ...]:
-    """The lines of what a person said is not their work (W1.543). Each says its doubts in few words and names no question, as none is asked for it."""
+def aside(of: Mapping[str, Sequence[li.Line]]) -> tuple[DraftLine, ...]:
+    """The lines that do not go into the draft, by their reason (W1.543, W1.571). Each says its doubts in few words and names no question, as none is asked
+    for it."""
     out, order = [], list(ITEMS)
-    for n, x in enumerate(sorted(lines, key=lambda x: order.index(x.item)), 1):
-        _check(x)
-        its = [d for d in (*moving(x), *naming(x)) if x.what != li.TOTAL or d in x.own]
-        words = (_sentence(together(dict.fromkeys(map(short, its)))),) if its else ()
-        out.append(DraftLine(f"R.{n}", x, _description(x).replace("of the storey", "of these rooms"), _sentence(ASKED_AS.sub(NOT_PUT, x.how)), words))
+    for reason, lines in of.items():
+        for x in sorted(lines, key=lambda x: order.index(x.item)):
+            _check(x)
+            its = [d for d in (*moving(x), *naming(x)) if x.what != li.TOTAL or d in x.own]
+            words = (_sentence(together(dict.fromkeys(map(short, its)))),) if its else ()
+            called = _description(x).replace("of the storey", "of these rooms")
+            out.append(DraftLine(f"R.{len(out) + 1}", x, called, _sentence(ASKED_AS.sub(NOT_PUT, x.how)), words, reason))
     return tuple(out)
 
 
 def _replies(kept: Sequence[Cause], settled: Iterable[Doubt], lines: Sequence[tuple[str, li.Line]]) -> tuple[Reply, ...]:
     """Every answer: those only written down, by the number the lines name them by; then those that closed their question. The same answer to the same question is one."""
-    out = [Reply(c.name, c.text, c.answer, c.did, c.storeys, tuple(dict.fromkeys((*c.refs, *c.named)))) for c in kept]
+    out = [Reply(c.name, c.text, c.answer, c.did, c.storeys, tuple(dict.fromkeys((*c.refs, *c.named))), c.doubts) for c in kept]
     of: dict[tuple[str, str, str], list[Doubt]] = {}
     for d in settled:
         of.setdefault((asked_as(d), d.answer, d.did), []).append(d)
     for n, ((about, said, did), here) in enumerate(of.items(), len(out) + 1):
-        out.append(Reply(f"A{n}", about, said, did, tuple(dict.fromkeys(d.storey for d in here)), tuple(ref for ref, x in lines if set(here) & {*x.doubts, *x.own} and (x.what != li.TOTAL or set(here) & {*x.own}))))
+        out.append(Reply(f"A{n}", about, said, did, tuple(dict.fromkeys(d.storey for d in here)), tuple(ref for ref, x in lines if set(here) & {*x.doubts, *x.own} and (x.what != li.TOTAL or set(here) & {*x.own})),
+                         tuple(here)))
     return tuple(out)
 
 
@@ -277,4 +283,4 @@ def _money(x: NotMeasured) -> int:
     return MONEY.index(x.name) if x.name in MONEY else len(MONEY)
 
 
-__all__ = ["BY_EYE", "IN_DOUBT", "MONEY", "NO_DOUBT", "SAID", "WAITS", "Draft", "DraftLine", "Gap", "Group", "NoSource", "Reply", "draft", "not_theirs", "runs"]
+__all__ = ["BY_EYE", "IN_DOUBT", "MONEY", "NO_DOUBT", "SAID", "WAITS", "Draft", "DraftLine", "Gap", "Group", "NoSource", "Reply", "aside", "draft", "runs"]

@@ -2,7 +2,7 @@
 
 **Purpose:** how a person gives the type of each inside wall at the stops of the run, and how the draft lists the walls by it.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [the run](run.md) → **this page**. Code: `bim/run/by_type.py` (asked and taken), `bim/joblist/wall_types.py` (into the BIM model, and the lines' groups), `bim/joblist/runs.py`; the record: [the type a person gave](bim-model-inside.md#the-type-a-person-gave). Tests: `tests/test_by_type.py`, `tests/test_lines_by_type.py`.
+> Where am I: [architecture](../ARCHITECTURE.md) → [the run](run.md) → **this page**. Code: `bim/run/by_type.py` (asked and taken), `bim/joblist/wall_types.py` (into the BIM model, and the lines' groups), `bim/joblist/runs.py`; the record: [the type a person gave](bim-model-inside.md#the-type-a-person-gave). Tests: `tests/test_by_type.py`, `tests/test_lines_by_type.py`, `tests/test_parted_walls.py`.
 
 A dry lining firm prices each kind of partition by itself, and most plans do not show which wall is which. So a person says it ([ADR 0261](../../decisions/0261-a-person-gives-the-type-of-an-inside-wall.md)). Only some firms need it: the first stop asks once, and without a yes nothing more is asked or shown.
 
@@ -23,4 +23,28 @@ flowchart LR
 - **A height given for the doors** ([one for the house](run-door-height.md)) comes off the net area of the type whose walls hold them, on each floor.
 - **The question which type each wall is** (`type`) stays for the walls that have none.
 - We say that we do not read types and that the plan may not show them. It is not asked where inside walls are not the person's work. A floor that is read anew has a question of its own, and no type given before is used for it.
-- **Not built**: two types in one straight run (P1458).
+
+## A wall that changes kind on its way
+
+One number may cover a partition, a glazed screen and partition again, or new wall that goes on from old (W1.572). On 25 jobs the scorer found 24 such runs, 3.4% of the metres, up to 19% on one job, all on altered buildings and fit-outs.
+
+```mermaid
+flowchart LR
+    a["wall 3, from the end<br/>with the dot: 0 to 4.2 m S1,<br/>4.2 to 6.3 m glazed screen"] --> c{"do they<br/>fit?"}
+    c -- "past its end, or<br/>over each other" --> r["refused in a<br/>plain sentence"]
+    c -- yes --> s["of each wall: from where<br/>to where, which type"]
+    s --> l["lines by type: metres,<br/>both areas; a door comes off<br/>where it stands"]
+    s --> w["glazed screen, stands<br/>already: metres alone,<br/>in no area"]
+    s -- "nobody gave it" --> n["'type not given'"]
+```
+
+- **The answer**: beside `walls` a type may have `"parts": {"<place>": [[0, 4.2], [6.3, "end"]]}`, metres from the end with the dot on the picture: the left one, or the upper one of a run that stands more than it lies (`runs.from_end`; the question's `from`). "From where to where" and not only how many metres, as a door comes off where it stands. Of one that stands across the end of a part each part loses its own piece, names it and has its doubts, and the line says so (W1.580). One whose size is not known is still in the part that its middle stands in.
+- **"Glazed screen" and "stands already"** are given as a type is, with `walls` or `parts`, and are none. Each has a line for its metres and no area, as nobody gave a screen's height, and what stands is no work; the area lines say how many metres are not in them. The walls of the rooms beside a screen stay as they are, and its line says so.
+- **"Stands already" is the person's word**: where the old plan says that it is new the word holds, and the line says both. It is not asked any more whether that line may be there already.
+- **No area is below zero, and the parts make the wall**, gross and net (`lines.parts_of_walls`, W1.580). A part has as much of the wall's gross as of its length, and as much of its net as of its solid wall: what the openings leave where they stand. Where the faces are shorter than the middle line a door may leave less than none there. Then the rest of the wall gives that hair, and a part with no door in it says "for its share of the openings in this wall". A wall that is all openings is shared by length. A whole wall goes as ever.
+- **Refused**: a part past the end of the wall, two that lie over each other, a wall under `walls` and under `parts`. A centimetre past the end is the end, as lengths are told so.
+- **A line that rests on such metres** is "By your answer" at best. The parts and what is left make up the run to the millimetre, with a part of the job and an old plan at once (`tests/test_parted_walls.py`).
+- **Said without being asked**: at the stop, and on each line of a wall typed as a whole: "a wall may change kind on its way: part it by metres".
+- **No wall of the BIM model is cut**: a line [says which metres of a wall it holds](part-of-a-job.md#a-part-of-a-wall). `say_type` holds the walls typed as a whole; the parts stand beside the model (`Held.typed`).
+- **New and standing walls by colour** (W1.580, W1.583). Where the sheet tells them so, the session shows the person the plan in the sheet's own colours (`walls as drawn.png`: each number beside its wall, nothing drawn over one), says which colour it took for new and which for standing, and which walls are which by their numbers. One yes for all. Those that stand go under "stands already". **The colours on the plan hold, never the key alone**: on two of three sheets of the one job tried the printed key did not fit its plan. Where key and plan do not fit, or two sheets disagree on a wall, both are said in that same question, and which was taken; the plan that is measured holds for now. With no key and no colour, or one that is not plain, it says so and asks wall by wall, or leaves them "type not given". Our code reads no colour (#603), and what is kept is the person's answer. **Not built**: a line that is in doubt because two sheets disagree; the person settles it, or leaves the wall out.
+- **Not built**: the tool finds no such place by itself. At doorways and by thickness alone a cut would be wrong; where fill or colour changes it would have been right each time (#399).

@@ -2,7 +2,7 @@
 # FILE FUNCTION: WHAT IT CATCHES [xHOW MANY] | REASON: in words. Held by tests/test_caught.py. The reasons:
 #   goes on          it has another right way, and the words name it
 #   adds             it says what it knows more, and the error goes on with its cause
-#   top              one of the three tops, or what stands at the very end: it logs first
+#   top              one of the three tops, or the viewer's file and the log itself, above which nothing may fall: it logs first
 #   ends a command   below it nobody is left to tell but the person who started it
 #   not the run's    no start of a job comes through here
 ai/caller.py Call.tokens_in: (ValueError, KeyError, TypeError, AttributeError) | goes on: round the reading of what the claude program printed, which has any shape: the size is then not known
@@ -49,10 +49,12 @@ bim/run/gates.py answered: Refused | adds: nothing: a refusal is a ValueError to
 bim/run/gates.py answered: ValueError | adds: round the reading of a person's answer: which file is no JSON
 bim/run/gates.py when: (KeyError, TypeError, ValueError) | adds: round the reading of the time in a person's answer: what is missing in it
 bim/run/run.py go: BaseException | top: of the run
+bim/run/run.py _aside: suppress(FileNotFoundError) | goes on: another start of the same run, at the same moment, moved the old draft aside
 bim/run/run.py _log_closed: OSError | goes on: the draft says that the log could not be written
 bim/run/run.py _top: faults.BadAnswer | adds: nothing: an answer of a person goes on up past the top of a floor, as they can mend it
 bim/run/run.py _top: Exception | top: of a floor
 bim/run/status.py Status.tell: OSError | goes on: the run says at its end that the status file could not be written
+bim/run/view.py write: Exception | top: of the viewer's file, which never costs the draft: it logs first
 bim/step.py main: (Exception, SystemExit) | top: of a step
 proto/w1232/cases.py -: (AssertionError, TypeError) | not the run's: old cases, started by hand
 proto/w1232/compare.py counted: SystemExit | not the run's: a count held against a floor by hand

@@ -28,7 +28,7 @@ flowchart BT
 | 5 | What was recovered is logged too, as recovered, with its cause |
 | 6 | `SystemExit` is raised by a command's own `main`, nowhere below |
 | 7 | A "no" of the BIM model's validator is an answer and no error: it is returned |
-| 8 | The three tops alone catch everything |
+| 8 | The three tops alone catch everything, and the log itself: nothing is above it that could tell. One more does, `write` in `bim/run/view.py`: what breaks in the [viewer's file](viewer.md#on-disk) never costs the draft, which stands by then. It is logged as recovered. (`ai/tasks.py` does so too; no run comes through it, only the scorers) |
 | 9 | Each thread and each process has a top: of two floors that break at once, both are logged |
 
 ## The kinds
@@ -62,9 +62,9 @@ does not turn up there, each floor is laid down alone first, in its own top.
 | `code`, `mb`, `seconds` | the commit, the most memory and the processor time so far |
 
 - **The thing in hand**: `with faults.at("wall", i):`, in loops over walls, rooms and doors, not in every function. An id of ours, never a word of a sheet. It catches nothing.
-- **What was recovered** has its entry too, with `recovered`: how the run went on. So far one: the papers that could not be read, as a person then says what the job is. Of that one the words are left out: they may quote a paper, and [no word of a paper stays in the run](run.md#what-the-job-is-w1479).
+- **What was recovered** has its entry too, with `recovered`: how the run went on. So far three: the viewer's file, as the draft stands without it; the second reading of a floor, as the first one stands; and the papers that could not be read, as a person then says what the job is. Of the papers the words are left out: they may quote a paper, and [no word of a paper stays in the run](run.md#what-the-job-is-w1479).
 - **A step that was killed cannot write.** What it had in hand stands in a small file that outlives it, and the one who started it logs that. Where a library broke it, Python's `faulthandler` has left the line.
-- **The log never breaks the run.** Where it cannot be written, the terminal has the fault, and the draft's first sheet says so.
+- **The log never breaks the run.** Where it cannot be written, also on a full disk, the terminal has the fault, and the draft's first sheet says so.
 - **What may be copied out of a job**: `python -m bim.faults RUN/faults.jsonl` gives kind, type, code line and how often, and no word more.
 - **The draft and the [status file](run.md#the-status-file)** are passed on, so of a fault of ours they say its type and the thing in hand, never its words. A reason of another kind that holds a path is left out too: a path may hold a person's name (`Told.shared`). The draft's first sheet has one line for all the floors that are lost.
 - **What can be promised**: any error that Python raises ends up in the log with its exact line. Not: power gone, or a full disk.

@@ -1,0 +1,171 @@
+{
+  "tree": "730141270258aadfafcb68d2cad167aaf8f58e8d",
+  "head": "5be9aff0b2fe799693a0b7032acbae7163587976",
+  "base": "f3fc458d3714f97d41e058bf238636311f18d664",
+  "branch": "claude/bim-w1.571",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T01:57:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.571.md",
+    "requirements/briefs/W1.580.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/our_walls.py",
+      "kind": "remark",
+      "problem": "A side said to be \"not of this home\" leaves the scorer's walls, but a room given that answer still counts as our floor area, although the draft lists it apart. The scorer now reads such an answer (the rooms are passed to `taken`) and then ignores the rooms. The limit is written down in evals-by-house.md, which says no scored run has such an answer.",
+      "fix": "In `evals/net_gross.py` `_plain`, drop the rooms named by `said.rooms` (and `not_mine`) from the floor lines and totals, as the draft does. Until then, stop with an error when a scored run's answer names such a room, and add a test."
+    },
+    {
+      "file": "tests/test_parted_walls.py",
+      "kind": "remark",
+      "problem": "The old check that each door is counted no more than once in the part-of-job and old-plan run was replaced by `not any(\"for 0 opening(s)\" in x.how and \"less 0.00 m2\" not in x.how ...)`. This only looks for one contradictory wording. It would pass if a door's area were taken off twice, or not at all, across the lists.",
+      "fix": "Assert on the numbers: for each wall type, take the net-to-gross difference summed over the parted lines (theirs and aside), and check that it equals the same difference in the draft without parts (`before`)."
+    },
+    {
+      "file": "tests/test_not_of_this_home.py",
+      "kind": "remark",
+      "problem": "In `test_a_terrace_held_as_a_room_goes_with_all_its_lines_and_the_totals_say_it`, `assert wall is None or ...` passes when no inside-wall line is set aside. The wording about a wall with a room of the home on one side may then never be checked.",
+      "fix": "Use a drawn case that is certain to set an inside wall aside, for example Store and Garage both not of this home. Then assert that the line exists and that its `how` holds the sentence."
+    },
+    {
+      "file": "requirements/briefs/W1.571.md",
+      "kind": "remark",
+      "problem": "The brief says a room is answered with `\"not_home\": [\"<place>\"]`. The code (`bim/run/shared.py`, HOW and `taken`) and `run-questions.md` take it inside `\"shared\"`, as `{\"<room place>\": \"not of this home\"}`. A session that follows the brief writes a key that the answer format does not have.",
+      "fix": "Change the brief's 'A room' line to `\"shared\": {\"<room's place>\": \"not of this home\"}`, adding `\"joins\": \"none\"` where no side joins a neighbour's."
+    },
+    {
+      "file": "proto/w1451/pictures.py",
+      "kind": "remark",
+      "problem": "`wall-types.md` says nothing is drawn over a wall on `walls as drawn.png`, but `walls_as_drawn` can draw over one. Each wall's box is in `s.taken` and `x[\"at\"]` is on the wall, so `beside` draws a leader line onto the wall. It also takes each wall's axis-aligned bounding box as used space. With a long slanting inside wall, or a crowded plan, no place is free, and the white number box is put right on the wall. That hides the colour the key is read from.",
+      "fix": "End the leader line at the edge of the wall's body. Test free places against the wall polygons rather than their bounding boxes, and widen the search instead of falling back to the point on the wall. Or word the design as 'only a thin line touches a wall'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/answers/work.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/scope.py",
+        "bim/joblist/sides.py",
+        "bim/joblist/spans.py",
+        "bim/run/by_type.py",
+        "bim/run/floor_questions.py",
+        "bim/run/listing.py",
+        "bim/run/part.py",
+        "bim/run/shared.py",
+        "bim/run/theirs.py",
+        "bim/viewer/scene.py",
+        "evals/our_walls.py",
+        "tests/test_by_type.py",
+        "tests/test_floor_questions.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/our_walls.py",
+          "kind": "remark",
+          "problem": "A side said to be \"not of this home\" leaves the scorer's walls, but a room given that answer still counts as our floor area, although the draft lists it apart. The scorer now reads such an answer (the rooms are passed to `taken`) and then ignores the rooms. The limit is written down in evals-by-house.md, which says no scored run has such an answer.",
+          "fix": "In `evals/net_gross.py` `_plain`, drop the rooms named by `said.rooms` (and `not_mine`) from the floor lines and totals, as the draft does. Until then, stop with an error when a scored run's answer names such a room, and add a test."
+        }
+      ],
+      "seconds": 102.9,
+      "tokens": {
+        "input": 525506,
+        "output": 13626
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_not_of_this_home.py",
+        "tests/test_part_at_the_stops.py",
+        "tests/test_part_in_draft.py",
+        "tests/test_part_of_job.py",
+        "tests/test_parted_walls.py",
+        "tests/test_spans.py",
+        "tests/test_viewer_scene.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_parted_walls.py",
+          "kind": "remark",
+          "problem": "The old check that each door is counted no more than once in the part-of-job and old-plan run was replaced by `not any(\"for 0 opening(s)\" in x.how and \"less 0.00 m2\" not in x.how ...)`. This only looks for one contradictory wording. It would pass if a door's area were taken off twice, or not at all, across the lists.",
+          "fix": "Assert on the numbers: for each wall type, take the net-to-gross difference summed over the parted lines (theirs and aside), and check that it equals the same difference in the draft without parts (`before`)."
+        },
+        {
+          "file": "tests/test_not_of_this_home.py",
+          "kind": "remark",
+          "problem": "In `test_a_terrace_held_as_a_room_goes_with_all_its_lines_and_the_totals_say_it`, `assert wall is None or ...` passes when no inside-wall line is set aside. The wording about a wall with a room of the home on one side may then never be checked.",
+          "fix": "Use a drawn case that is certain to set an inside wall aside, for example Store and Garage both not of this home. Then assert that the line exists and that its `how` holds the sentence."
+        }
+      ],
+      "seconds": 13.8,
+      "tokens": {
+        "input": 124503,
+        "output": 1749
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/evals-by-house.md",
+        "architecture/design/part-of-a-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/run-questions.md",
+        "architecture/design/run.md",
+        "architecture/design/wall-types.md",
+        "decisions/0271-what-is-not-of-this-home-goes-aside-by-a-persons-word.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.571.md",
+        "requirements/briefs/W1.580.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.571.md",
+          "kind": "remark",
+          "problem": "The brief says a room is answered with `\"not_home\": [\"<place>\"]`. The code (`bim/run/shared.py`, HOW and `taken`) and `run-questions.md` take it inside `\"shared\"`, as `{\"<room place>\": \"not of this home\"}`. A session that follows the brief writes a key that the answer format does not have.",
+          "fix": "Change the brief's 'A room' line to `\"shared\": {\"<room's place>\": \"not of this home\"}`, adding `\"joins\": \"none\"` where no side joins a neighbour's."
+        },
+        {
+          "file": "proto/w1451/pictures.py",
+          "kind": "remark",
+          "problem": "`wall-types.md` says nothing is drawn over a wall on `walls as drawn.png`, but `walls_as_drawn` can draw over one. Each wall's box is in `s.taken` and `x[\"at\"]` is on the wall, so `beside` draws a leader line onto the wall. It also takes each wall's axis-aligned bounding box as used space. With a long slanting inside wall, or a crowded plan, no place is free, and the white number box is put right on the wall. That hides the colour the key is read from.",
+          "fix": "End the leader line at the edge of the wall's body. Test free places against the wall polygons rather than their bounding boxes, and widen the search instead of falling back to the point on the wall. Or word the design as 'only a thin line touches a wall'."
+        }
+      ],
+      "seconds": 33.7,
+      "tokens": {
+        "input": 131709,
+        "output": 4691
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 150.6,
+  "tokens": {
+    "input": 781718,
+    "output": 20066
+  }
+}

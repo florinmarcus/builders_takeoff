@@ -162,7 +162,7 @@ flowchart TD
     out --> d
 ```
 
-- **Nothing is remembered but files**, [UTF-8 on every machine](code-guidelines.md#4a-text-files). Every start goes through all the steps again and finds what is done. A floor's reading is kept under a mark of all it stands on: its sheets' bytes, its box, its name, its scale. A changed scale is another mark, so that floor alone is read again; the
+- **Nothing is remembered but files**, each written whole by one helper (`whole.py`), so that two starts at once do not break each other, [UTF-8 on every machine](code-guidelines.md#4a-text-files). Every start goes through all the steps again and finds what is done. A floor's reading is kept under a mark of all it stands on: its sheets' bytes, its box, its name, its scale. A changed scale is another mark, so that floor alone is read again; the
   old answer put back finds the old reading. Two floors are read at the same time.
 - **An earlier draft is moved, never deleted** (`earlier/`), at every start: it never stands beside answers it was not made from.
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
@@ -193,6 +193,10 @@ flowchart LR
 - **Once a reading.** Beside the folder of a floor's readings, `read again.txt` names the one that was read anew, and `stands.txt` the one that stop 2 showed last, which is the one `--read-again` takes; other papers or another scale make another reading. A second try is refused in a sentence. Where the stairs failed, `--read-again` mends them first, and nothing else is offered till then.
 - **Which one stands** is the person's word, and the draft's first sheet says that the floor was read twice and which reading it stands on. Where the second did not end, the first stands and the draft says why.
 - A space's name in the middle of a question's few words is written out on the first sheet, never as three dots.
+
+### A wall far off the plan (W1.554)
+
+One wall line read as running far away makes a floor that no check can lay out. So after a "yes" at the second stop a floor whose walls span over 10,000 m2 of ground ([why](rules-register.md#the-single-run)) is not measured. The draft says why, and names the wall: its kind, its length, the room beside it (`far_off.why_not`). It says that the fault is ours if the scale is right, and that the status file has it, and that another reading may come out the same (W1.584).
 
 ### The stairs step (W1.463)
 
@@ -269,8 +273,8 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | Gate | It holds |
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
-| 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`, and on an altered house [`old`](bim-model-old-walls.md#in-the-run-and-the-draft), its plan as it is now: `{"file", "page", "box_mm"}`, with its `scale` if another; `not_yours`: kinds of work; [`by_type`](wall-types.md): true where inside walls are priced by type; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
-| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](run-questions.md#how-high-the-ceiling-is-w1518) and [`shared`](run-questions.md#a-wall-shared-with-a-neighbour-w1531) and [`types`](wall-types.md); or "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 1, the sheets | `floors`, lowest first: `name` (two that differ in signs alone, "Level -1" and "Level 1", are refused: a name is a folder too), `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`, and on an altered house [`old`](bim-model-old-walls.md#in-the-run-and-the-draft), its plan as it is now: `{"file", "page", "box_mm"}`, with its `scale` if another; `not_yours`: kinds of work; [`by_type`](wall-types.md): true where inside walls are priced by type; [`only_a_part`](part-of-a-job.md#the-questions-at-the-stops): true where not all of it is theirs, and then `not_my_floors`, by name; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](run-questions.md#how-high-the-ceiling-is-w1518) and [`shared`](run-questions.md#a-wall-shared-with-a-neighbour-w1531), which holds [what is not of this home](run-questions.md#what-is-not-of-this-home-w1571) too, and [`types`](wall-types.md) and [`not_mine`](part-of-a-job.md#the-questions-at-the-stops); or "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
 
 ### How high the ceiling is (W1.518)
@@ -390,12 +394,12 @@ flowchart LR
 ## Tests
 
 `tests/test_outside_in_draft.py`: every line the draft had, cell by cell, with the outside walls and without; the lengths against the list; an open ring; the loose ends against the check of the ring; which doubts stand on the lengths.
-`tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand; what the first real run found (W1.460), as drawn cases.
-`tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; the words of a doubt; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
+`tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the run from a PDF to the draft; a stop at each gate; a changed answer; a refused floor named; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand; what the first real run found (W1.460), as drawn cases.
+`tests/test_run_parts.py`, with no PDF, so CI runs it: every line against a list made by hand; the clock; the ten doubts cut by money; a floor out in the middle; the words of a doubt; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
 
 `tests/test_run_job.py`: what the job is. The table of facts and kinds, whole; papers that say nothing, a part or two things; two looks that differ; what a drawing may do; what an answer may hold; and from drawn PDFs, one job of each kind, to its question, its answer and the draft.
 
-**To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; about half a minute, no AI is asked). It takes two drawn floors through all the gates and names each picture, question and the draft. Its answers and their times are made up.
+**To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; half a minute, no AI). It takes two drawn floors through all the gates and names what to look at. Its answers are made up.
 
 ## Code map
 
@@ -407,17 +411,21 @@ flowchart LR
 | `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
 | `bim/run/ask_job.py`, `prompts/what_is_the_job.v3.md` | the pages' words out of the PDFs; the two blind looks, by [the one version of the AI](model-calls.md#one-version-w1481) that every step asks (`--model` takes a full version only) |
 | `bim/run/clock.py` | a person's minutes, by gate and floor; and apart, each start of the run with its begin and end |
+| `bim/run/whole.py` | a file written whole or not at all, by a passing file of this start alone |
 | `bim/run/worked.py` | [minutes and calls](#minutes-and-calls-w1514) in words, for the draft's first sheet |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
 | `bim/run/question.py`, `floor_questions.py` | gate 2: what a question of a floor is, and the list of them ([to add one](run-questions.md#to-add-a-question)) |
 | `bim/run/height_on_walls.py` | gate 3: what was said of the height, as the answer to whether the inside walls stop at the ceiling |
+| `bim/run/far_off.py` | gate 2: a floor too wide to measure |
 | `bim/run/how_high.py` | gate 2: how high the ceiling is, and the doors, asked and taken |
 | `bim/run/shared.py`, `bim/joblist/sides.py` | gate 2: which sides join a neighbour's house, asked and taken; the sides, and a length in its two parts |
 | `bim/run/by_type.py`, `bim/joblist/wall_types.py` | gates 1 and 2: whether inside walls are priced by type, and the type of each; into the BIM model, and the lines' groups |
+| `bim/run/part.py`, `theirs.py` | gates 1 and 2: [only a part is theirs](part-of-a-job.md), asked and taken; what follows from it in the draft |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/large_gap.py` | [a large part is missing](#a-large-part-is-missing-w1519): the words of the first sheet and of stop 2 |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
+| `bim/run/view.py` | [the viewer's file](viewer.md), and the draft's edition |
 | `bim/run/listing.py` | floors to the list, it to the draft, [their part](part-of-a-job.md) cut |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
-| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates |
+| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates. Where inside walls are priced by type the second stop has two more: `walls.png`, their numbers, and [`walls as drawn.png`](wall-types.md#a-wall-that-changes-kind-on-its-way), the same in the sheet's own colours |

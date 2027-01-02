@@ -12,7 +12,8 @@ from pathlib import Path
 
 from bim import faults
 from bim.joblist.floor_said import PLACE, FloorAnswer
-from bim.run.clock import TIMES, whole
+from bim.run import whole
+from bim.run.clock import TIMES
 
 STOP = {1: "the first stop", 2: "the second stop", 3: "the third stop"}                  # as a person is told of a gate
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
@@ -72,12 +73,14 @@ def ask(folder: Path, question: Mapping, picture: Callable[[Path], None] | None)
     """The question and its picture, written once: the same question asked again changes neither. No `picture`: it is drawn each time it is shown, and none is kept."""
     folder.mkdir(parents=True, exist_ok=True)
     words, path, png = json.dumps({**question, **({"picture": PICTURE} if picture else {})}, indent=1), folder / QUESTION, folder / PICTURE
-    if path.exists() and path.read_text(encoding="utf-8") == words and (png.exists() or not picture):
+    had = path.read_text(encoding="utf-8") if path.exists() else None
+    if had == words and (png.exists() or not picture):
         return
     if picture:
-        path.unlink(missing_ok=True)                          # last, so that a question on file always has its own picture
-        picture(png)
-    whole(path, words)
+        if had is not None:                                   # none there: another start may be writing it now
+            path.unlink(missing_ok=True)
+        whole.by_way_of(png, picture)
+    whole.write(path, words)                                  # last, so that a question on file always has its own picture
 
 
 def _once(path: Path, pairs: list[tuple[str, object]]) -> dict:
@@ -137,7 +140,7 @@ def slug(name: str) -> str:
 
 def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple[tuple[Floor, ...], tuple[str, ...]]:
     """Gate 1: the floors, lowest first, and the kinds of work that are not the person's."""
-    _known(got, ("floors", "not_yours", "set_up", "by_type"), "the first stop")
+    _known(got, ("floors", "not_yours", "set_up", "by_type", "only_a_part", "not_my_floors"), "the first stop")
     _known(got.get("set_up") or {}, (), "the first stop, set_up")
     floors = tuple(_floor(x, pages) for x in _list(got.get("floors"), "the first stop, floors"))
     if not floors:

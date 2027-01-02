@@ -1,0 +1,75 @@
+{
+  "tree": "b6a42c9f40612bda48f06b33059c3313711c8338",
+  "head": "99f51c8522e90946725a29a56ad8935bb0d0bd62",
+  "base": "94a38f26e650755b095de48217dac1486a4d98b6",
+  "branch": "claude/bim-w1.577",
+  "reviewer": "review.py v3",
+  "created": "2027-01-02T00:17:52Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.577.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/net_gross.py",
+      "kind": "wrong number",
+      "problem": "`compared` drops the stopped floors whenever `unproved` is set: `Verdict(\"not proven\", unproved) if unproved else verdict(..., no_longer(...))`. `net_gross_doors` sets `unproved` for floors whose doors are counted by numbers alone. Take old and new files where such a floor ran in old and does not run in new. The tool prints \"Not proven. Of numbers alone nobody knows the gross\" and never names the floor. The brief and the standard say a floor that ran and does not run is \"worse\", for doors too, and that it is always said. The by-place doors table does not hold this floor, so it cannot catch it.",
+      "fix": "In `compared`, compute `stopped = no_longer(...)` first. If `unproved` is set and `stopped` is not empty, return \"worse\" and name each floor with \"ran and does not run any more\", followed by the `unproved` reason. Keep \"not proven\" only when no floor stopped. Add a test in the doors tests with a floor counted by numbers alone that ran in old and not in new."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/net_gross.py",
+        "tests/test_net_gross.py",
+        "tests/test_net_gross_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/net_gross.py",
+          "kind": "wrong number",
+          "problem": "`compared` drops the stopped floors whenever `unproved` is set: `Verdict(\"not proven\", unproved) if unproved else verdict(..., no_longer(...))`. `net_gross_doors` sets `unproved` for floors whose doors are counted by numbers alone. Take old and new files where such a floor ran in old and does not run in new. The tool prints \"Not proven. Of numbers alone nobody knows the gross\" and never names the floor. The brief and the standard say a floor that ran and does not run is \"worse\", for doors too, and that it is always said. The by-place doors table does not hold this floor, so it cannot catch it.",
+          "fix": "In `compared`, compute `stopped = no_longer(...)` first. If `unproved` is set and `stopped` is not empty, return \"worse\" and name each floor with \"ran and does not run any more\", followed by the `unproved` reason. Keep \"not proven\" only when no floor stopped. Add a test in the doors tests with a floor counted by numbers alone that ran in old and not in new."
+        }
+      ],
+      "seconds": 38.0,
+      "tokens": {
+        "input": 175018,
+        "output": 5112
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-by-house.md",
+        "architecture/design/evals-standard.md",
+        "requirements/briefs/W1.577.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.2,
+      "tokens": {
+        "input": 81998,
+        "output": 1975
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 52.2,
+  "tokens": {
+    "input": 257016,
+    "output": 7087
+  }
+}

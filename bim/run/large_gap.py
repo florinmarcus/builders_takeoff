@@ -2,7 +2,7 @@
 architecture/design/run.md, "A large part is missing"). It names what `not_counted` has, and works out no quantity."""
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 
 from bim.joblist import lines as li
 from bim.joblist import nrm
@@ -10,6 +10,7 @@ from bim.joblist.answers import Work
 from bim.joblist.held import Held
 from bim.joblist.not_counted import Space, about, not_counted
 from bim.run.gates import Floor
+from bim.run.theirs import WHOLE
 
 LARGE = 0.25                              # of what the floor lists (a guess: rules-register.md)
 WAY_ON = " If a part of the house is missing, this floor can be read again before you go on, once: it may or may not find it."
@@ -33,9 +34,10 @@ def _said(listed: float, rough: Sequence[float], is_inside: bool, st: str, look_
     return f"{st}: {' and '.join(map(about, rough))} is in no room, and the list has {has} floor there. It is in no number.{outside}"
 
 
-def notes(works: Iterable[Work]) -> list[str]:
-    """For the first sheet, floor by floor."""
-    return [x for w in works for st in w.both[0].model.storeys if (x := _said(*_sums(w.lines, not_counted(w.both[0]), st), st))]
+def notes(works: Iterable[Work], in_part: Collection[str] = ()) -> list[str]:
+    """For the first sheet, floor by floor. `in_part`: the floors with rooms that are not their work, as what is listed is of the whole floor."""
+    found = [(st, x) for w in works for st in w.both[0].model.storeys if (x := _said(*_sums(w.lines, not_counted(w.both[0]), st), st))]
+    return [x.replace(" floor there.", f" floor there, {WHOLE}.") if st in in_part else x for st, x in found]
 
 
 def _of(h: Held, floor: str) -> tuple[float, list[float], bool]:

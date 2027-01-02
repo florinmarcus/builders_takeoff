@@ -4,8 +4,9 @@ Every line names the elements it was read from, how, and the doubts that reach i
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
+from itertools import pairwise
 
 from bim.bimmodel import (
     Basis,
@@ -30,6 +31,7 @@ from bim.joblist import no_floor as nf
 from bim.joblist import old_walls as ow
 from bim.joblist import openings as op
 from bim.joblist import places as pl
+from bim.joblist import spans as sp
 from bim.joblist.doubts import (
     AREAS,
     DOORS,
@@ -46,7 +48,7 @@ from bim.joblist.doubts import (
 from bim.joblist.held import FLAT, IN_PART, SCRAP_M2, SLOPES, Held, is_listed
 from bim.joblist.not_counted import Space, added_up, not_counted
 from bim.joblist.stairs import DRAWN
-from bim.joblist.wall_types import by_type
+from bim.joblist.wall_types import SCREEN, STANDS, WORDS, Group, by_type
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
@@ -94,6 +96,9 @@ class Line:
     of_part: bool = False                 # a total of their part of the job, as the rest is not their work (W1.543)
     of_it: ow.OfIt | None = None          # a length of walls: how much of it stands, is new, is not clear (`old_walls.on_lines`, once no length moves any more)
     made: str = ""                        # what its walls are made of, by the person who gave their type (W1.546)
+    aside: str = ""                       # why it does not go into the draft, where a person said so of this very line (`scope.ORDER`, W1.571)
+    typed: bool = False                   # inside walls: a person said which type they are, or that they are none (W1.572)
+    spans: tuple[tuple[str, tuple[sp.Span, ...]], ...] = ()          # of an inside wall that it does not hold whole: from where to where
 
     @property
     def is_least(self) -> bool:
@@ -155,7 +160,7 @@ def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     for d in h.doubts:
         for x in _reached(h, out, d):
             on.setdefault(x.key, []).append(d)
-    return doubted(out, lambda x: on.get(x.key, ()))
+    return doubted(out, lambda x: [d for d in on.get(x.key, ()) if not (x.typed and d.kind == "type")])           # of a parted wall it is about what is left
 
 
 ANYTHING = ("reader", "looked", "space")   # it may be about anything: we have no words of our own for it, or a wall may be missed there
@@ -363,6 +368,16 @@ class Walls:
     doors: tuple[str, ...]
     left_in: tuple[str, ...]
     high: float | None = None             # a room's ceiling: a door comes off up to it
+    across: int = 0                       # of parts of walls: how many openings stand across the end of one
+
+    @property
+    def less(self) -> str:
+        """What comes off, in words. Of a part with no opening in it, a hair may."""
+        n, many = len(self.doors) - len(self.left_in), self.across > 1
+        whose = "its share of the openings in this wall" if not n and self.off >= 0.01 else f"{n} opening(s)"
+        what, them = f"{self.across} opening{'s stand' if many else ' stands'}", "them" if many else "it"
+        across = f"; {what} across the end of a part: each part loses its own piece of {them}" if self.across else ""
+        return f"less {self.off:.2f} m2 for {whose}{across}"
 
 
 def room_walls(h: Held, room: str) -> Walls | None:
@@ -383,6 +398,42 @@ def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
     doors = tuple(o.id for o in m.openings.values() if o.wall in ids)
     got = qty.total_wall_areas(m, ids, left := _unsized(m, doors))
     return Walls(got.gross.number, got.deducted.number, doors, left)
+
+
+def parts_of_walls(m: BimModel, of: sp.Spans) -> Walls:
+    """The same of only so much of each wall. Of an opening that stands across the end of a part each part loses its own piece, and names it. The parts of a
+    wall make up its gross and its net, and none is below zero. One with no size is still in the part that its middle stands in."""
+    here, gross, net, across = set(), 0.0, 0.0, 0
+    for i, spans in of.items():
+        w, its = m.walls[i], [o for o in m.openings.values() if o.wall == i]
+        left = _unsized(m, [o.id for o in its])
+        sized = {o.id: sp.share(w, spans, o) for o in its if o.id not in left}
+        here |= {o.id for o in its if (sp.holds(w, spans, o) if o.id in left else sized[o.id])}
+        across += sum(0.0 < x < 1.0 for x in sized.values())
+        all_ = qty.total_wall_areas(m, [i], left)
+        whole = all_.gross.number, all_.gross.number - all_.deducted.number
+        part = whole if sp.is_whole(w, spans) else _part(m, w, spans, whole, sized)
+        gross, net = gross + part[0], net + part[1]
+    doors = tuple(i for i in m.openings if i in here)
+    off = gross - net if gross - net > sp.HAIR_M else 0.0
+    return Walls(gross, off, doors, _unsized(m, doors), across=across)
+
+
+def _part(m: BimModel, w: Wall, spans: Sequence[sp.Span], whole: tuple[float, float], sized: Collection[str]) -> tuple[float, float]:
+    """The gross and the net of a part of a wall: of its gross as much as of its length, of its net as much as of its solid wall. So the parts make up both,
+    whatever they are, and none is below zero. Solid is what the openings leave of the gross where they stand; a door may leave less than none there, as the
+    faces of a wall may be shorter than its middle line, and then all the rest gives a hair (W1.580)."""
+    (gross, net), long = whole, sp.long(spans) / w.length
+    off = {i: qty.total_wall_areas(m, [w.id], [o.id for o in m.openings.values() if o.id != i]).deducted.number for i in sized}
+    shared = (gross - net) / sum(off.values()) if sum(off.values()) else 0.0                # two that meet share a strip, which comes off once
+    at = {i: sp.along(w, m.openings[i]) for i in sized}
+    ends = sorted({0.0, w.length, *(t for s in (*spans, *at.values()) for t in s)})
+
+    def solid(a: float, b: float) -> float:
+        return max(0.0, (b - a) * (gross / w.length - sum(shared * off[i] / (d - c) for i, (c, d) in at.items() if c < (a + b) / 2 < d)))
+    each = [(a, b, solid(a, b)) for a, b in pairwise(ends)]
+    all_, mine = sum(x for *_, x in each), sum(x for a, b, x in each if any(c < (a + b) / 2 < d for c, d in spans))
+    return gross * long, net * (mine / all_ if all_ > sp.HAIR_M else long)
 
 
 def _unsized(m: BimModel, doors: Iterable[str]) -> tuple[str, ...]:
@@ -406,7 +457,7 @@ def _less(h: Held, x: Walls) -> str:
     counts = {name: sum(y.count for y in left if y.is_way == is_way) for name, is_way in (("door", False), ("open way", True))}
     kinds = [f"{n} {name}{'s' if n > 1 else ''}" for name, n in counts.items() if n]
     still = f"; the {what} of {' and '.join(kinds)} is not known, so {'it is' if sum(y.count for y in left) == 1 else 'they are'} still in it: too large" if left else ""
-    return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s){_by_answer(h, x)}{still}"
+    return f"{x.less}{_by_answer(h, x)}{still}"
 
 
 def _by_answer(h: Held, x: Walls) -> str:
@@ -530,8 +581,9 @@ def _walls(h: Held, st: str) -> list[Line]:
     m = h.model
     walls, out = [w for w in m.walls.values() if w.storey == st], []
 
-    for what, band in by_type(m, [w for w in walls if not w.external]):
-        out += _inside(h, st, what, band)
+    groups = by_type(h, [w for w in walls if not w.external])
+    for x in groups:
+        out += _inside(h, st, x, _aside(groups))
     outside = [w for w in walls if w.external]
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
@@ -543,26 +595,51 @@ def _walls(h: Held, st: str) -> list[Line]:
     return out
 
 
-def _length(st: str, item: str, what: str, of: Sequence[Wall], number: float, how: str, known: Basis | None = None, made: str = "") -> Line:
+def _length(st: str, item: str, what: str, of: Sequence[Wall], number: float, how: str, known: Basis | None = None, **more: object) -> Line:
     t = sorted(round(w.thickness * 1000) for w in of)
     drawn = f"thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")
     return Line(st, item, what, number, "m", known or _weakest(of), tuple(w.id for w in of), _once(w.source for w in of),
-                f"{how}; openings not taken off; {drawn}{SHARED[item == INSIDE_WALL]}", made=made)
+                f"{how}; openings not taken off; {drawn}{SHARED[item == INSIDE_WALL]}", **more)
 
 
-def _inside(h: Held, st: str, what: str, band: Sequence[Wall]) -> list[Line]:
-    """The length and both areas of one group of inside walls."""
-    m, said = h.model, h.model.types_said.get(band[0].id)
-    made, by_answer = (said.made, "; its type by your answer") if said else ("", "")
-    out = [_length(st, INSIDE_WALL, what, band, sum(w.length for w in band), f"each wall along its middle, added up{by_answer}", made=made)]
-    if high := [w for w in band if w.height.number is not None]:
-        area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
+MAY_CHANGE = "; a wall may change kind on its way: part it by metres"
+NO_AREA = {SCREEN: "; a glazed screen, by your answer: no area, as nobody gave its height, and the walls of the rooms beside it still hold it",
+           STANDS: "; it stands already, by your answer: no work of yours, so it is in no area"}
+
+
+def _aside(groups: Sequence[Group]) -> str:
+    """What is in no area, as a person said that it is no partition of theirs."""
+    of = [f"{much:.2f} m {words}" for name, words in ((SCREEN, "of glazed screen"), (STANDS, "that stand already"))
+          if (much := sum(sp.length(x.of) for x in groups if x.name == name))]
+    return f"; not in any area, as you said: {' and '.join(of)}" if of else ""
+
+
+def _by_word(h: Held, x: Group) -> str:
+    """What a person said of these walls."""
+    much = f"; {sum(sp.long(s) for _, s in parts):.2f} m of it is " if (parts := sp.parts(h.model, x.of)) else ""
+    if not x.name:
+        return much and f"{much}what you left of walls that you parted"
+    whole = any(i in h.model.types_said for i in x.of)
+    return NO_AREA.get(x.name, "; its type by your answer") + (much and f"{much}a part of a wall, as you gave it") + MAY_CHANGE * whole
+
+
+def _inside(h: Held, st: str, x: Group, aside: str) -> list[Line]:
+    """The length and both areas of one group of inside walls. `aside`: what is in no area."""
+    m, band, what, made, by_answer = h.model, [h.model.walls[i] for i in x.of], x.called, x.made, _by_word(h, x)
+    parts, known, more = sp.parts(m, x.of), _weakest(band), {"made": made, "typed": bool(x.name)}
+    known = Basis.SAID if parts and known not in WEAKEST else known                       # a person said where it is parted
+    out = [_length(st, INSIDE_WALL, what, band, sp.length(x.of), f"each wall along its middle, added up{by_answer}", known, spans=parts, **more)]
+    if x.name not in WORDS and (high := [w for w in band if w.height.number is not None]):
+        ids, late = [w.id for w in high], [sp.long(x.of[w.id]) for w in band if w not in high]
+        parts = sp.parts(m, of := {i: x.of[i] for i in ids})
+        area = parts_of_walls(m, of) if parts else inside_walls(m, ids)
         basis, by = hs.known(h, ids)
-        how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high{_taken(h, high)}, {by}{by_answer}; one side; "
+        basis = Basis.SAID if parts and basis not in WEAKEST else basis
+        how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high{_taken(h, high)}, {by}{by_answer}{aside}; one side; "
                + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
         for item, number, words, doors, held in ((WALL_GROSS, area.gross, "openings not taken off", (), ()), (WALL_NET, area.gross - area.off, _less(h, area), area.doors, _doors_in(h, area))):
             sources = _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors)))
-            out.append(Line(st, item, what, number, "m2", basis, (*ids, *doors), sources, how + words, doors=held, made=made))
+            out.append(Line(st, item, what, number, "m2", basis, (*ids, *doors), sources, how + words, doors=held, spans=parts, **more))
     return out
 
 

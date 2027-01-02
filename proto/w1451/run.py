@@ -61,6 +61,7 @@ def main() -> None:
             print(f"  {f / gates.QUESTION}: {got.shown or json.loads((f / gates.QUESTION).read_text(encoding='utf-8'))['text']}")
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
+        print(f"The BIM model viewer's file: {got.view or 'it could not be written, and the status file says why. The draft is not touched by that.'}")
     for what, why in steps.failed.items():
         print(f"\n{what} not read: {why}")
     print("\nThe clock:", *json.loads((home / "clock.json").read_text(encoding="utf-8"))["says"], sep="\n  ")

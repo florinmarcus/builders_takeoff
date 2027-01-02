@@ -1,0 +1,67 @@
+{
+  "tree": "ce6c0c637a4906243cadeed8e343a660c7b364f6",
+  "head": "2878f8bf72d5fdf31ee165df456903348330abea",
+  "base": "bd429beafa5771231147446a979422231a9b567b",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T23:00:01Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals-standard.md",
+      "kind": "wrong number",
+      "problem": "The new section states the answered score's rule incompletely, and in one point against ADR 0268. It says flatly that one reading serves both scores, with answers laid on the saved reading. The ADR says a stop that asks for another reading, such as a new scale, costs one and is counted. Take a house that stops for lack of scale, as P-020 and P-022 did. A session following this page would lay the scale answer on the old reading, or leave the house as not run, so the answered score and its 'did it run' count come out wrong. The page also drops that answers come from the sheets alone, with 'I do not know' where a sheet does not say. The answering session could then guess or use other sources, and the second score would rest on made-up values. Design pages are the source of truth, and builders are told they need no ADR.",
+      "fix": "Add to the bullet: 'Only a stop that asks for another reading, as a new scale does, costs one; it is counted. The session answers from the sheets alone, the biggest money first, and says \"I do not know\" where a sheet does not say.' Also add that the answered score is made only for blind sets and before a pilot."
+    },
+    {
+      "file": "AGENTS.md",
+      "kind": "remark",
+      "problem": "AGENTS.md calls the second score 'with a person's answers', but ADR 0268 says an AI session gives the answers, not a person or an estimator. A session reporting from AGENTS.md alone could tell Florin or a firm that a human answered.",
+      "fix": "Write 'with answers to its questions (given by a separate Claude session, not a person)' in AGENTS.md. Use the same label in evals-standard.md and in the results tables."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals-standard.md",
+        "decisions/0268-two-scores-for-a-blind-set-and-known-houses-beside-it.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals-standard.md",
+          "kind": "wrong number",
+          "problem": "The new section states the answered score's rule incompletely, and in one point against ADR 0268. It says flatly that one reading serves both scores, with answers laid on the saved reading. The ADR says a stop that asks for another reading, such as a new scale, costs one and is counted. Take a house that stops for lack of scale, as P-020 and P-022 did. A session following this page would lay the scale answer on the old reading, or leave the house as not run, so the answered score and its 'did it run' count come out wrong. The page also drops that answers come from the sheets alone, with 'I do not know' where a sheet does not say. The answering session could then guess or use other sources, and the second score would rest on made-up values. Design pages are the source of truth, and builders are told they need no ADR.",
+          "fix": "Add to the bullet: 'Only a stop that asks for another reading, as a new scale does, costs one; it is counted. The session answers from the sheets alone, the biggest money first, and says \"I do not know\" where a sheet does not say.' Also add that the answered score is made only for blind sets and before a pilot."
+        },
+        {
+          "file": "AGENTS.md",
+          "kind": "remark",
+          "problem": "AGENTS.md calls the second score 'with a person's answers', but ADR 0268 says an AI session gives the answers, not a person or an estimator. A session reporting from AGENTS.md alone could tell Florin or a firm that a human answered.",
+          "fix": "Write 'with answers to its questions (given by a separate Claude session, not a person)' in AGENTS.md. Use the same label in evals-standard.md and in the results tables."
+        }
+      ],
+      "seconds": 19.2,
+      "tokens": {
+        "input": 50260,
+        "output": 2706
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 19.2,
+  "tokens": {
+    "input": 50260,
+    "output": 2706
+  }
+}

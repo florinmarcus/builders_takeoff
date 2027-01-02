@@ -1,0 +1,81 @@
+{
+  "tree": "1aae58b114e1b889d0e0a37b91c587b505cda7f4",
+  "head": "bb417448b0024cada4651f2adc9773e3e10d3044",
+  "base": "83ffbb43f1ebb1d08a1b20f3a15aff14732fd407",
+  "branch": "claude/bim-w1.543-b",
+  "reviewer": "review.py v3",
+  "created": "2027-01-01T19:15:12Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.543.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/part.py",
+      "kind": "wrong number",
+      "problem": "`notes` writes \"ONLY YOUR PART of this job is in the numbers\" whenever `floors` is not None, even when nothing is left out. Input: the first stop has `only_a_part: true` with no `not_my_floors`, and at the second stop every floor omits `not_mine` or says \"none\". Then `notes((), said)` has no floor and no room to name, but the first sheet still says the totals are the person's part, while they hold the whole house. With `not_mine` omitted, the person's part is smaller than the totals shown. The run does not call this yet, so it will show once it is wired in.",
+      "fix": "When `floors` is empty and no `PartSaid` has `others`, do not say that only their part is in the numbers. Say that you said only a part is yours, but no floor or room was left out, so the numbers are of the whole job. Add a test for `notes((), {})` and for a `said` whose `others` are all empty."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/scope.py",
+        "bim/run/large_gap.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/part.py",
+        "bim/run/theirs.py",
+        "tests/code_size.txt",
+        "tests/test_part_in_draft.py",
+        "tests/test_part_question.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/part.py",
+          "kind": "wrong number",
+          "problem": "`notes` writes \"ONLY YOUR PART of this job is in the numbers\" whenever `floors` is not None, even when nothing is left out. Input: the first stop has `only_a_part: true` with no `not_my_floors`, and at the second stop every floor omits `not_mine` or says \"none\". Then `notes((), said)` has no floor and no room to name, but the first sheet still says the totals are the person's part, while they hold the whole house. With `not_mine` omitted, the person's part is smaller than the totals shown. The run does not call this yet, so it will show once it is wired in.",
+          "fix": "When `floors` is empty and no `PartSaid` has `others`, do not say that only their part is in the numbers. Say that you said only a part is yours, but no floor or room was left out, so the numbers are of the whole job. Add a test for `notes((), {})` and for a `said` whose `others` are all empty."
+        }
+      ],
+      "seconds": 68.8,
+      "tokens": {
+        "input": 385107,
+        "output": 9187
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/part-of-a-job.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.8,
+      "tokens": {
+        "input": 217590,
+        "output": 3808
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 96.7,
+  "tokens": {
+    "input": 602697,
+    "output": 12995
+  }
+}
