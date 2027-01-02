@@ -105,7 +105,7 @@ Two tests (W1.575).
 - **An error planted in any function**, `tests/test_broken.py`: it breaks as the function begins, and the log must have its very line. A lot picks the functions, some of each folder, and its number is printed: `BT_LOT=NUMBER` gives the same ones again, `BT_LOT=all` takes every one.
   In CI a whole run with made-up steps: the list, the draft, the BIM model, the run. With `-m bim` the reader too, on two drawn floors.
 
-One function has no top: `go` itself, before its first line. There the terminal has the error.
+The command itself is under the log too (`faults.log_to`, round all that `proto/w1451/run.py` does once the run has its folder). What no log can have: an error while the program is still being loaded, or before the run has a folder. There the terminal has it.
 
 ## Tests
 

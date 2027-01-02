@@ -36,9 +36,6 @@ from bim.reader.job.ring import Ring
 from bim.reader.job.ring import shut as shut_ring
 from bim.reader.job.settle import Settled, Strip, settle
 
-FAR_MM = 1_000_000              # a km of paper: a cut that leaves a strip longer has gone off along another's side, and a floor with it never ends (W1.553)
-
-
 @dataclass(frozen=True)
 class FloorBuild:
     """What all the steps of one floor's build share: the sheet, the AI's words, and the BIM model they fill. A step asks and offers through it alone."""
@@ -238,9 +235,6 @@ def from_strips(b: FloorBuild, trace: dict, step: float | None) -> Strips:
         how[strip.id] = How("found", (f"strip found by the drawing reader's {s['finder']} finder ({s['finder_id']}), its faces on "
                             f"the plaster lines; scaled at 1:{scale}"), outside)
         stands = can_stand(b, strip, outside, step)
-        if stands and max(map(g.length, (one, two))) > FAR_MM:
-            b.not_measured(strip.id, "it runs along a wall already held, and cut there it came out over a km long on the sheet", "")
-            continue
         tried(b, trial, strip, outside, step)
         (pieces if stands else alone).append(strip)
     return Strips(pieces, alone, layers, as_found, how)

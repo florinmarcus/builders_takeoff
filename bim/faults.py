@@ -17,6 +17,8 @@ import sys
 import time
 import traceback
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -177,10 +179,31 @@ def _lines(e: BaseException) -> list[str]:
 
 # ---- the log -----------------------------------------------------------------------------------------------------------------------------------------
 
+@contextmanager
+def log_to(home: Path) -> Iterator[None]:
+    """The log of the run in `home` is open, for every process that begins in here too. What trips and no top has logged, is logged as the run's."""
+    was = os.environ.get(LOG)
+    os.environ[LOG] = str(home / NAME)
+    if was is None:
+        missed.clear()
+    try:
+        yield
+    except Exception as e:
+        if not getattr(e, "is_logged", False):
+            log(e, RUN)
+        raise
+    finally:
+        if was is None:
+            os.environ.pop(LOG)
+        else:
+            os.environ[LOG] = was
+
+
 def log(e: BaseException, top: str, floor: str = "", step: str = "", recovered: str = "") -> Told:
     """One fault into the run's log, the whole chain of its causes with it, before anything else is done about it. `recovered`: how it goes on, of a
     layer that has another right way."""
     got, chain, by = told(e), [], e
+    e.is_logged = True  # type: ignore[attr-defined]
     while by is not None and len(chain) < 20:                 # also a cause that `from None` hides
         chain.append({"error": type(by).__name__, "text": str(by)[:MOST], "lines": _lines(by),
                       "things": [" ".join(x) for x in getattr(by, "things", ())]})
@@ -233,7 +256,7 @@ def short(log_: Path) -> Counter[tuple[str, str, str]]:
 
 
 __all__ = ["FAULT", "FLOOR", "HEAVY", "LOG", "NAME", "OURS", "REFUSED", "RUN", "STEP", "TOO_MUCH", "UNREADABLE", "BadAnswer", "Refused", "Stopped",
-           "Told", "TooHeavy", "Unreadable", "at", "command", "last_in", "line", "log", "log_told", "missed", "short", "show_in", "things", "told"]
+           "Told", "TooHeavy", "Unreadable", "at", "command", "last_in", "line", "log", "log_to", "log_told", "missed", "short", "show_in", "things", "told"]
 
 
 if __name__ == "__main__":

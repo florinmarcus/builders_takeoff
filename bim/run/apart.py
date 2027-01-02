@@ -45,7 +45,8 @@ def _stopped(ended: int, to: Path, wrong: str, floor: str, name: str) -> Told:
         how = KILLED if ended == -getattr(signal, "SIGKILL", 9) else BROKE_OFF if ended < 0 else "it ended and wrote no reason down"
         got = Told(OURS, how, f"it ended with {ended}: {last}", faults.last_in(to.with_suffix(HAND)))
         stack = to.with_suffix(STACK)
-        faults.log_told(got, faults.STEP, floor, name, printed=stack.read_text(encoding="utf-8", errors="replace") if stack.exists() else "")
+        left = stack.read_text(encoding="utf-8", errors="replace") if stack.exists() else ""
+        faults.log_told(got, faults.STEP, floor, name, printed=f"{left}\n{wrong[-5 * faults.MOST:]}".strip())
         return got
     faults.missed.extend(of.pop("missed"))                    # what that process could not write into the log: the draft says so
     got = Told(**{**of, "things": tuple(map(tuple, of["things"]))})

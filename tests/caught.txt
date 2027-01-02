@@ -23,6 +23,7 @@ ai/tasks.py CallModel.fix: Exception | not the run's: an old scorer
 bim/bimmodel/ceiling_cut.py cut_ceiling: _No | goes on: a no of the validator is an answer, and is returned
 bim/bimmodel/ceiling_heights.py heights_of: _No | goes on: a no of the validator is an answer, and is returned
 bim/faults.py command.__exit__: SystemExit | ends a command: the reason in a line for the person who started it by hand, with its cause
+bim/faults.py log_to: Exception | top: of the run, for what trips before or after its work: it logs what no other top has
 bim/faults.py log_told: Exception | top: the log itself: nothing is above it that could tell, so the terminal has the fault
 bim/faults.py _version: (OSError, subprocess.SubprocessError) | goes on: there is no git, so the log has no commit
 bim/faults.py _most_mb: ImportError | goes on: Windows does not tell the memory, so the log has none
@@ -61,8 +62,9 @@ proto/w1232/compare.py counted: SystemExit | not the run's: a count held against
 proto/w1232/openings.py -: sys.exit | ends a command: its second way to be started is done
 proto/w1232/schedules.py _every: (OSError, RuntimeError) | goes on: a PDF that is damaged, or not there, is named as not read, and the others are searched
 proto/w1272/house.py main: NotSupported | adds: that no list was made
-proto/w1451/run.py main: SystemExit x4 | ends a command: a folder or a floor that is not there, or why the run stopped, in a line
-proto/w1451/run.py main: faults.Stopped | ends a command: the stop's reason in a line, with its cause
+proto/w1451/run.py _run: SystemExit x2 | ends a command: a floor that is not there, or why the run stopped, in a line
+proto/w1451/run.py main: SystemExit x2 | ends a command: a folder that is not there, or one that must not be used, in a line
+proto/w1451/run.py _run: faults.Stopped | ends a command: the stop's reason in a line, with its cause
 proto/w1451/steps.py Scripts.drop_job: (OSError, ValueError) | goes on: round the reading of a list of passing folders, which another start may have taken away
 proto/w1451/steps.py Scripts.read: NotSupported | goes on: the floor has no scale, and the reason goes to a person
 proto/w1451/steps.py Scripts.check: Stopped | adds: nothing but its kind: the check of the list said no

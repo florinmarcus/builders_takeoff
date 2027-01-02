@@ -609,7 +609,7 @@ def test_an_outline_said_to_be_wrong_gives_no_quantity_and_the_draft_names_the_f
     assert (gone.name, "outline is wrong" in gone.why, "the wall by the stairs" in gone.where) == (listing.NO_FLOOR, True, True)
     total, = get(done.draft, li.HOUSE, li.FLOOR)
     assert total.quantity == pytest.approx(sum(x.quantity for s in (G, S) for x in get(done.draft, s, li.FLOOR, li.TOTAL))) and "without First floor, not measured" in total.how
-    assert any(x.startswith("NOT MEASURED: First floor. A total of the whole house is without it.") for x in done.notes)
+    assert any(x.startswith("NOT MEASURED: First floor. So no total is of the whole house.") for x in done.notes)
     assert job.steps.checked == [[G], [S]]                    # apart: the second floor does not stand on the ground floor
     ceilings = get(done.draft, G, li.CEILING)
     assert ceilings and all(any(d.kind == "open_above" and not d.settled for d in x.doubts) for x in ceilings)

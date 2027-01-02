@@ -13,7 +13,8 @@ from pathlib import Path
 
 ENV, TOOL = "BT_BROKEN", 4
 OURS = ("ai/", "bim/", "proto/")
-NOT_A_FUNCTION = ("<module>", "<lambda>", "<listcomp>", "<genexpr>", "<dictcomp>", "<setcomp>")
+NO_NAME = ("<lambda>", "<listcomp>", "<genexpr>", "<dictcomp>", "<setcomp>")
+CO_OPTIMIZED = 1                          # of a function alone: not of a file or a class, which run as the program is loaded
 
 
 class Planted(Exception):
@@ -25,7 +26,7 @@ def watch(root: Path, at: str, seen: Callable[[str], None], hit: Callable[[str],
     m, base = sys.monitoring, f"{root}/"
 
     def begins(code, _):
-        if not code.co_filename.startswith(base) or code.co_name.startswith(NOT_A_FUNCTION):
+        if not code.co_filename.startswith(base) or not code.co_flags & CO_OPTIMIZED or code.co_name.startswith(NO_NAME):
             return m.DISABLE
         its = f"{code.co_filename[len(base):]}:{code.co_firstlineno} {code.co_name}"
         if its != at:

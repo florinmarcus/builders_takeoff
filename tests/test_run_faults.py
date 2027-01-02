@@ -185,6 +185,16 @@ def test_who_starts_the_run_reads_why_it_stopped_in_a_line(tmp_path, monkeypatch
     assert got.value.code == f"Stopped: {e}" and got.value.__cause__ is e
 
 
+@pytest.mark.parametrize(("saved", "told", "ours"), [
+    *((f"step 04 build: {faults.FAULT}{x}", f"step 04 build: {faults.FAULT}the terminal says which", True) for x in ("KeyError: 'a bedroom'", "Bedroom", "a b")),
+    *((f"step 05 label: {x}", "step 05 label: the terminal says why", False) for x in ("KeyError: 'a bedroom'", "no such room, a bedroom", "Bedroom"))])
+def test_of_a_floor_that_failed_under_older_code_the_step_is_told_and_whether_it_is_ours_and_no_word_more(saved, told, ours):
+    """Found by the runner on a known house: its saved run holds the words alone, and the draft then said less than before."""
+    pytest.importorskip("pymupdf")
+    from proto.w1451.steps import _told_before
+    assert _told_before(saved) == {"told": told, "ours": ours}
+
+
 def test_a_log_that_cannot_be_written_stops_nothing_and_the_draft_and_the_terminal_say_so(tmp_path, capfd):
     (tmp_path / faults.NAME).mkdir()
     got = ended(tmp_path, Trips(house(), "reading"))
@@ -281,3 +291,22 @@ def test_a_fault_in_each_step_of_one_floor_leaves_the_other_as_it_is_and_is_in_t
         assert any(r[1] == F for r in got["lines"]) and "no stair is taken off" in str(got)
     else:
         assert not any(r[1] == F for r in got["lines"]) and any(F in str(r) and "IndexError" in str(r) for r in got["missing"]) and F in got["first"]
+
+
+def test_a_fault_in_the_command_before_the_run_has_begun_is_in_the_log_once(tmp_path, monkeypatch):
+    pytest.importorskip("pymupdf")
+    from proto.w1451 import run as command
+
+    def trips(*_):
+        raise ZeroDivisionError
+    (tmp_path / "in").mkdir()
+    monkeypatch.setattr("sys.argv", ["run.py", str(tmp_path / "in"), str(tmp_path / "run")])
+    for of, name in ((command, "Scripts"), (command.single, "_go")):         # before it, and in the run itself, which has a top of its own
+        with monkeypatch.context() as m:
+            m.setattr(of, name, trips)
+            with pytest.raises(ZeroDivisionError):
+                command.main()
+        (one,) = logged(tmp_path / "run")
+        assert (one["top"], one["error"]) == (faults.RUN, "ZeroDivisionError") and one["line"].endswith(" trips")
+        (tmp_path / "run" / faults.NAME).unlink()
+    assert faults.LOG not in faults.os.environ

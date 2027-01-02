@@ -113,7 +113,7 @@ Where the outside-wall prototype stands against this design:
 
 What the picture way in cannot read stops the run, in the first step, before anything is measured and before any AI call: `NotSupported` in `bim/reader/not_supported.py`
 ([ADR 0136](../../decisions/0136-the-reader-stops-with-not-supported.md)). It says what, which file and page, why, and the parking row. It can only be raised with a name from the one list in
-that file, `NOT_SUPPORTED`; a test holds that list equal to the "not supported" rows here.
+that file, `NOT_SUPPORTED`; a test holds that list equal to the "not supported" rows here. The last row is seen only after a floor is read, and there a person may overrule it: [the run](run.md#not-supported).
 
 | The page | Built / not supported | Name in the code | Parking |
 |---|---|---|---|
@@ -121,6 +121,7 @@ that file, `NOT_SUPPORTED`; a test holds that list equal to the "not supported" 
 | the plan's walls are a picture | not supported | `walls in a picture` | P219 |
 | the page is a scan or a picture | not supported | `page is a picture` | P219 |
 | no words that code can read | not supported | `no readable words` | P271 |
+| a floor with over a quarter as much in no room as in its rooms | not supported | `too much in no room` | P1466 |
 
 ```mermaid
 flowchart TD

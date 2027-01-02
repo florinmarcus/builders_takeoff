@@ -18,7 +18,7 @@ from tests import broken
 from tests.test_run_parts import F, Fake, G, Job, house
 
 ROOT = Path(__file__).resolve().parents[1]
-TOP = ("bim/run/run.py", "go")                                # the top itself: before its first line there is no top, and the terminal has it
+TOPS = {("bim/run/run.py", "go"), ("bim/faults.py", "log_to"), ("proto/w1451/run.py", "main")}               # the tops themselves: till they have begun the terminal alone has it
 
 
 def drawn_by_lot(called, each):
@@ -55,7 +55,7 @@ def in_this_process(home, at=""):
 def test_an_error_in_any_function_of_the_run_the_list_and_the_bim_model_is_in_the_log_with_its_line(tmp_path, capfd):
     called, _ = in_this_process(tmp_path / "right")
     assert {x.rpartition("/")[0] for x in called} >= {"bim/bimmodel", "bim/draft", "bim/joblist", "bim/joblist/answers", "bim/joblist/held", "bim/run"}
-    lot, its = drawn_by_lot([x for x in called if (x.partition(":")[0], x.split()[1]) != TOP], 3)
+    lot, its = drawn_by_lot([x for x in called if (x.partition(":")[0], x.split()[1]) not in TOPS], 3)
     print(f"the lot: {lot}")
     for n, at in enumerate(its):
         _, hit = in_this_process(tmp_path / str(n), at)
@@ -105,7 +105,7 @@ def test_an_error_in_any_function_of_the_reader_is_in_the_log_with_its_line(tmp_
     drawn(tmp_path / "right", seen=str(tmp_path / "seen"))
     called = set((tmp_path / "seen").read_text(encoding="utf-8").splitlines())
     here, _ = in_this_process(tmp_path / "parts")             # those have a test of their own, and it is quicker
-    lot, its = drawn_by_lot([x for x in called - here if (x.partition(":")[0], x.split()[1]) != TOP], 1)
+    lot, its = drawn_by_lot([x for x in called - here if (x.partition(":")[0], x.split()[1]) not in TOPS], 1)
     print(f"the lot: {lot}")
     assert {x.rpartition("/")[0] for x in its} >= {"ai", "bim/reader", "bim/reader/floor", "bim/reader/job", "proto/w1232", "proto/w1272", "proto/w1451"}
     for n, at in enumerate(its):
